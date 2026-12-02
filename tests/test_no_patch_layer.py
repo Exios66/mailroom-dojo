@@ -3,6 +3,7 @@ planted pattern is reported (positive controls), and ordinary code is not (negat
 
 from __future__ import annotations
 
+import ast
 import keyword
 import string
 from pathlib import Path
@@ -131,6 +132,91 @@ POSITIVE: list[tuple[str, str, str]] = [
     ("mock", "import mock\n", "G1 mock-import"),
     ("mock-from", "from mock import MagicMock\n", "G1 mock-import"),
     ("unparsed", "def broken(:\n", "G1 unparsed"),
+    # an importlib submodule import binds importlib too; an aliased reload is reported where called
+    (
+        "reload-submodule-import",
+        "import importlib.util\nimport json\nimportlib.reload(json)\n",
+        "G1 importlib-reload",
+    ),
+    (
+        "reload-alias-called",
+        "from importlib import reload as r\nimport json\nr(json)\n",
+        "G1 importlib-reload",
+    ),
+    ("reload-rebound-importlib", "import importlib\nil = importlib\nil.reload(x)\n", "G1 importlib-reload"),
+    # writes into an imported name's namespace through a mutating mapping method
+    *[
+        (f"{spelling}-{method}", f"import json\n{target}.{method}({args})\n", "G1 attribute-assignment")
+        for spelling, target in (("module-dict", "json.__dict__"), ("vars-module", "vars(json)"))
+        for method, args in (
+            ("update", "dumps=len"),
+            ("__setitem__", "'dumps', len"),
+            ("setdefault", "'dumps', len"),
+            ("pop", "'dumps'"),
+            ("popitem", ""),
+            ("clear", ""),
+            ("__delitem__", "'dumps'"),
+        )
+    ],
+    ("module-dict-del", "import json\ndel json.__dict__['dumps']\n", "G1 attribute-assignment"),
+    (
+        "from-import-dict-update",
+        "from json import decoder\ndecoder.__dict__.update(x=1)\n",
+        "G1 attribute-assignment",
+    ),
+    # an attribute assignment whose root is a loader call
+    (
+        "import-module-root",
+        "import importlib\nimportlib.import_module('json').dumps = len\n",
+        "G1 attribute-assignment",
+    ),
+    ("dunder-import-root", "__import__('json').dumps = len\n", "G1 attribute-assignment"),
+    ("dunder-import-root-dict", "__import__('json').__dict__['dumps'] = len\n", "G1 attribute-assignment"),
+    ("dunder-import-root-del", "del __import__('json').dumps\n", "G1 attribute-assignment"),
+    (
+        "import-module-from-alias-root",
+        "from importlib import import_module as im\nim('json').dumps = len\n",
+        "G1 attribute-assignment",
+    ),
+    (
+        "rebound-loader",
+        "import importlib\nload = importlib.import_module\nm = load('json')\nm.dumps = len\n",
+        "G1 attribute-assignment",
+    ),
+    # plain rebinding of an imported name, of sys or of sys.modules before the write
+    ("rebound-module", "import json\nj = json\nj.dumps = len\n", "G1 attribute-assignment"),
+    (
+        "rebound-chain-out-of-order",
+        "import json\n\ndef f():\n    k = j\n    k.dumps = len\n\nj = json\n",
+        "G1 attribute-assignment",
+    ),
+    ("rebound-tuple", "import json, os\nj, o = json, os\nj.dumps = len\n", "G1 attribute-assignment"),
+    ("rebound-walrus", "import json\nif (j := json):\n    j.dumps = len\n", "G1 attribute-assignment"),
+    ("rebound-annotated", "import json\nj: object = json\nj.dumps = len\n", "G1 attribute-assignment"),
+    ("rebound-dict", "import json\nj = json\nvars(j).update(dumps=len)\n", "G1 attribute-assignment"),
+    ("rebound-sys-modules", "import sys\nm = sys.modules\nm['json'] = None\n", "G1 sys-modules-write"),
+    (
+        "rebound-from-sys-modules",
+        "from sys import modules\nm = modules\nm.update({})\n",
+        "G1 sys-modules-write",
+    ),
+    ("rebound-sys", "import sys\ns = sys\ns.modules['json'] = None\n", "G1 sys-modules-write"),
+    # only self: a classmethod that writes its class at run time is a patch vector
+    (
+        "setattr-cls",
+        "class A:\n    @classmethod\n    def set(cls, k, v):\n        setattr(cls, k, v)\n",
+        "G1 setattr",
+    ),
+    (
+        "cls-dunder-setattr",
+        "class A:\n    @classmethod\n    def set(cls, k, v):\n        cls.__setattr__(k, v)\n",
+        "G1 setattr",
+    ),
+    (
+        "object-setattr-cls",
+        "class A:\n    @classmethod\n    def set(cls, v):\n        object.__setattr__(cls, 'x', v)\n",
+        "G1 setattr",
+    ),
 ]
 
 
@@ -149,6 +235,23 @@ def test_each_planted_g1_pattern_is_reported(tmp_path: Path, source: str, want: 
 def test_a_nul_byte_is_reported_not_raised() -> None:
     findings = scan_source(b"x = 1\x00\n", Path("m.py"))
     assert patterns(findings) == ["G1 unparsed"]
+
+
+def test_a_too_deeply_nested_expression_is_reported_not_raised() -> None:
+    source = "x = " + " + ".join(["1"] * 20_000) + "\n"
+    findings = scan_source(source.encode("utf-8"), Path("m.py"))
+    assert patterns(findings) == ["G1 unparsed"]
+    assert "RecursionError" in findings[0].detail
+
+
+def test_running_out_of_memory_while_parsing_is_reported_not_raised(monkeypatch: pytest.MonkeyPatch) -> None:
+    def exhausted(*args: object, **kwargs: object) -> ast.Module:
+        raise MemoryError
+
+    monkeypatch.setattr(ast, "parse", exhausted)  # the scanner looks ast.parse up at call time
+    findings = scan_source(b"x = 1\n", Path("m.py"))
+    assert patterns(findings) == ["G1 unparsed"]
+    assert "MemoryError" in findings[0].detail
 
 
 def test_findings_name_the_line_and_the_enclosing_function() -> None:
@@ -171,6 +274,13 @@ G2_NAMES = [
     "mailroom_demo/compat_shim.py",
     "mailroom_demo/hotfix/__init__.py",
     "mailroom_demo/patches/judge.py",
+    "mailroom_demo/vendor_hotfixes.py",
+    "mailroom_demo/patch_layer.py",
+    "mailroom_demo/shim.py",
+    "mailroom_demo/overrides.py",
+    "mailroom_demo/monkeypatch_utils.py",
+    "mailroom_demo/HotFix.py",
+    "mailroom_demo/vendorPatch.py",
 ]
 
 
@@ -192,6 +302,22 @@ def test_g2_skips_caches_and_metadata_and_names_outside_the_root(tmp_path: Path)
     assert scan_roots([src]) == []
 
 
+@pytest.mark.parametrize(
+    "relative",
+    [
+        "mailroom_demo/dispatch.py",
+        "mailroom_demo/dispatcher.py",
+        "mailroom_demo/dispatching/__init__.py",
+        "mailroom_demo/overridden_by.py",
+        "mailroom_demo/shimmer.py",
+    ],
+)
+def test_g2_does_not_flag_a_word_that_only_contains_a_patch_word(tmp_path: Path, relative: str) -> None:
+    src = tmp_path / "src"
+    plant(src, relative, "x = 1\n")
+    assert scan_roots([src]) == []
+
+
 # --- negative controls: ordinary code is not reported ---------------------------------------
 
 NEGATIVE: list[tuple[str, str]] = [
@@ -205,7 +331,6 @@ NEGATIVE: list[tuple[str, str]] = [
     ("own-class-attr-in-class", "class A:\n    count = 0\n    def bump(self):\n        A.count += 1\n"),
     ("own-class-attr-at-module", "class A:\n    pass\n\nA.label = 'a'\n"),
     ("setattr-self", "class A:\n    def set(self, k, v):\n        setattr(self, k, v)\n"),
-    ("setattr-cls", "class A:\n    @classmethod\n    def set(cls, k, v):\n        setattr(cls, k, v)\n"),
     (
         "super-setattr",
         "class A:\n    def __setattr__(self, k, v):\n        super().__setattr__(k, v)\n",
@@ -218,6 +343,15 @@ NEGATIVE: list[tuple[str, str]] = [
     ("unittest-other", "import unittest\nfrom unittest import TestCase\n"),
     ("other-mock-name", "import mockingbird\nfrom mockingbird import x\n"),
     ("relative-import", "from . import patch_helpers\nfrom .mock import x\n"),
+    ("importlib-submodule-use", "import importlib.util\nspec = importlib.util.find_spec('json')\n"),
+    ("read-namespace", "import json\nd = dict(json.__dict__)\nx = vars(json).get('dumps')\n"),
+    (
+        "read-through-rebinding",
+        "import json, sys\nj = json\nx = j.dumps({})\nm = sys.modules\ny = m.get('json')\n",
+    ),
+    ("local-dict-update", "d = {}\nd.update(x=1)\nd.pop('x')\n"),
+    ("rebound-plain-variable", "x = object()\ny = x\ny.attr = 2\n"),
+    ("loader-result-read", "x = __import__('json').dumps({})\n"),
 ]
 
 
@@ -228,8 +362,15 @@ def test_ordinary_code_is_not_reported(source: str) -> None:
 
 # --- property tests -------------------------------------------------------------------------
 
+#: Names the scanner treats specially (a mock import, the targets setattr may write, the
+#: modules and builtins it tracks): a drawn identifier is never one of them, so the
+#: properties below hold exactly.
+_SPECIAL = frozenset(
+    {"self", "cls", "mock", "unittest", "sys", "modules", "importlib", "reload", "builtins", "vars"}
+    | {"setattr", "delattr", "import_module", "__import__", "super", "object"}
+)
 _IDENT = st.text(alphabet=string.ascii_lowercase, min_size=1, max_size=8).filter(
-    lambda s: not keyword.iskeyword(s) and s not in {"self", "cls"}
+    lambda s: not keyword.iskeyword(s) and s not in _SPECIAL
 )
 
 
@@ -239,6 +380,24 @@ def test_any_assignment_to_an_imported_name_is_reported(module: str, alias: str,
     findings = scan(f"import {module} as {alias}\n\ndef install():\n    {alias}.{attr} = None\n")
     assert patterns(findings) == ["G1 attribute-assignment"]
     assert findings[0].line == 4
+
+
+@settings(max_examples=60, deadline=None)
+@given(
+    names=st.lists(_IDENT, min_size=2, max_size=5, unique=True).flatmap(
+        lambda names: st.tuples(st.just(names), st.permutations(range(len(names) - 1)))
+    ),
+    attr=_IDENT,
+)
+def test_any_chain_of_plain_rebindings_of_an_imported_name_is_followed(
+    names: tuple[list[str], list[int]], attr: str
+) -> None:
+    chain, order = names
+    rebindings = [f"{chain[i + 1]} = {chain[i]}\n" for i in order]  # written in any order
+    source = (
+        f"import {chain[0]}\n" + "".join(rebindings) + f"\ndef install():\n    {chain[-1]}.{attr} = None\n"
+    )
+    assert patterns(scan(source)) == ["G1 attribute-assignment"]
 
 
 @settings(max_examples=60, deadline=None)
@@ -272,6 +431,44 @@ def test_an_allowlist_entry_drops_exactly_its_finding_and_a_stale_one_is_reporte
     ]
 
 
+_STAMP_ENTRY = (
+    "src/m.py | G1 setattr: setattr(record, key, ...) targets 'record' (not self) in stamp | test reason\n"
+)
+
+
+@pytest.mark.parametrize(("entries", "left"), [(1, 2), (2, 1), (3, 0)])
+def test_each_allowlist_entry_absorbs_exactly_one_finding(tmp_path: Path, entries: int, left: int) -> None:
+    src = tmp_path / "src"
+    plant(
+        src,
+        "m.py",
+        "def stamp(record, key, n):\n"
+        "    setattr(record, key, n)\n"
+        "    setattr(record, key, n)\n"
+        "    setattr(record, key, n)\n",
+    )
+    allow = plant(tmp_path, "allow.txt", _STAMP_ENTRY * entries)
+    findings = apply_allowlist(scan_roots([src]), read_allowlist(allow), tmp_path, "allow.txt")
+    assert patterns(findings) == ["G1 setattr"] * left
+    assert main(["--root", str(tmp_path), "--paths", str(src), "--allow", str(allow)]) == (1 if left else 0)
+
+
+def test_an_identical_entry_beyond_the_findings_is_stale(tmp_path: Path) -> None:
+    src = tmp_path / "src"
+    plant(src, "m.py", "def stamp(record, key, n):\n    setattr(record, key, n)\n")
+    allow = plant(tmp_path, "allow.txt", _STAMP_ENTRY * 2)
+    findings = apply_allowlist(scan_roots([src]), read_allowlist(allow), tmp_path, "allow.txt")
+    assert [(f.pattern, f.line) for f in findings] == [("stale-allowlist-entry", 2)]
+
+
+def test_an_allowlist_that_is_not_utf8_is_refused(tmp_path: Path) -> None:
+    allow = plant(tmp_path, "allow.txt", b"src/m.py | G1 setattr: x | caf\xe9\n")
+    with pytest.raises(AllowlistError, match=r"allow\.txt: not UTF-8"):
+        read_allowlist(allow)
+    plant(tmp_path, "src/ok.py", "x = 1\n")
+    assert main(["--root", str(tmp_path), "--paths", str(tmp_path / "src"), "--allow", str(allow)]) == 2
+
+
 @pytest.mark.parametrize(
     "line",
     ["src/m.py | G1 setattr: x", "src/m.py | G1 setattr: x | ", " | G1 setattr: x | reason", "just text"],
@@ -295,8 +492,8 @@ def test_cli_prints_one_line_per_finding_and_exits_1(
     assert main(["--root", str(tmp_path), "--paths", str(src)]) == 1
     lines = capsys.readouterr().out.splitlines()
     assert lines == [
-        "src/pkg/hotfix_judge.py:0: G2 patch-module-name: module name 'hotfix_judge' matches *hotfix*, "
-        "*patch*, *override* or *shim*",
+        "src/pkg/hotfix_judge.py:0: G2 patch-module-name: module name 'hotfix_judge' has the word 'hotfix' "
+        "(hotfix, patch, monkeypatch, override or shim, or a plural)",
         "src/pkg/hotfix_judge.py:2: G1 sys-modules-write: writes sys.modules['x'] in <module>",
         "check_no_patch_layer: 2 finding(s) in 1 root(s), 0 allowlist entries",
     ]
