@@ -48,8 +48,9 @@ also give a test command.
 | `labels` | `mailroom_labels` | Label snapshots, precedence, the quality gate and coverage | [`packages/labels/README.md`](packages/labels/README.md) |
 | `desk` | `mailroom_desk` | The human review desk: review rules, queue and audit, event-sourced on the record | [`packages/desk/README.md`](packages/desk/README.md) |
 | `dojo` | `mailroom_dojo` | Scoring core: the scoring profile, field-type scorers, classification metrics | [`packages/dojo/README.md`](packages/dojo/README.md) |
+| `engine` | `mailroom_engine` | The engine: a graph compiled from one policy file (step E1: the scaffold) | [`packages/engine/README.md`](packages/engine/README.md) |
 
-Later projects add `engine` and `launcher` (see the layout map below).
+A later project adds `launcher` (see the layout map below).
 
 ## Development
 
@@ -64,7 +65,7 @@ lists every target.
 | `make check` | Every gate, in CI order: lint, typecheck, spell, boundaries, layout, session-links, test |
 | `make lint` | `ruff check` and `ruff format --check` (no changes made) |
 | `make format` | Apply ruff's safe fixes and formatting |
-| `make typecheck` | `mypy --strict` over `common`, `dictionaries`, `scripts/` and `tests/` (`[tool.mypy]` in `pyproject.toml`) |
+| `make typecheck` | `mypy --strict` over `common`, `dictionaries`, `engine`, `scripts/` and `tests/` (`[tool.mypy]` in `pyproject.toml`) |
 | `make spell` | `codespell` over the tracked text (config in `pyproject.toml`) |
 | `make boundaries` | The one-way dependency rule between packages |
 | `make layout` | This README's layout map against the real folders |
@@ -123,8 +124,8 @@ mailroom-dojo/
 ```
 
 `scripts/check_layout.py` (`make layout`) checks this map against the real folders.
-Folders of projects not built yet (the `engine` and `launcher` packages,
-`config/policies/` and `config/prompts/`) do not exist yet. The requirements behind this layout
+Folders of projects not built yet (the `launcher` package, `config/policies/` and
+`config/prompts/`) do not exist yet. The requirements behind this layout
 are R9 in `docs/specs/2026-11-18-lean-rewrite-design.md`.
 
 Layout rules:

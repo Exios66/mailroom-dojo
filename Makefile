@@ -14,7 +14,7 @@ EXTRAS_record := dev,analysis
 INSTALL_SPECS := $(foreach p,$(PACKAGES),packages/$(p)[$(or $(EXTRAS_$(p)),dev)])
 
 # Packages under mypy --strict (see [tool.mypy] in pyproject.toml; record is a follow-up).
-TYPED_PACKAGES := $(foreach p,common dictionaries,$(if $(wildcard packages/$(p)/src),$(p)))
+TYPED_PACKAGES := $(foreach p,common dictionaries engine,$(if $(wildcard packages/$(p)/src),$(p)))
 
 # Dev tools, pinned to the versions .pre-commit-config.yaml uses.
 DEV_TOOLS := ruff==0.17.5 mypy==2.4.1 codespell==2.4.3 pre-commit==4.7.0 types-PyYAML pytest-xdist

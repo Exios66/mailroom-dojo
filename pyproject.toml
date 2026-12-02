@@ -64,13 +64,15 @@ known-first-party = [
 [tool.mypy]
 python_version = "3.11"
 strict = true
-# Strict for the shared leaf packages and the workspace scripts. `make typecheck` runs mypy
+# Strict for the shared leaf packages, the engine and the workspace scripts. `make typecheck` runs mypy
 # once per entry so that test files with the same name in two packages do not collide.
 files = [
     "packages/common/src",
     "packages/common/tests",
     "packages/dictionaries/src",
     "packages/dictionaries/tests",
+    "packages/engine/src",
+    "packages/engine/tests",
     "scripts",
     "tests",
 ]
