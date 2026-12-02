@@ -54,8 +54,11 @@ owner to confirm the pin (open question 1). Concretely:
   re-extraction). Only rc.18 configs (and rc.19 once pinned) stay runnable on the old stack, so
   Set F's faithfulness half compares `legacy-rc18` on the new engine with rc.18-era runs of the
   old one.
-- **Hotfixes being retired.** A separate sandbox PR retires HF-023, HF-030, HF-049 and HF-053 as
-  unused. They are not carried.
+- **Hotfixes being retired.** The sandbox consolidation (sandbox commit `d6d3b61`, on top of
+  `6cc8f74`) retires HF-030 and HF-049, which no runnable run config turns on, moves them to the
+  sandbox's `config/hotfix_archive.yaml`, and groups the remaining 52 install steps into 39 fixes.
+  The retired two are not carried. Its install steps and fingerprints are otherwise unchanged, so
+  this inventory holds at either commit.
 
 Inventory provenance: the hotfix table below was read on 2026-12-02 from the sandbox repository's
 `docs/vendor-hotfixes.md`, `src/mailroom_sandbox/vendor_hotfixes.py` and
@@ -111,7 +114,7 @@ event or field the engine writes natively), `none` (not carried).
 | HF-038 | overlay | a valid first extraction reaches the judge before a confidence-only retry | policy | rule order on `extract` |
 | HF-040 | overlay | under the floor with retries spent: review with no more judge, arbiter or boss calls | policy | rule on `judge_verify` and `arbiter` reading the spent budgets |
 | HF-049 | retiring | park below the floor after the reread even with arbiter repair unspent | none | retired |
-| HF-053 | retiring | extraction-gate probability archives a partial verdict | none | retired |
+| HF-053 | off | extraction-gate probability archives a partial verdict (per class; no run config sets it, the rc.18 runs record the gate in shadow to calibrate it) | none | not carried by `legacy`; a decision-slot archive gate policy (E8) once the shadow sweep reads out |
 | HF-055 | overlay | per-class `judge_archive_min_score` (merger and insurance 0.85) | policy | per-class threshold on the `judge_verify` archive edge, ordered before HF-011's rule |
 
 ### Intake and long documents (8)
@@ -146,7 +149,7 @@ event or field the engine writes natively), `none` (not carried).
 | HF-020 | always | corporate request composed from the observed subclass and its schema; field definitions with the overlay switch | config | subclass schemas in the client profile; one generic specialist composes the request from them |
 | HF-021 | always | same on the LangChain single-window path | config | one specialist code path, so the duplicate goes away |
 | HF-022 | always | same in every chunk | config | windows use the same composed schema |
-| HF-023 | retiring | generic subclass schema selection | none | retired upstream; the native selection is HF-020's profile entry |
+| HF-023 | always | the predicted subclass picks the extraction schema from the committed subclass field lists (`job.subclass_schemas`, always on for pipeline runs) | config | subclass field lists in the client profile; the generic specialist composes from them (shared with HF-020) |
 | HF-024 | always | judge, arbiter and retry see the fields the extraction was asked for | node | the requested-field list rides on the handoff (shared with HF-042) |
 | HF-057 | overlay | correspondence subclass typed by content, not carrier, in the sorter catalog | config | subclass descriptions in the client profile, rendered into the sorter prompt |
 | HF-058 | overlay | sorter system prompt's correspondence rule agrees with HF-057 | prompt | the sorter prompt in the prompt set |
@@ -166,14 +169,14 @@ event or field the engine writes natively), `none` (not carried).
 | Family | Rows | always | overlay | rc18 | off | retiring |
 |---|---:|---:|---:|---:|---:|---:|
 | Judge | 12 | 3 | 5 | 0 | 4 | 0 |
-| Routing | 15 | 1 | 9 | 2 | 1 | 2 |
+| Routing | 15 | 1 | 9 | 2 | 2 | 1 |
 | Intake and long documents | 8 | 6 | 0 | 2 | 0 | 0 |
 | Specialist handoff | 6 | 2 | 2 | 1 | 0 | 1 |
-| Subclass prompts and schemas | 8 | 5 | 2 | 0 | 0 | 1 |
+| Subclass prompts and schemas | 8 | 6 | 2 | 0 | 0 | 0 |
 | Spend, backpressure and transport | 5 | 4 | 0 | 1 | 0 | 0 |
-| **Total** | **54** | **21** | **18** | **6** | **5** | **4** |
+| **Total** | **54** | **22** | **18** | **6** | **6** | **2** |
 
-So `legacy` carries 39 behaviours (21 `always`, 18 `overlay`), `legacy-rc18` 45, and 9 are not
+So `legacy` carries 40 behaviours (22 `always`, 18 `overlay`), `legacy-rc18` 46, and 8 are not
 carried.
 
 | Home | Rows | Ids (HF-) |
@@ -181,9 +184,9 @@ carried.
 | policy | 12 | 007, 011, 012, 014, 018, 034, 035, 036, 037, 038, 040, 055 |
 | node | 15 | 002, 003, 004, 005, 006, 013, 015, 017, 024, 029, 042, 047, 048, 054, 056 |
 | prompt | 8 | 016, 028, 039, 041, 052, 058, 059, 060 |
-| config | 9 | 001, 009, 010, 020, 021, 022, 032, 033, 057 |
+| config | 10 | 001, 009, 010, 020, 021, 022, 023, 032, 033, 057 |
 | record | 1 | 008 |
-| none | 9 | off: 019, 025, 026, 027, 061; retiring: 023, 030, 049, 053 |
+| none | 8 | off: 019, 025, 026, 027, 053, 061; retired: 030, 049 |
 
 The counts are by each row's primary home; several rows also touch a second one, as the tables
 say (HF-028's refusal and HF-009's too-long failure are also policy edges). HF-031, HF-043 to
@@ -207,7 +210,7 @@ Each rule is a test or a check in `make check`. "Planned" files arrive with the 
 | G4 | **Routing is data.** Every conditional edge is a policy-file rule evaluated by one condition evaluator over typed handoff fields, with a closed operator set. There is no Python router per node and no runtime rule registry (the old `add_route_rule` has no counterpart). | compiler tests: an unknown field, operator, node or cause is refused at compile time; a public-surface test lists `mailroom_engine.__all__` and fails on any rule-registration function; a test walks the compiled graph and asserts every edge function is the policy router. |
 | G5 | **Every toggle has an owner, a test and an expiry.** Any policy or run-spec key that switches behaviour on or off is declared in `config/policies/toggles.yaml` (planned, E2) with `id`, `owner` (a person's initials), `introduced`, `expires`, `state` (`experimental`, `promoted`), the policy nodes it touches, and the test id that runs both states. | a test that the schema's toggle keys and the registry agree both ways; that each named test id is collected; that an `experimental` toggle past `expires` fails (date from an injected clock in tests, the build date in CI). The failure says: promote it or remove it. |
 | G6 | **Promotion deletes the toggle.** A promoted behaviour becomes unconditional in the policies that descend from `legacy` (or in node code) and its key is removed from the schema in the same PR. Old runs stay reproducible because each run stores its policy hash and code version. | the registry test refuses a `promoted` entry whose key is still in the schema. |
-| G7 | **A ratchet on live experiments.** The number of `experimental` toggles is at most `max_experimental` in `toggles.yaml` (proposed start: 6, open question 9), and no node is touched by more than 3 live toggles (in the old stack 7 hotfixes target `CompletenessJudge.judge_completeness` and 6 target `routing.after_arbiter`). | a test on the registry; raising the cap needs the owner's line in an ADR, checked by the test against the ADR's id named in the file. |
+| G7 | **A ratchet on live experiments.** The number of `experimental` toggles is at most `max_experimental` in `toggles.yaml` (proposed start: 6, open question 8), and no node is touched by more than 3 live toggles (in the old stack 7 hotfixes target `CompletenessJudge.judge_completeness` and 6 target `routing.after_arbiter`). | a test on the registry; raising the cap needs the owner's line in an ADR, checked by the test against the ADR's id named in the file. |
 | G8 | **Prompts are files, rendered once.** No code rewrites prompt text after it is rendered. The bytes sent are the bytes whose hash is recorded on the `model_call` event. | a fake backend captures every request; a test asserts the request hash equals the recorded `prompt_id` hash for every agent (HF-016 rewrote served text; this makes that impossible to hide). |
 | G9 | **Policies are closed and provider-free.** Unknown keys are refused; a policy cannot change schemas or prompts; no policy or prompt names a provider or a model. | schema tests; the R5 name scan over `config/policies/` and `config/prompts/`. |
 | G10 | **A fix is a code change with a test, in the node that owns it.** No wrapper over another module's function, no fix that depends on install order. | review checklist item, backed by G1 and G2. |
@@ -314,12 +317,10 @@ Dojo and desk are unaffected.
    stays provider-free.
 6. **The time box.** Recommended: 20 working days from E1's merge to the E7 gate, checkpoint
    after E4.
-7. **Off-by-default hotfixes** (HF-019, HF-025 to HF-027, HF-061). Recommended: not ported; an
-   experiment that needs one re-proposes it as a toggle under G5.
-8. **HF-023.** The sandbox table says `job.subclass_schemas` is on for every pipeline run, while
-   the consolidation PR retires HF-023 as unused. Confirm it is retired; HF-024's subclass
-   narrowing then has no effect in `legacy`.
-9. **The ratchet.** Start `max_experimental` at 6 and at most 3 live toggles per node, raised only
+7. **Off-by-default hotfixes** (HF-019, HF-025 to HF-027, HF-053, HF-061). Recommended: not
+   ported; an experiment that needs one re-proposes it as a toggle under G5 (HF-053 as an E8
+   archive-gate policy once its shadow sweep reads out).
+8. **The ratchet.** Start `max_experimental` at 6 and at most 3 live toggles per node, raised only
    by an owner-approved ADR?
 
 ## Not in this project
