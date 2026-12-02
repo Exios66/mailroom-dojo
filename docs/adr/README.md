@@ -1,11 +1,13 @@
 # Architecture decision records
 
-Each record (ADR) explains one decision behind the `mailroom_record` package (project 1 of
-the lean rewrite) or, in 0007, the shared leaf packages. It states the context, the options
-weighed, the decision and its consequences.
+Each record (ADR) explains one decision: 0001 to 0006 behind the `mailroom_record` package
+(project 1 of the lean rewrite), 0007 the shared leaf packages, 0008 the review desk, and 0009
+and 0010 the engine (project 5). It states the context, the options weighed, the decision and
+its consequences.
 
-The decisions come from the design, `docs/specs/2026-11-18-lean-rewrite-design.md`. The
-build plan is `docs/plans/2026-11-18-record-and-store-plan.md`.
+The decisions come from the design, `docs/specs/2026-11-18-lean-rewrite-design.md`, and the
+build plans in `docs/plans/` (the record's is `docs/plans/2026-11-18-record-and-store-plan.md`,
+the engine's `docs/plans/2026-12-02-engine-plan.md`).
 
 ## Records
 
@@ -19,6 +21,8 @@ build plan is `docs/plans/2026-11-18-record-and-store-plan.md`.
 | [0006](0006-importing-sandbox-runs.md) | Sandbox run folders import as records; absent fields stay absent and labels stay out | Accepted |
 | [0007](0007-shared-leaf-packages.md) | Shared plumbing lives in `common` and vocabularies in `dictionaries`, two leaf packages every package may use | Accepted |
 | [0008](0008-review-desk-is-event-sourced-on-the-record.md) | The review desk is event-sourced on the run record; decisions export as gold label candidates | Accepted |
+| [0009](0009-the-policy-file-is-the-graph.md) | One closed, hashed policy file is the engine's whole graph: routes are data evaluated by one evaluator, with no Python router and no runtime rule registry | Proposed |
+| [0010](0010-no-patch-layer.md) | No layer patches workspace code at run time; a fix goes in the node that owns it, an experiment is a policy toggle with an owner, a test and an expiry | Proposed |
 
 ## Status values
 
