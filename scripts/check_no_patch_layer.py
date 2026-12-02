@@ -12,18 +12,27 @@ G1, no runtime monkeypatching. Patterns:
   depth (``m.f = g``, ``m.C.f = g``, ``del m.f``, ``m.f += 1``, ``m.f: T = g``,
   ``for m.f in ...``); the same on an attribute of a loader call
   (``importlib.import_module('m').f = g``, ``__import__('m').f = g``); and a write into an
-  imported name's ``__dict__`` or ``vars(...)``, by item store or delete or by a mutating
+  imported name's ``__dict__`` or ``vars(...)``, by item store or delete, by a mutating
   mapping method (``update``, ``setdefault``, ``pop``, ``popitem``, ``clear``,
-  ``__setitem__``, ``__delitem__``).
-- ``setattr``: ``setattr(x, ...)`` or ``delattr(x, ...)`` (``builtins.setattr`` included) and
-  ``X.__setattr__(x, ...)`` or ``X.__delattr__(x, ...)`` (``object.__setattr__`` included)
-  whose target is not ``self`` inside a method of a class (a function defined directly in a
-  class body). So a frozen dataclass's own ``__post_init__`` may call
-  ``object.__setattr__(self, ...)``; ``super().__setattr__(...)`` and
-  ``self.__setattr__(...)`` count as targeting ``self``. ``cls`` is not ``self``: a
-  classmethod that writes its own class at run time is reported.
-- ``sys-modules-write``: an item store or delete on ``sys.modules`` (any import spelling) or
-  a mutating method call on it (the mapping methods above).
+  ``__setitem__``, ``__delitem__``, ``__ior__``), or by an ``operator`` item setter
+  (``operator.setitem``, ``delitem``, ``ior`` or their dunder forms) whose first argument is
+  that namespace.
+- ``setattr``: ``setattr(x, ...)`` or ``delattr(x, ...)`` under any spelling followed (see
+  below: ``builtins.setattr``, ``s = setattr``, ``from builtins import setattr as s``,
+  ``b = builtins; b.setattr``, ``s = object.__setattr__``) and ``X.__setattr__(x, ...)`` or
+  ``X.__delattr__(x, ...)`` (``object.__setattr__`` included) whose target is not ``self``
+  inside a method of a class (a function defined directly in a class body). So a frozen
+  dataclass's own ``__post_init__`` may call ``object.__setattr__(self, ...)``;
+  ``self.__setattr__(...)`` and a zero-argument ``super().__setattr__(...)`` count as
+  targeting ``self``. A ``super(T, obj).__setattr__(...)`` (any ``super`` with arguments) is
+  reported, since it binds to any object. ``cls`` is not ``self``: a classmethod that writes
+  its own class at run time is reported.
+- ``sys-modules-write``: an item store or delete on ``sys.modules`` (any import spelling), a
+  mutating method call on it (the mapping methods above), an in-place merge
+  ``sys.modules |= {...}``, or an ``operator`` item setter whose first argument is it.
+- ``symlink``: a symbolic link (to a file or a folder, or dangling) anywhere under a scanned
+  root. The walk does not follow links, so what one points to would go unchecked; replace it
+  with the real file or folder. The link target is not printed.
 - ``importlib-reload``: any reference to ``importlib.reload`` (called, handed on, or imported
   with ``from importlib import reload``, under any alias).
 - ``mock-import``: an import of ``unittest.mock`` or ``mock`` (any spelling).
@@ -35,21 +44,35 @@ An imported name is one bound in the file, in any scope, by ``import m`` (``impo
 binds ``a``), ``from m import C``, or an assignment from a loader call
 (``x = importlib.import_module(...)``, ``x = __import__(...)``), followed through plain
 rebindings to a fixpoint: ``j = m``, ``j: T = m``, ``(j := m)`` and ``j, k = m, n``, in any
-order in the file. ``sys``, ``sys.modules``, ``importlib`` and the loaders
-(``import_module``, ``__import__``) are followed the same way, so ``s = sys``,
-``m = sys.modules``, ``il = importlib`` and ``load = importlib.import_module`` are seen
-through. A class defined in the same module and a plain variable or parameter are not
-imported names.
+order in the file. ``sys``, ``sys.modules``, ``importlib``, the loaders (``import_module``,
+``__import__``), ``builtins``, ``setattr`` and ``delattr``, ``operator`` (and
+``_operator``) and its item setters are followed the same way, from ``import`` and
+``from ... import`` under any alias and through plain rebindings, so ``s = sys``,
+``m = sys.modules``, ``il = importlib``, ``load = importlib.import_module``,
+``s = setattr``, ``s = builtins.setattr``, ``s = object.__setattr__``, ``op = operator`` and
+``si = operator.setitem`` are seen through. A class defined in the same module and a plain
+variable or parameter are not imported names.
 
-Not covered (a syntactic scan cannot follow data flow; review, guardrail G10 in ADR-0010,
-is the backstop): a module or class reached through a container, an attribute or a call
-result (``mods = [json]; mods[0].f = g``, ``x = json.decoder; x.f = g``,
-``getattr(json, 'decoder').f = g``), a name rebound through ``global`` from another module,
-``exec``, ``eval`` or ``compile``, ``gc.get_referents`` and other reflection, a
-``sys.modules`` reached other than through ``sys`` (for example ``importlib.sys.modules``),
-a ``super().__setattr__`` call inside a classmethod, and ``builtins.setattr`` under another
-name for ``builtins``. The names are per file, not per scope, so a name imported anywhere
-in a file counts as imported everywhere in it.
+Not covered: these are the known gaps, not an exhaustive list (a syntactic scan cannot
+follow data flow; review, guardrail G10 in ADR-0010, is the backstop). A module or class
+reached through a container, an attribute or a call result (``mods = [json];
+mods[0].f = g``, ``x = json.decoder; x.f = g``, ``getattr(json, 'decoder').f = g``). A
+name bound other than by a plain rebinding (``with ... as j``, ``for j in (json,)``, a
+comprehension or a function argument). A namespace bound to a plain name
+(``d = json.__dict__``, then ``d['f'] = g``, ``d |= {...}``, ``d.update(...)`` or
+``operator.setitem(d, ...)``); ``sys.modules`` bound to a name is followed, a namespace is
+not. ``sys.modules`` reached other than through ``sys`` (``importlib.sys.modules``). A
+mapping method called unbound on its type (``dict.__setitem__(sys.modules, ...)``,
+``dict.update(vars(json), ...)``). ``setattr``, ``delattr``, ``builtins``, ``operator`` or
+an item setter reached through an attribute, a loader call, ``getattr`` or a container
+(``getattr(builtins, 'setattr')``, ``importlib.import_module('operator').setitem``). A name
+rebound through ``global`` from another module, ``exec``, ``eval`` or ``compile``,
+``gc.get_referents`` and other reflection. A ``self`` that is not the instance: a
+zero-argument ``super().__setattr__`` call inside a classmethod, ``self`` rebound inside a
+method (``self = json``), or a staticmethod whose first parameter is named ``self``. A
+symlink above a scanned root, or a root that is itself a symlink. The names are per file,
+not per scope, so a name imported (or a setter bound) anywhere in a file counts everywhere
+in it.
 
 G2, no hotfix or patch module: ``patch-module-name``, a folder or ``.py`` module under a
 scanned root whose name, split into words on ``_``, ``-``, ``.``, digits and camelCase
@@ -69,7 +92,9 @@ allows exactly one finding, so two identical findings need two identical entries
 without a reason, or a file that is not UTF-8, is refused, and an entry that allows no
 finding is reported as stale.
 
-Exit status: 0 clean, 1 findings, 2 bad usage (a missing root or a malformed allowlist).
+Exit status: 0 clean, 1 findings, 2 bad usage (a missing root, a default scan that finds no
+``packages/*/src`` folder, a source file or allowlist that cannot be read, or a malformed
+allowlist), with one line on standard error.
 """
 
 from __future__ import annotations
@@ -106,11 +131,14 @@ PATCH_WORDS = frozenset(
 _WORD = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+")
 #: Mutating methods of a mapping: ``sys.modules``, a module's ``__dict__`` or ``vars(...)``.
 _MAPPING_MUTATORS = frozenset(
-    {"update", "setdefault", "pop", "popitem", "clear", "__setitem__", "__delitem__"}
+    {"update", "setdefault", "pop", "popitem", "clear", "__setitem__", "__delitem__", "__ior__"}
 )
 _LOADERS = frozenset({"import_module", "__import__"})
 _ATTR_SETTERS = frozenset({"setattr", "delattr"})
 _DUNDER_SETTERS = frozenset({"__setattr__", "__delattr__"})
+#: The ``operator`` module (and its C twin) and its functions that write into a mapping.
+_OPERATOR_MODULES = frozenset({"operator", "_operator"})
+_ITEM_SETTERS = frozenset({"setitem", "delitem", "ior", "__setitem__", "__delitem__", "__ior__"})
 
 
 @dataclass(frozen=True, order=True)
@@ -122,6 +150,9 @@ class Finding:
     rule: str
     pattern: str
     detail: str
+    #: The column, so two identical calls on one line stay two findings. Not printed and not
+    #: matched by the allowlist, so an entry survives a reformat.
+    column: int = 0
 
     @property
     def text(self) -> str:
@@ -172,6 +203,47 @@ class _Bindings:
     importlib_names: set[str]
     reload_names: set[str]
     loader_names: set[str]
+    builtins_names: set[str]
+    attr_setter_names: set[str]
+    operator_names: set[str]
+    item_setter_names: set[str]
+
+    def all_sets(self) -> tuple[set[str], ...]:
+        return (
+            self.imported,
+            self.sys_names,
+            self.sys_modules_names,
+            self.importlib_names,
+            self.reload_names,
+            self.loader_names,
+            self.builtins_names,
+            self.attr_setter_names,
+            self.operator_names,
+            self.item_setter_names,
+        )
+
+    def is_attr_setter(self, func: ast.expr) -> bool:
+        """``setattr`` or ``delattr`` under any spelling followed so far (``builtins.setattr``,
+        ``s = setattr``, ``from builtins import setattr as s``, ``s = object.__setattr__``)."""
+        if isinstance(func, ast.Name):
+            return func.id in self.attr_setter_names
+        return (
+            isinstance(func, ast.Attribute)
+            and func.attr in _ATTR_SETTERS
+            and isinstance(func.value, ast.Name)
+            and func.value.id in self.builtins_names
+        )
+
+    def is_item_setter(self, func: ast.expr) -> bool:
+        """``operator.setitem``, ``delitem`` or ``ior`` (or a dunder form) under any spelling."""
+        if isinstance(func, ast.Name):
+            return func.id in self.item_setter_names
+        return (
+            isinstance(func, ast.Attribute)
+            and func.attr in _ITEM_SETTERS
+            and isinstance(func.value, ast.Name)
+            and func.value.id in self.operator_names
+        )
 
     def is_loader_call(self, node: ast.expr) -> bool:
         """``import_module(...)`` or ``__import__(...)`` under any spelling followed so far."""
@@ -196,14 +268,7 @@ class _Bindings:
         """The name sets a plain rebinding ``x = value`` adds ``x`` to."""
         sets: list[set[str]] = []
         if isinstance(value, ast.Name):
-            for names in (
-                self.imported,
-                self.sys_names,
-                self.sys_modules_names,
-                self.importlib_names,
-                self.reload_names,
-                self.loader_names,
-            ):
+            for names in self.all_sets():
                 if value.id in names:
                     sets.append(names)
         elif isinstance(value, ast.Attribute) and isinstance(value.value, ast.Name):
@@ -213,6 +278,11 @@ class _Bindings:
                 sets.append(self.reload_names)
             if value.attr in _LOADERS:
                 sets.append(self.loader_names)
+            # ``s = object.__setattr__`` (an unbound setter), but not ``s = self.__setattr__``
+            if self.is_attr_setter(value) or (value.attr in _DUNDER_SETTERS and value.value.id != "self"):
+                sets.append(self.attr_setter_names)
+            if self.is_item_setter(value):
+                sets.append(self.item_setter_names)
         if self.is_loader_call(value):
             sets.append(self.imported)
         return sets
@@ -244,7 +314,18 @@ def _rebindings(tree: ast.Module) -> list[tuple[str, ast.expr]]:
 
 
 def _bindings(tree: ast.Module) -> _Bindings:
-    found = _Bindings(set(), set(), set(), set(), set(), {"__import__"})
+    found = _Bindings(
+        imported=set(),
+        sys_names=set(),
+        sys_modules_names=set(),
+        importlib_names=set(),
+        reload_names=set(),
+        loader_names={"__import__"},
+        builtins_names={"builtins"},
+        attr_setter_names=set(_ATTR_SETTERS),
+        operator_names=set(),
+        item_setter_names=set(),
+    )
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
@@ -257,6 +338,10 @@ def _bindings(tree: ast.Module) -> _Bindings:
                     found.sys_names.add(bound)
                 if holds == "importlib":
                     found.importlib_names.add(bound)
+                if holds == "builtins":
+                    found.builtins_names.add(bound)
+                if holds in _OPERATOR_MODULES:
+                    found.operator_names.add(bound)
         elif isinstance(node, ast.ImportFrom):
             for alias in node.names:
                 bound = alias.asname or alias.name
@@ -267,6 +352,10 @@ def _bindings(tree: ast.Module) -> _Bindings:
                     found.reload_names.add(bound)
                 if node.level == 0 and node.module in {"importlib", "builtins"} and alias.name in _LOADERS:
                     found.loader_names.add(bound)
+                if node.level == 0 and node.module == "builtins" and alias.name in _ATTR_SETTERS:
+                    found.attr_setter_names.add(bound)
+                if node.level == 0 and node.module in _OPERATOR_MODULES and alias.name in _ITEM_SETTERS:
+                    found.item_setter_names.add(bound)
     pairs = _rebindings(tree)
     changed = True
     while changed:
@@ -311,7 +400,10 @@ class _Scanner(ast.NodeVisitor):
 
     def _add(self, node: ast.AST, pattern: str, detail: str) -> None:
         line = getattr(node, "lineno", 0)
-        self.findings.append(Finding(self.path, line, "G1", pattern, f"{detail} in {self._where()}"))
+        column = getattr(node, "col_offset", 0)
+        self.findings.append(
+            Finding(self.path, line, "G1", pattern, f"{detail} in {self._where()}", column=column)
+        )
 
     # helpers
 
@@ -379,24 +471,44 @@ class _Scanner(ast.NodeVisitor):
         target_text = ast.unparse(target) if target is not None else "nothing"
         return f"{ast.unparse(node.func)}({', '.join([*shown, '...'])}) targets {target_text!r} (not self)"
 
+    def visit_AugAssign(self, node: ast.AugAssign) -> None:
+        if isinstance(node.op, ast.BitOr) and self.names.is_sys_modules(node.target):
+            # ``sys.modules |= {...}`` merges in place; reported once, not also as an attribute store
+            self._add(node, "sys-modules-write", f"merges into {ast.unparse(node.target)} with |=")
+            self.visit(node.value)
+            return
+        self.generic_visit(node)
+
     def visit_Call(self, node: ast.Call) -> None:
         func = node.func
-        if (isinstance(func, ast.Name) and func.id in _ATTR_SETTERS) or (
-            isinstance(func, ast.Attribute)
-            and func.attr in _ATTR_SETTERS
-            and isinstance(func.value, ast.Name)
-            and func.value.id == "builtins"
-        ):
+        if self.names.is_attr_setter(func):
             target = node.args[0] if node.args else None
             if target is None or not self._target_is_self(target):
                 self._add(node, "setattr", self._describe(node, target))
+        elif self.names.is_item_setter(func):
+            first = node.args[0] if node.args else None
+            if first is not None and self.names.is_sys_modules(first):
+                self._add(node, "sys-modules-write", f"calls {ast.unparse(func)}({ast.unparse(first)}, ...)")
+            elif first is not None and (namespace := self._imported_namespace(first)) is not None:
+                self._add(
+                    node,
+                    "attribute-assignment",
+                    f"calls {ast.unparse(func)}({ast.unparse(first)}, ...), a write into the namespace of "
+                    f"{namespace}",
+                )
         elif isinstance(func, ast.Attribute) and func.attr in _DUNDER_SETTERS:
             receiver = func.value
-            bound_to_self = (
+            is_super = (
                 isinstance(receiver, ast.Call)
                 and isinstance(receiver.func, ast.Name)
                 and receiver.func.id == "super"
-            ) or (isinstance(receiver, ast.Name) and receiver.id == "self")
+            )
+            if is_super and isinstance(receiver, ast.Call) and (receiver.args or receiver.keywords):
+                # ``super(T, obj)`` binds to any object; only a zero-argument super() is self
+                self._add(node, "setattr", f"{ast.unparse(func)}(...) on a super() with arguments")
+                self.generic_visit(node)
+                return
+            bound_to_self = is_super or (isinstance(receiver, ast.Name) and receiver.id == "self")
             if bound_to_self:
                 if not self._in_method():
                     self._add(node, "setattr", f"{ast.unparse(func)}(...) outside a method of its own class")
@@ -462,13 +574,26 @@ def _skipped(name: str) -> bool:
 
 
 def _walk(root: Path) -> Iterator[Path]:
-    """Every folder and ``.py`` file under ``root``, sorted, skipping caches and metadata."""
+    """Every folder, ``.py`` file and symlink under ``root``, sorted, skipping caches and metadata.
+
+    ``rglob`` does not descend into a symlinked folder, so a symlink is yielded (and reported)
+    rather than followed.
+    """
     for path in sorted(root.rglob("*")):
         parts = path.relative_to(root).parts
         if any(_skipped(part) for part in parts):
             continue
-        if path.is_dir() or path.suffix == ".py":
+        if path.is_symlink() or path.is_dir() or path.suffix == ".py":
             yield path
+
+
+def _symlink_finding(path: Path) -> Finding:
+    kind = "folder" if path.is_dir() else "file" if path.exists() else "dangling entry"
+    detail = (
+        f"{kind} {path.name!r} is a symbolic link, which the scan does not follow, so what it "
+        "points to is unchecked; replace it with the real file or folder"
+    )
+    return Finding(path, 0, "G1", "symlink", detail)
 
 
 def _patch_word(name: str) -> str | None:
@@ -496,13 +621,21 @@ def default_roots(root: Path = ROOT) -> list[Path]:
 
 
 def scan_roots(roots: Sequence[Path]) -> list[Finding]:
-    """Scan each root for G1 and G2 findings. Raises ``FileNotFoundError`` for a missing root."""
+    """Scan each root for G1 and G2 findings.
+
+    Raises ``FileNotFoundError`` for a missing root and lets any other ``OSError`` from reading a
+    file escape. A file under two overlapping roots is reported once (the findings are a set; the
+    column keeps two identical calls on one line apart).
+    """
     findings: list[Finding] = []
     for root in roots:
         if not root.exists():
             raise FileNotFoundError(f"no such path: {root}")
         paths = [root] if root.is_file() else list(_walk(root))
         for path in paths:
+            if path != root and path.is_symlink():
+                findings.append(_symlink_finding(path))
+                continue
             if path != root or root.is_file():
                 findings.extend(_name_findings(path, root))
             if path.is_file():
@@ -575,6 +708,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     root: Path = args.root
     roots: list[Path] = args.paths if args.paths else default_roots(root)
+    if not roots:
+        print(
+            f"check_no_patch_layer: no packages/*/src folder under {root}, nothing to scan", file=sys.stderr
+        )
+        return 2
     allow: Path | None = args.allow
     if allow is None and not args.paths:
         candidate = root / "scripts" / "no_patch_layer_allow.txt"
@@ -582,7 +720,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         findings = scan_roots(roots)
         entries = read_allowlist(allow) if allow is not None else []
-    except (FileNotFoundError, AllowlistError) as exc:
+    except (OSError, AllowlistError) as exc:  # a missing root, an unreadable file, a bad allowlist
         print(f"check_no_patch_layer: {exc}", file=sys.stderr)
         return 2
     if allow is not None:

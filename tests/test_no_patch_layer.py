@@ -156,6 +156,7 @@ POSITIVE: list[tuple[str, str, str]] = [
             ("popitem", ""),
             ("clear", ""),
             ("__delitem__", "'dumps'"),
+            ("__ior__", "{'dumps': len}"),
         )
     ],
     ("module-dict-del", "import json\ndel json.__dict__['dumps']\n", "G1 attribute-assignment"),
@@ -216,6 +217,108 @@ POSITIVE: list[tuple[str, str, str]] = [
         "object-setattr-cls",
         "class A:\n    @classmethod\n    def set(cls, v):\n        object.__setattr__(cls, 'x', v)\n",
         "G1 setattr",
+    ),
+    # setattr and delattr under another name: rebound, imported from builtins, builtins aliased
+    ("setattr-rebound", "import json\ns = setattr\ns(json, 'dumps', len)\n", "G1 setattr"),
+    ("delattr-rebound", "import json\nd = delattr\nd(json, 'dumps')\n", "G1 setattr"),
+    ("setattr-rebound-chain", "import json\ns = setattr\nt = s\nt(json, 'dumps', len)\n", "G1 setattr"),
+    (
+        "setattr-from-builtins",
+        "from builtins import setattr as s\nimport json\ns(json, 'dumps', len)\n",
+        "G1 setattr",
+    ),
+    (
+        "delattr-from-builtins",
+        "from builtins import delattr\nimport json\ndelattr(json, 'dumps')\n",
+        "G1 setattr",
+    ),
+    ("builtins-aliased", "import builtins as b, json\nb.setattr(json, 'dumps', len)\n", "G1 setattr"),
+    ("builtins-rebound", "import builtins, json\nb = builtins\nb.delattr(json, 'dumps')\n", "G1 setattr"),
+    (
+        "builtins-setattr-rebound",
+        "import builtins, json\ns = builtins.setattr\ns(json, 'dumps', len)\n",
+        "G1 setattr",
+    ),
+    ("object-setattr-rebound", "import json\ns = object.__setattr__\ns(json, 'dumps', len)\n", "G1 setattr"),
+    # only a zero-argument super() inside a method counts as self
+    (
+        "super-with-arguments",
+        "import types, json\nclass A:\n    def m(self):\n"
+        "        super(types.ModuleType, json).__setattr__('dumps', len)\n",
+        "G1 setattr",
+    ),
+    (
+        "super-with-arguments-delattr",
+        "import types, json\nclass A:\n    def m(self):\n"
+        "        super(types.ModuleType, json).__delattr__('dumps')\n",
+        "G1 setattr",
+    ),
+    # sys.modules merged in place with |= or __ior__
+    ("sys-modules-ior", "import sys\nsys.modules |= {'json': None}\n", "G1 sys-modules-write"),
+    ("sys-modules-from-ior", "from sys import modules\nmodules |= {'json': None}\n", "G1 sys-modules-write"),
+    ("sys-modules-rebound-ior", "import sys\nm = sys.modules\nm |= {'json': None}\n", "G1 sys-modules-write"),
+    ("sys-modules-ior-method", "import sys\nsys.modules.__ior__({'json': None})\n", "G1 sys-modules-write"),
+    ("module-dict-ior", "import json\njson.__dict__ |= {'dumps': len}\n", "G1 attribute-assignment"),
+    # the operator module's item setters on sys.modules or an imported name's namespace
+    (
+        "operator-setitem-sys-modules",
+        "import operator, sys\noperator.setitem(sys.modules, 'json', None)\n",
+        "G1 sys-modules-write",
+    ),
+    (
+        "operator-delitem-sys-modules",
+        "import operator, sys\noperator.delitem(sys.modules, 'json')\n",
+        "G1 sys-modules-write",
+    ),
+    (
+        "operator-ior-sys-modules",
+        "import operator, sys\noperator.ior(sys.modules, {'json': None})\n",
+        "G1 sys-modules-write",
+    ),
+    (
+        "operator-dunder-setitem-sys-modules",
+        "import operator, sys\noperator.__setitem__(sys.modules, 'json', None)\n",
+        "G1 sys-modules-write",
+    ),
+    (
+        "operator-setitem-module-dict",
+        "import operator, json\noperator.setitem(json.__dict__, 'dumps', len)\n",
+        "G1 attribute-assignment",
+    ),
+    (
+        "operator-delitem-vars",
+        "import operator, json\noperator.delitem(vars(json), 'dumps')\n",
+        "G1 attribute-assignment",
+    ),
+    (
+        "operator-aliased",
+        "import operator as op, sys\nop.setitem(sys.modules, 'json', None)\n",
+        "G1 sys-modules-write",
+    ),
+    (
+        "operator-rebound",
+        "import operator, sys\no = operator\no.setitem(sys.modules, 'j', None)\n",
+        "G1 sys-modules-write",
+    ),
+    (
+        "operator-setitem-from",
+        "from operator import setitem\nimport sys\nsetitem(sys.modules, 'json', None)\n",
+        "G1 sys-modules-write",
+    ),
+    (
+        "operator-delitem-from-alias",
+        "from operator import delitem as d\nimport json\nd(json.__dict__, 'dumps')\n",
+        "G1 attribute-assignment",
+    ),
+    (
+        "operator-setitem-rebound",
+        "import operator, sys\nsi = operator.setitem\nsi(sys.modules, 'json', None)\n",
+        "G1 sys-modules-write",
+    ),
+    (
+        "private-operator",
+        "import _operator, sys\n_operator.setitem(sys.modules, 'j', None)\n",
+        "G1 sys-modules-write",
     ),
 ]
 
@@ -352,6 +455,17 @@ NEGATIVE: list[tuple[str, str]] = [
     ("local-dict-update", "d = {}\nd.update(x=1)\nd.pop('x')\n"),
     ("rebound-plain-variable", "x = object()\ny = x\ny.attr = 2\n"),
     ("loader-result-read", "x = __import__('json').dumps({})\n"),
+    (
+        "setattr-alias-on-self",
+        "class A:\n    def m(self):\n        s = setattr\n        s(self, 'x', 1)\n",
+    ),
+    ("local-dict-ior", "d = {}\nd |= {'k': 1}\nd.__ior__({'j': 2})\n"),
+    (
+        "operator-on-local-dict",
+        "import operator\nd = {}\noperator.setitem(d, 'k', 1)\noperator.delitem(d, 'k')\n",
+    ),
+    ("operator-other", "import operator\nx = operator.add(1, 2)\nf = operator.itemgetter(0)\n"),
+    ("operator-read-sys-modules", "import operator, sys\nm = operator.getitem(sys.modules, 'json')\n"),
 ]
 
 
@@ -368,6 +482,7 @@ def test_ordinary_code_is_not_reported(source: str) -> None:
 _SPECIAL = frozenset(
     {"self", "cls", "mock", "unittest", "sys", "modules", "importlib", "reload", "builtins", "vars"}
     | {"setattr", "delattr", "import_module", "__import__", "super", "object"}
+    | {"operator", "setitem", "delitem", "ior"}
 )
 _IDENT = st.text(alphabet=string.ascii_lowercase, min_size=1, max_size=8).filter(
     lambda s: not keyword.iskeyword(s) and s not in _SPECIAL
@@ -453,6 +568,24 @@ def test_each_allowlist_entry_absorbs_exactly_one_finding(tmp_path: Path, entrie
     assert main(["--root", str(tmp_path), "--paths", str(src), "--allow", str(allow)]) == (1 if left else 0)
 
 
+def test_two_identical_calls_on_one_line_are_two_findings_and_need_two_entries(tmp_path: Path) -> None:
+    src = tmp_path / "src"
+    plant(src, "m.py", "def stamp(record, key):\n    setattr(record, key, 1); setattr(record, key, 2)\n")
+    findings = scan_roots([src])
+    assert [(f.pattern, f.line) for f in findings] == [("setattr", 2), ("setattr", 2)]
+    assert findings[0].text == findings[1].text  # the allowlist text stays line- and column-free
+    allow = plant(tmp_path, "allow.txt", _STAMP_ENTRY)
+    left = apply_allowlist(findings, read_allowlist(allow), tmp_path, "allow.txt")
+    assert patterns(left) == ["G1 setattr"]
+    assert main(["--root", str(tmp_path), "--paths", str(src), "--allow", str(allow)]) == 1
+
+
+def test_overlapping_roots_report_each_finding_once(tmp_path: Path) -> None:
+    src = tmp_path / "src"
+    plant(src, "pkg/m.py", "import json\njson.dumps = len\n")
+    assert patterns(scan_roots([src, src / "pkg", src / "pkg/m.py"])) == ["G1 attribute-assignment"]
+
+
 def test_an_identical_entry_beyond_the_findings_is_stale(tmp_path: Path) -> None:
     src = tmp_path / "src"
     plant(src, "m.py", "def stamp(record, key, n):\n    setattr(record, key, n)\n")
@@ -511,3 +644,74 @@ def test_the_default_scan_reads_packages_src_under_root(tmp_path: Path) -> None:
     assert main(["--root", str(tmp_path)]) == 1
     plant(tmp_path, "packages/demo/src/mailroom_demo/a.py", "import json\n")
     assert main(["--root", str(tmp_path)]) == 0
+
+
+def test_a_default_scan_that_finds_no_package_src_is_refused(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plant(tmp_path, "packages/demo/tests/test_a.py", "x = 1\n")  # a package without src/
+    assert main(["--root", str(tmp_path)]) == 2
+    err = capsys.readouterr().err.splitlines()
+    assert len(err) == 1 and "no packages/*/src" in err[0]
+    plant(tmp_path, "packages/demo/src/mailroom_demo/a.py", "x = 1\n")  # positive control
+    assert main(["--root", str(tmp_path)]) == 0
+
+
+# --- unreadable inputs and symlinks ----------------------------------------------------------
+
+
+def test_an_allowlist_that_is_a_folder_exits_2_with_one_line(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plant(tmp_path, "src/ok.py", "x = 1\n")
+    folder = tmp_path / "allow.d"
+    folder.mkdir()
+    assert main(["--root", str(tmp_path), "--paths", str(tmp_path / "src"), "--allow", str(folder)]) == 2
+    err = capsys.readouterr().err.splitlines()
+    assert len(err) == 1 and err[0].startswith("check_no_patch_layer: ")
+
+
+def test_an_unreadable_source_file_exits_2_with_one_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    src = tmp_path / "src"
+    plant(src, "ok.py", "x = 1\n")
+    locked = plant(src, "locked.py", "x = 1\n")
+    real_read_bytes = Path.read_bytes
+
+    def read_bytes(self: Path) -> bytes:  # the fault, injected where the scanner reads at call time
+        if self == locked:
+            raise PermissionError(13, "Permission denied", str(self))
+        return real_read_bytes(self)
+
+    assert main(["--root", str(tmp_path), "--paths", str(src)]) == 0  # positive control: readable
+    monkeypatch.setattr(Path, "read_bytes", read_bytes)
+    assert main(["--root", str(tmp_path), "--paths", str(src)]) == 2
+    err = capsys.readouterr().err.splitlines()
+    assert len(err) == 1 and "Permission denied" in err[0]
+
+
+def _symlink(link: Path, target: Path) -> None:
+    try:
+        link.symlink_to(target, target_is_directory=target.is_dir())
+    except (OSError, NotImplementedError) as exc:  # pragma: no cover - platform dependent
+        pytest.skip(f"symlinks not supported here: {exc}")
+
+
+def test_every_symlink_under_a_root_is_reported(tmp_path: Path) -> None:
+    elsewhere = tmp_path / "elsewhere"
+    target = plant(elsewhere, "hidden.py", "import json\njson.dumps = len\n")
+    src = tmp_path / "src"
+    plant(src, "pkg/ok.py", "x = 1\n")
+    _symlink(src / "pkg/linked_folder", elsewhere)
+    _symlink(src / "pkg/linked_file.py", target)
+    _symlink(src / "pkg/dangling", tmp_path / "missing")
+    findings = scan_roots([src])
+    assert [(f.rule, f.pattern, f.path.name) for f in findings] == [
+        ("G1", "symlink", "dangling"),
+        ("G1", "symlink", "linked_file.py"),
+        ("G1", "symlink", "linked_folder"),
+    ]
+    assert all("symbolic link" in f.detail for f in findings)
+    assert all(str(tmp_path) not in f.text for f in findings)  # the link target is not printed
+    assert main(["--root", str(tmp_path), "--paths", str(src)]) == 1
