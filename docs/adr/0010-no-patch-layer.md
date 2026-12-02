@@ -103,7 +103,7 @@ the cost only shows once several stack on one function.
 
 1. [x] E1: `scripts/check_no_patch_layer.py` (G1, G2) with positive and negative controls, in
    `make check`.
-2. [ ] E1 follow-up: run `make no-patch-layer` in the CircleCI `check` job (a `.circleci/`
-   change, governance review).
+2. [ ] E1 follow-up: run `make no-patch-layer` in the CircleCI `lint` job, where the other
+   `make check` gates run (a `.circleci/` change, governance review).
 3. [ ] E2: the toggle registry and its tests (G5 to G7); the `replace=True` scan (G3).
 4. [ ] E4: the prompt hash test (G8).
