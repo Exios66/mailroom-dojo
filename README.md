@@ -62,12 +62,13 @@ lists every target.
 | `make install` | Create `.venv` with every package (dependency order, dev extras) and the dev tools |
 | `make test` | Run every package's tests and the workspace tests |
 | `make test-fast` | The same tests with `pytest -x -q -n auto`: stop at the first failure, run in parallel |
-| `make check` | Every gate, in CI order: lint, typecheck, spell, boundaries, layout, session-links, test |
+| `make check` | Every gate, in CI order: lint, typecheck, spell, boundaries, no-patch-layer, layout, session-links, test |
 | `make lint` | `ruff check` and `ruff format --check` (no changes made) |
 | `make format` | Apply ruff's safe fixes and formatting |
 | `make typecheck` | `mypy --strict` over `common`, `dictionaries`, `engine`, `scripts/` and `tests/` (`[tool.mypy]` in `pyproject.toml`) |
 | `make spell` | `codespell` over the tracked text (config in `pyproject.toml`) |
 | `make boundaries` | The one-way dependency rule between packages |
+| `make no-patch-layer` | No runtime monkeypatching and no hotfix or patch modules in any package's `src/` (ADR-0010) |
 | `make layout` | This README's layout map against the real folders |
 | `make session-links` | No session links in tracked files or in commit messages since `origin/main` |
 | `make hooks` | Install the pre-commit and commit-msg hooks (ruff, codespell, file hygiene, no session links) |
@@ -115,7 +116,7 @@ mailroom-dojo/
 │   ├── handoff/               dated notes handing a chunk of work to the next session
 │   └── reports/               gate reports, written by scripts
 │       └── labels/            label data-quality, coverage and sandbox cross-check reports
-├── scripts/                   workspace checks: dependency boundaries, this layout map, session links, dictionary sources
+├── scripts/                   workspace checks: dependency boundaries, no patch layer, this layout map, session links, dictionary sources
 ├── tests/                     workspace-level tests (the dependency rule, hashing parity, the checks in scripts/)
 ├── tools/                     governance: the session-link guard and agent-hook tests (`tools/governance/`)
 ├── .circleci/                 CI (CircleCI only) and the full session-link guard script

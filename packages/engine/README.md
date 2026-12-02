@@ -26,5 +26,9 @@ python3 -m venv .venv && .venv/bin/pip install -e packages/common -e packages/di
   `mailroom_labels`, `mailroom_desk` or `mailroom_launcher` (dynamic imports included), and
   `scripts/check_boundaries.py` (`make boundaries`) holds the engine's row in the workspace
   table.
+- **No patch layer.** `scripts/check_no_patch_layer.py` (`make no-patch-layer`) scans every
+  package's `src/` for runtime monkeypatching (G1) and for modules named like a hotfix or a
+  patch (G2). An engine finding is never allowlisted: fix the node that owns the behaviour,
+  with a test.
 - **Tuning is configuration.** Classes, thresholds, routes, prompts and models live in
   `config/`, never in this package's code.
