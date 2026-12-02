@@ -132,8 +132,12 @@ The design says the TUI starts from the mailroom-reloaded TUI enhancements. Coun
 | same line count | `tui/pretty_log.py`, `floor_replay.py`, `board.py`, `web.py`, `tray_context.py`, `shell.py`, `watchdog.py`, `beacon.py`, `demo.py`, `services_panel.py`, `services_snapshot.py`, `__init__.py`; `watch.py`, `watch_target.py`, `api_floor.py`, `ports.py`, `services/beacon.py`, `services/poll.py`, `scripts/sand032/capture_watch_screenshots.py` | | |
 | removed | none of the operator modules | | |
 
-The operator surfaces grew from 11,260 to 16,756 lines over the rows both inventories hold, almost
-all of it in the floor (digest builder, page, app, read ranges). New run-folder files the floor
+The 28 sandbox rows now total 16,756 lines, 1,473 of them in the three modules added since
+`93f298c` (`console_log.py`, `scripts/floor_browser.py`, `job/read_ranges.py`). Most of the growth
+of the older rows is in the floor: `build_floor_digest.py` 1,067 to 2,410, `selftest_floor_digest.py`
+744 to 1,832, `floor.template.html` 529 to 1,445 and `floor_app.py` 484 to 760. (The 2026-11-18
+inventory groups some rows and counts the page apart, so a like-for-like total over the shared
+rows is not given.) New run-folder files the floor
 reads: `reads.jsonl`, `doc_texts/` (with `doc_texts/index.jsonl`), `prompts.jsonl`, and
 `score.field_scores` inside `items.jsonl`. The record importer reads none of them (G7, G8).
 

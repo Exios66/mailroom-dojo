@@ -1,7 +1,7 @@
 # Project 5: the engine
 
 Serves R1, R2, R3, R4, R5, R8, R9 and R10 of `docs/specs/2026-11-18-lean-rewrite-design.md`.
-Package: `packages/engine/` (`mailroom_engine`, planned). Configuration it reads:
+Package: `packages/engine/` (`mailroom_engine`; scaffold from E1). Configuration it reads:
 `config/policies/` and `config/prompts/<prompt_set>/` (both planned) and
 `config/clients/<client>/` (exists).
 
@@ -204,7 +204,7 @@ Each rule is a test or a check in `make check`. "Planned" files arrive with the 
 
 | # | Rule | Enforced by |
 |---|---|---|
-| G1 | **No runtime monkeypatching.** No engine source assigns to an attribute of a module or a class it imported (`mod.f = ...`, `Cls.m = ...`), calls `setattr` or `object.__setattr__` on anything but `self` inside its own class, writes `sys.modules[...]`, calls `importlib.reload`, or imports `unittest.mock`. | `scripts/check_no_patch_layer.py` (planned, E1): an `ast` scan over every package's `src/`, wired into `make check`, with planted positive controls (one fixture per pattern, each must be reported). |
+| G1 | **No runtime monkeypatching.** No engine source assigns to an attribute of a module or a class it imported (`mod.f = ...`, `Cls.m = ...`), calls `setattr` or `object.__setattr__` on anything but `self` inside its own class, writes `sys.modules[...]`, calls `importlib.reload`, or imports `unittest.mock`. | `scripts/check_no_patch_layer.py` (E1): an `ast` scan over every package's `src/`, wired into `make check`, with planted positive controls (one fixture per pattern, each must be reported). |
 | G2 | **No hotfix or patch module.** No module or package under `packages/*/src/` is named `*hotfix*`, `*patch*`, `*override*` or `*shim*`. | the same script; a planted file is reported. |
 | G3 | **Registries are closed before the first document.** Nodes and backends register at startup through `mailroom_common.registry`; the engine freezes each registry before it claims a document, and engine source never passes `replace=True`. | a test that registering after start is refused; the AST scan for `replace=True` in `packages/engine/src/` (planned). |
 | G4 | **Routing is data.** Every conditional edge is a policy-file rule evaluated by one condition evaluator over typed handoff fields, with a closed operator set. There is no Python router per node and no runtime rule registry (the old `add_route_rule` has no counterpart). | compiler tests: an unknown field, operator, node or cause is refused at compile time; a public-surface test lists `mailroom_engine.__all__` and fails on any rule-registration function; a test walks the compiled graph and asserts every edge function is the policy router. |
@@ -224,7 +224,7 @@ durable writes); each step names the gate it moves forward.
 
 | Step | Builds | Waits for | Proof gate for the PR |
 |---|---|---|---|
-| E0 | This plan; ADR-0009 (the policy file is the graph) and ADR-0010 (no patch layer) (both planned); `docs/test-strategy-engine.md` (planned); the README map line for `packages/engine/` | owner's go (given) | docs checks: every path and command exists or is marked planned |
+| E0 | This plan; ADR-0009 (the policy file is the graph) and ADR-0010 (no patch layer) (both written, Proposed); `docs/test-strategy-engine.md` (planned); the README map line for `packages/engine/` | owner's go (given) | docs checks: every path and command exists or is marked planned |
 | E1 | Package scaffold; boundary test (copy of `packages/record/tests/test_boundaries.py` with the engine's forbidden list: `dojo`, `labels`, `desk`, `launcher`); `scripts/check_no_patch_layer.py` (G1, G2) wired into `make check` | E0 | boundary test green; each planted pattern reported (positive controls); one mutation (removing one pattern from the scan) turns a test red |
 | E2 | Policy schema and compiler: load, validate and hash a policy (via `mailroom_common.config`), the condition evaluator, the toggle registry (G5 to G7), `mailroom-engine graph --policy <name>` (planned) drawing from the same file | E1 | the compiled topology of a `legacy` skeleton equals the vendored `ROUTE_SPECS` and `PLAIN_EDGES` (11 conditional routes plus the entry route, 3 plain edges, at the vendored snapshot), compared with a committed capture of the vendored declaration; property tests: random valid policies compile and hash stably, random invalid ones are refused with the exact error |
 | E3 | Node registry and typed handoffs: the envelope (sender, confidence as `float \| None`, blob refs, request to the receiver, requested-field list, violations), partial state updates, the entry-point group `mailroom.nodes` (the desk's node loads through it), one `handoff` event per edge | E2 | each edge writes one event and verifies with `verify_run`; a sentinel string planted in a synthetic document never appears in any event payload (leak test with a positive control) |

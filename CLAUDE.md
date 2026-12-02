@@ -62,7 +62,7 @@ output for the PR (`.claude/rules/evidence-contract.md`).
 
 **Lint, type and spelling gates** (owner decision, 2026-11-18): `make lint` (ruff check and
 format check), `make typecheck` (mypy `--strict`, only over the packages listed in
-`[tool.mypy] files`: today `common`, `dictionaries`, `scripts/` and `tests/`) and `make spell`
+`[tool.mypy] files`: today `common`, `dictionaries`, `engine`, `scripts/` and `tests/`) and `make spell`
 (codespell). Quote each one's exit code and last line. Claim only what ran: "ruff clean" and
 "mypy strict on <the listed packages>", never "type-safe" for a package mypy does not cover.
 

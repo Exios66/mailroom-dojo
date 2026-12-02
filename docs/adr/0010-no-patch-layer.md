@@ -101,7 +101,7 @@ the cost only shows once several stack on one function.
 
 ## Action items
 
-1. [ ] E1: `scripts/check_no_patch_layer.py` (G1, G2) with positive and negative controls, in
+1. [x] E1: `scripts/check_no_patch_layer.py` (G1, G2) with positive and negative controls, in
    `make check`.
 2. [ ] E1 follow-up: run `make no-patch-layer` in the CircleCI `check` job (a `.circleci/`
    change, governance review).
