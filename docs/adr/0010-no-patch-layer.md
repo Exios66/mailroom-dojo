@@ -39,7 +39,7 @@ What enforces it (engine plan, section 2):
 | # | Rule | Enforced by |
 |---|---|---|
 | G1 | No runtime monkeypatching: no assignment to an attribute of an imported module or class, no `setattr` or `object.__setattr__` on anything but `self` in its own class, no write to `sys.modules`, no `importlib.reload`, no `unittest.mock` in package source | `scripts/check_no_patch_layer.py` over every `packages/*/src/`, in `make check` (`make no-patch-layer`) |
-| G2 | No module or package named `*hotfix*`, `*patch*`, `*override*` or `*shim*` | the same script |
+| G2 | No module or package whose name has the word hotfix, patch, monkeypatch, override or shim (or a plural) in it, split on `_`, `-`, digits and camelCase (`vendor_hotfixes.py` is refused, `dispatch.py` is not) | the same script |
 | G3 | Registries close before the first document; engine source never passes `replace=True` | a registry test and a scan (planned, E2 and E3) |
 | G4 | Routing is data (ADR-0009): no Python router per node, no runtime rule registry | compiler and public-surface tests (planned, E2) |
 | G5 | Every toggle has an owner, a test and an expiry, in `config/policies/toggles.yaml` | registry tests; an expired experimental toggle fails the build (planned, E2) |
