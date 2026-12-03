@@ -137,3 +137,20 @@ numbers, so retuning the committed (provisional) file moves only the committed-f
 | The committed file is the design's table; the design's worked cases get their failing rules | `test_the_committed_rules_are_the_design_table`, `test_the_design_worked_cases_get_their_failing_rules` |
 
 Mutation shown red: disable the near-constant rule (six tests fail).
+
+## Evidence excerpt cap (owner ruling on the near-gold re-import)
+
+`mailroom_labels.importers.overlay` (`shorten_excerpt`, `load_excerpt_policy`, `--excerpt-policy`)
+and `config/clients/mailroom-dataset/overlay-import.yaml`; tests in `test_excerpt_cap.py`.
+
+| Claim | Test |
+| --- | --- |
+| At the cap unchanged; one over cut at a word boundary with the marker; a long word cut inside | `test_text_at_the_cap_is_unchanged`, `test_one_over_the_cap_is_cut_at_a_word_boundary_with_the_marker`, `test_a_word_longer_than_the_cap_is_cut_inside_it` |
+| A multi-byte character at the cut stays whole | `test_a_multibyte_character_at_the_cut_stays_whole` |
+| Deterministic, bounded, a prefix of the excerpt (property) | `test_the_cut_is_deterministic_bounded_and_a_prefix` |
+| The policy file is checked; the committed one caps at 240 | `test_the_policy_loader_refuses_a_bad_file`, `test_the_committed_policy_caps_at_240` |
+| The import cuts excerpts, never values, and records counts only; no policy copies as given | `test_the_import_cuts_excerpts_never_values_and_records_counts`, `test_without_a_policy_the_import_copies_excerpts_unchanged` |
+
+Mutation shown red: the word-boundary back-up disabled. No check in the workspace reads an
+excerpt's text against the document (the span offsets still name the full span); a future
+anchoring check must compare the excerpt without its marker as a prefix of the span.

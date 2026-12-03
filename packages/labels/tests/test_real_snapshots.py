@@ -414,6 +414,7 @@ def test_layout_map_names_the_label_folders() -> None:
         "hub-revisions.yaml",
         "known-warnings.yaml",
         "label-sets.yaml",
+        "overlay-import.yaml",
         "profile-extensions.yaml",
         "profile.yaml",
         "scoring.yaml",

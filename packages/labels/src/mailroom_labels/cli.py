@@ -43,7 +43,7 @@ import yaml
 
 from mailroom_labels.coverage import coverage as build_coverage
 from mailroom_labels.coverage import render_markdown
-from mailroom_labels.errors import LabelsError, ProfileError
+from mailroom_labels.errors import ConfigError, LabelsError, ProfileError
 from mailroom_labels.evidence import render_evidence_markdown, report_json
 from mailroom_labels.evidence_rules import judged_evidence_from_files
 from mailroom_labels.importers import (
@@ -57,6 +57,7 @@ from mailroom_labels.importers import (
 )
 from mailroom_labels.importers.common import file_sha256, known_warnings_for
 from mailroom_labels.importers.hub import load_hub_pins
+from mailroom_labels.importers.overlay import load_excerpt_policy
 from mailroom_labels.layers import corpus_index, read_layers
 from mailroom_labels.models import SNAPSHOT_ID_PATTERN
 from mailroom_labels.profile import ClientProfile, load_profile
@@ -262,9 +263,20 @@ def _overlay_command(name: str, build: Callable[..., Any], what: str) -> None:
         snapshot_id: IdOpt = None,
         known_warnings: KnownOpt = None,
         allow_rejected: AllowOpt = False,
+        excerpt_policy: Annotated[
+            Path | None,
+            typer.Option(
+                "--excerpt-policy",
+                help="overlay-import.yaml: cap evidence excerpts (never values); none copies them as given.",
+            ),
+        ] = None,
         check: CheckOpt = False,
     ) -> None:
         sid = snapshot_id or out.name
+        try:
+            policy = None if excerpt_policy is None else load_excerpt_policy(excerpt_policy)
+        except ConfigError as exc:
+            raise _usage_error(str(exc)) from exc
         _run_import(
             out,
             check,
@@ -277,6 +289,7 @@ def _overlay_command(name: str, build: Callable[..., Any], what: str) -> None:
                 snapshot_id=sid,
                 known_warnings=known_warnings_for(known_warnings, sid),
                 allow_rejected=allow_rejected,
+                excerpt_policy=policy,
             ),
             sid,
         )

@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from mailroom_labels.importers.overlay import build_overlay
+from mailroom_labels.importers.overlay import ExcerptPolicy, build_overlay
 from mailroom_labels.models import SnapshotManifest
 
 __all__ = ["build_near_gold"]
@@ -28,8 +28,10 @@ def build_near_gold(
     snapshot_id: str | None = None,
     known_warnings: Sequence[Mapping[str, str | None]] = (),
     allow_rejected: bool = False,
+    excerpt_policy: ExcerptPolicy | None = None,
 ) -> SnapshotManifest:
-    """Write the near-gold snapshot (see ``overlay.build_overlay``)."""
+    """Write the near-gold snapshot (see ``overlay.build_overlay``; ``excerpt_policy`` caps
+    evidence excerpts)."""
     return build_overlay(
         out_dir,
         kind="near_gold",
@@ -41,4 +43,5 @@ def build_near_gold(
         snapshot_id=snapshot_id,
         known_warnings=known_warnings,
         allow_rejected=allow_rejected,
+        excerpt_policy=excerpt_policy,
     )
