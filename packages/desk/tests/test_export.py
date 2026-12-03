@@ -18,6 +18,7 @@ from desk_testkit import (
     FakeClock,
     accept,
     correction,
+    engine_append,
     fix,
     log_of,
     make_run,
@@ -199,6 +200,29 @@ def test_the_latest_resolution_of_a_document_counts(env: SimpleNamespace, tmp_pa
     held = env.desk.export_labels(tmp_path / "two")
     assert rows_of(tmp_path / "two") == []
     assert sorted(n.reason for n in held.not_exported) == ["back_in_review", "superseded"]
+
+    # The reopened episode is then closed by a non-desk event (another node's output): the
+    # doubted decision still does not count, and it is listed, never exported as gold.
+    engine_append(env.root, "r1", "d1", "output", node="step")
+    closed = env.desk.export_labels(tmp_path / "three")
+    assert rows_of(tmp_path / "three") == []
+    assert ("returned_to_review", second.event.seq) in [(n.reason, n.seq) for n in closed.not_exported]
+    assert sorted(n.reason for n in closed.not_exported) == ["returned_to_review", "superseded"]
+
+
+def test_a_decision_followed_by_a_new_episode_closed_elsewhere_does_not_count(
+    env: SimpleNamespace, tmp_path: Path
+) -> None:
+    # The same through enqueue: resolved, enqueued again, closed by another node's event.
+    done = decide(env.desk, "d1", "correct", correction("kind_a", "accept", fix("f_name", "Doubted")))
+    env.desk.enqueue(request("d1", "flag_low"), POL)
+    engine_append(env.root, "r1", "d1", "decision", node="step")
+    # Positive control: a document resolved once and left alone exports.
+    decide(env.desk, "d2", "correct", correction("kind_a", "accept", fix("f_name", "Kept")))
+    result = env.desk.export_labels(tmp_path / "snap")
+    assert [(r["doc_id"], r["entry"]["value"]) for r in rows_of(tmp_path / "snap")] == [("d2", "Kept")]
+    left = [(n.doc_id, n.reason, n.seq) for n in result.not_exported if n.reason != "class_decision"]
+    assert left == [("d1", "returned_to_review", done.event.seq)]
 
 
 def test_across_runs_the_latest_reviewed_at_wins(tmp_path: Path) -> None:

@@ -201,9 +201,11 @@ Also `assign`, `release`, `escalate`, `defer` and `reopen` (see `desk.py`, "Case
   resolution's time, and builds the snapshot with `mailroom_labels.importers.review.build_review`,
   so the labels resolver reads the rows as `gold` (`review:gold`) with the reviewer. The
   latest resolution of a document in a run counts; earlier ones are `superseded`; a
-  document back in review, a reject, a class decision (no class layer in labels yet), a
-  tombstoned, missing or unreadable correction and a value the labels reader refuses are
-  each listed in `not_exported` and counted, never fatal and never silent. A field's own
+  document back in review (`back_in_review`), a decision followed by a new review episode
+  that another node's event closed (`returned_to_review`), a reject, a class decision (no
+  class layer in labels yet), a tombstoned, missing or unreadable correction and a value
+  the labels reader refuses are each listed in `not_exported` and counted, never fatal and
+  never silent. A field's own
   note goes in its row's `note`; the case note and the reject reason never reach a row.
   `out_dir` must be missing or empty (`ExportTargetExists`): every export is a new
   snapshot, never a rebuild of an existing one, and the same record gives byte-identical

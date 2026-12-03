@@ -30,7 +30,9 @@ What counts
   later decision did not list is not a candidate any more. A document that is back in
   review (its head is a ``review`` event: reopened or enqueued again, not yet resolved)
   gives no row either (``back_in_review``) until it is resolved again: its last decision is
-  in doubt.
+  in doubt. It stays in doubt when that new episode (a ``review`` event after the decision:
+  an ``enqueue`` or a ``reopen``) is closed by another node's event rather than a desk
+  resolution: the decision gives no row (``returned_to_review``).
 - A counted resolution whose correction blob is tombstoned or missing is skipped
   (``correction_tombstoned``, ``correction_missing``), never fatal, and an older resolution
   is never used in its place (that would bring back a decision the reviewer replaced). A
@@ -104,6 +106,7 @@ Reason = Literal[
     "reject",
     "superseded",
     "back_in_review",
+    "returned_to_review",
     "correction_tombstoned",
     "correction_missing",
     "unreadable",
@@ -270,6 +273,8 @@ def decision_rows(
         try:
             if events[-1].kind == "review":
                 raise _Skip("back_in_review")
+            if any(e.kind == "review" for e in events if e.seq > latest.seq):
+                raise _Skip("returned_to_review")
             payload, fields, doc_class = _counted(latest, blobs)
         except _Skip as skip:
             left.append(
