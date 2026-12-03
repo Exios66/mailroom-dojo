@@ -44,7 +44,8 @@ G1, no runtime monkeypatching. Patterns:
 
 An imported name is one bound in the file, in any scope, by ``import m`` (``import a.b``
 binds ``a``), ``from m import C``, or an assignment from a loader call
-(``x = importlib.import_module(...)``, ``x = __import__(...)``), followed through plain
+(``x = importlib.import_module(...)``, ``x = __import__(...)``; a loader call whose first
+argument is the string ``'importlib'`` or ``'builtins'`` binds that module), followed through plain
 rebindings to a fixpoint: ``j = m``, ``j: T = m``, ``(j := m)`` and ``j, k = m, n``, in any
 order in the file. ``sys``, ``sys.modules``, ``importlib``, the loaders (``import_module``,
 ``__import__``), ``builtins``, ``setattr``, ``delattr`` and ``vars``, ``operator`` (and
@@ -71,7 +72,8 @@ method called unbound on its type (``dict.__setitem__(sys.modules, ...)``,
 ``dict.update(vars(json), ...)``). ``setattr``, ``delattr``, ``vars``, ``builtins``,
 ``operator`` or an item setter reached through an attribute, a loader call, ``getattr`` or
 a container (``getattr(builtins, 'setattr')``,
-``importlib.import_module('operator').setitem``). A name rebound through ``global`` from
+``importlib.import_module('operator').setitem``); only ``importlib`` and ``builtins`` bound
+to a name from a loader call are followed. A name rebound through ``global`` from
 another module, ``exec``, ``eval`` or ``compile``, ``gc.get_referents`` and other
 reflection. A ``self`` that is not the instance: ``self`` rebound inside a method
 (``self = json``), a classmethod or staticmethod made other than by a decorator
@@ -329,8 +331,14 @@ class _Bindings:
                 sets.append(self.item_setter_names)
             if self.is_vars(value):
                 sets.append(self.vars_names)
-        if self.is_loader_call(value):
+        if isinstance(value, ast.Call) and self.is_loader_call(value):
             sets.append(self.imported)
+            # ``il = __import__('importlib')``, ``b = import_module('builtins')``
+            first = value.args[0] if value.args else None
+            if isinstance(first, ast.Constant) and first.value == "importlib":
+                sets.append(self.importlib_names)
+            if isinstance(first, ast.Constant) and first.value == "builtins":
+                sets.append(self.builtins_names)
         return sets
 
 

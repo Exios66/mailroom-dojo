@@ -185,6 +185,22 @@ POSITIVE: list[tuple[str, str, str]] = [
         "import importlib\nload = importlib.import_module\nm = load('json')\nm.dumps = len\n",
         "G1 attribute-assignment",
     ),
+    # importlib or builtins bound from a loader call: its loader and setters are followed
+    (
+        "importlib-from-loader-root",
+        "il = __import__('importlib')\nil.import_module('json').dumps = len\n",
+        "G1 attribute-assignment",
+    ),
+    (
+        "importlib-from-loader-bound",
+        "il = __import__('importlib')\nm = il.import_module('json')\nm.dumps = len\n",
+        "G1 attribute-assignment",
+    ),
+    (
+        "builtins-from-loader-setattr",
+        "import importlib, json\nb = importlib.import_module('builtins')\nb.setattr(json, 'dumps', len)\n",
+        "G1 setattr",
+    ),
     # plain rebinding of an imported name, of sys or of sys.modules before the write
     ("rebound-module", "import json\nj = json\nj.dumps = len\n", "G1 attribute-assignment"),
     (
