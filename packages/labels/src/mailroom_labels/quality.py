@@ -11,7 +11,8 @@ Checks against the corpus index (the Hub snapshot): unknown document, class and 
 disagreement, stale content hash, Hub text not verified, a document indexed twice. Within
 and across layers: duplicate (document, field) in one layer (review decisions per rank),
 a status the layer does not allow, a truth flag that contradicts the status, a review
-decision aimed at a label no layer has, a decision that contradicts a human decision.
+decision aimed at a label no layer has, two signed gate decisions that disagree, a decision
+made outside a gate round that contradicts a person's decision also made outside one.
 Against the client profile's ``legacy_gold_reviews``: a pinned snapshot id that loads with
 another manifest hash or layer schema (``legacy_pin_mismatch``; the pinned pre-gate review
 snapshot is frozen, and a rebuilt one would silently lose its legacy gold).
@@ -310,7 +311,12 @@ def _check_duplicates(records: Sequence[LayerRecord], out: _Once) -> None:
 
 
 def _check_decisions(records: Sequence[LayerRecord], out: _Once) -> None:
+    """Orphan decisions, and decisions on one cell that contradict each other. A conflict is
+    between two signed gate decisions (``review:gold``) or between two decisions made outside
+    a gate round, one of them a person's. A gate decision supersedes every non-gate decision on
+    its cell (a person's silver desk decision included), so those never conflict with it."""
     labelled = {(r.document_id, r.field) for r in records if r.layer != "review"}
+    gate: dict[tuple, list[LayerRecord]] = defaultdict(list)
     human: dict[tuple, list[LayerRecord]] = defaultdict(list)
     others: dict[tuple, list[LayerRecord]] = defaultdict(list)
     for r in records:
@@ -328,23 +334,32 @@ def _check_decisions(records: Sequence[LayerRecord], out: _Once) -> None:
                     detail="no layer labels this field",
                 ),
             )
-        # a gold decision or any person's decision (gold or not): another value contradicts it
-        decided = r.rank == "review:gold" or (r.reviewer or "").startswith("human:")
-        (human if decided else others)[key].append(r)
-    for key, decisions in sorted(human.items()):
-        values = {canonical_json(d.value) for d in decisions}
-        for r in sorted(decisions[1:] + others.get(key, []), key=_where):
+        if r.rank == "review:gold":
+            gate[key].append(r)
+        elif (r.reviewer or "").startswith("human:"):
+            human[key].append(r)
+        else:
+            others[key].append(r)
+
+    def report(decided: list[LayerRecord], rest: list[LayerRecord], what: str) -> None:
+        values = {canonical_json(d.value) for d in decided}
+        for r in sorted(decided[1:] + rest, key=_where):
             if canonical_json(r.value) not in values or len(values) > 1:
                 out.add(
                     finding(
                         "conflicting_decision",
-                        doc=key[0],
-                        field=key[1],
+                        doc=r.document_id,
+                        field=r.field,
                         layer="review",
                         location=_where(r),
-                        detail=f"{r.reviewer} disagrees with a human decision",
+                        detail=f"{r.reviewer} disagrees with {what}",
                     ),
                 )
+
+    for key, decisions in sorted(gate.items()):
+        report(decisions, [], "another signed gate decision")
+    for key, decisions in sorted(human.items()):
+        report(decisions, others.get(key, []), "a human decision made outside a gate round")
 
 
 def _text_unverified_owners(snapshots: Sequence[LabelSnapshot]) -> dict[str, str]:

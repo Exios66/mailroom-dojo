@@ -165,11 +165,22 @@ CASES: list[Case] = [
         {("orphan_decision", "D4", "recipient")},
     ),
     (
+        # a person's decision outside a gate round against the model's (a gate decision would
+        # supersede both, so it is never one side of this conflict)
         "conflicting_decision",
+        lambda r: [
+            make_snapshot(
+                r, "review", [review_row("D2", "action_items", ["call"], human=True)], snapshot_id="rv-extra"
+            )
+        ],
+        {("conflicting_decision", "D2", "action_items"), ("duplicate_label", "D2", "action_items")},
+    ),
+    (
+        "gate_decision_supersedes_a_model_decision",
         lambda r: [
             make_snapshot(r, "review", [review_row("D1", "sent_on", "1999-01-01")], snapshot_id="rv-extra")
         ],
-        {("conflicting_decision", "D1", "sent_on")},
+        set(),
     ),
     (
         "conflicting_human_decisions",
@@ -627,3 +638,46 @@ def test_a_pinned_id_rebuilt_as_review_v2_is_an_error(tmp_path: Path) -> None:
     report, _ = check_dirs([hub, v2], prof)
     assert [(f.kind, f.severity) for f in report.findings] == [("legacy_pin_mismatch", "error")]
     assert CURRENT_LAYER_SCHEMA["review"] in report.findings[0].detail
+
+
+# --- G1 second review: a signed gate decision supersedes non-gate decisions ------------------
+
+
+_V2 = CURRENT_LAYER_SCHEMA["review"]
+
+
+def _decisions(tmp_path: Path, *rows: tuple[str, dict]) -> list[str]:
+    hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Hub"})])
+    dirs = [hub] + [
+        make_snapshot(tmp_path, "review", [row], layer_schema=_V2, snapshot_id=sid) for sid, row in rows
+    ]
+    report, _ = check_dirs(dirs, profile())
+    return [f.kind for f in report.findings]
+
+
+def test_a_signed_gate_row_that_corrects_a_silver_person_decision_is_no_conflict(tmp_path: Path) -> None:
+    """Probe P2: a person's desk decision outside a round is silver; the gate round decides the
+    cell and supersedes it, so the two are not a conflicting decision."""
+    desk = review_row_v2("D1", "sender", "Desk", gate=None)
+    gate = review_row_v2("D1", "sender", "Gate")
+    assert _decisions(tmp_path, ("rv-desk", desk), ("rv-gate", gate)) == []
+
+
+def test_a_signed_gate_row_that_corrects_a_model_decision_is_no_conflict(tmp_path: Path) -> None:
+    model = review_row_v2("D1", "sender", "Model", human=False, gate=None)
+    gate = review_row_v2("D1", "sender", "Gate")
+    assert _decisions(tmp_path, ("rv-model", model), ("rv-gate", gate)) == []
+
+
+def test_two_non_gate_decisions_that_disagree_still_conflict(tmp_path: Path) -> None:
+    desk = review_row_v2("D1", "sender", "Desk", gate=None)
+    model = review_row_v2("D1", "sender", "Model", human=False, gate=None)
+    assert "conflicting_decision" in _decisions(tmp_path, ("rv-desk", desk), ("rv-model", model))
+
+
+def test_two_signed_gate_decisions_that_disagree_still_conflict(tmp_path: Path) -> None:
+    """Two signed rounds on one cell stay a conflict until G9 makes the later round win."""
+    r1 = review_row_v2("D1", "sender", "One", gate={"round_id": "r1", "basis": "human_decision", "signed_by": "AB"})
+    r2 = review_row_v2("D1", "sender", "Two", gate={"round_id": "r2", "basis": "human_decision", "signed_by": "AB"})
+    kinds = _decisions(tmp_path, ("rv-1", r1), ("rv-2", r2))
+    assert "conflicting_decision" in kinds
