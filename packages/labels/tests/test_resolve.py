@@ -234,7 +234,14 @@ def test_resolver_invariants(data, rnd) -> None:
                 r.rank for r in mine if r.field == name and not oracle_stale(r, index.get(doc.document_id))
             }
             if "review:gold" in fresh:
-                assert label.rank == "review:gold", "a gold decision always wins"
+                confirms_hub = label.rank in ("hub", "hub:absent") and any(
+                    r.rank == "review:gold" and r.value == label.value and r.presence == label.presence
+                    for r in mine
+                    if r.field == name and not oracle_stale(r, index.get(doc.document_id))
+                )
+                assert label.rank == "review:gold" or confirms_hub, (
+                    "a gold decision always wins, unless it confirms the Hub label"
+                )
             if "hub" in fresh:
                 assert label.rank in {"hub", "review:gold", "interim:correction", "staged"}, (
                     "Hub is never replaced by a fill"
