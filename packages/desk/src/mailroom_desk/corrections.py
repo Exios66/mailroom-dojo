@@ -19,7 +19,10 @@ checks the correction against that data:
 - a field of a list type (``entity_list`` and ``entity_list:<item>``) holds a list, any
   other field holds no list or object; a ``label`` field with a vocabulary holds one of its
   values; ``None`` is always allowed (a missing value);
-- an ``absent`` reason goes with the value ``None``.
+- an ``absent`` reason goes with the value ``None``;
+- every string (notes, evidence, absent reasons, strings inside values, names) is UTF-8
+  text: a lone surrogate cannot be stored as canonical JSON, so it is a problem here, before
+  any lock, rather than an encoding error while the blob is written.
 
 The profile's hash (``hash_obj`` of its JSON dump) is recorded in the resolution payload,
 and its client name and hash in the blob, so the check can be repeated later.
@@ -84,11 +87,38 @@ def _value_problem(where: str, verdict: FieldVerdict, spec: FieldSpec, profile: 
     return None
 
 
+def _not_utf8(value: Any) -> bool:
+    """True when ``value`` (a string, or JSON holding strings) is not UTF-8 encodable."""
+    try:
+        canonical_json({"value": value})
+    except UnicodeEncodeError:
+        return True
+    return False
+
+
+def _text_problems(correction: Correction) -> list[str]:
+    """A problem for each place of ``correction`` holding text that is not UTF-8 (by
+    position, never the text)."""
+    places: list[tuple[str, Any]] = [("note", correction.note)]
+    if correction.doc_class is not None:
+        places.append(("doc_class.value", correction.doc_class.value))
+    for i, verdict in enumerate(correction.fields):
+        where = f"fields[{i}]"
+        places += [
+            (f"{where}.field", verdict.field),
+            (f"{where}.note", verdict.note),
+            (f"{where}.entry.value", verdict.entry.value),
+            (f"{where}.entry.evidence", verdict.entry.evidence),
+            (f"{where}.entry.absent", verdict.entry.absent),
+        ]
+    return [f"{where}: not UTF-8 text (a lone surrogate)" for where, value in places if _not_utf8(value)]
+
+
 def check_correction(
     resolution: str, correction: Correction, profile: ClientProfile, reject_reason: str | None
 ) -> list[str]:
     """Every problem with ``correction`` for ``resolution`` under ``profile`` (see the module doc)."""
-    problems: list[str] = []
+    problems: list[str] = _text_problems(correction)
     fields = correction.fields
     cls = correction.doc_class
     verdicts = [f.verdict for f in fields]

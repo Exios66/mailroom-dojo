@@ -644,6 +644,50 @@ BAD_CORRECTIONS: list[tuple[str, str, Correction, str | None, str]] = [
         None,
         "an absent reason goes with the value None",
     ),
+    # Text that is not valid UTF-8 (a lone surrogate) cannot be stored as canonical JSON:
+    # refused before the lock, by position, never by value.
+    (
+        "a case note that is not UTF-8",
+        "approve_as_is",
+        correction("kind_a", "accept", accept("f_name", "x"), note="\ud800"),
+        None,
+        "note: not UTF-8 text",
+    ),
+    (
+        "a field note that is not UTF-8",
+        "correct",
+        correction("kind_a", "accept", fix("f_name", "x", note="\udfff")),
+        None,
+        "fields[0].note: not UTF-8 text",
+    ),
+    (
+        "evidence that is not UTF-8",
+        "approve_as_is",
+        correction("kind_a", "accept", accept("f_name", "x", evidence="ok \udc00")),
+        None,
+        "fields[0].entry.evidence: not UTF-8 text",
+    ),
+    (
+        "an absent reason that is not UTF-8",
+        "approve_as_is",
+        correction("kind_a", "accept", accept("f_name", None, absent="\ud800")),
+        None,
+        "fields[0].entry.absent: not UTF-8 text",
+    ),
+    (
+        # FieldEntry refuses such a value when validated; a constructed one is still caught.
+        "a value that is not UTF-8, built without validation",
+        "correct",
+        correction(
+            "kind_a",
+            "accept",
+            FieldVerdict(
+                field="f_list", verdict="correct", entry=FieldEntry.model_construct(value=[{"k": "\ud800"}])
+            ),
+        ),
+        None,
+        "fields[0].entry.value: not UTF-8 text",
+    ),
 ]
 
 
@@ -660,6 +704,7 @@ def test_a_correction_that_does_not_fit_is_refused_before_anything_is_written(
     with pytest.raises(InvalidCorrection) as info:
         resolve(env, resolution=resolution, corr=corr, reject_reason=reason)
     assert any(expect in p for p in info.value.problems), info.value.problems
+    assert not any(0xD800 <= ord(c) <= 0xDFFF for c in str(info.value))  # never echoes a value
     assert segment_files(env.root) == before and blob_count(env.root) == blobs
 
 
@@ -669,6 +714,7 @@ def test_correction_models_refuse_bad_shapes() -> None:
         lambda: FieldVerdict(field="", verdict="accept", entry=FieldEntry(value=1)),
         lambda: FieldVerdict(field="f", verdict="keep", entry=FieldEntry(value=1)),  # type: ignore[arg-type]
         lambda: FieldEntry(value=float("nan")),
+        lambda: FieldEntry(value={"k": ["\ud800"]}),  # not UTF-8 text
         lambda: FieldEntry(value=1, extra=2),  # type: ignore[call-arg]
     ):
         with pytest.raises(ValidationError):

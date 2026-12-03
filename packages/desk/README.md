@@ -172,8 +172,9 @@ Also `assign`, `release`, `escalate`, `defer` and `reopen` (see `desk.py`, "Case
   decision must be a class of the profile; each field a field of that class, listed once;
   a list type (`entity_list`, `entity_list:<item>`) holds a list and any other type one
   value; a `label` with a vocabulary one of its values; an `absent` reason goes with the
-  value `None`. A correction that does not fit is `InvalidCorrection` before any lock or
-  write, and its problems never echo a value or a note. The profile's hash is recorded.
+  value `None`; every note, evidence quote, absent reason, name and string in a value is
+  UTF-8 text (no lone surrogate). A correction that does not fit is `InvalidCorrection`
+  before any lock or write, and its problems never echo a value or a note. The profile's hash is recorded.
 - `resolve` takes an optional `client_ref` (a reference, such as `client:<name>`, for the
   client that passed the decision on). The event and blob depend only on the inputs, the
   case and the clock, so a gateway call and a direct call with the same inputs write the
