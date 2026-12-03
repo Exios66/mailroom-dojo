@@ -206,24 +206,21 @@ mailroom-labels import-near-gold --out labels/near-gold-2026-11-17 --source-dir 
 ```
 
 `<sandbox>` is a checkout of the sandbox at that commit. The committed review snapshot
-`labels/gold-review-2026-11-18-r2` is derived from the imported snapshot
-`gold-review-2026-11-18` (manifest `cf19afd1b077056bc64d2d666bafb23f2bfe301d1c3f19b64121f7e50895c6bf`,
-not kept in the tree): `scripts/derive_review_snapshot.py` copies every row and only replaces
-the reviewer's initials at the start of a note with `review desk`; its manifest keeps the
-import's `source` and records the derivation under `source.derived_from`. The import's inputs
-(path, rows and sha256 of each decision file and the desk log) are in
-`labels/gold-review-2026-11-18-r2/manifest.json` (`source.files`, kept from the import); its
-decision files are project files, not in a public repository, so the import is rebuilt with
-`import-review --decisions-root <dir> --decisions <file>... --desk-root <sandbox> --desk
-data/labels/review/human_reviews.jsonl --provenance <json>` against copies whose sha256
-matches, then derived (`--source` is that import's output directory, named
-`gold-review-2026-11-18`):
-
-```bash
-python packages/labels/scripts/derive_review_snapshot.py --source <dir>/gold-review-2026-11-18 \
-    --out labels/gold-review-2026-11-18-r2 \
-    --known-warnings config/clients/mailroom-dataset/known-warnings.yaml --check
-```
+`labels/gold-review-2026-11-18-r2` is **frozen: it is never rebuilt**. It was derived from the
+imported snapshot `gold-review-2026-11-18` (manifest
+`cf19afd1b077056bc64d2d666bafb23f2bfe301d1c3f19b64121f7e50895c6bf`, not kept in the tree), whose
+decision files are project files, not in a public repository: `scripts/derive_review_snapshot.py`
+copied every row and only replaced the reviewer's initials at the start of a note with
+`review desk`; its manifest keeps the import's `source` (path, rows and sha256 of each decision
+file and the desk log, `source.files`) and records the derivation under `source.derived_from`.
+The recipe that wrote it cannot reproduce it today: `import-review` now writes
+`mailroom-labels/review/v2` and the derivation copies its source's layer schema, so a rebuild
+would be a v2 snapshot with another manifest hash. The client profile pins this snapshot's id
+and manifest hash under `legacy_gold_reviews`, and only that pinned v1 snapshot reads its 8 human
+desk decisions as gold `legacy_human`; a pinned id that loads with another hash or layer schema
+is a `legacy_pin_mismatch` error in `mailroom-labels verify`, never 8 gold labels silently read
+as near_gold. `derive_review_snapshot.py` stays for new review snapshots, which are v2 and
+silver until a signed gate round.
 
 A committed snapshot is never rewritten in place: `--check` must report it identical. An intended
 data change is written as a new snapshot (a new `--out labels/<new-id>` and a new id), after which

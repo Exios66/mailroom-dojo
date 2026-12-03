@@ -402,3 +402,15 @@ def test_layout_map_names_the_label_folders() -> None:
         "profile.yaml",
         "scoring.yaml",
     ]
+
+
+def test_the_committed_set_with_a_stale_legacy_pin_fails_verify() -> None:
+    """The pinned pre-gate review snapshot is frozen: a profile pin that no longer matches its
+    manifest hash (a rebuild) is an error, never 8 gold labels silently read as near_gold."""
+    prof = load_profile(PROFILE)
+    report, _ = check_dirs(DIRS, prof)
+    assert "legacy_pin_mismatch" not in report.kinds()
+    stale = prof.model_copy(update={"legacy_gold_reviews": {"gold-review-2026-11-18-r2": "0" * 64}})
+    report, _ = check_dirs(DIRS, stale)
+    assert [(f.kind, f.location) for f in report.errors] == [("legacy_pin_mismatch", "gold-review-2026-11-18-r2")]
+    assert verify(report) == 1

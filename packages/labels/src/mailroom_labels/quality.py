@@ -12,6 +12,9 @@ disagreement, stale content hash, Hub text not verified, a document indexed twic
 and across layers: duplicate (document, field) in one layer (review decisions per rank),
 a status the layer does not allow, a truth flag that contradicts the status, a review
 decision aimed at a label no layer has, a decision that contradicts a human decision.
+Against the client profile's ``legacy_gold_reviews``: a pinned snapshot id that loads with
+another manifest hash or layer schema (``legacy_pin_mismatch``; the pinned pre-gate review
+snapshot is frozen, and a rebuilt one would silently lose its legacy gold).
 Against the client profile: unknown class, subclass or field, a value that does not have
 its field type, a closed-label value outside its vocabulary.
 """
@@ -32,7 +35,15 @@ from mailroom_labels.errors import (
     UnknownSnapshotSchema,
 )
 from mailroom_labels.findings import finding
-from mailroom_labels.layers import LayerRead, corpus_index, hash_matches, read_layer, supports
+from mailroom_labels.layers import (
+    REVIEW_V1_SCHEMA,
+    LayerRead,
+    corpus_index,
+    hash_matches,
+    is_legacy_gold,
+    read_layer,
+    supports,
+)
 from mailroom_labels.models import DROPPED_SOURCE_KEYS, Finding, LayerRecord
 from mailroom_labels.profile import ClientProfile
 from mailroom_labels.snapshot import LabelSnapshot, load_snapshot
@@ -436,6 +447,20 @@ def check(snapshots: Sequence[LabelSnapshot], profile: ClientProfile) -> Quality
             continue
         read.extend(part)
     for snap in snapshots:
+        pin = profile.legacy_gold_reviews.get(snap.snapshot_id)
+        if pin is not None and not is_legacy_gold(snap, profile.legacy_gold_reviews):
+            # a rebuilt pre-gate snapshot would silently turn its legacy gold into near_gold
+            extra.append(
+                finding(
+                    "legacy_pin_mismatch",
+                    layer=snap.kind,
+                    location=snap.snapshot_id,
+                    detail=f"the profile pins {snap.snapshot_id!r} at manifest {pin} as a "
+                    f"{REVIEW_V1_SCHEMA} review snapshot; it loaded as a {snap.kind} snapshot "
+                    f"({snap.manifest.layer_schema}) with manifest {snap.manifest_hash}: "
+                    "the pinned snapshot is frozen and never rebuilt",
+                )
+            )
         text_check = snap.manifest.source.get("text_check")
         if snap.kind == "hub" and not (isinstance(text_check, Mapping) and text_check.get("run") is True):
             extra.append(

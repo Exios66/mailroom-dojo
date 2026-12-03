@@ -29,7 +29,7 @@ from mailroom_labels.findings import SEVERITY
 from mailroom_labels.layers import CURRENT_LAYER_SCHEMA, corpus_index, read_layers
 from mailroom_labels.quality import check, check_dirs, value_matches_type, verify
 from mailroom_labels.resolve import resolve
-from mailroom_labels.snapshot import load_snapshot_set
+from mailroom_labels.snapshot import load_snapshot, load_snapshot_set
 
 BASE_IDS = {"hub-test", "interim-test", "near_gold-test", "review-test"}
 
@@ -311,6 +311,7 @@ EXPECTED_SEVERITY = {
     "inconsistent_truth_flag": "error",
     "orphan_decision": "warning",
     "conflicting_decision": "error",
+    "legacy_pin_mismatch": "error",
     "unknown_class": "error",
     "unknown_subclass": "error",
     "unknown_field": "error",
@@ -342,7 +343,8 @@ def test_failure_state_is_reported_and_neighbours_still_load(tmp_path: Path, nam
 
 
 def test_every_finding_kind_has_a_failure_state_test() -> None:
-    covered = {k for _, _, expected in CASES for k, _, _ in expected} | {"missing_hub"}
+    # missing_hub and legacy_pin_mismatch (it needs a pinned profile) have their own tests
+    covered = {k for _, _, expected in CASES for k, _, _ in expected} | {"missing_hub", "legacy_pin_mismatch"}
     assert covered == set(SEVERITY)
 
 
@@ -584,3 +586,44 @@ def test_a_text_unverified_warning_is_accepted_only_by_the_hub_snapshot_that_hol
     got = [(f.location, f.known) for f in report.findings if f.kind == "text_unverified"]
     assert got == [("hub-a", True)]
     assert verify(report, strict=True) == 0
+
+
+# --- G1 second review: a pinned legacy review snapshot must keep its manifest hash --------------------------
+
+
+def test_a_pinned_legacy_review_snapshot_with_another_manifest_hash_is_an_error(tmp_path: Path) -> None:
+    """A rebuilt pre-gate review snapshot (new manifest hash) would silently turn its legacy
+    gold decisions into near_gold: the quality gate names the snapshot instead."""
+    hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Ann"})])
+    review = make_snapshot(tmp_path, "review", [review_row("D1", "sender", "Ann", human=True)])
+    base, snap = [hub, review], load_snapshot(review)
+    for pin, kinds in (
+        (snap.manifest_hash, []),
+        ("0" * 64, ["legacy_pin_mismatch"]),
+    ):
+        prof = profile().model_copy(update={"legacy_gold_reviews": {"review-test": pin}})
+        report, _ = check_dirs(base, prof)
+        read = read_layers(load_snapshot_set(base), legacy_gold_reviews=prof.legacy_gold_reviews)
+        assert [r.rank for r in read.records if r.layer == "review"] == (
+            ["review:gold"] if not kinds else ["review:near_gold"]
+        )
+        assert [f.kind for f in report.findings] == kinds
+    (f,) = report.findings
+    assert (f.severity, f.location) == ("error", "review-test")
+    assert snap.manifest_hash in f.detail and "0" * 64 in f.detail
+    assert verify(report) == 1
+
+
+def test_a_pinned_id_rebuilt_as_review_v2_is_an_error(tmp_path: Path) -> None:
+    hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Hub"})])
+    v2 = make_snapshot(
+        tmp_path,
+        "review",
+        [review_row_v2("D1", "sender", "Hub", gate=None)],
+        layer_schema=CURRENT_LAYER_SCHEMA["review"],
+    )
+    pin = load_snapshot(v2).manifest_hash  # even with its own hash pinned: legacy gold is v1 only
+    prof = profile().model_copy(update={"legacy_gold_reviews": {"review-test": pin}})
+    report, _ = check_dirs([hub, v2], prof)
+    assert [(f.kind, f.severity) for f in report.findings] == [("legacy_pin_mismatch", "error")]
+    assert CURRENT_LAYER_SCHEMA["review"] in report.findings[0].detail

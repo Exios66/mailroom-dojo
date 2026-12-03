@@ -43,6 +43,9 @@ SEVERITY: dict[str, str] = {
     "inconsistent_truth_flag": "error",
     "orphan_decision": "warning",
     "conflicting_decision": "error",
+    # a snapshot pinned under the profile's legacy_gold_reviews loaded with another manifest
+    # hash or layer schema: its legacy gold decisions would silently read as near_gold
+    "legacy_pin_mismatch": "error",
     # against the client profile
     "unknown_class": "error",
     "unknown_subclass": "error",
