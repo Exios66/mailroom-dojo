@@ -70,6 +70,8 @@ lists every target.
 | `make layout` | This README's layout map against the real folders |
 | `make session-links` | No session links in tracked files or in commit messages since `origin/main` |
 | `make hooks` | Install the pre-commit and commit-msg hooks (ruff, codespell, file hygiene, no session links) |
+| `make wiki` | Regenerate the knowledge wiki from `origin/main` (`WIKI_REF=` for another ref), lint it and rebuild its graph |
+| `make wiki-check` | Lint the committed wiki and run its generator tests (no files changed) |
 
 Two variables change where the venv comes from: `PY` chooses the interpreter that creates
 it, and `VENV` its location.
@@ -77,6 +79,17 @@ it, and `VENV` its location.
 `make session-links` checks commit messages only when `origin/main` resolves; otherwise it
 notes the skip. CI's `no-session-links` job fetches `origin/main` and runs the same script
 with `--require-base`, so there the check cannot be skipped.
+
+## Knowledge wiki
+
+`knowledge/` is an LLM-maintained wiki of the repository with a knowledge graph. It reads
+the committed docs and code and never edits them. Start at `knowledge/_meta/index.md` (the
+catalog) or the overview `knowledge/synthesis/syn-workspace-overview.md`; open
+`knowledge/_meta/graph/graph.html` in a browser for the interactive graph. The rules and
+the ingest, query and lint workflows are in `knowledge/_meta/SCHEMA.md`, the history in
+`knowledge/_meta/log.md`. The source, entity and concept pages are generated
+(`make wiki`); the synthesis pages are agent-written drafts that a person has not
+reviewed. The tooling is in `tools/wiki/`.
 
 ## Layout
 
@@ -120,7 +133,9 @@ mailroom-dojo/
 │   ├── sources/               one generated page per committed Markdown document
 │   ├── entities/              generated pages: packages, config areas, label snapshots
 │   ├── concepts/              generated pages: requirements R1 to R10, glossary terms, desk tasks
-│   └── _meta/                 index.md (the generated catalog)
+│   ├── synthesis/             overview and analysis pages written by an agent (drafts until a person reviews them)
+│   └── _meta/                 SCHEMA.md (the rules), index.md (generated catalog), log.md (append-only history)
+│       └── graph/             the knowledge graph: graph.json, graph.graphml, GRAPH_REPORT.md, graph.html (generated)
 ├── tools/                     governance tests and the knowledge-wiki tooling
 │   ├── governance/            the session-link guard and agent-hook tests
 │   └── wiki/                  the wiki generator, the lint and graph runner, vendored MIT tools (`vendor/`)
