@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from mailroom_labels.importers.common import ImportRefused, builder_name, loads_source, read_source
-from mailroom_labels.layers import CURRENT_LAYER_SCHEMA
+from mailroom_labels.layers import SNAPSHOT_SCHEMA
 from mailroom_labels.models import SnapshotManifest
 from mailroom_labels.snapshot import write_snapshot
 
@@ -131,7 +131,7 @@ def build_subclass_corrections(
         sort_key=lambda r: r["document_id"],
         snapshot_id=snapshot_id or out_dir.name,
         kind=KIND,
-        layer_schema=CURRENT_LAYER_SCHEMA[KIND],
+        layer_schema=SNAPSHOT_SCHEMA[KIND],
         source=source,
         builder=builder_name("import-subclass-corrections"),
         known_warnings=known_warnings,

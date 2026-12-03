@@ -104,6 +104,7 @@ from mailroom_labels.snapshot import MANIFEST_NAME, LabelSnapshot, Row
 
 __all__ = [
     "CURRENT_LAYER_SCHEMA",
+    "SNAPSHOT_SCHEMA",
     "GATE_BASES",
     "HUB_PRESENCES",
     "REVIEW_V1_SCHEMA",
@@ -126,6 +127,11 @@ CURRENT_LAYER_SCHEMA: dict[str, str] = {
     "near_gold": "mailroom-interim-labels/v1",
     "review": "mailroom-labels/review/v2",
     "staged": "mailroom-labels/staged/v1",
+}
+#: The current schema of every snapshot kind: the label layers above, and the reviewed
+#: subclass decisions, which yield no label (so they are no label layer).
+SNAPSHOT_SCHEMA: dict[str, str] = {
+    **CURRENT_LAYER_SCHEMA,
     "subclass_correction": "mailroom-labels/subclass-corrections/v1",
 }
 #: The first review row version, read through the upgrade below. ``import-review`` writes v2
@@ -656,7 +662,7 @@ def _upgrade_steps(kind: str, schema: str) -> list[Callable[[dict[str, Any]], di
     """The upgrade functions from ``schema`` to the current one, or None if there is no path."""
     steps = []
     seen: set[str] = set()
-    while schema != CURRENT_LAYER_SCHEMA[kind]:
+    while schema != SNAPSHOT_SCHEMA[kind]:
         if schema in seen or (kind, schema) not in UPGRADES:
             return None
         seen.add(schema)
@@ -667,7 +673,7 @@ def _upgrade_steps(kind: str, schema: str) -> list[Callable[[dict[str, Any]], di
 
 def supports(kind: str, layer_schema: str) -> bool:
     """True when this code can read ``layer_schema`` for ``kind`` (current, or upgradable)."""
-    return kind in CURRENT_LAYER_SCHEMA and _upgrade_steps(kind, layer_schema) is not None
+    return kind in SNAPSHOT_SCHEMA and _upgrade_steps(kind, layer_schema) is not None
 
 
 def is_legacy_gold(snapshot: LabelSnapshot, legacy_gold_reviews: Mapping[str, str] | None) -> bool:
