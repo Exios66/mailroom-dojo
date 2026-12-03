@@ -1,7 +1,8 @@
 # Evidence rules of the mailroom-dataset client: the gate a field must pass before it can enter a
 # core extraction schema or be admitted to one (core extraction schema design, section 2; plan,
-# step 2). The rules gate; they do not pick: which passing fields form a schema is written in the
-# schema file with a reason per field.
+# step 2; the owner's rulings of 2026-12-03 on scaled bars, tier weights and field contracts).
+# The rules gate; they do not pick: which passing fields form a schema is written in the schema
+# file with a reason per field.
 #
 # Read by mailroom_labels.evidence_rules.load_evidence_rules and applied to the field evidence
 # report (mailroom_labels.evidence_rules.judge_report; packages/labels/scripts/field_evidence_report.py).
@@ -13,16 +14,30 @@
 #   fail_below: N         fails when the count is less than N            ("valued >= N" passes)
 #   fail_at_or_above: X   fails when the share is X or more              ("share < X" passes)
 #   fail_at_or_below: N   fails when the count is N or less
+#   {share_of_documents, floor, cap}
+#                         a minimum scaled to the scope's documents: clamp(ceil(share * documents),
+#                         floor, cap); a count below it fails. documents are the class's verified
+#                         documents (class scope) or the subclass's (subclass scope), and for a
+#                         set bar those of the scope in that set.
 #   applies_to            the scopes a rule is checked for: class (a field of every subclass) or
 #                         subclass (a field offered by named subclasses, checked per subclass)
-schema: mailroom-labels/evidence-rules/v1
-version: "2026-12-03"
+schema: mailroom-labels/evidence-rules/v2
+version: "2026-12-03.2"
 status: provisional
 source: docs/plans/2026-12-03-core-extraction-schema-design.md (section 2)
 threshold_method: docs/plans/2026-12-03-threshold-method-design.md
 # The tiers every count rests on. The gold gate design (section 2) lets field evidence count
 # silver labels; the report shows each count by tier as well.
 count_tiers: [gold, ground_truth, silver]
+# What one valued document of each tier counts for in too_little_truth (owner ruling B): silver
+# supports a field at half weight. no_truth and unconfirmed_by_truth count unweighted.
+tier_weights:
+  gold: 1.0
+  ground_truth: 1.0
+  silver: 0.5
+# The field contracts file, beside this one. needs_contract reads only each contract's ordered
+# scale (contracts.<class>.<field>.scale); while the file does not exist no field has one.
+contracts: contracts.yaml
 rules:
   free_text:
     description: Simple type only; free text has no simple right answer.
@@ -32,26 +47,43 @@ rules:
     description: Not descriptive; classification or summary output, not entities.
     applies_to: [class, subclass]
     fields: [intent, keywords, subject_matter]
+  needs_contract:
+    description: >-
+      A judged field needs a field contract with an ordered scale (definition and flags per level,
+      one rating method, ordinal scoring) before its labels can be truth.
+    applies_to: [class, subclass]
+    requires_contract: [correspondence.urgency]
   no_truth:
     description: No non-empty truth at all in the counted tiers.
     applies_to: [class, subclass]
     valued:
       fail_at_or_below: 0
   too_little_truth:
-    description: Enough non-empty truth, overall and in the named sets; counts values, not labels.
+    description: >-
+      Enough non-empty truth, tier-weighted, overall and in the named sets, scaled to the
+      scope's documents; counts values, not labels.
     applies_to: [class, subclass]
+    # Chosen from the data (sensitivity in the core schema hand-off): every class of 400 or more
+    # verified documents keeps the earlier 30 overall and 10 in dev; merger_agreement (152
+    # documents, 59 in dev) gets 11 and 5. Subclasses of 50 or more documents keep 15 and 8.
     class:
-      valued:
-        fail_below: 30
+      valued: {share_of_documents: 0.07, floor: 10, cap: 30}
       valued_in_set:
-        dev:
-          fail_below: 10
+        dev: {share_of_documents: 0.07, floor: 4, cap: 10}
     subclass:
-      valued:
-        fail_below: 15
+      valued: {share_of_documents: 0.3, floor: 6, cap: 15}
       valued_in_set:
-        dev:
-          fail_below: 8
+        dev: {share_of_documents: 0.3, floor: 3, cap: 8}
+  unconfirmed_by_truth:
+    description: >-
+      Confirmed by truth: enough valued documents in the confirming tiers, unweighted and
+      scaled to the scope's documents; silver alone never confirms a field.
+    applies_to: [class, subclass]
+    confirming_tiers: [gold, ground_truth]
+    # Its own floor: at least 10 gold or ground-truth values for a class field (2% of the
+    # class's documents, at most 20), at least 5 for a subclass field (10%, at most 10).
+    class: {share_of_documents: 0.02, floor: 10, cap: 20}
+    subclass: {share_of_documents: 0.1, floor: 5, cap: 10}
   near_constant:
     description: Not near-constant; blocks "answer none and win".
     applies_to: [class, subclass]

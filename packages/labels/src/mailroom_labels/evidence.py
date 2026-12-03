@@ -473,7 +473,25 @@ def render_evidence_markdown(report: Mapping[str, Any]) -> str:
         ]
         if judged:
             passing = ", ".join(c["passing_fields"]) or "none"
+            unconfirmed = ", ".join(c.get("unconfirmed_only_fields", [])) or "none"
             lines += [f"Fields that pass the evidence rules: {_cell(passing)}.", ""]
+            if "unconfirmed_only_fields" in c:
+                lines += [
+                    "Fields failing only `unconfirmed_by_truth` (enough tier-weighted truth, too little "
+                    f"gold or ground truth; gold gate candidates): {_cell(unconfirmed)}.",
+                    "",
+                ]
+            bars = next(
+                (
+                    f["evidence"]["measures"]["bars"]
+                    for f in c["fields"].values()
+                    if "measures" in f["evidence"]
+                ),
+                None,
+            )
+            if bars:
+                shown = ", ".join(f"{k} {v}" for k, v in bars.items())
+                lines += [f"Class-scope bars, scaled to the class's documents: {shown}.", ""]
         lines += [
             "| Field | Type | Scope | Labelled | Valued | "
             + " | ".join(f"Valued {s}" for s in sets)
