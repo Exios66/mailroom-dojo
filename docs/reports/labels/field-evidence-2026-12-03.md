@@ -90,41 +90,41 @@ Fields that pass the evidence rules: attorneys_in_fact, certifying_officer, effe
 
 ### corporate_record: subclass-scoped fields
 
-| Field | Subclass | Documents | Labelled | Valued | Valued per set | Dominant share | Verdict |
-| --- | --- | ---: | ---: | ---: | --- | ---: | --- |
-| acting_body | board_resolution | 17 | 3 | 3 | calibration 0, dev 1, heldout 2, heldout-retired 0, pool 0 | 1.000 | fail: too_little_truth, near_constant |
-| action_approved | board_resolution | 17 | 3 | 3 | calibration 0, dev 1, heldout 2, heldout-retired 0, pool 0 | 0.333 | fail: free_text, too_little_truth |
-| addressee | officer_certificate | 59 | 39 | 0 | calibration 0, dev 0, heldout 0, heldout-retired 0, pool 0 | 1.000 | fail: no_truth, too_little_truth, near_constant |
-| amended_provisions | charter_amendment | 72 | 52 | 52 | calibration 35, dev 17, heldout 0, heldout-retired 0, pool 0 | 0.038 | fail: free_text |
-| approval_date | charter_amendment | 72 | 52 | 3 | calibration 3, dev 0, heldout 0, heldout-retired 0, pool 0 | 0.942 | fail: too_little_truth, near_constant |
-| attorneys_in_fact | powers_of_attorney | 26 | 17 | 17 | calibration 7, dev 9, heldout 1, heldout-retired 0, pool 0 | 0.118 | pass |
-| authority_scope | powers_of_attorney | 26 | 17 | 17 | calibration 7, dev 9, heldout 1, heldout-retired 0, pool 0 | 0.118 | fail: free_text |
-| authorized_capital | articles_of_incorporation | 51 | 33 | 31 | calibration 9, dev 19, heldout 3, heldout-retired 0, pool 0 | 0.091 | fail: free_text |
-| certified_matter | officer_certificate | 59 | 39 | 37 | calibration 20, dev 17, heldout 0, heldout-retired 0, pool 0 | 0.051 | fail: free_text |
-| certifying_officer | bylaws | 33 | 17 | 8 | calibration 0, dev 8, heldout 0, heldout-retired 0, pool 0 | 0.529 | fail: too_little_truth |
-| certifying_officer | officer_certificate | 59 | 39 | 23 | calibration 11, dev 12, heldout 0, heldout-retired 0, pool 0 | 0.410 | pass |
-| exercise_price | rights_instrument | 47 | 27 | 7 | calibration 4, dev 3, heldout 0, heldout-retired 0, pool 0 | 0.741 | fail: too_little_truth |
-| expiration_date | powers_of_attorney | 26 | 16 | 0 | calibration 0, dev 0, heldout 0, heldout-retired 0, pool 0 | 1.000 | fail: no_truth, too_little_truth, near_constant |
-| guarantors | indenture | 57 | 37 | 10 | calibration 3, dev 7, heldout 0, heldout-retired 0, pool 0 | 0.730 | fail: too_little_truth |
-| holder | rights_instrument | 47 | 28 | 15 | calibration 5, dev 9, heldout 1, heldout-retired 0, pool 0 | 0.464 | pass |
-| incorporators | articles_of_incorporation | 51 | 33 | 8 | calibration 3, dev 5, heldout 0, heldout-retired 0, pool 0 | 0.758 | fail: too_little_truth |
-| instrument_kind | rights_instrument | 47 | 28 | 27 | calibration 9, dev 17, heldout 1, heldout-retired 0, pool 0 | 0.357 | pass |
-| last_amended_date | bylaws | 33 | 17 | 9 | calibration 0, dev 9, heldout 0, heldout-retired 0, pool 0 | 0.471 | fail: too_little_truth |
-| maturity_date | indenture | 57 | 36 | 4 | calibration 2, dev 2, heldout 0, heldout-retired 0, pool 0 | 0.889 | fail: too_little_truth |
-| officer_title | officer_certificate | 59 | 39 | 24 | calibration 12, dev 12, heldout 0, heldout-retired 0, pool 0 | 0.385 | pass |
-| organizers | certificate_of_formation | 0 | 0 | 0 | calibration 0, dev 0, heldout 0, heldout-retired 0, pool 0 | - | fail: no_truth, too_little_truth |
-| principal | powers_of_attorney | 26 | 16 | 16 | calibration 7, dev 9, heldout 0, heldout-retired 0, pool 0 | 0.125 | pass |
-| principal_amount | indenture | 57 | 32 | 11 | calibration 4, dev 7, heldout 0, heldout-retired 0, pool 0 | 0.656 | fail: too_little_truth |
-| prior_entity_name | charter_amendment | 72 | 52 | 2 | calibration 1, dev 1, heldout 0, heldout-retired 0, pool 0 | 0.962 | fail: too_little_truth, near_constant |
-| registered_agent | articles_of_incorporation | 51 | 34 | 24 | calibration 8, dev 14, heldout 2, heldout-retired 0, pool 0 | 0.294 | pass |
-| registered_agent | certificate_of_formation | 0 | 0 | 0 | calibration 0, dev 0, heldout 0, heldout-retired 0, pool 0 | - | fail: no_truth, too_little_truth |
-| resolutions | board_resolution | 17 | 3 | 3 | calibration 0, dev 1, heldout 2, heldout-retired 0, pool 0 | 0.333 | fail: free_text, too_little_truth |
-| rights_agent | rights_instrument | 47 | 27 | 1 | calibration 0, dev 1, heldout 0, heldout-retired 0, pool 0 | 0.963 | fail: too_little_truth, near_constant |
-| securities_covered | rights_instrument | 47 | 27 | 26 | calibration 8, dev 18, heldout 0, heldout-retired 0, pool 0 | 0.074 | fail: free_text |
-| securities_series | indenture | 57 | 37 | 29 | calibration 12, dev 16, heldout 1, heldout-retired 0, pool 0 | 0.216 | pass |
-| subsidiaries | subsidiary_list | 53 | 41 | 41 | calibration 13, dev 20, heldout 8, heldout-retired 0, pool 0 | 0.024 | pass |
-| subsidiary_jurisdictions | subsidiary_list | 53 | 41 | 39 | calibration 12, dev 19, heldout 8, heldout-retired 0, pool 0 | 0.122 | pass |
-| trustee | indenture | 57 | 38 | 38 | calibration 17, dev 20, heldout 1, heldout-retired 0, pool 0 | 0.237 | pass |
+| Field | Subclass | Documents | Labelled | Valued | Valued per set | Valued by tier (gold/gt/silver) | Dominant share | Verdict |
+| --- | --- | ---: | ---: | ---: | --- | --- | ---: | --- |
+| acting_body | board_resolution | 17 | 3 | 3 | calibration 0, dev 1, heldout 2, heldout-retired 0, pool 0 | 0/0/3 | 1.000 | fail: too_little_truth, near_constant |
+| action_approved | board_resolution | 17 | 3 | 3 | calibration 0, dev 1, heldout 2, heldout-retired 0, pool 0 | 0/0/3 | 0.333 | fail: free_text, too_little_truth |
+| addressee | officer_certificate | 59 | 39 | 0 | calibration 0, dev 0, heldout 0, heldout-retired 0, pool 0 | 0/0/0 | 1.000 | fail: no_truth, too_little_truth, near_constant |
+| amended_provisions | charter_amendment | 72 | 52 | 52 | calibration 35, dev 17, heldout 0, heldout-retired 0, pool 0 | 0/0/52 | 0.038 | fail: free_text |
+| approval_date | charter_amendment | 72 | 52 | 3 | calibration 3, dev 0, heldout 0, heldout-retired 0, pool 0 | 0/0/3 | 0.942 | fail: too_little_truth, near_constant |
+| attorneys_in_fact | powers_of_attorney | 26 | 17 | 17 | calibration 7, dev 9, heldout 1, heldout-retired 0, pool 0 | 0/0/17 | 0.118 | pass |
+| authority_scope | powers_of_attorney | 26 | 17 | 17 | calibration 7, dev 9, heldout 1, heldout-retired 0, pool 0 | 0/0/17 | 0.118 | fail: free_text |
+| authorized_capital | articles_of_incorporation | 51 | 33 | 31 | calibration 9, dev 19, heldout 3, heldout-retired 0, pool 0 | 0/0/31 | 0.091 | fail: free_text |
+| certified_matter | officer_certificate | 59 | 39 | 37 | calibration 20, dev 17, heldout 0, heldout-retired 0, pool 0 | 0/0/37 | 0.051 | fail: free_text |
+| certifying_officer | bylaws | 33 | 17 | 8 | calibration 0, dev 8, heldout 0, heldout-retired 0, pool 0 | 0/0/8 | 0.529 | fail: too_little_truth |
+| certifying_officer | officer_certificate | 59 | 39 | 23 | calibration 11, dev 12, heldout 0, heldout-retired 0, pool 0 | 0/0/23 | 0.410 | pass |
+| exercise_price | rights_instrument | 47 | 27 | 7 | calibration 4, dev 3, heldout 0, heldout-retired 0, pool 0 | 0/0/7 | 0.741 | fail: too_little_truth |
+| expiration_date | powers_of_attorney | 26 | 16 | 0 | calibration 0, dev 0, heldout 0, heldout-retired 0, pool 0 | 0/0/0 | 1.000 | fail: no_truth, too_little_truth, near_constant |
+| guarantors | indenture | 57 | 37 | 10 | calibration 3, dev 7, heldout 0, heldout-retired 0, pool 0 | 0/0/10 | 0.730 | fail: too_little_truth |
+| holder | rights_instrument | 47 | 28 | 15 | calibration 5, dev 9, heldout 1, heldout-retired 0, pool 0 | 0/0/15 | 0.464 | pass |
+| incorporators | articles_of_incorporation | 51 | 33 | 8 | calibration 3, dev 5, heldout 0, heldout-retired 0, pool 0 | 0/0/8 | 0.758 | fail: too_little_truth |
+| instrument_kind | rights_instrument | 47 | 28 | 27 | calibration 9, dev 17, heldout 1, heldout-retired 0, pool 0 | 0/0/27 | 0.357 | pass |
+| last_amended_date | bylaws | 33 | 17 | 9 | calibration 0, dev 9, heldout 0, heldout-retired 0, pool 0 | 0/0/9 | 0.471 | fail: too_little_truth |
+| maturity_date | indenture | 57 | 36 | 4 | calibration 2, dev 2, heldout 0, heldout-retired 0, pool 0 | 0/0/4 | 0.889 | fail: too_little_truth |
+| officer_title | officer_certificate | 59 | 39 | 24 | calibration 12, dev 12, heldout 0, heldout-retired 0, pool 0 | 0/0/24 | 0.385 | pass |
+| organizers | certificate_of_formation | 0 | 0 | 0 | calibration 0, dev 0, heldout 0, heldout-retired 0, pool 0 | 0/0/0 | - | fail: no_truth, too_little_truth |
+| principal | powers_of_attorney | 26 | 16 | 16 | calibration 7, dev 9, heldout 0, heldout-retired 0, pool 0 | 0/0/16 | 0.125 | pass |
+| principal_amount | indenture | 57 | 32 | 11 | calibration 4, dev 7, heldout 0, heldout-retired 0, pool 0 | 0/0/11 | 0.656 | fail: too_little_truth |
+| prior_entity_name | charter_amendment | 72 | 52 | 2 | calibration 1, dev 1, heldout 0, heldout-retired 0, pool 0 | 0/0/2 | 0.962 | fail: too_little_truth, near_constant |
+| registered_agent | articles_of_incorporation | 51 | 34 | 24 | calibration 8, dev 14, heldout 2, heldout-retired 0, pool 0 | 0/0/24 | 0.294 | pass |
+| registered_agent | certificate_of_formation | 0 | 0 | 0 | calibration 0, dev 0, heldout 0, heldout-retired 0, pool 0 | 0/0/0 | - | fail: no_truth, too_little_truth |
+| resolutions | board_resolution | 17 | 3 | 3 | calibration 0, dev 1, heldout 2, heldout-retired 0, pool 0 | 0/0/3 | 0.333 | fail: free_text, too_little_truth |
+| rights_agent | rights_instrument | 47 | 27 | 1 | calibration 0, dev 1, heldout 0, heldout-retired 0, pool 0 | 0/0/1 | 0.963 | fail: too_little_truth, near_constant |
+| securities_covered | rights_instrument | 47 | 27 | 26 | calibration 8, dev 18, heldout 0, heldout-retired 0, pool 0 | 0/0/26 | 0.074 | fail: free_text |
+| securities_series | indenture | 57 | 37 | 29 | calibration 12, dev 16, heldout 1, heldout-retired 0, pool 0 | 0/0/29 | 0.216 | pass |
+| subsidiaries | subsidiary_list | 53 | 41 | 41 | calibration 13, dev 20, heldout 8, heldout-retired 0, pool 0 | 0/0/41 | 0.024 | pass |
+| subsidiary_jurisdictions | subsidiary_list | 53 | 41 | 39 | calibration 12, dev 19, heldout 8, heldout-retired 0, pool 0 | 0/0/39 | 0.122 | pass |
+| trustee | indenture | 57 | 38 | 38 | calibration 17, dev 20, heldout 1, heldout-retired 0, pool 0 | 0/0/38 | 0.237 | pass |
 
 ## correspondence
 

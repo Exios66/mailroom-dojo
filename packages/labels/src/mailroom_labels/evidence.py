@@ -19,15 +19,18 @@ Per field (of each class the profile defines):
 - ``labelled``: verified documents whose resolved label of the field is scorable (populated or
   a documented absence) and in a counted tier; ``valued``: of those, the ones whose value is
   populated and non-empty; each also per set (``*_by_set``) and per tier (``*_by_tier``, every
-  tier, counted or not, so a reader sees which tiers a count rests on);
+  tier, counted or not, so a reader sees which tiers a count rests on), and ``valued`` per set
+  and tier (``valued_by_set_by_tier``, every tier too);
 - ``dominant_share``: the share of the most common value among the labelled documents, an
   empty value (absent, ``""``, ``[]``, ``{}``) being one value; no minimum count. The value
   itself is printed only as its token (type, size, short sha256), never as text;
 - ``within_subclass_dominant_share`` (class-scoped fields): the document-weighted mean over
   subclasses of each subclass's dominant share, that is how far the subclass alone predicts
   the value;
-- ``by_subclass``: ``labelled``, ``valued``, ``valued_by_set`` and ``dominant_share`` per
-  subclass with a verified document; for a subclass-scoped field the rules read these.
+- ``by_subclass``: ``documents`` (and ``documents_by_set``), ``labelled``, ``valued``,
+  ``valued_by_set``, the same three tier breakdowns as the field (``labelled_by_tier``,
+  ``valued_by_tier``, ``valued_by_set_by_tier``) and ``dominant_share`` per subclass with a
+  verified document; for a subclass-scoped field the rules read these.
 
 Which tiers count is a parameter (``counted_tiers``, by default every tier): the gold gate
 design (section 2) lets field evidence count silver labels, and the report states which tiers
@@ -61,6 +64,7 @@ __all__ = [
     "is_empty_value",
     "read_scoring_fields",
     "render_evidence_markdown",
+    "report_json",
     "value_token",
 ]
 
@@ -167,12 +171,14 @@ class _Tally:
         self.valued_by_set = dict.fromkeys(sets, 0)
         self.labelled_by_tier = dict.fromkeys(TIERS, 0)
         self.valued_by_tier = dict.fromkeys(TIERS, 0)
+        self.valued_by_set_by_tier = {s: dict.fromkeys(TIERS, 0) for s in sets}
         self.values: Counter[str] = Counter()
         self.example: dict[str, Any] = {}
 
     def add(self, set_name: str, tier: str, value: Any, valued: bool, counted: bool) -> None:
         self.labelled_by_tier[tier] += 1
         self.valued_by_tier[tier] += valued
+        self.valued_by_set_by_tier[set_name][tier] += valued
         if not counted:
             return
         self.labelled += 1
@@ -223,6 +229,7 @@ def field_evidence(
             "documents": 0,
             "documents_by_set": dict.fromkeys(sets, 0),
             "subclass_documents": {},
+            "subclass_documents_by_set": defaultdict(lambda: dict.fromkeys(sets, 0)),
             "unverified": [],
             "tallies": {f: _Tally(sets) for f in spec.fields},
             "sub_tallies": {f: defaultdict(lambda: _Tally(sets)) for f in spec.fields},
@@ -241,6 +248,7 @@ def field_evidence(
         row["documents"] += 1
         row["documents_by_set"][set_name] += 1
         row["subclass_documents"][sub] = row["subclass_documents"].get(sub, 0) + 1
+        row["subclass_documents_by_set"][sub][set_name] += 1
         for name in doc.scorable_fields:
             if name not in row["tallies"]:
                 continue
@@ -268,9 +276,15 @@ def field_evidence(
                 within_top += s_count
                 by_subclass[sub] = {
                     "documents": subclass_docs.get(sub, 0),
+                    "documents_by_set": dict(
+                        row["subclass_documents_by_set"].get(sub) or dict.fromkeys(sets, 0)
+                    ),
                     "labelled": st.labelled,
                     "valued": st.valued,
                     "valued_by_set": dict(st.valued_by_set),
+                    "labelled_by_tier": dict(st.labelled_by_tier),
+                    "valued_by_tier": dict(st.valued_by_tier),
+                    "valued_by_set_by_tier": {k: dict(v) for k, v in st.valued_by_set_by_tier.items()},
                     "dominant_share": _share(s_count, st.labelled),
                 }
             fields[name] = {
@@ -284,6 +298,7 @@ def field_evidence(
                 "valued_by_set": dict(tally.valued_by_set),
                 "labelled_by_tier": dict(tally.labelled_by_tier),
                 "valued_by_tier": dict(tally.valued_by_tier),
+                "valued_by_set_by_tier": {k: dict(v) for k, v in tally.valued_by_set_by_tier.items()},
                 "dominant_share": _share(top_count, tally.labelled),
                 "dominant_value": (
                     None
@@ -313,6 +328,41 @@ def field_evidence(
         "sets": list(sets),
         "classes": classes,
     }
+
+
+def _depth(value: Any) -> int:
+    """How deep lists and mappings nest: 0 for a plain value, 1 for a list of plain values."""
+    if isinstance(value, dict):
+        return 1 + max((_depth(v) for v in value.values()), default=0)
+    if isinstance(value, list):
+        return 1 + max((_depth(v) for v in value), default=0)
+    return 0
+
+
+def _is_leaf(value: Any) -> bool:
+    """A list or mapping at most two levels deep (a by-tier count, a by-set-by-tier count, a
+    list of ids): written on one line."""
+    return _depth(value) <= 2
+
+
+def _json_lines(value: Any, indent: int) -> str:
+    pad, inner = " " * indent, " " * (indent + 2)
+    if not isinstance(value, (dict, list)) or _is_leaf(value) or not value:
+        return json.dumps(value, sort_keys=True)
+    if isinstance(value, dict):
+        body = ",\n".join(
+            f"{inner}{json.dumps(k)}: {_json_lines(v, indent + 2)}" for k, v in sorted(value.items())
+        )
+        return "{\n" + body + "\n" + pad + "}"
+    return "[\n" + ",\n".join(f"{inner}{_json_lines(v, indent + 2)}" for v in value) + "\n" + pad + "]"
+
+
+def report_json(report: Mapping[str, Any]) -> str:
+    """The report as the committed JSON text: sorted keys, two-space indent, and every list or
+    mapping at most two levels deep (a by-tier or by-set count, a by-set-by-tier count, a list
+    of ids) on one line, so the per-tier breakdowns stay readable. Parses back to the same object; the same
+    report always gives the same text."""
+    return _json_lines(report, 0) + "\n"
 
 
 def _file_ref(path: Path) -> dict[str, str]:
@@ -451,17 +501,19 @@ def render_evidence_markdown(report: Mapping[str, Any]) -> str:
             lines += [
                 f"### {cls}: subclass-scoped fields",
                 "",
-                "| Field | Subclass | Documents | Labelled | Valued | Valued per set | Dominant share |"
+                "| Field | Subclass | Documents | Labelled | Valued | Valued per set"
+                + " | Valued by tier (gold/gt/silver) | Dominant share |"
                 + (" Verdict |" if judged else ""),
-                "| --- | --- | ---: | ---: | ---: | --- | ---: |" + (" --- |" if judged else ""),
+                "| --- | --- | ---: | ---: | ---: | --- | --- | ---: |" + (" --- |" if judged else ""),
             ]
             for name, f in scoped.items():
                 for sub in f["offered_by"]:
                     s = f["by_subclass"][sub]
                     per_set = ", ".join(f"{k} {s['valued_by_set'][k]}" for k in sets)
+                    sub_tiers = "/".join(str(s["valued_by_tier"][t]) for t in TIERS)
                     lines.append(
                         f"| {_cell(name)} | {_cell(sub)} | {s['documents']} | {s['labelled']} | "
-                        f"{s['valued']} | {per_set} | {_fmt(s['dominant_share'])} |"
+                        f"{s['valued']} | {per_set} | {sub_tiers} | {_fmt(s['dominant_share'])} |"
                         + (f" {_verdict_cell(s['evidence'])} |" if judged else "")
                     )
             lines.append("")

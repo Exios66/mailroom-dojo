@@ -43,7 +43,7 @@ import yaml
 from mailroom_labels.coverage import coverage as build_coverage
 from mailroom_labels.coverage import render_markdown
 from mailroom_labels.errors import LabelsError, ProfileError
-from mailroom_labels.evidence import render_evidence_markdown
+from mailroom_labels.evidence import render_evidence_markdown, report_json
 from mailroom_labels.evidence_rules import judged_evidence_from_files
 from mailroom_labels.importers import (
     ImportRefused,
@@ -370,7 +370,7 @@ def evidence(
     except (LabelsError, OSError, ValueError) as exc:
         typer.echo(f"field evidence not written: {exc.__class__.__name__}: {exc}", err=True)
         raise typer.Exit(1) from exc
-    json_out.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    json_out.write_text(report_json(report), encoding="utf-8")
     md_out.write_text(render_evidence_markdown(report), encoding="utf-8")
     fields = sum(len(c["fields"]) for c in report["classes"].values())
     passing = sum(len(c["passing_fields"]) for c in report["classes"].values())

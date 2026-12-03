@@ -20,13 +20,12 @@ invalid, or (``--check``) the committed report differs; 2: usage.
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from pathlib import Path
 from typing import Any
 
 from mailroom_labels.errors import LabelsError
-from mailroom_labels.evidence import render_evidence_markdown
+from mailroom_labels.evidence import render_evidence_markdown, report_json
 from mailroom_labels.evidence_rules import judged_evidence_from_files
 
 CLIENT = Path("config/clients/mailroom-dataset")
@@ -43,7 +42,7 @@ def build(args: argparse.Namespace) -> tuple[str, str]:
         splits=args.splits,
         scoring=args.scoring,
     )
-    return json.dumps(report, indent=2, sort_keys=True) + "\n", render_evidence_markdown(report)
+    return report_json(report), render_evidence_markdown(report)
 
 
 def parser() -> argparse.ArgumentParser:

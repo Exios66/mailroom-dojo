@@ -87,6 +87,8 @@ committed `current` set.
 | A document with no set is an error, not a skip | `test_a_document_missing_from_the_split_is_an_error_not_a_skip` |
 | A retired member is counted under `<set>-retired`, never in its set | `test_retired_members_are_counted_apart_from_their_set` |
 | The counted tiers decide what each count rests on; the by-tier columns show every tier | `test_counted_tiers_choose_what_the_counts_rest_on` |
+| Every per-set count and every by_subclass row carries a tier breakdown that sums to it | `test_set_and_subclass_counts_carry_a_tier_breakdown` |
+| The committed JSON is compact (small mappings on one line), parses back and is stable | `test_the_report_json_is_compact_and_parses_back` |
 | Same bytes under shuffled documents and split rows (property) | `test_the_report_does_not_depend_on_input_order` |
 | No value text in the report (sentinel with a positive control) | `test_no_value_text_reaches_the_report`, `test_the_value_token_is_the_labels_reports_token` |
 | The committed report is a fresh build; its header names the set, snapshot and split hashes | `test_the_committed_report_matches_a_fresh_build`, `test_the_report_header_names_the_current_set_and_every_input_hash` |

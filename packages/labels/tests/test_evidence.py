@@ -22,6 +22,7 @@ from mailroom_labels.evidence import (
     field_evidence,
     read_scoring_fields,
     render_evidence_markdown,
+    report_json,
     value_token,
 )
 from mailroom_labels.evidence_rules import judged_evidence_from_files
@@ -167,6 +168,33 @@ def test_a_subclass_only_field_is_reported_per_offering_subclass() -> None:
     assert report()["classes"]["letter"]["fields"]["sender"]["scope"] == "class"
 
 
+def test_set_and_subclass_counts_carry_a_tier_breakdown() -> None:
+    """Every per-set count and every by_subclass row shows its tiers (the evidence rules read
+    tier-weighted and truth-only counts from them), and each breakdown sums to its count."""
+    zero = {"gold": 0, "ground_truth": 0, "silver": 0}
+    c = report()["classes"]["letter"]
+    sender, sent_on = c["fields"]["sender"], c["fields"]["sent_on"]
+    assert sender["valued_by_set_by_tier"] == {
+        "dev": {**zero, "ground_truth": 2},
+        "heldout": {**zero, "ground_truth": 1},
+        "pool": {**zero, "ground_truth": 1},
+    }
+    assert sent_on["valued_by_set_by_tier"]["dev"] == {**zero, "silver": 1}
+    memo = sender["by_subclass"]["memo"]
+    assert memo["valued_by_tier"] == {**zero, "ground_truth": 4}
+    assert memo["labelled_by_tier"] == {**zero, "ground_truth": 6}
+    assert memo["valued_by_set_by_tier"]["dev"] == {**zero, "ground_truth": 2}
+    assert memo["documents_by_set"] == {"dev": 2, "heldout": 2, "pool": 2}
+    notice = c["fields"]["stamp"]["by_subclass"]["notice"]
+    assert notice["valued_by_tier"] == {**zero, "silver": 6}
+    assert c["fields"]["stamp"]["by_subclass"]["memo"]["valued_by_set_by_tier"]["dev"] == zero
+    for f in c["fields"].values():
+        for row in (f, *f["by_subclass"].values()):
+            for set_name, tiers in row["valued_by_set_by_tier"].items():
+                assert sum(tiers.values()) == row["valued_by_set"][set_name]
+            assert sum(row["valued_by_tier"].values()) == row["valued"]
+
+
 def test_unverified_documents_are_counted_and_listed_never_used() -> None:
     c = report()["classes"]["letter"]
     assert (c["verified_documents"], c["unverified_documents"], c["unverified_document_ids"]) == (
@@ -228,6 +256,13 @@ def test_a_list_value_is_compared_as_a_multiset() -> None:
     ]
     f = field_evidence(docs, PROFILE, split({"D00": "dev", "D01": "dev", "D02": "pool"}), SCORING)
     assert f["classes"]["letter"]["fields"]["sender"]["dominant_share"] == round(2 / 3, 6)
+
+
+def test_the_report_json_is_compact_and_parses_back() -> None:
+    r = report()
+    text = report_json(r)
+    assert json.loads(text) == r and text == report_json(json.loads(text)) and text.endswith("}\n")
+    assert '"valued_by_tier": {"gold": 0, "ground_truth": 4, "silver": 0}' in text  # a leaf, one line
 
 
 def _dumps(r: dict[str, Any]) -> str:
@@ -302,9 +337,7 @@ def committed_inputs_report() -> dict[str, Any]:
 
 def test_the_committed_report_matches_a_fresh_build() -> None:
     fresh = committed_inputs_report()
-    assert (REPORTS / f"field-evidence-{REPORT_DATE}.json").read_text(encoding="utf-8") == _dumps(
-        fresh
-    ) + "\n"
+    assert (REPORTS / f"field-evidence-{REPORT_DATE}.json").read_text(encoding="utf-8") == report_json(fresh)
     assert (REPORTS / f"field-evidence-{REPORT_DATE}.md").read_text(
         encoding="utf-8"
     ) == render_evidence_markdown(fresh)
