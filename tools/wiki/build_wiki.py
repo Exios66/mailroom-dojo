@@ -19,14 +19,23 @@ What it rewrites on every run: ``sources/``, ``entities/``, ``concepts/`` and
 ``_meta/index.md``. What it never touches: ``synthesis/``, ``_meta/log.md``,
 ``_meta/SCHEMA.md`` and ``_meta/graph/``. The index lists the synthesis pages it finds.
 
+Quoted prose, titles and reasons pass through ``clean()`` (machine paths and session links
+replaced). Every page is rendered in memory first and scanned with the repository's own
+session-link pattern (``.claude/hooks/no_session_links.py``) and a machine-path pattern;
+anything those still find (a file path is never rewritten) stops the run before a file is
+written.
+
 Usage: python tools/wiki/build_wiki.py [--repo PATH] [--ref origin/main] [--out DIR]
-Exit status: 0 written, 2 the safety scan found a session link or a machine path in output.
+Exit status: 0 written; 1 an input could not be read (bad ref, a file that is not UTF-8),
+nothing written; 2 the safety scan found a session link or a machine path in the output,
+nothing written.
 """
 
 from __future__ import annotations
 
 import argparse
 import ast
+import importlib.util
 import posixpath
 import re
 import shutil
@@ -58,9 +67,25 @@ PLANNED = {
         "mailroom_launcher (the launcher, planned)",
     ),
 }
-# Built from parts so this file never matches the session-link guard it protects against.
-_HOST = "claude" + r"\.ai"
-SESSION_LINK_RE = re.compile(_HOST + "/[c]ode|Claude-[S]ession:")
+
+
+def _session_link_pattern() -> re.Pattern[str]:
+    """The PreToolUse hook's pattern (kept in step with the CI guard by the governance tests).
+
+    Reused rather than copied, so the wiki refuses exactly what the repository's guards
+    refuse: any claude.ai link, a session id or trailer, and the tool footer.
+    """
+    path = REPO_ROOT / ".claude" / "hooks" / "no_session_links.py"
+    spec = importlib.util.spec_from_file_location("_wiki_no_session_links", path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"cannot load {path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    pattern: re.Pattern[str] = module.PATTERN
+    return pattern
+
+
+SESSION_LINK_RE = _session_link_pattern()
 ABS_PATH_RE = re.compile(r"(?<![\w.])/(?:mnt|home|root|tmp|Users|private|var|opt|srv)/[^\s`)'\"]*")
 LINK_RE = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)\)")
 TICK_RE = re.compile(r"`([^`\s]+)`")
@@ -70,9 +95,43 @@ RANGE_RE = re.compile(r"\bR(10|[1-9])\s*(?:to|-|–)\s*R(10|[1-9])\b")
 FOLDER = {"source": "sources", "entity": "entities", "concept": "concepts"}
 
 
-def git(repo: Path, *args: str) -> str:
-    result = subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True)
-    return result.stdout
+class WikiInputError(Exception):
+    """An input the generator cannot read: a bad ref, or a file that is not UTF-8."""
+
+
+def git(repo: Path, *args: str, what: str = "") -> str:
+    """Run git and decode its output as UTF-8; any failure is a one-line ``WikiInputError``."""
+    cmd = ["git", "-C", str(repo), "-c", "core.quotePath=false", *args]
+    result = subprocess.run(cmd, check=False, capture_output=True)
+    if result.returncode != 0:
+        msg = result.stderr.decode("utf-8", "replace").strip().splitlines()
+        raise WikiInputError(f"git {args[0]} failed: {msg[0] if msg else result.returncode}")
+    try:
+        return result.stdout.decode("utf-8")
+    except UnicodeDecodeError:
+        raise WikiInputError(f"{what or 'git ' + args[0] + ' output'} is not valid UTF-8") from None
+
+
+def pkg_named(text: str, imp: str, pdir: str) -> bool:
+    """The package is named by its import name or its ``packages/<dir>`` path (not a longer one)."""
+    return bool(re.search(rf"\b{imp}\b", text) or re.search(rf"\bpackages/{pdir}(?![\w-])", text))
+
+
+def bare_word(word: str, text: str) -> bool:
+    """``word`` stands alone in ``text``: not part of a file name, path or hyphenated word."""
+    return bool(re.search(rf"(?<![\w./-]){re.escape(word)}(?![\w/-]|\.\w)", text, re.I))
+
+
+def strip_paths(text: str) -> str:
+    """``text`` without backticked spans and path-like tokens, so a file name is not prose."""
+    text = re.sub(r"`[^`]*`", " ", text)
+    return re.sub(r"\S*/\S*|\S+\.(?:md|py|toml|ya?ml|json|txt)\b", " ", text)
+
+
+def file_list(files: set[str] | list[str]) -> str:
+    """Up to three file names, then ``(+N more files)``."""
+    fl = sorted(files)
+    return ", ".join(fl[:3]) + (f" (+{len(fl) - 3} more files)" if len(fl) > 3 else "")
 
 
 def slugify(text: str) -> str:
@@ -84,9 +143,16 @@ def gh_anchor(heading: str) -> str:
 
 
 def clean(text: str) -> str:
-    """Make quoted repo prose safe for a page: no wikilink syntax, no machine paths, no links."""
+    """Make quoted repo prose safe for a page: no wikilink syntax, no machine paths, no links.
+
+    A whitespace-delimited token that carries a session link is replaced whole (so no tail of
+    the URL is left), then any remaining match (a footer spanning words) is replaced.
+    """
     text = text.replace("[[", "[ [").replace("]]", "] ]")
     text = ABS_PATH_RE.sub("<abs-path>", text)
+    text = re.sub(
+        r"\S+", lambda m: "<link removed>" if SESSION_LINK_RE.search(m.group()) else m.group(), text
+    )
     return SESSION_LINK_RE.sub("<link removed>", text)
 
 
@@ -105,7 +171,8 @@ def shorten(text: str, limit: int) -> str:
     return text[: limit - 3].rsplit(" ", 1)[0].rstrip(" ,;:") + "..."
 
 
-def first_paragraph(md: str) -> str:
+def paragraphs(md: str) -> list[str]:
+    """The prose paragraphs of ``md``: no code blocks, comments, headings, quotes or tables."""
     paras: list[str] = []
     cur: list[str] = []
     in_code = in_comment = False
@@ -127,7 +194,11 @@ def first_paragraph(md: str) -> str:
         cur.append(s)
     if cur:
         paras.append(" ".join(cur))
-    for p in paras:
+    return paras
+
+
+def first_paragraph(md: str) -> str:
+    for p in paragraphs(md):
         if SESSION_LINK_RE.search(p):
             continue
         return shorten(p, 500)
@@ -187,7 +258,7 @@ class Wiki:
         if slug in self.pages:
             raise ValueError(f"duplicate page slug {slug!r}")
         fm: dict[str, Any] = {
-            "title": title,
+            "title": clean(title),
             "type": ptype,
             "created": created,
             "updated": updated,
@@ -205,6 +276,7 @@ class Wiki:
     def rel(self, src: str, tgt: str, rtype: str, because: str, conf: str = "extracted") -> None:
         if tgt not in self.pages or tgt == src:
             return
+        because = clean(because)
         rels = self.pages[src]["rels"]
         existing = rels.get((tgt, rtype))
         if existing:
@@ -216,11 +288,9 @@ class Wiki:
 
 def build(repo: Path, ref: str, out: Path) -> dict[str, Any]:  # noqa: C901 - one linear pass
     sha = git(repo, "rev-parse", "--short", ref).strip()
-    tree = sorted(
-        f
-        for f in git(repo, "ls-tree", "-r", ref, "--name-only").splitlines()
-        if not f.startswith(EXCLUDED_PREFIXES)
-    )
+    # -z: every file name raw (no C-quoting), so non-ASCII names are kept, not dropped
+    listing = git(repo, "ls-tree", "-r", "-z", "--name-only", ref, what=f"a file name on {ref}")
+    tree = sorted(f for f in listing.split("\0") if f and not f.startswith(EXCLUDED_PREFIXES))
     tree_set = set(tree)
     dirs: set[str] = set()
     for f in tree:
@@ -229,12 +299,12 @@ def build(repo: Path, ref: str, out: Path) -> dict[str, Any]:  # noqa: C901 - on
             dirs.add("/".join(parts[:i]))
 
     def show(p: str) -> str:
-        return git(repo, "show", f"{ref}:{p}")
+        return git(repo, "show", f"{ref}:{p}", what=f"{p} at {ref}")
 
     # per-file first and last commit dates on the ref (one git call)
     dates: dict[str, list[str]] = defaultdict(list)
     cur = ""
-    for line in git(repo, "log", "--format=@%cs", "--name-only", ref).splitlines():
+    for line in git(repo, "log", "--format=@%cs", "--name-only", ref, what=f"git log of {ref}").splitlines():
         if line.startswith("@"):
             cur = line[1:]
         elif line.strip():
@@ -366,12 +436,13 @@ def build(repo: Path, ref: str, out: Path) -> dict[str, Any]:  # noqa: C901 - on
                 + (f"\n\n**Spec section:** {clean(heads[r])}" if r in heads else "")
             )
             w.rel(spec_slug, s, "defines", "requirements table row in the design spec")
-            wl = where.lower()
+            # Package names count only as words in the cell, never inside a file name or path.
+            words = strip_paths(where)
             for p in pkg_info:
-                if re.search(rf"\b{p}\b", wl):
+                if bare_word(p, words):
                     w.rel(s, pkg_info[p]["slug"], "involves", f"spec table: {r} lists '{where}'")
             for ps, (_, pdir, _, _) in PLANNED.items():
-                if re.search(rf"\b{pdir}\b", wl):
+                if bare_word(pdir, words):
                     w.rel(s, ps, "involves", f"spec table: {r} lists '{where}'")
     req_slugs = {r: f"req-{r.lower()}" for r in req_where}
 
@@ -505,12 +576,12 @@ def build(repo: Path, ref: str, out: Path) -> dict[str, Any]:  # noqa: C901 - on
             if f"R{r}" in req_slugs:
                 w.link(s, req_slugs[f"R{r}"], "requirement reference")
         for p, info in pkg_info.items():
-            if re.search(rf"\b{info['imp']}\b", txt) or re.search(rf"\bpackages/{p}\b", txt):
+            if pkg_named(txt, info["imp"], p):
                 w.link(s, info["slug"], "names the package")
         for ps, (imp, pdir, phrase, _) in PLANNED.items():
             if ps not in pages:
                 continue
-            if re.search(rf"\b{imp}\b", txt) or re.search(rf"\bpackages/{pdir}\b", txt):
+            if pkg_named(txt, imp, pdir):
                 w.link(s, ps, "names the planned package")
             else:
                 n_hits = len(re.findall(phrase, txt, re.I))
@@ -526,7 +597,7 @@ def build(repo: Path, ref: str, out: Path) -> dict[str, Any]:  # noqa: C901 - on
         head = "\n".join(txt.splitlines()[:15])
         m = re.search(r"\bServes\b(.+?)(?:\.\s|\.$|\n\n)", head, re.S)
         if m:
-            seg = m.group(1)
+            seg = re.sub(r"`[^`]*`", " ", m.group(1))  # an R<N> inside a file name is not a claim
             rs = set(REQ_RE.findall(seg))
             for a1, a2 in RANGE_RE.findall(seg):
                 rs.update(str(i) for i in range(int(a1), int(a2) + 1))
@@ -549,20 +620,33 @@ def build(repo: Path, ref: str, out: Path) -> dict[str, Any]:  # noqa: C901 - on
                         "serves",
                         f"row of the table under heading '{section.strip()}'",
                     )
-        # documents
+        # documents: extracted when the doc lives in the package's folder or names the package
+        # in its title or first paragraph; inferred when the package appears only further down
+        # its first lines (it may be a dependency the doc uses, not its subject).
         parts = d.split("/")
         if parts[0] == "packages" and parts[1] in pkg_info:
             w.rel(s, pkg_info[parts[1]]["slug"], "documents", f"doc lives in packages/{parts[1]}/")
         elif (
             parts[0] == "docs" and len(parts) > 1 and parts[1] in ("adr", "plans", "handoff")
         ) or d.startswith("docs/test-strategy-"):
+            paras = paragraphs(txt)
+            lead = title_of(txt, "") + "\n" + (paras[0] if paras else "")
             top = "\n".join(txt.splitlines()[:12])
-            for p, info in pkg_info.items():
-                if re.search(rf"\b{info['imp']}\b", top) or re.search(rf"\bpackages/{p}\b", top):
-                    w.rel(s, info["slug"], "documents", "package named in the doc's header lines")
-            for ps, (imp, pdir, _, _) in PLANNED.items():
-                if ps in pages and (re.search(rf"\b{imp}\b", top) or re.search(rf"\bpackages/{pdir}\b", top)):
-                    w.rel(s, ps, "documents", "planned package named in the doc's header lines")
+            named = [(info["slug"], info["imp"], p, "package") for p, info in pkg_info.items()]
+            named += [
+                (ps, imp, pdir, "planned package") for ps, (imp, pdir, _, _) in PLANNED.items() if ps in pages
+            ]
+            for slug2, imp, pdir, kind in named:
+                if pkg_named(lead, imp, pdir):
+                    w.rel(s, slug2, "documents", f"{kind} named in the doc's title or first paragraph")
+                elif pkg_named(top, imp, pdir):
+                    w.rel(
+                        s,
+                        slug2,
+                        "documents",
+                        f"{kind} named in the doc's first lines, not its title or first paragraph",
+                        conf="inferred",
+                    )
 
     # ---------------- package edges -------------------------------------------
     undeclared: list[tuple[str, str]] = []
@@ -604,21 +688,15 @@ def build(repo: Path, ref: str, out: Path) -> dict[str, Any]:  # noqa: C901 - on
                     if top_name in imp_to_pkg and imp_to_pkg[top_name] != p:
                         imports[imp_to_pkg[top_name]].add(f.split("/src/", 1)[1])
             for area, s2 in area_slug.items():
-                if area in src:
+                # the area's own path, not a longer name that starts with it (config/x-old)
+                if re.search(rf"(?<![\w.-]){re.escape(area)}(?![\w.-])", src):
                     cfg_refs[s2].add(f.split("/src/", 1)[1])
         for q, files in sorted(imports.items()):
-            fl = sorted(files)
-            more = f" (+{len(fl) - 3} more files)" if len(fl) > 3 else ""
-            w.rel(
-                s,
-                pkg_info[q]["slug"],
-                "depends-on",
-                f"imports {pkg_info[q]['imp']} in {', '.join(fl[:3])}{more}",
-            )
+            w.rel(s, pkg_info[q]["slug"], "depends-on", f"imports {pkg_info[q]['imp']} in {file_list(files)}")
             if q not in declared:
                 undeclared.append((p, q))
         for s2, files in sorted(cfg_refs.items()):
-            w.rel(s, s2, "references", f"path string in {', '.join(sorted(files)[:3])}")
+            w.rel(s, s2, "references", f"path string in {file_list(files)}")
         desc = proj.get("description", "")
         pages[s]["body"].append(
             f"Built package at `packages/{p}/` (`{sha}`). Distribution `{info['dist']}`, "
@@ -647,11 +725,8 @@ def build(repo: Path, ref: str, out: Path) -> dict[str, Any]:  # noqa: C901 - on
         pages[s]["body"] = body + pages[s]["body"]
         pages[s]["summary"] = one_line(fp) if fp else f"Repository document `{d}`."
 
-    # ---------------- write ----------------------------------------------------
-    for sub in GENERATED_DIRS:
-        shutil.rmtree(out / sub, ignore_errors=True)
-        (out / sub).mkdir(parents=True)
-    (out / "_meta").mkdir(parents=True, exist_ok=True)
+    # ---------------- render in memory --------------------------------------
+    rendered: dict[str, str] = {}
     for slug, pg in sorted(pages.items()):
         fm = dict(pg["fm"])
         rels = [
@@ -665,18 +740,20 @@ def build(repo: Path, ref: str, out: Path) -> dict[str, Any]:  # noqa: C901 - on
             lines.append("## Links (evidence in the repository)\n")
             for tgt in sorted(pg["links"]):
                 lines.append(f"- [[{tgt}]] ({', '.join(sorted(pg['links'][tgt]))})")
-        target = out / FOLDER[fm["type"]] / f"{slug}.md"
-        target.write_text(dump_page(fm, "\n".join(lines)), encoding="utf-8")
+        rendered[f"{FOLDER[fm['type']]}/{slug}.md"] = dump_page(fm, "\n".join(lines))
+    rendered["_meta/index.md"] = render_index(out, pages, ref, sha, ref_date)
 
-    write_index(out, pages, ref, sha, ref_date)
-
-    # ---------------- safety scan + digest ------------------------------------
+    # ---------------- safety scan, then write only if clean -------------------
     bad = sorted(
-        str(f.relative_to(out))
-        for sub in (*GENERATED_DIRS, "_meta")
-        for f in sorted((out / sub).glob("*.md"))
-        if SESSION_LINK_RE.search(t := f.read_text(encoding="utf-8")) or ABS_PATH_RE.search(t)
+        rel for rel, text in rendered.items() if SESSION_LINK_RE.search(text) or ABS_PATH_RE.search(text)
     )
+    if not bad:
+        for sub in GENERATED_DIRS:
+            shutil.rmtree(out / sub, ignore_errors=True)
+            (out / sub).mkdir(parents=True)
+        (out / "_meta").mkdir(parents=True, exist_ok=True)
+        for rel, text in rendered.items():
+            (out / rel).write_text(text, encoding="utf-8")
     by_type: dict[str, int] = defaultdict(int)
     rel_types: dict[str, int] = defaultdict(int)
     incoming: dict[str, int] = defaultdict(int)
@@ -702,7 +779,7 @@ def build(repo: Path, ref: str, out: Path) -> dict[str, Any]:  # noqa: C901 - on
     }
 
 
-def write_index(out: Path, pages: dict[str, dict[str, Any]], ref: str, sha: str, ref_date: str) -> None:
+def render_index(out: Path, pages: dict[str, dict[str, Any]], ref: str, sha: str, ref_date: str) -> str:
     """The catalog: every page with a one-line summary, by category, synthesis pages first."""
     lines = [
         "# Wiki index",
@@ -730,7 +807,7 @@ def write_index(out: Path, pages: dict[str, dict[str, Any]], ref: str, sha: str,
     for ptype, heading in headings:
         lines += ["", f"## {heading}", ""]
         lines += [
-            f"- [[{slug}]]: {pg['summary']}"
+            f"- [[{slug}]]: {clean(pg['summary'])}"
             for slug, pg in sorted(pages.items())
             if pg["fm"]["type"] == ptype
         ]
@@ -743,7 +820,7 @@ def write_index(out: Path, pages: dict[str, dict[str, Any]], ref: str, sha: str,
         "author": "llm",
         "generated": True,
     }
-    (out / "_meta" / "index.md").write_text(dump_page(fm, "\n".join(lines)), encoding="utf-8")
+    return dump_page(fm, "\n".join(lines))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -752,7 +829,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--ref", default="origin/main", help="git ref to read (default: origin/main)")
     ap.add_argument("--out", type=Path, default=REPO_ROOT / "knowledge", help="wiki folder to write")
     args = ap.parse_args(argv)
-    digest = build(args.repo, args.ref, args.out)
+    try:
+        digest = build(args.repo, args.ref, args.out)
+    except WikiInputError as exc:
+        print(f"error: {exc}; nothing written", file=sys.stderr)
+        return 1
     print(f"ref {digest['ref']} @ {digest['sha']}; docs {digest['docs']}; pages {digest['pages']}")
     print(f"pages by type {digest['by_type']}; wikilinks {digest['wikilinks']}")
     print(f"relations {digest['relations']}")
@@ -760,7 +841,10 @@ def main(argv: list[str] | None = None) -> int:
     print(f"docs with unresolved relative links: {digest['unresolved_links'] or 'none'}")
     print(f"pages with no incoming edge: {digest['no_incoming'] or 'none'}")
     print(f"safety scan (session links, machine paths) offending files: {digest['unsafe'] or 'none'}")
-    return 2 if digest["unsafe"] else 0
+    if digest["unsafe"]:
+        print(f"error: unsafe text in {', '.join(digest['unsafe'])}; nothing written", file=sys.stderr)
+        return 2
+    return 0
 
 
 if __name__ == "__main__":
