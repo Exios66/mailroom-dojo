@@ -1,0 +1,40 @@
+---
+title: mailroom-dojo
+type: source
+created: '2026-11-18'
+updated: '2026-11-19'
+status: draft
+author: llm
+generated: true
+tags:
+- repo-doc
+- README.md
+bibkey: mailroomdojo-2026-readme
+repo_path: README.md
+---
+
+# mailroom-dojo
+
+Repository path: `README.md` (at `bbe0d05`).
+
+First paragraph: The workspace for the lean Mailroom rewrite: installable packages built around one append-only, hash-chained run record. Every package lives under `packages/`: `packages/record/` (`mailroom_record`: the run record and its blob store), `packages/labels/` (`mailroom_labels`: label snapshots, precedence, the quality gate and coverage), `packages/desk/` (`mailroom_desk`: the human review desk), and the shared libraries `packages/common/` and `packages/dictionaries/`.
+
+## Links (evidence in the repository)
+
+- [[pkg-common]] (backticked repo path, names the package)
+- [[pkg-desk]] (backticked repo path, names the package)
+- [[pkg-dictionaries]] (backticked repo path, names the package)
+- [[pkg-dojo]] (names the package)
+- [[pkg-labels]] (backticked repo path, names the package)
+- [[pkg-record]] (backticked repo path, names the package)
+- [[planned-engine]] (names the planned package)
+- [[planned-launcher]] (names the planned package)
+- [[req-r9]] (requirement reference)
+- [[src-agents]] (backticked repo path)
+- [[src-packages-common-readme]] (backticked repo path, markdown link)
+- [[src-packages-desk-readme]] (backticked repo path, markdown link)
+- [[src-packages-dictionaries-readme]] (backticked repo path, markdown link)
+- [[src-packages-dojo-readme]] (backticked repo path, markdown link)
+- [[src-packages-labels-readme]] (backticked repo path, markdown link)
+- [[src-packages-record-readme]] (backticked repo path, markdown link)
+- [[src-specs-2026-11-18-lean-rewrite-design]] (backticked repo path)

@@ -116,7 +116,14 @@ mailroom-dojo/
 │       └── labels/            label data-quality, coverage and sandbox cross-check reports
 ├── scripts/                   workspace checks: dependency boundaries, this layout map, session links, dictionary sources
 ├── tests/                     workspace-level tests (the dependency rule, hashing parity, the checks in scripts/)
-├── tools/                     governance: the session-link guard and agent-hook tests (`tools/governance/`)
+├── knowledge/                 the LLM-maintained wiki and its knowledge graph (rules: `knowledge/_meta/SCHEMA.md`)
+│   ├── sources/               one generated page per committed Markdown document
+│   ├── entities/              generated pages: packages, config areas, label snapshots
+│   ├── concepts/              generated pages: requirements R1 to R10, glossary terms, desk tasks
+│   └── _meta/                 index.md (the generated catalog)
+├── tools/                     governance tests and the knowledge-wiki tooling
+│   ├── governance/            the session-link guard and agent-hook tests
+│   └── wiki/                  the wiki generator, the lint and graph runner, vendored MIT tools (`vendor/`)
 ├── .circleci/                 CI (CircleCI only) and the full session-link guard script
 ├── .claude/                   agent rules, subagents, hooks and settings
 └── .github/                   PR templates and the contributing guide

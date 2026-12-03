@@ -1,0 +1,33 @@
+---
+title: .github/PULL_REQUEST_TEMPLATE/docs.md
+type: source
+created: '2026-11-18'
+updated: '2026-11-18'
+status: draft
+author: llm
+generated: true
+tags:
+- repo-doc
+- github
+bibkey: mailroomdojo-2026-github-pull-request-template-docs
+repo_path: .github/PULL_REQUEST_TEMPLATE/docs.md
+---
+
+# .github/PULL_REQUEST_TEMPLATE/docs.md
+
+Repository path: `.github/PULL_REQUEST_TEMPLATE/docs.md` (at `bbe0d05`).
+
+First paragraph: -
+
+## Links (evidence in the repository)
+
+- [[req-r1]] (requirement reference)
+- [[req-r10]] (requirement reference)
+- [[req-r2]] (requirement reference)
+- [[req-r3]] (requirement reference)
+- [[req-r4]] (requirement reference)
+- [[req-r5]] (requirement reference)
+- [[req-r6]] (requirement reference)
+- [[req-r7]] (requirement reference)
+- [[req-r8]] (requirement reference)
+- [[req-r9]] (requirement reference)
