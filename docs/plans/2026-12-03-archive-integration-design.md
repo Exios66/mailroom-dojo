@@ -39,7 +39,7 @@ proceeds. Where they disagreed, section 9 gives the options and a recommendation
 | Recovery point, remote copy | at most one copy cycle (5 minutes) for segment tails; at most one seal period for sealed data | an hourly seal (the master design's example period) at 249 documents a minute would expose up to about 15,000 documents to one disk loss (SRE); "no accepted document is ever lost" covers a crash, not a lost disk (storage) |
 | Seal period for `service_period` runs | 15 minutes | bounds the anchor's detection window; two lenses proposed 15, one 5; the master design gives hourly as an example (section 9, Q2) |
 | Recovery time | one service day's run restored, verified and reindexed in 30 minutes or less, measured by a drill | SRE |
-| Tombstone reaches the copy | within one copy cycle; the daily reconcile flags any miss | security, storage |
+| Tombstone reaches the copy | content hidden within one copy cycle; every stored version purged within the erasure deadline (Q8: 72 hours); the daily reconcile flags any miss (4.5) | security, storage |
 | Delivery backlog age | warn at 1 hour, page at 4 hours | SRE; provisional |
 | Hold before delivery | 0 hours (deliver at once, correct by superseding) | CTO/PM (section 9, Q4) |
 | Volume | about 200 MB of events a day (ADR-0004) and an estimated 100 KB of blobs per document; measure before sizing storage | storage (the blob figure is a guess from v1) |
@@ -80,13 +80,18 @@ between machines, and keeps that job, with `include_blobs=False` when the target
 
 ### 4.1 What is copied, in what order
 
-The replica has the store's own layout, so `verify_run` runs on it unchanged. One **copy cycle**
-for one run writes, in this order, each key once:
+The replica keeps the store's own layout for every file except segments, which it holds as
+write-once parts. The store's reader lists only `<writer>[.<k>].jsonl` segment files
+(`mailroom_record.log`), so a part is never read in place: restore and `verify_replica` first
+reassemble the parts into those files in a staging root (4.3), and `verify_run` runs on the
+staged copy unchanged. One **copy cycle** for one run writes, in this order, each key once:
 
-1. **Tombstones**, then **new blobs** (`blobs/<aa>/<bb>/<sha256>.zst`, written only if absent;
-   a blob shared by many runs is copied once).
+1. **Tombstones**, each with a delete marker on its content key (4.5), then **new blobs**
+   (`blobs/<aa>/<bb>/<sha256>.zst`, written only if absent; a blob shared by many runs is copied
+   once).
 2. **Segment parts**: the bytes of each segment appended since the last cycle, cut at the last
-   complete line, as `runs/<id>/segments/<writer>/<start>-<end>.part`. Before copying, the cycle
+   complete line, as `runs/<id>/parts/<segment>/<start>-<end>.part`, where `<segment>` is the
+   segment's file name without `.jsonl` (`<writer>` or `<writer>.<k>`). Before copying, the cycle
    re-hashes the source prefix it already copied; if the prefix changed, it raises
    `SourceDiverged` and copies nothing. The replica is evidence and is never overwritten.
 3. **Column files** (`runs/<id>/columns/events-<n>.parquet`) and **`run.json`**.
@@ -114,10 +119,15 @@ amends ADR-0002's accepted risk.
 ### 4.3 Restore
 
 `restore_run(target, run_id, staging_root)` copies tombstones first, then blobs, then the run's
-files into an empty staging root, runs `verify_run` with the anchor, and only then places the run
-in the store and reindexes. Tombstones first means deleted content cannot come back. A weekly
-drill restores one sampled run; a monthly drill restores every closed run and times one service
-day against the recovery-time target.
+files into an empty staging root. It rebuilds each segment file by joining that segment's parts
+in offset order: the first part starts at 0 and each part starts where the one before ended, or
+the restore stops with `ReplicaGap`; the joined length and prefix hash must equal the newest
+cycle manifest's. It then runs `verify_run` with the anchor, and only then places the run in the
+store and reindexes. Tombstones first means deleted content cannot come back, and hidden content
+(4.5) is never copied. A weekly drill restores one sampled run; a monthly drill restores every
+closed run and times one service day against the recovery-time target. The drill set always
+holds a run with a segment in several parts and a writer with a later segment
+(`<writer>.1.jsonl`).
 
 ### 4.4 Storage classes, encryption and access
 
@@ -127,19 +137,36 @@ day against the recovery-time target.
 | Content | blobs | versioned but deletable, because a tombstone must remove content; encrypted by us before upload (AES-256-GCM, key from an environment variable, key id in the object metadata) |
 
 Three credentials, each only in the process that needs it, only in environment variables:
-**replica writer** (add only; held by the copy process), **reader** (read only; verify and
-restore), **eraser** (may delete content versions; held by the owner, never on the service host).
+**replica writer** (held by the copy process: adds keys, and may hide a content key behind a
+delete marker, but can never remove a stored version or touch metadata), **reader** (read only;
+verify and restore), **eraser** (may remove content versions; used only by the purge job, held by
+the owner, never on the service host; section 9, Q10).
 The engine and desk processes get none of them. The encryption key has an offline escrow held by
 the owner. A hosted replica is a hosted write: off by default, and its first use needs the
 owner's go-ahead.
 
 ### 4.5 Deletion and the erasure ledger
 
-A lawful deletion writes a tombstone and an entry in an **erasure ledger** on the write-once
-metadata store (content hash, reason token, time). A daily reconcile checks that every ledger
-entry is tombstoned locally and has no content version left on the replica, and that every local
-tombstone has a ledger entry. A tombstone without one is flagged as possible concealment, and the
-content is restored from the replica for review. Two record follow-ups make deletion whole (C2):
+A lawful deletion goes through one command, `erase` (launcher, planned), in this order:
+
+1. An entry in the **erasure ledger** on the write-once metadata store (content hash, reason
+   token, time). If the ledger cannot be written, nothing is deleted and the command fails; it is
+   retried.
+2. The local tombstone.
+3. The next copy cycle copies the tombstone and hides the content key behind a delete marker
+   (the replica writer can do this, but cannot remove a version). On `DirectoryTarget`, which
+   keeps no versions, hiding removes the file.
+4. The purge job, run with the eraser credential, removes every stored version of that content.
+   It works from the ledger, is safe to repeat, and retries on each run until none is left.
+
+A crash after step 1 leaves a ledger entry with no tombstone. The entry is the lawful intent, so
+the next `erase` run or the daily reconcile completes the tombstone. The daily reconcile checks
+that every ledger entry is tombstoned locally (else completes it), hidden on the replica, and
+purged within the erasure deadline (else the alert `ERASURE_OVERDUE`); and that every local
+tombstone has a ledger entry. A tombstone without one did not come through `erase`. It is flagged
+for review as possible concealment: the content stays deleted in the store, nothing is restored
+automatically, and the purge job leaves its replica versions alone until the owner decides.
+Two record follow-ups make deletion whole (C2):
 `tombstone` must work on a pruned run's blob, and a pack made for the replica carries no blob
 content.
 
@@ -148,7 +175,7 @@ content.
 | Piece | Home | Why |
 |:--|:--|:--|
 | Replica format, copy cycle, `ReplicaTarget` Protocol, `DirectoryTarget` (a second disk, also the test target), verify with anchor, restore | `mailroom_record.replica` (planned) | the record owns its file layout; the desk already shows what happens when another package reads it directly (C6) |
-| Object-store target, scheduler, CLI (`replica push`, `status`, `verify`, `restore`), the prune guard (refuse to prune a run whose newest seal is not replicated and verified, or whose deliveries are not settled) | the launcher (planned) | backends, credentials and operator surfaces are the launcher's |
+| Object-store target, scheduler, CLI (`replica push`, `status`, `verify`, `restore`, `erase`, `purge`), the prune guard (refuse to prune a run whose newest seal is not replicated and verified, or whose deliveries are not settled) | the launcher (planned) | backends, credentials and operator surfaces are the launcher's |
 
 ```python
 # mailroom_record.replica (planned): the public surface
@@ -156,7 +183,8 @@ class ReplicaTarget(Protocol):
     def put_new(self, key: str, data: bytes | Path) -> Literal["written", "same"]: ...  # other bytes: ReplicaConflict
     def get(self, key: str, dest: Path) -> None: ...
     def keys(self, prefix: str) -> Iterator[tuple[str, int]]: ...
-    def delete_content(self, key: str) -> None: ...  # tombstoned blob content only
+    def hide_content(self, key: str) -> None: ...   # copy process: a delete marker on tombstoned content
+    def purge_content(self, key: str) -> None: ...  # purge job only (eraser credential): every version
 
 def replicate_run(root: Path, run_id: str, target: ReplicaTarget) -> ReplicaCycle: ...
 def replica_status(root: Path, run_id: str, target: ReplicaTarget) -> ReplicaStatus: ...  # lag in seals and bytes
@@ -178,14 +206,21 @@ outage cannot park a document.
 
 ```python
 class ClientArchive(Protocol):          # the adapter boundary; the carrier's real API is unknown
-    def deliver(self, key: str, body: bytes, meta: Mapping[str, str]) -> Receipt: ...
-    def lookup(self, key: str) -> Receipt | None: ...   # safe retry if the carrier keeps no key
+    def deliver(self, key: str, body: bytes, meta: Mapping[str, str]) -> Receipt: ...  # a repeated key: the first receipt
+    def lookup(self, key: str) -> Receipt | None: ...   # the receipt for a key the carrier accepted
     def fetch(self, receipt: Receipt) -> bytes: ...     # read-back
 
-def delivery_key(client: str, doc_id: str, archived_sha256: str) -> str: ...
+def delivery_key(client: str, doc_id: str, version: int, archived_sha256: str) -> str: ...
 def delivery_states(events: Iterable[Event]) -> dict[str, DeliveryState]: ...
-# pending | sent | verified | mismatch | failed | dead
+# pending | sent | verified | mismatch | failed | dead | superseded
 ```
+
+**Recovering a receipt.** The record keeps only the receipt's hash (5.2). If the worker crashes
+after the carrier accepted but before the read-back, it gets the receipt back with
+`lookup(key)`, or by sending again with the same key, and checks it against the recorded
+`receipt_sha256`. The adapter contract kit requires at least one of the two to return the
+original receipt. A carrier that offers neither (intake item 3) gets no live adapter: that is a
+gate on B4, not a fallback.
 
 Two adapters ship first: `FolderArchive` (a drop folder, the stand-in until the carrier's
 interface is known, and useful for a shadow pilot) and `FakeArchive` (fault knobs, tests only).
@@ -198,6 +233,7 @@ The real carrier adapter waits for the intake checklist (section 7).
 | Attempt reached the wire | `handoff` | `client_archive` | `key`, `version`, `supersedes` (earlier archived hash or null), `attempt`, `sent_sha256` |
 | Carrier accepted | `output` | `client_archive` | `receipt_sha256` (the carrier's reference, hashed: it may carry a claim number) |
 | Read-back | `decision` | `client_archive` | `decision={readback: match \| mismatch \| absent}` |
+| Older version not sent | `decision` | `client_archive` | `decision={skipped: superseded}`, `version` |
 | Failed attempt | `error` | `client_archive` | cause token: `transient`, `rejected`, `conflict` |
 
 The node name and cause tokens live in `mailroom_dictionaries` (planned entries), so the engine,
@@ -207,12 +243,21 @@ wrong-archive number; delivery figures are their own rows (section 6).
 
 ### 5.3 Keys, versions and corrections
 
-- **Idempotency key**: `sha256("delivery/v1|<client>|<doc_id>|<archived_record sha256>")`. It is
-  the same across retries, crashes, restores and replays, and different for every new version.
-- **Version**: a desk correction produces a new `archived_record` blob. Its version is one more
-  than the number of earlier versions of that document with a receipt, across runs; it is fixed
-  on the first attempt and reused by every retry. It is delivered with `supersedes` naming the
-  earlier version.
+- **Version**: a desk correction produces a new `archived_record` blob. Its version is its
+  position among the document's `archived_record` blobs in the version chain (the master design's
+  ordered list of blobs per document): the first archive is version 1, each correction the next.
+  It is fixed when the blob is written, needs no receipt, and is the same on every retry, restore
+  and replay. Two versions never share a number, even when the first has no receipt yet.
+- **Idempotency key**:
+  `sha256("delivery/v1|<client>|<doc_id>|<version>|<archived_record sha256>")`. It is the same
+  across retries, crashes, restores and replays, and different for every version, including a
+  correction that restores earlier content (A, then B, then A again gives three keys).
+- **Order**: per document, at most one delivery is in flight, in version order. Before each
+  attempt the worker folds the record again. If a newer version exists, the older one is not sent
+  (state `superseded`, a `decision` event), so a retry of A never lands after B. The newest
+  version is delivered with `supersedes` naming the newest earlier version that may have reached
+  the carrier (any version with a `handoff` event), or null. The version also goes in `meta`, so
+  a carrier that keeps versions can refuse an older one (intake item 4).
 - **What is sent**: the `archived_record` blob as stored. If the carrier needs another format,
   the adapter applies a mapping from `config/clients/<client>/archive.yaml` (planned; versioned and
   hashed like every client file) and records the hash of what it sent.
@@ -221,10 +266,11 @@ wrong-archive number; delivery figures are their own rows (section 6).
 
 | Failure | Detection | Recovery |
 |:--|:--|:--|
-| Carrier down | breaker opens after repeated `transient` errors | documents wait; backoff capped (registry `policy`); backlog age alerts |
-| Receipt lost after the carrier wrote | retry with the same key; `lookup` | the carrier deduplicates, or `lookup` finds the earlier receipt |
+| Carrier down | breaker opens after repeated `transient` errors | documents wait; backoff capped (registry `policy`); backlog age alerts and pages. A `transient` error, and any wait while the breaker is open, never counts toward the attempt limit, so an outage never sends a document to the desk (A8) |
+| Receipt lost after the carrier wrote | retry with the same key; `lookup` | the carrier returns the first receipt for the key, or `lookup` finds it (5.1, "Recovering a receipt") |
 | Read-back differs | `decision` with `mismatch` | one re-delivery with the same key; a second mismatch goes to the desk with cause `delivery_mismatch` (planned in `config/review/`) and pages |
-| Attempts exhausted | attempt count from the registry | the desk, cause `delivery_dead_letter` |
+| Attempts exhausted | count of `rejected` and `conflict` errors, limit from the registry | the desk, cause `delivery_dead_letter`. A document that keeps failing with `transient` errors while others deliver stays pending and shows on the backlog-age alert |
+| A retry of an older version after a correction | the fold before each attempt | the older version is marked `superseded` and never sent (5.3) |
 | Wrong archive found after delivery (spot check, desk, Dojo) | desk correction | supersede; a recall command lists every affected document by class, policy hash, fitted-threshold hash and time window, and sends supersede or withdraw notices (or a correction-notice report if the carrier cannot version) |
 | A crash mid-delivery | the next fold | at-least-once with a fixed key, so effectively once where the carrier honours keys |
 
@@ -235,7 +281,7 @@ wrong-archive number; delivery figures are their own rows (section 6).
 `REPLICA_LAG` (more than two cycles behind), `SEAL_STALE` (newest flushed event newer than the
 newest seal by two periods), `ANCHOR_MISMATCH` and `REPLICA_CONFLICT` (page; stop sealing and
 pruning; investigate), `REPLICA_VERIFY_FAIL`, `BREAKER_OPEN`, `DELIVERY_BACKLOG_AGE`,
-`DELIVERY_MISMATCH`.
+`DELIVERY_MISMATCH`, `ERASURE_OVERDUE`.
 
 **Deployment shapes**: on a laptop, the replica is a second directory and `replica push --once`
 runs after a run; under Compose, `replicate` and `deliver` are two restarting services on the
@@ -286,8 +332,8 @@ A1 and B1 can start as soon as R1 lands; nothing in A0 to B2 waits for the engin
 - `ReplicaMachine` (append, seal, tombstone, replicate with a crash at step k, damage the
   replica, roll back, restore). Invariants: the audit reports exactly the injected problems; no
   seal appears on the replica before what it names; a repeat cycle with nothing new writes
-  nothing; a tombstoned blob has no content on the replica after the next cycle; a restored run
-  verifies and matches the anchor.
+  nothing; a tombstoned blob's content is hidden on the replica after the next cycle and gone
+  after the purge; a restored run verifies and matches the anchor.
 - `DeliveryMachine` (archive, correct, fault the adapter, tick a fake clock, deliver, create
   experiment runs). Invariants: every archived document is in exactly one delivery state; the
   carrier holds the latest version; at most one live copy per key; experiment runs make no
@@ -299,11 +345,17 @@ A1 and B1 can start as soon as R1 lands; nothing in A0 to B2 waits for the engin
 | A dropped or altered object is caught | `ack_but_drop`, `alter` | trust the listing instead of fetching and hashing |
 | A seal rollback is detected | delete the latest seal and its tail locally | ignore the anchor |
 | Tombstones propagate | sentinel scan of the replica | skip tombstones in the cycle |
+| A restore rebuilds segments from their parts | a segment in three parts; drop the middle part | join the parts in listing order without the gap check |
+| A crash mid-erase never brings content back | crash after the ledger entry; a tombstone with no ledger entry | restore content when the ledger entry is missing |
 | A repeat cycle is a no-op | count writes | drop the "already present" check |
 | The carrier being down never marks a delivery done | `down` | swallow the error |
+| A carrier outage never dead-letters | `down` past the attempt limit | count `transient` errors toward the limit |
 | A lost receipt does not duplicate | `ack_lost_after_commit` | drop the idempotency key |
+| A receipt is recovered after a crash | crash between acceptance and read-back | skip `lookup` and the resend |
 | A read-back mismatch is caught | `readback_alter` | skip the read-back |
 | A correction is re-delivered | correct after delivery | deliver only the first version |
+| Pending versions get distinct numbers and keys | correct before the first receipt; correct A, B, then A again | number versions by receipts; drop the version from the key |
+| A stale retry never overtakes a correction | fail A, deliver B, retry A | drop the superseded check |
 | Experiment runs never deliver | count adapter calls | remove the run-kind check |
 
 The record's `Faults` helper patches local file calls only, so the object store and the carrier
@@ -322,11 +374,16 @@ get their own fakes with fault knobs, each with a positive control.
 | Q7 | Lock mode on the write-once store | governance (an admin can lift it) or compliance (no one can) | governance until the carrier's contract states its audit retention, then compliance | compliance is irreversible |
 | Q8 | Erasure scope | our copies only, or also a notice to the carrier | erase every copy we control within 72 hours; send the carrier a signed erasure notice and record its outcome | the carrier's copy is its system of record |
 | Q9 | Length of a production run (`service_period`) | one UTC day, or decided separately | one UTC day | bounds verify, pack and prune to about one day's data; reviews that outlive the day write into the still-open run, so replication never waits for a run to close |
+| Q10 | Where the purge job (the eraser credential) runs | (a) the owner runs `purge` by hand; (b) a scheduled job on a host the owner controls, apart from the service host; (c) on the service host | (b), and (a) daily until that host exists | a compromised service host then cannot destroy replica content; the copy process's delete marker already hides content within one cycle, so only the final purge waits, inside the 72-hour deadline (Q8) |
 
 **Calls made without the owner (correct if wrong):** the three credentials and their split; the
-encryption scheme; the erasure ledger; the delivery event mapping in 5.2; the idempotency key
-formula; hashing carrier receipts rather than storing them; sending mismatches and dead letters to
-the desk; the alert names; the proposed Dojo rows; delivery only from `service_period` runs.
+encryption scheme; the erasure ledger, written before the tombstone; hiding content by a delete
+marker in the copy cycle and purging it in a separate job; segments stored as parts and joined on
+restore; the delivery event mapping in 5.2; version numbers from the version chain; the
+idempotency key formula; one delivery in flight per document, in version order; hashing carrier
+receipts rather than storing them, which requires the carrier to return a receipt by key; sending
+mismatches and dead letters to the desk; `transient` errors never counting toward dead-lettering;
+the alert names; the proposed Dojo rows; delivery only from `service_period` runs.
 
 ## 10. Not now
 
