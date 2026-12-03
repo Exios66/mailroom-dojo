@@ -6,6 +6,7 @@
 # outrank interim gap_fill/derived, a Hub absence and near_gold, never a populated Hub value
 # or an interim correction; interim fills replace a Hub absence.
 # Tiers: gold (signed gate rounds), ground_truth (the Hub), silver (everything else).
+# legacy_gold_reviews: the pinned pre-gate review snapshots whose human decisions are gold.
 # Note: contract.party_roles: registry vocabulary 'contract_party_role' (tail) applies to a entity_list:free_text field and is not enforced here
 # Note: insurance_claim.claim_checklist: registry vocabulary 'claim_checklist_category' (head) applies to a entity_list:free_text field and is not enforced here
 client: mailroom-dataset
@@ -52,6 +53,8 @@ tiers:
   - interim
   - near_gold
   - staged
+legacy_gold_reviews:
+  gold-review-2026-11-18-r2: 4e8266d64f0d95259bfe42d4134937bbdb90e510331474657ff7ccdfd8be52f2
 vocabularies:
   claim_checklist_category:
   - Coverage Determination

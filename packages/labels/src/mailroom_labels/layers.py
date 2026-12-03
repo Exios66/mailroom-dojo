@@ -44,9 +44,10 @@ row per document (rank and status ``staged``, tier silver; ADR-0011)::
 route to gold**: a decision is ``review:gold`` only when its gate block names a round
 (``round_id``) and a signature (``signed_by``), both non-empty, with basis ``human_decision``
 or ``human_audit`` (reviewer ``human``) or ``model_accept_in_passed_round`` (any other
-reviewer). A ``legacy_human`` gate is gold only on a row upgraded from v1, never in a native
-v2 file. Every other decision, a person's outside a signed round included, is
-``review:near_gold``. A gate whose basis does not fit the reviewer is a ``malformed_record``.
+reviewer). A ``legacy_human`` gate is gold only on a row upgraded from v1 in one of the pinned
+pre-gate review snapshots (below), never in a native v2 file. Every other decision, a
+person's outside a signed round included, is ``review:near_gold``. A gate whose basis does
+not fit the reviewer is a ``malformed_record``.
 
 ``review`` / ``mailroom-labels/review/v1`` — one decision per line: ``{"doc_id", "field",
 "verdict", "reviewer": {"model", "role"}, "note"?, "entry": {"value", "evidence"?,
@@ -54,10 +55,12 @@ v2 file. Every other decision, a person's outside a signed round included, is
 ``<source file>:<line>`` strings) and ``reviewed_at`` (a timestamp string or null) are
 provenance only and never change how a decision resolves. ``verdict`` is ``correct`` or
 ``accept``. The v1 -> v2 upgrade (``UPGRADES``) gives a ``human`` decision the gate
-``{round_id: null, basis: legacy_human, signed_by: null}``, so it stays gold (the decisions
-made before the gold gate; ADR-0011), and any other reviewer's decision no gate
-(``review:near_gold``). Source is ``review:<model>-<role>``. An ``absent`` reason makes the
-presence ``schema_documented_absence``.
+``{round_id: null, basis: legacy_human, signed_by: null}`` and any other reviewer's decision
+no gate. That gate is gold **only in a pinned pre-gate review snapshot**: the client profile's
+``legacy_gold_reviews`` (snapshot id -> manifest hash; the decisions made before the gold gate,
+ADR-0011), passed to ``read_layer`` as ``legacy_gold_reviews``. In any other v1 snapshot the
+decision is ``review:near_gold``, silver. Source is ``review:<model>-<role>``. An ``absent``
+reason makes the presence ``schema_documented_absence``.
 
 A row that does not have its shape, or holds a value a record model refuses, is a
 ``malformed_record`` finding and yields nothing; a
@@ -90,6 +93,7 @@ __all__ = [
     "LayerRead",
     "corpus_index",
     "hash_matches",
+    "is_legacy_gold",
     "read_layer",
     "read_layers",
     "supports",
@@ -102,12 +106,12 @@ CURRENT_LAYER_SCHEMA: dict[str, str] = {
     "review": "mailroom-labels/review/v2",
     "staged": "mailroom-labels/staged/v1",
 }
-#: The first review row version. ``import-review`` still writes it (a desk export has no gate
-#: block); it is read through the upgrade below.
+#: The first review row version, read through the upgrade below. ``import-review`` writes v2
+#: (with no gate block); the committed pre-gate snapshot is v1.
 REVIEW_V1_SCHEMA = "mailroom-labels/review/v1"
 
 #: How a gate-round decision passed (``gate.basis``). ``legacy_human`` marks a v1 human
-#: decision and is gold only through the v1 upgrade.
+#: decision and is gold only through the v1 upgrade of a pinned snapshot.
 GATE_BASES = ("human_decision", "human_audit", "model_accept_in_passed_round", "legacy_human")
 _HUMAN_BASES = ("human_decision", "human_audit")
 _LEGACY = "legacy_human"
@@ -473,16 +477,17 @@ def _gate_problem(gate: object, human: bool) -> str | None:
     return None
 
 
-def _is_gold(gate: dict[str, Any] | None, *, upgraded_from_v1: bool) -> bool:
-    """The gate-only rule: gold needs a named round and a signature, or a v1 human decision."""
+def _is_gold(gate: dict[str, Any] | None, *, legacy_gold: bool) -> bool:
+    """The gate-only rule: gold needs a named round and a signature, or a v1 human decision
+    in a pinned pre-gate snapshot (``legacy_gold``)."""
     if gate is None:
         return False
     if gate["basis"] == _LEGACY:
-        return upgraded_from_v1
+        return legacy_gold
     return _is_name(gate["round_id"]) and _is_name(gate["signed_by"])
 
 
-def _read_review(snap: LabelSnapshot, row: Row, out: LayerRead, *, upgraded_from_v1: bool) -> None:
+def _read_review(snap: LabelSnapshot, row: Row, out: LayerRead, *, legacy_gold: bool) -> None:
     ctx, d = _Ctx(snap, row), row.data
     doc, fname = d.get("doc_id"), d.get("field")
     problems = []
@@ -541,7 +546,7 @@ def _read_review(snap: LabelSnapshot, row: Row, out: LayerRead, *, upgraded_from
             )
         )
         return
-    gold = _is_gold(d.get("gate"), upgraded_from_v1=upgraded_from_v1)
+    gold = _is_gold(d.get("gate"), legacy_gold=legacy_gold)
     value = entry["value"]
     absent = entry.get("absent")
     basis = entry.get("basis")
@@ -578,11 +583,25 @@ def supports(kind: str, layer_schema: str) -> bool:
     return kind in CURRENT_LAYER_SCHEMA and _upgrade_steps(kind, layer_schema) is not None
 
 
-def read_layer(snapshot: LabelSnapshot) -> LayerRead:
+def is_legacy_gold(snapshot: LabelSnapshot, legacy_gold_reviews: Mapping[str, str] | None) -> bool:
+    """True when ``snapshot`` is a v1 review snapshot pinned (id and manifest hash) as a
+    pre-gate review whose human decisions read as gold ``legacy_human``."""
+    pins = legacy_gold_reviews or {}
+    return (
+        snapshot.kind == "review"
+        and snapshot.manifest.layer_schema == REVIEW_V1_SCHEMA
+        and pins.get(snapshot.snapshot_id) == snapshot.manifest_hash
+    )
+
+
+def read_layer(snapshot: LabelSnapshot, *, legacy_gold_reviews: Mapping[str, str] | None = None) -> LayerRead:
     """Read one verified snapshot into normalised records and findings; never raises on a
     bad row (a corrupt line becomes a ``corrupt_line`` finding). Raises
-    ``UnknownSnapshotSchema`` when the kind's ``layer_schema`` has no upgrade path."""
+    ``UnknownSnapshotSchema`` when the kind's ``layer_schema`` has no upgrade path.
+    ``legacy_gold_reviews`` is the profile's pin of pre-gate review snapshots (``snapshot_id
+    -> manifest_hash``); without it no v1 decision is gold."""
     kind, schema = snapshot.kind, snapshot.manifest.layer_schema
+    legacy_gold = is_legacy_gold(snapshot, legacy_gold_reviews)
     steps = _upgrade_steps(kind, schema)
     if steps is None:
         raise UnknownSnapshotSchema(schema, snapshot.directory / MANIFEST_NAME)
@@ -625,7 +644,7 @@ def read_layer(snapshot: LabelSnapshot) -> LayerRead:
             elif kind == "staged":
                 _read_staged(snapshot, row, out)
             else:
-                _read_review(snapshot, row, out, upgraded_from_v1=schema == REVIEW_V1_SCHEMA)
+                _read_review(snapshot, row, out, legacy_gold=legacy_gold)
         except ValidationError as exc:
             # Defence in depth (the snapshot depth cap should stop it first): a value a
             # record model refuses makes the whole row malformed, so it yields nothing,
@@ -637,11 +656,13 @@ def read_layer(snapshot: LabelSnapshot) -> LayerRead:
     return out
 
 
-def read_layers(snapshots: Iterable[LabelSnapshot]) -> LayerRead:
+def read_layers(
+    snapshots: Iterable[LabelSnapshot], *, legacy_gold_reviews: Mapping[str, str] | None = None
+) -> LayerRead:
     """``read_layer`` over several snapshots, concatenated in the order given."""
     out = LayerRead()
     for snap in snapshots:
-        out.extend(read_layer(snap))
+        out.extend(read_layer(snap, legacy_gold_reviews=legacy_gold_reviews))
     return out
 
 

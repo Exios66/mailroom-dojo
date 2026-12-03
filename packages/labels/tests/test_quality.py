@@ -22,10 +22,11 @@ from labels_testkit import (
     profile,
     rehash_manifest,
     review_row,
+    review_row_v2,
     standard_set,
 )
 from mailroom_labels.findings import SEVERITY
-from mailroom_labels.layers import corpus_index, read_layers
+from mailroom_labels.layers import CURRENT_LAYER_SCHEMA, corpus_index, read_layers
 from mailroom_labels.quality import check, check_dirs, value_matches_type, verify
 from mailroom_labels.resolve import resolve
 from mailroom_labels.snapshot import load_snapshot_set
@@ -174,7 +175,11 @@ CASES: list[Case] = [
         "conflicting_human_decisions",
         lambda r: [
             make_snapshot(
-                r, "review", [review_row("D1", "sent_on", "1999-01-01", human=True)], snapshot_id="rv-extra"
+                r,
+                "review",
+                [review_row_v2("D1", "sent_on", "1999-01-01")],
+                snapshot_id="rv-extra",
+                layer_schema=CURRENT_LAYER_SCHEMA["review"],
             )
         ],
         {("conflicting_decision", "D1", "sent_on"), ("duplicate_label", "D1", "sent_on")},

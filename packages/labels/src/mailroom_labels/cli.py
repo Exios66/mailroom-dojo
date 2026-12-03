@@ -112,7 +112,7 @@ def coverage(
         _print_report(report)
         typer.echo("coverage not written: fix the errors first", err=True)
         raise typer.Exit(1)
-    read = read_layers(loaded)
+    read = read_layers(loaded, legacy_gold_reviews=prof.legacy_gold_reviews)
     docs = resolve(read.records, prof, corpus_index(read.corpus))
     result = build_coverage(docs, prof, snapshot_refs(loaded))
     json_out.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")

@@ -335,6 +335,13 @@ def test_review_snapshot_is_the_import_with_only_the_reviewer_initials_replaced(
     assert sum(n.startswith("top-reply rule (review desk 2026-11-17)") for n in notes) == 1031
 
 
+def test_the_profile_pins_exactly_the_committed_pre_gate_review_snapshot() -> None:
+    """Only the committed pre-gate desk decisions are legacy gold (ADR-0011): the pin names
+    the committed review snapshot by its manifest hash, and nothing else."""
+    snap = load_snapshot(ROOT / "labels" / "gold-review-2026-11-18-r2")
+    assert dict(load_profile(PROFILE).legacy_gold_reviews) == {snap.snapshot_id: snap.manifest_hash}
+
+
 def test_real_labels_by_tier() -> None:
     """G1 (ADR-0011): the 8 v1 human decisions upgrade to gold (``legacy_human``); every Hub
     label is ground truth; everything else is silver, and silver stays scorable."""

@@ -49,7 +49,7 @@ code here that touches the network);
 (`--check` compares); with `--reuse-sources <generated profile>` instead of `--eda-dir`,
 `--eda-commit` and `--hub-dir` it rebuilds offline, copying `dataset`, `vocabularies` and
 `classes` byte for byte from that profile and recomputing only the code tables (`precedence`,
-`scorable_statuses` and `tiers`), and its header says so; with that notice taken out, its output
+`scorable_statuses`, `tiers` and `legacy_gold_reviews`), and its header says so; with that notice taken out, its output
 is byte for byte a full build's (`tests/test_build_profile_reuse.py`). That mode does not
 re-verify the source hashes: the next time the EDA checkout and a Hub download are available,
 run a full build from the sources and `--check` it; `labels_report.py` writes the data-quality and coverage reports in
@@ -81,10 +81,14 @@ a populated Hub field), while a near_gold label never replaces any Hub presence 
 `model_accept_in_passed_round` or `legacy_human`. Only a decision whose gate names a round and
 a signature (both non-empty) is `review:gold`; a person's decision with no gate, or with an
 empty `signed_by` or `round_id`, is `review:near_gold`. A v1 human decision upgrades to the gate
-`{round_id: null, basis: legacy_human, signed_by: null}` and stays gold; `legacy_human` in a
-native v2 file is never gold. A basis that does not fit the reviewer (`human_*` from a model,
-`model_accept_in_passed_round` from a person) is a `malformed_record`. `import-review` still
-writes v1 (a desk export has no gate).
+`{round_id: null, basis: legacy_human, signed_by: null}`, which is gold **only** in a review
+snapshot the client profile pins under `legacy_gold_reviews` (snapshot id and manifest hash:
+the committed pre-gate desk decisions, `gold-review-2026-11-18-r2`); in any other v1 snapshot
+it is `review:near_gold`. `legacy_human` in a native v2 file is never gold. A basis that does
+not fit the reviewer (`human_*` from a model, `model_accept_in_passed_round` from a person) is
+a `malformed_record`. `import-review` writes v2 with a null `gate` and null reviewer id and
+initials, so a desk log or decision file imported today is silver (`review:near_gold`), a
+person's decisions included; a decision line that carries its own `gate` is a rejected line.
 
 **Tiers.** The profile's `tiers` puts every status word in exactly one label tier: `gold`
 (`gold`), `ground_truth` (`hub`) and `silver` (`interim`, `near_gold`, `staged`). A status in

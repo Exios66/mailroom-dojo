@@ -117,7 +117,7 @@ def test_near_gold_labels_are_near_gold_whatever_the_native_status(tmp_path: Pat
     }
 
 
-def test_review_human_is_gold_and_claude_is_near_gold(tmp_path: Path) -> None:
+def test_review_v1_human_and_claude_are_near_gold_outside_a_pinned_snapshot(tmp_path: Path) -> None:
     out = read(
         tmp_path,
         "review",
@@ -130,7 +130,11 @@ def test_review_human_is_gold_and_claude_is_near_gold(tmp_path: Path) -> None:
     assert out.findings == []
     got = {(r.document_id, r.field): r for r in out.records}
     human = got[("D1", "sender")]
-    assert (human.rank, human.reviewer, human.source) == ("review:gold", "human:desk", "review:human-desk")
+    assert (human.rank, human.reviewer, human.source) == (
+        "review:near_gold",
+        "human:desk",
+        "review:human-desk",
+    )
     audit = got[("D1", "action_items")]
     assert (audit.rank, audit.presence, audit.source) == (
         "review:near_gold",
@@ -299,7 +303,7 @@ def test_review_provenance_keys_are_read_and_checked(tmp_path: Path) -> None:
     bad_origin = {**review_row("D2", "sender", "Bo"), "origin": "desk.jsonl:4"}
     bad_time = {**review_row("D3", "sender", "Cy"), "reviewed_at": 17}
     read = read_layer(load_snapshot(make_snapshot(tmp_path, "review", [good, bad_origin, bad_time])))
-    assert [(r.document_id, r.rank, r.value) for r in read.records] == [("D1", "review:gold", "Ann")]
+    assert [(r.document_id, r.rank, r.value) for r in read.records] == [("D1", "review:near_gold", "Ann")]
     assert sorted((f.kind, f.doc) for f in read.findings) == [
         ("malformed_record", "D2"),
         ("malformed_record", "D3"),
@@ -415,13 +419,6 @@ def test_review_v2_is_current_and_v1_upgrades_to_it() -> None:
     assert step(review_row("D1", "sender", "Ann"))["gate"] is None
 
 
-def test_a_v1_human_row_upgrades_to_gold_legacy_human(tmp_path: Path) -> None:
-    out = read(tmp_path, "review", [review_row("D1", "sender", "Ann", human=True)])
-    assert out.findings == []
-    (rec,) = out.records
-    assert rec.rank == "review:gold"
-
-
 @pytest.mark.parametrize("gate", [OMIT, None])
 def test_a_v2_human_row_with_no_gate_block_is_near_gold(tmp_path: Path, gate: object) -> None:
     out = read_v2(tmp_path, [review_row_v2("D1", "sender", "Ann", gate=gate)])
@@ -517,3 +514,26 @@ def test_v1_shape_rows_with_a_gate_key_are_refused_in_a_v1_snapshot(tmp_path: Pa
     row["gate"] = {"round_id": "r1", "basis": "model_accept_in_passed_round", "signed_by": "XY"}
     out = read(tmp_path, "review", [row])
     assert out.records == [] and [f.kind for f in out.findings] == ["malformed_record"]
+
+
+# --- G1 fix: legacy_human gold only for the pinned pre-gate review snapshots ----------------
+
+
+def test_a_v1_human_row_outside_the_pinned_snapshots_is_near_gold(tmp_path: Path) -> None:
+    out = read(tmp_path, "review", [review_row("D1", "sender", "Ann", human=True)])
+    assert out.findings == []
+    assert [r.rank for r in out.records] == ["review:near_gold"]
+
+
+def test_a_v1_human_row_in_a_pinned_snapshot_is_gold_legacy_human(tmp_path: Path) -> None:
+    snap = load_snapshot(make_snapshot(tmp_path, "review", [review_row("D1", "sender", "Ann", human=True)]))
+    pinned = {snap.snapshot_id: snap.manifest_hash}
+    assert [r.rank for r in read_layer(snap, legacy_gold_reviews=pinned).records] == ["review:gold"]
+    wrong_hash = {snap.snapshot_id: "0" * 64}
+    assert [r.rank for r in read_layer(snap, legacy_gold_reviews=wrong_hash).records] == ["review:near_gold"]
+    # a model's v1 decision is never gold, pinned or not
+    model = load_snapshot(
+        make_snapshot(tmp_path, "review", [review_row("D2", "sender", "Bo")], snapshot_id="model-v1")
+    )
+    pins = {model.snapshot_id: model.manifest_hash}
+    assert [r.rank for r in read_layer(model, legacy_gold_reviews=pins).records] == ["review:near_gold"]

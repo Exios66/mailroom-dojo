@@ -31,7 +31,8 @@ leaves its steps 0.1, 0.2, 0.3, 1, 2 and 5 as written. The sandbox's half is
 - Precedence: `review:gold, interim:correction, staged, hub, review:near_gold, interim:gap_fill,
   interim:derived, hub:absent, near_gold`. The older ranks keep their relative order.
 - Only a review row whose `gate` block names a signed round is `review:gold`. A v1 human row is
-  gold with basis `legacy_human`. Any other human row is `review:near_gold`.
+  gold with basis `legacy_human` only in the pre-gate review snapshot the profile pins
+  (`legacy_gold_reviews`). Any other human row is `review:near_gold`.
 - A correct Hub value stays ground truth; it never becomes gold.
 - Headline measures, `dojo fit` and calibration read gold and ground truth only.
 - Committed snapshots are never edited; `docs/reports/` is written by scripts only; the profile

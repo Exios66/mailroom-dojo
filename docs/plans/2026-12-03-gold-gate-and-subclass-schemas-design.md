@@ -209,7 +209,9 @@ precedence: [review:gold, interim:correction, staged, hub, review:near_gold,
     adds `reviewer.id` and `reviewer.initials` (labels follow-up 3), plus a `gate` block
     `{round_id, basis}`.
   - A v1 human row reads as gold with `basis: legacy_human` (8 labels today). This is a call made
-    without the owner; see the last section.
+    without the owner; see the last section. It holds only for the committed pre-gate review
+    snapshot, pinned by manifest hash in the client profile (`legacy_gold_reviews`); a review
+    imported later is written as v2 with no gate and is silver.
 - **Dojo**:
   - Every `Measure` gains `label_tier`: one tier, `mixed` or `none`.
   - Headline rows filter to `gold` plus `ground_truth`.

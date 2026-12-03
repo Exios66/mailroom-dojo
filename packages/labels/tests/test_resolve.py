@@ -503,7 +503,12 @@ def test_a_staged_value_outranks_hub_and_is_silver(tmp_path: Path) -> None:
 
 
 def test_a_staged_value_loses_to_review_gold(tmp_path: Path) -> None:
-    review = make_snapshot(tmp_path, "review", [review_row("D1", "sender", "Gold", human=True)])
+    review = make_snapshot(
+        tmp_path,
+        "review",
+        [review_row_v2("D1", "sender", "Gold")],
+        layer_schema=CURRENT_LAYER_SCHEMA["review"],
+    )
     label = _one_field(tmp_path, extra=[review]).fields["sender"]
     assert (label.value, label.rank, label.tier) == ("Gold", "review:gold", "gold")
 

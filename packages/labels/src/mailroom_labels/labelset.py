@@ -165,7 +165,7 @@ def load_label_set(
     if verify(report, strict=strict) != 0:
         raise QualityGateFailed(report, strict=strict)
     try:
-        read = read_layers(loaded)
+        read = read_layers(loaded, legacy_gold_reviews=profile.legacy_gold_reviews)
         for snap in loaded:  # the manifest too: the set must not name one the directory lost
             snap.check_manifest()
     except ManifestMismatch as exc:  # a file or manifest changed after the gate read it

@@ -316,7 +316,9 @@ def _check_decisions(records: Sequence[LayerRecord], out: _Once) -> None:
                     detail="no layer labels this field",
                 ),
             )
-        (human if r.rank == "review:gold" else others)[key].append(r)
+        # a gold decision or any person's decision (gold or not): another value contradicts it
+        decided = r.rank == "review:gold" or (r.reviewer or "").startswith("human:")
+        (human if decided else others)[key].append(r)
     for key, decisions in sorted(human.items()):
         values = {canonical_json(d.value) for d in decisions}
         for r in sorted(decisions[1:] + others.get(key, []), key=_where):
@@ -416,7 +418,7 @@ def check(snapshots: Sequence[LabelSnapshot], profile: ClientProfile) -> Quality
     extra = []
     for snap in snapshots:
         try:
-            part = read_layer(snap)
+            part = read_layer(snap, legacy_gold_reviews=profile.legacy_gold_reviews)
             snap.check_manifest()  # the manifest is read after the data: it may have been replaced
         except UnknownSnapshotSchema as exc:
             extra.append(finding("unknown_schema", layer=snap.kind, location=str(exc.path), detail=str(exc)))

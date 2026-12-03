@@ -88,6 +88,9 @@ def _mutate(path: str, value: object) -> dict:
         ("extra_top", 1, "unknown key 'extra_top'"),
         ("classes.letter.fields.urgency.vocabulary", ["urgency"], "vocabulary must be a name"),
         ("classes.letter.fields.urgency.vocabulary", {"a": 1}, "vocabulary must be a name"),
+        ("legacy_gold_reviews", ["review-x"], "legacy_gold_reviews must be a mapping"),
+        ("legacy_gold_reviews", {"review-x": "ABC"}, "64 lowercase hex manifest hash"),
+        ("legacy_gold_reviews", {" padded ": "0" * 64}, "not a name"),
     ],
 )
 def test_invalid_profile_is_refused_with_the_reason(path: str, value: object, expected: str) -> None:
@@ -256,3 +259,9 @@ def test_an_unmapped_or_badly_mapped_status_fails_the_profile_load(tiers: object
     with pytest.raises(ProfileError) as info:
         parse_profile(_mutate("tiers", tiers))
     assert any(expected in p for p in info.value.problems), info.value.problems
+
+
+def test_legacy_gold_reviews_is_optional_and_pins_id_to_hash() -> None:
+    assert parse_profile(raw()).legacy_gold_reviews == {}
+    pinned = parse_profile({**raw(), "legacy_gold_reviews": {"review-x": "a" * 64}})
+    assert pinned.legacy_gold_reviews == {"review-x": "a" * 64}

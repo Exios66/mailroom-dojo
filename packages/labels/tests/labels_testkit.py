@@ -155,11 +155,12 @@ def review_row_v2(
     human: bool = True,
     gate: Any = UNSET,
     verdict: str = "correct",
+    absent: str | None = None,
 ) -> dict[str, Any]:
     """A ``mailroom-labels/review/v2`` decision line: v1 plus the reviewer's id and initials
     and a ``gate`` block (default: a signed round decided by a person). ``gate=None`` writes
     a null gate and ``gate=OMIT`` leaves the key out; both mean no gate."""
-    row = review_row(doc, field, value, human=human, verdict=verdict)
+    row = review_row(doc, field, value, human=human, verdict=verdict, absent=absent)
     row["reviewer"] = {
         **row["reviewer"],
         "id": "reviewer-01" if human else None,
@@ -282,8 +283,9 @@ def standard_set(root: Path) -> list[Path]:
         root,
         "review",
         [
-            review_row("D1", "sent_on", "2020-01-03", human=True),
-            review_row("D2", "action_items", [], absent="nothing asked"),
+            review_row_v2("D1", "sent_on", "2020-01-03"),  # a person's decision in a signed round: gold
+            review_row_v2("D2", "action_items", [], human=False, gate=None, absent="nothing asked"),
         ],
+        layer_schema=CURRENT_LAYER_SCHEMA["review"],
     )
     return [hub, interim, near_gold, review]
