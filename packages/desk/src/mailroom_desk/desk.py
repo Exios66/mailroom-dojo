@@ -1,10 +1,12 @@
-"""The desk over one record root: enqueue documents for review and read the queue.
+"""The desk over one record root: enqueue documents, act on their cases, read the queue.
 
 ``Desk(root)`` opens the record at ``root`` (``runs/`` and ``blobs/``, as
 ``mailroom_record`` lays them out) and, optionally, its derived ``Index``, which it
-applies its events to and never reads to answer. It keeps no state of its own: every
-answer is folded from the log (``fold.py``), and every action is
-one ``kind="review"`` event appended under the run's desk lock (``lock.py``).
+applies its events to and never reads to answer, and the reviewer registry that
+identifies whoever acts (``registry=``; case actions raise ``NoRegistry`` without one).
+It keeps no state of its own: every answer is folded from the log (``fold.py``), and every
+action is one event appended under the run's desk lock (``lock.py``): a ``kind="review"``
+event, or the resolution (the next non-review event).
 
 Enqueue
 -------
@@ -30,6 +32,48 @@ Enqueue
    shown, the ``EnqueuePayload``), and closes the writer (flush and fsync) before the
    locks are released. With an index, the event is applied to it under the lock too,
    after the flush (write order: blob, event, index).
+
+Case actions
+------------
+``assign``, ``claim``, ``release``, ``escalate``, ``defer``, ``reopen`` and ``resolve``
+act on one document's case. Each one:
+
+1. Identifies the reviewer through the registry (``ReviewerRegistry.identify``:
+   ``UnknownReviewer``, ``TokenRejected``, ``RoleNotHeld``) and validates its own
+   arguments, before taking any lock. The event records ``{id, role, identity}``
+   (``authenticated`` or ``asserted``): as ``actor`` in a review payload, as ``reviewer``
+   in a resolution payload.
+2. Under the same locks as ``enqueue``: checks the run again, re-reads the document's
+   events and folds the case at the desk clock's now, then refuses ``NoCase`` (never in
+   review), ``AlreadyResolved`` (not in review any more; only ``reopen`` acts on it) and
+   ``StaleCase`` (the caller passed ``version``, the case's ``head_seq`` it decided on,
+   and the case has moved since: optimistic concurrency, optional for every action and
+   required for ``resolve``). Then the action's own rule: another reviewer holding a live
+   claim or the assignment is ``AssignedToOther`` (for ``claim``, ``release``,
+   ``escalate``, ``defer``, ``resolve`` and a ``reopen`` of a case in review; ``assign`` is
+   refused only by a live claim of someone other than the assignee, so a supervisor can
+   hand an assigned case on); ``claim`` and ``resolve`` act in the case's
+   ``required_role`` (``RoleNotHeld``).
+3. Appends one event and closes the writer, then applies it to the index, as ``enqueue``.
+
+A lease is never a lock: it is judged when read, so a lapsed claim frees the case for
+anyone without an event (``claim`` takes ``policy.lease`` minutes by default). An
+assignment does not lapse; ``assign`` (to someone else) or ``release`` (by the assignee)
+ends it, so no case is held for good.
+
+Resolve
+-------
+``resolve(run_id, doc_id, resolution, correction, profile, reviewer=..., version=...)``
+checks the ``Correction`` against the resolution and the client profile
+(``corrections.py``: ``InvalidCorrection``), stores the ``human_correction`` blob
+(``mailroom-desk/correction/v1``) under the lock, and appends the resolution: a
+``kind="output"`` event for ``approve_as_is``, ``correct`` and ``reclassify``, a
+``kind="decision"`` event with ``cause=<reject reason>`` for ``reject``; both with
+``decision={resolution, route}``, ``outputs=[the blob]`` and a ``ResolutionPayload``
+(reviewer, resolution, route, ``client_ref``, profile hash, case version, how many fields
+were accepted and corrected). Free text (notes, values, evidence) is only in the blob. The
+blob and event depend only on the inputs, the case and the clock, so a gateway passing a
+``client_ref`` and a direct call with the same inputs write the same bytes.
 
 A record the desk cannot read safely (a corrupt line, a forked chain, an unreadable
 header) raises ``RecordDamaged`` and nothing is appended; ``case`` and ``queue`` raise it
@@ -78,32 +122,66 @@ from __future__ import annotations
 
 import contextlib
 import itertools
+import math
 import re
 from collections.abc import Callable, Iterable, Iterator, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from mailroom_desk._yaml import show
+from mailroom_desk.corrections import check_correction, correction_blob, profile_hash
 from mailroom_desk.errors import (
     AlreadyInReview,
+    AlreadyResolved,
+    AssignedToOther,
     BlobNotPresent,
+    InvalidCorrection,
     NoCase,
+    NoRegistry,
     OutageNotReviewable,
     RecordBusy,
     RecordDamaged,
     RecordWriteFailed,
+    RoleNotHeld,
     RunArchived,
     RunChainNotReviewable,
     RunClosed,
+    StaleCase,
     UnknownCause,
+    UnknownReviewer,
     UnknownRun,
 )
 from mailroom_desk.fold import fold_case
 from mailroom_desk.lock import DEFAULT_LOCK_TIMEOUT, check_timeout, desk_lock, seal_guard
-from mailroom_desk.models import NODE, RUN_CHAIN, CaseState, EnqueuePayload, ReviewRequest, format_ts
-from mailroom_desk.policy import SPOT_CHECK, Policy, is_outage
-from mailroom_record.blobs import BlobStore
+from mailroom_desk.models import (
+    NODE,
+    RESOLUTIONS,
+    ROUTE_OF,
+    RUN_CHAIN,
+    AssignPayload,
+    CaseState,
+    ClaimPayload,
+    Correction,
+    DeferPayload,
+    EnqueuePayload,
+    EscalatePayload,
+    ReleasePayload,
+    ReopenPayload,
+    ResolutionPayload,
+    ReviewerRef,
+    ReviewRequest,
+    due,
+    format_ts,
+    is_ref,
+    is_token,
+)
+from mailroom_desk.policy import SPOT_CHECK, Policy, Route, is_outage
+from mailroom_desk.reviewers import ReviewerRegistry
+from mailroom_labels.profile import ClientProfile
+from mailroom_record.blobs import BlobStore, BlobTombstoned
+from mailroom_record.hashing import sha256_hex
 from mailroom_record.index import Index
 from mailroom_record.log import (
     BlobNotStored,
@@ -117,7 +195,7 @@ from mailroom_record.log import (
 )
 from mailroom_record.models import BlobRef, Event, Run
 
-__all__ = ["WRITER_ID", "Desk", "Enqueued"]
+__all__ = ["WRITER_ID", "Acted", "Desk", "Enqueued"]
 
 #: The writer id of every desk append (one segment family, ``segments/desk*.jsonl``).
 WRITER_ID = "desk"
@@ -140,6 +218,29 @@ class Enqueued:
     index_error: str | None = None
 
 
+@dataclass(frozen=True)
+class Acted:
+    """What a case action did: the stored event, the case right after it, the correction
+    blob a resolution wrote (``None`` for other actions), and why the index refused the
+    event if it did."""
+
+    event: Event
+    case: CaseState
+    correction: BlobRef | None = None
+    index_error: str | None = None
+
+
+@dataclass(frozen=True)
+class _Write:
+    """One event an action decided to append (under the lock)."""
+
+    payload: dict[str, Any]
+    kind: str = "review"
+    cause: str | None = None
+    decision: dict[str, Any] | None = None
+    outputs: tuple[BlobRef, ...] = field(default=())
+
+
 class Desk:
     """The review desk over the record at ``root`` (see the module doc)."""
 
@@ -150,11 +251,13 @@ class Desk:
         index: Index | None = None,
         clock: Callable[[], datetime] | None = None,
         lock_timeout: float = DEFAULT_LOCK_TIMEOUT,
+        registry: ReviewerRegistry | None = None,
     ) -> None:
         self.root = Path(root)
         self.blobs = BlobStore(self.root)
         self.log = EventLog(self.root, self.blobs)
         self.index = index
+        self.registry = registry
         self._clock = clock or _utc_now
         self.lock_timeout = check_timeout(lock_timeout)
 
@@ -264,8 +367,7 @@ class Desk:
             event = self._append(
                 run_id,
                 doc_id,
-                cause=causes[0],
-                payload=payload.model_dump(mode="json"),
+                _Write(cause=causes[0], payload=payload.model_dump(mode="json")),
                 inputs=request.shown,
                 ts=format_ts(now),
             )
@@ -308,9 +410,9 @@ class Desk:
             yield
 
     def _append(
-        self, run_id: str, doc_id: str, *, cause: str, payload: dict, inputs: Sequence, ts: str
+        self, run_id: str, doc_id: str, write: _Write, *, inputs: Sequence[BlobRef] = (), ts: str
     ) -> Event:
-        """Open the desk writer, append one review event, flush and close (under the lock)."""
+        """Open the desk writer, append one event, flush and close (under the lock)."""
         try:
             writer = self.log.open_writer(run_id, WRITER_ID)
         except FileNotFoundError:
@@ -326,10 +428,12 @@ class Desk:
                 event = writer.append(
                     doc_id=doc_id,
                     node=NODE,
-                    kind="review",
-                    cause=cause,
+                    kind=write.kind,
+                    cause=write.cause,
+                    decision=write.decision,
                     inputs=inputs,
-                    payload=payload,
+                    outputs=write.outputs,
+                    payload=write.payload,
                     ts=ts,
                 )
             except (CorruptLine, ForkedChain, OSError) as exc:
@@ -337,7 +441,8 @@ class Desk:
             except DocumentInUse as exc:
                 raise RecordBusy(run_id, doc_id, exc) from exc
             except BlobNotStored as exc:  # tombstoned between the check and the append
-                ref = next((r for r in inputs if self.blobs.exists(r.sha256) != "present"), None)
+                refs = [*inputs, *write.outputs]
+                ref = next((r for r in refs if self.blobs.exists(r.sha256) != "present"), None)
                 if ref is None:
                     raise
                 raise BlobNotPresent(ref.sha256, ref.role, self.blobs.exists(ref.sha256)) from exc
@@ -358,6 +463,379 @@ class Desk:
         except Exception as exc:  # noqa: BLE001 - the event is durable; the index is derived
             return f"{type(exc).__name__}: {exc}"
         return None
+
+    # --- case actions ---------------------------------------------------------------
+
+    def _registry(self) -> ReviewerRegistry:
+        if self.registry is None:
+            raise NoRegistry()
+        return self.registry
+
+    def _who(
+        self, reviewer: str, role: str | None, token: str | None, required_role: str | None = None
+    ) -> ReviewerRef:
+        """The ``ReviewerRef`` of whoever acts. With a ``required_role`` the reviewer acts in
+        it: no role given means that role, another role is ``RoleNotHeld``."""
+        registry = self._registry()
+        if required_role is not None:
+            if role is None:
+                role = required_role
+            elif role != required_role:
+                raise RoleNotHeld(reviewer, required_role)
+        return registry.identify(reviewer, role=role, token=token)
+
+    def _act(
+        self,
+        run_id: str,
+        doc_id: str,
+        decide: Callable[[CaseState, datetime], _Write],
+        *,
+        version: int | None,
+        reopening: bool = False,
+    ) -> Acted:
+        """Re-read the case under the locks, check it, let ``decide`` build the event, and
+        append it (see "Case actions" in the module doc)."""
+        if not isinstance(doc_id, str) or not doc_id:
+            raise NoCase(run_id, doc_id)
+        if doc_id == RUN_CHAIN:
+            raise RunChainNotReviewable(run_id, doc_id)
+        if version is not None and (not isinstance(version, int) or isinstance(version, bool) or version < 0):
+            raise ValueError(f"version must be a case's head seq (an int >= 0), got {type(version).__name__}")
+        self._check_open(run_id)
+        with self._locked(run_id):
+            self._check_open(run_id)
+            events = self._events(run_id, doc_id)
+            now = self.now()  # read between the re-read and the append (the race tests slow it)
+            case = fold_case(run_id, doc_id, events, now)
+            if case is None:
+                raise NoCase(run_id, doc_id)
+            if not reopening and not case.in_review:
+                raise AlreadyResolved(run_id, doc_id, case.head_seq)
+            if version is not None and version != case.head_seq:
+                raise StaleCase(run_id, doc_id, version, case.head_seq)
+            write = decide(case, now)
+            event = self._append(run_id, doc_id, write, ts=format_ts(now))
+            index_error = self._apply(event)
+        after = fold_case(run_id, doc_id, [*events, event], now)
+        if after is None:  # pragma: no cover - the case existed before the append
+            raise RuntimeError("the fold lost the case just acted on")
+        correction = write.outputs[0] if write.outputs else None
+        return Acted(event=event, case=after, correction=correction, index_error=index_error)
+
+    def assign(
+        self,
+        run_id: str,
+        doc_id: str,
+        assignee: str,
+        *,
+        reviewer: str,
+        role: str | None = None,
+        token: str | None = None,
+        version: int | None = None,
+    ) -> Acted:
+        """Give the case to ``assignee`` (a ``claim`` by someone else is dropped only once it
+        has lapsed: a live claim by another reviewer is ``AssignedToOther``).
+
+        A strict registry must list the assignee (``UnknownReviewer``), and a case with a
+        ``required_role`` needs an assignee who holds it (``RoleNotHeld``).
+        """
+        registry = self._registry()
+        known = registry.get(assignee)
+        if known is None and registry.mode == "strict":
+            raise UnknownReviewer(assignee)
+        draft = AssignPayload(action="assign", actor=self._who(reviewer, role, token), assignee=assignee)
+
+        def decide(case: CaseState, now: datetime) -> _Write:
+            actor = self._who(reviewer, role, token)
+            if case.claimed_by is not None and case.claimed_by != assignee:
+                raise AssignedToOther(run_id, doc_id, case.claimed_by, "claimed")
+            if case.required_role is not None and known is not None and case.required_role not in known.roles:
+                raise RoleNotHeld(assignee, case.required_role)
+            return _Write(payload=draft.model_copy(update={"actor": actor}).model_dump(mode="json"))
+
+        return self._act(run_id, doc_id, decide, version=version)
+
+    def claim(
+        self,
+        run_id: str,
+        doc_id: str,
+        policy: Policy,
+        *,
+        reviewer: str,
+        role: str | None = None,
+        token: str | None = None,
+        minutes: float | None = None,
+        version: int | None = None,
+    ) -> Acted:
+        """Claim the case for a lease of ``minutes`` (default ``policy.lease.minutes``, at most
+        ``policy.lease.max_minutes``), counted from the desk clock.
+
+        Refused while another reviewer holds a live claim or the assignment
+        (``AssignedToOther``). The claimant acts in the case's ``required_role``. A claim by
+        the current claimant renews the lease. A lapsed lease frees the case: nothing holds
+        it any more and anyone may claim it.
+        """
+        if not isinstance(policy, Policy):
+            raise TypeError(f"policy must be a Policy, got {type(policy).__name__}")
+        length = policy.lease.minutes if minutes is None else minutes
+        if (
+            not isinstance(length, (int, float))
+            or isinstance(length, bool)
+            or not math.isfinite(length)
+            or not 0 < length <= policy.lease.max_minutes
+        ):
+            raise ValueError(f"a lease is more than 0 and at most {policy.lease.max_minutes:g} minutes")
+        self._who(reviewer, role, token)
+
+        def decide(case: CaseState, now: datetime) -> _Write:
+            actor = self._who(reviewer, role, token, case.required_role)
+            _not_held_by_other(case, actor.id)
+            expires = due(now, length / 60)
+            payload = ClaimPayload(action="claim", actor=actor, lease_expires_at=format_ts(expires))
+            return _Write(payload=payload.model_dump(mode="json"))
+
+        return self._act(run_id, doc_id, decide, version=version)
+
+    def release(
+        self,
+        run_id: str,
+        doc_id: str,
+        *,
+        reviewer: str,
+        role: str | None = None,
+        token: str | None = None,
+        reason: str | None = None,
+        version: int | None = None,
+    ) -> Acted:
+        """Drop the claim and the assignment: the case is open again. Refused while another
+        reviewer holds it (``AssignedToOther``)."""
+        draft = ReleasePayload(action="release", actor=self._who(reviewer, role, token), reason=reason)
+
+        def decide(case: CaseState, now: datetime) -> _Write:
+            actor = self._who(reviewer, role, token)
+            _not_held_by_other(case, actor.id)
+            return _Write(payload=draft.model_copy(update={"actor": actor}).model_dump(mode="json"))
+
+        return self._act(run_id, doc_id, decide, version=version)
+
+    def escalate(
+        self,
+        run_id: str,
+        doc_id: str,
+        *,
+        priority: str,
+        reviewer: str,
+        role: str | None = None,
+        token: str | None = None,
+        sla_hours: float | None = None,
+        queue: str | None = None,
+        required_role: str | None = None,
+        reason: str | None = None,
+        version: int | None = None,
+    ) -> Acted:
+        """Set a new priority (and optionally an SLA counted from now, a queue and a required
+        role); the assignment and any claim drop. Refused while another reviewer holds the
+        case (``AssignedToOther``)."""
+        draft = EscalatePayload(
+            action="escalate",
+            actor=self._who(reviewer, role, token),
+            priority=priority,  # type: ignore[arg-type]
+            sla_hours=sla_hours,
+            queue=queue,
+            required_role=required_role,
+            reason=reason,
+        )
+
+        def decide(case: CaseState, now: datetime) -> _Write:
+            actor = self._who(reviewer, role, token)
+            _not_held_by_other(case, actor.id)
+            return _Write(payload=draft.model_copy(update={"actor": actor}).model_dump(mode="json"))
+
+        return self._act(run_id, doc_id, decide, version=version)
+
+    def defer(
+        self,
+        run_id: str,
+        doc_id: str,
+        until: datetime,
+        *,
+        reviewer: str,
+        role: str | None = None,
+        token: str | None = None,
+        reason: str | None = None,
+        version: int | None = None,
+    ) -> Acted:
+        """Set the case aside until ``until`` (timezone-aware, after the desk clock's now:
+        ``ValueError`` otherwise); a claim drops. Refused while another reviewer holds the
+        case (``AssignedToOther``). The deferral ends by itself at ``until``."""
+        if not isinstance(until, datetime) or until.tzinfo is None or until.utcoffset() is None:
+            raise ValueError("until must be a timezone-aware datetime")
+        draft = DeferPayload(
+            action="defer", actor=self._who(reviewer, role, token), until=format_ts(until), reason=reason
+        )
+
+        def decide(case: CaseState, now: datetime) -> _Write:
+            actor = self._who(reviewer, role, token)
+            _not_held_by_other(case, actor.id)
+            if until <= now:
+                raise ValueError("until must be after the desk clock's now")
+            return _Write(payload=draft.model_copy(update={"actor": actor}).model_dump(mode="json"))
+
+        return self._act(run_id, doc_id, decide, version=version)
+
+    def reopen(
+        self,
+        run_id: str,
+        doc_id: str,
+        causes: Sequence[str],
+        policy: Policy,
+        *,
+        reviewer: str,
+        role: str | None = None,
+        token: str | None = None,
+        reason: str | None = None,
+        class_hint: str | None = None,
+        confidence_hint: float | None = None,
+        version: int | None = None,
+    ) -> Acted:
+        """Put the document back in review with fresh routing for ``causes`` under ``policy``
+        (as ``enqueue`` routes them). On a resolved case it opens a new episode; on a case in
+        review it resets the routing and clears assignment, claim and deferral (refused while
+        another reviewer holds it). A document never in review is ``NoCase``: use ``enqueue``.
+        """
+        if not isinstance(policy, Policy):
+            raise TypeError(f"policy must be a Policy, got {type(policy).__name__}")
+        causes = tuple(causes)
+        if not causes:
+            raise ValueError("reopen needs at least one cause")
+        for cause in causes:
+            if not is_token(cause):
+                raise UnknownCause(cause, policy.name)
+            if is_outage(cause):
+                raise OutageNotReviewable(cause)
+        for cause in causes:
+            if policy.cause_spec(cause) is None:
+                raise UnknownCause(cause, policy.name)
+        if class_hint is not None and not is_ref(class_hint):
+            raise ValueError("class_hint must be a reference")
+        route: Route = policy.route(causes, class_hint, confidence_hint)
+        draft = ReopenPayload(
+            action="reopen",
+            actor=self._who(reviewer, role, token),
+            reason=reason,
+            causes=causes,
+            rule=route.rule,
+            priority=route.priority,
+            sla_hours=route.sla_hours,
+            queue=route.queue,
+            required_role=route.required_role,
+            prefill_ref=route.prefill_ref,
+            sampled=policy.sample.selects(doc_id) if isinstance(doc_id, str) else False,
+            policy_name=policy.name,
+            policy_hash=policy.hash,
+            class_hint=class_hint,
+            confidence_hint=confidence_hint,
+        )
+
+        def decide(case: CaseState, now: datetime) -> _Write:
+            actor = self._who(reviewer, role, token)
+            if case.in_review:
+                _not_held_by_other(case, actor.id)
+            return _Write(
+                payload=draft.model_copy(update={"actor": actor}).model_dump(mode="json"), cause=causes[0]
+            )
+
+        return self._act(run_id, doc_id, decide, version=version, reopening=True)
+
+    def resolve(
+        self,
+        run_id: str,
+        doc_id: str,
+        resolution: str,
+        correction: Correction,
+        profile: ClientProfile,
+        *,
+        reviewer: str,
+        version: int,
+        role: str | None = None,
+        token: str | None = None,
+        reject_reason: str | None = None,
+        client_ref: str | None = None,
+    ) -> Acted:
+        """Resolve the case (see "Resolve" in the module doc).
+
+        ``version`` is the case's ``head_seq`` the reviewer decided on; a case that moved
+        since is ``StaleCase``. ``correction`` is checked against ``resolution`` and the
+        client ``profile`` before any lock (``InvalidCorrection``). ``client_ref`` names the
+        client that passed the decision on (a reference, such as ``client:<name>``); a
+        direct call with the same inputs writes the same event and blob.
+        """
+        if resolution not in RESOLUTIONS:
+            raise ValueError(f"resolution must be one of {', '.join(RESOLUTIONS)}")
+        if not isinstance(correction, Correction):
+            raise TypeError(f"correction must be a Correction, got {type(correction).__name__}")
+        if not isinstance(profile, ClientProfile):
+            raise TypeError(f"profile must be a ClientProfile, got {type(profile).__name__}")
+        if not isinstance(version, int) or isinstance(version, bool):
+            raise ValueError("resolve needs the version (the case's head seq) the decision was made on")
+        if client_ref is not None and not is_ref(client_ref):
+            raise ValueError("client_ref must be a reference (ASCII letters, digits and _ . : - /)")
+        problems = check_correction(resolution, correction, profile, reject_reason)
+        if problems:
+            raise InvalidCorrection(problems)
+        self._who(reviewer, role, token)
+        route = ROUTE_OF[resolution]
+        p_hash = profile_hash(profile)
+        accepted = sum(1 for f in correction.fields if f.verdict == "accept")
+        corrected = len(correction.fields) - accepted
+
+        def decide(case: CaseState, now: datetime) -> _Write:
+            actor = self._who(reviewer, role, token, case.required_role)
+            _not_held_by_other(case, actor.id)
+            blob = correction_blob(
+                run_id=run_id,
+                doc_id=doc_id,
+                resolution=resolution,
+                reviewer=actor,
+                correction=correction,
+                profile=profile,
+                reject_reason=reject_reason,
+                client_ref=client_ref,
+                case_seq=case.head_seq,
+                opened_seq=case.opened_seq,
+                causes=case.causes,
+                shown=_shown(case),
+            )
+            ref = self._put_correction(run_id, doc_id, blob)
+            payload = ResolutionPayload(
+                action="resolve",
+                reviewer=actor,
+                resolution=resolution,  # type: ignore[arg-type]
+                route=route,
+                client_ref=client_ref,
+                profile_hash=p_hash,
+                case_seq=case.head_seq,
+                fields_accepted=accepted,
+                fields_corrected=corrected,
+            )
+            return _Write(
+                payload=payload.model_dump(mode="json"),
+                kind="decision" if resolution == "reject" else "output",
+                cause=reject_reason if resolution == "reject" else None,
+                decision={"resolution": resolution, "route": route},
+                outputs=(ref,),
+            )
+
+        return self._act(run_id, doc_id, decide, version=version)
+
+    def _put_correction(self, run_id: str, doc_id: str, data: bytes) -> BlobRef:
+        """Store the correction blob (blob before event)."""
+        try:
+            return self.blobs.put(data, "human_correction")
+        except BlobTombstoned as exc:  # the same decision was written and its content deleted
+            raise BlobNotPresent(sha256_hex(data), "human_correction", "tombstoned") from exc
+        except OSError as exc:
+            raise RecordWriteFailed(run_id, doc_id, exc) from exc
 
     # --- reading the queue ----------------------------------------------------------
 
@@ -468,6 +946,24 @@ class Desk:
         if differ:
             return f"{len(differ)} document head(s) differ from the log"
         return None
+
+
+def _not_held_by_other(case: CaseState, reviewer_id: str) -> None:
+    """``AssignedToOther`` when another reviewer holds a live claim or the assignment."""
+    if case.claimed_by is not None and case.claimed_by != reviewer_id:
+        raise AssignedToOther(case.run_id, case.doc_id, case.claimed_by, "claimed")
+    if case.assignee is not None and case.assignee != reviewer_id:
+        raise AssignedToOther(case.run_id, case.doc_id, case.assignee, "assigned")
+
+
+def _shown(case: CaseState) -> list[BlobRef]:
+    """The blobs the episode's review events showed the reviewer, in order, each once."""
+    out: list[BlobRef] = []
+    for event in case.events:
+        for ref in event.inputs:
+            if ref not in out:
+                out.append(ref)
+    return out
 
 
 def _unforked(run_id: str, doc_id: str, events: list[Event]) -> list[Event]:

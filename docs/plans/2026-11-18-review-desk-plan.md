@@ -127,7 +127,7 @@ failures (R8); `docs/test-strategy-desk.md` has the matrix.
 |---|---|---|
 | D0 | This plan, ADR-0008, test strategy, README layout line | done |
 | D1 | Package skeleton; models; review policy and reviewer registry (load, validate, hash); `enqueue` with rules and sampling; queue fold; agreement with `Index.review_queue()` | done |
-| D2 | assign, claim, release, lease expiry, escalate, defer, reopen; resolve (4 resolutions) with correction blob, validation against the client profile, optimistic concurrency; multi-process tests | not started |
+| D2 | assign, claim, release, lease expiry, escalate, defer, reopen; resolve (4 resolutions) with correction blob, validation against the client profile, optimistic concurrency; multi-process tests | done (the caller passes the client's `ClientProfile` to `resolve`; the lease length is the policy's `lease` section) |
 | D3 | Case view (version chain by blob role, capped text, no server path; `prefill_ref` resolved by name only, never as a path); `export-labels` through `build_review`; round trip through `mailroom_labels.resolve` shows gold with the reviewer | not started |
 | D4 | `human_review` node, `Disposition`, entry-point registration, a fake engine loop test (park, wait, resume) over a real record; CLI | not started |
 | D5 | HTTP API with old-shape compatibility routes and token identity | not started |

@@ -2,20 +2,27 @@
 
 Documents enter review by configured rules (``config/review/<name>.yaml``), and the queue
 is a fold over each document's ``review`` events: the desk stores nothing beside the
-record. This package imports ``mailroom_record`` and ``mailroom_labels`` and nothing else
-of the workspace (a test enforces it), and names no document class, field or pipeline node.
+record. Reviewers assign, claim (with a lease), release, escalate, defer and reopen cases,
+and resolve them with a correction blob checked against the client profile. This package
+imports ``mailroom_record`` and ``mailroom_labels`` and nothing else of the workspace (a
+test enforces it), and names no document class, field or pipeline node.
 """
 
 from __future__ import annotations
 
-from mailroom_desk.desk import WRITER_ID, Desk, Enqueued
+from mailroom_desk.corrections import check_correction, profile_hash
+from mailroom_desk.desk import WRITER_ID, Acted, Desk, Enqueued
 from mailroom_desk.errors import (
     AlreadyInReview,
+    AlreadyResolved,
+    AssignedToOther,
     BlobNotPresent,
     ConfigError,
     DeskError,
     DeskLockTimeout,
+    InvalidCorrection,
     NoCase,
+    NoRegistry,
     OutageNotReviewable,
     PolicyError,
     RecordBusy,
@@ -26,6 +33,7 @@ from mailroom_desk.errors import (
     RunArchived,
     RunChainNotReviewable,
     RunClosed,
+    StaleCase,
     TokenRejected,
     UnknownCause,
     UnknownReviewer,
@@ -35,34 +43,51 @@ from mailroom_desk.fold import fold_case
 from mailroom_desk.lock import desk_lock, seal_guard
 from mailroom_desk.models import (
     ACTIONS,
+    CORRECTION_SCHEMA,
+    RESOLUTIONS,
+    ROUTE_OF,
     AssignPayload,
     CaseState,
     ClaimPayload,
+    ClassDecision,
+    Correction,
     DeferPayload,
     EnqueuePayload,
     EscalatePayload,
+    FieldEntry,
+    FieldVerdict,
     ReleasePayload,
     ReopenPayload,
+    ResolutionPayload,
     ReviewerRef,
     ReviewRequest,
     parse_payload,
+    parse_resolution,
 )
-from mailroom_desk.policy import OUTAGE_TOKENS, SPOT_CHECK, Policy, load_policy, parse_policy
+from mailroom_desk.policy import OUTAGE_TOKENS, SPOT_CHECK, Lease, Policy, load_policy, parse_policy
 from mailroom_desk.reviewers import ReviewerRegistry, load_registry, parse_registry
 
 __version__ = "0.1.0"
 
 __all__ = [
     "ACTIONS",
+    "CORRECTION_SCHEMA",
     "OUTAGE_TOKENS",
+    "RESOLUTIONS",
+    "ROUTE_OF",
     "SPOT_CHECK",
     "WRITER_ID",
+    "Acted",
     "AlreadyInReview",
+    "AlreadyResolved",
     "AssignPayload",
+    "AssignedToOther",
     "BlobNotPresent",
     "CaseState",
     "ClaimPayload",
+    "ClassDecision",
     "ConfigError",
+    "Correction",
     "DeferPayload",
     "Desk",
     "DeskError",
@@ -70,7 +95,12 @@ __all__ = [
     "EnqueuePayload",
     "Enqueued",
     "EscalatePayload",
+    "FieldEntry",
+    "FieldVerdict",
+    "InvalidCorrection",
+    "Lease",
     "NoCase",
+    "NoRegistry",
     "OutageNotReviewable",
     "Policy",
     "PolicyError",
@@ -80,6 +110,7 @@ __all__ = [
     "RegistryError",
     "ReleasePayload",
     "ReopenPayload",
+    "ResolutionPayload",
     "ReviewRequest",
     "ReviewerRef",
     "ReviewerRegistry",
@@ -87,10 +118,12 @@ __all__ = [
     "RunArchived",
     "RunChainNotReviewable",
     "RunClosed",
+    "StaleCase",
     "TokenRejected",
     "UnknownCause",
     "UnknownReviewer",
     "UnknownRun",
+    "check_correction",
     "desk_lock",
     "fold_case",
     "load_policy",
@@ -98,5 +131,7 @@ __all__ = [
     "parse_payload",
     "parse_policy",
     "parse_registry",
+    "parse_resolution",
+    "profile_hash",
     "seal_guard",
 ]

@@ -19,11 +19,15 @@ from pathlib import Path
 
 __all__ = [
     "AlreadyInReview",
+    "AlreadyResolved",
+    "AssignedToOther",
     "BlobNotPresent",
     "ConfigError",
     "DeskError",
     "DeskLockTimeout",
+    "InvalidCorrection",
     "NoCase",
+    "NoRegistry",
     "OutageNotReviewable",
     "PolicyError",
     "RecordBusy",
@@ -34,6 +38,7 @@ __all__ = [
     "RunArchived",
     "RunChainNotReviewable",
     "RunClosed",
+    "StaleCase",
     "TokenRejected",
     "UnknownCause",
     "UnknownReviewer",
@@ -264,3 +269,65 @@ class RoleNotHeld(DeskError):
         super().__init__(f"reviewer {_said(reviewer)} does not hold role {_said(role)}")
         self.reviewer = reviewer
         self.role = role
+
+
+class AlreadyResolved(DeskError):
+    """The document's case is not in review any more: its head event is not a ``review``
+    event (a resolution, or the engine's next step). Only ``reopen`` acts on it now."""
+
+    def __init__(self, run_id: str, doc_id: str, seq: int) -> None:
+        super().__init__(
+            f"the case of document {_said(doc_id)} of run {_said(run_id)} is resolved (head seq {seq}); "
+            "reopen it first"
+        )
+        self.run_id = run_id
+        self.doc_id = doc_id
+        self.seq = seq
+
+
+class AssignedToOther(DeskError):
+    """Another reviewer holds the case (a live claim, or the assignment), so this reviewer
+    may not change it. ``holder`` is the other reviewer's id."""
+
+    def __init__(self, run_id: str, doc_id: str, holder: str, how: str) -> None:
+        super().__init__(
+            f"the case of document {_said(doc_id)} of run {_said(run_id)} is {how} "
+            f"by reviewer {_said(holder)}"
+        )
+        self.run_id = run_id
+        self.doc_id = doc_id
+        self.holder = holder
+        self.how = how
+
+
+class StaleCase(DeskError):
+    """The case moved since the caller read it: its head ``seq`` is not the version the
+    caller passed (optimistic concurrency). Read the case again and decide again."""
+
+    def __init__(self, run_id: str, doc_id: str, expected: int, actual: int) -> None:
+        super().__init__(
+            f"the case of document {_said(doc_id)} of run {_said(run_id)} is at seq {actual}, "
+            f"not the version {expected} the action was decided on; read it again"
+        )
+        self.run_id = run_id
+        self.doc_id = doc_id
+        self.expected = expected
+        self.actual = actual
+
+
+class InvalidCorrection(DeskError):
+    """A resolution's correction does not fit its resolution or the client profile.
+    ``problems`` name positions, field and class names of the profile and rules, never a
+    value, an evidence quote or a note."""
+
+    def __init__(self, problems: Sequence[str]) -> None:
+        self.problems = tuple(problems)
+        super().__init__("invalid correction: " + "; ".join(self.problems))
+
+
+class NoRegistry(DeskError):
+    """A desk action needs a reviewer registry (``Desk(root, registry=...)``) to identify
+    who acts; this desk was made without one."""
+
+    def __init__(self) -> None:
+        super().__init__("this desk has no reviewer registry; pass registry= to act on cases")

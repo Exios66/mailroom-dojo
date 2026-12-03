@@ -65,6 +65,24 @@ one-off unit tests.
 | Read error while appending | `LogWriter.append` raises `EIO` (it only reads the chain head and buffers) | `RecordDamaged` (not `RecordWriteFailed`) with the `OSError` as cause; nothing written; the lock is free | `test_read_error_while_appending_is_damage_not_a_write_failure` |
 | Free text in a payload | Sentinel text in a shown blob | The sentinel is absent from every segment; the blob hash is present (positive control) | `test_payload_holds_no_free_text` |
 
+## Fault and refusal matrix (D2: case actions and resolve)
+
+| Fault or refusal | How injected | Expected | Test |
+|---|---|---|---|
+| Two processes claim one case | Two spawned children (reviewers `rv-a`, `rv-b`) behind a barrier, three cases, slow clock read between the re-read and the append | Exactly one `claimed` and one `AssignedToOther` per case; one claim event each; the claimant is the winner; no seq twice; `verify_run` ok (dropping the lock around actions turns it red) | `test_action_processes.py::test_two_processes_claiming_one_case_one_wins` |
+| Two processes resolve one case | The same, both resolving on the version the parent read | Exactly one resolution per case and one `AlreadyResolved` (checked before the version); `review`, `output` and nothing else; queue empty; `verify_run` ok | `test_two_processes_resolving_one_case_one_wins` |
+| The case moved since it was read | An `assign` lands after the caller read version 0 | `StaleCase(expected 0, actual 1)` for every action, segments unchanged; the right version succeeds | `test_actions.py::test_every_action_refuses_a_stale_version` |
+| Acting on a resolved case | The engine's `output` event after the enqueue | `AlreadyResolved` (head seq 1) for assign, claim, release, escalate, defer and resolve; segments unchanged | `test_every_action_on_a_resolved_case_is_already_resolved` |
+| Acting on a document never in review | A document with only an engine event, and one with none | `NoCase`, segments unchanged; `reopen` too | `test_every_action_on_a_document_never_reviewed_is_no_case`, `test_reopen_refuses_bad_causes_and_documents_never_reviewed` |
+| Another reviewer holds the case | Live claims, assignments, lapsed leases (injected clock one microsecond before and exactly at the lease end) | `AssignedToOther` (`holder`, `how`) for claim, release, escalate, defer, reopen and resolve; `assign` only against a live claim of someone other than the assignee; free exactly at the lease end; the claimant renews | `test_lease_expiry_frees_the_case_exactly_at_the_lease`, `test_assign_then_only_the_assignee_may_claim`, `test_release_by_the_holder_opens_the_case`, `test_escalate_sets_priority_sla_queue_and_role`, `test_defer_sets_the_case_aside_until_a_time`, `test_reopen_of_a_case_in_review_resets_it_unless_another_holds_it`, `test_the_claimant_renews_and_may_ask_for_another_length` |
+| Identity and roles | Strict registry: unknown reviewer, wrong token, a role not held, an assignee without the required role | `UnknownReviewer`, `TokenRejected`, `RoleNotHeld`; nothing appended; a token gives `authenticated`; every desk event carries `{id, role, identity}` | `test_a_token_makes_the_identity_authenticated`, `test_assign_in_a_strict_registry_checks_the_assignee`, `test_claim_and_resolve_act_in_the_required_role`, `test_every_desk_event_carries_the_reviewer` |
+| No registry, closed or unknown run, run chain | A desk made without a registry; a sealed experiment run; an unknown run; `_run` | `NoRegistry`, `RunClosed`, `UnknownRun`, `RunChainNotReviewable`; nothing appended | `test_every_action_needs_a_registry`, `test_every_action_refuses_closed_unknown_and_run_chain` |
+| Bad arguments | A lease outside the policy (0, negative, above `max_minutes`, NaN, infinity, a bool, text), a deferral not in the future or naive, a non-seq version, a bad resolution, client reference, correction or profile type | `ValueError` or `TypeError`, nothing appended | `test_a_lease_outside_the_policy_is_refused`, `test_defer_sets_the_case_aside_until_a_time`, `test_a_version_that_is_not_a_seq_is_refused`, `test_resolve_argument_checks` |
+| A correction that does not fit | 19 cases: each resolution rule, a class or field the profile lacks, a field twice, list and scalar types, a value outside a vocabulary, an absent reason with a value | `InvalidCorrection` naming the problem; no segment or blob written | `test_a_correction_that_does_not_fit_is_refused_before_anything_is_written` |
+| The correction blob cannot be stored | `BlobStore.put` raises `BlobTombstoned`, then `OSError(ENOSPC)` | `BlobNotPresent` (tombstoned), `RecordWriteFailed`; segments unchanged; the next resolve succeeds and verifies | `test_a_tombstoned_or_unwritable_correction_blob_is_a_typed_refusal` |
+| Free text in a payload | A marker string in a note, a value, a list value, evidence, an absent reason, a case note and a field name | Absent from every segment and from the `InvalidCorrection` message; present in the blobs (positive control) | `test_free_text_is_only_in_the_blob_never_in_a_payload_or_an_error` |
+| A gateway resolve and a direct one differ | The same history on two roots, with `client_ref="client:claude-code"`; a third without | Byte-identical events and blobs; without the reference only `client_ref` differs | `test_a_gateway_resolve_and_a_direct_resolve_write_the_same_event` |
+
 ## What is tested, by risk
 
 | Risk | Test type | Where |
@@ -76,7 +94,8 @@ one-off unit tests.
 | The policy hash misses a change or changes without one | Property-like table: every rule, cause and sample field mutated in turn changes it; key order, comments and `24` vs `24.0` do not | `test_any_change_of_meaning_changes_the_hash`, `test_hash_ignores_key_order_comments_and_number_format` |
 | The sample is biased or not repeatable | 10,000 ids at three rates within five binomial sigmas; same seed same set, other seed other set; rate 0 none, 1 all; monotone in the rate; strict threshold | `test_sampling_*` |
 | A strict registry admits an unknown reviewer | Unit: strict and open modes, tokens, roles | `test_reviewers.py` |
-| The fold disagrees with the index | Property: random histories over two runs, four documents and the run-level chain `_run`, of non-review events, foreign review events (also on `_run`, which the queue then shows, as the index does; unreadable payloads, assign, live and lapsed claims, defer, release, a claim with no opening) and desk enqueues; after every step the queues of a desk without and with an index are the same list (cases, statuses, order), their membership equals `Index.review_queue()` of an applied and a rebuilt index and a model the test keeps from the operations alone, each status equals the model's, the queue is in `sort_key` order, enqueue refuses exactly when the model says so (`AlreadyInReview`, `RunChainNotReviewable`), no `human_review` event follows a review event, and `drift == []` | `test_fold.py::test_fold_agrees_with_the_index_on_random_histories` |
+| A bad claim lease loads | Validation: zero, negative, too large, bools, text, NaN, `minutes` above `max_minutes`, unknown keys; defaults and the shipped policy; spelling out the defaults keeps the hash, changing either value changes it | `test_bad_leases_are_refused`, `test_lease_defaults_and_the_shipped_policy`, `test_an_explicit_default_lease_hashes_like_no_lease`, `test_any_change_of_meaning_changes_the_hash` |
+| The fold disagrees with the index | Property: random histories over two runs, four documents and the run-level chain `_run`, of non-review events, foreign review events (also on `_run`, which the queue then shows, as the index does; unreadable payloads, assign, live and lapsed claims, defer, release, a claim with no opening), desk enqueues and desk case actions (assign, claim, release, escalate, defer, reopen, resolve and reject by one of two reviewers, each refused exactly with the error the model predicts: `NoCase`, `AlreadyResolved`, `AssignedToOther`, `RunChainNotReviewable`); after every step the queues of a desk without and with an index are the same list (cases, statuses, order), their membership equals `Index.review_queue()` of an applied and a rebuilt index and a model the test keeps from the operations alone, each status equals the model's, the queue is in `sort_key` order, enqueue refuses exactly when the model says so (`AlreadyInReview`, `RunChainNotReviewable`), an action appends one event when it succeeds and none when refused, no enqueue follows a review event, and `drift == []` | `test_fold.py::test_fold_agrees_with_the_index_on_random_histories` |
 | A lease or deferral outlives its time | Injected clock at the boundary (one microsecond before; exactly at) | `test_claim_holds_until_the_lease_expires_exactly`, `test_injected_clock_drives_lease_expiry_in_the_queue`, `test_release_escalate_defer_and_reopen` |
 | SLA breach is off by one | Boundary: due minus 1 us, due, due plus 1 us; a resolved case never breaches | `test_sla_breach_boundaries`, `test_resolution_ends_the_episode` |
 | Queue order is wrong | Priority, then due time, then opened time, then id; an unreadable case first | `test_queue_order_priority_then_due_then_opened_then_id` |
@@ -132,11 +151,27 @@ property, after its foreign events were allowed on `_run`), a sort by ids instea
 `sort_key`, folding only the first document of a run, drift ignoring documents the index
 lacks, `index_drift` raising on a damaged log and `case()` ignoring its `now`: all caught.
 
+## Mutation pass (D2)
+
+Each mutation was applied to the source alone, the desk suite was run (`-n auto`), and the
+source was restored (byte-identical afterwards). Every one made the suite fail, with the
+test that fails: no `StaleCase` check (`test_every_action_refuses_a_stale_version`); no desk
+lock around the actions (both process race tests); no `AlreadyResolved` check
+(`test_every_action_on_a_resolved_case_is_already_resolved`, the property); the holder
+check ignoring the assignment and `assign` ignoring a live claim
+(`test_assign_then_only_the_assignee_may_claim`, the property); `claim` ignoring the
+required role (`test_claim_and_resolve_act_in_the_required_role`); the lease counted in
+hours (the lease tests); a reject written as `output`
+(`test_reject_is_a_decision_event_with_the_reason_as_cause`); no vocabulary check (the
+correction table, the free-text test); the blob without `shown`
+(`test_approve_as_is_is_an_output_event_with_the_correction_blob`); a note leaking into
+`decision` (the free-text test); the lease left out of the policy hash
+(`test_any_change_of_meaning_changes_the_hash[lease.*]`); `reopen` ignoring the holder
+(`test_reopen_of_a_case_in_review_resets_it_unless_another_holds_it`); `defer` accepting
+the past (`test_defer_sets_the_case_aside_until_a_time`).
+
 ## Later tasks
 
-- D2: assign, claim, release, escalate, defer, reopen and resolve through the desk API,
-  each refusal (`AssignedToOther`, `AlreadyResolved`, `StaleCase`) with real processes; the
-  correction blob.
 - D3: case view and `export-labels` round trip to a gold label with the reviewer.
 - D4: the `human_review` node with a fake engine loop over a real record; the CLI.
 - D5: the HTTP API, old-shape compatibility routes, token identity.
@@ -154,3 +189,9 @@ lacks, `index_drift` raising on a damaged log and `case()` ignoring its `now`: a
 - A process forked without `exec` while it holds a desk lock keeps the lock (tested and
   documented, not prevented): workers must be started with `spawn` or `subprocess`.
 - Multi-host writers are out of scope (ADR-0004): `flock` serialises one host only.
+- A crash between storing the correction blob and appending the resolution leaves an
+  unreferenced blob (content-addressed, harmless; a retry stores the same bytes for the
+  same case version). Not tested by a kill at that point.
+- The class decision is checked against the profile, not against the class the case was
+  shown with (a review event's `class_hint` is a hint, not a decision); D3's case view
+  shows both.

@@ -6,9 +6,10 @@ configured rules; the queue is a fold over each document's `review` events, so t
 stores nothing beside the record. It imports `mailroom_record` and `mailroom_labels` and
 nothing else of the workspace, and names no document class, field or pipeline node.
 
-Status: task D1 (models, review policy, reviewer registry, `enqueue`, the queue fold).
-Assign, claim, resolve, export, the `human_review` node, the CLI and the HTTP API are
-tasks D2 to D5.
+Status: tasks D1 (models, review policy, reviewer registry, `enqueue`, the queue fold) and
+D2 (assign, claim with a lease, release, escalate, defer, reopen, and resolve with a
+correction blob checked against the client profile). The case view and `export-labels`,
+the `human_review` node, the CLI and the HTTP API are tasks D3 to D5.
 
 From the workspace root (`make install` installs every package; this installs only the
 desk and what it needs, editable, because `mailroom-record` and `mailroom-labels` are not
@@ -22,28 +23,42 @@ python3 -m venv .venv && .venv/bin/pip install -e packages/record -e packages/la
 ## Use
 
 ```python
-from mailroom_desk import Desk, ReviewRequest, load_policy
+from mailroom_desk import (ClassDecision, Correction, Desk, FieldEntry, FieldVerdict, ReviewRequest,
+                           load_policy, load_registry)
+from mailroom_labels.profile import load_profile
 
 policy = load_policy("config/review/default.yaml")
-desk = Desk("<record root>")            # optional: index=Index(...), clock=..., lock_timeout=...
+registry = load_registry("config/review/reviewers.yaml")
+desk = Desk("<record root>", registry=registry)  # optional: index=Index(...), clock=..., lock_timeout=...
 done = desk.enqueue(ReviewRequest(run_id="r1", doc_id="<doc sha256>",
                                   causes=["sorter_low_confidence"], requested_by="node:classify"), policy)
 desk.queue("r1")                          # cases in review, in queue order (read from the log)
 desk.case("r1", "<doc sha256>")           # one document's case (its last episode)
+claimed = desk.claim("r1", "<doc sha256>", policy, reviewer="<reviewer id>", token="<api token>")
+correction = Correction(
+    doc_class=ClassDecision(verdict="accept", value="<class>"),
+    fields=[FieldVerdict(field="<field>", verdict="correct", entry=FieldEntry(value="<value>"))],
+)
+desk.resolve("r1", "<doc sha256>", "correct", correction,
+             load_profile("config/clients/<client>/profile.yaml"),
+             reviewer="<reviewer id>", version=claimed.case.head_seq)  # the version decided on
 desk.index_drift()                        # with an index: problem lines, [] when it agrees with the log
 ```
+
+Also `assign`, `release`, `escalate`, `defer` and `reopen` (see `desk.py`, "Case actions").
 
 ## Modules
 
 | Module | What it holds |
 |---|---|
-| `models.py` | `ReviewRequest`, `ReviewerRef`, the action payloads (`enqueue`, `reopen`, `assign`, `claim`, `release`, `escalate`, `defer`) and `parse_payload`, `CaseState` |
-| `policy.py` | `load_policy` / `parse_policy`: cause catalog, rules (first match wins, final default required), spot-check sample, outage refusal, the policy hash |
+| `models.py` | `ReviewRequest`, `ReviewerRef`, the action payloads (`enqueue`, `reopen`, `assign`, `claim`, `release`, `escalate`, `defer`) and `parse_payload`, `CaseState`; the resolution inputs (`Correction`, `FieldVerdict`, `FieldEntry`, `ClassDecision`), `ResolutionPayload` and `parse_resolution` |
+| `policy.py` | `load_policy` / `parse_policy`: cause catalog, rules (first match wins, final default required), spot-check sample, claim lease, outage refusal, the policy hash |
 | `reviewers.py` | `load_registry` / `parse_registry`: strict or open mode, roles, token identity, the registry hash |
 | `fold.py` | `fold_case`: a document's case from its events (episode, leases, deferrals, SLA) |
+| `corrections.py` | `check_correction` (a correction against its resolution and the client profile), `correction_blob` (`mailroom-desk/correction/v1`), `profile_hash` |
 | `lock.py` | `desk_lock` (per run, `<root>/desk/<run_id>.lock`) and `seal_guard` (the record's seal lock; makes `seals/` durable first) |
-| `desk.py` | `Desk`: `enqueue`, `case`, `queue`, `index_drift`, `run`, `is_closed` |
-| `errors.py` | one typed error per refusal (`AlreadyInReview`, `RunClosed`, `OutageNotReviewable`, ...) |
+| `desk.py` | `Desk`: `enqueue`, `assign`, `claim`, `release`, `escalate`, `defer`, `reopen`, `resolve`, `case`, `queue`, `index_drift`, `run`, `is_closed` |
+| `errors.py` | one typed error per refusal (`AlreadyInReview`, `AlreadyResolved`, `AssignedToOther`, `StaleCase`, `InvalidCorrection`, `RunClosed`, `OutageNotReviewable`, ...) |
 
 ## Rules worth knowing
 
@@ -113,5 +128,42 @@ desk.index_drift()                        # with an index: problem lines, [] whe
   payload can never be erased, so this matters.
 - `prefill_ref` is an opaque name. D3 (and any later reader) must look it up by name and
   must never use it as a filesystem path or join it to one.
+
+- Every case action identifies the reviewer through the registry given to the desk
+  (`Desk(root, registry=...)`; without one an action raises `NoRegistry`) and records
+  `{id, role, identity}` (`authenticated` with a matching token, else `asserted`) on its
+  event: `actor` in a review payload, `reviewer` in a resolution payload.
+- Each case action re-reads the case under the desk lock and refuses with a typed error:
+  `NoCase` (never in review), `AlreadyResolved` (not in review; only `reopen` acts on it),
+  `StaleCase` (the `version` given, the case's `head_seq` the caller decided on, is not the
+  current one), `AssignedToOther` (another reviewer holds a live claim or the assignment;
+  `assign` is refused only by a live claim of someone other than the assignee), and
+  `RoleNotHeld` (`claim` and `resolve` act in the case's `required_role`; an assignee
+  must hold it). `version` is optional for every action and required for `resolve`.
+- A claim's lease is `lease.minutes` of the policy by default (at most `lease.max_minutes`;
+  30 and 480 when the policy has no `lease` section). A lapsed lease frees the case without
+  an event; an assignment does not lapse, but another `assign` or the assignee's `release`
+  ends it, so nothing is held for good.
+- `resolve` writes the `human_correction` blob (`mailroom-desk/correction/v1`: per-field
+  verdicts in the labels review shape `{field, verdict, entry: {value, evidence?, absent?},
+  note?}`, the class decision, the reviewer, the client reference, the profile's client
+  and hash, the case version and causes, and the blobs shown), then one event:
+  `kind="output"` for `approve_as_is`, `correct` and `reclassify`, `kind="decision"` with
+  `cause=<reject reason>` for `reject`; `decision={resolution, route}` (routes `archive`,
+  `archive`, `reextract`, `reject`); `outputs=[the blob]`. Notes, values and evidence are
+  only in the blob; the payload holds tokens, counts and hashes. Only listed fields are
+  confirmed (nothing by omission).
+- **Validation against the client profile** (a design choice the owner may overrule): the
+  caller passes the client's `mailroom_labels.profile.ClientProfile` to `resolve`, so the
+  desk names no class or field and keeps its imports to record and labels. The class
+  decision must be a class of the profile; each field a field of that class, listed once;
+  a list type (`entity_list`, `entity_list:<item>`) holds a list and any other type one
+  value; a `label` with a vocabulary one of its values; an `absent` reason goes with the
+  value `None`. A correction that does not fit is `InvalidCorrection` before any lock or
+  write, and its problems never echo a value or a note. The profile's hash is recorded.
+- `resolve` takes an optional `client_ref` (a reference, such as `client:<name>`, for the
+  client that passed the decision on). The event and blob depend only on the inputs, the
+  case and the clock, so a gateway call and a direct call with the same inputs write the
+  same bytes.
 
 Test strategy: `docs/test-strategy-desk.md`.
