@@ -65,10 +65,19 @@ def _module_arg(call: ast.Call) -> str:
 
 
 def _rebound_values(tree: ast.AST) -> set[int]:
-    """The ids of the values of plain assignments (``x = value``, ``x: T = value``)."""
+    """The ids of the values of plain assignments (``x = value``, ``x: T = value``) whose every
+    target is a plain name, the only kind ``_loader_names`` follows. A value also stored in an
+    attribute, an item or a tuple (``holder.load = __import__``) is not counted, so a loader
+    stored there is reported as ``<dynamic>``."""
     out: set[int] = set()
     for node in ast.walk(tree):
-        if isinstance(node, (ast.Assign, ast.AnnAssign)) and node.value is not None:
+        if isinstance(node, ast.Assign):
+            targets = node.targets
+        elif isinstance(node, ast.AnnAssign) and node.value is not None:
+            targets = [node.target]
+        else:
+            continue
+        if all(isinstance(t, ast.Name) for t in targets):
             out.add(id(node.value))
     return out
 
@@ -165,6 +174,15 @@ def test_imports_in_tree_sees_dynamic_imports(tmp_path: Path) -> None:
         ("import builtins as b\nb.__import__(name='mailroom_dojo.d')\n", "mailroom_dojo.d"),
         ("import importlib\nimportlib.import_module(name=n)\n", "<dynamic>"),
         ("import importlib\nlist(map(importlib.import_module, names))\n", "<dynamic>"),
+        # a loader stored anywhere but a plain name cannot be followed
+        (
+            "import types\nholder = types.SimpleNamespace()\nholder.load = __import__\n"
+            "holder.load('mailroom_dojo')\n",
+            "<dynamic>",
+        ),
+        ("import importlib\nholder.load: object = importlib.import_module\n", "<dynamic>"),
+        ("load = holder.x = __import__\nload('mailroom_dojo.h')\n", "<dynamic>"),
+        ("table['load'] = __import__\n", "<dynamic>"),
     ],
 )
 def test_imports_in_tree_sees_every_spelling_of_a_dynamic_import(
