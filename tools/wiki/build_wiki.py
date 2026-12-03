@@ -657,10 +657,7 @@ def build(repo: Path, ref: str, out: Path) -> dict[str, Any]:  # noqa: C901 - on
             indirect = [x for x in re.findall(r"\(([^()]*)\)", seg) if re.search(r"indirect", x, re.I)]
             direct = req_numbers(re.sub(r"\([^()]*indirect[^()]*\)", " ", seg, flags=re.I))
             weak = set().union(*map(req_numbers, indirect)) - direct if indirect else set()
-            for r in sorted(direct, key=int):
-                if f"R{r}" in req_slugs:
-                    w.rel(s, req_slugs[f"R{r}"], "serves", "'Serves ...' line at the top of the doc")
-            for r in sorted(weak, key=int):
+            for r in sorted(weak, key=int):  # disjoint from direct, so the order is free
                 if f"R{r}" in req_slugs:
                     w.rel(
                         s,
@@ -669,6 +666,9 @@ def build(repo: Path, ref: str, out: Path) -> dict[str, Any]:  # noqa: C901 - on
                         "named in a parenthetical of the 'Serves ...' line that calls it indirect",
                         conf="inferred",
                     )
+            for r in sorted(direct, key=int):
+                if f"R{r}" in req_slugs:
+                    w.rel(s, req_slugs[f"R{r}"], "serves", "'Serves ...' line at the top of the doc")
         # serves: requirement tables under a requirements-served, traceability or serves heading
         section = ""
         for line in txt.splitlines():
