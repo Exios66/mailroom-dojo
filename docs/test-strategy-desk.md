@@ -69,8 +69,8 @@ one-off unit tests.
 
 | Fault or refusal | How injected | Expected | Test |
 |---|---|---|---|
-| Two processes claim one case | Two spawned children (reviewers `rv-a`, `rv-b`) behind a barrier, three cases, slow clock read between the re-read and the append | Exactly one `claimed` and one `AssignedToOther` per case; one claim event each; the claimant is the winner; no seq twice; `verify_run` ok (dropping the lock around actions turns it red) | `test_action_processes.py::test_two_processes_claiming_one_case_one_wins` |
-| Two processes resolve one case | The same, both resolving on the version the parent read | Exactly one resolution per case and one `AlreadyResolved` (checked before the version); `review`, `output` and nothing else; queue empty; `verify_run` ok | `test_two_processes_resolving_one_case_one_wins` |
+| Two processes claim one case | Two spawned children (reviewers `rv-a`, `rv-b`) behind a barrier, three cases, slow clock read between the re-read and the append; on an experiment run (desk and seal lock) and a `service_period` run (desk lock only) | Exactly one `claimed` and one `AssignedToOther` per case; one claim event each; the claimant is the winner; no seq twice; `verify_run` ok (dropping only the desk lock turns the `service_period` case red: the loser gets `RecordBusy` instead of its refusal) | `test_action_processes.py::test_two_processes_claiming_one_case_one_wins` |
+| Two processes resolve one case | The same (both run kinds), both resolving on the version the parent read | Exactly one resolution per case and one `AlreadyResolved` (checked before the version); `review`, `output` and nothing else; queue empty; `verify_run` ok | `test_two_processes_resolving_one_case_one_wins` |
 | The case moved since it was read | An `assign` lands after the caller read version 0 | `StaleCase(expected 0, actual 1)` for every action, segments unchanged; the right version succeeds | `test_actions.py::test_every_action_refuses_a_stale_version` |
 | Acting on a resolved case | The engine's `output` event after the enqueue | `AlreadyResolved` (head seq 1) for assign, claim, release, escalate, defer and resolve; segments unchanged | `test_every_action_on_a_resolved_case_is_already_resolved` |
 | Acting on a document never in review | A document with only an engine event, and one with none | `NoCase`, segments unchanged; `reopen` too | `test_every_action_on_a_document_never_reviewed_is_no_case`, `test_reopen_refuses_bad_causes_and_documents_never_reviewed` |
@@ -180,7 +180,9 @@ lacks, `index_drift` raising on a damaged log and `case()` ignoring its `now`: a
 Each mutation was applied to the source alone, the desk suite was run (`-n auto`), and the
 source was restored (byte-identical afterwards). Every one made the suite fail, with the
 test that fails: no `StaleCase` check (`test_every_action_refuses_a_stale_version`); no desk
-lock around the actions (both process race tests); no `AlreadyResolved` check
+lock around the actions (both process race tests; for the desk lock alone, with the seal
+lock still taken, only their `service_period` cases: on an experiment run the seal lock
+also serializes the children); no `AlreadyResolved` check
 (`test_every_action_on_a_resolved_case_is_already_resolved`, the property); the holder
 check ignoring the assignment and `assign` ignoring a live claim
 (`test_assign_then_only_the_assignee_may_claim`, the property); `claim` ignoring the

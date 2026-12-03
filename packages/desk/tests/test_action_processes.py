@@ -3,8 +3,13 @@
 Children are spawned (a fresh interpreter) and run targets from ``desk_testkit``. Each
 action reads the desk clock under the lock, between re-reading the case and appending,
 and the children's clock sleeps there, so the window a missing lock would expose (both
-children deciding on the same case, then both appending: a forked chain) is wide on every
-run.
+children deciding on the same case, then both trying to append) is wide on every run.
+
+Both races run on an experiment run, where the record's seal lock is also taken, and on a
+``service_period`` run, where it is not: there the desk lock alone serializes the actions.
+Without it both children decide on the same case, and the loser no longer gets its typed
+refusal (``AssignedToOther``, ``AlreadyResolved``): in this window it hits the record's
+writer guard instead (``RecordBusy``).
 """
 
 from __future__ import annotations
@@ -15,6 +20,8 @@ from collections import Counter
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
+
+import pytest
 
 from desk_testkit import (
     claim_in_child,
@@ -31,6 +38,8 @@ from mailroom_record.verify import verify_run
 
 CTX = mp.get_context("spawn")
 DOCS = ["c-1", "c-2", "c-3"]
+# An experiment run (desk lock and seal lock) and a production run (desk lock only).
+KINDS = pytest.mark.parametrize("kind", ["specialist_only", "service_period"])
 
 
 @contextlib.contextmanager
@@ -66,8 +75,8 @@ def _race(
     return out
 
 
-def _setup(root: Path) -> dict[str, int]:
-    make_run(root)
+def _setup(root: Path, kind: str) -> dict[str, int]:
+    make_run(root, "r1", kind)
     desk = Desk(root, registry=open_registry())
     pol = policy(sample={"rate": 0.0, "seed": ""})
     versions = {}
@@ -87,8 +96,9 @@ def _verify_clean(root: Path) -> None:
         assert seqs == list(range(len(seqs))), (doc, seqs)
 
 
-def test_two_processes_claiming_one_case_one_wins(tmp_path: Path) -> None:
-    _setup(tmp_path)
+@KINDS
+def test_two_processes_claiming_one_case_one_wins(tmp_path: Path, kind: str) -> None:
+    _setup(tmp_path, kind)
     out = _race(tmp_path, claim_in_child, [("rv-a",), ("rv-b",)], pause=0.15)
     by_doc: dict[str, Counter[str]] = {d: Counter() for d in DOCS}
     for doc, outcome in out:
@@ -102,8 +112,9 @@ def test_two_processes_claiming_one_case_one_wins(tmp_path: Path) -> None:
     _verify_clean(tmp_path)
 
 
-def test_two_processes_resolving_one_case_one_wins(tmp_path: Path) -> None:
-    versions = _setup(tmp_path)
+@KINDS
+def test_two_processes_resolving_one_case_one_wins(tmp_path: Path, kind: str) -> None:
+    versions = _setup(tmp_path, kind)
     out = _race(tmp_path, resolve_in_child, [("rv-a", versions), ("rv-b", versions)], pause=0.15)
     by_doc: dict[str, Counter[str]] = {d: Counter() for d in DOCS}
     for doc, outcome in out:
