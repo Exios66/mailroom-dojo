@@ -67,3 +67,9 @@ sample:
 lease:
   minutes: 30
   max_minutes: 480
+
+# The case view (Desk.view) shows each blob the reviewer is shown as text cut to this many
+# characters (code points), so one huge document never floods a reviewer's screen or a
+# gateway's response.
+view:
+  max_text_chars: 20000
