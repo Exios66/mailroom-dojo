@@ -1,7 +1,8 @@
 # Threshold method: design
 
-Status: draft for the owner's review (2026-12-03). The cost values in it are provisional by the
-owner's decision; they are chosen after the first baseline run (section 4). It proposes an
+Status: approved by the owner (2026-12-03). The cost values in it are provisional by the
+owner's decision; they are chosen after the first baseline run (section 4). The build plan is
+`2026-12-03-threshold-method-plan.md`. It proposes an
 amendment to the master design (`docs/specs/2026-11-18-lean-rewrite-design.md`); see "Amendment to
 the master design".
 
@@ -201,10 +202,14 @@ The master design states two targets that this design removes as starting values
   class" with basis "Budget plan bar" becomes "Per class, the target set from the baseline" with
   basis "Threshold method design".
 
+The sizing question "How many to certify the 2% bar?" becomes "How many to certify a wrong-archive
+target?", keeping 2% as its worked example. The approved answer to open question 5 ("Set F
+confirms") is left as approved: its part (c) already makes the 2% figure a reported, non-gating
+per-class result; under this design that report uses the baseline target once one is set.
+
 The comparison against the current pipeline at the same review rate stays. The exact-binomial
-sizing table stays as the way to state how many documents a target needs. Per the workspace's
-rule, `docs/specs/` mirrors the owner-approved design, so this amendment is applied there only
-after the owner approves it.
+sizing table stays as the way to state how many documents a target needs. The owner approved
+this design on 2026-12-03, and the amendment is applied to `docs/specs/` in the same change.
 
 The core extraction design's numbers (evidence rules and admission bars) enter the registry as
 owner-set and provisional, with that design as their source; their values are chosen by the

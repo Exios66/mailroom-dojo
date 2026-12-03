@@ -31,7 +31,7 @@ Each is measured by the Dojo on the same draws, new stack against the current pi
 
 | Need | Criterion |
 | --- | --- |
-| Fewer wrong archives | Wrong-archive rate at or below the current pipeline's at the same review rate, and at most 2% per class where the class can reach it (the Set F rule) |
+| Fewer wrong archives | Wrong-archive rate at or below the current pipeline's at the same review rate, and at or below the target set from the baseline, per class (amended 2026-12-03: `docs/plans/2026-12-03-threshold-method-design.md`) |
 | Less human review | A lower review rate at the same wrong-archive rate, and no document parked because of a provider outage |
 | Lower cost | Cost per 1,000 documents within 10% of today's at worst, reported beside the review cost it saves |
 | Auditability | Every decision rebuilt from the record alone; every chain verifies; document versions (original, transcript, attempts, archived record, human corrections) visible to a reviewer |
@@ -306,7 +306,7 @@ The Dojo fits curves only where a relationship is curved, and says which form wo
 | What will N documents cost? | Tokens per document against document length, per class and agent, then priced through each model's tiers | Total cost is linear in N. The curve is in length and in price tiers: Qwen's rate triples above 32,000 tokens. Routing adds a measured multiplier per policy for judge passes and retries |
 | How sure is that? | Resampling measured documents to the target class mix and length profile | Gives dollars per 1,000 documents with an interval that narrows as N grows |
 | How many documents does an experiment need? | Noise half-width against sample size, as a power law | The expected exponent is one half. A fitted value far from it signals clustered documents |
-| How many to certify the 2% bar? | Exact binomial bounds | About 150 scorable archives with no errors, 237 with one, 315 with two |
+| How many to certify a wrong-archive target? | Exact binomial bounds | For a 2% target, for example: about 150 scorable archives with no errors, 237 with one, 315 with two |
 | What does more spend buy? | Quality against cost across model and oversight tiers, as logarithmic and saturating forms | Shows where returns flatten |
 | How does a backend scale? | Throughput against concurrency, as a saturating form | For Modal and local serving |
 
@@ -492,7 +492,7 @@ This section stress-tests the decisions above the way a production system would 
 
 | Requirement | Target | Basis |
 | --- | --- | --- |
-| Wrong-archive rate | At most 2% of scorable archives, per class | Budget plan bar |
+| Wrong-archive rate | Per class, the target set from the baseline (amended 2026-12-03) | Threshold method design |
 | Durability | No accepted document is ever lost. A crash loses at most the step in flight | JJB's lost-records pain |
 | Audit | Any decision can be reconstructed from the record alone, and tampering is detectable | Carried through |
 | Throughput | At least 249 documents per minute with the fake model | PR #297 benchmark |
