@@ -10,7 +10,9 @@ what the queue does not carry:
   ``view.max_text_chars`` code points (``truncated`` says whether it was cut, ``chars``
   how long the whole text is). A blob that is not UTF-8 text is ``content="binary"``; one
   that is tombstoned, missing or unreadable is ``content="unavailable"`` (its state, and
-  for an unreadable one the error's type, never its message);
+  for an unreadable one the error's type, never its message). A store error while checking
+  a blob's state (a permission or I/O error) marks that blob ``missing`` with the error's
+  type, here and in ``versions``, and the rest of the view renders;
 - ``versions``: the document's version chain by blob role: every blob any event of the
   document read or wrote, grouped by role in order of first appearance, each distinct
   hash once with the ``seq``, node and direction where it first appeared, and its state;
@@ -221,16 +223,21 @@ def resolve_prefill(ref: str, lookup: PrefillLookup | None) -> Prefill:
         return Prefill(ref=ref, status="not_json")
 
 
-def _state(blobs: BlobStore, sha256: str) -> BlobState:
-    state: BlobState = blobs.exists(sha256)
-    return state
+def _state(blobs: BlobStore, sha256: str) -> tuple[BlobState, str | None]:
+    """The blob's state, and the error's type when the store could not tell: such a blob is
+    ``missing`` (it cannot be shown to be present), never an error that fails the view."""
+    try:
+        state: BlobState = blobs.exists(sha256)
+    except OSError as exc:  # a permission or I/O error on the store, not "not found"
+        return "missing", type(exc).__name__
+    return state, None
 
 
 def _shown(blobs: BlobStore, ref: BlobRef, max_chars: int) -> ShownBlob:
-    state = _state(blobs, ref.sha256)
+    state, problem = _state(blobs, ref.sha256)
     base: dict[str, Any] = {"sha256": ref.sha256, "role": ref.role, "size": ref.size, "state": state}
     if state != "present":
-        return ShownBlob(**base, content="unavailable")
+        return ShownBlob(**base, content="unavailable", problem=problem)
     try:
         data = blobs.get(ref.sha256)
     except Exception as exc:  # noqa: BLE001 - tombstoned while read, missing, corrupt or unreadable
@@ -251,7 +258,7 @@ def _versions(blobs: BlobStore, events: Sequence[Event]) -> tuple[RoleChain, ...
                     chain[ref.sha256] = BlobVersion(
                         sha256=ref.sha256,
                         size=ref.size,
-                        state=_state(blobs, ref.sha256),
+                        state=_state(blobs, ref.sha256)[0],
                         first_seq=event.seq,
                         node=event.node,
                         direction=direction,  # type: ignore[arg-type]

@@ -185,7 +185,9 @@ Also `assign`, `release`, `escalate`, `defer` and `reopen` (see `desk.py`, "Case
   appears (a test scans the serialised view for it). Each blob shown is cut to the policy's
   `view.max_text_chars` code points (20,000 by default; `truncated` and `chars` say what
   was cut); a binary blob has no text, and a tombstoned, missing or corrupt one is
-  `unavailable` (with the error type, never its message). A `reopen` of a resolved case
+  `unavailable` (with the error type, never its message). A store error while checking a
+  blob's state (a permission or I/O error) marks only that blob `missing` and `unavailable`,
+  with the error type, and the rest of the view renders. A `reopen` of a resolved case
   carries the shown blobs of the episode it reopens (those still present) on its event, so
   the new episode shows the same documents; a reopen of a case in review carries none.
   `versions` lists every blob of

@@ -540,3 +540,29 @@ def test_a_reopen_carries_only_the_shown_blobs_still_present(env: SimpleNamespac
     # the erased blob is still in the version chain, with its state
     states = {v.sha256: v.state for c in view.versions for v in c.versions}
     assert states[gone.sha256] == "tombstoned"
+
+
+def test_a_storage_error_checking_one_shown_blob_marks_only_that_blob_unavailable(
+    env: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    kept = put(env, b"kept text")
+    broken = put(env, b"text behind a broken shard")
+    env.desk.enqueue(request("d1", "flag_low", shown=[kept, broken]), env.policy)
+    real = env.desk.blobs.exists
+
+    def exists(sha256: str) -> Any:
+        if sha256 == broken.sha256:
+            raise PermissionError(13, f"synthetic denial at {env.root}")
+        return real(sha256)
+
+    monkeypatch.setattr(env.desk.blobs, "exists", exists)
+    view = env.desk.view("r1", "d1", env.policy)
+    assert [(s.sha256, s.state, s.content, s.problem, s.text) for s in view.shown] == [
+        (kept.sha256, "present", "text", None, "kept text"),
+        (broken.sha256, "missing", "unavailable", "PermissionError", None),
+    ]
+    # the version chain still renders, and the case fields with it
+    states = {v.sha256: v.state for c in view.versions for v in c.versions}
+    assert states == {kept.sha256: "present", broken.sha256: "missing"}
+    assert (view.status, view.causes) == ("open", ("flag_low",))
+    assert str(env.root) not in view.model_dump_json()  # the error's message never reaches the view
