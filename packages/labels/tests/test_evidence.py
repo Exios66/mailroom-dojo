@@ -1,0 +1,365 @@
+"""Field evidence (core extraction schema plan, step 1): synthetic cases for every number the
+report gives, its refusals, its determinism, and the committed report on the ``current`` set."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import random
+import sys
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
+from typer.testing import CliRunner
+
+from mailroom_labels.cli import app
+from mailroom_labels.errors import ConfigError
+from mailroom_labels.evidence import (
+    evidence_from_files,
+    field_evidence,
+    read_scoring_fields,
+    render_evidence_markdown,
+    value_token,
+)
+from mailroom_labels.models import DocumentLabels, FieldLabel
+from mailroom_labels.profile import parse_profile
+from mailroom_labels.splits import SplitAssignments
+
+ROOT = Path(__file__).resolve().parents[3]
+CLIENT = ROOT / "config/clients/mailroom-dataset"
+REPORTS = ROOT / "docs/reports/labels"
+REPORT_DATE = "2026-12-03"
+TIER_OF = {"hub": "ground_truth", "near_gold": "silver", "interim": "silver", "gold": "gold"}
+
+PROFILE = parse_profile(
+    {
+        "client": "example",
+        "dataset": {},
+        "precedence": ["review:gold", "hub", "near_gold"],
+        "scorable_statuses": ["hub", "near_gold", "gold", "interim", "staged"],
+        "tiers": {"gold": ["gold"], "ground_truth": ["hub"], "silver": ["interim", "near_gold", "staged"]},
+        "vocabularies": {},
+        "classes": {
+            "letter": {
+                "subclasses": ["memo", "notice"],
+                "fields": {
+                    "sender": {"type": "name"},
+                    "sent_on": {"type": "date"},
+                    "kind": {"type": "label"},
+                    "stamp": {"type": "id"},
+                },
+            }
+        },
+    }
+)
+#: ``stamp`` is offered by ``notice`` only; the rest by every subclass.
+SCORING = {
+    "letter": {
+        "sender": ("name", None),
+        "sent_on": ("date", None),
+        "kind": ("label", None),
+        "stamp": ("id", ("notice",)),
+    }
+}
+
+
+def label(value: Any, status: str = "hub", presence: str | None = None) -> FieldLabel:
+    if presence is None:
+        presence = "schema_documented_absence" if value in (None, "", []) else "populated"
+    return FieldLabel(
+        value=value,
+        status=status,
+        tier=TIER_OF[status],
+        presence=presence,
+        source="test",
+        rank=status,
+        layers_seen=(),
+    )
+
+
+def doc(doc_id: str, subclass: str, verified: bool = True, **fields: FieldLabel) -> DocumentLabels:
+    return DocumentLabels(
+        document_id=doc_id,
+        doc_class="letter",
+        subclass=subclass,
+        verified=verified,
+        unverified_reasons=() if verified else ("stale_label",),
+        fields=fields,
+        scorable_fields=frozenset(fields) if verified else frozenset(),
+    )
+
+
+def split(assign: dict[str, str]) -> SplitAssignments:
+    return SplitAssignments(
+        split_id="example",
+        manifest_hash="0" * 64,
+        sets=("dev", "heldout", "pool"),
+        _by_id=dict(sorted(assign.items())),
+    )
+
+
+def corpus() -> list[DocumentLabels]:
+    """Twelve letters: sender valued on four only (the rest documented absent); sent_on valued
+    on three; kind fixed by subclass (memo -> a, notice -> b) though split half and half across
+    the class; stamp on notices only; one unverified document."""
+    docs = []
+    for i in range(12):
+        sub = "memo" if i < 6 else "notice"
+        fields = {
+            "sender": label(f"P{i}" if i < 4 else None),
+            "sent_on": label(f"2020-01-0{i + 1}" if i < 3 else None, status="near_gold"),
+            "kind": label("a" if sub == "memo" else "b"),
+        }
+        if sub == "notice":
+            fields["stamp"] = label(f"S{i % 2}", status="near_gold")
+        docs.append(doc(f"D{i:02d}", sub, **fields))
+    docs.append(doc("U01", "memo", verified=False, sender=label("P9")))
+    return docs
+
+
+def assignments() -> dict[str, str]:
+    out = {f"D{i:02d}": ("dev" if i % 3 == 0 else "heldout" if i % 3 == 1 else "pool") for i in range(12)}
+    return {**out, "U01": "dev"}
+
+
+def report(docs: list[DocumentLabels] | None = None, **kw: Any) -> dict[str, Any]:
+    return field_evidence(corpus() if docs is None else docs, PROFILE, split(assignments()), SCORING, **kw)
+
+
+def test_valued_is_counted_apart_from_labelled() -> None:
+    f = report()["classes"]["letter"]["fields"]["sender"]
+    assert (f["labelled"], f["valued"]) == (12, 4)
+    assert f["labelled_by_set"] == {"dev": 4, "heldout": 4, "pool": 4}
+    assert f["valued_by_set"] == {"dev": 2, "heldout": 1, "pool": 1}
+    assert f["dominant_share"] == round(8 / 12, 6) and f["dominant_value"] == "(empty)"
+
+
+def test_a_field_with_few_values_gets_a_dominant_share_with_no_minimum() -> None:
+    f = report()["classes"]["letter"]["fields"]["sent_on"]
+    assert (f["labelled"], f["valued"]) == (12, 3)
+    assert f["dominant_share"] == 0.75
+
+
+def test_a_field_fixed_by_subclass_has_a_within_subclass_share_of_one() -> None:
+    f = report()["classes"]["letter"]["fields"]["kind"]
+    assert f["dominant_share"] == 0.5
+    assert f["within_subclass_dominant_share"] == 1.0
+    assert f["by_subclass"]["memo"]["dominant_share"] == 1.0
+    assert f["dominant_value"] == value_token("a")  # a tie breaks on the value key, deterministically
+
+
+def test_a_subclass_only_field_is_reported_per_offering_subclass() -> None:
+    f = report()["classes"]["letter"]["fields"]["stamp"]
+    assert (f["scope"], f["offered_by"]) == ("subclass", ["notice"])
+    assert f["within_subclass_dominant_share"] is None
+    notice = f["by_subclass"]["notice"]
+    assert (notice["documents"], notice["labelled"], notice["valued"], notice["dominant_share"]) == (
+        6,
+        6,
+        6,
+        0.5,
+    )
+    assert f["by_subclass"]["memo"]["labelled"] == 0
+    assert report()["classes"]["letter"]["fields"]["sender"]["scope"] == "class"
+
+
+def test_unverified_documents_are_counted_and_listed_never_used() -> None:
+    c = report()["classes"]["letter"]
+    assert (c["verified_documents"], c["unverified_documents"], c["unverified_document_ids"]) == (
+        12,
+        1,
+        ["U01"],
+    )
+    assert c["fields"]["sender"]["labelled"] == 12  # U01's sender label is not counted
+
+
+def test_a_document_missing_from_the_split_is_an_error_not_a_skip() -> None:
+    assign = assignments()
+    del assign["D05"]
+    with pytest.raises(ConfigError) as info:
+        field_evidence(corpus(), PROFILE, split(assign), SCORING)
+    assert info.value.problems == ["D05: has no set in split 'example'"]
+
+
+def test_counted_tiers_choose_what_the_counts_rest_on() -> None:
+    every = report()["classes"]["letter"]["fields"]["sent_on"]
+    gold_gt = report(counted_tiers=("gold", "ground_truth"))["classes"]["letter"]["fields"]["sent_on"]
+    assert every["valued_by_tier"] == gold_gt["valued_by_tier"] == {"gold": 0, "ground_truth": 0, "silver": 3}
+    assert (every["valued"], gold_gt["valued"], gold_gt["labelled"]) == (3, 0, 0)
+    assert gold_gt["dominant_share"] is None
+    assert report(counted_tiers=("gold", "ground_truth"))["counted_tiers"] == ["gold", "ground_truth"]
+    with pytest.raises(ValueError):
+        report(counted_tiers=("bronze",))
+
+
+def test_a_list_value_is_compared_as_a_multiset() -> None:
+    docs = [
+        doc("D00", "memo", sender=label(["x", "y"])),
+        doc("D01", "memo", sender=label(["y", "x"])),
+        doc("D02", "memo", sender=label(["x"])),
+    ]
+    f = field_evidence(docs, PROFILE, split({"D00": "dev", "D01": "dev", "D02": "pool"}), SCORING)
+    assert f["classes"]["letter"]["fields"]["sender"]["dominant_share"] == round(2 / 3, 6)
+
+
+def _dumps(r: dict[str, Any]) -> str:
+    return json.dumps(r, indent=2, sort_keys=True)
+
+
+@settings(max_examples=30, deadline=None)
+@given(seed=st.integers(min_value=0, max_value=2**32 - 1))
+def test_the_report_does_not_depend_on_input_order(seed: int) -> None:
+    docs = corpus()
+    random.Random(seed).shuffle(docs)
+    shuffled = dict(random.Random(seed + 1).sample(sorted(assignments().items()), k=len(assignments())))
+    again = field_evidence(docs, PROFILE, split(shuffled), SCORING)
+    assert _dumps(again) == _dumps(report())
+    assert render_evidence_markdown(again) == render_evidence_markdown(report())
+
+
+def test_no_value_text_reaches_the_report() -> None:
+    """A sentinel value is the dominant value of a field (positive control: it is in the data)
+    and must not appear in either output; its token does."""
+    sentinel = "SENTINEL-TEXT-7f3a"
+    docs = [doc(f"D{i:02d}", "memo", sender=label(sentinel)) for i in range(3)]
+    r = field_evidence(docs, PROFILE, split({d.document_id: "dev" for d in docs}), SCORING)
+    assert docs[0].fields["sender"].value == sentinel
+    text = _dumps(r) + render_evidence_markdown(r)
+    assert sentinel not in text and value_token(sentinel) in text
+
+
+def test_the_value_token_is_the_labels_reports_token() -> None:
+    spec = importlib.util.spec_from_file_location(
+        "labels_report_for_tokens", ROOT / "packages/labels/scripts/labels_report.py"
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    for value in (None, True, "Ann", "", [], ["a", "b"], {"k": 1}, 3.5, 0):
+        assert value_token(value) == module._token(value)
+
+
+def test_read_scoring_fields_reads_types_and_subclasses(tmp_path: Path) -> None:
+    path = tmp_path / "scoring.yaml"
+    path.write_text(
+        "classes:\n  - key: letter\n    fields:\n      sender: name\n"
+        "      stamp: {type: id, subclasses: [notice]}\n",
+        encoding="utf-8",
+    )
+    assert read_scoring_fields(path) == {"letter": {"sender": ("name", None), "stamp": ("id", ("notice",))}}
+    path.write_text(
+        "classes:\n  - key: letter\n    fields:\n      sender: {subclasses: [x]}\n", encoding="utf-8"
+    )
+    with pytest.raises(ConfigError, match="letter.sender: no type"):
+        read_scoring_fields(path)
+
+
+# --- the committed report on the current set ----------------------------------------------------
+
+
+@lru_cache(maxsize=1)
+def committed_inputs_report() -> dict[str, Any]:
+    return evidence_from_files(
+        profile=CLIENT / "profile.yaml",
+        label_sets=CLIENT / "label-sets.yaml",
+        label_set="current",
+        labels_root=ROOT / "labels",
+        splits=CLIENT / "splits/runbook-v2",
+        scoring=CLIENT / "scoring.yaml",
+    )
+
+
+def test_the_committed_report_matches_a_fresh_build() -> None:
+    fresh = committed_inputs_report()
+    assert (REPORTS / f"field-evidence-{REPORT_DATE}.json").read_text(encoding="utf-8") == _dumps(
+        fresh
+    ) + "\n"
+    assert (REPORTS / f"field-evidence-{REPORT_DATE}.md").read_text(
+        encoding="utf-8"
+    ) == render_evidence_markdown(fresh)
+
+
+def test_the_report_header_names_the_current_set_and_every_input_hash() -> None:
+    r = committed_inputs_report()
+    assert r["label_set"]["name"] == "current"
+    assert {s["snapshot_id"]: s["manifest_hash"][:12] for s in r["label_set"]["snapshots"]} == {
+        "gold-review-2026-11-18-r2": "4e8266d64f0d",
+        "hub-ccd040f6": "9b4eec646758",
+        "interim-2026-11-01": "1ddc940d6320",
+        "near-gold-2026-11-30": "731c6d53aac7",
+    }
+    assert r["split"] == {
+        "split_id": "runbook-v2",
+        "manifest_hash": "5c3674b32891f8c235f4884bc251b6bcb5f0e20d725c0ebfca8001331f97d56a",
+    }
+    assert r["counted_tiers"] == ["gold", "ground_truth", "silver"]
+    assert "/" not in r["profile"]["name"] and "/" not in r["scoring_profile"]["name"]
+
+
+def test_the_design_worked_cases_on_the_committed_data() -> None:
+    """Merger effective_date: many labels, few values. A CMS claim field fixed by subclass."""
+    c = committed_inputs_report()["classes"]
+    eff = c["merger_agreement"]["fields"]["effective_date"]
+    assert (eff["labelled"], eff["valued"], eff["valued_by_set"]["dev"]) == (67, 23, 12)
+    claim_type = c["insurance_claim"]["fields"]["claim_type"]
+    assert (claim_type["valued"], claim_type["within_subclass_dominant_share"]) == (1100, 1.0)
+    assert claim_type["dominant_share"] == 0.545455
+    coverage = c["insurance_claim"]["fields"]["coverage_determination"]
+    assert coverage["within_subclass_dominant_share"] == 0.912727
+    assert {cls: (x["verified_documents"], x["unverified_documents"]) for cls, x in c.items()} == {
+        "contract": (600, 0),
+        "corporate_record": (415, 35),
+        "correspondence": (1000, 0),
+        "insurance_claim": (1100, 0),
+        "merger_agreement": (150, 2),
+    }
+
+
+def test_every_reported_type_equals_the_scoring_profiles_type() -> None:
+    """The type is the client profile's; wherever the scoring profile declares the field, its
+    type is the same. The fields it does not declare are the five annotation or overlay keys
+    the Dojo never scores as an extraction field."""
+    undeclared = []
+    for cls, c in committed_inputs_report()["classes"].items():
+        for name, f in c["fields"].items():
+            if f["scoring_type"] is None:
+                undeclared.append(f"{cls}.{name}")
+            else:
+                assert f["scoring_type"] == f["type"], f"{cls}.{name}"
+    assert sorted(undeclared) == [
+        "contract.cuad_clause_labels",
+        "correspondence.content_topic",
+        "correspondence.sentiment_label",
+        "insurance_claim.cms_source_table",
+        "merger_agreement.maud_clause_labels",
+    ]
+
+
+def test_the_cli_writes_the_report(tmp_path: Path) -> None:
+    args = [
+        "evidence",
+        "--profile",
+        str(CLIENT / "profile.yaml"),
+        "--label-sets",
+        str(CLIENT / "label-sets.yaml"),
+        "--labels-root",
+        str(ROOT / "labels"),
+        "--splits",
+        str(CLIENT / "splits/runbook-v2"),
+        "--scoring",
+        str(CLIENT / "scoring.yaml"),
+        "--json-out",
+        str(tmp_path / "e.json"),
+        "--md-out",
+        str(tmp_path / "e.md"),
+    ]
+    result = CliRunner().invoke(app, args)
+    assert result.exit_code == 0, result.output
+    assert json.loads((tmp_path / "e.json").read_text()) == committed_inputs_report()
+    bad = CliRunner().invoke(app, [*args[:-4], "--label-set", "nope", *args[-4:]])
+    assert bad.exit_code == 1 and not (tmp_path / "nope.json").exists()

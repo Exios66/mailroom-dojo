@@ -16,6 +16,9 @@
              it cannot order against a decision) unless ``--allow-rejected`` is given;
              then it is listed in the manifest and ``verify`` reports it as an error.
              An ``unsure`` desk mark on its own is a normal outcome, never refused.
+``evidence`` write the field evidence report (JSON and Markdown) for a named label set of
+             ``label-sets.yaml``, a split and the scoring profile; exit 1 when the set
+             fails its gate or an input is invalid.
 ``import-splits``
              copy a split assignments file into ``config/clients/<client>/splits/<id>/`` with
              its manifest, after checking it against its source manifest and the corpus index
@@ -40,6 +43,7 @@ import yaml
 from mailroom_labels.coverage import coverage as build_coverage
 from mailroom_labels.coverage import render_markdown
 from mailroom_labels.errors import LabelsError, ProfileError
+from mailroom_labels.evidence import evidence_from_files, render_evidence_markdown
 from mailroom_labels.importers import (
     ImportRefused,
     build_hub,
@@ -334,6 +338,38 @@ def import_review(
         ),
         sid,
     )
+
+
+@app.command("evidence")
+def evidence(
+    profile: ProfileOpt,
+    label_sets: Annotated[Path, typer.Option("--label-sets", help="label-sets.yaml of the client.")],
+    splits: Annotated[Path, typer.Option("--splits", help="The split directory (assignments and manifest).")],
+    scoring: Annotated[Path, typer.Option("--scoring", help="The Dojo scoring profile (scoring.yaml).")],
+    json_out: Annotated[Path, typer.Option("--json-out", help="Where to write the JSON report.")],
+    md_out: Annotated[Path, typer.Option("--md-out", help="Where to write the Markdown report.")],
+    label_set: Annotated[str, typer.Option("--label-set", help="The named set to read.")] = "current",
+    labels_root: Annotated[Path, typer.Option("--labels-root", help="Where the snapshots are.")] = Path(
+        "labels"
+    ),
+) -> None:
+    """Write the field evidence report; exit 1 (writing nothing) when an input fails."""
+    try:
+        report = evidence_from_files(
+            profile=profile,
+            label_sets=label_sets,
+            label_set=label_set,
+            labels_root=labels_root,
+            splits=splits,
+            scoring=scoring,
+        )
+    except (LabelsError, OSError, ValueError) as exc:
+        typer.echo(f"field evidence not written: {exc.__class__.__name__}: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    json_out.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    md_out.write_text(render_evidence_markdown(report), encoding="utf-8")
+    fields = sum(len(c["fields"]) for c in report["classes"].values())
+    typer.echo(f"{len(report['classes'])} classes, {fields} fields, label set {label_set}")
 
 
 @app.command("import-splits")

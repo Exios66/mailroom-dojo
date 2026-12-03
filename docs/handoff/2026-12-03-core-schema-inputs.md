@@ -43,3 +43,15 @@ lineages) reads. Nothing here builds a schema file, a lineage or an admission.
   subclass disagreements).
 - `mailroom_labels.splits.load_splits(directory, index)` is the loader the evidence report uses;
   `mailroom-labels import-splits` wrote the folder (command in `packages/labels/README.md`).
+
+## Step 1: the field evidence report
+
+- `docs/reports/labels/field-evidence-2026-12-03.json` and `.md`, written by
+  `python packages/labels/scripts/field_evidence_report.py --date 2026-12-03` (`--check`
+  compares). Library: `mailroom_labels.evidence.evidence_from_files(...)` (and
+  `field_evidence(...)` over resolved documents); CLI: `mailroom-labels evidence`.
+- It reads the `current` label set strictly, the runbook-v2 split and the scoring profile, over
+  verified documents only, and counts every tier (gold, ground truth and silver: the gold gate
+  design lets field evidence count silver) with a per-tier breakdown of every count.
+- Scope (class or subclass) comes from the scoring profile's per-field `subclasses`, the only
+  per-subclass applicability the workspace holds before G2; G2's lineages replace it.

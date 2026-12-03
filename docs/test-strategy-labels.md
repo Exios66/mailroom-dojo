@@ -68,3 +68,26 @@ disagreement, indexed document with no set, changed, missing or extra file, edit
 Mutation shown red: drop the duplicate check (`[duplicate]` and the hand-written-manifest test).
 A subclass that differs from the index is counted in the manifest, not refused: the split keeps
 the subclass it was drawn with, and subclasses are revised by review.
+
+## Field evidence (core extraction schema plan, step 1)
+
+`mailroom_labels.evidence`, `scripts/field_evidence_report.py` and `mailroom-labels evidence`;
+tests in `test_evidence.py`, on a synthetic class built from `DocumentLabels` directly and on the
+committed `current` set.
+
+| Claim | Test |
+| --- | --- |
+| Valued (non-empty truth) is counted apart from labelled, per set | `test_valued_is_counted_apart_from_labelled` |
+| A field with fewer than 20 values still gets a dominant share (no minimum) | `test_a_field_with_few_values_gets_a_dominant_share_with_no_minimum` |
+| A field fixed by subclass shows a within-subclass share of 1 | `test_a_field_fixed_by_subclass_has_a_within_subclass_share_of_one` |
+| A subclass-only field is reported per offering subclass | `test_a_subclass_only_field_is_reported_per_offering_subclass` |
+| Unverified documents are counted and listed, never used | `test_unverified_documents_are_counted_and_listed_never_used` |
+| A document with no set is an error, not a skip | `test_a_document_missing_from_the_split_is_an_error_not_a_skip` |
+| The counted tiers decide what each count rests on; the by-tier columns show every tier | `test_counted_tiers_choose_what_the_counts_rest_on` |
+| Same bytes under shuffled documents and split rows (property) | `test_the_report_does_not_depend_on_input_order` |
+| No value text in the report (sentinel with a positive control) | `test_no_value_text_reaches_the_report`, `test_the_value_token_is_the_labels_reports_token` |
+| The committed report is a fresh build; its header names the set, snapshot and split hashes | `test_the_committed_report_matches_a_fresh_build`, `test_the_report_header_names_the_current_set_and_every_input_hash` |
+| The design's worked cases on the committed data | `test_the_design_worked_cases_on_the_committed_data` |
+| Every reported type equals the scoring profile's where it declares the field | `test_every_reported_type_equals_the_scoring_profiles_type` |
+
+Mutation shown red: count every scorable label as valued (five tests fail).

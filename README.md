@@ -115,7 +115,7 @@ mailroom-dojo/
 │   ├── glossary.md            the glossary, generated from mailroom_dictionaries
 │   ├── handoff/               dated notes handing a chunk of work to the next session
 │   └── reports/               gate reports, written by scripts
-│       └── labels/            label data-quality, coverage and sandbox cross-check reports
+│       └── labels/            label data-quality, coverage, field evidence and sandbox cross-check reports
 ├── scripts/                   workspace checks: dependency boundaries, this layout map, session links, dictionary sources
 ├── tests/                     workspace-level tests (the dependency rule, hashing parity, the checks in scripts/)
 ├── tools/                     governance: the session-link guard and agent-hook tests (`tools/governance/`)
