@@ -1,0 +1,766 @@
+#!/usr/bin/env python3
+"""Generate the knowledge wiki's source, entity and concept pages from a git ref.
+
+Reads the repository's committed state only (``git ls-tree`` and ``git show`` on ``--ref``),
+never the working tree, and writes pages under ``--out`` (default ``knowledge/``). The raw
+sources stay untouched: this script only reads them.
+
+Every edge comes from evidence in the committed files:
+
+- wikilinks: markdown links and backticked repo paths that resolve, ``ADR-000N``, ``R<N>``
+  references, package import names or ``packages/<name>`` paths, glossary see-also and
+  Source lines;
+- relations: ``depends-on`` (pyproject dependencies, imports in ``packages/*/src``),
+  ``serves`` ("Serves ..." lines and requirement tables), ``documents``, ``defines``,
+  ``involves``, ``references``, ``part-of`` (all ``extracted``), and ``mentions``
+  (a phrase-only match, marked ``inferred``).
+
+What it rewrites on every run: ``sources/``, ``entities/``, ``concepts/`` and
+``_meta/index.md``. What it never touches: ``synthesis/``, ``_meta/log.md``,
+``_meta/SCHEMA.md`` and ``_meta/graph/``. The index lists the synthesis pages it finds.
+
+Usage: python tools/wiki/build_wiki.py [--repo PATH] [--ref origin/main] [--out DIR]
+Exit status: 0 written, 2 the safety scan found a session link or a machine path in output.
+"""
+
+from __future__ import annotations
+
+import argparse
+import ast
+import posixpath
+import re
+import shutil
+import subprocess
+import sys
+import tomllib
+from collections import defaultdict
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+GENERATED_DIRS = ("sources", "entities", "concepts")
+# Never read as sources: the wiki itself (no self-ingestion) and third-party vendored files.
+EXCLUDED_PREFIXES = ("knowledge/", "tools/wiki/vendor/")
+PLANNED = {
+    # slug: (import name, packages dir, phrase regex, title)
+    "planned-engine": (
+        "mailroom_engine",
+        "engine",
+        r"\bthe engine\b",
+        "mailroom_engine (the engine, planned)",
+    ),
+    "planned-launcher": (
+        "mailroom_launcher",
+        "launcher",
+        r"\bthe launcher\b",
+        "mailroom_launcher (the launcher, planned)",
+    ),
+}
+# Built from parts so this file never matches the session-link guard it protects against.
+_HOST = "claude" + r"\.ai"
+SESSION_LINK_RE = re.compile(_HOST + "/[c]ode|Claude-[S]ession:")
+ABS_PATH_RE = re.compile(r"(?<![\w.])/(?:mnt|home|root|tmp|Users|private|var|opt|srv)/[^\s`)'\"]*")
+LINK_RE = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)\)")
+TICK_RE = re.compile(r"`([^`\s]+)`")
+ADR_RE = re.compile(r"\bADR-?0*([0-9]{1,4})\b")
+REQ_RE = re.compile(r"\bR(10|[1-9])\b")
+RANGE_RE = re.compile(r"\bR(10|[1-9])\s*(?:to|-|–)\s*R(10|[1-9])\b")
+FOLDER = {"source": "sources", "entity": "entities", "concept": "concepts"}
+
+
+def git(repo: Path, *args: str) -> str:
+    result = subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True)
+    return result.stdout
+
+
+def slugify(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+def gh_anchor(heading: str) -> str:
+    return re.sub(r"[^\w\- ]", "", heading.strip().lower()).replace(" ", "-")
+
+
+def clean(text: str) -> str:
+    """Make quoted repo prose safe for a page: no wikilink syntax, no machine paths, no links."""
+    text = text.replace("[[", "[ [").replace("]]", "] ]")
+    text = ABS_PATH_RE.sub("<abs-path>", text)
+    return SESSION_LINK_RE.sub("<link removed>", text)
+
+
+def one_line(text: str, limit: int = 160) -> str:
+    """The first sentence of ``text``, cut to ``limit`` characters, for the index."""
+    text = re.sub(r"\s+", " ", text).strip()
+    match = re.match(r"(.+?[.!?])(?:\s|$)", text)
+    sentence = match.group(1) if match else text
+    return shorten(sentence, limit)
+
+
+def shorten(text: str, limit: int) -> str:
+    """``text`` cut at a word boundary to at most ``limit`` characters, marked with ``...``."""
+    if len(text) <= limit:
+        return text
+    return text[: limit - 3].rsplit(" ", 1)[0].rstrip(" ,;:") + "..."
+
+
+def first_paragraph(md: str) -> str:
+    paras: list[str] = []
+    cur: list[str] = []
+    in_code = in_comment = False
+    for line in md.splitlines():
+        s = line.strip()
+        if s.startswith("```"):
+            in_code = not in_code
+            continue
+        if in_code:
+            continue
+        if s.startswith("<!--") or in_comment:
+            in_comment = "-->" not in s
+            continue
+        if not s or s.startswith(("#", ">", "|")):
+            if cur:
+                paras.append(" ".join(cur))
+                cur = []
+            continue
+        cur.append(s)
+    if cur:
+        paras.append(" ".join(cur))
+    for p in paras:
+        if SESSION_LINK_RE.search(p):
+            continue
+        return shorten(p, 500)
+    return ""
+
+
+def status_line(md: str) -> str:
+    """The value of a ``Status:`` line near the top, ignoring table rows and headings."""
+    for line in md.splitlines()[:25]:
+        if line.lstrip().startswith(("|", "#")):
+            continue
+        match = re.search(r"\*{0,2}Status\*{0,2}:\*{0,2}\s*([^.\n]+)", line)
+        if match:
+            value = match.group(1).strip().strip("*").strip()
+            if value:
+                return value
+    return ""
+
+
+def title_of(md: str, path: str) -> str:
+    for line in md.splitlines():
+        if line.startswith("# "):
+            return line[2:].strip()
+    return path
+
+
+def source_slug(path: str) -> str:
+    p = path[:-3] if path.endswith(".md") else path
+    if p.startswith("docs/"):
+        p = p[5:]
+    return "src-" + slugify(p)
+
+
+def dump_page(fm: dict[str, Any], body: str) -> str:
+    front = yaml.safe_dump(fm, sort_keys=False, allow_unicode=True, width=10000)
+    return f"---\n{front}---\n\n{body.rstrip()}\n"
+
+
+def read_frontmatter(path: Path) -> dict[str, Any]:
+    text = path.read_text(encoding="utf-8")
+    if not text.startswith("---\n"):
+        return {}
+    end = text.find("\n---", 4)
+    if end < 0:
+        return {}
+    data = yaml.safe_load(text[4:end])
+    return data if isinstance(data, dict) else {}
+
+
+class Wiki:
+    """The pages being built: frontmatter, wikilinks with reasons, typed relations, body."""
+
+    def __init__(self) -> None:
+        self.pages: dict[str, dict[str, Any]] = {}
+
+    def new_page(self, slug: str, title: str, ptype: str, created: str, updated: str, **extra: Any) -> None:
+        if slug in self.pages:
+            raise ValueError(f"duplicate page slug {slug!r}")
+        fm: dict[str, Any] = {
+            "title": title,
+            "type": ptype,
+            "created": created,
+            "updated": updated,
+            "status": "draft",
+            "author": "llm",
+            "generated": True,
+        }
+        fm.update(extra)
+        self.pages[slug] = {"fm": fm, "links": defaultdict(set), "rels": {}, "body": [], "summary": ""}
+
+    def link(self, src: str, tgt: str, reason: str) -> None:
+        if tgt in self.pages and tgt != src:
+            self.pages[src]["links"][tgt].add(reason)
+
+    def rel(self, src: str, tgt: str, rtype: str, because: str, conf: str = "extracted") -> None:
+        if tgt not in self.pages or tgt == src:
+            return
+        rels = self.pages[src]["rels"]
+        existing = rels.get((tgt, rtype))
+        if existing:
+            if because not in existing["because"]:
+                existing["because"].append(because)
+        else:
+            rels[(tgt, rtype)] = {"confidence": conf, "because": [because]}
+
+
+def build(repo: Path, ref: str, out: Path) -> dict[str, Any]:  # noqa: C901 - one linear pass
+    sha = git(repo, "rev-parse", "--short", ref).strip()
+    tree = sorted(
+        f
+        for f in git(repo, "ls-tree", "-r", ref, "--name-only").splitlines()
+        if not f.startswith(EXCLUDED_PREFIXES)
+    )
+    tree_set = set(tree)
+    dirs: set[str] = set()
+    for f in tree:
+        parts = f.split("/")
+        for i in range(1, len(parts)):
+            dirs.add("/".join(parts[:i]))
+
+    def show(p: str) -> str:
+        return git(repo, "show", f"{ref}:{p}")
+
+    # per-file first and last commit dates on the ref (one git call)
+    dates: dict[str, list[str]] = defaultdict(list)
+    cur = ""
+    for line in git(repo, "log", "--format=@%cs", "--name-only", ref).splitlines():
+        if line.startswith("@"):
+            cur = line[1:]
+        elif line.strip():
+            dates[line.strip()].append(cur)
+    ref_date = git(repo, "log", "-1", "--format=%cs", ref).strip()
+
+    def created(p: str) -> str:
+        return min(dates[p]) if dates.get(p) else ref_date
+
+    def updated(p: str) -> str:
+        return max(dates[p]) if dates.get(p) else ref_date
+
+    w = Wiki()
+    pages = w.pages
+
+    # ---------------- nodes ---------------------------------------------------
+    docs = [f for f in tree if f.endswith(".md")]
+    doc_text = {d: show(d) for d in docs}
+    path_to_slug: dict[str, str] = {}
+    for d in docs:
+        s = source_slug(d)
+        path_to_slug[d] = s
+        w.new_page(
+            s,
+            title_of(doc_text[d], d),
+            "source",
+            created(d),
+            updated(d),
+            tags=["repo-doc", d.split("/")[0].lstrip(".") or "root"],
+            bibkey=f"mailroomdojo-{created(d)[:4]}-{s[4:]}",
+            repo_path=d,
+        )
+
+    pkg_dirs = sorted({f.split("/")[1] for f in tree if f.startswith("packages/") and f.count("/") >= 2})
+    pkg_info: dict[str, dict[str, Any]] = {}
+    for p in pkg_dirs:
+        pp = f"packages/{p}/pyproject.toml"
+        if pp not in tree_set:
+            continue
+        proj = tomllib.loads(show(pp)).get("project", {})
+        s = f"pkg-{p}"
+        pkg_info[p] = {"slug": s, "imp": "mailroom_" + p, "dist": proj.get("name", ""), "data": proj}
+        w.new_page(
+            s,
+            f"mailroom_{p} (packages/{p})",
+            "entity",
+            created(pp),
+            updated(pp),
+            tags=["package", "built"],
+            repo_path=f"packages/{p}",
+            lifecycle="built",
+        )
+        pages[s]["summary"] = proj.get("description", "") or f"The {p} package."
+    dist_to_pkg = {v["dist"]: k for k, v in pkg_info.items()}
+    imp_to_pkg = {v["imp"]: k for k, v in pkg_info.items()}
+
+    all_doc_text = "\n".join(doc_text.values())
+    for s, (imp, pdir, _, title) in PLANNED.items():
+        if pdir not in pkg_info and re.search(rf"\b{imp}\b", all_doc_text):
+            w.new_page(
+                s, title, "entity", ref_date, ref_date, tags=["package", "planned"], lifecycle="planned"
+            )
+            pages[s]["summary"] = f"Planned package `{imp}`; named in the docs, not built yet."
+
+    # config areas and label snapshots
+    area_files: dict[str, list[str]] = defaultdict(list)
+    for f in tree:
+        parts = f.split("/")
+        if parts[0] == "config" and len(parts) >= 3:
+            area = "/".join(parts[:3]) if parts[1] == "clients" and len(parts) >= 4 else "/".join(parts[:2])
+            area_files[area].append(f)
+        elif parts[0] == "labels" and len(parts) >= 3:
+            area_files["/".join(parts[:2])].append(f)
+    area_slug: dict[str, str] = {}
+    for area, files in sorted(area_files.items()):
+        s = ("cfg-" if area.startswith("config/") else "labels-") + slugify(area.split("/", 1)[1])
+        area_slug[area] = s
+        kind = "config-area" if area.startswith("config/") else "label-snapshot"
+        w.new_page(
+            s,
+            area,
+            "entity",
+            min(created(f) for f in files),
+            max(updated(f) for f in files),
+            tags=[kind],
+            repo_path=area,
+            lifecycle="built",
+        )
+        pages[s]["summary"] = f"{'Configuration area' if kind == 'config-area' else 'Label snapshot'} " + (
+            f"`{area}/` ({len(files)} files)."
+        )
+        pages[s]["body"].append(
+            f"Repository path: `{area}/` at `{sha}`.\n\nFiles ({len(files)}):\n"
+            + "\n".join(f"- `{f}`" for f in files[:40])
+            + ("\n- ..." if len(files) > 40 else "")
+        )
+
+    # requirements R1..R10 from the spec table
+    spec = "docs/specs/2026-11-18-lean-rewrite-design.md"
+    spec_slug = path_to_slug.get(spec, "")
+    req_where: dict[str, tuple[str, str]] = {}
+    if spec in doc_text:
+        for line in doc_text[spec].splitlines():
+            m = re.match(r"\|\s*R(10|[1-9])\s*\|\s*(.+?)\s*\|\s*(.+?)\s*\|\s*$", line)
+            if m and f"R{m.group(1)}" not in req_where:
+                req_where[f"R{m.group(1)}"] = (m.group(2), m.group(3))
+        heads: dict[str, str] = {}
+        for line in doc_text[spec].splitlines():
+            m = re.match(r"###\s+(R[0-9].*)", line)
+            if m:
+                for r in re.findall(r"R(10|[1-9])\b", m.group(1).split(".")[0]):
+                    heads.setdefault(f"R{r}", m.group(1).strip())
+        for r in sorted(req_where, key=lambda x: int(x[1:])):
+            summ, where = req_where[r]
+            s = f"req-{r.lower()}"
+            w.new_page(
+                s,
+                f"{r}: {clean(summ)}",
+                "concept",
+                created(spec),
+                updated(spec),
+                tags=["requirement"],
+                sources=[f"[[{spec_slug}]]"],
+            )
+            pages[s]["summary"] = f"Requirement {r}: {one_line(clean(summ))}"
+            pages[s]["body"].append(
+                f"Requirement {r} of the master design (`{spec}`), requirements table.\n\n"
+                f"**Requirement:** {clean(summ)}\n\n**Where (as the table states):** {clean(where)}"
+                + (f"\n\n**Spec section:** {clean(heads[r])}" if r in heads else "")
+            )
+            w.rel(spec_slug, s, "defines", "requirements table row in the design spec")
+            wl = where.lower()
+            for p in pkg_info:
+                if re.search(rf"\b{p}\b", wl):
+                    w.rel(s, pkg_info[p]["slug"], "involves", f"spec table: {r} lists '{where}'")
+            for ps, (_, pdir, _, _) in PLANNED.items():
+                if re.search(rf"\b{pdir}\b", wl):
+                    w.rel(s, ps, "involves", f"spec table: {r} lists '{where}'")
+    req_slugs = {r: f"req-{r.lower()}" for r in req_where}
+
+    # glossary terms
+    gl = "docs/glossary.md"
+    if gl in doc_text:
+        term_anchor: dict[str, str] = {}
+        parsed: list[tuple[str, str, str]] = []
+        for sec in re.split(r"^## ", doc_text[gl], flags=re.M)[1:]:
+            head, _, rest = sec.partition("\n")
+            s = "term-" + slugify(head)
+            term_anchor[gh_anchor(head)] = s
+            parsed.append((head.strip(), s, rest))
+        for head, s, _ in parsed:
+            w.new_page(
+                s,
+                head,
+                "concept",
+                created(gl),
+                updated(gl),
+                tags=["glossary-term"],
+                sources=[f"[[{path_to_slug[gl]}]]"],
+            )
+            w.rel(path_to_slug[gl], s, "defines", "term heading in docs/glossary.md")
+        for _, s, rest in parsed:
+            definition = clean(first_paragraph(rest))
+            pages[s]["summary"] = one_line(definition) or "Glossary term."
+            pages[s]["body"].append(f"Glossary term from `{gl}`.\n\n{definition}")
+            for anchor in re.findall(r"\]\(#([^)]+)\)", rest):
+                if anchor in term_anchor:
+                    w.link(s, term_anchor[anchor], "glossary see-also")
+            m = re.search(r"^Source:\s*(.+)$", rest, re.M)
+            if m:
+                src_line = m.group(1)
+                pages[s]["body"].append(f"Source line: {clean(src_line)}")
+                for tok in re.findall(r"[\w./-]+\.md", src_line):
+                    if tok in path_to_slug:
+                        w.link(s, path_to_slug[tok], "glossary Source line")
+                for r in REQ_RE.findall(src_line):
+                    if f"R{r}" in req_slugs:
+                        w.link(s, req_slugs[f"R{r}"], "glossary Source line names requirement")
+
+    # review-desk plan tasks D0..D7
+    dp = "docs/plans/2026-11-18-review-desk-plan.md"
+    if dp in doc_text and "desk" in pkg_info:
+        for line in doc_text[dp].splitlines():
+            m = re.match(r"\|\s*(D[0-9])\s*\|\s*(.+?)\s*\|\s*([^|]+?)\s*\|\s*$", line)
+            if not m:
+                continue
+            tid, desc, st = m.groups()
+            s = f"task-desk-{tid.lower()}"
+            short = shorten(desc, 70)
+            w.new_page(
+                s,
+                f"Desk {tid}: {clean(short)}",
+                "concept",
+                created(dp),
+                updated(dp),
+                tags=["plan-task", "desk"],
+                sources=[f"[[{path_to_slug[dp]}]]"],
+            )
+            pages[s]["summary"] = f"Review-desk task {tid} ({one_line(clean(st), 60)})."
+            pages[s]["body"].append(
+                f"Task {tid} of `{dp}` (Tasks table).\n\n"
+                f"**Scope:** {clean(desc)}\n\n**Status in the plan:** {clean(st)}"
+            )
+            w.rel(path_to_slug[dp], s, "defines", "row in the plan's Tasks table")
+            w.rel(
+                s,
+                pkg_info["desk"]["slug"],
+                "part-of",
+                "task of the review-desk plan, whose package is packages/desk",
+            )
+
+    # ---------------- doc edges -------------------------------------------------
+    def owner_of_path(path: str) -> str | None:
+        if path in path_to_slug:
+            return path_to_slug[path]
+        parts = path.split("/")
+        if parts[0] == "packages" and len(parts) >= 2 and parts[1] in pkg_info:
+            return str(pkg_info[parts[1]]["slug"])
+        for area, s in area_slug.items():
+            if path == area or path.startswith(area + "/"):
+                return s
+        return None
+
+    def resolve(raw: str, base_dir: str) -> str | None:
+        t = raw.split("#", 1)[0].split("?", 1)[0]
+        t = re.sub(r":[0-9][0-9,\-]*$", "", t).rstrip("/").rstrip(".,;:")
+        if not t or "://" in t or t.startswith("mailto:"):
+            return None
+        if t.startswith("/"):
+            cands = [t.lstrip("/")]
+        else:
+            cands = [posixpath.normpath(posixpath.join(base_dir, t)), posixpath.normpath(t)]
+        for c in cands:
+            if c in tree_set or c in dirs:
+                return c
+        return None
+
+    unresolved_links: dict[str, int] = defaultdict(int)
+    for d in docs:
+        s = path_to_slug[d]
+        txt = doc_text[d]
+        base = posixpath.dirname(d)
+        for raw in LINK_RE.findall(txt):
+            r = resolve(raw, base)
+            if r:
+                o = owner_of_path(r)
+                if o:
+                    w.link(s, o, "markdown link")
+            elif "://" not in raw and not raw.startswith("#"):
+                unresolved_links[d] += 1
+        for raw in TICK_RE.findall(txt):
+            if "/" not in raw and not raw.endswith(".md"):
+                continue
+            r = resolve(raw, base)
+            if r:
+                o = owner_of_path(r)
+                if o:
+                    w.link(s, o, "backticked repo path")
+        for n in ADR_RE.findall(txt):
+            pre = f"docs/adr/{int(n):04d}-"
+            for p2, s2 in path_to_slug.items():
+                if p2.startswith(pre):
+                    w.link(s, s2, f"mentions ADR-{int(n):04d}")
+        reqs = set(REQ_RE.findall(txt))
+        for a1, a2 in RANGE_RE.findall(txt):
+            reqs.update(str(i) for i in range(int(a1), int(a2) + 1))
+        for r in reqs:
+            if f"R{r}" in req_slugs:
+                w.link(s, req_slugs[f"R{r}"], "requirement reference")
+        for p, info in pkg_info.items():
+            if re.search(rf"\b{info['imp']}\b", txt) or re.search(rf"\bpackages/{p}\b", txt):
+                w.link(s, info["slug"], "names the package")
+        for ps, (imp, pdir, phrase, _) in PLANNED.items():
+            if ps not in pages:
+                continue
+            if re.search(rf"\b{imp}\b", txt) or re.search(rf"\bpackages/{pdir}\b", txt):
+                w.link(s, ps, "names the planned package")
+            else:
+                n_hits = len(re.findall(phrase, txt, re.I))
+                if n_hits:
+                    w.rel(
+                        s,
+                        ps,
+                        "mentions",
+                        f"phrase '{phrase[2:-2]}' appears {n_hits} time(s); no import name",
+                        conf="inferred",
+                    )
+        # serves: a "Serves ..." sentence near the top
+        head = "\n".join(txt.splitlines()[:15])
+        m = re.search(r"\bServes\b(.+?)(?:\.\s|\.$|\n\n)", head, re.S)
+        if m:
+            seg = m.group(1)
+            rs = set(REQ_RE.findall(seg))
+            for a1, a2 in RANGE_RE.findall(seg):
+                rs.update(str(i) for i in range(int(a1), int(a2) + 1))
+            for r in sorted(rs, key=int):
+                if f"R{r}" in req_slugs:
+                    w.rel(s, req_slugs[f"R{r}"], "serves", "'Serves ...' line at the top of the doc")
+        # serves: requirement tables under a requirements-served or traceability heading
+        section = ""
+        for line in txt.splitlines():
+            hm = re.match(r"#+\s+(.*)", line)
+            if hm:
+                section = hm.group(1)
+                continue
+            if re.search(r"requirements? served|traceability|serves", section, re.I):
+                tm = re.match(r"\|\s*R(10|[1-9])\b", line)
+                if tm and f"R{tm.group(1)}" in req_slugs:
+                    w.rel(
+                        s,
+                        req_slugs[f"R{tm.group(1)}"],
+                        "serves",
+                        f"row of the table under heading '{section.strip()}'",
+                    )
+        # documents
+        parts = d.split("/")
+        if parts[0] == "packages" and parts[1] in pkg_info:
+            w.rel(s, pkg_info[parts[1]]["slug"], "documents", f"doc lives in packages/{parts[1]}/")
+        elif (
+            parts[0] == "docs" and len(parts) > 1 and parts[1] in ("adr", "plans", "handoff")
+        ) or d.startswith("docs/test-strategy-"):
+            top = "\n".join(txt.splitlines()[:12])
+            for p, info in pkg_info.items():
+                if re.search(rf"\b{info['imp']}\b", top) or re.search(rf"\bpackages/{p}\b", top):
+                    w.rel(s, info["slug"], "documents", "package named in the doc's header lines")
+            for ps, (imp, pdir, _, _) in PLANNED.items():
+                if ps in pages and (re.search(rf"\b{imp}\b", top) or re.search(rf"\bpackages/{pdir}\b", top)):
+                    w.rel(s, ps, "documents", "planned package named in the doc's header lines")
+
+    # ---------------- package edges -------------------------------------------
+    undeclared: list[tuple[str, str]] = []
+    for p, info in pkg_info.items():
+        s = info["slug"]
+        proj = info["data"]
+        deps = list(proj.get("dependencies", []))
+        for extra, lst in sorted((proj.get("optional-dependencies") or {}).items()):
+            deps += [f"{x} [extra {extra}]" for x in lst]
+        declared: set[str] = set()
+        for dep in deps:
+            name = re.split(r"[\s<>=!~\[;]", dep, maxsplit=1)[0]
+            if name in dist_to_pkg and dist_to_pkg[name] != p:
+                declared.add(dist_to_pkg[name])
+                w.rel(
+                    s,
+                    pkg_info[dist_to_pkg[name]]["slug"],
+                    "depends-on",
+                    f"pyproject dependency '{dep}' in packages/{p}/pyproject.toml",
+                )
+        imports: dict[str, set[str]] = defaultdict(set)
+        cfg_refs: dict[str, set[str]] = defaultdict(set)
+        for f in tree:
+            if not (f.startswith(f"packages/{p}/src/") and f.endswith(".py")):
+                continue
+            src = show(f)
+            try:
+                mod = ast.parse(src)
+            except SyntaxError:
+                continue
+            for node in ast.walk(mod):
+                names: list[str] = []
+                if isinstance(node, ast.Import):
+                    names = [al.name for al in node.names]
+                elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+                    names = [node.module]
+                for nm in names:
+                    top_name = nm.split(".")[0]
+                    if top_name in imp_to_pkg and imp_to_pkg[top_name] != p:
+                        imports[imp_to_pkg[top_name]].add(f.split("/src/", 1)[1])
+            for area, s2 in area_slug.items():
+                if area in src:
+                    cfg_refs[s2].add(f.split("/src/", 1)[1])
+        for q, files in sorted(imports.items()):
+            fl = sorted(files)
+            more = f" (+{len(fl) - 3} more files)" if len(fl) > 3 else ""
+            w.rel(
+                s,
+                pkg_info[q]["slug"],
+                "depends-on",
+                f"imports {pkg_info[q]['imp']} in {', '.join(fl[:3])}{more}",
+            )
+            if q not in declared:
+                undeclared.append((p, q))
+        for s2, files in sorted(cfg_refs.items()):
+            w.rel(s, s2, "references", f"path string in {', '.join(sorted(files)[:3])}")
+        desc = proj.get("description", "")
+        pages[s]["body"].append(
+            f"Built package at `packages/{p}/` (`{sha}`). Distribution `{info['dist']}`, "
+            f"import name `{info['imp']}`." + (f"\n\nDescription (pyproject): {clean(desc)}" if desc else "")
+        )
+    for ps, (imp, pdir, _, _) in PLANNED.items():
+        if ps in pages:
+            pages[ps]["body"].append(
+                f"**status: planned.** Named in the docs as `{imp}` / `packages/{pdir}`; "
+                f"no `packages/{pdir}/` exists on `{ref}` at `{sha}`."
+            )
+
+    # ---------------- source page bodies ---------------------------------------
+    for d in docs:
+        s = path_to_slug[d]
+        txt = doc_text[d]
+        st = status_line(txt)
+        fp = clean(first_paragraph(txt))
+        body = [f"Repository path: `{d}` (at `{sha}`)."]
+        if st:
+            body.append(f"Status line: {clean(st)}")
+        if fp:
+            body.append(f"First paragraph: {fp}")
+        if unresolved_links.get(d):
+            body.append(f"Relative links that resolve to no file on `{ref}`: {unresolved_links[d]}.")
+        pages[s]["body"] = body + pages[s]["body"]
+        pages[s]["summary"] = one_line(fp) if fp else f"Repository document `{d}`."
+
+    # ---------------- write ----------------------------------------------------
+    for sub in GENERATED_DIRS:
+        shutil.rmtree(out / sub, ignore_errors=True)
+        (out / sub).mkdir(parents=True)
+    (out / "_meta").mkdir(parents=True, exist_ok=True)
+    for slug, pg in sorted(pages.items()):
+        fm = dict(pg["fm"])
+        rels = [
+            {"target": tgt, "type": rt, "confidence": r["confidence"], "because": "; ".join(r["because"])}
+            for (tgt, rt), r in sorted(pg["rels"].items())
+        ]
+        if rels:
+            fm["relations"] = rels
+        lines = [f"# {clean(fm['title'])}", ""] + [x + "\n" for x in pg["body"]]
+        if pg["links"]:
+            lines.append("## Links (evidence in the repository)\n")
+            for tgt in sorted(pg["links"]):
+                lines.append(f"- [[{tgt}]] ({', '.join(sorted(pg['links'][tgt]))})")
+        target = out / FOLDER[fm["type"]] / f"{slug}.md"
+        target.write_text(dump_page(fm, "\n".join(lines)), encoding="utf-8")
+
+    write_index(out, pages, ref, sha, ref_date)
+
+    # ---------------- safety scan + digest ------------------------------------
+    bad = sorted(
+        str(f.relative_to(out))
+        for sub in (*GENERATED_DIRS, "_meta")
+        for f in sorted((out / sub).glob("*.md"))
+        if SESSION_LINK_RE.search(t := f.read_text(encoding="utf-8")) or ABS_PATH_RE.search(t)
+    )
+    by_type: dict[str, int] = defaultdict(int)
+    rel_types: dict[str, int] = defaultdict(int)
+    incoming: dict[str, int] = defaultdict(int)
+    for pg in pages.values():
+        by_type[pg["fm"]["type"]] += 1
+        for (tgt, rt), r in pg["rels"].items():
+            rel_types[f"{rt}/{r['confidence']}"] += 1
+            incoming[tgt] += 1
+        for tgt in pg["links"]:
+            incoming[tgt] += 1
+    return {
+        "ref": ref,
+        "sha": sha,
+        "docs": len(docs),
+        "pages": len(pages),
+        "by_type": dict(sorted(by_type.items())),
+        "wikilinks": sum(len(pg["links"]) for pg in pages.values()),
+        "relations": dict(sorted(rel_types.items())),
+        "undeclared_imports": undeclared,
+        "unresolved_links": dict(sorted(unresolved_links.items())),
+        "no_incoming": sorted(s for s in pages if not incoming[s]),
+        "unsafe": bad,
+    }
+
+
+def write_index(out: Path, pages: dict[str, dict[str, Any]], ref: str, sha: str, ref_date: str) -> None:
+    """The catalog: every page with a one-line summary, by category, synthesis pages first."""
+    lines = [
+        "# Wiki index",
+        "",
+        f"Generated by `tools/wiki/build_wiki.py` from `{ref}` at `{sha}`. Catalog only: this page is "
+        "outside the graph. The schema and workflows are in `knowledge/_meta/SCHEMA.md`; the "
+        "history of ingests, lint passes and graph builds is in `knowledge/_meta/log.md`.",
+        "",
+        "## Synthesis (written by an agent, status draft)",
+        "",
+    ]
+    synthesis_dir = out / "synthesis"
+    synth = sorted(synthesis_dir.glob("*.md")) if synthesis_dir.is_dir() else []
+    for path in synth:
+        fm = read_frontmatter(path)
+        lines.append(f"- [[{path.stem}]]: {clean(str(fm.get('summary') or fm.get('title') or path.stem))}")
+    if not synth:
+        lines.append("- (none yet)")
+    headings = (
+        ("source", "Sources (one page per committed Markdown document)"),
+        ("entity", "Entities (packages, config areas, label snapshots)"),
+        ("concept", "Concepts (requirements, glossary terms, plan tasks)"),
+    )
+    for ptype, heading in headings:
+        lines += ["", f"## {heading}", ""]
+        lines += [
+            f"- [[{slug}]]: {pg['summary']}"
+            for slug, pg in sorted(pages.items())
+            if pg["fm"]["type"] == ptype
+        ]
+    fm = {
+        "title": "Wiki index",
+        "type": "synthesis",
+        "created": ref_date,
+        "updated": ref_date,
+        "status": "draft",
+        "author": "llm",
+        "generated": True,
+    }
+    (out / "_meta" / "index.md").write_text(dump_page(fm, "\n".join(lines)), encoding="utf-8")
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
+    ap.add_argument("--repo", type=Path, default=REPO_ROOT, help="git repository to read (default: this one)")
+    ap.add_argument("--ref", default="origin/main", help="git ref to read (default: origin/main)")
+    ap.add_argument("--out", type=Path, default=REPO_ROOT / "knowledge", help="wiki folder to write")
+    args = ap.parse_args(argv)
+    digest = build(args.repo, args.ref, args.out)
+    print(f"ref {digest['ref']} @ {digest['sha']}; docs {digest['docs']}; pages {digest['pages']}")
+    print(f"pages by type {digest['by_type']}; wikilinks {digest['wikilinks']}")
+    print(f"relations {digest['relations']}")
+    print(f"undeclared imports (no pyproject dependency): {digest['undeclared_imports'] or 'none'}")
+    print(f"docs with unresolved relative links: {digest['unresolved_links'] or 'none'}")
+    print(f"pages with no incoming edge: {digest['no_incoming'] or 'none'}")
+    print(f"safety scan (session links, machine paths) offending files: {digest['unsafe'] or 'none'}")
+    return 2 if digest["unsafe"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
