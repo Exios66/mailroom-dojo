@@ -1,7 +1,11 @@
 # Core extraction schema and field admission: design
 
-Status: draft for owner approval (2026-12-03). It proposes an amendment to the master design
-(`docs/specs/2026-11-18-lean-rewrite-design.md`); see "Amendment to the master design".
+Status: approved by the owner (2026-12-03), with every threshold in it provisional. The
+numbers in the evidence rules and the admission bars (30 and 10 valued, 15 and 8, 0.90, 0.80,
+-0.02) are placeholders until the workspace's threshold method (a separate design, to follow)
+sets them; the build does not depend on them before the label import in section 0 lands. It
+proposes an amendment to the master design (`docs/specs/2026-11-18-lean-rewrite-design.md`); see
+"Amendment to the master design".
 
 ## Intent and why
 
