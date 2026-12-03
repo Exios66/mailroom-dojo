@@ -2,9 +2,10 @@
 * text=auto
 
 # Knowledge wiki: generated graph exports and vendored minified JavaScript are collapsed in
-# GitHub diffs and treated as binary by local diffs. Regenerate them; never hand-edit them.
-knowledge/_meta/graph/** linguist-generated=true -diff
-tools/wiki/vendor/**/*.min.js linguist-vendored=true -diff
+# GitHub diffs. They stay text to git (no -diff), so `git grep -I` and the session-link
+# guard still scan them. Regenerate them; never hand-edit them.
+knowledge/_meta/graph/** linguist-generated=true
+tools/wiki/vendor/**/*.min.js linguist-vendored=true
 # Generated wiki pages: collapsed in GitHub diffs, still diffable locally.
 knowledge/sources/** linguist-generated=true
 knowledge/entities/** linguist-generated=true
