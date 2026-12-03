@@ -4,8 +4,9 @@ A profile lives at ``config/clients/<client>/profile.yaml``. Its keys (plan deci
 
     client: <name>
     dataset: {repository: ..., revision: ...}          # free mapping, recorded as given
-    precedence: [review:gold, interim:correction, hub, ...]   # ranks, highest first
-    scorable_statuses: [hub, interim, near_gold, gold]
+    precedence: [review:gold, interim:correction, staged, hub, ...]   # ranks, highest first
+    scorable_statuses: [hub, interim, near_gold, gold, staged]
+    tiers: {gold: [gold], ground_truth: [hub], silver: [interim, near_gold, staged]}
     vocabularies: {<vocabulary>: [<value>, ...]}
     classes:
       <class>:
@@ -17,6 +18,9 @@ A profile lives at ``config/clients/<client>/profile.yaml``. Its keys (plan deci
 Classes, subclasses and fields are open strings: a new document type is a profile entry,
 never a code change (R4). Field types use the Dojo's vocabulary (``FIELD_TYPES``). A rank
 left out of ``precedence`` is never truth; ``interim:disputed`` may never be listed.
+``tiers`` (ADR-0011) names every label tier (``TIERS``) and puts every status word in exactly
+one of them; it is not a field's own ``tier`` (``tier1``, ``tier2``: how much a field
+weighs), which is free text here.
 ``load_profile`` collects every problem before raising, so one run of the loader shows
 the whole list.
 """
@@ -31,7 +35,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, JsonValue, ValidationError, field_serializer
 
 from mailroom_labels.errors import ProfileError
-from mailroom_labels.models import RANKS, STATUS_WORDS, UNTRUSTED_RANKS
+from mailroom_labels.models import RANKS, STATUS_WORDS, TIERS, UNTRUSTED_RANKS
 
 __all__ = [
     "FIELD_TYPES",
@@ -63,7 +67,7 @@ FIELD_TYPES: tuple[str, ...] = (
     *(f"entity_list:{item}" for item in ENTITY_ITEM_TYPES),
 )
 
-_TOP_KEYS = {"client", "dataset", "precedence", "scorable_statuses", "vocabularies", "classes"}
+_TOP_KEYS = {"client", "dataset", "precedence", "scorable_statuses", "tiers", "vocabularies", "classes"}
 _CLASS_KEYS = {"specialist", "subclasses", "fields"}
 _FIELD_KEYS = {"type", "vocabulary", "tier"}
 
@@ -104,6 +108,7 @@ class ClientProfile(BaseModel):
     dataset: Mapping[str, JsonValue]
     precedence: tuple[str, ...]
     scorable_statuses: frozenset[str]
+    tiers: Mapping[str, tuple[str, ...]]
     vocabularies: Mapping[str, tuple[str, ...]]
     classes: Mapping[str, ClassSpec]
 
@@ -111,6 +116,13 @@ class ClientProfile(BaseModel):
     def _sorted_statuses(self, value: frozenset[str]) -> list[str]:
         """Sorted, so a dump is the same bytes whatever the process's hash seed."""
         return sorted(value)
+
+    def tier_of(self, status: str) -> str:
+        """The tier of a status word (``load_profile`` guarantees exactly one)."""
+        for tier, statuses in self.tiers.items():
+            if status in statuses:
+                return tier
+        raise KeyError(f"status {status!r} is in no tier")
 
     def rank_index(self, rank: str) -> int | None:
         """Position of ``rank`` in the precedence (0 is highest); None if never truth."""
@@ -197,6 +209,32 @@ def _check_precedence(raw: object, problems: list[str]) -> list[str]:
     return ranks
 
 
+def _check_tiers(raw: object, problems: list[str]) -> None:
+    """Every tier named, no other; every status word in exactly one tier."""
+    if not isinstance(raw, dict):
+        problems.append("tiers must be a mapping of tier -> status words")
+        return
+    seen: dict[str, list[str]] = {}
+    for tier in raw:
+        if tier not in TIERS:
+            problems.append(f"tiers names unknown tier {tier!r} (known: {', '.join(TIERS)})")
+            continue
+        for status in _str_list(raw[tier], f"tiers.{tier}", problems):
+            if status not in STATUS_WORDS:
+                problems.append(f"tiers.{tier} names unknown status {status!r}")
+            else:
+                seen.setdefault(status, []).append(tier)
+    for tier in TIERS:
+        if tier not in raw:
+            problems.append(f"tiers lacks tier {tier!r}")
+    for status in STATUS_WORDS:
+        owners = seen.get(status, [])
+        if not owners:
+            problems.append(f"status {status!r} is in no tier")
+        elif len(owners) > 1:
+            problems.append(f"status {status!r} is in more than one tier ({', '.join(owners)})")
+
+
 def _check_vocabularies(raw: object, problems: list[str]) -> dict[str, list[str]]:
     if not isinstance(raw, dict):
         problems.append("vocabularies must be a mapping")
@@ -273,6 +311,8 @@ def parse_profile(raw: object, path: Path | None = None) -> ClientProfile:
     for status in statuses:
         if status not in STATUS_WORDS:
             problems.append(f"scorable_statuses names unknown status {status!r}")
+    if "tiers" in raw:
+        _check_tiers(raw["tiers"], problems)
     vocabularies = _check_vocabularies(raw.get("vocabularies", {}), problems)
     _check_classes(raw.get("classes"), vocabularies, problems)
     if problems:
@@ -291,6 +331,7 @@ def _build(raw: Mapping[str, Any]) -> ClientProfile:
         dataset=raw["dataset"],
         precedence=tuple(raw["precedence"]),
         scorable_statuses=frozenset(raw["scorable_statuses"]),
+        tiers={t: tuple(raw["tiers"][t]) for t in TIERS},
         vocabularies={k: tuple(v) for k, v in raw["vocabularies"].items()},
         classes={
             name: ClassSpec(

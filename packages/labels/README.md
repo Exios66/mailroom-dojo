@@ -29,16 +29,16 @@ profile errors exit 2. The importers read parquet, so they need the `import` ext
 
 | Module | What it does |
 | --- | --- |
-| `models.py` | Frozen models: `LayerRecord`, `LayerFact`, `CorpusEntry`, `FieldLabel`, `DocumentLabels`, `Finding`, `SnapshotManifest`; the ranks and status words |
+| `models.py` | Frozen models: `LayerRecord`, `LayerFact`, `CorpusEntry`, `FieldLabel` (with its `tier`), `DocumentLabels` (with `fields_by_tier`), `Finding`, `SnapshotManifest`; the ranks, status words and tiers |
 | `errors.py` | Typed errors: `ManifestMissing`, `ManifestMismatch` (with `kind`), `UnknownSnapshotSchema`, `CorruptLine` (file and line), `DuplicateSnapshot`, `ProfileError` |
-| `profile.py` | `ClientProfile` and `load_profile`: classes, fields, Dojo field types, vocabularies, precedence |
+| `profile.py` | `ClientProfile` and `load_profile`: classes, fields, Dojo field types, vocabularies, precedence, tiers (`tier_of`) |
 | `snapshot.py` | `write_snapshot`, `build_manifest`, `load_snapshot` (verifies before reading), `load_snapshot_set`, `snapshot_refs`, `label_snapshot_ids`; `LabelSnapshot.rows()` streams the raw native rows |
 | `labelset.py` | `load_label_set`, `LabelSet`, `QualityGateFailed`: the set-level surface a scorer uses |
-| `layers.py` | Readers for the four native snapshot kinds (`hub`, `interim`, `near_gold`, `review`) and read-time upgrades |
+| `layers.py` | Readers for the five native snapshot kinds (`hub`, `interim`, `near_gold`, `review`, `staged`), read-time upgrades (review v1 to v2) and the gate-only gold rule |
 | `resolve.py` | `resolve`: the precedence, staleness and scorability rules |
 | `quality.py` | `check`, `check_dirs`, `verify`: typed findings for every data-quality check |
 | `findings.py` | Finding kinds and their severities |
-| `coverage.py` | Scorable documents and fields per class, by status and rank; JSON and Markdown |
+| `coverage.py` | Scorable documents and fields per class, by status, rank and tier; JSON and Markdown |
 | `importers/` | `hub.py`, `interim.py`, `near_gold.py` (both on `overlay.py`), `review.py`, `common.py`: pure, deterministic builders from files already on disk |
 | `cli.py` | `mailroom-labels verify`, `coverage` and the four `import-*` commands |
 
@@ -49,7 +49,8 @@ code here that touches the network);
 (`--check` compares); with `--reuse-sources <generated profile>` instead of `--eda-dir`,
 `--eda-commit` and `--hub-dir` it rebuilds offline, copying `dataset`, `vocabularies` and
 `classes` byte for byte from that profile and recomputing only the code tables (`precedence`,
-`scorable_statuses` and, from G1, `tiers`), and its header says so. That mode does not
+`scorable_statuses` and `tiers`), and its header says so; with that notice taken out, its output
+is byte for byte a full build's (`tests/test_build_profile_reuse.py`). That mode does not
 re-verify the source hashes: the next time the EDA checkout and a Hub download are available,
 run a full build from the sources and `--check` it; `labels_report.py` writes the data-quality and coverage reports in
 `docs/reports/labels/` with our own tokens only (a label value appears as its type, size and
@@ -64,13 +65,33 @@ notes name the reviewing role instead of a person's initials (`--check` compares
 | `hub` | `mailroom-labels/hub/v1`: one row per dataset document, with `fields.<f>.{value, presence}` | `hub` (populated), `hub:absent` (documented absence or `not_applicable`) | `hub` |
 | `interim` | `mailroom-interim-labels/v1` (sandbox interim overlay) | `interim:correction`, `interim:gap_fill`, `interim:derived`, `interim:disputed` (never truth) | `interim` |
 | `near_gold` | `mailroom-interim-labels/v1` (sandbox near-gold overlay, `basis: near_gold:<how>`) | `near_gold` | `near_gold` |
-| `review` | `mailroom-labels/review/v1`: one decision per line | `review:gold` (reviewer model `human`), `review:near_gold` (any other reviewer) | `gold`, `near_gold` |
+| `review` | `mailroom-labels/review/v2` (current; v1 is read through an upgrade): one decision per line | `review:gold` (only a decision whose `gate` names a signed round, or a v1 human decision), `review:near_gold` (any other) | `gold`, `near_gold` |
+| `staged` | `mailroom-labels/staged/v1`: one row per document of a staged overlay cut (rc.19), with `fields.<f>.{value, presence}` | `staged` | `staged` |
 
 The Hub has two ranks because the sandbox treats them differently: interim `gap_fill` and
 `derived` replace a Hub documented absence or `not_applicable` (`apply_overlay` skips only
 a populated Hub field), while a near_gold label never replaces any Hub presence code
-(`apply_near_gold`). The mailroom precedence is `review:gold`, `interim:correction`, `hub`,
-`review:near_gold`, `interim:gap_fill`, `interim:derived`, `hub:absent`, `near_gold`.
+(`apply_near_gold`). The mailroom precedence is `review:gold`, `interim:correction`, `staged`,
+`hub`, `review:near_gold`, `interim:gap_fill`, `interim:derived`, `hub:absent`, `near_gold`:
+`staged` sits just above `hub` and the older ranks keep their order (ADR-0011).
+
+**Review rows v2 and the gate.** A v2 decision is a v1 decision plus `reviewer.id` and
+`reviewer.initials` (each a name or null) and a `gate` block, null or
+`{round_id, basis, signed_by}` with `basis` one of `human_decision`, `human_audit`,
+`model_accept_in_passed_round` or `legacy_human`. Only a decision whose gate names a round and
+a signature (both non-empty) is `review:gold`; a person's decision with no gate, or with an
+empty `signed_by` or `round_id`, is `review:near_gold`. A v1 human decision upgrades to the gate
+`{round_id: null, basis: legacy_human, signed_by: null}` and stays gold; `legacy_human` in a
+native v2 file is never gold. A basis that does not fit the reviewer (`human_*` from a model,
+`model_accept_in_passed_round` from a person) is a `malformed_record`. `import-review` still
+writes v1 (a desk export has no gate).
+
+**Tiers.** The profile's `tiers` puts every status word in exactly one label tier: `gold`
+(`gold`), `ground_truth` (`hub`) and `silver` (`interim`, `near_gold`, `staged`). A status in
+no tier or in two fails the profile load. Every `FieldLabel` carries its `tier`;
+`scorable_fields` ignores it, so silver stays scorable. "silver" is never a status word. The
+label `tiers` map is not a field's own `tier` key (`tier1`, `tier2` under `classes.<c>.fields`),
+which says how much a field weighs.
 
 The exact field-by-field shapes are in the `layers.py` docstring. The client profile's
 `precedence` orders the ranks (highest first); a rank it leaves out is never truth, and

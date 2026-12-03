@@ -4,7 +4,8 @@ Rules (plan decision 1 and 4, ``docs/plans/2026-11-18-labels-plan.md``):
 
 - The label whose rank comes first in ``profile.precedence`` wins. With the mailroom
   profile that is: a gold review decision, then an interim ``correction`` (it replaces the
-  Hub value it corrects), then a populated Hub value (``hub``), then near_gold review
+  Hub value it corrects), then a staged overlay value (``staged``, ADR-0011), then a
+  populated Hub value (``hub``), then near_gold review
   decisions, then interim ``gap_fill`` and ``derived``, then a Hub documented absence or
   ``not_applicable`` (``hub:absent``: the sandbox lets interim fills replace it, but not
   near_gold labels), then near_gold labels.
@@ -17,6 +18,8 @@ Rules (plan decision 1 and 4, ``docs/plans/2026-11-18-labels-plan.md``):
   unverified. An unverified document (also: not in the index, or Hub text not verified)
   keeps its resolved labels but has no ``scorable_fields``: it is flagged, never silently
   scored, and it never blocks another document.
+- Every effective label carries the profile's ``tier`` of its status (gold, ground_truth or
+  silver); scorability does not depend on it.
 - ``scorable_fields``: fields of the document's class in the profile whose effective
   status is in ``profile.scorable_statuses`` and whose presence is not ``not_applicable``.
 
@@ -115,6 +118,7 @@ def resolve_document(
         fields[name] = FieldLabel(
             value=win.value,
             status=RANK_STATUS[win.rank],
+            tier=profile.tier_of(RANK_STATUS[win.rank]),
             presence=win.presence,
             source=win.source,
             reviewer=win.reviewer,

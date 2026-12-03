@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from labels_testkit import (
+    OMIT,
     hub_row,
     interim_row,
     make_snapshot,
@@ -15,11 +16,21 @@ from labels_testkit import (
     profile,
     rehash_manifest,
     review_row,
+    review_row_v2,
+    staged_row,
     text_hash,
 )
 from mailroom_labels import layers
 from mailroom_labels.errors import UnknownSnapshotSchema
-from mailroom_labels.layers import corpus_index, hash_matches, read_layer, read_layers
+from mailroom_labels.layers import (
+    CURRENT_LAYER_SCHEMA,
+    REVIEW_V1_SCHEMA,
+    UPGRADES,
+    corpus_index,
+    hash_matches,
+    read_layer,
+    read_layers,
+)
 from mailroom_labels.resolve import resolve
 from mailroom_labels.snapshot import load_snapshot, load_snapshot_set
 
@@ -349,3 +360,160 @@ def test_a_near_gold_label_marked_unlabeled_is_refused(tmp_path: Path) -> None:
     assert "unknown presence" in out.findings[0].detail
     assert "unlabeled" not in out.findings[0].detail  # a finding never repeats the supplied value
     assert [(r.document_id, r.field) for r in out.records] == [("D9", "sender")]
+
+
+# --- G1: the staged layer and review rows v2 (gate-only gold) ---------------------------------
+
+V2 = CURRENT_LAYER_SCHEMA["review"]
+
+
+def read_v2(tmp_path: Path, rows: list[dict]):
+    return read(tmp_path, "review", rows, layer_schema=V2)
+
+
+def test_staged_rows_become_staged_labels(tmp_path: Path) -> None:
+    out = read(
+        tmp_path,
+        "staged",
+        [staged_row("D1", {"sender": "Ann", "recipient": None, "amount": (None, "not_applicable")})],
+    )
+    assert out.findings == [] and out.corpus == []
+    got = {(r.field, r.rank, r.native_status, r.presence, r.value) for r in out.records}
+    assert got == {
+        ("sender", "staged", "staged", "populated", "Ann"),
+        ("recipient", "staged", "staged", "schema_documented_absence", None),
+        ("amount", "staged", "staged", "not_applicable", None),
+    }
+    assert {(r.content_sha256, r.doc_class, r.subclass) for r in out.records} == {
+        (text_hash("D1"), "letter", "email")
+    }
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        {**staged_row("X1", {"sender": "Ann"}), "extra": 1},
+        staged_row("X2", {"sender": "Ann"}, sha="ABC"),
+        staged_row("X3", {"sender": ("Ann", "unlabeled")}),
+        staged_row("X4", {"sender": (None, "populated")}),
+        {**staged_row("X5", {}), "fields": {"sender": {"value": "Ann"}}},
+    ],
+)
+def test_malformed_staged_rows_are_findings(tmp_path: Path, row: dict) -> None:
+    out = read(tmp_path, "staged", [staged_row("OK", {"sender": "Ann"}), row])
+    assert [f.kind for f in out.findings] == ["malformed_record"]
+    assert {r.document_id for r in out.records} == {"OK"}
+
+
+def test_review_v2_is_current_and_v1_upgrades_to_it() -> None:
+    assert V2 == "mailroom-labels/review/v2"
+    target, step = UPGRADES[("review", REVIEW_V1_SCHEMA)]
+    assert target == V2
+    human = step(review_row("D1", "sender", "Ann", human=True))
+    assert human["reviewer"] == {"model": "human", "role": "desk", "id": None, "initials": None}
+    assert human["gate"] == {"round_id": None, "basis": "legacy_human", "signed_by": None}
+    assert step(review_row("D1", "sender", "Ann"))["gate"] is None
+
+
+def test_a_v1_human_row_upgrades_to_gold_legacy_human(tmp_path: Path) -> None:
+    out = read(tmp_path, "review", [review_row("D1", "sender", "Ann", human=True)])
+    assert out.findings == []
+    (rec,) = out.records
+    assert rec.rank == "review:gold"
+
+
+@pytest.mark.parametrize("gate", [OMIT, None])
+def test_a_v2_human_row_with_no_gate_block_is_near_gold(tmp_path: Path, gate: object) -> None:
+    out = read_v2(tmp_path, [review_row_v2("D1", "sender", "Ann", gate=gate)])
+    assert out.findings == []
+    (rec,) = out.records
+    assert rec.rank == "review:near_gold"
+
+
+@pytest.mark.parametrize("signed_by", ["", None])
+@pytest.mark.parametrize("basis", ["human_decision", "human_audit", "legacy_human"])
+def test_a_v2_row_with_an_empty_signature_is_never_gold(
+    tmp_path: Path, signed_by: object, basis: str
+) -> None:
+    gate = {"round_id": "round-synthetic-1", "basis": basis, "signed_by": signed_by}
+    out = read_v2(tmp_path, [review_row_v2("D1", "sender", "Ann", gate=gate)])
+    assert out.findings == []
+    assert [r.rank for r in out.records] == ["review:near_gold"]
+
+
+def test_a_native_v2_legacy_human_claim_is_not_gold_even_when_signed(tmp_path: Path) -> None:
+    gate = {"round_id": "round-synthetic-1", "basis": "legacy_human", "signed_by": "XY"}
+    out = read_v2(tmp_path, [review_row_v2("D1", "sender", "Ann", gate=gate)])
+    assert [r.rank for r in out.records] == ["review:near_gold"]
+
+
+def test_a_v2_row_with_no_round_id_is_never_gold(tmp_path: Path) -> None:
+    gate = {"round_id": None, "basis": "human_decision", "signed_by": "XY"}
+    out = read_v2(tmp_path, [review_row_v2("D1", "sender", "Ann", gate=gate)])
+    assert [r.rank for r in out.records] == ["review:near_gold"]
+
+
+def test_signed_gate_rows_are_gold(tmp_path: Path) -> None:
+    model_gate = {"round_id": "round-synthetic-1", "basis": "model_accept_in_passed_round", "signed_by": "XY"}
+    out = read_v2(
+        tmp_path,
+        [
+            review_row_v2("D1", "sender", "Ann"),
+            review_row_v2(
+                "D1",
+                "recipient",
+                "Bob",
+                gate={"round_id": "round-synthetic-1", "basis": "human_audit", "signed_by": "XY"},
+            ),
+            review_row_v2("D1", "sent_on", "2020-01-02", human=False, gate=model_gate, verdict="accept"),
+        ],
+    )
+    assert out.findings == []
+    assert {r.field: r.rank for r in out.records} == {
+        "sender": "review:gold",
+        "recipient": "review:gold",
+        "sent_on": "review:gold",
+    }
+
+
+@pytest.mark.parametrize(
+    ("human", "gate"),
+    [
+        (True, {"round_id": "r1", "basis": "promoted", "signed_by": "XY"}),  # unknown basis
+        (True, {"round_id": "r1", "basis": "human_decision"}),  # a key missing
+        (True, {"round_id": "r1", "basis": "human_decision", "signed_by": "XY", "extra": 1}),
+        (True, {"round_id": 7, "basis": "human_decision", "signed_by": "XY"}),
+        (True, "signed"),
+        (False, {"round_id": "r1", "basis": "human_decision", "signed_by": "XY"}),  # a model is not a person
+        (True, {"round_id": "r1", "basis": "model_accept_in_passed_round", "signed_by": "XY"}),
+    ],
+)
+def test_a_malformed_or_inconsistent_gate_block_is_a_finding(
+    tmp_path: Path, human: bool, gate: object
+) -> None:
+    out = read_v2(tmp_path, [review_row_v2("D1", "sender", "Ann", human=human, gate=gate)])
+    assert [f.kind for f in out.findings] == ["malformed_record"]
+    assert out.records == []
+
+
+@pytest.mark.parametrize(
+    "reviewer",
+    [
+        {"model": "human", "role": "desk", "id": "", "initials": "XY"},
+        {"model": "human", "role": "desk", "id": "r1", "initials": 3},
+        {"model": "human", "role": "desk", "id": "r1", "initials": "XY", "email": "x"},
+    ],
+)
+def test_a_v2_reviewer_must_have_named_or_null_id_and_initials(tmp_path: Path, reviewer: dict) -> None:
+    row = review_row_v2("D1", "sender", "Ann")
+    row["reviewer"] = reviewer
+    out = read_v2(tmp_path, [row])
+    assert [f.kind for f in out.findings] == ["malformed_record"]
+
+
+def test_v1_shape_rows_with_a_gate_key_are_refused_in_a_v1_snapshot(tmp_path: Path) -> None:
+    """A v1 snapshot cannot smuggle a gate block in: the upgrade sets the gate itself."""
+    row = review_row("D1", "sender", "Ann")
+    row["gate"] = {"round_id": "r1", "basis": "model_accept_in_passed_round", "signed_by": "XY"}
+    out = read(tmp_path, "review", [row])
+    assert out.records == [] and [f.kind for f in out.findings] == ["malformed_record"]

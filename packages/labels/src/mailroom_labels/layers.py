@@ -28,15 +28,36 @@ document: ``{"doc_id", "doc_class", "doc_subclass", "doc_sha256", "labels": {<fi
 outer shape; every label has ``basis`` ``near_gold:<how>`` and a ``presence``. Its native
 ``status`` word is the overlay's (``gap_fill``) and is ignored: the layer is near_gold.
 
+``staged`` / ``mailroom-labels/staged/v1`` — a staged overlay cut (the sandbox's rc.19), one
+row per document (rank and status ``staged``, tier silver; ADR-0011)::
+
+    {"document_id", "doc_class", "subclass", "content_sha256",
+     "fields": {<field>: {"value": <json>, "presence": <presence>}}}
+
+  ``presence`` is ``populated``, ``schema_documented_absence`` or ``not_applicable``;
+  ``content_sha256`` is 16 to 64 lowercase hex digits or null. The rows add no corpus entry:
+  the Hub stays the index, so a staged label whose hash or class disagrees with it is stale.
+
+``review`` / ``mailroom-labels/review/v2`` (current) — v1 (below) plus ``reviewer.id`` and
+``reviewer.initials`` (each a name or null) and an optional ``gate`` block, null or
+``{"round_id", "basis", "signed_by"}``, ``basis`` one of ``GATE_BASES``. **The gate is the only
+route to gold**: a decision is ``review:gold`` only when its gate block names a round
+(``round_id``) and a signature (``signed_by``), both non-empty, with basis ``human_decision``
+or ``human_audit`` (reviewer ``human``) or ``model_accept_in_passed_round`` (any other
+reviewer). A ``legacy_human`` gate is gold only on a row upgraded from v1, never in a native
+v2 file. Every other decision, a person's outside a signed round included, is
+``review:near_gold``. A gate whose basis does not fit the reviewer is a ``malformed_record``.
+
 ``review`` / ``mailroom-labels/review/v1`` — one decision per line: ``{"doc_id", "field",
 "verdict", "reviewer": {"model", "role"}, "note"?, "entry": {"value", "evidence"?,
 "absent"?, "basis"?}, "origin"?, "reviewed_at"?}``. ``origin`` (a list of
 ``<source file>:<line>`` strings) and ``reviewed_at`` (a timestamp string or null) are
 provenance only and never change how a decision resolves. ``verdict`` is ``correct`` or
-``accept``. A decision whose
-``reviewer.model`` is ``human`` is ``gold`` (rank ``review:gold``); any other reviewer's is
-``near_gold`` (rank ``review:near_gold``) with source ``review:<model>-<role>``. An
-``absent`` reason makes the presence ``schema_documented_absence``.
+``accept``. The v1 -> v2 upgrade (``UPGRADES``) gives a ``human`` decision the gate
+``{round_id: null, basis: legacy_human, signed_by: null}``, so it stays gold (the decisions
+made before the gold gate; ADR-0011), and any other reviewer's decision no gate
+(``review:near_gold``). Source is ``review:<model>-<role>``. An ``absent`` reason makes the
+presence ``schema_documented_absence``.
 
 A row that does not have its shape, or holds a value a record model refuses, is a
 ``malformed_record`` finding and yields nothing; a
@@ -61,7 +82,9 @@ from mailroom_labels.snapshot import MANIFEST_NAME, LabelSnapshot, Row
 
 __all__ = [
     "CURRENT_LAYER_SCHEMA",
+    "GATE_BASES",
     "HUB_PRESENCES",
+    "REVIEW_V1_SCHEMA",
     "HUB_UNLABELED",
     "UPGRADES",
     "LayerRead",
@@ -76,11 +99,40 @@ CURRENT_LAYER_SCHEMA: dict[str, str] = {
     "hub": "mailroom-labels/hub/v1",
     "interim": "mailroom-interim-labels/v1",
     "near_gold": "mailroom-interim-labels/v1",
-    "review": "mailroom-labels/review/v1",
+    "review": "mailroom-labels/review/v2",
+    "staged": "mailroom-labels/staged/v1",
 }
+#: The first review row version. ``import-review`` still writes it (a desk export has no gate
+#: block); it is read through the upgrade below.
+REVIEW_V1_SCHEMA = "mailroom-labels/review/v1"
+
+#: How a gate-round decision passed (``gate.basis``). ``legacy_human`` marks a v1 human
+#: decision and is gold only through the v1 upgrade.
+GATE_BASES = ("human_decision", "human_audit", "model_accept_in_passed_round", "legacy_human")
+_HUMAN_BASES = ("human_decision", "human_audit")
+_LEGACY = "legacy_human"
+
+
+def _review_v1_to_v2(row: dict[str, Any]) -> dict[str, Any]:
+    """A v1 review decision as v2: no reviewer id or initials, and a ``legacy_human`` gate on
+    a human decision (none on any other). A v1 row that already holds a ``gate`` key is left
+    with it, so the reader reports it as malformed rather than trusting it."""
+    out = dict(row)
+    reviewer = out.get("reviewer")
+    if isinstance(reviewer, dict):
+        out["reviewer"] = {**reviewer, "id": None, "initials": None}
+    if "gate" in out:
+        out["gate"] = {"v1_row_with_a_gate": out["gate"]}
+        return out
+    human = isinstance(reviewer, dict) and reviewer.get("model") == "human"
+    out["gate"] = {"round_id": None, "basis": _LEGACY, "signed_by": None} if human else None
+    return out
+
 
 #: ``(kind, old_schema) -> (new_schema, upgrade_row)``. Applied until the current schema.
-UPGRADES: dict[tuple[str, str], tuple[str, Callable[[dict[str, Any]], dict[str, Any]]]] = {}
+UPGRADES: dict[tuple[str, str], tuple[str, Callable[[dict[str, Any]], dict[str, Any]]]] = {
+    ("review", REVIEW_V1_SCHEMA): (CURRENT_LAYER_SCHEMA["review"], _review_v1_to_v2),
+}
 
 #: The Hub presence that means "not labelled yet": the reader skips the field (no label).
 HUB_UNLABELED = "unlabeled"
@@ -356,11 +408,86 @@ def _read_near_gold(snap: LabelSnapshot, row: Row, out: LayerRead) -> None:
         )
 
 
-def _read_review(snap: LabelSnapshot, row: Row, out: LayerRead) -> None:
+def _read_staged(snap: LabelSnapshot, row: Row, out: LayerRead) -> None:
+    ctx, d = _Ctx(snap, row), row.data
+    doc = d.get("document_id")
+    expected = {"document_id", "doc_class", "subclass", "content_sha256", "fields"}
+    problems = []
+    if set(d) != expected:
+        problems.append(f"keys must be {sorted(expected)}, got {sorted(d)}")
+    if not _is_name(doc):
+        problems.append("document_id must be a name")
+    if not _is_name(d.get("doc_class")):
+        problems.append("doc_class must be a name")
+    if not _opt_name(d.get("subclass")):
+        problems.append("subclass must be a name or null")
+    sha = d.get("content_sha256")
+    if sha is not None and not (isinstance(sha, str) and _HASH.match(sha)):
+        problems.append("content_sha256 must be 16 to 64 lowercase hex digits or null")
+    if not isinstance(d.get("fields"), dict):
+        problems.append("fields must be an object")
+    if problems:
+        out.findings.append(ctx.bad("; ".join(problems), doc))
+        return
+    for fname, lab in sorted(d["fields"].items()):
+        if not _is_name(fname) or not isinstance(lab, dict) or set(lab) != {"value", "presence"}:
+            out.findings.append(ctx.bad("a field must be {value, presence}", doc, fname))
+            continue
+        presence = lab["presence"]
+        if presence not in PRESENCES:
+            out.findings.append(ctx.bad("unknown presence code", doc, fname))
+            continue
+        if presence == "populated" and lab["value"] is None:
+            out.findings.append(ctx.bad(_POPULATED_NULL, doc, fname))
+            continue
+        out.records.append(
+            ctx.record(
+                document_id=doc,
+                field=fname,
+                value=lab["value"],
+                presence=presence,
+                rank="staged",
+                native_status="staged",
+                source=f"staged:{snap.snapshot_id}",
+                content_sha256=sha,
+                doc_class=d["doc_class"],
+                subclass=d["subclass"],
+            )
+        )
+
+
+def _gate_problem(gate: object, human: bool) -> str | None:
+    """Why a v2 ``gate`` value is malformed, or None when it is null or well formed."""
+    if gate is None:
+        return None
+    if not (isinstance(gate, dict) and set(gate) == {"round_id", "basis", "signed_by"}):
+        return "gate must be null or {round_id, basis, signed_by}"
+    if gate["basis"] not in GATE_BASES:
+        return f"gate.basis must be one of {', '.join(GATE_BASES)}"
+    if not all(isinstance(gate[k], (str, type(None))) for k in ("round_id", "signed_by")):
+        return "gate.round_id and gate.signed_by must be strings or null"
+    if gate["basis"] in (*_HUMAN_BASES, _LEGACY) and not human:
+        return f"gate.basis {gate['basis']} needs a human reviewer"
+    if gate["basis"] == "model_accept_in_passed_round" and human:
+        return "gate.basis model_accept_in_passed_round needs a model reviewer"
+    return None
+
+
+def _is_gold(gate: dict[str, Any] | None, *, upgraded_from_v1: bool) -> bool:
+    """The gate-only rule: gold needs a named round and a signature, or a v1 human decision."""
+    if gate is None:
+        return False
+    if gate["basis"] == _LEGACY:
+        return upgraded_from_v1
+    return _is_name(gate["round_id"]) and _is_name(gate["signed_by"])
+
+
+def _read_review(snap: LabelSnapshot, row: Row, out: LayerRead, *, upgraded_from_v1: bool) -> None:
     ctx, d = _Ctx(snap, row), row.data
     doc, fname = d.get("doc_id"), d.get("field")
     problems = []
-    extra = set(d) - {"doc_id", "field", "verdict", "reviewer", "note", "entry", "origin", "reviewed_at"}
+    allowed = {"doc_id", "field", "verdict", "reviewer", "note", "entry", "origin", "reviewed_at", "gate"}
+    extra = set(d) - allowed
     if extra:
         problems.append(f"unknown keys {sorted(extra)}")
     origin = d.get("origin", [])
@@ -375,11 +502,20 @@ def _read_review(snap: LabelSnapshot, row: Row, out: LayerRead) -> None:
     reviewer = d.get("reviewer")
     if not (
         isinstance(reviewer, dict)
-        and set(reviewer) == {"model", "role"}
+        and {"model", "role"} <= set(reviewer) <= {"model", "role", "id", "initials"}
         and _is_name(reviewer["model"])
         and _is_name(reviewer["role"])
+        and _opt_name(reviewer.get("id"))
+        and _opt_name(reviewer.get("initials"))
     ):
-        problems.append("reviewer must be {model, role} with both named")
+        problems.append(
+            "reviewer must be {model, role, id?, initials?}: model and role named, id and initials"
+            " names or null"
+        )
+    else:
+        gate_problem = _gate_problem(d.get("gate"), reviewer["model"] == "human")
+        if gate_problem:
+            problems.append(gate_problem)
     entry = d.get("entry")
     if not (
         isinstance(entry, dict)
@@ -405,7 +541,7 @@ def _read_review(snap: LabelSnapshot, row: Row, out: LayerRead) -> None:
             )
         )
         return
-    human = reviewer["model"] == "human"
+    gold = _is_gold(d.get("gate"), upgraded_from_v1=upgraded_from_v1)
     value = entry["value"]
     absent = entry.get("absent")
     basis = entry.get("basis")
@@ -415,7 +551,7 @@ def _read_review(snap: LabelSnapshot, row: Row, out: LayerRead) -> None:
             field=fname,
             value=value,
             presence="schema_documented_absence" if absent else _absence(value),
-            rank="review:gold" if human else "review:near_gold",
+            rank="review:gold" if gold else "review:near_gold",
             native_status=d["verdict"],
             source=f"review:{reviewer['model']}-{reviewer['role']}",
             reviewer=f"{reviewer['model']}:{reviewer['role']}",
@@ -486,8 +622,10 @@ def read_layer(snapshot: LabelSnapshot) -> LayerRead:
                 _read_interim(snapshot, row, out)
             elif kind == "near_gold":
                 _read_near_gold(snapshot, row, out)
+            elif kind == "staged":
+                _read_staged(snapshot, row, out)
             else:
-                _read_review(snapshot, row, out)
+                _read_review(snapshot, row, out, upgraded_from_v1=schema == REVIEW_V1_SCHEMA)
         except ValidationError as exc:
             # Defence in depth (the snapshot depth cap should stop it first): a value a
             # record model refuses makes the whole row malformed, so it yields nothing,

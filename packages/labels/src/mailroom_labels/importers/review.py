@@ -64,7 +64,7 @@ from mailroom_labels.importers.common import (
     read_source,
     refuse_dropped,
 )
-from mailroom_labels.layers import CURRENT_LAYER_SCHEMA
+from mailroom_labels.layers import REVIEW_V1_SCHEMA
 from mailroom_labels.models import SnapshotManifest
 from mailroom_labels.snapshot import json_problem, write_snapshot
 from mailroom_record.hashing import canonical_json
@@ -469,7 +469,7 @@ def build_review(
         sort_key=review_row_order,
         snapshot_id=snapshot_id or out_dir.name,
         kind="review",
-        layer_schema=CURRENT_LAYER_SCHEMA["review"],
+        layer_schema=REVIEW_V1_SCHEMA,  # a desk export has no gate block; read through the v2 upgrade
         source=source,
         known_warnings=known_warnings,
         builder=builder_name("import-review"),

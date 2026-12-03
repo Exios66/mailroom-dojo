@@ -6,6 +6,7 @@ writes it; every output goes to ``tmp_path``."""
 from __future__ import annotations
 
 import importlib.util
+import json
 import re
 import sys
 from hashlib import sha256
@@ -14,6 +15,8 @@ from types import ModuleType
 
 import pytest
 import yaml
+
+from test_importers import pins_for, write_dataset
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
@@ -59,6 +62,7 @@ def test_only_the_code_tables_differ(tmp_path: Path) -> None:
     assert changed <= {"precedence", "scorable_statuses", "tiers"}
     assert new["precedence"] == bp.PRECEDENCE
     assert new["scorable_statuses"] == bp.SCORABLE_STATUSES
+    assert new["tiers"] == bp.TIERS
 
 
 def test_the_header_names_the_reuse_and_keeps_the_source_lines(tmp_path: Path) -> None:
@@ -127,3 +131,55 @@ def test_a_profile_that_is_not_a_generated_one_is_refused(tmp_path: Path, edit) 
     out = tmp_path / "out.yaml"
     assert _load().main(["--reuse-sources", str(source), "--out", str(out)]) == 1
     assert not out.exists()
+
+
+def _write_eda(root: Path, bp: ModuleType) -> Path:
+    """A synthetic EDA registry and Dojo snapshot that type every field the synthetic Hub
+    dataset of ``test_importers`` labels (no real class or field names)."""
+    fields = {
+        "letter": {
+            "sender": {"type": "name"},
+            "recipient": {"type": "name"},
+            "action_items": {
+                "type": "entity_list:free_text",
+                "vocabulary": "urgency",
+                "vocabulary_part": "head",
+            },
+            "urgency": {"type": "label", "vocabulary": "urgency"},
+        },
+        "filing": {"entity": {"type": "name"}, "signers": {"type": "entity_list:name"}},
+    }
+    registry = {
+        "vocabularies": {"urgency": ["routine", "urgent"]},
+        "classes": {cls: {"specialist": f"{cls}_specialist", "fields": f} for cls, f in fields.items()},
+    }
+    dojo = {
+        "dojo_version": "0.0.0",
+        "dojo_commit": "0" * 40,
+        "default_field_types": {cls: {k: v["type"] for k, v in f.items()} for cls, f in fields.items()},
+        "corporate_subclass_schemas": {},
+    }
+    (root / bp.FIELDS_YAML).parent.mkdir(parents=True)
+    (root / bp.FIELDS_YAML).write_text(yaml.safe_dump(registry), encoding="utf-8")
+    (root / bp.DOJO_SCHEMAS).parent.mkdir(parents=True, exist_ok=True)
+    (root / bp.DOJO_SCHEMAS).write_text(json.dumps(dojo), encoding="utf-8")
+    return root
+
+
+def test_the_offline_rebuild_equals_a_full_build_byte_for_byte(tmp_path: Path) -> None:
+    """On synthetic sources: a full build, then --reuse-sources over its output, gives the
+    same bytes once the reuse notice (the only lines it adds) is taken out."""
+    bp = _load()
+    eda = _write_eda(tmp_path / "eda", bp)
+    data = write_dataset(tmp_path / "data")
+    full = bp.build(eda, "a" * 40, data, [], pins_for(data)["0" * 40])
+    assert "# Note: letter.action_items" in full
+    source = tmp_path / "full.yaml"
+    source.write_text(full, encoding="utf-8")
+    out = tmp_path / "offline.yaml"
+    assert bp.main(["--reuse-sources", str(source), "--out", str(out)]) == 0
+    offline = out.read_text(encoding="utf-8").splitlines(keepends=True)
+    notice = [i for i, line in enumerate(offline) if line.startswith("# Reused (--reuse-sources)")]
+    assert len(notice) == 1
+    del offline[notice[0] : notice[0] + bp.REUSE_NOTICE_LINES]
+    assert "".join(offline) == full

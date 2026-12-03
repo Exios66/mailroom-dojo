@@ -335,6 +335,27 @@ def test_review_snapshot_is_the_import_with_only_the_reviewer_initials_replaced(
     assert sum(n.startswith("top-reply rule (review desk 2026-11-17)") for n in notes) == 1031
 
 
+def test_real_labels_by_tier() -> None:
+    """G1 (ADR-0011): the 8 v1 human decisions upgrade to gold (``legacy_human``); every Hub
+    label is ground truth; everything else is silver, and silver stays scorable."""
+    tiers, scorable = Counter(), Counter()
+    for document in label_set().documents():
+        for name, label in document.fields.items():
+            tiers[(label.tier, label.rank)] += 1
+            scorable[label.tier] += name in document.scorable_fields
+    assert dict(tiers) == {
+        ("gold", "review:gold"): 8,
+        ("ground_truth", "hub"): 23453,
+        ("ground_truth", "hub:absent"): 2725,
+        ("silver", "interim:correction"): 45,
+        ("silver", "interim:derived"): 836,
+        ("silver", "interim:gap_fill"): 1343,
+        ("silver", "near_gold"): 4264,
+        ("silver", "review:near_gold"): 1042,
+    }
+    assert dict(scorable) == {"gold": 8, "ground_truth": 25449, "silver": 7526}
+
+
 # --- the committed reports are current ------------------------------------------------------
 
 

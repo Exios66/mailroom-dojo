@@ -4,12 +4,17 @@ Vocabulary used everywhere in this package:
 
 - A **layer** is one kind of label source: ``hub`` (the dataset's own labels and corpus
   index), ``interim`` (gate-backed fills and corrections), ``near_gold`` (Claude two-pass or
-  Opus-reviewed labels) and ``review`` (review-desk and audit decisions).
+  Opus-reviewed labels), ``review`` (review-desk, audit and gate-round decisions) and
+  ``staged`` (a staged overlay cut, such as the sandbox's rc.19, imported whole).
 - A **rank** names what a label is within its layer, because precedence is finer than the
   layer: an interim ``correction`` outranks the Hub while an interim ``gap_fill`` does not.
   ``RANKS`` lists them; the client profile orders them (highest first).
 - A **status word** is what a resolved label tells a scorer about its trust: ``hub``,
-  ``interim``, ``near_gold`` or ``gold``.
+  ``interim``, ``near_gold``, ``gold`` or ``staged``.
+- A **tier** groups status words (ADR-0011): ``gold`` (passed a signed gold gate round),
+  ``ground_truth`` (the published Hub value) and ``silver`` (everything else). The client
+  profile's ``tiers`` maps every status word to exactly one tier. "silver" is a tier, never a
+  status word.
 
 No class or field name appears here (R4): classes and fields are open strings that the
 client profile defines.
@@ -33,6 +38,7 @@ __all__ = [
     "SEVERITIES",
     "SNAPSHOT_ID_PATTERN",
     "STATUS_WORDS",
+    "TIERS",
     "UNTRUSTED_RANKS",
     "CorpusEntry",
     "DocumentLabels",
@@ -44,11 +50,14 @@ __all__ = [
     "SnapshotManifest",
 ]
 
-Layer = Literal["hub", "interim", "near_gold", "review"]
+Layer = Literal["hub", "interim", "near_gold", "review", "staged"]
 LAYERS: tuple[str, ...] = Layer.__args__  # type: ignore[attr-defined]
 
-StatusWord = Literal["hub", "interim", "near_gold", "gold"]
+StatusWord = Literal["hub", "interim", "near_gold", "gold", "staged"]
 STATUS_WORDS: tuple[str, ...] = StatusWord.__args__  # type: ignore[attr-defined]
+
+Tier = Literal["gold", "ground_truth", "silver"]
+TIERS: tuple[str, ...] = Tier.__args__  # type: ignore[attr-defined]
 
 Presence = Literal["populated", "schema_documented_absence", "not_applicable"]
 PRESENCES: tuple[str, ...] = Presence.__args__  # type: ignore[attr-defined]
@@ -77,10 +86,12 @@ SNAPSHOT_ID_PATTERN = r"^[a-z0-9][a-z0-9._-]*$"
 #: ``hub`` for a populated value and ``hub:absent`` for a documented absence or
 #: ``not_applicable``, because the sandbox lets interim ``gap_fill`` / ``derived`` replace a
 #: Hub absence (``interim_labels.apply_overlay`` skips only a populated Hub field) while a
-#: near_gold label never does (``gold_labels.apply_near_gold``).
+#: near_gold label never does (``gold_labels.apply_near_gold``). ``staged`` is a staged overlay
+#: cut's value (ADR-0011): one rank, just above ``hub``.
 RANK_STATUS: dict[str, str] = {
     "review:gold": "gold",
     "interim:correction": "interim",
+    "staged": "staged",
     "hub": "hub",
     "review:near_gold": "near_gold",
     "interim:gap_fill": "interim",
@@ -175,12 +186,14 @@ class CorpusEntry(BaseModel):
 
 
 class FieldLabel(BaseModel):
-    """The effective label of one field: the winning layer's value, plus every layer seen."""
+    """The effective label of one field: the winning layer's value, plus every layer seen.
+    ``tier`` is the profile's tier of ``status``."""
 
     model_config = _FROZEN
 
     value: JsonValue
     status: StatusWord
+    tier: Tier
     presence: Presence
     source: str
     reviewer: str | None = None
@@ -226,6 +239,12 @@ class DocumentLabels(BaseModel):
     def _sorted_fields(self, value: frozenset[str]) -> list[str]:
         """Sorted, so a dump is the same bytes whatever the process's hash seed."""
         return sorted(value)
+
+    @property
+    def fields_by_tier(self) -> dict[str, frozenset[str]]:
+        """The resolved fields of each tier (every tier is a key). Scorability is separate:
+        intersect with ``scorable_fields``; silver stays scorable."""
+        return {t: frozenset(n for n, label in self.fields.items() if label.tier == t) for t in TIERS}
 
     # A ``MappingProxyType`` neither pickles nor deep-copies, so the state carries plain
     # dicts and ``__setstate__`` wraps them in read-only views again.
