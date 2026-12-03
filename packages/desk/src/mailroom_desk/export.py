@@ -53,7 +53,7 @@ Derived and repeatable
 The record is the truth. The export reads no clock and records no path: the source files
 are named ``desk/<run_id>/decisions.jsonl``, the snapshot id defaults to the target
 directory's name, and rows are sorted, so the same record gives byte-identical files.
-The target directory must be missing or empty (``ExportTargetExists`` otherwise, nothing
+The target directory must be missing or empty, and not a symlink (``ExportTargetExists`` otherwise, nothing
 touched): an existing snapshot is never rebuilt in place, and each round is a new snapshot.
 The per-run source files are written to a scratch directory beside the target and removed
 afterwards.

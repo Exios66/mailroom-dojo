@@ -343,6 +343,6 @@ class ExportTargetExists(DeskError):
     def __init__(self, path: Path) -> None:
         self.path = Path(path)
         super().__init__(
-            f"the export target {_said(self.path.name)} already exists and is not empty; "
+            f"the export target {_said(self.path.name)} already exists (not empty, a file or a symlink); "
             "each export writes a new snapshot"
         )

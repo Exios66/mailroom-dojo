@@ -335,7 +335,8 @@ def _nested(depth: int) -> Any:
 
 @pytest.mark.parametrize("depth", [300, 5_000])
 def test_a_prefill_nested_too_deep_is_not_json_never_an_error(env: SimpleNamespace, depth: int) -> None:
-    # 300 passes canonical JSON but not the view model's depth limit; 5,000 fails JSON first.
+    # Both depths are past the view model's depth limit; whether canonical JSON refuses the
+    # deeper one first depends on the interpreter's recursion limit.
     assert resolve_prefill("p", {"p": _nested(depth)}).status == "not_json"
     pol = prefill_policy("prefill-a")
     env.desk.enqueue(request("d1", "flag_normal"), pol)

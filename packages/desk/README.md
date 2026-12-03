@@ -207,7 +207,7 @@ Also `assign`, `release`, `escalate`, `defer` and `reopen` (see `desk.py`, "Case
   the labels reader refuses are each listed in `not_exported` and counted, never fatal and
   never silent. A field's own
   note goes in its row's `note`; the case note and the reject reason never reach a row.
-  `out_dir` must be missing or empty (`ExportTargetExists`): every export is a new
+  `out_dir` must be missing or empty, and not a symlink (`ExportTargetExists`): every export is a new
   snapshot, never a rebuild of an existing one, and the same record gives byte-identical
   files.
 
