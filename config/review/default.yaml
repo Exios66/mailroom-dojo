@@ -61,3 +61,9 @@ rules:
 sample:
   rate: 0.02
   seed: mailroom-desk-2026-11
+
+# A claim holds a case for this long unless the reviewer asks for another length (at most
+# max_minutes); an expired lease frees the case for anyone (Desk.claim).
+lease:
+  minutes: 30
+  max_minutes: 480

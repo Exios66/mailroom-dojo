@@ -17,6 +17,7 @@ A policy lives at ``config/review/<name>.yaml``::
       - name: <token>                 # the final rule is the default: no `when`
         then: {}
     sample: {rate: <0..1>, seed: <text or int>}   # optional; the spot-check sample
+    lease: {minutes: <number > 0>, max_minutes: <number>}  # optional; claim leases
 
 Meaning
 -------
@@ -44,6 +45,11 @@ Meaning
   1 - 2**-53, so ``rate == 1`` selects every document and ``rate == 0`` none (a fraction of
   2**64 would round to 1.0 for the largest hashes). A policy with ``rate > 0`` must list
   ``spot_check`` in its catalog (sampled documents enter with that cause).
+
+- A claim holds the case for a lease (``Desk.claim``): ``lease.minutes`` by default, and a
+  claim may ask for any length up to ``lease.max_minutes``. Without a ``lease`` section the
+  lease is 30 minutes and at most 480 (``Lease``'s defaults); ``minutes`` must not exceed
+  ``max_minutes``, and both are at most a year.
 
 The policy hash is ``hash_obj`` of the validated, normalised content (every value, in a
 fixed shape), so comments, key order and number formatting (``24`` vs ``24.0``) do not
@@ -75,6 +81,7 @@ __all__ = [
     "Policy",
     "Route",
     "Rule",
+    "Lease",
     "Sample",
     "Then",
     "When",
@@ -89,15 +96,17 @@ POLICY_SCHEMA = "mailroom-desk/review-policy/v1"
 OUTAGE_TOKENS: frozenset[str] = frozenset({"transient_exhausted", "provider_unavailable"})
 SPOT_CHECK = "spot_check"
 
-_TOP_KEYS = {"name", "description", "default_queue", "causes", "rules", "sample"}
+_TOP_KEYS = {"name", "description", "default_queue", "causes", "rules", "sample", "lease"}
 _REQUIRED_TOP = {"name", "causes", "rules"}
 _CAUSE_KEYS = {"token", "description", "priority", "sla_hours"}
 _RULE_KEYS = {"name", "when", "then"}
 _WHEN_KEYS = {"cause_in", "class_in", "confidence_below"}
 _THEN_KEYS = {"priority", "sla_hours", "queue", "required_role", "prefill_ref"}
 _SAMPLE_KEYS = {"rate", "seed"}
+_LEASE_KEYS = {"minutes", "max_minutes"}
 _PATTERN_RE = re.compile(r"(?:[a-z0-9_]+|\*)(?::(?:[a-z0-9_]+|\*))*")
 _MAX_SLA = 24 * 366
+_MAX_LEASE_MINUTES = _MAX_SLA * 60
 
 _FROZEN = ConfigDict(frozen=True, extra="forbid")
 
@@ -195,6 +204,15 @@ class Sample(BaseModel):
         return self.rate > 0 and self.fraction(doc_id) < self.rate
 
 
+class Lease(BaseModel):
+    """How long a claim holds a case: ``minutes`` by default, at most ``max_minutes``."""
+
+    model_config = _FROZEN
+
+    minutes: float = 30.0
+    max_minutes: float = 480.0
+
+
 class Route(BaseModel):
     """The outcome of the rules for one request."""
 
@@ -219,6 +237,7 @@ class Policy(BaseModel):
     causes: tuple[CauseSpec, ...]
     rules: tuple[Rule, ...]
     sample: Sample
+    lease: Lease = Lease()
     hash: str
 
     def cause_spec(self, token: str) -> CauseSpec | None:
@@ -491,6 +510,32 @@ def _check_sample(raw: object, catalog: Sequence[CauseSpec], problems: list[str]
     return Sample(rate=float(rate), seed=seed)
 
 
+def _check_lease(raw: object, problems: list[str]) -> Lease:
+    if raw is None:
+        return Lease()
+    if not isinstance(raw, dict):
+        problems.append("lease must be a mapping {minutes, max_minutes}")
+        return Lease()
+    _keys(raw, _LEASE_KEYS, "lease", problems)
+    bad = len(problems)
+    default = Lease()
+    values: dict[str, float] = {}
+    for key in ("minutes", "max_minutes"):
+        value = raw.get(key, getattr(default, key))
+        if not _is_number(value) or not 0 < value <= _MAX_LEASE_MINUTES:
+            problems.append(
+                f"lease.{key} must be a number of minutes > 0 and <= {_MAX_LEASE_MINUTES}, got {show(value)}"
+            )
+        else:
+            values[key] = float(value)
+    if len(problems) != bad:
+        return Lease()
+    if values["minutes"] > values["max_minutes"]:
+        problems.append("lease.minutes must not exceed lease.max_minutes")
+        return Lease()
+    return Lease(**values)
+
+
 def _content(
     name: str,
     description: str | None,
@@ -498,6 +543,7 @@ def _content(
     causes: Iterable[CauseSpec],
     rules: Iterable[Rule],
     sample: Sample,
+    lease: Lease,
 ) -> dict[str, Any]:
     """The normalised policy content the hash is taken over."""
     return {
@@ -508,6 +554,7 @@ def _content(
         "causes": [c.model_dump(mode="json") for c in causes],
         "rules": [r.model_dump(mode="json") for r in rules],
         "sample": sample.model_dump(mode="json"),
+        "lease": lease.model_dump(mode="json"),
     }
 
 
@@ -549,9 +596,10 @@ def _parse_policy(raw: object, path: Path | None) -> Policy:
     causes = _check_causes(raw.get("causes"), problems) if "causes" in raw else []
     rules = _check_rules(raw.get("rules"), causes, problems) if "rules" in raw else []
     sample = _check_sample(raw.get("sample"), causes, problems)
+    lease = _check_lease(raw.get("lease"), problems)
     if problems:
         raise PolicyError(path, problems)
-    content = _content(name, description, default_queue, causes, rules, sample)
+    content = _content(name, description, default_queue, causes, rules, sample, lease)
     return Policy(
         name=name,
         description=description,
@@ -559,6 +607,7 @@ def _parse_policy(raw: object, path: Path | None) -> Policy:
         causes=tuple(causes),
         rules=tuple(rules),
         sample=sample,
+        lease=lease,
         hash=hash_obj(content),
     )
 

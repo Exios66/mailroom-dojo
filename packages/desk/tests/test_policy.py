@@ -431,6 +431,8 @@ def _mutations() -> list[tuple[str, Any]]:
         ("description", lambda r: r.update(description="Other.")),
         ("name", lambda r: r.update(name="synthetic_b")),
         ("causes reordered", lambda r: r["causes"].insert(0, r["causes"].pop(2))),
+        ("lease.minutes", lambda r: r.update(lease={"minutes": 31})),
+        ("lease.max_minutes", lambda r: r.update(lease={"max_minutes": 481})),
     ]
     return out
 
@@ -607,3 +609,40 @@ def test_a_validator_crash_on_hostile_input_is_still_a_policy_error(
         parse_policy(POLICY)
     with pytest.raises(RegistryError):
         reviewers_module.parse_registry({"mode": "open", "reviewers": []})
+
+
+# --- the claim lease ------------------------------------------------------------------
+
+
+def test_lease_defaults_and_the_shipped_policy() -> None:
+    assert (policy().lease.minutes, policy().lease.max_minutes) == (30.0, 480.0)
+    shipped = load_policy(DEFAULT_POLICY).lease
+    assert (shipped.minutes, shipped.max_minutes) == (30.0, 480.0)
+    custom = policy(lease={"minutes": 5, "max_minutes": 60}).lease
+    assert (custom.minutes, custom.max_minutes) == (5.0, 60.0)
+    assert policy(lease={"minutes": 45}).lease.max_minutes == 480.0
+
+
+def test_an_explicit_default_lease_hashes_like_no_lease() -> None:
+    """The hash is over the normalised policy: spelling out the defaults changes nothing."""
+    assert policy(lease={"minutes": 30, "max_minutes": 480.0}).hash == policy().hash
+
+
+@pytest.mark.parametrize(
+    ("lease", "expect"),
+    [
+        ({"minutes": 0}, "lease.minutes must be a number of minutes > 0"),
+        ({"minutes": -5}, "lease.minutes must be a number of minutes > 0"),
+        ({"minutes": True}, "lease.minutes must be a number of minutes > 0"),
+        ({"minutes": "30"}, "lease.minutes must be a number of minutes > 0"),
+        ({"minutes": float("nan")}, "lease.minutes must be a number of minutes > 0"),
+        ({"max_minutes": 10**400}, "lease.max_minutes must be a number of minutes > 0"),
+        ({"max_minutes": 24 * 366 * 60 + 1}, "lease.max_minutes must be a number of minutes > 0"),
+        ({"minutes": 60, "max_minutes": 30}, "lease.minutes must not exceed lease.max_minutes"),
+        ({"minute": 30}, "lease has unknown key 'minute'"),
+        ([30], "lease must be a mapping {minutes, max_minutes}"),
+    ],
+)
+def test_bad_leases_are_refused(lease: Any, expect: str) -> None:
+    problems = problems_of(policy_dict(lease=lease))
+    assert any(expect in p for p in problems), problems
