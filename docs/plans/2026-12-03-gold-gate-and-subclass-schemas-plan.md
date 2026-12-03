@@ -175,6 +175,13 @@ presence per schema field, plus the cut's `MANIFEST.json`), refuses a cut whose 
 is not the one given, keeps only dev-split documents and effective-schema fields, and checks
 each document's text hash against the Hub index.
 
+A staged row's subclass travels on its field labels, and the reader refuses a row with no
+fields (`malformed_record`, G1): a dev document for which rc.19 holds no schema field is listed
+as a gap, never written as an empty row. The staged subclass is the document's subclass
+(`DocumentLabels.subclass_source: staged`), and the Dojo derives the `cms_source_table` marker
+from `document.subclass` (`labels_interface.expected_values`), so a staged subclass correction
+changes an expected scored value, not only which schema applies.
+
 Tests: a cut with the wrong manifest hash is refused; a non-dev document or a field outside the
 schema is dropped and counted; review focus 3; the ledger test fails when a harvested cell has
 no outcome, and when a schema field's dev coverage in the `rc19` set is below the export's own

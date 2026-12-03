@@ -13,7 +13,8 @@ and across layers: duplicate (document, field) in one layer (review decisions pe
 a status the layer does not allow, a truth flag that contradicts the status, a review
 decision aimed at a label no layer has, two signed gate decisions that disagree, a decision
 made outside a gate round that contradicts a person's decision also made outside one.
-Against the client profile's ``legacy_gold_reviews``: a pinned snapshot id that loads with
+Staged snapshots that name different subclasses for one document
+(``staged_subclass_conflict``). Against the client profile's ``legacy_gold_reviews``: a pinned snapshot id that loads with
 another manifest hash or layer schema (``legacy_pin_mismatch``; the pinned pre-gate review
 snapshot is frozen, and a rebuilt one would silently lose its legacy gold).
 Against the client profile: unknown class, subclass or field, a value that does not have
@@ -362,6 +363,35 @@ def _check_decisions(records: Sequence[LayerRecord], out: _Once) -> None:
         report(decisions, others.get(key, []), "a human decision made outside a gate round")
 
 
+def _check_staged_subclasses(records: Sequence[LayerRecord], index: dict, out: _Once) -> None:
+    """Staged snapshots that name different subclasses for one document: the resolver trusts
+    none of them (the document is unverified), and the gate names the document and every
+    snapshot on each side. A staged row whose hash or class disagrees with the index is
+    already stale and is left out, as the resolver does."""
+    named: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+    for r in records:
+        if r.layer != "staged" or r.subclass is None:
+            continue
+        entry = index.get(r.document_id)
+        if entry is not None and (
+            not hash_matches(r.content_sha256, entry.content_sha256)
+            or (r.doc_class is not None and r.doc_class != entry.doc_class)
+        ):
+            continue
+        named[r.document_id][r.subclass].add(r.snapshot_id)
+    for doc, by_subclass in sorted(named.items()):
+        if len(by_subclass) > 1:
+            sides = "; ".join(f"{sub!r} in {', '.join(sorted(ids))}" for sub, ids in sorted(by_subclass.items()))
+            out.add(
+                finding(
+                    "staged_subclass_conflict",
+                    doc=doc,
+                    layer="staged",
+                    detail=f"staged snapshots disagree on the subclass: {sides}",
+                )
+            )
+
+
 def _text_unverified_owners(snapshots: Sequence[LabelSnapshot]) -> dict[str, str]:
     """Document id -> the first Hub snapshot (in the order given, as ``corpus_index`` keeps
     the first entry) whose manifest lists it under ``text_unverified_documents``."""
@@ -430,6 +460,7 @@ def check_read(
         _check_record(r, index, profile, have_hub, out)
     _check_duplicates(read.records, out)
     _check_decisions(read.records, out)
+    _check_staged_subclasses(read.records, index, out)
 
     items = [
         f.model_copy(update={"known": True}) if known_entry(f, snapshots) is not None else f

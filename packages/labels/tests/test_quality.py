@@ -23,6 +23,7 @@ from labels_testkit import (
     rehash_manifest,
     review_row,
     review_row_v2,
+    staged_row,
     standard_set,
 )
 from mailroom_labels.findings import SEVERITY
@@ -196,6 +197,14 @@ CASES: list[Case] = [
         {("conflicting_decision", "D1", "sent_on"), ("duplicate_label", "D1", "sent_on")},
     ),
     (
+        "staged_subclass_conflict",
+        lambda r: [
+            make_snapshot(r, "staged", [staged_row("D4", {"recipient": "X"}, subclass="memo")], snapshot_id="st-a"),
+            make_snapshot(r, "staged", [staged_row("D4", {"sender": "Y"}, subclass="email")], snapshot_id="st-b"),
+        ],
+        {("staged_subclass_conflict", "D4", None)},
+    ),
+    (
         "unknown_class",
         lambda r: [
             make_snapshot(r, "hub", [hub_row("D5", "invoice", None, {"total": 1})], snapshot_id="hub-extra")
@@ -323,6 +332,7 @@ EXPECTED_SEVERITY = {
     "orphan_decision": "warning",
     "conflicting_decision": "error",
     "legacy_pin_mismatch": "error",
+    "staged_subclass_conflict": "error",
     "unknown_class": "error",
     "unknown_subclass": "error",
     "unknown_field": "error",
@@ -681,3 +691,40 @@ def test_two_signed_gate_decisions_that_disagree_still_conflict(tmp_path: Path) 
     r2 = review_row_v2("D1", "sender", "Two", gate={"round_id": "r2", "basis": "human_decision", "signed_by": "AB"})
     kinds = _decisions(tmp_path, ("rv-1", r1), ("rv-2", r2))
     assert "conflicting_decision" in kinds
+
+
+# --- G1 second review: staged snapshots that disagree on a subclass ---------------------------
+
+
+def test_a_staged_subclass_conflict_names_the_document_and_both_snapshots(tmp_path: Path) -> None:
+    hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Hub"})])
+    a = make_snapshot(tmp_path, "staged", [staged_row("D1", {"sender": "A"}, subclass="memo")], snapshot_id="st-a")
+    b = make_snapshot(
+        tmp_path, "staged", [staged_row("D1", {"recipient": "B"}, subclass="email")], snapshot_id="st-b"
+    )
+    report, _ = check_dirs([hub, a, b], profile())
+    (f,) = report.findings
+    assert (f.kind, f.severity, f.doc) == ("staged_subclass_conflict", "error", "D1")
+    assert "st-a" in f.detail and "st-b" in f.detail and "'memo'" in f.detail and "'email'" in f.detail
+
+
+def test_staged_snapshots_that_agree_on_the_subclass_are_no_conflict(tmp_path: Path) -> None:
+    hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Hub"})])
+    a = make_snapshot(tmp_path, "staged", [staged_row("D1", {"sender": "A"}, subclass="memo")], snapshot_id="st-a")
+    b = make_snapshot(
+        tmp_path, "staged", [staged_row("D1", {"recipient": "B"}, subclass="memo")], snapshot_id="st-b"
+    )
+    report, _ = check_dirs([hub, a, b], profile())
+    assert report.findings == ()
+
+
+def test_a_staged_row_with_no_fields_is_a_malformed_record(tmp_path: Path) -> None:
+    """Probe P4. Ruling: a staged row carries rc.19's value and presence for the fields of the
+    document's effective schema (design section 4), and its subclass travels on those labels;
+    a row with none would drop its reviewed subclass silently, so it is rejected."""
+    hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Hub"})])
+    staged = make_snapshot(tmp_path, "staged", [staged_row("D1", {}, subclass="memo")])
+    report, _ = check_dirs([hub, staged], profile())
+    assert [(f.kind, f.doc, f.severity) for f in report.findings] == [("malformed_record", "D1", "error")]
+    assert "at least one field" in report.findings[0].detail
+    assert verify(report) == 1

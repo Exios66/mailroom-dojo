@@ -116,7 +116,12 @@ The exact field-by-field shapes are in the `layers.py` docstring. The client pro
 the Hub corpus index is stale: it is never truth, and its document is unverified, so the
 document has no scorable fields but does not block any other. A staged label's subclass is
 the sandbox's reviewed subclass correction, not a disagreement: it becomes the document's
-subclass, and only two staged labels naming different subclasses make the document stale.
+subclass, and only two staged labels naming different subclasses make the document stale
+(and `verify` reports a `staged_subclass_conflict` error naming the document and the
+snapshots on each side). `DocumentLabels.subclass_source` says where the subclass came from:
+`hub` (the corpus index), `staged` (a staged correction) or `layer` (no index entry). The
+subclass travels on a staged row's field labels, so a staged row with no fields is a
+`malformed_record`, never a correction dropped silently.
 
 ## Snapshots
 

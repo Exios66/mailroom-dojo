@@ -16,7 +16,10 @@ Rules (plan decision 1 and 4, ``docs/plans/2026-11-18-labels-plan.md``):
   name the indexed text, or its class or subclass differs. A staged label's subclass is the
   exception: it carries the sandbox's reviewed subclass correction (design section 3), so it
   is not compared with the index; the staged subclass becomes the document's subclass. Two
-  staged labels of one document that name different subclasses are all stale. A stale label
+  staged labels of one document that name different subclasses are all stale (and the quality
+  gate reports ``staged_subclass_conflict``). ``DocumentLabels.subclass_source`` says whether
+  the subclass came from the index (``hub``), a staged correction (``staged``) or, with no
+  index entry, a layer row (``layer``). A stale label
   is never truth
   (the sandbox's "a hash mismatch leaves the document untouched") and the document becomes
   unverified. An unverified document (also: not in the index, or Hub text not verified)
@@ -55,6 +58,7 @@ from mailroom_labels.models import (
     DocumentLabels,
     FieldLabel,
     LayerRecord,
+    SubclassSource,
 )
 from mailroom_labels.profile import ClientProfile
 from mailroom_record.hashing import canonical_json
@@ -115,14 +119,18 @@ def resolve_document(
     if any(stale.values()):
         reasons.append("stale_label")
 
+    source: SubclassSource
     if entry is not None:
         doc_class, subclass, content = entry.doc_class, entry.subclass, entry.content_sha256
+        source = "hub"
         if len(staged_subclasses) == 1:
             (subclass,) = staged_subclasses
+            source = "staged"
     else:
         doc_class = next((r.doc_class for r in recs if r.doc_class is not None), None)
         subclass = next((r.subclass for r in recs if r.subclass is not None), None)
         content = None
+        source = "layer"
 
     never = len(profile.precedence)
     by_field: dict[str, list[LayerRecord]] = defaultdict(list)
@@ -178,6 +186,7 @@ def resolve_document(
         document_id=document_id,
         doc_class=doc_class,
         subclass=subclass,
+        subclass_source=source if subclass is not None else None,
         content_sha256=content,
         verified=verified,
         unverified_reasons=tuple(reasons),

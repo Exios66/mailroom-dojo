@@ -38,7 +38,9 @@ row per document (rank and status ``staged``, tier silver; ADR-0011)::
   ``content_sha256`` is 16 to 64 lowercase hex digits or null. The rows add no corpus entry:
   the Hub stays the index, so a staged label whose hash or class disagrees with it is stale.
   Its ``subclass`` is the sandbox's reviewed subclass correction: never staleness, and the
-  document's subclass when a staged snapshot covers it (``resolve``).
+  document's subclass when a staged snapshot covers it (``resolve``). The subclass travels on
+  the field labels, so a row with an empty ``fields`` is a ``malformed_record``, never a
+  subclass correction dropped silently.
 
 ``review`` / ``mailroom-labels/review/v2`` (current) — v1 (below) plus ``reviewer.id`` and
 ``reviewer.initials`` (id a name or null; initials 2 to 6 capital letters or null) and an
@@ -446,6 +448,9 @@ def _read_staged(snap: LabelSnapshot, row: Row, out: LayerRead) -> None:
         problems.append("content_sha256 must be 16 to 64 lowercase hex digits or null")
     if not isinstance(d.get("fields"), dict):
         problems.append("fields must be an object")
+    elif not d["fields"]:
+        # the subclass travels on the field labels: an empty row would drop it silently
+        problems.append("fields must hold at least one field (a staged row's subclass needs one)")
     if problems:
         out.findings.append(ctx.bad("; ".join(problems), doc))
         return

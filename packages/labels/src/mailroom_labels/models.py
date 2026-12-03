@@ -57,6 +57,9 @@ StatusWord = Literal["hub", "interim", "near_gold", "gold", "staged"]
 STATUS_WORDS: tuple[str, ...] = StatusWord.__args__  # type: ignore[attr-defined]
 
 Tier = Literal["gold", "ground_truth", "silver"]
+
+#: Where a resolved document's subclass came from (``DocumentLabels.subclass_source``).
+SubclassSource = Literal["hub", "staged", "layer"]
 TIERS: tuple[str, ...] = Tier.__args__  # type: ignore[attr-defined]
 
 Presence = Literal["populated", "schema_documented_absence", "not_applicable"]
@@ -209,6 +212,9 @@ class DocumentLabels(BaseModel):
     disagrees with it; ``unverified_reasons`` says which. An unverified document keeps its
     resolved labels (so a reviewer can see them) but ``scorable_fields`` is empty.
     ``untrusted`` holds fields that only untrusted or stale layers labelled.
+    ``subclass_source`` says where ``subclass`` came from: ``hub`` (the corpus index),
+    ``staged`` (a staged snapshot's reviewed correction, ADR-0011), ``layer`` (no index entry:
+    the first layer row that names one) or None when there is no subclass.
     """
 
     model_config = _FROZEN
@@ -216,6 +222,7 @@ class DocumentLabels(BaseModel):
     document_id: str
     doc_class: str | None
     subclass: str | None = None
+    subclass_source: SubclassSource | None = None
     content_sha256: str | None = None
     verified: bool
     unverified_reasons: tuple[str, ...] = ()

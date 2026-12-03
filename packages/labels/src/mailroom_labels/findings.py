@@ -46,6 +46,9 @@ SEVERITY: dict[str, str] = {
     # a snapshot pinned under the profile's legacy_gold_reviews loaded with another manifest
     # hash or layer schema: its legacy gold decisions would silently read as near_gold
     "legacy_pin_mismatch": "error",
+    # two staged snapshots name different subclasses for one document: the resolver trusts
+    # neither (the document is unverified), and the reviewed subclass must be settled first
+    "staged_subclass_conflict": "error",
     # against the client profile
     "unknown_class": "error",
     "unknown_subclass": "error",

@@ -722,3 +722,38 @@ def test_a_staged_value_equal_to_a_stale_hub_label_is_not_a_confirmation(tmp_pat
     doc = resolve_dirs([hub, stale, staged])["D1"]
     assert [(f.rank, f.stale) for f in doc.fields["sender"].layers_seen] == [("staged", False), ("hub", True)]
     assert (doc.fields["sender"].rank, doc.fields["sender"].tier) == ("staged", "silver")
+
+
+# --- where the document's subclass came from ----------------------------------------------
+
+
+def test_the_subclass_source_is_the_hub_index_or_the_staged_correction(tmp_path: Path) -> None:
+    hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Hub"})])
+    assert (resolve_dirs([hub])["D1"].subclass, resolve_dirs([hub])["D1"].subclass_source) == ("email", "hub")
+    memo = make_snapshot(tmp_path, "staged", [staged_row("D1", {"sender": "S"}, subclass="memo")])
+    doc = resolve_dirs([hub, memo])["D1"]
+    assert (doc.subclass, doc.subclass_source) == ("memo", "staged")
+
+
+def test_a_staged_row_naming_the_hub_subclass_is_still_a_staged_source(tmp_path: Path) -> None:
+    hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Hub"})])
+    same = make_snapshot(tmp_path, "staged", [staged_row("D1", {"sender": "S"}, subclass="email")])
+    doc = resolve_dirs([hub, same])["D1"]
+    assert (doc.subclass, doc.subclass_source) == ("email", "staged")
+
+
+def test_conflicting_staged_subclasses_leave_the_hub_subclass(tmp_path: Path) -> None:
+    hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Hub"})])
+    a = make_snapshot(tmp_path, "staged", [staged_row("D1", {"sender": "A"}, subclass="memo")], snapshot_id="st-a")
+    b = make_snapshot(
+        tmp_path, "staged", [staged_row("D1", {"recipient": "B"}, subclass="email")], snapshot_id="st-b"
+    )
+    doc = resolve_dirs([hub, a, b])["D1"]
+    assert (doc.subclass, doc.subclass_source, doc.verified) == ("email", "hub", False)
+
+
+def test_a_document_missing_from_the_index_takes_its_subclass_from_a_layer(tmp_path: Path) -> None:
+    hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Hub"})])
+    ng = make_snapshot(tmp_path, "near_gold", [near_gold_row("D9", {"sender": "X"}, "letter", "memo")])
+    doc = resolve_dirs([hub, ng])["D9"]
+    assert (doc.subclass, doc.subclass_source) == ("memo", "layer")
