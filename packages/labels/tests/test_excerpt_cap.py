@@ -185,3 +185,16 @@ def test_without_a_policy_the_import_copies_excerpts_unchanged(tmp_path: Path) -
     row = json.loads((tmp_path / "near-gold-a/letter.jsonl").read_text())
     assert row["labels"]["sender"]["evidence"][0]["text"] == "e " * 200
     assert "excerpts" not in load_snapshot(tmp_path / "near-gold-a").manifest.source
+
+
+def test_the_committed_near_gold_r2_excerpts_are_capped() -> None:
+    snap = ROOT / "labels/near-gold-2026-11-30-r2"
+    longest = 0
+    for path in snap.glob("*.jsonl"):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            for label in json.loads(line)["labels"].values():
+                for span in label.get("evidence") or []:
+                    longest = max(longest, len(span["text"]))
+    assert longest <= 240
+    recorded = load_snapshot(snap).manifest.source["excerpts"]
+    assert recorded["max_chars"] == 240 and recorded["chars_after"] < recorded["chars_before"]

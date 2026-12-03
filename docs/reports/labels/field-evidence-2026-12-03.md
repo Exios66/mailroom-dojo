@@ -3,7 +3,7 @@
 **Evidence rules: evidence-rules.yaml version 2026-12-03, status provisional.** Every threshold is provisional until the threshold method sets it (docs/plans/2026-12-03-threshold-method-design.md). The rules gate; they do not pick.
 
 - evidence_rules: `{"name": "evidence-rules.yaml", "sha256": "dabb45340551eac57664d07e3bd3a8a6d2aad80e5813cd6bb23c3ff96494d10f", "source": "docs/plans/2026-12-03-core-extraction-schema-design.md (section 2)", "status": "provisional", "threshold_method": "docs/plans/2026-12-03-threshold-method-design.md", "version": "2026-12-03"}`
-- label_set: `{"manifest_hash": "9ee14bad84af5fadf9c9bb97b523311838bced25cd29ef10c75946cc5af70355", "name": "current", "snapshots": [{"kind": "review", "manifest_hash": "4e8266d64f0d95259bfe42d4134937bbdb90e510331474657ff7ccdfd8be52f2", "snapshot_id": "gold-review-2026-11-18-r2"}, {"kind": "hub", "manifest_hash": "9b4eec64675844620d223ea5765b80174364366fffc131df9f8d5d2aa188795e", "snapshot_id": "hub-ccd040f6"}, {"kind": "interim", "manifest_hash": "1ddc940d6320eeda66cbbdbf62465e7656cc4488a8e55a92fd0c97048f7457bb", "snapshot_id": "interim-2026-11-01"}, {"kind": "near_gold", "manifest_hash": "731c6d53aac7b0168d75a9ed15de005fd743d482eaf25511881b08d92a69a22b", "snapshot_id": "near-gold-2026-11-30"}]}`
+- label_set: `{"manifest_hash": "fa26e6375decc896d2c91f716339c12eba8f7d84938ee2b0a71c2fc597cafb11", "name": "current", "snapshots": [{"kind": "review", "manifest_hash": "4e8266d64f0d95259bfe42d4134937bbdb90e510331474657ff7ccdfd8be52f2", "snapshot_id": "gold-review-2026-11-18-r2"}, {"kind": "hub", "manifest_hash": "9b4eec64675844620d223ea5765b80174364366fffc131df9f8d5d2aa188795e", "snapshot_id": "hub-ccd040f6"}, {"kind": "interim", "manifest_hash": "1ddc940d6320eeda66cbbdbf62465e7656cc4488a8e55a92fd0c97048f7457bb", "snapshot_id": "interim-2026-11-01"}, {"kind": "near_gold", "manifest_hash": "214d18d771f06adcd1c141ab5f3b48edfca26b39b576178d986511ccfe7ea68e", "snapshot_id": "near-gold-2026-11-30-r2"}, {"kind": "subclass_correction", "manifest_hash": "842e432b6d1c8305563710ff04b06793f6e804bf55462e2de2f175d65d1ed01e", "snapshot_id": "subclass-corrections-df4dfd1"}]}`
 - profile: `{"name": "profile.yaml", "sha256": "5d1f895089c6c436f46126deb8d512b4ec47b4a0ee848598478b0a7b6689bd51"}`
 - scoring_profile: `{"name": "scoring.yaml", "sha256": "9d5900e1fdbe1cf8b8941e795e1541c3a0719b600dc96a14c765b50a4ecc939a"}`
 - split: `{"manifest_hash": "4c48481a551f728e1dbe1ad60e401ac1c96a4f3184e73abc342d045dafa80f13", "split_id": "runbook-v2"}`
@@ -26,10 +26,10 @@ Fields that pass the evidence rules: agreement_date, contract_value, dispute_for
 | cuad_clauses | entity_list:free_text | class | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0/0/0 | - | - | - | fail: free_text, no_truth, too_little_truth |
 | cuad_family | label | class | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0/0/0 | - | - | - | fail: no_truth, too_little_truth |
 | dispute_forum | name | class | 391 | 206 | 50 | 135 | 20 | 1 | 0 | 0/0/206 | 0.473 | 0.473 | (empty) | pass |
-| document_name | name | class | 50 | 49 | 0 | 49 | 0 | 0 | 0 | 0/0/49 | 0.080 | 0.340 | string of 20 chars, sha256:cccd1317555f | pass |
+| document_name | name | class | 50 | 49 | 0 | 49 | 0 | 0 | 0 | 0/0/49 | 0.080 | 0.320 | string of 20 chars, sha256:cccd1317555f | pass |
 | effective_date | date | class | 112 | 42 | 1 | 36 | 5 | 0 | 0 | 0/0/42 | 0.625 | 0.670 | (empty) | pass |
 | expiration_date | date | class | 363 | 30 | 8 | 16 | 5 | 1 | 0 | 0/0/30 | 0.917 | 0.917 | (empty) | fail: near_constant, fixed_by_subclass |
-| governing_law | name | class | 37 | 28 | 0 | 28 | 0 | 0 | 0 | 0/0/28 | 0.243 | 0.541 | (empty) | fail: too_little_truth |
+| governing_law | name | class | 37 | 28 | 0 | 28 | 0 | 0 | 0 | 0/0/28 | 0.243 | 0.514 | (empty) | fail: too_little_truth |
 | parties | entity_list:name | class | 97 | 97 | 7 | 79 | 11 | 0 | 0 | 0/0/97 | 0.010 | 0.247 | list of 2, sha256:b53db32cc9e1 | pass |
 | party_roles | entity_list:free_text | class | 380 | 379 | 92 | 220 | 63 | 4 | 0 | 0/0/379 | 0.008 | 0.087 | list of 2, sha256:fd10bfe41474 | fail: free_text |
 | payment_terms | free_text | class | 395 | 303 | 73 | 185 | 42 | 3 | 0 | 0/0/303 | 0.233 | 0.243 | (empty) | fail: free_text |
@@ -41,49 +41,49 @@ Fields that pass the evidence rules: agreement_date, contract_value, dispute_for
 
 ## corporate_record
 
-Verified documents: 415 (calibration 113, dev 140, heldout 162, heldout-retired 0, pool 0); unverified, not used: 35.
+Verified documents: 444 (calibration 122, dev 160, heldout 162, heldout-retired 0, pool 0); unverified, not used: 6.
 
-Fields that pass the evidence rules: attorneys_in_fact, certifying_officer, effective_date, entity_name, holder, instrument_kind, jurisdiction, officer_title, principal, registered_agent, securities_series, signatories, subsidiaries, subsidiary_jurisdictions, trustee.
+Fields that pass the evidence rules: attorneys_in_fact, certifying_officer, effective_date, entity_name, holder, incorporators, instrument_kind, jurisdiction, officer_title, principal, registered_agent, securities_series, signatories, subsidiaries, subsidiary_jurisdictions, trustee.
 
 | Field | Type | Scope | Labelled | Valued | Valued calibration | Valued dev | Valued heldout | Valued heldout-retired | Valued pool | Valued by tier (gold/gt/silver) | Dominant share | Within-subclass share | Dominant value | Verdict |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- | --- |
 | acting_body | name | subclass (1) | 3 | 3 | 0 | 1 | 2 | 0 | 0 | 0/0/3 | 1.000 | - | string of 18 chars, sha256:9c33a413381b | fail: too_little_truth, near_constant |
-| action_approved | free_text | subclass (1) | 3 | 3 | 0 | 1 | 2 | 0 | 0 | 0/0/3 | 0.333 | - | string of 259 chars, sha256:2ce12d8572e0 | fail: free_text, too_little_truth |
+| action_approved | free_text | subclass (1) | 3 | 3 | 0 | 1 | 2 | 0 | 0 | 0/0/3 | 0.333 | - | string of 259 chars, sha256:2ce12d8572e0 | fail: free_text, too_little_truth, near_constant |
 | addressee | name | subclass (1) | 39 | 0 | 0 | 0 | 0 | 0 | 0 | 0/0/0 | 1.000 | - | (empty) | fail: no_truth, too_little_truth, near_constant |
-| amended_provisions | entity_list:free_text | subclass (1) | 52 | 52 | 35 | 17 | 0 | 0 | 0 | 0/0/52 | 0.038 | - | list of 1, sha256:bf1fa06ba8aa | fail: free_text |
-| approval_date | date | subclass (1) | 52 | 3 | 3 | 0 | 0 | 0 | 0 | 0/0/3 | 0.942 | - | (empty) | fail: too_little_truth, near_constant |
+| amended_provisions | entity_list:free_text | subclass (1) | 66 | 66 | 36 | 30 | 0 | 0 | 0 | 0/0/66 | 0.091 | - | list of 1, sha256:644f9e187406 | fail: free_text |
+| approval_date | date | subclass (1) | 66 | 6 | 4 | 2 | 0 | 0 | 0 | 0/0/6 | 0.909 | - | (empty) | fail: too_little_truth, near_constant |
 | attorneys_in_fact | entity_list:name | subclass (1) | 17 | 17 | 7 | 9 | 1 | 0 | 0 | 0/0/17 | 0.118 | - | list of 5, sha256:bbd39336ba88 | pass |
 | authority_scope | free_text | subclass (1) | 17 | 17 | 7 | 9 | 1 | 0 | 0 | 0/0/17 | 0.118 | - | string of 362 chars, sha256:bc3e03627fb7 | fail: free_text |
-| authorized_capital | free_text | subclass (1) | 33 | 31 | 9 | 19 | 3 | 0 | 0 | 0/0/31 | 0.091 | - | string of 47 chars, sha256:7e57b08ca6c6 | fail: free_text |
+| authorized_capital | free_text | subclass (1) | 45 | 43 | 16 | 24 | 3 | 0 | 0 | 0/0/43 | 0.067 | - | string of 47 chars, sha256:7e57b08ca6c6 | fail: free_text |
 | certified_matter | free_text | subclass (1) | 39 | 37 | 20 | 17 | 0 | 0 | 0 | 0/0/37 | 0.051 | - | (empty) | fail: free_text |
-| certifying_officer | name | subclass (2) | 56 | 31 | 11 | 20 | 0 | 0 | 0 | 0/0/31 | 0.446 | - | (empty) | pass |
-| effective_date | date | class | 412 | 250 | 65 | 81 | 104 | 0 | 0 | 2/0/248 | 0.393 | 0.398 | (empty) | pass |
-| entity_name | name | class | 415 | 412 | 112 | 138 | 162 | 0 | 0 | 0/383/29 | 0.034 | 0.092 | string of 18 chars, sha256:08ddbd1c427d | pass |
+| certifying_officer | name | subclass (2) | 59 | 33 | 11 | 22 | 0 | 0 | 0 | 0/0/33 | 0.441 | - | (empty) | pass |
+| effective_date | date | class | 441 | 277 | 73 | 100 | 104 | 0 | 0 | 2/0/275 | 0.372 | 0.376 | (empty) | pass |
+| entity_name | name | class | 444 | 441 | 121 | 158 | 162 | 0 | 0 | 0/412/29 | 0.032 | 0.097 | string of 18 chars, sha256:08ddbd1c427d | pass |
 | exercise_price | money | subclass (1) | 27 | 7 | 4 | 3 | 0 | 0 | 0 | 0/0/7 | 0.741 | - | (empty) | fail: too_little_truth |
 | expiration_date | date | subclass (1) | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0/0/0 | 1.000 | - | (empty) | fail: no_truth, too_little_truth, near_constant |
-| filing_number | id | class | 216 | 22 | 8 | 9 | 5 | 0 | 0 | 0/0/22 | 0.898 | 0.898 | (empty) | fail: too_little_truth |
+| filing_number | id | class | 237 | 28 | 10 | 13 | 5 | 0 | 0 | 0/0/28 | 0.882 | 0.882 | (empty) | fail: too_little_truth |
 | guarantors | entity_list:name | subclass (1) | 37 | 10 | 3 | 7 | 0 | 0 | 0 | 0/0/10 | 0.730 | - | (empty) | fail: too_little_truth |
 | holder | name | subclass (1) | 28 | 15 | 5 | 9 | 1 | 0 | 0 | 0/0/15 | 0.464 | - | (empty) | pass |
-| incorporators | entity_list:name | subclass (1) | 33 | 8 | 3 | 5 | 0 | 0 | 0 | 0/0/8 | 0.758 | - | (empty) | fail: too_little_truth |
+| incorporators | entity_list:name | subclass (1) | 45 | 17 | 8 | 9 | 0 | 0 | 0 | 0/0/17 | 0.622 | - | (empty) | pass |
 | instrument_kind | name | subclass (1) | 28 | 27 | 9 | 17 | 1 | 0 | 0 | 0/0/27 | 0.357 | - | string of 19 chars, sha256:e00c91f29e2b | pass |
-| intent | label | class | 415 | 415 | 113 | 140 | 162 | 0 | 0 | 0/415/0 | 0.296 | 1.000 | string of 16 chars, sha256:5e97333bb931 | fail: descriptive, fixed_by_subclass |
-| jurisdiction | name | class | 369 | 329 | 93 | 108 | 128 | 0 | 0 | 0/0/329 | 0.561 | 0.637 | string of 8 chars, sha256:4f77490bc70d | pass |
-| keywords | entity_list:name | class | 415 | 415 | 113 | 140 | 162 | 0 | 0 | 0/415/0 | 0.022 | 0.077 | list of 2, sha256:a42c78af873e | fail: descriptive |
-| last_amended_date | date | subclass (1) | 17 | 9 | 0 | 9 | 0 | 0 | 0 | 0/0/9 | 0.471 | - | (empty) | fail: too_little_truth |
+| intent | label | class | 444 | 444 | 122 | 160 | 162 | 0 | 0 | 0/444/0 | 0.300 | 0.905 | string of 16 chars, sha256:5e97333bb931 | fail: descriptive, fixed_by_subclass |
+| jurisdiction | name | class | 398 | 356 | 102 | 126 | 128 | 0 | 0 | 0/0/356 | 0.565 | 0.633 | string of 8 chars, sha256:4f77490bc70d | pass |
+| keywords | entity_list:name | class | 444 | 444 | 122 | 160 | 162 | 0 | 0 | 0/444/0 | 0.020 | 0.081 | list of 2, sha256:a42c78af873e | fail: descriptive |
+| last_amended_date | date | subclass (1) | 20 | 12 | 1 | 11 | 0 | 0 | 0 | 0/0/12 | 0.400 | - | (empty) | fail: too_little_truth |
 | maturity_date | date | subclass (1) | 36 | 4 | 2 | 2 | 0 | 0 | 0 | 0/0/4 | 0.889 | - | (empty) | fail: too_little_truth |
 | officer_title | name | subclass (1) | 39 | 24 | 12 | 12 | 0 | 0 | 0 | 0/0/24 | 0.385 | - | (empty) | pass |
 | organizers | entity_list:name | subclass (1) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0/0/0 | - | - | - | fail: no_truth, too_little_truth |
 | principal | name | subclass (1) | 16 | 16 | 7 | 9 | 0 | 0 | 0 | 0/0/16 | 0.125 | - | string of 18 chars, sha256:503933a2040f | pass |
 | principal_amount | money | subclass (1) | 32 | 11 | 4 | 7 | 0 | 0 | 0 | 0/0/11 | 0.656 | - | (empty) | fail: too_little_truth |
-| prior_entity_name | name | subclass (1) | 52 | 2 | 1 | 1 | 0 | 0 | 0 | 0/0/2 | 0.962 | - | (empty) | fail: too_little_truth, near_constant |
-| record_type | name | class | 415 | 415 | 113 | 140 | 162 | 0 | 0 | 0/415/0 | 0.448 | 1.000 | string of 5 chars, sha256:d448c0e0f65d | fail: fixed_by_subclass |
-| registered_agent | name | subclass (2) | 34 | 24 | 8 | 14 | 2 | 0 | 0 | 0/0/24 | 0.294 | - | (empty) | pass |
-| resolutions | entity_list:free_text | subclass (1) | 3 | 3 | 0 | 1 | 2 | 0 | 0 | 0/0/3 | 0.333 | - | list of 1, sha256:59a43c85be59 | fail: free_text, too_little_truth |
+| prior_entity_name | name | subclass (1) | 66 | 7 | 1 | 6 | 0 | 0 | 0 | 0/0/7 | 0.894 | - | (empty) | fail: too_little_truth |
+| record_type | name | class | 444 | 444 | 122 | 160 | 162 | 0 | 0 | 0/444/0 | 0.462 | 0.910 | string of 5 chars, sha256:d448c0e0f65d | fail: fixed_by_subclass |
+| registered_agent | name | subclass (2) | 46 | 36 | 15 | 19 | 2 | 0 | 0 | 0/0/36 | 0.217 | - | (empty) | pass |
+| resolutions | entity_list:free_text | subclass (1) | 3 | 3 | 0 | 1 | 2 | 0 | 0 | 0/0/3 | 0.333 | - | list of 1, sha256:59a43c85be59 | fail: free_text, too_little_truth, near_constant |
 | rights_agent | name | subclass (1) | 27 | 1 | 0 | 1 | 0 | 0 | 0 | 0/0/1 | 0.963 | - | (empty) | fail: too_little_truth, near_constant |
 | securities_covered | free_text | subclass (1) | 27 | 26 | 8 | 18 | 0 | 0 | 0 | 0/0/26 | 0.074 | - | string of 75 chars, sha256:ea9d8ab32f60 | fail: free_text |
 | securities_series | name | subclass (1) | 37 | 29 | 12 | 16 | 1 | 0 | 0 | 0/0/29 | 0.216 | - | (empty) | pass |
-| signatories | entity_list:name | class | 377 | 255 | 70 | 78 | 107 | 0 | 0 | 5/0/250 | 0.324 | 0.332 | (empty) | pass |
-| subject_matter | free_text | class | 415 | 415 | 113 | 140 | 162 | 0 | 0 | 0/415/0 | 0.022 | 0.077 | string of 46 chars, sha256:a3b640104ae1 | fail: free_text, descriptive |
+| signatories | entity_list:name | class | 406 | 283 | 78 | 98 | 107 | 0 | 0 | 5/0/278 | 0.303 | 0.313 | (empty) | pass |
+| subject_matter | free_text | class | 444 | 444 | 122 | 160 | 162 | 0 | 0 | 0/444/0 | 0.020 | 0.081 | string of 46 chars, sha256:a3b640104ae1 | fail: free_text, descriptive |
 | subsidiaries | entity_list:name | subclass (1) | 41 | 41 | 13 | 20 | 8 | 0 | 0 | 0/0/41 | 0.024 | - | list of 5, sha256:d2c9333a5446 | pass |
 | subsidiary_jurisdictions | entity_list:name | subclass (1) | 41 | 39 | 12 | 19 | 8 | 0 | 0 | 0/0/39 | 0.122 | - | list of 1, sha256:271f7b4600a0 | pass |
 | trustee | name | subclass (1) | 38 | 38 | 17 | 20 | 1 | 0 | 0 | 0/0/38 | 0.237 | - | string of 30 chars, sha256:d3db8c16a6b3 | pass |
@@ -92,35 +92,35 @@ Fields that pass the evidence rules: attorneys_in_fact, certifying_officer, effe
 
 | Field | Subclass | Documents | Labelled | Valued | Valued per set | Valued by tier (gold/gt/silver) | Dominant share | Verdict |
 | --- | --- | ---: | ---: | ---: | --- | --- | ---: | --- |
-| acting_body | board_resolution | 17 | 3 | 3 | calibration 0, dev 1, heldout 2, heldout-retired 0, pool 0 | 0/0/3 | 1.000 | fail: too_little_truth, near_constant |
-| action_approved | board_resolution | 17 | 3 | 3 | calibration 0, dev 1, heldout 2, heldout-retired 0, pool 0 | 0/0/3 | 0.333 | fail: free_text, too_little_truth |
-| addressee | officer_certificate | 59 | 39 | 0 | calibration 0, dev 0, heldout 0, heldout-retired 0, pool 0 | 0/0/0 | 1.000 | fail: no_truth, too_little_truth, near_constant |
-| amended_provisions | charter_amendment | 72 | 52 | 52 | calibration 35, dev 17, heldout 0, heldout-retired 0, pool 0 | 0/0/52 | 0.038 | fail: free_text |
-| approval_date | charter_amendment | 72 | 52 | 3 | calibration 3, dev 0, heldout 0, heldout-retired 0, pool 0 | 0/0/3 | 0.942 | fail: too_little_truth, near_constant |
+| acting_body | board_resolution | 2 | 1 | 1 | calibration 0, dev 1, heldout 0, heldout-retired 0, pool 0 | 0/0/1 | 1.000 | fail: too_little_truth, near_constant |
+| action_approved | board_resolution | 2 | 1 | 1 | calibration 0, dev 1, heldout 0, heldout-retired 0, pool 0 | 0/0/1 | 1.000 | fail: free_text, too_little_truth, near_constant |
+| addressee | officer_certificate | 55 | 39 | 0 | calibration 0, dev 0, heldout 0, heldout-retired 0, pool 0 | 0/0/0 | 1.000 | fail: no_truth, too_little_truth, near_constant |
+| amended_provisions | charter_amendment | 89 | 66 | 66 | calibration 36, dev 30, heldout 0, heldout-retired 0, pool 0 | 0/0/66 | 0.091 | fail: free_text |
+| approval_date | charter_amendment | 89 | 66 | 6 | calibration 4, dev 2, heldout 0, heldout-retired 0, pool 0 | 0/0/6 | 0.909 | fail: too_little_truth, near_constant |
 | attorneys_in_fact | powers_of_attorney | 26 | 17 | 17 | calibration 7, dev 9, heldout 1, heldout-retired 0, pool 0 | 0/0/17 | 0.118 | pass |
 | authority_scope | powers_of_attorney | 26 | 17 | 17 | calibration 7, dev 9, heldout 1, heldout-retired 0, pool 0 | 0/0/17 | 0.118 | fail: free_text |
-| authorized_capital | articles_of_incorporation | 51 | 33 | 31 | calibration 9, dev 19, heldout 3, heldout-retired 0, pool 0 | 0/0/31 | 0.091 | fail: free_text |
-| certified_matter | officer_certificate | 59 | 39 | 37 | calibration 20, dev 17, heldout 0, heldout-retired 0, pool 0 | 0/0/37 | 0.051 | fail: free_text |
-| certifying_officer | bylaws | 33 | 17 | 8 | calibration 0, dev 8, heldout 0, heldout-retired 0, pool 0 | 0/0/8 | 0.529 | fail: too_little_truth |
-| certifying_officer | officer_certificate | 59 | 39 | 23 | calibration 11, dev 12, heldout 0, heldout-retired 0, pool 0 | 0/0/23 | 0.410 | pass |
-| exercise_price | rights_instrument | 47 | 27 | 7 | calibration 4, dev 3, heldout 0, heldout-retired 0, pool 0 | 0/0/7 | 0.741 | fail: too_little_truth |
+| authorized_capital | articles_of_incorporation | 72 | 45 | 43 | calibration 16, dev 24, heldout 3, heldout-retired 0, pool 0 | 0/0/43 | 0.067 | fail: free_text |
+| certified_matter | officer_certificate | 55 | 39 | 37 | calibration 20, dev 17, heldout 0, heldout-retired 0, pool 0 | 0/0/37 | 0.051 | fail: free_text |
+| certifying_officer | bylaws | 42 | 20 | 10 | calibration 0, dev 10, heldout 0, heldout-retired 0, pool 0 | 0/0/10 | 0.500 | fail: too_little_truth |
+| certifying_officer | officer_certificate | 55 | 39 | 23 | calibration 11, dev 12, heldout 0, heldout-retired 0, pool 0 | 0/0/23 | 0.410 | pass |
+| exercise_price | rights_instrument | 48 | 27 | 7 | calibration 4, dev 3, heldout 0, heldout-retired 0, pool 0 | 0/0/7 | 0.741 | fail: too_little_truth |
 | expiration_date | powers_of_attorney | 26 | 16 | 0 | calibration 0, dev 0, heldout 0, heldout-retired 0, pool 0 | 0/0/0 | 1.000 | fail: no_truth, too_little_truth, near_constant |
 | guarantors | indenture | 57 | 37 | 10 | calibration 3, dev 7, heldout 0, heldout-retired 0, pool 0 | 0/0/10 | 0.730 | fail: too_little_truth |
-| holder | rights_instrument | 47 | 28 | 15 | calibration 5, dev 9, heldout 1, heldout-retired 0, pool 0 | 0/0/15 | 0.464 | pass |
-| incorporators | articles_of_incorporation | 51 | 33 | 8 | calibration 3, dev 5, heldout 0, heldout-retired 0, pool 0 | 0/0/8 | 0.758 | fail: too_little_truth |
-| instrument_kind | rights_instrument | 47 | 28 | 27 | calibration 9, dev 17, heldout 1, heldout-retired 0, pool 0 | 0/0/27 | 0.357 | pass |
-| last_amended_date | bylaws | 33 | 17 | 9 | calibration 0, dev 9, heldout 0, heldout-retired 0, pool 0 | 0/0/9 | 0.471 | fail: too_little_truth |
+| holder | rights_instrument | 48 | 28 | 15 | calibration 5, dev 9, heldout 1, heldout-retired 0, pool 0 | 0/0/15 | 0.464 | pass |
+| incorporators | articles_of_incorporation | 72 | 45 | 17 | calibration 8, dev 9, heldout 0, heldout-retired 0, pool 0 | 0/0/17 | 0.622 | pass |
+| instrument_kind | rights_instrument | 48 | 28 | 27 | calibration 9, dev 17, heldout 1, heldout-retired 0, pool 0 | 0/0/27 | 0.357 | pass |
+| last_amended_date | bylaws | 42 | 20 | 12 | calibration 1, dev 11, heldout 0, heldout-retired 0, pool 0 | 0/0/12 | 0.400 | fail: too_little_truth |
 | maturity_date | indenture | 57 | 36 | 4 | calibration 2, dev 2, heldout 0, heldout-retired 0, pool 0 | 0/0/4 | 0.889 | fail: too_little_truth |
-| officer_title | officer_certificate | 59 | 39 | 24 | calibration 12, dev 12, heldout 0, heldout-retired 0, pool 0 | 0/0/24 | 0.385 | pass |
+| officer_title | officer_certificate | 55 | 39 | 24 | calibration 12, dev 12, heldout 0, heldout-retired 0, pool 0 | 0/0/24 | 0.385 | pass |
 | organizers | certificate_of_formation | 0 | 0 | 0 | calibration 0, dev 0, heldout 0, heldout-retired 0, pool 0 | 0/0/0 | - | fail: no_truth, too_little_truth |
 | principal | powers_of_attorney | 26 | 16 | 16 | calibration 7, dev 9, heldout 0, heldout-retired 0, pool 0 | 0/0/16 | 0.125 | pass |
 | principal_amount | indenture | 57 | 32 | 11 | calibration 4, dev 7, heldout 0, heldout-retired 0, pool 0 | 0/0/11 | 0.656 | fail: too_little_truth |
-| prior_entity_name | charter_amendment | 72 | 52 | 2 | calibration 1, dev 1, heldout 0, heldout-retired 0, pool 0 | 0/0/2 | 0.962 | fail: too_little_truth, near_constant |
-| registered_agent | articles_of_incorporation | 51 | 34 | 24 | calibration 8, dev 14, heldout 2, heldout-retired 0, pool 0 | 0/0/24 | 0.294 | pass |
+| prior_entity_name | charter_amendment | 89 | 66 | 7 | calibration 1, dev 6, heldout 0, heldout-retired 0, pool 0 | 0/0/7 | 0.894 | fail: too_little_truth |
+| registered_agent | articles_of_incorporation | 72 | 46 | 36 | calibration 15, dev 19, heldout 2, heldout-retired 0, pool 0 | 0/0/36 | 0.217 | pass |
 | registered_agent | certificate_of_formation | 0 | 0 | 0 | calibration 0, dev 0, heldout 0, heldout-retired 0, pool 0 | 0/0/0 | - | fail: no_truth, too_little_truth |
-| resolutions | board_resolution | 17 | 3 | 3 | calibration 0, dev 1, heldout 2, heldout-retired 0, pool 0 | 0/0/3 | 0.333 | fail: free_text, too_little_truth |
-| rights_agent | rights_instrument | 47 | 27 | 1 | calibration 0, dev 1, heldout 0, heldout-retired 0, pool 0 | 0/0/1 | 0.963 | fail: too_little_truth, near_constant |
-| securities_covered | rights_instrument | 47 | 27 | 26 | calibration 8, dev 18, heldout 0, heldout-retired 0, pool 0 | 0/0/26 | 0.074 | fail: free_text |
+| resolutions | board_resolution | 2 | 1 | 1 | calibration 0, dev 1, heldout 0, heldout-retired 0, pool 0 | 0/0/1 | 1.000 | fail: free_text, too_little_truth, near_constant |
+| rights_agent | rights_instrument | 48 | 27 | 1 | calibration 0, dev 1, heldout 0, heldout-retired 0, pool 0 | 0/0/1 | 0.963 | fail: too_little_truth, near_constant |
+| securities_covered | rights_instrument | 48 | 27 | 26 | calibration 8, dev 18, heldout 0, heldout-retired 0, pool 0 | 0/0/26 | 0.074 | fail: free_text |
 | securities_series | indenture | 57 | 37 | 29 | calibration 12, dev 16, heldout 1, heldout-retired 0, pool 0 | 0/0/29 | 0.216 | pass |
 | subsidiaries | subsidiary_list | 53 | 41 | 41 | calibration 13, dev 20, heldout 8, heldout-retired 0, pool 0 | 0/0/41 | 0.024 | pass |
 | subsidiary_jurisdictions | subsidiary_list | 53 | 41 | 39 | calibration 12, dev 19, heldout 8, heldout-retired 0, pool 0 | 0/0/39 | 0.122 | pass |
@@ -177,32 +177,32 @@ Fields that pass the evidence rules: adjuster, claim_number, claimed_amount, dat
 
 ## merger_agreement
 
-Verified documents: 150 (calibration 34, dev 57, heldout 59, heldout-retired 0, pool 0); unverified, not used: 2.
+Verified documents: 152 (calibration 34, dev 59, heldout 59, heldout-retired 0, pool 0); unverified, not used: 0.
 
-Fields that pass the evidence rules: agreement_date, document_name, financial_advisors, governing_law, legal_counsel, merger_sub, outside_date, parties, signatories, target_termination_fee.
+Fields that pass the evidence rules: agreement_date, document_name, financial_advisors, governing_law, legal_counsel, merger_sub, outside_date, parties, per_share_cash_amount, signatories, target_termination_fee.
 
 | Field | Type | Scope | Labelled | Valued | Valued calibration | Valued dev | Valued heldout | Valued heldout-retired | Valued pool | Valued by tier (gold/gt/silver) | Dominant share | Within-subclass share | Dominant value | Verdict |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- | --- |
 | acquirer | name | class | 29 | 29 | 1 | 26 | 2 | 0 | 0 | 0/0/29 | 0.034 | 0.172 | string of 16 chars, sha256:b2952fda73b1 | fail: too_little_truth |
-| agreement_date | date | class | 42 | 42 | 0 | 42 | 0 | 0 | 0 | 0/0/42 | 0.048 | 0.095 | string of 10 chars, sha256:f4bec44e4df9 | pass |
+| agreement_date | date | class | 43 | 43 | 0 | 43 | 0 | 0 | 0 | 0/0/43 | 0.047 | 0.116 | string of 10 chars, sha256:f4bec44e4df9 | pass |
 | document_name | name | class | 51 | 51 | 4 | 38 | 9 | 0 | 0 | 0/0/51 | 0.863 | 0.863 | string of 28 chars, sha256:4c6322abd824 | pass |
-| effective_date | date | class | 67 | 23 | 3 | 12 | 8 | 0 | 0 | 0/0/23 | 0.657 | 0.672 | (empty) | fail: too_little_truth |
-| effective_time | free_text | class | 58 | 55 | 1 | 54 | 0 | 0 | 0 | 0/0/55 | 0.052 | 0.086 | (empty) | fail: free_text |
-| exchange_ratio | free_text | class | 45 | 17 | 0 | 15 | 2 | 0 | 0 | 0/0/17 | 0.622 | 0.667 | (empty) | fail: free_text, too_little_truth |
-| financial_advisors | entity_list:name | class | 54 | 54 | 0 | 53 | 1 | 0 | 0 | 0/0/54 | 0.037 | 0.074 | list of 2, sha256:bce913fe9db5 | pass |
+| effective_date | date | class | 69 | 23 | 3 | 12 | 8 | 0 | 0 | 0/0/23 | 0.667 | 0.681 | (empty) | fail: too_little_truth |
+| effective_time | free_text | class | 60 | 57 | 1 | 56 | 0 | 0 | 0 | 0/0/57 | 0.050 | 0.083 | (empty) | fail: free_text |
+| exchange_ratio | free_text | class | 47 | 18 | 0 | 16 | 2 | 0 | 0 | 0/0/18 | 0.617 | 0.681 | (empty) | fail: free_text, too_little_truth |
+| financial_advisors | entity_list:name | class | 56 | 56 | 0 | 55 | 1 | 0 | 0 | 0/0/56 | 0.036 | 0.089 | list of 3, sha256:6082b60ad36e | pass |
 | governing_law | name | class | 50 | 50 | 4 | 37 | 9 | 0 | 0 | 0/0/50 | 0.800 | 0.800 | string of 17 chars, sha256:d921ec48259c | pass |
 | intent | label | class | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0/0/0 | - | - | - | fail: descriptive, no_truth, too_little_truth |
 | keywords | entity_list:name | class | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0/0/0 | - | - | - | fail: descriptive, no_truth, too_little_truth |
-| legal_counsel | entity_list:name | class | 30 | 30 | 0 | 29 | 1 | 0 | 0 | 0/0/30 | 0.100 | 0.167 | list of 2, sha256:ac121edc4548 | pass |
-| maud_clause_labels | free_text | class | 150 | 150 | 34 | 57 | 59 | 0 | 0 | 0/150/0 | 0.007 | 0.033 | string of 8185 chars, sha256:2d1b1da37170 | fail: free_text |
+| legal_counsel | entity_list:name | class | 31 | 31 | 0 | 30 | 1 | 0 | 0 | 0/0/31 | 0.097 | 0.161 | list of 2, sha256:ac121edc4548 | pass |
+| maud_clause_labels | free_text | class | 152 | 152 | 34 | 59 | 59 | 0 | 0 | 0/152/0 | 0.007 | 0.033 | string of 8185 chars, sha256:2d1b1da37170 | fail: free_text |
 | maud_clauses | entity_list:free_text | class | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0/0/0 | - | - | - | fail: free_text, no_truth, too_little_truth |
 | merger_consideration | label | class | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0/0/0 | - | - | - | fail: no_truth, too_little_truth |
-| merger_sub | entity_list:name | class | 51 | 44 | 1 | 43 | 0 | 0 | 0 | 0/0/44 | 0.137 | 0.157 | (empty) | pass |
-| outside_date | date | class | 30 | 30 | 0 | 30 | 0 | 0 | 0 | 0/0/30 | 0.067 | 0.133 | string of 10 chars, sha256:5ce8fdc631b0 | pass |
-| parent_termination_fee | money | class | 41 | 16 | 0 | 16 | 0 | 0 | 0 | 0/0/16 | 0.610 | 0.610 | (empty) | fail: too_little_truth |
-| parties | entity_list:name | class | 49 | 49 | 0 | 49 | 0 | 0 | 0 | 0/0/49 | 0.020 | 0.082 | list of 3, sha256:68a4ae4a67d7 | pass |
-| per_share_cash_amount | money | class | 47 | 29 | 1 | 27 | 1 | 0 | 0 | 0/0/29 | 0.383 | 0.447 | (empty) | fail: too_little_truth |
-| signatories | entity_list:name | class | 55 | 55 | 0 | 54 | 1 | 0 | 0 | 0/0/55 | 0.018 | 0.091 | list of 2, sha256:2164f8159862 | pass |
+| merger_sub | entity_list:name | class | 53 | 45 | 1 | 44 | 0 | 0 | 0 | 0/0/45 | 0.151 | 0.170 | (empty) | pass |
+| outside_date | date | class | 31 | 31 | 0 | 31 | 0 | 0 | 0 | 0/0/31 | 0.065 | 0.161 | string of 10 chars, sha256:5ce8fdc631b0 | pass |
+| parent_termination_fee | money | class | 43 | 17 | 0 | 17 | 0 | 0 | 0 | 0/0/17 | 0.605 | 0.605 | (empty) | fail: too_little_truth |
+| parties | entity_list:name | class | 50 | 50 | 0 | 50 | 0 | 0 | 0 | 0/0/50 | 0.020 | 0.080 | list of 3, sha256:68a4ae4a67d7 | pass |
+| per_share_cash_amount | money | class | 49 | 31 | 1 | 29 | 1 | 0 | 0 | 0/0/31 | 0.367 | 0.449 | (empty) | pass |
+| signatories | entity_list:name | class | 57 | 57 | 0 | 56 | 1 | 0 | 0 | 0/0/57 | 0.035 | 0.105 | list of 2, sha256:35f7d5ca5eb8 | pass |
 | subject_matter | free_text | class | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0/0/0 | - | - | - | fail: free_text, descriptive, no_truth, too_little_truth |
 | target | name | class | 24 | 24 | 1 | 21 | 2 | 0 | 0 | 0/0/24 | 0.042 | 0.208 | string of 11 chars, sha256:16bc6ddf1eb3 | fail: too_little_truth |
-| target_termination_fee | money | class | 43 | 43 | 0 | 42 | 1 | 0 | 0 | 0/0/43 | 0.047 | 0.116 | string of 12 chars, sha256:bf91ee646916 | pass |
+| target_termination_fee | money | class | 44 | 44 | 0 | 43 | 1 | 0 | 0 | 0/0/44 | 0.045 | 0.114 | string of 12 chars, sha256:bf91ee646916 | pass |

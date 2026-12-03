@@ -34,14 +34,15 @@ SNAPSHOTS = {
     "hub-ccd040f6": "hub",
     "interim-2026-11-01": "interim",
     "near-gold-2026-11-17": "near_gold",
-    "near-gold-2026-11-30": "near_gold",
+    "near-gold-2026-11-30-r2": "near_gold",
     "gold-review-2026-11-18-r2": "review",
+    "subclass-corrections-df4dfd1": "subclass_correction",
 }
 #: The set behind the committed 2026-11-18 reports (label-sets.yaml ``2026-11-18``); the tests
 #: below that pin counts read it unless they say ``current``.
 DIRS = label_set_directories(LABEL_SETS, "2026-11-18", ROOT / "labels")
 #: The set field evidence reads (label-sets.yaml ``current``): the 2026-11-30 near-gold import
-#: in place of the 2026-11-17 one.
+#: (``-r2``) in place of the 2026-11-17 one, and the reviewed subclass corrections.
 CURRENT = label_set_directories(LABEL_SETS, "current", ROOT / "labels")
 REPORTS = ROOT / "docs/reports/labels"
 
@@ -446,7 +447,7 @@ def test_the_current_set_verifies_strictly_with_every_warning_known() -> None:
     assert owners == {
         ("orphan_decision", "gold-review-2026-11-18-r2"): 1,
         ("subclass_mismatch", "interim-2026-11-01"): 6,
-        ("subclass_mismatch", "near-gold-2026-11-30"): 31,
+        ("subclass_mismatch", "near-gold-2026-11-30-r2"): 31,
     }
     assert all(f.known for f in report.warnings) and verify(report, strict=True) == 0
     result = CliRunner().invoke(app, ["verify", "--strict", "--profile", str(PROFILE), *map(str, CURRENT)])
@@ -455,7 +456,7 @@ def test_the_current_set_verifies_strictly_with_every_warning_known() -> None:
 
 
 def test_the_new_near_gold_snapshot_names_its_source_commit_and_hashes() -> None:
-    snap = load_snapshot(ROOT / "labels" / "near-gold-2026-11-30")
+    snap = load_snapshot(ROOT / "labels" / "near-gold-2026-11-30-r2")
     source = snap.manifest.source
     assert (source["repository"], source["commit"], source["path"]) == (
         "Exios66/local-mailroom-sandbox",
@@ -472,21 +473,42 @@ def test_the_new_near_gold_snapshot_names_its_source_commit_and_hashes() -> None
         ("correspondence.jsonl", 1000, "55dc2afac2dd"),
         ("merger_agreement.jsonl", 62, "8f038ff111bf"),
     ]
-    assert snap.manifest_hash == "731c6d53aac7b0168d75a9ed15de005fd743d482eaf25511881b08d92a69a22b"
+    assert snap.manifest_hash == "214d18d771f06adcd1c141ab5f3b48edfca26b39b576178d986511ccfe7ea68e"
     assert len(snap.manifest.known_warnings) == 31
+    # each accepted warning says what is true: the Hub subclass is wrong and a reviewed
+    # correction exists, so the row is not stale (core schema review, finding 1)
+    assert all(
+        "reviewed subclass correction" in w["reason"] and "not stale" in w["reason"]
+        for w in snap.manifest.known_warnings
+    )
+
+
+def test_the_subclass_corrections_snapshot_holds_decisions_only() -> None:
+    snap = load_snapshot(ROOT / "labels" / "subclass-corrections-df4dfd1")
+    source = snap.manifest.source
+    assert (source["repository"], source["commit"]) == (
+        "Exios66/local-mailroom-sandbox",
+        "df4dfd1abdf40df875454a04371a83ac3d35a831",
+    )
+    assert source["file"]["path"] == "data/labels/review/subclass_corrections.jsonl"
+    assert list(source["dropped_keys"]) == ["evidence", "review.note", "review.source"]
+    corrections = read_layers([snap]).subclass_corrections
+    assert Counter(c.verdict for c in corrections) == {"correct": 66, "rejected": 1}
+    assert snap.manifest_hash == "842e432b6d1c8305563710ff04b06793f6e804bf55462e2de2f175d65d1ed01e"
 
 
 def test_the_new_near_gold_snapshot_documents_per_class() -> None:
-    """Imported documents and labels per class, and how many of its documents verify: the 31
-    rows whose subclass differs from the Hub index (and 4 more that a stale interim label
-    already marks) are unverified, never scored."""
+    """Imported documents and labels per class, and how many of its documents verify. The 31
+    rows whose subclass differs from the Hub index carry a reviewed subclass correction, so
+    they verify (core schema review, finding 1); the 6 corporate documents a stale interim
+    label marks are unverified, never scored."""
     profile = load_profile(PROFILE)
     read = read_layers(load_snapshot_set(CURRENT), legacy_gold_reviews=profile.legacy_gold_reviews)
     index = {e.document_id: e.doc_class for e in read.corpus}
     docs: dict[str, set[str]] = {}
     labels: Counter[str] = Counter()
     for r in read.records:
-        if r.snapshot_id == "near-gold-2026-11-30":
+        if r.snapshot_id == "near-gold-2026-11-30-r2":
             docs.setdefault(index[r.document_id], set()).add(r.document_id)
             labels[index[r.document_id]] += 1
     assert {c: (len(ids), labels[c]) for c, ids in docs.items()} == {
@@ -503,11 +525,10 @@ def test_the_new_near_gold_snapshot_documents_per_class() -> None:
             verified[(cls, document.verified)] += 1
     assert verified == {
         ("contract", True): 413,
-        ("corporate_record", True): 412,
-        ("corporate_record", False): 35,
+        ("corporate_record", True): 441,
+        ("corporate_record", False): 6,
         ("correspondence", True): 1000,
-        ("merger_agreement", True): 60,
-        ("merger_agreement", False): 2,
+        ("merger_agreement", True): 62,
     }
 
 
@@ -526,10 +547,10 @@ def test_the_current_set_scorable_counts_and_tiers() -> None:
         for c, (a, b, s, st) in got.items()
     } == {
         "contract": (600, 600, 600, {"gold": 0, "hub": 509, "interim": 45, "near_gold": 3548}),
-        "corporate_record": (450, 415, 415, {"gold": 8, "hub": 2043, "interim": 571, "near_gold": 1747}),
+        "corporate_record": (450, 444, 444, {"gold": 8, "hub": 2188, "interim": 617, "near_gold": 1893}),
         "correspondence": (1000, 1000, 1000, {"gold": 0, "hub": 5000, "interim": 933, "near_gold": 6367}),
         "insurance_claim": (1100, 1100, 1100, {"gold": 0, "hub": 17600, "interim": 536, "near_gold": 0}),
-        "merger_agreement": (152, 150, 150, {"gold": 0, "hub": 150, "interim": 93, "near_gold": 673}),
+        "merger_agreement": (152, 152, 152, {"gold": 0, "hub": 152, "interim": 93, "near_gold": 694}),
     }
     assert dict(tiers) == {
         ("gold", "review:gold"): 8,
@@ -538,7 +559,7 @@ def test_the_current_set_scorable_counts_and_tiers() -> None:
         ("silver", "interim:correction"): 45,
         ("silver", "interim:derived"): 836,
         ("silver", "interim:gap_fill"): 1343,
-        ("silver", "near_gold"): 11332,
+        ("silver", "near_gold"): 11499,
         ("silver", "review:near_gold"): 1042,
     }
 

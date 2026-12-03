@@ -8,12 +8,15 @@ sets:
   current:
     description: >-
       The set field evidence reads (core extraction schema plan, decision 3): the Hub, the
-      interim overlay, the near-gold overlay at sandbox df4dfd1 and the pre-gate review decisions.
+      interim overlay, the near-gold overlay at sandbox df4dfd1 (re-imported as -r2 with true
+      known-warning reasons), the pre-gate review decisions and the sandbox's reviewed subclass
+      corrections at df4dfd1 (decisions only), which the resolver applies where they fit the index.
     snapshots:
       - hub-ccd040f6
       - interim-2026-11-01
-      - near-gold-2026-11-30
+      - near-gold-2026-11-30-r2
       - gold-review-2026-11-18-r2
+      - subclass-corrections-df4dfd1
   "2026-11-18":
     description: >-
       The set behind the committed 2026-11-18 data-quality and coverage reports

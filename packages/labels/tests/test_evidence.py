@@ -350,7 +350,8 @@ def test_the_report_header_names_the_current_set_and_every_input_hash() -> None:
         "gold-review-2026-11-18-r2": "4e8266d64f0d",
         "hub-ccd040f6": "9b4eec646758",
         "interim-2026-11-01": "1ddc940d6320",
-        "near-gold-2026-11-30": "731c6d53aac7",
+        "near-gold-2026-11-30-r2": "214d18d771f0",
+        "subclass-corrections-df4dfd1": "842e432b6d1c",
     }
     assert r["split"] == {
         "split_id": "runbook-v2",
@@ -364,7 +365,7 @@ def test_the_design_worked_cases_on_the_committed_data() -> None:
     """Merger effective_date: many labels, few values. A CMS claim field fixed by subclass."""
     c = committed_inputs_report()["classes"]
     eff = c["merger_agreement"]["fields"]["effective_date"]
-    assert (eff["labelled"], eff["valued"], eff["valued_by_set"]["dev"]) == (67, 23, 12)
+    assert (eff["labelled"], eff["valued"], eff["valued_by_set"]["dev"]) == (69, 23, 12)
     claim_type = c["insurance_claim"]["fields"]["claim_type"]
     assert (claim_type["valued"], claim_type["within_subclass_dominant_share"]) == (1100, 1.0)
     assert claim_type["dominant_share"] == 0.545455
@@ -372,10 +373,10 @@ def test_the_design_worked_cases_on_the_committed_data() -> None:
     assert coverage["within_subclass_dominant_share"] == 0.912727
     assert {cls: (x["verified_documents"], x["unverified_documents"]) for cls, x in c.items()} == {
         "contract": (600, 0),
-        "corporate_record": (415, 35),
+        "corporate_record": (444, 6),
         "correspondence": (1000, 0),
         "insurance_claim": (1100, 0),
-        "merger_agreement": (150, 2),
+        "merger_agreement": (152, 0),
     }
 
 

@@ -220,11 +220,20 @@ mailroom-labels import-interim --out labels/interim-2026-11-01 --source-dir <san
 mailroom-labels import-near-gold --out labels/near-gold-2026-11-17 --source-dir <sandbox>/data/labels/gold-overlay \
     --source-path data/labels/gold-overlay --repository Exios66/local-mailroom-sandbox \
     --commit 93f298c2c03c58d36c5ef15874736c6ea211d9ab --check
-mailroom-labels import-near-gold --out labels/near-gold-2026-11-30 --source-dir <sandbox at df4dfd1>/data/labels/gold-overlay \
+mailroom-labels import-near-gold --out labels/near-gold-2026-11-30-r2 --source-dir <sandbox at df4dfd1>/data/labels/gold-overlay \
     --source-path data/labels/gold-overlay --repository Exios66/local-mailroom-sandbox \
     --commit df4dfd1abdf40df875454a04371a83ac3d35a831 \
-    --known-warnings config/clients/mailroom-dataset/known-warnings.yaml --check
+    --known-warnings config/clients/mailroom-dataset/known-warnings.yaml \
+    --excerpt-policy config/clients/mailroom-dataset/overlay-import.yaml --check
+mailroom-labels import-subclass-corrections --out labels/subclass-corrections-df4dfd1 \
+    --source-file <sandbox at df4dfd1>/data/labels/review/subclass_corrections.jsonl \
+    --source-path data/labels/review/subclass_corrections.jsonl --repository Exios66/local-mailroom-sandbox \
+    --commit df4dfd1abdf40df875454a04371a83ac3d35a831 --check
 ```
+
+`--excerpt-policy` caps evidence excerpts (never label values) at the configured length, cut at a
+word boundary with the policy's marker, and records the cap and counts in the manifest; the
+earlier imports were built without it and rebuild without it.
 
 `<sandbox>` is a checkout of the sandbox at that commit (for the 2026-11-30 snapshot, the files
 at `df4dfd1` read with `git show`, for example). The committed review snapshot

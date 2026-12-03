@@ -150,6 +150,7 @@ and `config/clients/mailroom-dataset/overlay-import.yaml`; tests in `test_excerp
 | Deterministic, bounded, a prefix of the excerpt (property) | `test_the_cut_is_deterministic_bounded_and_a_prefix` |
 | The policy file is checked; the committed one caps at 240 | `test_the_policy_loader_refuses_a_bad_file`, `test_the_committed_policy_caps_at_240` |
 | The import cuts excerpts, never values, and records counts only; no policy copies as given | `test_the_import_cuts_excerpts_never_values_and_records_counts`, `test_without_a_policy_the_import_copies_excerpts_unchanged` |
+| The committed near-gold r2 excerpts are at most 240 characters, with the counts in its manifest | `test_the_committed_near_gold_r2_excerpts_are_capped` |
 
 Mutation shown red: the word-boundary back-up disabled. No check in the workspace reads an
 excerpt's text against the document (the span offsets still name the full span); a future
