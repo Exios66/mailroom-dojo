@@ -556,6 +556,22 @@ NEGATIVE: list[tuple[str, str]] = [
         "record = Factory().import_module()\nrecord.value = 1\nFactory().import_module().other = 2\n",
     ),
     ("import-module-method-on-local-name", "f = Factory()\nr = f.import_module()\nr.value = 1\n"),
+    # a local named self in a classmethod or __new__ is the instance it built (a frozen constructor)
+    (
+        "classmethod-local-self",
+        "class A:\n    @classmethod\n    def build(cls, v):\n        self = cls()\n"
+        "        object.__setattr__(self, 'v', v)\n        return self\n",
+    ),
+    (
+        "new-local-self",
+        "class A:\n    def __new__(cls, v):\n        self = super().__new__(cls)\n"
+        "        object.__setattr__(self, 'v', v)\n        return self\n",
+    ),
+    (
+        "classmethod-local-self-dunder-setattr",
+        "class A:\n    @classmethod\n    def build(cls, v):\n        self = cls()\n"
+        "        self.__setattr__('v', v)\n        setattr(self, 'w', v)\n        return self\n",
+    ),
     (
         "setattr-alias-on-self",
         "class A:\n    def m(self):\n        s = setattr\n        s(self, 'x', 1)\n",

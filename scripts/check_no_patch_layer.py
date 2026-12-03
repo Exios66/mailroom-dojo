@@ -28,7 +28,10 @@ G1, no runtime monkeypatching. Patterns:
   reported, since it binds to any object. ``cls`` is not ``self``: a classmethod that writes
   its own class at run time is reported, and so is a ``self`` that is the first parameter of
   a classmethod or staticmethod (decorated, under any module prefix) or of
-  ``__init_subclass__``, ``__class_getitem__`` or ``__new__``.
+  ``__init_subclass__``, ``__class_getitem__`` or ``__new__``. A ``self`` bound inside one of
+  those (``self = cls()``, then ``object.__setattr__(self, ...)``: the usual frozen-instance
+  constructor) is the instance it built and is not reported; a zero-argument ``super()``
+  there is bound to the class and is.
 - ``sys-modules-write``: an item store or delete on ``sys.modules`` (any import spelling), a
   mutating method call on it (the mapping methods above), an in-place merge
   ``sys.modules |= {...}``, or an ``operator`` item setter whose first argument is it.
@@ -75,9 +78,10 @@ a container (``getattr(builtins, 'setattr')``,
 ``importlib.import_module('operator').setitem``); only ``importlib`` and ``builtins`` bound
 to a name from a loader call are followed. A name rebound through ``global`` from
 another module, ``exec``, ``eval`` or ``compile``, ``gc.get_referents`` and other
-reflection. A ``self`` that is not the instance: ``self`` rebound inside a method
-(``self = json``), a classmethod or staticmethod made other than by a decorator
-(``f = classmethod(f)``) or behind another decorator's name, or a method of a metaclass. A
+reflection. A ``self`` that is not the instance: ``self`` rebound inside a method, or bound
+inside a classmethod-like function, to something else (``self = json``), a classmethod or
+staticmethod made other than by a decorator (``f = classmethod(f)``) or behind another
+decorator's name, or a method of a metaclass. A
 symlink above a scanned root, or a root that is itself a symlink. The names are per file,
 not per scope, so a name imported (or a setter bound) anywhere in a file counts everywhere
 in it.
@@ -439,7 +443,15 @@ class _Scanner(ast.NodeVisitor):
         return ".".join(name for _, name in self.scope) or "<module>"
 
     def _in_method(self) -> bool:
+        """Directly in a function of a class body whose first parameter may be the instance."""
         return len(self.scope) >= 2 and self.scope[-1][0] == "def" and self.scope[-2][0] == "class"
+
+    def _self_is_instance(self) -> bool:
+        """Directly in a function of a class body where a name ``self`` is the instance: a method,
+        or a classmethod-like function whose ``self`` is a local it built (``self = cls()``)."""
+        return (
+            len(self.scope) >= 2 and self.scope[-1][0] in {"def", "classdef"} and self.scope[-2][0] == "class"
+        )
 
     def _visit_scoped(self, kind: str, node: ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef) -> None:
         self.scope.append((kind, node.name))
@@ -451,16 +463,19 @@ class _Scanner(ast.NodeVisitor):
 
     @staticmethod
     def _def_kind(node: ast.FunctionDef | ast.AsyncFunctionDef) -> str:
-        """``def`` for a function whose first parameter may be the instance; ``classdef`` for a
-        classmethod, staticmethod or implicit classmethod (``__init_subclass__``, ``__new__``),
-        where a parameter named ``self`` is a class or anything at all."""
+        """``def`` for a function whose first parameter may be the instance. For a classmethod,
+        staticmethod or implicit classmethod (``__init_subclass__``, ``__new__``): ``classdef-self``
+        when its first parameter is named ``self`` (a class or anything at all, never the
+        instance), else ``classdef``, where a local ``self`` (``self = cls()``) is the instance it
+        built but a zero-argument ``super()`` is bound to the class."""
         decorators = {
             d.id if isinstance(d, ast.Name) else d.attr
             for d in node.decorator_list
             if isinstance(d, (ast.Name, ast.Attribute))
         }
         if decorators & _NOT_INSTANCE_DECORATORS or node.name in _IMPLICIT_CLASSMETHODS:
-            return "classdef"
+            positional = [*node.args.posonlyargs, *node.args.args]
+            return "classdef-self" if positional and positional[0].arg == "self" else "classdef"
         return "def"
 
     def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
@@ -528,7 +543,7 @@ class _Scanner(ast.NodeVisitor):
         self.generic_visit(node)
 
     def _target_is_self(self, target: ast.expr) -> bool:
-        return self._in_method() and isinstance(target, ast.Name) and target.id == "self"
+        return self._self_is_instance() and isinstance(target, ast.Name) and target.id == "self"
 
     @staticmethod
     def _describe(node: ast.Call, target: ast.expr | None) -> str:
@@ -574,9 +589,11 @@ class _Scanner(ast.NodeVisitor):
                 self._add(node, "setattr", f"{ast.unparse(func)}(...) on a super() with arguments")
                 self.generic_visit(node)
                 return
-            bound_to_self = is_super or (isinstance(receiver, ast.Name) and receiver.id == "self")
-            if bound_to_self:
-                if not self._in_method():
+            on_self = isinstance(receiver, ast.Name) and receiver.id == "self"
+            if is_super or on_self:
+                # a zero-argument super() is the instance only in a method; a self also in a
+                # classmethod-like function that built it
+                if not (self._in_method() if is_super else self._self_is_instance()):
                     self._add(node, "setattr", f"{ast.unparse(func)}(...) outside a method of its own class")
             else:
                 target = node.args[0] if node.args else None
