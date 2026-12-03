@@ -68,6 +68,11 @@ Also `assign`, `release`, `escalate`, `defer` and `reopen` (see `desk.py`, "Case
 - Every desk append happens under the run's desk lock, with the writer id `desk`, opened,
   flushed and closed per action. For an experiment run the desk also holds the record's
   seal lock, so a seal cannot land between the "is this run closed?" check and the append.
+- The record already refuses a second live writer with the id `desk` (`WriterInUse`, in
+  this process or another), so two desks can never interleave in one segment. The desk
+  lock's job is to turn the loser into a typed outcome: it waits its turn and then re-reads
+  the case (`AlreadyInReview`, `AssignedToOther`, `StaleCase`, ...), or gives up with
+  `DeskLockTimeout`, instead of meeting a raw record error in the middle of an action.
 - The desk lock serializes desk actions only; it does not lock out other record writers.
   The record leaves document ownership across processes to its callers (`mailroom_record.log`,
   "One owner per document"), so the contract is: the engine flushes and closes its writer

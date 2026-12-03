@@ -51,8 +51,8 @@ Queue state is a fold over a document's `review` events since its last non-revie
 |---|---|---|
 | enqueue | `kind="review"`, `node="human_review"`, `cause=<primary cause>`, `payload={action:"enqueue", causes, rule, priority, sla_hours, queue, required_role, prefill_ref, sampled, policy_name, policy_hash, requested_by, class_hint, confidence_hint}`, `inputs` = blobs shown. D1 extended the first draft (`causes, rule, priority, sla_hours, queue, requested_by, sampled?`) with `required_role`, `prefill_ref`, `policy_name`, `policy_hash`, `class_hint` and `confidence_hint`, so the event records everything the routing read and decided. `requested_by`, `class_hint` and `prefill_ref` are references (ASCII letters, digits and `_ . : - /`, at most 128 characters: no whitespace, controls or non-ASCII, bounded; a short label or a path-like string still fits, so free text goes in blobs). `prefill_ref` is an opaque name: D3 looks it up by name and never uses it as a filesystem path | yes |
 | assign, claim, release, escalate, defer, reopen, comment-free state changes | `kind="review"`, `payload={action, actor, ...}` | yes |
-| resolve (approve_as_is, correct, reclassify) | `kind="output"`, `decision={resolution, route}`, `outputs=[human_correction blob]`, `payload={reviewer, ...}` | no |
-| resolve (reject) | `kind="decision"`, `cause=<reject reason token>`, `outputs=[human_correction blob]` | no |
+| resolve (approve_as_is, correct, reclassify) | `kind="output"`, `decision={resolution, route}`, `outputs=[human_correction blob]`, `payload={action:"resolve", reviewer, resolution, route, client_ref, profile_hash, case_seq, fields_accepted, fields_corrected}` | no |
+| resolve (reject) | `kind="decision"`, `cause=<reject reason token>`, `decision={resolution, route}` (route `reject`), `outputs=[human_correction blob]`, and the same `payload` as the other resolutions (D2 code: `Desk.resolve`, `ResolutionPayload`) | no |
 
 This matches the record index's rule (a document is in review exactly when its head event is a
 `review`), so `Index.review_queue()` and the desk's fold must agree; a test asserts it on every
