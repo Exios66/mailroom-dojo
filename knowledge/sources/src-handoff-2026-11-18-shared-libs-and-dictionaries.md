@@ -14,12 +14,12 @@ repo_path: docs/handoff/2026-11-18-shared-libs-and-dictionaries.md
 relations:
 - target: pkg-common
   type: documents
-  confidence: extracted
-  because: package named in the doc's header lines
+  confidence: inferred
+  because: package named in the doc's first lines, not its title or first paragraph
 - target: pkg-dictionaries
   type: documents
-  confidence: extracted
-  because: package named in the doc's header lines
+  confidence: inferred
+  because: package named in the doc's first lines, not its title or first paragraph
 ---
 
 # Handoff: shared libraries, tooling and dictionaries

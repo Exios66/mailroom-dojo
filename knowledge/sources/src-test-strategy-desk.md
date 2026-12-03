@@ -15,11 +15,11 @@ relations:
 - target: pkg-desk
   type: documents
   confidence: extracted
-  because: package named in the doc's header lines
+  because: package named in the doc's title or first paragraph
 - target: pkg-record
   type: documents
-  confidence: extracted
-  because: package named in the doc's header lines
+  confidence: inferred
+  because: package named in the doc's first lines, not its title or first paragraph
 ---
 
 # Test strategy: `mailroom_desk` (project 7)

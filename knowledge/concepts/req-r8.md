@@ -10,11 +10,6 @@ tags:
 - requirement
 sources:
 - '[[src-specs-2026-11-18-lean-rewrite-design]]'
-relations:
-- target: pkg-record
-  type: involves
-  confidence: extracted
-  because: 'spec table: R8 lists ''All; see `docs/test-strategy-record.md`'''
 ---
 
 # R8: Tests exercise real behavior and detect every error state and point of failure, never only one-off unit tests

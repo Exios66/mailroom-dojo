@@ -14,8 +14,8 @@ repo_path: docs/handoff/2026-11-18-dojo-scoring-core.md
 relations:
 - target: pkg-dojo
   type: documents
-  confidence: extracted
-  because: package named in the doc's header lines
+  confidence: inferred
+  because: package named in the doc's first lines, not its title or first paragraph
 ---
 
 # Handoff: Dojo scoring core (project 3, chunk 1)

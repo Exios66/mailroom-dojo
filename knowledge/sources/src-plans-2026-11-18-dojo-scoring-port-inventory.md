@@ -15,7 +15,7 @@ relations:
 - target: pkg-dojo
   type: documents
   confidence: extracted
-  because: package named in the doc's header lines
+  because: package named in the doc's title or first paragraph
 ---
 
 # Dojo port inventory: field scoring, classification, goldens

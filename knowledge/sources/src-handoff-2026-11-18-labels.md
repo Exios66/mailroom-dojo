@@ -14,8 +14,8 @@ repo_path: docs/handoff/2026-11-18-labels.md
 relations:
 - target: pkg-labels
   type: documents
-  confidence: extracted
-  because: package named in the doc's header lines
+  confidence: inferred
+  because: package named in the doc's first lines, not its title or first paragraph
 ---
 
 # Handoff: project 2 (labels package and EDA move)

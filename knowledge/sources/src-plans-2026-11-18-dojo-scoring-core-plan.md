@@ -15,7 +15,7 @@ relations:
 - target: pkg-dojo
   type: documents
   confidence: extracted
-  because: package named in the doc's header lines
+  because: package named in the doc's title or first paragraph
 - target: planned-engine
   type: mentions
   confidence: inferred

@@ -15,7 +15,7 @@ relations:
 - target: pkg-record
   type: documents
   confidence: extracted
-  because: package named in the doc's header lines
+  because: package named in the doc's title or first paragraph
 ---
 
 # Record and Store Implementation Plan (project 1 of 6)

@@ -15,7 +15,7 @@ relations:
 - target: cfg-review
   type: references
   confidence: extracted
-  because: path string in mailroom_desk/__init__.py, mailroom_desk/errors.py, mailroom_desk/models.py
+  because: path string in mailroom_desk/__init__.py, mailroom_desk/errors.py, mailroom_desk/models.py (+2 more files)
 - target: pkg-labels
   type: depends-on
   confidence: extracted
