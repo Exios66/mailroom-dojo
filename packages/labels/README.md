@@ -46,7 +46,12 @@ Scripts (`scripts/`): `fetch_hub.py` downloads pinned Hub files and verifies eac
 the dataset's `manifest.txt`, deleting any download that fails or does not match (the only
 code here that touches the network);
 `build_profile.py` writes the client profile from the dataset's EDA schemas and the Hub
-(`--check` compares); `labels_report.py` writes the data-quality and coverage reports in
+(`--check` compares); with `--reuse-sources <generated profile>` instead of `--eda-dir`,
+`--eda-commit` and `--hub-dir` it rebuilds offline, copying `dataset`, `vocabularies` and
+`classes` byte for byte from that profile and recomputing only the code tables (`precedence`,
+`scorable_statuses` and, from G1, `tiers`), and its header says so. That mode does not
+re-verify the source hashes: the next time the EDA checkout and a Hub download are available,
+run a full build from the sources and `--check` it; `labels_report.py` writes the data-quality and coverage reports in
 `docs/reports/labels/` with our own tokens only (a label value appears as its type, size and
 a short sha256, never as text); `derive_review_snapshot.py` derives a new review snapshot whose
 notes name the reviewing role instead of a person's initials (`--check` compares; see
