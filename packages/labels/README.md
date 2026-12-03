@@ -105,7 +105,9 @@ The exact field-by-field shapes are in the `layers.py` docstring. The client pro
 `precedence` orders the ranks (highest first); a rank it leaves out is never truth, and
 `interim:disputed` can never be listed. A label whose content hash or class disagrees with
 the Hub corpus index is stale: it is never truth, and its document is unverified, so the
-document has no scorable fields but does not block any other.
+document has no scorable fields but does not block any other. A staged label's subclass is
+the sandbox's reviewed subclass correction, not a disagreement: it becomes the document's
+subclass, and only two staged labels naming different subclasses make the document stale.
 
 ## Snapshots
 

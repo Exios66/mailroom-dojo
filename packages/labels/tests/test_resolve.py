@@ -24,6 +24,7 @@ from labels_testkit import (
 )
 from mailroom_labels.layers import CURRENT_LAYER_SCHEMA, corpus_index, read_layers
 from mailroom_labels.models import PRESENCES, CorpusEntry, LayerRecord
+from mailroom_labels.quality import check_dirs
 from mailroom_labels.resolve import resolve
 from mailroom_labels.snapshot import load_snapshot_set
 
@@ -77,6 +78,8 @@ def oracle_stale(r: LayerRecord, entry: CorpusEntry | None) -> bool:
         return True
     if r.doc_class is not None and r.doc_class != entry.doc_class:
         return True
+    if r.layer == "staged":  # a staged subclass is a reviewed correction
+        return False
     return r.subclass is not None and r.subclass != entry.subclass
 
 
@@ -86,7 +89,11 @@ def oracle(records: list[LayerRecord], index: dict[str, CorpusEntry]) -> dict:
         mine = [r for r in records if r.document_id == doc]
         entry = index.get(doc)
 
-        def stale(r: LayerRecord, entry: CorpusEntry | None = entry) -> bool:
+        subs = {r.subclass for r in mine if r.layer == "staged" and r.subclass and not oracle_stale(r, entry)}
+
+        def stale(r: LayerRecord, entry: CorpusEntry | None = entry, subs: set = subs) -> bool:
+            if r.layer == "staged" and r.subclass and len(subs) > 1:
+                return True  # staged cuts that disagree on the subclass
             return oracle_stale(r, entry)
 
         verified = entry is not None and entry.text_verified and not any(stale(r) for r in mine)
@@ -180,7 +187,7 @@ def layer_sets(draw):
                 source=f"src-{rank}",
                 content_sha256=None if sha is None else (text_hash(doc)[:16] if sha == "good" else "0" * 16),
                 doc_class=draw(st.sampled_from([None, "letter", "letter", "filing"])),
-                subclass=draw(st.sampled_from([None, "email"])),
+                subclass=draw(st.sampled_from([None, "email", "memo"])),
                 snapshot_id=f"s{draw(st.integers(0, 2))}",
                 file="rows.jsonl",
                 line=i + 1,
@@ -614,3 +621,46 @@ def test_a_signed_gate_row_that_differs_from_the_hub_or_has_no_hub_value_is_gold
     assert (differs.value, differs.rank, differs.tier) == ("Gate", "review:gold", "gold")
     no_hub = _gated(tmp_path / "b", basis, "Gate", {})
     assert (no_hub.value, no_hub.rank, no_hub.tier) == ("Gate", "review:gold", "gold")
+
+
+# --- a staged row's subclass is the sandbox's reviewed subclass, not staleness ---------------
+
+
+def test_a_staged_subclass_correction_keeps_the_document_scorable(tmp_path: Path) -> None:
+    hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Hub", "recipient": "R"})])
+    staged = make_snapshot(tmp_path, "staged", [staged_row("D1", {"sender": "Staged"}, subclass="memo")])
+    doc = resolve_dirs([hub, staged])["D1"]
+    assert (doc.verified, doc.unverified_reasons) == (True, ())
+    assert doc.subclass == "memo"  # the staged (reviewed) subclass is the document's subclass
+    assert doc.scorable_fields == frozenset({"sender", "recipient"})
+    assert doc.fields["sender"].rank == "staged"
+    report, _ = check_dirs([hub, staged], profile())
+    assert [f.kind for f in report.findings] == []
+
+
+def test_a_staged_row_with_another_class_is_still_stale(tmp_path: Path) -> None:
+    hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Hub"})])
+    staged = make_snapshot(
+        tmp_path, "staged", [staged_row("D1", {"sender": "Staged"}, doc_class="filing", subclass="annual")]
+    )
+    doc = resolve_dirs([hub, staged])["D1"]
+    assert (doc.verified, doc.unverified_reasons) == (False, ("stale_label",))
+
+
+def test_two_staged_rows_that_disagree_on_the_subclass_make_the_document_unverified(tmp_path: Path) -> None:
+    hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Hub"})])
+    a = make_snapshot(
+        tmp_path, "staged", [staged_row("D1", {"sender": "A"}, subclass="memo")], snapshot_id="st-a"
+    )
+    b = make_snapshot(
+        tmp_path, "staged", [staged_row("D1", {"recipient": "B"}, subclass="email")], snapshot_id="st-b"
+    )
+    doc = resolve_dirs([hub, a, b])["D1"]
+    assert (doc.verified, doc.unverified_reasons) == (False, ("stale_label",))
+
+
+def test_a_staged_subclass_the_profile_does_not_know_is_an_unknown_subclass(tmp_path: Path) -> None:
+    hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Hub"})])
+    staged = make_snapshot(tmp_path, "staged", [staged_row("D1", {"sender": "Staged"}, subclass="fax")])
+    report, _ = check_dirs([hub, staged], profile())
+    assert [(f.kind, f.doc) for f in report.findings] == [("unknown_subclass", "D1")]

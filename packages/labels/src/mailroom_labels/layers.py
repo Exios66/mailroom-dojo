@@ -37,6 +37,8 @@ row per document (rank and status ``staged``, tier silver; ADR-0011)::
   ``presence`` is ``populated``, ``schema_documented_absence`` or ``not_applicable``;
   ``content_sha256`` is 16 to 64 lowercase hex digits or null. The rows add no corpus entry:
   the Hub stays the index, so a staged label whose hash or class disagrees with it is stale.
+  Its ``subclass`` is the sandbox's reviewed subclass correction: never staleness, and the
+  document's subclass when a staged snapshot covers it (``resolve``).
 
 ``review`` / ``mailroom-labels/review/v2`` (current) — v1 (below) plus ``reviewer.id`` and
 ``reviewer.initials`` (each a name or null) and an optional ``gate`` block, null or

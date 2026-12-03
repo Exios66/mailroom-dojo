@@ -187,7 +187,8 @@ def _check_record(r: LayerRecord, index: dict, profile: ClientProfile, have_hub:
                 ),
                 ("class_mismatch", r.document_id, r.snapshot_id, r.file),
             )
-        if r.subclass is not None and r.subclass != entry.subclass:
+        # a staged subclass is the sandbox's reviewed correction, not a disagreement
+        if r.subclass is not None and r.subclass != entry.subclass and r.layer != "staged":
             out.add(
                 finding(
                     "subclass_mismatch",
@@ -210,7 +211,7 @@ def _check_record(r: LayerRecord, index: dict, profile: ClientProfile, have_hub:
                 ("stale_content_hash", r.document_id, r.snapshot_id, r.file),
             )
     doc_class = entry.doc_class if entry is not None else r.doc_class
-    subclass = entry.subclass if entry is not None else r.subclass
+    subclass = entry.subclass if entry is not None and r.layer != "staged" else r.subclass
     spec = profile.classes.get(doc_class) if doc_class is not None else None
     if spec is None:
         if doc_class is not None:

@@ -13,7 +13,11 @@ Rules (plan decision 1 and 4, ``docs/plans/2026-11-18-labels-plan.md``):
   it. Such labels stay visible in ``layers_seen`` or, when nothing else labels the field, in
   ``DocumentLabels.untrusted``.
 - A label is **stale** when it disagrees with the corpus index: its content hash does not
-  name the indexed text, or its class or subclass differs. A stale label is never truth
+  name the indexed text, or its class or subclass differs. A staged label's subclass is the
+  exception: it carries the sandbox's reviewed subclass correction (design section 3), so it
+  is not compared with the index; the staged subclass becomes the document's subclass. Two
+  staged labels of one document that name different subclasses are all stale. A stale label
+  is never truth
   (the sandbox's "a hash mismatch leaves the document untouched") and the document becomes
   unverified. An unverified document (also: not in the index, or Hub text not verified)
   keeps its resolved labels but has no ``scorable_fields``: it is flagged, never silently
@@ -53,18 +57,22 @@ from mailroom_record.hashing import canonical_json
 __all__ = ["is_stale", "resolve", "resolve_document"]
 
 _GOLD = "review:gold"
+_STAGED = "staged"
 #: The Hub's ranks: a gate decision equal to one of these labels confirms it (ground truth).
 _HUB_RANKS = ("hub", "hub:absent")
 
 
 def is_stale(record: LayerRecord, entry: CorpusEntry | None) -> bool:
-    """True when ``record`` disagrees with the corpus index entry of its document."""
+    """True when ``record`` disagrees with the corpus index entry of its document. A staged
+    record's subclass is a reviewed correction, never compared with the index."""
     if entry is None:
         return False
     if not hash_matches(record.content_sha256, entry.content_sha256):
         return True
     if record.doc_class is not None and record.doc_class != entry.doc_class:
         return True
+    if record.layer == _STAGED:
+        return False
     return record.subclass is not None and record.subclass != entry.subclass
 
 
@@ -94,11 +102,16 @@ def resolve_document(
     elif not entry.text_verified:
         reasons.append("hub_text_unverified")
     stale = {id(r): is_stale(r, entry) for r in recs}
+    staged_subclasses = {r.subclass for r in recs if r.layer == _STAGED and r.subclass and not stale[id(r)]}
+    if len(staged_subclasses) > 1:  # staged cuts disagree on the reviewed subclass: none is trusted
+        stale.update({id(r): True for r in recs if r.layer == _STAGED and r.subclass})
     if any(stale.values()):
         reasons.append("stale_label")
 
     if entry is not None:
         doc_class, subclass, content = entry.doc_class, entry.subclass, entry.content_sha256
+        if len(staged_subclasses) == 1:
+            (subclass,) = staged_subclasses
     else:
         doc_class = next((r.doc_class for r in recs if r.doc_class is not None), None)
         subclass = next((r.subclass for r in recs if r.subclass is not None), None)
