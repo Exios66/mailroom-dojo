@@ -409,6 +409,12 @@ def test_run_selection(tmp_path: Path) -> None:
         desk.export_labels(tmp_path / "unknown", run_ids=["nope"])
     assert not (tmp_path / "named").exists() and not (tmp_path / "unknown").exists()
     assert desk.export_labels(tmp_path / "none", run_ids=[]).decisions == 0
+    # A bare string is one run id, not a list of one-character ids: refused, as are
+    # non-string ids, before any target is created.
+    for bad in ("live", b"live", ["live", 1], [None]):
+        with pytest.raises(TypeError, match="run_ids"):
+            desk.export_labels(tmp_path / "bad", run_ids=bad)  # type: ignore[arg-type]
+    assert not (tmp_path / "bad").exists()
 
 
 # --- free text ------------------------------------------------------------------------

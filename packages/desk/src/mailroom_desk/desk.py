@@ -942,11 +942,18 @@ class Desk:
         which resolution counts, what is left out and why). ``out_dir`` must be missing or
         empty (``ExportTargetExists``); the snapshot id defaults to its name. A named run
         that is unknown, pruned or damaged raises ``UnknownRun``, ``RunArchived`` or
-        ``RecordDamaged``; over every run a pruned run is listed in ``archived_runs``."""
+        ``RecordDamaged``; over every run a pruned run is listed in ``archived_runs``.
+        ``run_ids`` given as one string (or bytes), or holding anything but strings, is a
+        ``TypeError``: a bare string would be read as one run per character."""
         if run_ids is None:
             named, wanted = False, self.run_ids()
         else:
-            named, wanted = True, sorted(set(run_ids))
+            if isinstance(run_ids, (str, bytes)):
+                raise TypeError("run_ids must be an iterable of run ids, not one string")
+            given = list(run_ids)
+            if not all(isinstance(rid, str) for rid in given):
+                raise TypeError("run_ids must hold run ids (strings) only")
+            named, wanted = True, sorted(set(given))
             for rid in wanted:
                 self.run(rid)
         per_run: dict[str, list[dict[str, Any]]] = {}
