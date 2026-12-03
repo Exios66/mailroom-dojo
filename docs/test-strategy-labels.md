@@ -117,13 +117,18 @@ Mutation shown red: count every scorable label as valued (five tests fail).
 
 ## Evidence rules (core extraction schema plan, step 2)
 
-`mailroom_labels.evidence_rules` and `config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml`;
-tests in `test_evidence_rules.py`. The boundary cases use synthetic rules carrying the design's
-numbers, so retuning the committed (provisional) file moves only the committed-file tests.
+`mailroom_labels.evidence_rules` and `config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml`
+(schema v2: scaled bars, tier weights, `unconfirmed_by_truth`, `needs_contract`); tests in
+`test_evidence_rules.py`. The boundary cases use synthetic rules, so retuning the committed
+(provisional) file moves only the committed-file tests.
 
 | Claim | Test |
 | --- | --- |
-| Each bar at, just below and just above its threshold (class and subclass valued and dev bars, near-constant, fixed by subclass, no truth) | `test_valued_bar_boundaries`, `test_dev_bar_boundaries`, `test_near_constant_boundaries`, `test_fixed_by_subclass_boundaries`, `test_no_truth_boundary` |
+| A scaled bar is clamped to its floor and cap, uses the written decimal, never falls as documents grow, and is scaled to its own scope | `test_a_scaled_bar_is_clamped_to_its_floor_and_cap`, `test_a_scaled_bar_uses_the_share_as_written_not_a_binary_float`, `test_a_scaled_bar_is_bounded_and_never_falls_as_documents_grow`, `test_the_bars_of_a_scope_are_scaled_to_its_own_documents` |
+| Tier weights apply to the valued counts, not to confirming; silver alone never confirms | `test_tier_weights_apply_to_the_valued_count_and_not_to_confirming`, `test_silver_counts_half_against_the_bar`, `test_silver_alone_never_confirms_a_field_however_much_there_is` |
+| Each bar at, just below and just above its threshold (weighted valued and dev, confirming, near-constant, fixed by subclass, no truth) | `test_valued_bar_boundaries`, `test_dev_bar_boundaries`, `test_confirming_bar_boundaries`, `test_near_constant_boundaries`, `test_fixed_by_subclass_boundaries`, `test_no_truth_boundary` |
+| A field that requires a contract fails until one defines a scale of at least two distinct levels; the contracts file is read or absent | `test_a_field_that_requires_a_contract_fails_until_one_defines_its_scale`, `test_a_contract_defines_a_scale_with_at_least_two_distinct_levels`, `test_an_absent_contracts_file_defines_no_scale`, `test_an_unreadable_contracts_file_is_a_config_error` |
+| Fields failing only confirmation are listed apart; the header names the contracts file | `test_a_field_failing_only_confirmation_is_listed_apart`, `test_the_header_names_the_contracts_file` |
 | Only simple Dojo types pass; a field the scoring profile does not declare fails `free_text` | `test_only_simple_types_pass` |
 | Descriptive fields fail by name; no labels fail no share rule; fixed by subclass is class-only | `test_a_descriptive_field_fails_by_name`, `test_no_labels_fail_no_share_rule`, `test_fixed_by_subclass_does_not_apply_to_a_subclass_field` |
 | Every failing rule is named, in the closed-set order | `test_every_failing_rule_is_named_in_the_closed_set_order` |
@@ -132,11 +137,14 @@ numbers, so retuning the committed (provisional) file moves only the committed-f
 | A report counted on other tiers, or rules naming an unknown set, are refused | `test_a_report_counted_on_other_tiers_is_refused`, `test_rules_naming_a_set_the_report_lacks_are_refused` |
 | The loader refuses every malformed file | `test_the_loader_refuses_each_problem`, `test_the_loader_refuses_a_duplicate_key_and_names_the_file` |
 | No threshold, simple type or descriptive field name is a literal in the code | `test_no_threshold_type_or_field_name_appears_in_the_code` |
-| One number changed in a `tmp_path` copy moves a verdict; `count_tiers` in a copy changes what the counts rest on | `test_changing_one_number_in_a_copy_moves_the_verdict`, `test_count_tiers_in_a_copy_change_what_the_counts_rest_on` |
+| One number changed in a `tmp_path` copy moves a verdict; a contract in a copy clears `needs_contract`; `count_tiers` in a copy changes what the counts rest on | `test_changing_one_number_in_a_copy_moves_the_verdict`, `test_a_contract_with_a_scale_in_a_copy_clears_needs_contract`, `test_count_tiers_in_a_copy_change_what_the_counts_rest_on` |
 | The report header carries `provisional` while the file says so | `test_status_in_the_header_follows_the_file`, `test_the_committed_report_carries_the_rules_hash_and_status` |
-| The committed file is the design's table; the design's worked cases get their failing rules | `test_the_committed_rules_are_the_design_table`, `test_the_design_worked_cases_get_their_failing_rules` |
+| The committed file holds the chosen numbers; large classes keep 30/10 and merger gets lower bars; the worked cases get their failing rules | `test_the_committed_rules_are_the_chosen_numbers`, `test_large_classes_keep_the_earlier_bars_and_merger_gets_lower_ones`, `test_the_design_worked_cases_get_their_failing_rules` |
 
-Mutation shown red: disable the near-constant rule (six tests fail).
+Mutations shown red (each turns a test red): disable the near-constant rule; a scaled bar ignoring
+its cap or its floor; the share read as a binary float; tier weights ignored; confirming counting
+silver; `needs_contract` ignoring contracts or never failing; `unconfirmed_only_fields` listing
+every field that fails it.
 
 ## Evidence excerpt cap (owner ruling on the near-gold re-import)
 
@@ -150,8 +158,27 @@ and `config/clients/mailroom-dataset/overlay-import.yaml`; tests in `test_excerp
 | Deterministic, bounded, a prefix of the excerpt (property) | `test_the_cut_is_deterministic_bounded_and_a_prefix` |
 | The policy file is checked; the committed one caps at 240 | `test_the_policy_loader_refuses_a_bad_file`, `test_the_committed_policy_caps_at_240` |
 | The import cuts excerpts, never values, and records counts only; no policy copies as given | `test_the_import_cuts_excerpts_never_values_and_records_counts`, `test_without_a_policy_the_import_copies_excerpts_unchanged` |
-| The committed near-gold r2 excerpts are at most 240 characters, with the counts in its manifest | `test_the_committed_near_gold_r2_excerpts_are_capped` |
+| The committed near-gold r3 excerpts are at most 240 characters; every shortened one has a pointer and the per-status counts match its manifest | `test_the_committed_near_gold_r3_excerpts_are_capped`, `test_every_shortened_r3_excerpt_carries_a_pointer_and_the_counts_add_up` |
 
-Mutation shown red: the word-boundary back-up disabled. No check in the workspace reads an
-excerpt's text against the document (the span offsets still name the full span); a future
-anchoring check must compare the excerpt without its marker as a prefix of the span.
+Mutation shown red: the word-boundary back-up disabled.
+
+### Value-centred concise excerpts and their pointer
+
+`mailroom_labels.importers.excerpts` (`window_excerpt`, `locate`, `full_span_pointer`,
+`check_full_spans`; `mailroom-labels check-full-spans`); tests in `test_excerpt_window.py`, on
+synthetic text. The concise excerpt is the evidence of record; nothing that resolves, gates or
+reports reads the pointer.
+
+| Claim | Test |
+| --- | --- |
+| The window holds the value at the start, middle and end, centred, found ignoring case and whitespace runs | `test_the_window_holds_the_value_wherever_it_is`, `test_a_middle_value_is_centred`, `test_the_value_is_found_ignoring_case_and_whitespace_runs` |
+| A multi-byte character at the window edge stays whole | `test_a_multibyte_character_at_the_window_edge_stays_whole` |
+| A list value covers as many elements as fit and counts them | `test_a_list_value_covers_as_many_elements_as_fit`, `test_a_list_whose_found_elements_all_fit_is_inside` |
+| A value longer than the cap starts the window and is flagged; a value not found keeps the head cut | `test_a_value_longer_than_the_cap_starts_the_window`, `test_a_value_not_in_the_excerpt_keeps_the_head_cut`, `test_a_value_longer_than_the_cap_is_flagged_on_the_row` |
+| Deterministic, bounded and reproduced by its offsets (property) | `test_the_window_is_deterministic_bounded_and_reproducible` |
+| Only shortened excerpts carry a text-free pointer; the manifest states the authority, counts and second place; the import is deterministic | `test_only_shortened_excerpts_carry_a_pointer_with_no_text`, `test_the_manifest_states_authority_counts_and_the_second_place`, `test_the_import_is_deterministic` |
+| Resolution does not read through the pointer | `test_resolution_does_not_read_through_the_pointer` |
+| The check re-derives every concise excerpt, refuses a source at another commit and names each disagreement | `test_the_check_rederives_every_concise_excerpt`, `test_the_check_refuses_a_source_at_another_commit`, `test_a_pointer_that_disagrees_is_named` |
+
+Mutations shown red: no centring (11 tests fail), the pointer's start off by one (2), the check
+skipping the sha256 (1). No check in the workspace reads an excerpt's text against the document.

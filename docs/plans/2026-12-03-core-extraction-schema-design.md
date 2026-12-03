@@ -158,6 +158,13 @@ Rules live in a versioned policy file in the client config, not in code. Default
 | Not near-constant | `dominant_share < 0.90` | same | Blocks "answer none and win" |
 | Not fixed by subclass | `within_subclass_dominant_share < 0.90` | n/a | Blocks "echo the subclass and win": CMS claims are all `health` and all `approved` |
 
+**Amended 2026-12-03 (owner rulings, rules schema v2).** The "enough truth" bars are scaled to
+the class's (or subclass's) documents, `clamp(ceil(share x documents), floor, cap)`, so large
+classes keep 30/10 (subclasses 15/8) and a small class gets lower bars; silver counts at half
+weight; a field needs a minimum of gold or ground truth of its own (`unconfirmed_by_truth`), and a
+field listed as needing a contract (correspondence `urgency`) fails until its contract defines an
+ordered scale (`needs_contract`). The numbers are in `evidence-rules.yaml`.
+
 The rules **gate**; they do not pick. A field that fails cannot enter the core or be admitted.
 Which passing fields form the core is an explicit choice with a reason (section 3). This removes
 the tie-break problem a ranked cap has (nine insurance fields tie at 1,100 labels).

@@ -195,7 +195,7 @@ def test_without_a_policy_the_import_copies_excerpts_unchanged(tmp_path: Path) -
     assert "excerpts" not in load_snapshot(tmp_path / "near-gold-a").manifest.source
 
 
-def test_the_committed_near_gold_r2_excerpts_are_capped() -> None:
+def test_the_committed_near_gold_r3_excerpts_are_capped() -> None:
     snap = ROOT / "labels/near-gold-2026-11-30-r3"
     longest = 0
     for path in snap.glob("*.jsonl"):

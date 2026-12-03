@@ -75,7 +75,10 @@ code.
 6. **The rules gate; a person picks.** The rules file holds every threshold, marked
    `status: provisional` with a pointer to the threshold-method design; the evidence report
    prints that status in its header. Which passing fields form v1 is written in `v1.yaml` with a
-   reason per field.
+   reason per field. The owner's rulings of 2026-12-03 (rules schema v2) scale each truth bar to
+   the scope's documents (`clamp(ceil(share x documents), floor, cap)`), weight silver at half,
+   fail a field with too little gold or ground truth (`unconfirmed_by_truth`), and fail
+   correspondence `urgency` until a field contract defines its ordered scale (`needs_contract`).
 7. **The admission log is hash-chained.** Each JSONL entry carries the canonical hash
    (`mailroom_record.hashing`) of the entry before it, so an edit or a dropped line fails a
    test. The first entry records the v1 core itself (evidence report hash, rules hash, snapshot
