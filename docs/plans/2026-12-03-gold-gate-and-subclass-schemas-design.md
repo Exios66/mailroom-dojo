@@ -237,7 +237,10 @@ A gate round is a recorded run over a set of (document, field) cells.
   labeling round.
 - Hub cells are gated too. A Hub value that is correct as it stands (the model accepts it, or a
   person keeps it) stays ground truth and is marked confirmed in the round; it does not become
-  gold. One a person corrects becomes gold (owner-confirmed).
+  gold. One a person corrects becomes gold (owner-confirmed). In resolution, a signed gate row
+  whose value and presence equal the Hub label (populated or documented absence) resolves as
+  that Hub label, tier ground truth, whatever its basis; one that differs, or where the Hub has
+  no label, is gold.
 - A document's subclass, which picks its effective schema, is rc.19's subclass with the sandbox's
   reviewed subclass corrections applied. Subclass labels are silver; gating them is a later round.
 - Each cell records its source tier and rank.

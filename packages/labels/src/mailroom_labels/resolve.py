@@ -18,6 +18,11 @@ Rules (plan decision 1 and 4, ``docs/plans/2026-11-18-labels-plan.md``):
   unverified. An unverified document (also: not in the index, or Hub text not verified)
   keeps its resolved labels but has no ``scorable_fields``: it is flagged, never silently
   scored, and it never blocks another document.
+- **A confirmed Hub label stays ground truth** (ADR-0011): when the winner is a gold gate
+  decision (``review:gold``, any basis) whose value and presence equal a Hub label of the same
+  field (``hub`` or ``hub:absent``, not stale), the Hub label is the effective one, status
+  ``hub``, tier ground_truth; the decision stays in ``layers_seen``. A gate decision whose
+  value differs from the Hub's, or where the Hub has no label, is gold.
 - Every effective label carries the profile's ``tier`` of its status (gold, ground_truth or
   silver); scorability does not depend on it.
 - ``scorable_fields``: fields of the document's class in the profile whose effective
@@ -46,6 +51,10 @@ from mailroom_labels.profile import ClientProfile
 from mailroom_record.hashing import canonical_json
 
 __all__ = ["is_stale", "resolve", "resolve_document"]
+
+_GOLD = "review:gold"
+#: The Hub's ranks: a gate decision equal to one of these labels confirms it (ground truth).
+_HUB_RANKS = ("hub", "hub:absent")
 
 
 def is_stale(record: LayerRecord, entry: CorpusEntry | None) -> bool:
@@ -115,6 +124,16 @@ def resolve_document(
             untrusted[name] = facts
             continue
         win = min(candidates, key=order)
+        if win.rank == _GOLD:
+            confirmed = [
+                r
+                for r in candidates
+                if r.rank in _HUB_RANKS
+                and r.presence == win.presence
+                and _value_key(r.value) == _value_key(win.value)
+            ]
+            if confirmed:  # the gate confirmed the Hub label: it stays ground truth, never gold
+                win = min(confirmed, key=order)
         fields[name] = FieldLabel(
             value=win.value,
             status=RANK_STATUS[win.rank],

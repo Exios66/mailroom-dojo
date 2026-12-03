@@ -89,6 +89,10 @@ not fit the reviewer (`human_*` from a model, `model_accept_in_passed_round` fro
 a `malformed_record`. `import-review` writes v2 with a null `gate` and null reviewer id and
 initials, so a desk log or decision file imported today is silver (`review:near_gold`), a
 person's decisions included; a decision line that carries its own `gate` is a rejected line.
+A gold decision that confirms a Hub label (same value and presence as the field's `hub` or
+`hub:absent` label, any gate basis) does not make it gold: the resolver keeps the Hub label,
+status `hub`, tier ground truth, with the decision in `layers_seen`; a gold decision that
+differs from the Hub's label, or where the Hub has none, is gold.
 
 **Tiers.** The profile's `tiers` puts every status word in exactly one label tier: `gold`
 (`gold`), `ground_truth` (`hub`) and `silver` (`interim`, `near_gold`, `staged`). A status in

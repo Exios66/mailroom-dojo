@@ -118,6 +118,16 @@ def oracle(records: list[LayerRecord], index: dict[str, CorpusEntry]) -> dict:
                     json.dumps(r.value, sort_keys=True),
                 ),
             )[0]
+            if win.rank == "review:gold":  # a gate decision that equals a Hub label confirms it
+                same = [
+                    r
+                    for r in truth
+                    if r.rank in ("hub", "hub:absent")
+                    and r.presence == win.presence
+                    and json.dumps(r.value, sort_keys=True) == json.dumps(win.value, sort_keys=True)
+                ]
+                if same:
+                    win = sorted(same, key=lambda r: (ORACLE_RANK[r.rank], r.snapshot_id, r.file, r.line))[0]
             status = ORACLE_STATUS[win.rank]
             fields[fld] = (win.value, status, ORACLE_TIER[status], win.rank, win.presence)
         scorable = {
@@ -551,3 +561,56 @@ def test_an_unsigned_duplicate_of_a_gold_decision_changes_nothing(tmp_path: Path
     label = _one_field(tmp_path, staged=False, extra=[signed, unsigned]).fields["sender"]
     assert (label.value, label.rank, label.tier) == ("Gold", "review:gold", "gold")
     assert ("review:near_gold", "Other") in {(f.rank, f.value) for f in label.layers_seen}
+
+
+# --- a gate round that confirms a Hub label leaves it ground truth (ADR-0011) ---------------
+
+_V2 = CURRENT_LAYER_SCHEMA["review"]
+_GATES = {
+    "human_decision": True,
+    "human_audit": True,
+    "model_accept_in_passed_round": False,
+}
+
+
+def _gated(tmp_path: Path, basis: str, value: object, hub_fields: dict, *, staged: bool = False):
+    human = _GATES[basis]
+    gate = {"round_id": "round-synthetic-1", "basis": basis, "signed_by": "XY"}
+    row = review_row_v2("D1", "sender", value, human=human, gate=gate, verdict="accept")
+    dirs = [
+        make_snapshot(tmp_path, "hub", [hub_row("D1", fields=hub_fields)]),
+        make_snapshot(tmp_path, "review", [row], layer_schema=_V2),
+    ]
+    if staged:
+        dirs.append(make_snapshot(tmp_path, "staged", [staged_row("D1", {"sender": "Staged"})]))
+    return resolve_dirs(dirs)["D1"].fields["sender"]
+
+
+@pytest.mark.parametrize("basis", sorted(_GATES))
+def test_a_signed_gate_row_equal_to_the_hub_value_resolves_as_hub_ground_truth(
+    tmp_path: Path, basis: str
+) -> None:
+    label = _gated(tmp_path, basis, "Hub", {"sender": "Hub"})
+    assert (label.value, label.rank, label.status, label.tier) == ("Hub", "hub", "hub", "ground_truth")
+    assert "review:gold" in [f.rank for f in label.layers_seen]  # the confirmation stays visible
+
+
+@pytest.mark.parametrize("basis", sorted(_GATES))
+def test_a_confirmed_hub_value_stays_ground_truth_over_a_staged_value(tmp_path: Path, basis: str) -> None:
+    label = _gated(tmp_path, basis, "Hub", {"sender": "Hub"}, staged=True)
+    assert (label.value, label.rank, label.tier) == ("Hub", "hub", "ground_truth")
+
+
+def test_a_confirmed_hub_documented_absence_stays_ground_truth(tmp_path: Path) -> None:
+    label = _gated(tmp_path, "human_audit", None, {"sender": None})
+    assert (label.value, label.rank, label.tier) == (None, "hub:absent", "ground_truth")
+
+
+@pytest.mark.parametrize("basis", sorted(_GATES))
+def test_a_signed_gate_row_that_differs_from_the_hub_or_has_no_hub_value_is_gold(
+    tmp_path: Path, basis: str
+) -> None:
+    differs = _gated(tmp_path / "a", basis, "Gate", {"sender": "Hub"})
+    assert (differs.value, differs.rank, differs.tier) == ("Gate", "review:gold", "gold")
+    no_hub = _gated(tmp_path / "b", basis, "Gate", {})
+    assert (no_hub.value, no_hub.rank, no_hub.tier) == ("Gate", "review:gold", "gold")
