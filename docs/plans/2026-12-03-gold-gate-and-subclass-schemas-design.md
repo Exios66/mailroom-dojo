@@ -1,6 +1,7 @@
 # Subclass schemas, gold and silver labels, the gold gate and the labeling benchmark: design
 
-Status: draft for the owner's review (2026-12-03). It extends two approved designs from the same
+Status: draft for the owner's review (2026-12-03), revised after a builder check and the owner's
+answers to it. It extends two approved designs from the same
 day, `2026-12-03-core-extraction-schema-design.md` (the core schema and its admission gate) and
 `2026-12-03-threshold-method-design.md` (where every number lives), and it proposes an amendment
 to the master design (`docs/specs/2026-11-18-lean-rewrite-design.md`, R6 and the labels
@@ -40,6 +41,17 @@ Owner decisions (2026-12-03):
   document type, at least 20 per type, spread to match the type's subclass and field mix.
 - The distance between the model's verdicts and the people's decisions is computed and published
   as a standard benchmark.
+- rc.19's own dev-set values are imported as a new snapshot and are the gate's starting labels.
+  Until a label is gated, rc.19's repaired value is used in place of the Hub's, marked silver.
+  This adds one rank just above the Hub; the owner approved that change to the ranking.
+- The audit is 10% or 59 labels per class, whichever is larger, against a 5% bar.
+- Round one's model review is Claude agent sessions in the sandbox's labeling workflow, each in a
+  fresh context and blind to where a label came from. Before the round, that workflow is repaired
+  and refined from the mislabels still present in the Hub and in every top-tier label candidate,
+  and aligned with the new schemas (section 4a).
+- Each document type and each subclass gets a standalone labeler prompt, based on the Claude
+  subagent briefs the existing workflow uses (section 4b).
+- All documentation is updated to match (section 9).
 
 ## Goals
 
@@ -64,7 +76,8 @@ Owner decisions (2026-12-03):
 - Writing engine code. The engine will read the schemas this design defines.
 - Hosted publishing (Hugging Face, Langfuse). The benchmark is committed here. A hosted copy needs
   the owner's go-ahead.
-- Changing label precedence. Gold already sits on top (R6), and nothing here moves it.
+- Reordering the existing ranks. Gold stays on top (R6). The one change is a new rank for the
+  rc.19 snapshot just above the Hub, which the owner approved.
 
 ## Anti-goals (a failure even if it works)
 
@@ -81,12 +94,14 @@ Owner decisions (2026-12-03):
 
 ## Constraints
 
-- Master design R6: precedence is unchanged; gold reviewer decisions stay on top; experiment runs,
-  tests and calibration read the same committed snapshots.
+- Master design R6: gold reviewer decisions stay on top; experiment runs, tests and calibration
+  read the same committed snapshots. The existing ranks keep their order; one rank is added
+  (section 2), by the owner's approval.
 - Committed snapshots are never edited. Every import is a new snapshot, through the labels
   package's importers, with the source commit and file hashes.
-- No real model call in tests. A gate round's model review is paid work. It runs only with the
-  owner's go-ahead and through a spend gate with a person's initials.
+- No real model call in tests. Round one's model review runs as Claude agent sessions, with no
+  API spend. A later round on a paid provider runs only with the owner's go-ahead and through a
+  spend gate with a person's initials.
 - `docs/reports/` is written by scripts only.
 - Package boundaries hold: labels never imports the Dojo.
 - This repository never patches the sandbox or the older Dojo, and they never patch it. The
@@ -152,15 +167,24 @@ hash-chained admission log.
 
 ### 2. Tiers: gold, ground truth and silver
 
-Status words and precedence stay as they are. A **tier** is added as a grouping of statuses,
-declared in the client profile:
+A **tier** is added as a grouping of statuses, declared in the client profile. One status word
+and one rank are new: `staged`, for the rc.19 snapshot (section 4).
 
 ```yaml
 tiers:
   gold: [gold]
   ground_truth: [hub]
-  silver: [interim, near_gold]
+  silver: [interim, near_gold, staged]
+precedence: [review:gold, interim:correction, staged, hub, review:near_gold,
+             interim:gap_fill, interim:derived, hub:absent, near_gold]
 ```
+
+- **The `staged` rank** sits just above `hub` and below `review:gold` and `interim:correction`.
+  rc.19 already merges the interim, near-gold and reviewed layers, so on the cells it covers it
+  is the workspace's best pre-gate value. A cell where rc.19 differs from the Hub resolves to the
+  rc.19 value with tier silver. A document the Hub got wrong is then scored in the silver results,
+  never in a headline score built on a value known to be wrong.
+- The older ranks keep their relative order.
 
 - **Gold** means a label that passed a gold gate round (section 3). Each gold row records its
   gate round id and how it passed:
@@ -170,9 +194,11 @@ tiers:
   - Every row carries the initials of the person who decided it or signed the round.
 - **Ground truth** means the published Hub value. When gold disagrees with it, gold wins, as
   precedence already says.
-- **Silver** covers everything else: interim, near-gold, model-only review decisions
-  (`review:near_gold`), and every label imported after the rc.19 harvest that has not passed a
-  gate.
+- **Silver** covers everything else: the rc.19 snapshot (`staged`), interim, near-gold,
+  model-only review decisions (`review:near_gold`), a person's review made outside a gate round,
+  and every label imported after the rc.19 harvest that has not passed a gate.
+- **The gate is the only route to gold.** A review row is `review:gold` only when its `gate`
+  block names a signed round. A human row without one reads as `review:near_gold`.
 - **Labels package**:
   - `FieldLabel` gains `tier`.
   - `DocumentLabels` gains per-tier field sets.
@@ -190,7 +216,9 @@ tiers:
   - Field evidence for choosing schema fields (section 1) may count silver labels, and the
     evidence report states which tiers each count rests on.
 - **"Silver" is not a new status word**, so the three tests that reject `silver` as a status
-  stay true. The new vocabulary is the tier.
+  stay true. The new vocabulary is the tier, plus the one status word `staged`.
+- **This replaces the 2026-11-18 decision** recorded in `measures/metrics.yaml` that gold comes
+  from every layer. The `*_vs_gold` rows are computed per tier and say which tier they rest on.
 
 ### 3. The gold gate
 
@@ -199,28 +227,40 @@ A gate round is a recorded run over a set of (document, field) cells.
 **Input (the harvest).**
 - The cells: every dev-split document (runbook-v2 splits, approved design decision 4), crossed
   with every field of its subclass's effective schema.
-- Each cell's candidate value is the workspace's resolved label (section 4). Documented absence
-  counts as a value.
+- Each cell's candidate value is rc.19's value, from the `staged` snapshot (section 4). Documented
+  absence counts as a value.
+- A cell rc.19 has no label for is left out of the gate. It is listed as a gap for a separate
+  labeling round.
+- Hub cells are gated too. A Hub value the model accepts stays ground truth and is marked
+  confirmed in the round. One a person corrects becomes gold.
+- A document's subclass, which picks its effective schema, is rc.19's subclass with the sandbox's
+  reviewed subclass corrections applied. Subclass labels are silver; gating them is a later round.
 - Each cell records its source tier and rank.
 
 **Model review.**
-- An independent reviewer model, from a different model family than the labelers that produced
-  near-gold, sees the document and the candidate.
+- Round one uses Claude agent sessions in the sandbox's labeling workflow, the way the near-gold
+  labels were made, after that workflow's repair (section 4a) and with the standalone prompts
+  (section 4b).
+- Each session runs in a fresh context. It sees the document and the candidate value, never the
+  candidate's source, tier or earlier verdicts.
 - It returns one of `accept`, `correct` (with its value and evidence) or `unsure`, with a
   confidence between 0 and 1.
 - The reviewer's model id, prompt id and prompt hash are recorded per cell.
-- The round runs as paid work through the sandbox's labeling tooling, which has a spend gate,
-  until the workspace's launcher exists. Its decisions are exported as review rows and imported
-  here as a new snapshot.
+- It is the same model family as the original labelers, so it may share their mistakes. The
+  audit measures exactly that. A later round may use a different family through a paid provider;
+  the benchmark then compares the two.
+- Its decisions are exported as review rows and imported here as a new snapshot.
 
 **Person review, blind.**
 - *Disagreement queue*: every cell whose verdict is not `accept`. This is a census.
 - *Audit queue*: a stratified random sample of the accepted cells.
-  - Per class: `audit_rate` (0.10) of accepted cells, at least `audit_min_per_class` (20), or all
-    of them if fewer.
+  - Per class: `audit_rate` (0.10) of accepted cells or `audit_min_per_class` (59), whichever is
+    larger, or all of them if fewer. 59 is the smallest sample that can pass the 5% bar below
+    with no wrong accept; it is derived from the bar, not set separately.
   - The sample is spread over (subclass, field) strata in proportion to their share of the class's
-    accepted cells, with at least one cell per stratum that has any. Rounding favours the smallest
-    strata.
+    accepted cells. A stratum with at least `audit_stratum_min_cells` (5) accepted cells gets at
+    least one; smaller strata are pooled per field, so a class with many small subclasses
+    (contract) is not pushed far past its rate.
   - The draw is deterministic: sha256 of `{doc_id, field, round_seed}` ranks the cells in each
     stratum.
 - A person sees the document and the candidate value only. They do not see the model's verdict,
@@ -240,34 +280,88 @@ A gate round is a recorded run over a set of (document, field) cells.
   round promotes nothing.
 
 **Where people review.** The workspace's review desk queues documents within a run, and its
-decision-to-label steps (D2 resolve, D3 export-labels) are not built. So the first rounds use
-the sandbox's existing human review desk, whose log the labels package already imports
-(`import-review --desk`). Once D2 and D3 land, gate rounds move to the workspace desk, as a
-dedicated label-review run with field-level items and a stratified sampler (a desk follow-up this
-design adds).
+decision-to-label steps (D2 resolve, D3 export-labels) are not built. The sandbox's existing desk
+log shows the model's verdict to the person, so it is not blind. So round one uses a small new
+review tool in the sandbox: field-level, blind, driven by the round's cell list, recording
+`keep`, `correct` or `unsure` with the reviewer's id and initials. Its log is exported as review
+v2 rows. Once D2 and D3 land, gate rounds move to the workspace desk as a dedicated label-review
+run with field-level items and the stratified sampler (a desk follow-up this design adds).
 
 ### 4. Harvesting rc.19 and keeping coverage
 
-The rc.19 cut is the sandbox's merged master of the Hub, interim, near-gold and reviewed layers,
-stored as a per-document delta. The workspace does not import the merged cut as a layer: that
-would put the same truth in twice and need a new rank. Instead:
+The rc.19 cut is the sandbox's merged master of the Hub, interim, near-gold and reviewed layers.
+Its builder votes across sources, some of which no label layer holds (Hub CUAD spans, text
+rules), and its newest fixes exist only in the builder. So the workspace cannot rebuild rc.19
+from its parts, and imports its values directly.
 
-1. Import the sandbox's interim, near-gold and review layers **at the commit rc.19 was cut from**
-   as new snapshots. This updates step 0.1 of the core schema plan, which named an earlier
-   commit. A new `label-sets.yaml` entry, `rc19`, names them with `hub-ccd040f6`.
-2. **Reproduction check.**
-   - The sandbox rebuilds rc.19 with its own builder and verifies the bytes against the pinned
+1. **Import.**
+   - The sandbox rebuilds or pulls the rc.19 cut and verifies its bytes against the pinned
      manifest sha256 (`8767d298…`).
-   - It then exports, for every dev cell of the new schemas, `(doc_id, field, value hash)`.
-   - The workspace compares this with its own resolved `rc19` set and commits only the
-     comparison's hashes and counts.
-   - Each mismatch is listed with a reason, and the list must be empty or owner-accepted before
-     round 1.
+   - A new labels importer (`import-staged`) reads the cut and writes a new snapshot of kind
+     `staged` (`labels/staged-rc19/`, layer schema `mailroom-labels/staged/v1`): one row per
+     dev-split document, holding rc.19's value and presence for each field of the document's
+     effective schema, with the cut's version, manifest hash and source commit in the manifest.
+   - Only dev documents and only schema fields are imported. Everything else in rc.19 stays in
+     the sandbox.
+2. **Label set.** A new `label-sets.yaml` entry, `rc19`, names the staged snapshot with
+   `hub-ccd040f6` and the existing layers. This is in addition to step 0.1 of the core schema
+   plan, which still imports the newer near-gold layer for field evidence.
 3. **Coverage ledger.**
    - A script-written report lists, for every class, subclass and field: rc.19's dev cells, the
-     cells in the harvest, and the outcome of each (gold, still ground truth, still silver,
-     unsure).
-   - A test fails if a harvested cell has no outcome.
+     cells in the harvest, and the outcome of each (gold, confirmed ground truth, still silver,
+     unsure, gap).
+   - A test fails if a harvested cell has no outcome, or if a schema field's dev coverage in the
+     `rc19` set is below rc.19's own.
+
+### 4a. Repairing the labeling workflow before round one
+
+The model review reuses the sandbox's labeling workflow (`docs/gold-labels/NEAR_GOLD_PLAYBOOK.md`,
+`PASS_BRIEF_TEMPLATE.md`, `LABELING_GUIDE.md`, `scripts/gold_labels.py`). Before round one it is
+repaired and refined, in the sandbox, using the sandbox's `harness-doctor` persona:
+
+1. **Collect the known failures.** One script-written catalogue of mislabels, per class, subclass
+   and field, from:
+   - Hub values that rc.19 or a reviewed decision corrected;
+   - near-gold and interim candidates a later review overturned;
+   - the rc.18 and rc.19 audit findings (signer columns, the CUAD term and renewal split, appended
+     instruments);
+   - the scoring hotfix rows that exist because a label convention was unclear.
+   Each entry names the failure pattern, not document text.
+2. **Diagnose the workflow against them.** For each pattern, the doctor finds which part of the
+   workflow let it through (a brief, the guide, a builder rule, a missing check) and whether the
+   workflow's own files have drifted from each other.
+3. **Repair.** Fix the brief, guide entry or check, and add the pattern to the field's contract
+   as a lesson with its source. A pattern is closed only when a planted example of it is caught
+   by the repaired workflow's checks, or by the reviewer prompt on a synthetic case.
+4. **Align with the schemas.** The workflow asks for and reviews exactly the effective schema's
+   fields, and nothing else.
+
+The catalogue is also the benchmark's first slice: the report shows the model reviewer's
+agreement on cells with a known failure pattern separately from the rest.
+
+### 4b. Standalone labeler prompts
+
+Each document type and each subclass gets a standalone labeler prompt, generated, never
+hand-assembled:
+
+- **Source.** The Claude subagent briefs the existing workflow uses (`PASS_BRIEF_TEMPLATE.md` and
+  the per-round briefs built from it), the labeling guide and the field contracts.
+- **Shape.** `config/clients/mailroom-dataset/labeler-prompts/<class>/<subclass>.v<N>.md`, with a
+  class-level `core.v<N>.md`. A subclass prompt is the class prompt plus the subclass's own
+  section: its excluded fields, its add-on fields and the nuances that tell it apart.
+- **Content.** The task and output format, then for each field of the effective schema its
+  contract: what it is, where the value comes from, what empty means, the normalisation and the
+  known failure patterns from section 4a.
+- **Standalone** means a prompt needs nothing else to run: no pointer to a guide the model must
+  open, no repository path, no field outside the schema.
+- **Lineage.** A prompt's version, id and hash are recorded with every label or verdict it
+  produces. A schema or contract change regenerates the prompts it touches; a check fails on
+  drift.
+- **Two roles from one source.** The labeler prompt (produce a value) and the reviewer prompt
+  (judge a candidate value) are generated from the same contracts, so they cannot disagree on a
+  convention.
+- The prompts name no provider or model (a workspace hard rule). The sandbox carries a pinned
+  copy for its workflow.
 
 ### 5. The labeling benchmark
 
@@ -285,8 +379,10 @@ interval and `label_tier: gold`.
   test.
 - **Calibration of the model's confidence** against the person's decision: ECE, Brier and
   reliability bins, using the existing statistics module.
-- These fill the planned metric rows `audit_disagreement_rate`, `reviewer_wrong_accept_upper_95`
-  and `reviewer_confidence_ece`, and add rows for kappa and distance.
+- The benchmark gets its own metric rows (`labeling_*`). The planned rows
+  `audit_disagreement_rate`, `reviewer_wrong_accept_upper_95` and `reviewer_confidence_ece` belong
+  to the pipeline's reviewer agents and are left alone.
+- Cells with a known failure pattern (section 4a) are also reported as their own slice.
 
 **Population estimates.** The disagreement queue is a census and the audit is a sample. Rates
 that cover all reviewed cells weight each audited cell by the inverse of its stratum's sampling
@@ -325,8 +421,12 @@ core fields, four merger fields and the six corporate add-ons.
   existing locks remain comparable.
 - HF-064 and SHF-035 move from class schemas to effective subclass schemas. The core pair report
   and `rescore` key on the effective schema id.
-- The sandbox's labeling tooling runs the gate round's model review and its person-review desk, and
-  exports both as review rows (section 3).
+- The sandbox's labeling workflow, repaired as in section 4a and using the prompts of section 4b,
+  runs the gate round's model review. Its new blind review tool collects the people's decisions.
+  Both are exported as review rows (section 3).
+- These are the sandbox's own changes, made in its repository through its own pull requests.
+  The owner asked for both repositories to be aligned, so they are in scope here. Nothing is
+  patched from this workspace.
 - The sandbox's core-only design (`docs/design/specs/2026-12-03-core-only-extraction-design.md`)
   is amended to name this design as its source of truth.
 
@@ -353,13 +453,36 @@ core fields, four merger fields and the six corporate add-ons.
   - a mutation shown to turn each test red.
 - **Coverage ledger**: a cell with no outcome fails.
 
+### 9. Documentation to bring into line
+
+Each is updated in the pull request that lands the part it describes:
+
+- **Master design** (`docs/specs/`): the amendment below.
+- **Core extraction schema design and plan**: the single `v1.yaml` becomes per-class and
+  per-subclass lineages; step 0.1 gains the staged import; admission may read silver, marked
+  provisional until gold exists.
+- **Threshold method design and plan**: the new policy entries (audit rate, audit minimum, the
+  gate bar, the subclass derivation limits).
+- **Labels plan, labels README and `labels/README.md`**: the `staged` kind, rank and status, the
+  tiers, review v2 and the gate-only route to gold.
+- **Dojo docs and `measures/metrics.yaml`**: `label_tier`, the per-tier `*_vs_gold` rows, the
+  `labeling_*` rows and the superseded 2026-11-18 decision.
+- **Review desk plan**: the field-level label-review follow-up.
+- **`AGENTS.md`, `CLAUDE.md` and the layout map in `README.md`**: the new folders and the gold
+  definition.
+- **Sandbox**: its core-only design and plan, `docs/extraction/`, the near-gold playbook, the
+  labeling guide and the brief template.
+
 ## Amendment to the master design
 
 - **R6 and the labels section.**
   - "Gold" means a label that passed a gold gate round. A person's initials are on every
     person-decided label and on every round that promotes model-accepted labels.
   - Labels carry a tier (gold, ground truth, silver), and headline scores, fitted thresholds and
-    calibration read gold and ground truth only. Precedence is unchanged.
+    calibration read gold and ground truth only.
+  - "Precedence does not change" becomes: the existing ranks keep their order, and one rank,
+    `staged` (the rc.19 snapshot), is added just above the Hub. The owner approved this on
+    2026-12-03.
 - **Extension points.** "Extraction schemas: a schema per class, versioned" becomes "a core schema
   per class and a derived schema per subclass, each versioned in its own lineage".
 
@@ -373,16 +496,23 @@ core fields, four merger fields and the six corporate add-ons.
 
 ## Calls made without the owner (correct if wrong)
 
-1. Silver is a tier over existing statuses, not a new status word, so precedence and the status
-   vocabulary stay as they are.
-2. A v1 human review decision (8 today) counts as gold with basis `legacy_human`.
-3. Silver may count as evidence when choosing schema fields, but never in headline scores, fitted
+1. Silver is a tier over statuses, not a status word. The only new status word is `staged`.
+2. A v1 human review decision made before the harvest (8 today) counts as gold with basis
+   `legacy_human`. After the harvest, only a signed gate round makes gold.
+3. Silver may count as evidence when choosing schema fields and in a field's admission
+   measurement, marked provisional until gold exists. It never counts in headline scores, fitted
    thresholds or calibration.
 4. People review blind to the model's verdict and to which queue a cell came from.
 5. The class passes or fails as a whole on its audit's upper bound (0.05). The failing strata are
    named and re-audited at a higher rate.
-6. The first rounds use the sandbox's review desk and labeling tooling, until the workspace desk
-   (D2, D3) and launcher exist.
-7. rc.19 is harvested by importing its source layers and proving the workspace reproduces it, not
-   by importing the merged cut.
-8. The one-add cap per subclass stays as approved. Competing candidates are decided by admission.
+6. Hub cells are gated. An accepted one stays ground truth; a corrected one becomes gold.
+7. Cells rc.19 has no label for are left out of the gate and listed as gaps.
+8. A document's subclass is rc.19's with the reviewed subclass corrections applied, as silver.
+9. The new gold definition replaces the 2026-11-18 "gold from every layer" decision; the
+   `*_vs_gold` rows are computed per tier.
+10. The benchmark gets its own `labeling_*` metric rows.
+11. Round one's blind review tool is built in the sandbox and moves to the workspace desk later.
+12. Small audit strata (under 5 accepted cells) are pooled per field.
+13. The one-add cap per subclass stays as approved. Competing candidates are decided by admission.
+14. "Doctor" is read as the sandbox's `harness-doctor` persona, used to diagnose and repair the
+    labeling workflow (section 4a).
