@@ -9,7 +9,7 @@ Last updated: 2026-12-03.
 
 | Design | Status | Decides | Records |
 |:--|:--|:--|:--|
-| `2026-12-03-gold-gate-and-subclass-schemas-design.md` | Approved 2026-12-03; build plan to follow | Schema lineages per class and subclass, label tiers, the rc.19 staged import, the gold gate, the labeling benchmark, labeler prompts, the labeling workflow repair, silver in admissions | ADR-0009 to ADR-0012 |
+| `2026-12-03-gold-gate-and-subclass-schemas-design.md` | Approved 2026-12-03; plan `2026-12-03-gold-gate-and-subclass-schemas-plan.md` (the sandbox's half is `docs/design/plans/2026-12-03-gold-gate-sandbox-alignment.md` in `local-mailroom-sandbox`) | Schema lineages per class and subclass, label tiers, the rc.19 staged import, the gold gate, the labeling benchmark, labeler prompts, the labeling workflow repair, silver in admissions | ADR-0009 to ADR-0012 |
 | `2026-12-03-threshold-method-design.md` | Approved 2026-12-03; plan `2026-12-03-threshold-method-plan.md` | One registry for every decision number and the fit method. The gold gate design adds policy entries to it | |
 | `2026-12-03-core-extraction-schema-design.md` | Approved 2026-12-03, **amended** by the gold gate design; plan `2026-12-03-core-extraction-schema-plan.md` | Core fields per class, evidence rules, field contracts, the admission gate and log | ADR-0010 |
 | `2026-11-18-workspace-port-design.md` | Current | What is ported from the older repositories and in what order | |
