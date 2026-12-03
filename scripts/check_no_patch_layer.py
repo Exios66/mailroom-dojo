@@ -77,8 +77,8 @@ in it.
 G2, no hotfix or patch module: ``patch-module-name``, a folder or ``.py`` module under a
 scanned root whose name, split into words on ``_``, ``-``, ``.``, digits and camelCase
 boundaries, has one of the words ``hotfix``, ``hotfixes``, ``patch``, ``patches``,
-``monkeypatch``, ``override``, ``overrides``, ``shim`` or ``shims`` (any case), or is one of
-them once its separators are dropped (``Hot_Fix``). A word that merely contains one
+``monkeypatch``, ``monkeypatches``, ``override``, ``overrides``, ``shim`` or ``shims`` (any
+case), or is one of them once its separators are dropped (``Hot_Fix``). A word that merely contains one
 (``dispatch``, ``dispatcher``, ``overridden``, ``shimmer``) is not flagged, and neither are
 other forms (``patched``, ``patching``).
 
@@ -124,7 +124,18 @@ DEFAULT_ALLOWLIST = ROOT / "scripts" / "no_patch_layer_allow.txt"
 
 #: G2: the words that say a module or package patches something.
 PATCH_WORDS = frozenset(
-    {"hotfix", "hotfixes", "patch", "patches", "monkeypatch", "override", "overrides", "shim", "shims"}
+    {
+        "hotfix",
+        "hotfixes",
+        "patch",
+        "patches",
+        "monkeypatch",
+        "monkeypatches",
+        "override",
+        "overrides",
+        "shim",
+        "shims",
+    }
 )
 #: A word in a name: an upper-case run (``HTTP`` in ``HTTPPatch``), a capitalised or lower-case
 #: run, or digits. Everything else (``_``, ``-``, ``.``) separates words.

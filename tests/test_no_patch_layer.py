@@ -382,6 +382,8 @@ G2_NAMES = [
     "mailroom_demo/shim.py",
     "mailroom_demo/overrides.py",
     "mailroom_demo/monkeypatch_utils.py",
+    "mailroom_demo/monkeypatches.py",
+    "mailroom_demo/MonkeyPatches/__init__.py",
     "mailroom_demo/HotFix.py",
     "mailroom_demo/vendorPatch.py",
 ]
