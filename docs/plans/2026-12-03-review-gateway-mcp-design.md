@@ -236,8 +236,8 @@ reviewer ──▶ their agent ──MCP──▶ gateway ──▶ review_next 
 - Paid tools (`classify_document`, a new `compare_models` batch) check the run's spend cap through
   the launcher's spend gate before any model call, and need a person's own initials to start, as
   every paid run does. An agent could type initials itself, so the initials are collected from
-  the human by the confirmation step in section 7, not taken from the tool's arguments. A tool
-  never starts paid work on an agent's initiative alone. Who may approve paid runs through the
+  the human by the confirmation step in section 7 (safeguard 2), not taken from the tool's
+  arguments. A tool never starts paid work on an agent's initiative alone. Who may approve paid runs through the
   gateway is open (section 10).
 - The limit values are numbers the system decides with, so they belong in the threshold registry
   as policy limits (owner-set, with reasons), not in code.
@@ -253,11 +253,17 @@ Proposed safeguards, for the owner to weigh:
    through MCP elicitation, where the client supports it, showing the verdict per field. A client
    without elicitation gets a two-step resolve: the tool returns a summary and a confirmation
    token, and a second call with that token writes. The token is signed by the server and binds
-   the reviewer, the case's `head_seq` and a hash of the verdicts, so the server keeps no table of
-   pending confirmations: a token for a case that has since moved is refused as stale.
-2. The `review_session` prompt and the tool descriptions say plainly that the agent presents and
+   the reviewer, the case (`run_id` and `doc_id`), the case's `head_seq` and a hash of the
+   verdicts, so the server keeps no table of pending confirmations. The confirming call is refused
+   when its case differs from the token's (a `head_seq` is per document, so two cases can share
+   one) and as stale when the case has moved since the token was issued.
+2. Paid tools (`classify_document`, a new `compare_models` batch) use the same confirmation:
+   elicitation, or a signed token bound to the reviewer, the tool and a hash of its inputs. The
+   human gives the confirmation and their initials in that step, never in the tool's arguments,
+   and only then does the call reach the launcher's spend gate.
+3. The `review_session` prompt and the tool descriptions say plainly that the agent presents and
    the human decides.
-3. The resolution records the client token (section 3), and the Dojo can report agreement rates
+4. The resolution records the client token (section 3), and the Dojo can report agreement rates
    by client, so a client that approves far more than the others shows up.
 
 None of these proves a human looked. Whether they are enough, or whether some resolutions (for
