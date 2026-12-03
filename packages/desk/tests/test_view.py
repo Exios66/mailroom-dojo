@@ -487,3 +487,56 @@ def test_a_case_resolved_by_another_node_has_a_plain_resolution(env: SimpleNames
         None,
         None,
     )
+
+
+# --- a reopened case shows the document again ------------------------------------------
+
+
+def test_a_reopened_case_shows_the_documents_of_the_episode_it_reopens(env: SimpleNamespace) -> None:
+    text = put(env, b"synthetic transcript")
+    original = put(env, b"%PDF-synthetic", role="original")
+    env.desk.enqueue(request("d1", "flag_low", shown=[text, original]), env.policy)
+    first = env.desk.resolve(
+        "r1", "d1", "approve_as_is", correction("kind_a"), profile(), reviewer="rv-a", version=0
+    )
+    env.clock.advance(hours=1)
+    reopened = env.desk.reopen("r1", "d1", ["flag_class"], env.policy, reviewer="rv-a")
+    # the reopen event carries the shown blobs of the episode it reopens, in order
+    assert reopened.event.inputs == [text, original]
+    view = env.desk.view("r1", "d1", env.policy)
+    assert [(s.sha256, s.role, s.content) for s in view.shown] == [
+        (text.sha256, "transcript", "text"),
+        (original.sha256, "original", "text"),
+    ]
+    assert view.shown[0].text == "synthetic transcript"
+    # the second resolution's correction blob lists the versions shown in the new episode
+    second = env.desk.resolve(
+        "r1", "d1", "approve_as_is", correction("kind_a"), profile(), reviewer="rv-a", version=2
+    )
+    assert first.correction is not None and second.correction is not None
+    for acted in (first, second):
+        blob = json.loads(env.blobs.get(acted.correction.sha256))  # type: ignore[union-attr]
+        assert blob["shown"] == [
+            {"sha256": text.sha256, "role": "transcript"},
+            {"sha256": original.sha256, "role": "original"},
+        ]
+    # a reopen of a case still in review keeps its episode, so it carries nothing again
+    env.desk.reopen("r1", "d1", ["flag_class"], env.policy, reviewer="rv-a")
+    again = env.desk.reopen("r1", "d1", ["flag_high"], env.policy, reviewer="rv-a")
+    assert again.event.inputs == []
+    assert [s.sha256 for s in env.desk.view("r1", "d1", env.policy).shown] == [text.sha256, original.sha256]
+
+
+def test_a_reopen_carries_only_the_shown_blobs_still_present(env: SimpleNamespace) -> None:
+    kept = put(env, b"kept text")
+    gone = put(env, b"erased text")
+    env.desk.enqueue(request("d1", "flag_low", shown=[kept, gone]), env.policy)
+    env.desk.resolve("r1", "d1", "approve_as_is", correction("kind_a"), profile(), reviewer="rv-a", version=0)
+    env.blobs.tombstone(gone.sha256, "synthetic erasure")
+    reopened = env.desk.reopen("r1", "d1", ["flag_low"], env.policy, reviewer="rv-a")
+    assert reopened.event.inputs == [kept]
+    view = env.desk.view("r1", "d1", env.policy)
+    assert [(s.sha256, s.content) for s in view.shown] == [(kept.sha256, "text")]
+    # the erased blob is still in the version chain, with its state
+    states = {v.sha256: v.state for c in view.versions for v in c.versions}
+    assert states[gone.sha256] == "tombstoned"

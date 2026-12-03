@@ -243,6 +243,7 @@ class _Write:
     kind: str = "review"
     cause: str | None = None
     decision: dict[str, Any] | None = None
+    inputs: tuple[BlobRef, ...] = field(default=())
     outputs: tuple[BlobRef, ...] = field(default=())
 
 
@@ -519,7 +520,7 @@ class Desk:
             if version is not None and version != case.head_seq:
                 raise StaleCase(run_id, doc_id, version, case.head_seq)
             write = decide(case, now)
-            event = self._append(run_id, doc_id, write, ts=format_ts(now))
+            event = self._append(run_id, doc_id, write, inputs=write.inputs, ts=format_ts(now))
             index_error = self._apply(event)
         after = fold_case(run_id, doc_id, [*events, event], now)
         if after is None:  # pragma: no cover - the case existed before the append
@@ -709,6 +710,12 @@ class Desk:
         (as ``enqueue`` routes them). On a resolved case it opens a new episode; on a case in
         review it resets the routing and clears assignment, claim and deferral (refused while
         another reviewer holds it). A document never in review is ``NoCase``: use ``enqueue``.
+
+        The new episode of a resolved case shows the reviewer what the episode it reopens
+        showed: its reopen event's ``inputs`` are that episode's shown blobs, in order, each
+        once, less any no longer present (the record refuses an event naming a tombstoned or
+        missing blob; the version chain still lists it with its state). A reopen of a case in
+        review stays in its episode and carries no inputs.
         """
         if not isinstance(policy, Policy):
             raise TypeError(f"policy must be a Policy, got {type(policy).__name__}")
@@ -748,8 +755,13 @@ class Desk:
             actor = self._who(reviewer, role, token)
             if case.in_review:
                 _not_held_by_other(case, actor.id)
+                carried: tuple[BlobRef, ...] = ()
+            else:
+                carried = tuple(r for r in shown_refs(case) if self.blobs.exists(r.sha256) == "present")
             return _Write(
-                payload=draft.model_copy(update={"actor": actor}).model_dump(mode="json"), cause=causes[0]
+                payload=draft.model_copy(update={"actor": actor}).model_dump(mode="json"),
+                cause=causes[0],
+                inputs=carried,
             )
 
         return self._act(run_id, doc_id, decide, version=version, reopening=True)
