@@ -555,6 +555,7 @@ NEGATIVE: list[tuple[str, str]] = [
         "class Factory:\n    def import_module(self):\n        return object()\n\n\n"
         "record = Factory().import_module()\nrecord.value = 1\nFactory().import_module().other = 2\n",
     ),
+    ("import-module-method-on-local-name", "f = Factory()\nr = f.import_module()\nr.value = 1\n"),
     (
         "setattr-alias-on-self",
         "class A:\n    def m(self):\n        s = setattr\n        s(self, 'x', 1)\n",
