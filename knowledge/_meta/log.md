@@ -58,3 +58,28 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   (25 of 155 relations, 3 of them from synthesis).
 - `tools/wiki/wiki.py graph`: 124 nodes, 858 edges, 0 dangling, 5 communities.
 - Safety scan: none.
+
+## [2026-12-03] ingest | re-ingest of origin/main after the second review
+
+- Ref `origin/main` at `bbe0d05` (`git fetch origin main`, then `make wiki`), with the
+  generator fixed after the second pre-PR review (every rule now has a test that a mutation
+  turns red; slug clashes, bad TOML and bad synthesis YAML are one-line input errors).
+- 56 documents read; 118 pages written: 56 source, 14 entity, 48 concept. 499 wikilinks.
+  No slug changed (no two documents on the ref share a short slug).
+- 152 generated typed relations (unchanged count): `src-plans-2026-11-18-labels-plan` to
+  [[req-r2]] and [[req-r3]] (`serves`) are now `inferred`, because the plan's Serves line
+  names them only in a parenthetical that calls them indirect. 24 inferred: 17 `mentions`,
+  5 `documents`, 2 `serves`.
+- Synthesis: [[syn-run-record]] names R4, R7 and R8 in its "Inferred" sentence without
+  wikilinks, so its three inferred `serves` relations are no longer shadowed by extracted
+  wikilink edges, and says no record ADR (0001 to 0006) names a requirement (ADR-0007 cites
+  R4 and R9). [[syn-requirements-map]] marks the labels plan's R2 and R3 inferred and names
+  every table heading the generator reads.
+- Inferred pairs that still also carry a wikilink: 7 (the 5 inferred `documents` edges,
+  whose docs name the package, and the 2 indirect `serves` edges, whose doc names the
+  requirement). The wikilinks have their own evidence; SCHEMA says why they stay.
+- `tools/wiki/wiki.py lint`: 127 pages, `Total: 0 issue(s) found`; inference rate 17%
+  (27 of 155 relations, 3 of them from synthesis).
+- `tools/wiki/wiki.py graph`: 124 nodes, 855 edges (was 858: the three synthesis wikilinks
+  above), 0 dangling, 5 communities.
+- Safety scan: none.

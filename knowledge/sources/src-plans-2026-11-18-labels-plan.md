@@ -22,12 +22,12 @@ relations:
   because: phrase 'the launcher' appears 1 time(s); no import name
 - target: req-r2
   type: serves
-  confidence: extracted
-  because: '''Serves ...'' line at the top of the doc'
+  confidence: inferred
+  because: named in a parenthetical of the 'Serves ...' line that calls it indirect
 - target: req-r3
   type: serves
-  confidence: extracted
-  because: '''Serves ...'' line at the top of the doc'
+  confidence: inferred
+  because: named in a parenthetical of the 'Serves ...' line that calls it indirect
 - target: req-r4
   type: serves
   confidence: extracted

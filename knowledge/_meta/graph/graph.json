@@ -1,11 +1,11 @@
 {
   "stats": {
     "nodes": 124,
-    "edges": 858,
+    "edges": 855,
     "communities": 5,
     "dangling": 0,
     "relations_total": 155,
-    "relations_inferred_or_ambiguous": 25
+    "relations_inferred_or_ambiguous": 27
   },
   "nodes": [
     {
@@ -374,7 +374,7 @@
       "subtype": null,
       "title": ".github/pull_request_template.md",
       "status": "draft",
-      "community": 3
+      "community": 0
     },
     {
       "id": "src-github-pull-request-template-docs",
@@ -3598,16 +3598,16 @@
       "source": "src-plans-2026-11-18-labels-plan",
       "target": "req-r2",
       "relation_type": "serves",
-      "confidence": "extracted",
-      "because": "'Serves ...' line at the top of the doc",
+      "confidence": "inferred",
+      "because": "named in a parenthetical of the 'Serves ...' line that calls it indirect",
       "weight": 1
     },
     {
       "source": "src-plans-2026-11-18-labels-plan",
       "target": "req-r3",
       "relation_type": "serves",
-      "confidence": "extracted",
-      "because": "'Serves ...' line at the top of the doc",
+      "confidence": "inferred",
+      "because": "named in a parenthetical of the 'Serves ...' line that calls it indirect",
       "weight": 1
     },
     {
@@ -5902,27 +5902,6 @@
     {
       "source": "syn-run-record",
       "target": "req-r4",
-      "relation_type": "wikilink",
-      "confidence": "extracted",
-      "weight": 1
-    },
-    {
-      "source": "syn-run-record",
-      "target": "req-r7",
-      "relation_type": "wikilink",
-      "confidence": "extracted",
-      "weight": 1
-    },
-    {
-      "source": "syn-run-record",
-      "target": "req-r8",
-      "relation_type": "wikilink",
-      "confidence": "extracted",
-      "weight": 1
-    },
-    {
-      "source": "syn-run-record",
-      "target": "req-r4",
       "relation_type": "serves",
       "confidence": "inferred",
       "because": "no ADR has a Serves line; the record plan the ADRs implement spells out R4 (a domain-free record) for project 1",
@@ -7203,7 +7182,7 @@
     {
       "id": "req-r4",
       "type": "concept",
-      "degree": 35
+      "degree": 34
     },
     {
       "id": "syn-requirements-map",
@@ -7347,12 +7326,12 @@
   "communities": [
     {
       "community": 0,
-      "size": 32,
+      "size": 33,
       "label": "Lean Mailroom Rewrite Design",
       "by_type": {
         "entity": 3,
         "concept": 10,
-        "source": 17,
+        "source": 18,
         "synthesis": 2
       },
       "members": [
@@ -7369,6 +7348,7 @@
         "req-r7",
         "req-r8",
         "req-r9",
+        "src-github-pull-request-template",
         "src-github-pull-request-template-docs",
         "src-handoff-2026-11-18-dojo-scoring-core",
         "src-packages-dojo-docs-golden-parity",
@@ -7475,11 +7455,11 @@
     },
     {
       "community": 3,
-      "size": 26,
+      "size": 25,
       "label": "AGENTS.md: mailroom-dojo manual",
       "by_type": {
         "entity": 4,
-        "source": 20,
+        "source": 19,
         "synthesis": 2
       },
       "members": [
@@ -7500,7 +7480,6 @@
         "src-claude-rules-orchestration",
         "src-claude-rules-pr-flow",
         "src-github-contributing",
-        "src-github-pull-request-template",
         "src-github-pull-request-template-stage-gate",
         "src-handoff-2026-11-18-shared-libs-and-dictionaries",
         "src-packages-common-readme",
