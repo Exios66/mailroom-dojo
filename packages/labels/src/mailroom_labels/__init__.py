@@ -8,7 +8,13 @@ entry point is ``load_label_set(directories, profile)``, which returns a ``Label
 
 from __future__ import annotations
 
-from mailroom_labels.labelset import LabelSet, QualityGateFailed, load_label_set
+from mailroom_labels.labelset import (
+    LabelSet,
+    QualityGateFailed,
+    label_set_directories,
+    load_label_set,
+    load_label_set_names,
+)
 from mailroom_labels.layers import corpus_index, read_layer, read_layers
 from mailroom_labels.models import CorpusEntry, DocumentLabels, FieldLabel, Finding, LayerFact
 from mailroom_labels.profile import ClientProfile, load_profile
@@ -34,8 +40,10 @@ __all__ = [
     "LayerFact",
     "QualityGateFailed",
     "corpus_index",
+    "label_set_directories",
     "label_snapshot_ids",
     "load_label_set",
+    "load_label_set_names",
     "load_profile",
     "load_snapshot",
     "load_snapshot_set",

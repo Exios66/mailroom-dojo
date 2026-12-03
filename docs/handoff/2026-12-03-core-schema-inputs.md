@@ -1,0 +1,34 @@
+# Hand-off: core extraction schema inputs (plan steps 0.1 to 2)
+
+Plan: `docs/plans/2026-12-03-core-extraction-schema-plan.md`, steps 0.1, 0.2, 0.3, 1 and 2, as
+amended by `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md` (labels carry tiers;
+near-gold and interim labels are silver). These are the inputs gold gate step G2 (schema
+lineages) reads. Nothing here builds a schema file, a lineage or an admission.
+
+## Step 0.3: merger `agreement_date` in the scoring profile (Dojo)
+
+`config/clients/mailroom-dataset/scoring.yaml` declares `merger_agreement.agreement_date: date`
+(version `2026-12-03`). The frozen old registry stays unedited; the addition is listed in
+`packages/dojo/tests/fixtures/intended_field_additions.json` and recorded in
+`packages/dojo/docs/score-changelog.md` ("Intended additions (core extraction schema, step 0.3)").
+
+## Step 0.1: the 2026-11-30 near-gold labels
+
+- `labels/near-gold-2026-11-30/`: the sandbox's `data/labels/gold-overlay` at
+  `df4dfd1abdf40df875454a04371a83ac3d35a831`, imported with `import-near-gold` (command in
+  `packages/labels/README.md`, "Rebuild the committed snapshots"). 1,922 rows: contract 413,
+  corporate_record 447, correspondence 1,000, merger_agreement 62. 31 rows name another subclass
+  than the Hub index; they are known warnings with reasons (`known-warnings.yaml`) and those
+  documents are unverified, never scored.
+- `config/clients/mailroom-dataset/profile-extensions.yaml`: the generator input for fields the
+  EDA registry lacks (today merger `agreement_date`). `build_profile.py` refuses an extension a
+  source already defines and records the file's sha256 in the profile header. The profile was
+  rebuilt from the full sources (EDA `aed84818`, Hub `ccd040f6`); its only changes are that
+  header line and the field.
+- `config/clients/mailroom-dataset/label-sets.yaml`: `current` (the new near-gold snapshot in
+  place of `near-gold-2026-11-17`) and `2026-11-18` (the set behind the committed reports).
+  `labels/near-gold-2026-11-17/` is unchanged.
+- The committed `coverage-2026-11-18` report was rewritten by `labels_report.py`: its only change
+  is one all-zero row for the new profile field (the report lists every profile field). Every
+  count is unchanged, and `test_committed_reports_match_a_fresh_build` still pins it byte for
+  byte.

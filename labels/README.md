@@ -12,9 +12,17 @@ snapshots") and check it with `--check`.
 | `hub-ccd040f6/` | `hub` | Hugging Face `Lucius-Morningstar/mailroom-dataset`, `ground_truth` config at revision `ccd040f6a1b6b414bdefd161cdc622b68f6dacf8`, every shard checked against the dataset's `manifest.txt` and every document's text against `content_sha256` | 1 | 3,302 | 8.6 MB | `hub` |
 | `interim-2026-11-01/` | `interim` | sandbox `Exios66/local-mailroom-sandbox` `data/labels/interim` at `93f298c2c03c58d36c5ef15874736c6ea211d9ab`, checked against its `MANIFEST.json` | 5 | 1,111 | 0.8 MB | `interim` (`disputed` never truth) |
 | `near-gold-2026-11-17/` | `near_gold` | same sandbox commit, `data/labels/gold-overlay` | 3 | 953 | 2.7 MB | `near_gold` |
+| `near-gold-2026-11-30/` | `near_gold` | sandbox `data/labels/gold-overlay` at `df4dfd1abdf40df875454a04371a83ac3d35a831` (overlay built 2026-11-30), checked against its `MANIFEST.json` | 4 | 1,922 | 8.0 MB | `near_gold` |
 | `gold-review-2026-11-18-r2/` | `review` | review decisions (Claude Opus audit of the correspondence catalog, owner decisions, missing-field entries; project files) and the sandbox review desk log at the same commit, derived from snapshot `gold-review-2026-11-18` (manifest `cf19afd1b077056bc64d2d666bafb23f2bfe301d1c3f19b64121f7e50895c6bf`) with the reviewer's initials in notes replaced by `review desk` (`packages/labels/scripts/derive_review_snapshot.py`) | 1 | 1,050 | 0.4 MB | `gold` (the 8 human desk decisions, read through the review v1 to v2 upgrade as gate basis `legacy_human`; gold only because the profile pins this snapshot's manifest hash under `legacy_gold_reviews`), `near_gold` (Claude audit) |
 
-Use them together: `load_label_set` over all four directories with
+Which snapshots are read together is named in `config/clients/mailroom-dataset/label-sets.yaml`:
+`current` (`hub-ccd040f6`, `interim-2026-11-01`, `near-gold-2026-11-30`,
+`gold-review-2026-11-18-r2`; what field evidence reads) and `2026-11-18` (the same with
+`near-gold-2026-11-17`; the set behind the committed 2026-11-18 reports). A set holds one
+near-gold snapshot: the 2026-11-30 import replaces the 2026-11-17 one in `current`, and the older
+snapshot stays committed, unchanged. The rest of this section describes the `2026-11-18` set.
+
+Use them together: `load_label_set` over the four directories of a set with
 `config/clients/mailroom-dataset/profile.yaml` resolves one label per document field by
 the profile's precedence (`review:gold`, `interim:correction`, `staged`, `hub`,
 `review:near_gold`, `interim:gap_fill`, `interim:derived`, `hub:absent`, `near_gold`; no
@@ -34,12 +42,24 @@ mailroom-labels verify --strict --profile config/clients/mailroom-dataset/profil
     labels/hub-ccd040f6 labels/interim-2026-11-01 labels/near-gold-2026-11-17 labels/gold-review-2026-11-18-r2
 ```
 
-The set verifies strictly with 0 errors and 13 warnings, each accepted with a reason in
+The `2026-11-18` set verifies strictly with 0 errors and 13 warnings, each accepted with a reason in
 the manifest of the snapshot that raises it (`config/clients/mailroom-dataset/known-warnings.yaml`): 7 decisions aimed at a
 label no layer holds and 6 interim labels for documents the Hub re-filed under another
 subclass. Counts, coverage and the sandbox cross-check are in
 `docs/reports/labels/data-quality-2026-11-18.md` and `coverage-2026-11-18.md`;
 `packages/labels/tests/test_real_snapshots.py` pins them.
+
+The `current` set verifies strictly with 0 errors and 38 warnings, all known: the 31 rows of
+`near-gold-2026-11-30` whose subclass differs from the Hub index (those 31 documents and the 6
+above, 37 in all, are unverified and not scored), the 6 interim warnings above and 1 decision aimed at a
+label no layer holds (the other 6 such decisions now meet a near-gold label). On it: 8 gold,
+26,178 ground truth and 14,598 silver labels (25,302 and 14,513 of the last two scorable); the
+same test file pins it.
+
+```bash
+mailroom-labels verify --strict --profile config/clients/mailroom-dataset/profile.yaml \
+    labels/hub-ccd040f6 labels/interim-2026-11-01 labels/near-gold-2026-11-30 labels/gold-review-2026-11-18-r2
+```
 
 The snapshots hold label values and evidence excerpts quoted from the documents; full document
 text only by hash. Label values are field values as the sources state them, and some are long

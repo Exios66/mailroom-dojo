@@ -30,10 +30,10 @@ profile errors exit 2. The importers read parquet, so they need the `import` ext
 | Module | What it does |
 | --- | --- |
 | `models.py` | Frozen models: `LayerRecord`, `LayerFact`, `CorpusEntry`, `FieldLabel` (with its `tier`), `DocumentLabels` (with `fields_by_tier`), `Finding`, `SnapshotManifest`; the ranks, status words and tiers |
-| `errors.py` | Typed errors: `ManifestMissing`, `ManifestMismatch` (with `kind`), `UnknownSnapshotSchema`, `CorruptLine` (file and line), `DuplicateSnapshot`, `ProfileError` |
+| `errors.py` | Typed errors: `ManifestMissing`, `ManifestMismatch` (with `kind`), `UnknownSnapshotSchema`, `CorruptLine` (file and line), `DuplicateSnapshot`, `ProfileError`, `ConfigError` (label sets and other client config files, every problem listed) |
 | `profile.py` | `ClientProfile` and `load_profile`: classes, fields, Dojo field types, vocabularies, precedence, tiers (`tier_of`) |
 | `snapshot.py` | `write_snapshot`, `build_manifest`, `load_snapshot` (verifies before reading), `load_snapshot_set`, `snapshot_refs`, `label_snapshot_ids`; `LabelSnapshot.rows()` streams the raw native rows |
-| `labelset.py` | `load_label_set`, `LabelSet`, `QualityGateFailed`: the set-level surface a scorer uses |
+| `labelset.py` | `load_label_set`, `LabelSet`, `QualityGateFailed`: the set-level surface a scorer uses; `load_label_set_names` and `label_set_directories` read the client's named sets (`label-sets.yaml`) |
 | `layers.py` | Readers for the five native snapshot kinds (`hub`, `interim`, `near_gold`, `review`, `staged`), read-time upgrades (review v1 to v2) and the gate-only gold rule |
 | `resolve.py` | `resolve`: the precedence, staleness and scorability rules |
 | `quality.py` | `check`, `check_dirs`, `verify`: typed findings for every data-quality check |
@@ -45,8 +45,10 @@ profile errors exit 2. The importers read parquet, so they need the `import` ext
 Scripts (`scripts/`): `fetch_hub.py` downloads pinned Hub files and verifies each against
 the dataset's `manifest.txt`, deleting any download that fails or does not match (the only
 code here that touches the network);
-`build_profile.py` writes the client profile from the dataset's EDA schemas and the Hub
-(`--check` compares); with `--reuse-sources <generated profile>` instead of `--eda-dir`,
+`build_profile.py` writes the client profile from the dataset's EDA schemas, the Hub and the
+workspace's `profile-extensions.yaml` (`--extensions`: fields the EDA registry lacks, each with
+its type and reason; a field another source already defines is refused, and the file's sha256 is
+in the profile header) (`--check` compares); with `--reuse-sources <generated profile>` instead of `--eda-dir`,
 `--eda-commit` and `--hub-dir` it rebuilds offline, copying `dataset`, `vocabularies` and
 `classes` byte for byte from that profile and recomputing only the code tables (`precedence`,
 `scorable_statuses`, `tiers` and `legacy_gold_reviews`), and its header says so; with that notice taken out, its output
@@ -208,9 +210,14 @@ mailroom-labels import-interim --out labels/interim-2026-11-01 --source-dir <san
 mailroom-labels import-near-gold --out labels/near-gold-2026-11-17 --source-dir <sandbox>/data/labels/gold-overlay \
     --source-path data/labels/gold-overlay --repository Exios66/local-mailroom-sandbox \
     --commit 93f298c2c03c58d36c5ef15874736c6ea211d9ab --check
+mailroom-labels import-near-gold --out labels/near-gold-2026-11-30 --source-dir <sandbox at df4dfd1>/data/labels/gold-overlay \
+    --source-path data/labels/gold-overlay --repository Exios66/local-mailroom-sandbox \
+    --commit df4dfd1abdf40df875454a04371a83ac3d35a831 \
+    --known-warnings config/clients/mailroom-dataset/known-warnings.yaml --check
 ```
 
-`<sandbox>` is a checkout of the sandbox at that commit. The committed review snapshot
+`<sandbox>` is a checkout of the sandbox at that commit (for the 2026-11-30 snapshot, the files
+at `df4dfd1` read with `git show`, for example). The committed review snapshot
 `labels/gold-review-2026-11-18-r2` is **frozen: it is never rebuilt**. It was derived from the
 imported snapshot `gold-review-2026-11-18` (manifest
 `cf19afd1b077056bc64d2d666bafb23f2bfe301d1c3f19b64121f7e50895c6bf`, not kept in the tree), whose
@@ -252,6 +259,9 @@ for doc in labels.documents():   # resolved DocumentLabels, sorted by document i
     doc.scorable_fields, doc.fields
 labels.snapshot_refs()      # [{snapshot_id, kind, manifest_hash}, ...]
 labels.label_snapshot_ids() # Run.label_snapshot_ids: ["<snapshot_id>@<manifest_hash>", ...]
+# or a named set of config/clients/mailroom-dataset/label-sets.yaml:
+from mailroom_labels import label_set_directories
+current_dirs = label_set_directories("config/clients/mailroom-dataset/label-sets.yaml", "current", "labels")
 ```
 
 `documents()` and `document(id)` hand out copies of list and dict label values, so

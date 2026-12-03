@@ -2375,6 +2375,32 @@
           },
           "scorable": 0
         },
+        "agreement_date": {
+          "by_rank": {
+            "hub": 0,
+            "hub:absent": 0,
+            "interim:correction": 0,
+            "interim:derived": 0,
+            "interim:gap_fill": 0,
+            "near_gold": 0,
+            "review:gold": 0,
+            "review:near_gold": 0,
+            "staged": 0
+          },
+          "by_status": {
+            "gold": 0,
+            "hub": 0,
+            "interim": 0,
+            "near_gold": 0,
+            "staged": 0
+          },
+          "by_tier": {
+            "gold": 0,
+            "ground_truth": 0,
+            "silver": 0
+          },
+          "scorable": 0
+        },
         "document_name": {
           "by_rank": {
             "hub": 0,

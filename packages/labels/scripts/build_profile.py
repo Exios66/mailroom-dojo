@@ -11,6 +11,10 @@ Sources (all local, read-only):
 - the Hub ``ground_truth`` parquet shards (verified against ``manifest.txt``), for the
   subclasses of every class and for the dataset's own labelled keys the registry does not
   name (``HUB_NATIVE_TYPES`` types them; an untyped one fails the build);
+- the workspace's profile extensions (``--extensions``, default
+  ``config/clients/mailroom-dataset/profile-extensions.yaml``): fields the registry lacks, each
+  with its Dojo type and a reason. A field the registry, the Hub or the tables below already
+  define is refused; the file's sha256 is recorded in the profile header;
 - optionally, overlay or review snapshot directories (``--covers``): every field they label
   must be in the profile, or the build fails.
 
@@ -21,7 +25,7 @@ fields alone.
 
     python packages/labels/scripts/build_profile.py --eda-dir <EDA checkout> \
         --eda-commit <40-hex> --hub-dir <fetch_hub.py output> \
-        --covers labels/interim-2026-11-01 labels/near-gold-2026-11-17 \
+        --covers labels/interim-2026-11-01 labels/near-gold-2026-11-17 labels/near-gold-2026-11-30 \
         --out config/clients/mailroom-dataset/profile.yaml          # --check: compare only
 
 Offline rebuild (no EDA checkout and no Hub download at hand)::
@@ -31,7 +35,9 @@ Offline rebuild (no EDA checkout and no Hub download at hand)::
         --out config/clients/mailroom-dataset/profile.yaml                # --check: compare only
 
 copies the sourced sections (``dataset``, ``vocabularies``, ``classes``) of an earlier generated
-profile byte for byte and recomputes only the code tables below. Its header says so and names
+profile byte for byte and recomputes only the code tables below. The classes keep the extension
+fields of that build and its ``# Extensions:`` header line; an edited extension file needs a
+full build. Its header says so and names
 the sha256 of the reused sections' YAML text; the source hashes are not re-verified, so run a
 full build from the sources (and ``--check`` it) the next time they are available.
 
@@ -56,7 +62,7 @@ import yaml
 from mailroom_labels.errors import ProfileError
 from mailroom_labels.importers.common import ImportRefused
 from mailroom_labels.importers.hub import SPLITS, load_hub_pins, parse_dataset_manifest, shard_path
-from mailroom_labels.profile import ClientProfile, load_unique_yaml, parse_profile
+from mailroom_labels.profile import ClientProfile, is_field_type, load_unique_yaml, parse_profile
 from mailroom_labels.snapshot import load_snapshot
 
 CLIENT = "mailroom-dataset"
@@ -67,6 +73,9 @@ DATASET = {
 EDA_REPOSITORY = "Exios66/Mailroom-Corpus-EDA"
 FIELDS_YAML = "src/mailroom_eda/labeling/fields.yaml"
 DOJO_SCHEMAS = "src/mailroom_eda/labeling/dojo_snapshot/dojo_schemas.json"
+EXTENSIONS_SCHEMA = "mailroom-labels/profile-extensions/v1"
+DEFAULT_EXTENSIONS = Path("config/clients/mailroom-dataset/profile-extensions.yaml")
+EXTENSIONS_HEADER = "# Extensions: "
 
 #: Highest first. Gold gate decisions (review:gold) outrank everything; the Claude Opus audit
 #: decisions (review:near_gold) outrank interim gap_fill / derived, a Hub absence and
@@ -134,6 +143,41 @@ OVERLAY_VOCABULARIES = {"cms_source_table": ["carrier", "inpatient", "outpatient
 
 class BuildError(Exception):
     pass
+
+
+def load_extensions(text: str, name: str) -> dict[str, dict[str, dict[str, str]]]:
+    """The extension fields of ``profile-extensions.yaml`` (``{class: {field: {type}}}``), after
+    checking its shape: the schema line, a Dojo field type and a non-empty reason per field, no
+    other key. ``name`` is the file name used in messages."""
+    try:
+        raw = load_unique_yaml(text)
+    except yaml.YAMLError as exc:
+        raise BuildError(f"{name}: {exc}") from exc
+    if not isinstance(raw, dict) or set(raw) != {"schema", "classes"}:
+        raise BuildError(f"{name}: top-level keys must be schema and classes")
+    if raw["schema"] != EXTENSIONS_SCHEMA:
+        raise BuildError(f"{name}: schema must be {EXTENSIONS_SCHEMA!r}")
+    if not isinstance(raw["classes"], dict):
+        raise BuildError(f"{name}: classes must be a mapping of class -> fields")
+    out: dict[str, dict[str, dict[str, str]]] = {}
+    problems: list[str] = []
+    for cls, fields in raw["classes"].items():
+        if not isinstance(fields, dict) or not fields:
+            problems.append(f"{cls}: must map at least one field to its entry")
+            continue
+        for field, entry in fields.items():
+            where = f"{cls}.{field}"
+            if not isinstance(entry, dict) or set(entry) != {"type", "reason"}:
+                problems.append(f"{where}: an entry has exactly the keys type and reason")
+                continue
+            if not is_field_type(entry["type"]):
+                problems.append(f"{where}: type {entry['type']!r} is not a Dojo field type")
+            if not isinstance(entry["reason"], str) or not entry["reason"].strip():
+                problems.append(f"{where}: the reason must be non-empty text")
+            out.setdefault(str(cls), {})[str(field)] = {"type": entry["type"]}
+    if problems:
+        raise BuildError(f"{name}: " + "; ".join(problems))
+    return out
 
 
 def _hub_rows(hub_dir: Path, pinned: dict[str, str]) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
@@ -209,7 +253,27 @@ def _code_tables() -> dict[str, Any]:
     }
 
 
-def build(eda_dir: Path, eda_commit: str, hub_dir: Path, covers: list[Path], pinned: dict[str, str]) -> str:
+def build(
+    eda_dir: Path,
+    eda_commit: str,
+    hub_dir: Path,
+    covers: list[Path],
+    pinned: dict[str, str],
+    extensions: Path | None = None,
+) -> str:
+    extension_line = None
+    added: dict[str, dict[str, dict[str, str]]] = {}
+    if extensions is not None:
+        ext_bytes = extensions.read_bytes()  # read once: hashed as parsed
+        try:
+            ext_text = ext_bytes.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise BuildError(f"{extensions.name}: not UTF-8: {exc}") from exc
+        added = load_extensions(ext_text, extensions.name)
+        extension_line = (
+            f"{EXTENSIONS_HEADER}{extensions.name} sha256 {sha256(ext_bytes).hexdigest()} "
+            "(workspace fields the registry lacks)."
+        )
     fields_bytes = (eda_dir / FIELDS_YAML).read_bytes()  # read once: hashed below as parsed here
     try:
         registry = load_unique_yaml(fields_bytes.decode("utf-8"))
@@ -260,6 +324,11 @@ def build(eda_dir: Path, eda_commit: str, hub_dir: Path, covers: list[Path], pin
             fields[key] = {"type": HUB_NATIVE_TYPES[key]}
         for key, entry in OVERLAY_FIELDS.get(cls, {}).items():
             fields.setdefault(key, dict(entry))
+        for key, entry in sorted(added.get(cls, {}).items()):
+            if key in fields:
+                problems.append(f"{cls}.{key}: the extension adds a field the profile already has; drop it")
+                continue
+            fields[key] = dict(entry)
         classes[cls] = {
             "specialist": spec["specialist"],
             "subclasses": sorted(subclasses.get(cls, set())),
@@ -267,6 +336,8 @@ def build(eda_dir: Path, eda_commit: str, hub_dir: Path, covers: list[Path], pin
         }
     for cls in sorted(set(subclasses) - set(classes)):
         problems.append(f"the Hub has class {cls!r}, which the registry does not define")
+    for cls in sorted(set(added) - set(classes)):
+        problems.append(f"the extensions name class {cls!r}, which the registry does not define")
     vocabularies.update(OVERLAY_VOCABULARIES)
 
     profile = {
@@ -298,6 +369,7 @@ def build(eda_dir: Path, eda_commit: str, hub_dir: Path, covers: list[Path], pin
         GENERATED_LINE,
         f"# Sources: {EDA_REPOSITORY}@{eda_commit} ({FIELDS_YAML}, {DOJO_SCHEMAS}),",
         f"# {DATASET['repository']}@{DATASET['revision']} ground_truth (subclasses, Hub-native fields).",
+        *([extension_line] if extension_line else []),
         *PRECEDENCE_COMMENT,
         *(f"# Note: {c}" for c in sorted(comments)),
     ]
@@ -391,6 +463,7 @@ def reuse(profile_text: str, covers: list[Path]) -> str:
         GENERATED_LINE,
         *_reuse_notice(digest),
         *sources,
+        *(line for line in header if line.startswith(EXTENSIONS_HEADER)),
         *PRECEDENCE_COMMENT,
         *(line for line in header if line.startswith("# Note: ")),
     ]
@@ -415,6 +488,12 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         default=Path("config/clients/mailroom-dataset/hub-revisions.yaml"),
         help="hub-revisions.yaml: the file hashes pinned for the dataset revision",
+    )
+    parser.add_argument(
+        "--extensions",
+        type=Path,
+        default=DEFAULT_EXTENSIONS,
+        help="profile-extensions.yaml: workspace fields the registry lacks (full build only)",
     )
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--check", action="store_true", help="compare with --out instead of writing")
@@ -449,8 +528,11 @@ def main(argv: list[str] | None = None) -> int:
     if not pinned:
         print(f"--pins {args.pins} has no entry for revision {DATASET['revision']}", file=sys.stderr)
         return 2
+    if not args.extensions.is_file():
+        print(f"--extensions {args.extensions}: no such file", file=sys.stderr)
+        return 2
     try:
-        text = build(args.eda_dir, args.eda_commit, args.hub_dir, args.covers, pinned)
+        text = build(args.eda_dir, args.eda_commit, args.hub_dir, args.covers, pinned, args.extensions)
     except BuildError as exc:
         print(f"profile not built: {exc}", file=sys.stderr)
         return 1

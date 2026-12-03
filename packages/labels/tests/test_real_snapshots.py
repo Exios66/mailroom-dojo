@@ -19,7 +19,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from mailroom_labels import load_label_set, load_profile
+from mailroom_labels import label_set_directories, load_label_set, load_profile
 from mailroom_labels.cli import app
 from mailroom_labels.errors import ManifestMismatch
 from mailroom_labels.layers import read_layers
@@ -28,19 +28,32 @@ from mailroom_labels.snapshot import MANIFEST_NAME, load_snapshot, load_snapshot
 
 ROOT = Path(__file__).resolve().parents[3]
 PROFILE = ROOT / "config/clients/mailroom-dataset/profile.yaml"
+LABEL_SETS = ROOT / "config/clients/mailroom-dataset/label-sets.yaml"
+#: Every committed snapshot and its kind.
 SNAPSHOTS = {
     "hub-ccd040f6": "hub",
     "interim-2026-11-01": "interim",
     "near-gold-2026-11-17": "near_gold",
+    "near-gold-2026-11-30": "near_gold",
     "gold-review-2026-11-18-r2": "review",
 }
-DIRS = [ROOT / "labels" / name for name in SNAPSHOTS]
+#: The set behind the committed 2026-11-18 reports (label-sets.yaml ``2026-11-18``); the tests
+#: below that pin counts read it unless they say ``current``.
+DIRS = label_set_directories(LABEL_SETS, "2026-11-18", ROOT / "labels")
+#: The set field evidence reads (label-sets.yaml ``current``): the 2026-11-30 near-gold import
+#: in place of the 2026-11-17 one.
+CURRENT = label_set_directories(LABEL_SETS, "current", ROOT / "labels")
 REPORTS = ROOT / "docs/reports/labels"
 
 
 @lru_cache(maxsize=1)
 def label_set():
     return load_label_set(DIRS, load_profile(PROFILE))
+
+
+@lru_cache(maxsize=1)
+def current_set():
+    return load_label_set(CURRENT, load_profile(PROFILE))
 
 
 @lru_cache(maxsize=1)
@@ -309,7 +322,7 @@ def test_profile_covers_every_field_of_every_snapshot() -> None:
 def test_label_set_identity_is_stable() -> None:
     ls = label_set()
     assert ls.snapshot_id == "gold-review-2026-11-18-r2+hub-ccd040f6+interim-2026-11-01+near-gold-2026-11-17"
-    assert [r["snapshot_id"] for r in ls.snapshot_refs()] == sorted(SNAPSHOTS)
+    assert [r["snapshot_id"] for r in ls.snapshot_refs()] == sorted(d.name for d in DIRS)
 
 
 def test_review_snapshot_is_the_import_with_only_the_reviewer_initials_replaced() -> None:
@@ -399,6 +412,8 @@ def test_layout_map_names_the_label_folders() -> None:
     assert sorted(p.name for p in (ROOT / "config/clients/mailroom-dataset").iterdir()) == [
         "hub-revisions.yaml",
         "known-warnings.yaml",
+        "label-sets.yaml",
+        "profile-extensions.yaml",
         "profile.yaml",
         "scoring.yaml",
     ]
@@ -416,3 +431,127 @@ def test_the_committed_set_with_a_stale_legacy_pin_fails_verify() -> None:
         ("legacy_pin_mismatch", "gold-review-2026-11-18-r2")
     ]
     assert verify(report) == 1
+
+
+# --- the current set: the 2026-11-30 near-gold import (core extraction schema plan, step 0.1) ---
+
+
+def test_the_current_set_verifies_strictly_with_every_warning_known() -> None:
+    report, _ = check_dirs(CURRENT, load_profile(PROFILE))
+    assert report.errors == ()
+    owners = Counter((f.kind, f.location.split("/")[0]) for f in report.warnings)
+    assert owners == {
+        ("orphan_decision", "gold-review-2026-11-18-r2"): 1,
+        ("subclass_mismatch", "interim-2026-11-01"): 6,
+        ("subclass_mismatch", "near-gold-2026-11-30"): 31,
+    }
+    assert all(f.known for f in report.warnings) and verify(report, strict=True) == 0
+    result = CliRunner().invoke(app, ["verify", "--strict", "--profile", str(PROFILE), *map(str, CURRENT)])
+    assert result.exit_code == 0, result.output
+    assert result.output.strip().splitlines()[-1] == "0 error(s), 38 warning(s)"
+
+
+def test_the_new_near_gold_snapshot_names_its_source_commit_and_hashes() -> None:
+    snap = load_snapshot(ROOT / "labels" / "near-gold-2026-11-30")
+    source = snap.manifest.source
+    assert (source["repository"], source["commit"], source["path"]) == (
+        "Exios66/local-mailroom-sandbox",
+        "df4dfd1abdf40df875454a04371a83ac3d35a831",
+        "data/labels/gold-overlay",
+    )
+    assert source["source_manifest"] == {
+        "path": "data/labels/gold-overlay/MANIFEST.json",
+        "sha256": "e5ebdb7b90b4115448bbb979d5deff54eac67a13b0b527738e9d20ee9ae72c69",
+    }
+    assert [(f["path"].rsplit("/", 1)[1], f["rows"], f["sha256"][:12]) for f in source["files"]] == [
+        ("contract.jsonl", 413, "43f78e042486"),
+        ("corporate_record.jsonl", 447, "ea1808f56ba5"),
+        ("correspondence.jsonl", 1000, "55dc2afac2dd"),
+        ("merger_agreement.jsonl", 62, "8f038ff111bf"),
+    ]
+    assert snap.manifest_hash == "731c6d53aac7b0168d75a9ed15de005fd743d482eaf25511881b08d92a69a22b"
+    assert len(snap.manifest.known_warnings) == 31
+
+
+def test_the_new_near_gold_snapshot_documents_per_class() -> None:
+    """Imported documents and labels per class, and how many of its documents verify: the 31
+    rows whose subclass differs from the Hub index (and 4 more that a stale interim label
+    already marks) are unverified, never scored."""
+    profile = load_profile(PROFILE)
+    read = read_layers(load_snapshot_set(CURRENT), legacy_gold_reviews=profile.legacy_gold_reviews)
+    index = {e.document_id: e.doc_class for e in read.corpus}
+    docs: dict[str, set[str]] = {}
+    labels: Counter[str] = Counter()
+    for r in read.records:
+        if r.snapshot_id == "near-gold-2026-11-30":
+            docs.setdefault(index[r.document_id], set()).add(r.document_id)
+            labels[index[r.document_id]] += 1
+    assert {c: (len(ids), labels[c]) for c, ids in docs.items()} == {
+        "contract": (413, 3548),
+        "corporate_record": (447, 2317),
+        "correspondence": (1000, 6999),
+        "merger_agreement": (62, 709),
+    }
+    verified: Counter[tuple[str, bool]] = Counter()
+    for cls, ids in docs.items():
+        for doc_id in ids:
+            document = current_set().document(doc_id)
+            assert document is not None
+            verified[(cls, document.verified)] += 1
+    assert verified == {
+        ("contract", True): 413,
+        ("corporate_record", True): 412,
+        ("corporate_record", False): 35,
+        ("correspondence", True): 1000,
+        ("merger_agreement", True): 60,
+        ("merger_agreement", False): 2,
+    }
+
+
+def test_the_current_set_scorable_counts_and_tiers() -> None:
+    got: dict[str, list] = {}
+    tiers: Counter[tuple[str, str]] = Counter()
+    for d in current_set().documents():
+        row = got.setdefault(d.doc_class, [0, 0, 0, Counter()])
+        row[0] += 1
+        row[1] += d.verified
+        row[2] += bool(d.scorable_fields)
+        row[3].update(d.fields[f].status for f in d.scorable_fields)
+        tiers.update((label.tier, label.rank) for label in d.fields.values())
+    assert {
+        c: (a, b, s, {k: st[k] for k in ("gold", "hub", "interim", "near_gold")})
+        for c, (a, b, s, st) in got.items()
+    } == {
+        "contract": (600, 600, 600, {"gold": 0, "hub": 509, "interim": 45, "near_gold": 3548}),
+        "corporate_record": (450, 415, 415, {"gold": 8, "hub": 2043, "interim": 571, "near_gold": 1747}),
+        "correspondence": (1000, 1000, 1000, {"gold": 0, "hub": 5000, "interim": 933, "near_gold": 6367}),
+        "insurance_claim": (1100, 1100, 1100, {"gold": 0, "hub": 17600, "interim": 536, "near_gold": 0}),
+        "merger_agreement": (152, 150, 150, {"gold": 0, "hub": 150, "interim": 93, "near_gold": 673}),
+    }
+    assert dict(tiers) == {
+        ("gold", "review:gold"): 8,
+        ("ground_truth", "hub"): 23453,
+        ("ground_truth", "hub:absent"): 2725,
+        ("silver", "interim:correction"): 45,
+        ("silver", "interim:derived"): 836,
+        ("silver", "interim:gap_fill"): 1343,
+        ("silver", "near_gold"): 11332,
+        ("silver", "review:near_gold"): 1042,
+    }
+
+
+def test_the_merger_agreement_date_labels_are_scorable_with_the_profile_extension() -> None:
+    """Step 0.1's reason for the profile extension: without merger agreement_date in the
+    profile the new snapshot fails the gate (``unknown_field``); with it, the labels score."""
+    profile = load_profile(PROFILE)
+    assert profile.field_spec("merger_agreement", "agreement_date") is not None
+    scorable = sum("agreement_date" in d.scorable_fields for d in current_set().documents())
+    assert scorable > 0
+    classes = dict(profile.classes)
+    merger = classes["merger_agreement"]
+    fields = {k: v for k, v in merger.fields.items() if k != "agreement_date"}
+    stripped = profile.model_copy(
+        update={"classes": {**classes, "merger_agreement": merger.model_copy(update={"fields": fields})}}
+    )
+    report, _ = check_dirs(CURRENT, stripped)
+    assert {(f.kind, f.field) for f in report.errors} == {("unknown_field", "agreement_date")}
