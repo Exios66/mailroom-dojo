@@ -231,6 +231,14 @@ same draw and a different seed a different one; review focus 2; planted audits j
 just below the bound give fail and pass; an unsigned round promotes nothing; a failed class
 names its failing strata and proposes `audit_rate_on_fail`.
 
+Required here (found in the G1 review): nothing yet ties a review v2 row's `gate.round_id` to a
+signed round file, so after G1 a hand-written v2 row with a made-up round id and any initials in
+`gate.signed_by` resolves as gold. G6 adds that check: a gate row is gold only when
+`config/clients/mailroom-dataset/gate-rounds/<round_id>/` exists, is signed, and lists the row's
+cell; otherwise it is refused (a quality error) or read as `review:near_gold`. Test: a v2 row
+naming a round id with no round file, and one naming a real round but a cell outside its cell
+list, are never gold.
+
 Evidence: the property test names and summary line; the planted pass and fail outputs; the
 mutation (use the point estimate instead of the upper bound, the planted-fail test goes red).
 
@@ -242,6 +250,12 @@ labeling_benchmark.py` (writes `docs/reports/labeling-benchmark/<round_id>.json`
 `--labels <snapshot> --benchmark labeling-v<N>` for a later run),
 `config/clients/mailroom-dataset/benchmarks/labeling-v1.yaml`, `measures/metrics.yaml`
 (`labeling_*` rows), tests, the layout-map lines.
+
+Hub-confirmation equality is exact today (G1): a gate decision or staged value confirms a Hub
+label only when its canonical JSON value and presence are identical, so `"Hub "` against `"Hub"`
+reads as a correction and turns gold. The benchmark's agreement and the resolver's confirmation
+must use the field contracts' normalisation rule (G5) instead, with a test where values that
+differ only by that rule count as a confirmation.
 
 Tests: kappa on hand-worked tables, and a property test (perfect agreement is 1, independent
 raters near 0); inverse-probability weights recover a planted population rate; review focus 5;
