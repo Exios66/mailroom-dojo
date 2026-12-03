@@ -1,0 +1,336 @@
+# Archive integration: the replicated record and the client archive hand-off
+
+Date: 2026-12-03. Status: **draft, for the owner's review**. Section 9 lists every call made
+without the owner. It is the next design that the threshold method names
+(`docs/plans/2026-12-03-threshold-method-design.md`, "Non-goals"). Asked what it should cover,
+the owner chose both parts:
+
+1. **The replicated record.** A second, verified copy of the run record (events, seals, blobs) on
+   another store: what is copied, when, how a copy is checked against its seals, and how a run is
+   restored from it.
+2. **The client archive hand-off.** Delivering archived records to the client's own document
+   archive (an insurance carrier's system), reading them back and checking them against the
+   record. The record stays the source of truth.
+
+How it was made: a panel of six read-only consultants (data and storage, SRE and operations,
+security, QA and test strategy, staff engineering, CTO and product), each briefed with the same
+facts and working from the code at `5a0993a`. Where they agreed, this document says so and
+proceeds. Where they disagreed, section 9 gives the options and a recommendation.
+
+## 1. Requirements
+
+**Functional**
+
+| # | Requirement | Source |
+|:--|:--|:--|
+| A1 | Every part of the record that cannot be rebuilt has a second copy: run headers, segments, column files, seals, blobs and tombstones. The derived index is never copied; `reindex` rebuilds it | master design, "The run record and store"; ADR-0004 |
+| A2 | A copy is checked with the same `verify_run` that checks the store, and its seals serve as the external anchor that ADR-0002 lacks, so a rolled-back latest seal is detected | ADR-0002, "Accepted risk" |
+| A3 | A run restores from the copy into an empty store, verifies, and reindexes | master design, durability row |
+| A4 | Deleting content (a tombstone) reaches every copy within a stated time | ADR-0003 |
+| A5 | Only production runs (`service_period`) deliver to the client archive; experiment runs never can, and a test proves it | panel, all six |
+| A6 | Every delivery attempt, receipt, read-back and correction is an event in the record. What the carrier received, when, and which version can be rebuilt from the record alone | R1 auditability |
+| A7 | A human correction after delivery produces a new archived version, which is delivered as superseding the earlier one | master design, version chain |
+| A8 | When the replica or the carrier is down, documents wait. They are never processed again and never parked for review | master design "no document parked because of a provider outage"; engine plan E9 |
+
+**Non-functional** (every number is provisional, to be confirmed or replaced through the threshold registry as a `policy` entry, `docs/plans/2026-12-03-design-integration.md`)
+
+| Measure | Proposed | Why |
+|:--|:--|:--|
+| Recovery point, remote copy | at most one copy cycle (5 minutes) for segment tails; at most one seal period for sealed data | an hourly seal (the master design's example period) at 249 documents a minute would expose up to about 15,000 documents to one disk loss (SRE); "no accepted document is ever lost" covers a crash, not a lost disk (storage) |
+| Seal period for `service_period` runs | 15 minutes | bounds the anchor's detection window; two lenses proposed 15, one 5; the master design gives hourly as an example (section 9, Q2) |
+| Recovery time | one service day's run restored, verified and reindexed in 30 minutes or less, measured by a drill | SRE |
+| Tombstone reaches the copy | within one copy cycle; the daily reconcile flags any miss | security, storage |
+| Delivery backlog age | warn at 1 hour, page at 4 hours | SRE; provisional |
+| Hold before delivery | 0 hours (deliver at once, correct by superseding) | CTO/PM (section 9, Q4) |
+| Volume | about 200 MB of events a day (ADR-0004) and an estimated 100 KB of blobs per document; measure before sizing storage | storage (the blob figure is a guess from v1) |
+
+## 2. What the panel found in the existing code
+
+These shape the design. Each was confirmed by at least two lenses; the file references are at `5a0993a`.
+
+| # | Finding | Where | Consequence |
+|:--|:--|:--|:--|
+| C1 | `pack_run` refuses a run whose latest seal does not cover every flushed event, and a `service_period` run keeps writing after each seal | `packages/record/src/mailroom_record/pack.py` (module doc, `pack_run`) | packs cannot replicate a live production run; the copy must be incremental |
+| C2 | A pack carries blob content by default (`include_blobs=True`), and `prune_run` removes local content because "the archive keeps it"; a later `tombstone` then raises `BlobMissing` | `pack.py` (`pack_run`, `prune_run`); `packages/record/src/mailroom_record/blobs.py` (`tombstone`) | content deleted after packing survives in the pack and comes back on unpack, against ADR-0003; a pruned run's blob cannot be erased |
+| C3 | `pack.json` records an absolute local archive path; `prune.json` describes one store | `pack.py` | neither is copied to the replica |
+| C4 | `verify_run(log, blobs, run_id)` takes no expected seal, so it cannot use an anchor | `packages/record/src/mailroom_record/verify.py` | `verify_run` gains an optional anchor argument (record follow-up R1) |
+| C5 | One writer per document is not enforced across processes; the desk's lock orders desk actions only | `packages/record/src/mailroom_record/log.py`; `packages/desk/src/mailroom_desk/lock.py` | a delivery writer and the desk could fork a document's chain; a public run lock in the record that every writer except the engine takes is needed (R1) |
+| C6 | The desk reads the seals folder itself to tell whether a run is closed | `packages/desk/src/mailroom_desk/desk.py` | a public "is this run closed" call (R1; also asked by the engine plan and the desk plan) |
+| C7 | Event kinds and blob roles are closed sets | `packages/record/src/mailroom_record/models.py` | delivery fits the existing kinds (section 5); no record schema change |
+| C8 | ADR-0002 leaves where to anchor the seal to "the deploy's decision"; the port design lists the external anchor as "open, the record work decides" | `docs/adr/0002-per-document-hash-chains-and-chained-seals.md`; `docs/plans/2026-11-18-workspace-port-design.md`, section 7 | this design settles it: the replica's write-once seals are the anchor (ADR-0011, planned) |
+| C9 | "Encrypted at rest in a deploy" and "a stated retention rule" have no owner or plan | ADR-0003; master design, storage pains | owned here: section 4.4 and the retention entries in section 9 |
+
+## 3. Architectures considered
+
+| | A. Incremental mirror, record-sourced delivery (**recommended**) | B. Packs as the replica | C. Streaming plus a delivery database |
+|:--|:--|:--|:--|
+| Replica | each cycle copies only what is new, in the store's own layout, write-once keys, seal last | `pack_run` per closed run (or per period), one archive object each | a daemon tails segments to the remote store continuously |
+| Delivery state | events in the document's chain, folded on read | events in the document's chain | an outbox table, then a broker to the carrier |
+| Live production runs | yes | no (C1) | yes |
+| Deletion | tombstones propagate; blob content stays deletable | packs keep deleted content (C2) | tombstones propagate |
+| Recovery point | one copy cycle | the whole run | seconds |
+| New moving parts | one record module, one launcher module | none | a daemon, a second database, a broker |
+| Second source of truth | none | none | the outbox table |
+| Verdict | fits every requirement with the fewest parts | fails A1 for production runs, A4 and the recovery point | fails "the record is the only truth" (ADR-0001) and costs a team of one too much to run |
+
+The panel was unanimous on A. B is still the right tool for moving a closed experiment run
+between machines, and keeps that job, with `include_blobs=False` when the target is the replica.
+
+## 4. The replicated record
+
+### 4.1 What is copied, in what order
+
+The replica has the store's own layout, so `verify_run` runs on it unchanged. One **copy cycle**
+for one run writes, in this order, each key once:
+
+1. **Tombstones**, then **new blobs** (`blobs/<aa>/<bb>/<sha256>.zst`, written only if absent;
+   a blob shared by many runs is copied once).
+2. **Segment parts**: the bytes of each segment appended since the last cycle, cut at the last
+   complete line, as `runs/<id>/segments/<writer>/<start>-<end>.part`. Before copying, the cycle
+   re-hashes the source prefix it already copied; if the prefix changed, it raises
+   `SourceDiverged` and copies nothing. The replica is evidence and is never overwritten.
+3. **Column files** (`runs/<id>/columns/events-<n>.parquet`) and **`run.json`**.
+4. **Seals** (`runs/<id>/seals/<n>.json`), last among the record's own files: a seal on the
+   replica never names data the replica lacks.
+5. **A cycle manifest** (`runs/<id>/replica/<k>.json`): each segment's copied length and the
+   sha256 of that prefix, and the newest seal's number and hash.
+
+A crash at any step leaves a valid prefix; the next cycle repeats it, and a key already present
+with the same bytes is a no-op. A key already present with **different** bytes is
+`ReplicaConflict`; for a seal, that is the rollback ADR-0002 accepted, now detected. Not copied:
+`index.sqlite` (derived), `pack.json` and `prune.json` (local to one store, C3). A pruned run has
+no segments left; its pack, made with `include_blobs=False`, is copied under `packs/`.
+
+### 4.2 The anchor
+
+The replica's seal objects are write-once, under a credential that can add but never delete or
+overwrite them. That makes them the external anchor ADR-0002 asks for, without a separate
+anchor service. `verify_run` gains an optional `anchor` argument (the newest replicated seal's
+number and hash) and two failing kinds: `anchor_mismatch` (the local seal with that number hashes
+differently) and `rolled_back` (the local seal chain is shorter than the anchor). The record
+package stays offline: the caller passes the anchor in. ADR-0011 (planned) records this and
+amends ADR-0002's accepted risk.
+
+### 4.3 Restore
+
+`restore_run(target, run_id, staging_root)` copies tombstones first, then blobs, then the run's
+files into an empty staging root, runs `verify_run` with the anchor, and only then places the run
+in the store and reindexes. Tombstones first means deleted content cannot come back. A weekly
+drill restores one sampled run; a monthly drill restores every closed run and times one service
+day against the recovery-time target.
+
+### 4.4 Storage classes, encryption and access
+
+| Class | Contents | On the replica |
+|:--|:--|:--|
+| Metadata | `run.json`, segment parts, column files, seals, tombstones, manifests | write-once (object lock or an append-only volume); holds our tokens and hashes only, no document text |
+| Content | blobs | versioned but deletable, because a tombstone must remove content; encrypted by us before upload (AES-256-GCM, key from an environment variable, key id in the object metadata) |
+
+Three credentials, each only in the process that needs it, only in environment variables:
+**replica writer** (add only; held by the copy process), **reader** (read only; verify and
+restore), **eraser** (may delete content versions; held by the owner, never on the service host).
+The engine and desk processes get none of them. The encryption key has an offline escrow held by
+the owner. A hosted replica is a hosted write: off by default, and its first use needs the
+owner's go-ahead.
+
+### 4.5 Deletion and the erasure ledger
+
+A lawful deletion writes a tombstone and an entry in an **erasure ledger** on the write-once
+metadata store (content hash, reason token, time). A daily reconcile checks that every ledger
+entry is tombstoned locally and has no content version left on the replica, and that every local
+tombstone has a ledger entry. A tombstone without one is flagged as possible concealment, and the
+content is restored from the replica for review. Two record follow-ups make deletion whole (C2):
+`tombstone` must work on a pruned run's blob, and a pack made for the replica carries no blob
+content.
+
+### 4.6 Ownership
+
+| Piece | Home | Why |
+|:--|:--|:--|
+| Replica format, copy cycle, `ReplicaTarget` Protocol, `DirectoryTarget` (a second disk, also the test target), verify with anchor, restore | `mailroom_record.replica` (planned) | the record owns its file layout; the desk already shows what happens when another package reads it directly (C6) |
+| Object-store target, scheduler, CLI (`replica push`, `status`, `verify`, `restore`), the prune guard (refuse to prune a run whose newest seal is not replicated and verified, or whose deliveries are not settled) | the launcher (planned) | backends, credentials and operator surfaces are the launcher's |
+
+```python
+# mailroom_record.replica (planned): the public surface
+class ReplicaTarget(Protocol):
+    def put_new(self, key: str, data: bytes | Path) -> Literal["written", "same"]: ...  # other bytes: ReplicaConflict
+    def get(self, key: str, dest: Path) -> None: ...
+    def keys(self, prefix: str) -> Iterator[tuple[str, int]]: ...
+    def delete_content(self, key: str) -> None: ...  # tombstoned blob content only
+
+def replicate_run(root: Path, run_id: str, target: ReplicaTarget) -> ReplicaCycle: ...
+def replica_status(root: Path, run_id: str, target: ReplicaTarget) -> ReplicaStatus: ...  # lag in seals and bytes
+def verify_replica(target: ReplicaTarget, run_id: str, scratch: Path) -> VerifyReport: ...
+def restore_run(target: ReplicaTarget, run_id: str, staging_root: Path) -> VerifyReport: ...
+```
+
+## 5. The client archive hand-off
+
+### 5.1 Shape
+
+The record is the outbox. The engine's `archivist` writes the `archived_record` blob and an
+`output` event, as the engine plan says (E6d), and does nothing remote. A **delivery worker**
+(launcher, planned) folds the record to find archived documents of `service_period` runs not yet
+delivered, sends each through a carrier adapter, reads it back, and writes every step as an event
+in the document's own chain, with writer id `delivery`, under the record's public run lock
+(R1, C5), as the desk does (ADR-0008). Delivery never happens inside the graph, so a carrier
+outage cannot park a document.
+
+```python
+class ClientArchive(Protocol):          # the adapter boundary; the carrier's real API is unknown
+    def deliver(self, key: str, body: bytes, meta: Mapping[str, str]) -> Receipt: ...
+    def lookup(self, key: str) -> Receipt | None: ...   # safe retry if the carrier keeps no key
+    def fetch(self, receipt: Receipt) -> bytes: ...     # read-back
+
+def delivery_key(client: str, doc_id: str, archived_sha256: str) -> str: ...
+def delivery_states(events: Iterable[Event]) -> dict[str, DeliveryState]: ...
+# pending | sent | verified | mismatch | failed | dead
+```
+
+Two adapters ship first: `FolderArchive` (a drop folder, the stand-in until the carrier's
+interface is known, and useful for a shadow pilot) and `FakeArchive` (fault knobs, tests only).
+The real carrier adapter waits for the intake checklist (section 7).
+
+### 5.2 Events, within the closed set
+
+| Step | Kind | Node | Payload (our tokens and hashes only) |
+|:--|:--|:--|:--|
+| Attempt reached the wire | `handoff` | `client_archive` | `key`, `version`, `supersedes` (earlier archived hash or null), `attempt`, `sent_sha256` |
+| Carrier accepted | `output` | `client_archive` | `receipt_sha256` (the carrier's reference, hashed: it may carry a claim number) |
+| Read-back | `decision` | `client_archive` | `decision={readback: match \| mismatch \| absent}` |
+| Failed attempt | `error` | `client_archive` | cause token: `transient`, `rejected`, `conflict` |
+
+The node name and cause tokens live in `mailroom_dictionaries` (planned entries), so the engine,
+the delivery worker and the Dojo share them without importing each other. The Dojo's outcome
+fold ignores `client_archive` events when it counts archives, so delivery never changes a
+wrong-archive number; delivery figures are their own rows (section 6).
+
+### 5.3 Keys, versions and corrections
+
+- **Idempotency key**: `sha256("delivery/v1|<client>|<doc_id>|<archived_record sha256>")`. It is
+  the same across retries, crashes, restores and replays, and different for every new version.
+- **Version**: a desk correction produces a new `archived_record` blob. Its version is one more
+  than the number of earlier versions of that document with a receipt, across runs; it is fixed
+  on the first attempt and reused by every retry. It is delivered with `supersedes` naming the
+  earlier version.
+- **What is sent**: the `archived_record` blob as stored. If the carrier needs another format,
+  the adapter applies a mapping from `config/clients/<client>/archive.yaml` (planned; versioned and
+  hashed like every client file) and records the hash of what it sent.
+
+### 5.4 Failures
+
+| Failure | Detection | Recovery |
+|:--|:--|:--|
+| Carrier down | breaker opens after repeated `transient` errors | documents wait; backoff capped (registry `policy`); backlog age alerts |
+| Receipt lost after the carrier wrote | retry with the same key; `lookup` | the carrier deduplicates, or `lookup` finds the earlier receipt |
+| Read-back differs | `decision` with `mismatch` | one re-delivery with the same key; a second mismatch goes to the desk with cause `delivery_mismatch` (planned in `config/review/`) and pages |
+| Attempts exhausted | attempt count from the registry | the desk, cause `delivery_dead_letter` |
+| Wrong archive found after delivery (spot check, desk, Dojo) | desk correction | supersede; a recall command lists every affected document by class, policy hash, fitted-threshold hash and time window, and sends supersede or withdraw notices (or a correction-notice report if the carrier cannot version) |
+| A crash mid-delivery | the next fold | at-least-once with a fixed key, so effectively once where the carrier honours keys |
+
+## 6. Operations and measures
+
+**Alerts** (new watchdog rules on the launcher's services snapshot,
+`docs/plans/2026-12-02-launcher-operator-tools-plan.md`; thresholds in the registry):
+`REPLICA_LAG` (more than two cycles behind), `SEAL_STALE` (newest flushed event newer than the
+newest seal by two periods), `ANCHOR_MISMATCH` and `REPLICA_CONFLICT` (page; stop sealing and
+pruning; investigate), `REPLICA_VERIFY_FAIL`, `BREAKER_OPEN`, `DELIVERY_BACKLOG_AGE`,
+`DELIVERY_MISMATCH`.
+
+**Deployment shapes**: on a laptop, the replica is a second directory and `replica push --once`
+runs after a run; under Compose, `replicate` and `deliver` are two restarting services on the
+store volume with the replica on a separate mount; in a production deploy, the same two services
+with the object-store target.
+
+**Dojo measures** (planned `design` rows in the metric table, per the D2 rules): delivery
+latency (p95, archive `output` to verified read-back), backlog at seal, failure rate,
+read-back mismatch count (a gate: must be 0) and duplicate deliveries. All are read from record
+events. Replica lag is not in the record, so it belongs to the operator floor, not the Dojo.
+
+## 7. What the carrier must tell us (intake checklist)
+
+The real adapter is not built until these are answered. Send them to the carrier:
+
+1. Interface (API, file drop or batch), authentication and test environment.
+2. Record format they expect, and whether they store it as sent or transformed (this decides
+   whether read-back compares hashes or fields).
+3. Whether they acknowledge with a receipt, and whether they deduplicate by a key we supply, or
+   let us look a record up by it.
+4. Whether they support new versions, supersede and withdraw, or only a manual correction notice.
+5. Whether a record can be read back for verification.
+6. Size and rate limits, maintenance windows and their delivery service level.
+7. Whether they keep the source document and for how long; their retention and deletion rules
+   and how a deletion request reaches us.
+8. Data residency and encryption requirements; the audit evidence they expect.
+9. Who receives correction notices.
+10. How documents reach them today, and whether cutover needs parity with that.
+
+## 8. Build order
+
+| Chunk | What | Waits for | Proof gate |
+|:--|:--|:--|:--|
+| A0 | ADR-0011 (replica format and anchor; amends ADR-0002 and ADR-0004) and ADR-0012 (delivery on the record) | this design's approval | docs checks |
+| R1 | Record follow-ups, tier 3 review: public run lock for every writer except the engine (the desk adopts it); public `is_closed`; `verify_run` anchor argument with `anchor_mismatch` and `rolled_back`; `tombstone` on a pruned run's blob; replica packs without blob content | A0 | fault and property tests; one mutation per behaviour red |
+| A1 | `mailroom_record.replica` with `DirectoryTarget` and an in-memory target | R1 | the claim-to-test table below; works now over imported and synthetic runs |
+| A2 | Launcher: object-store target (stubbed client in tests), scheduler, replica CLI, prune guard | A1, the launcher scaffold | contract kit shared with A1; no network; a real bucket only after the owner's go-ahead |
+| B1 | Delivery fold, `FolderArchive`, `FakeArchive`, the adapter contract kit, dictionary tokens | R1 | `DeliveryMachine` (below) over synthetic archivist events |
+| B2 | Desk causes `delivery_mismatch` and `delivery_dead_letter` in `config/review/` | B1 | desk policy tests |
+| B3 | Replica and delivery in the service loop | engine E6d (archivist contract), E9 (seal timer, breaker); launcher L2, L7 | `kill -9` of each process; backlog drains after an outage |
+| B4 | The real carrier adapter; shadow delivery first, then live | the checklist answered; the owner's go-ahead for the first live write | the adapter passes the contract kit against the carrier's test environment |
+| B5 | Delivery and replica views on the TUI and floor | launcher operator tools | ported render tests |
+
+A1 and B1 can start as soon as R1 lands; nothing in A0 to B2 waits for the engine.
+
+**Tests** (R8; QA lens). Two stateful machines in the style of `packages/record/tests/test_record_machine.py`:
+
+- `ReplicaMachine` (append, seal, tombstone, replicate with a crash at step k, damage the
+  replica, roll back, restore). Invariants: the audit reports exactly the injected problems; no
+  seal appears on the replica before what it names; a repeat cycle with nothing new writes
+  nothing; a tombstoned blob has no content on the replica after the next cycle; a restored run
+  verifies and matches the anchor.
+- `DeliveryMachine` (archive, correct, fault the adapter, tick a fake clock, deliver, create
+  experiment runs). Invariants: every archived document is in exactly one delivery state; the
+  carrier holds the latest version; at most one live copy per key; experiment runs make no
+  adapter call; the state rebuilds from the record alone.
+
+| Claim | Fault | Mutation that must turn a test red |
+|:--|:--|:--|
+| A crash mid-cycle leaves a consistent replica | crash at every step | write the seal before its blobs |
+| A dropped or altered object is caught | `ack_but_drop`, `alter` | trust the listing instead of fetching and hashing |
+| A seal rollback is detected | delete the latest seal and its tail locally | ignore the anchor |
+| Tombstones propagate | sentinel scan of the replica | skip tombstones in the cycle |
+| A repeat cycle is a no-op | count writes | drop the "already present" check |
+| The carrier being down never marks a delivery done | `down` | swallow the error |
+| A lost receipt does not duplicate | `ack_lost_after_commit` | drop the idempotency key |
+| A read-back mismatch is caught | `readback_alter` | skip the read-back |
+| A correction is re-delivered | correct after delivery | deliver only the first version |
+| Experiment runs never deliver | count adapter calls | remove the run-kind check |
+
+The record's `Faults` helper patches local file calls only, so the object store and the carrier
+get their own fakes with fault knobs, each with a positive control.
+
+## 9. Calls for the owner
+
+| Q | Question | Options | Recommended | Why |
+|:--|:--|:--|:--|:--|
+| Q1 | Where do the replica and its write-once seals live? | (a) a second disk or host we control; (b) an object store with object lock in an account the owner holds; (c) both, (a) first | (c) | (a) needs no hosted write and can start now; (b) is the durable, tamper-evident answer and is a hosted write that needs the go-ahead. The location is a one-way door for privacy and retention |
+| Q2 | Seal period and copy cycle for production runs | seal hourly (the master design's example), every 15 minutes, or every 5; copy cycle 5 minutes including unsealed tails, or at each seal only | seal every 15 minutes; copy every 5 minutes, tails included | bounds both the loss on a lost disk and the anchor's detection window; the master design names the period only as an example, so no amendment is needed |
+| Q3 | Where the delivery worker lives | (a) a launcher module; (b) a new package `packages/delivery` (proposed, not created) that can be built before the launcher scaffold | (a) | one fewer package for a small team; the carrier interface is unknown, so there is no rush to build delivery before the launcher exists. (b) only if the owner wants B1 now |
+| Q4 | Deliver at once, or hold for a spot check | hold N hours for the sampled share; deliver at once and correct by superseding | deliver at once (`hold_hours: 0` in the registry) | the desk already spot-checks archived documents and the correction path is needed anyway; a hold adds a second state machine |
+| Q5 | Pilot delivery mode | live from the start; shadow (drop folder or the carrier's staging) first | shadow first, live only on the owner's go-ahead | the first live write to the carrier is a one-way door |
+| Q6 | Retention | per class, from the carrier's legal period | registry `policy` entries: replica keeps metadata for the carrier's legal period (ask them); local store prunes 30 days after a run closes and its replica verifies; an expired blob is removed only when no retained run names it | the master design promises a stated retention rule (C9) |
+| Q7 | Lock mode on the write-once store | governance (an admin can lift it) or compliance (no one can) | governance until the carrier's contract states its audit retention, then compliance | compliance is irreversible |
+| Q8 | Erasure scope | our copies only, or also a notice to the carrier | erase every copy we control within 72 hours; send the carrier a signed erasure notice and record its outcome | the carrier's copy is its system of record |
+| Q9 | Length of a production run (`service_period`) | one UTC day, or decided separately | one UTC day | bounds verify, pack and prune to about one day's data; reviews that outlive the day write into the still-open run, so replication never waits for a run to close |
+
+**Calls made without the owner (correct if wrong):** the three credentials and their split; the
+encryption scheme; the erasure ledger; the delivery event mapping in 5.2; the idempotency key
+formula; hashing carrier receipts rather than storing them; sending mismatches and dead letters to
+the desk; the alert names; the proposed Dojo rows; delivery only from `service_period` runs.
+
+## 10. Not now
+
+Hot standby or failover, multiple regions, copies of copies, a broker or streaming copy faster
+than once a minute, a generic exporter framework, an outbox table, a plug-in group for one
+carrier, Merkle proofs, sync from the carrier back to us, deleting anything on the carrier's side
+ourselves, and copying the index.

@@ -256,4 +256,5 @@ Proposed text for the port design's section 10, decision 8:
 - Any code. Every change above lands through the step that owns it (E2, E6b, E7, L1, R-H, D6,
   threshold plan Task 1), with its own review and evidence.
 - The next design the threshold method names, the archive integration (the replicated copy of the
-  record, owner decision 2026-12-03). It is not started here; it needs the owner's brief first.
+  record and the client archive hand-off, owner decision 2026-12-03). It is its own document:
+  `docs/plans/2026-12-03-archive-integration-design.md` (draft, for the owner).
