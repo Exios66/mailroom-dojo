@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import ast
 import keyword
+import os
 import string
 from pathlib import Path
 
@@ -691,6 +692,70 @@ def test_an_unreadable_source_file_exits_2_with_one_line(
     assert main(["--root", str(tmp_path), "--paths", str(src)]) == 2
     err = capsys.readouterr().err.splitlines()
     assert len(err) == 1 and "Permission denied" in err[0]
+
+
+def _refuse(monkeypatch: pytest.MonkeyPatch, name: str, locked: Path) -> None:
+    """Inject a PermissionError into ``os.<name>`` (``scandir`` or ``stat``) for one path only."""
+    real = getattr(os, name)
+
+    def refusing(path: object = ".", *args: object, **kwargs: object) -> object:
+        if isinstance(path, (str, os.PathLike)) and Path(path) == locked:
+            raise PermissionError(13, "Permission denied", str(path))
+        return real(path, *args, **kwargs)
+
+    monkeypatch.setattr(os, name, refusing)  # looked up at call time by the walk and pathlib
+
+
+def test_an_unlistable_source_folder_exits_2_with_one_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Path.rglob drops a folder it cannot list (CPython 3.11 swallows PermissionError there,
+    # 3.13 any OSError), which would leave its files unchecked behind a clean result.
+    src = tmp_path / "src"
+    plant(src, "ok.py", "x = 1\n")
+    plant(src, "locked/hidden.py", "x = 1\n")
+    assert main(["--root", str(tmp_path), "--paths", str(src)]) == 0  # positive control: readable
+    _refuse(monkeypatch, "scandir", src / "locked")
+    assert main(["--root", str(tmp_path), "--paths", str(src)]) == 2
+    err = capsys.readouterr().err.splitlines()
+    assert len(err) == 1 and "Permission denied" in err[0]
+
+
+@pytest.mark.parametrize(
+    ("call", "locked"),
+    [("scandir", "packages"), ("stat", "packages/other/src")],
+    ids=["packages-unlistable", "package-src-unreadable"],
+)
+def test_a_default_scan_that_cannot_read_a_package_folder_exits_2(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    call: str,
+    locked: str,
+) -> None:
+    plant(tmp_path, "packages/demo/src/mailroom_demo/a.py", "x = 1\n")
+    plant(tmp_path, "packages/other/src/mailroom_other/a.py", "x = 1\n")
+    assert main(["--root", str(tmp_path)]) == 0  # positive control: readable
+    _refuse(monkeypatch, call, tmp_path / locked)
+    assert main(["--root", str(tmp_path)]) == 2
+    err = capsys.readouterr().err.splitlines()
+    assert len(err) == 1 and "Permission denied" in err[0]
+
+
+@pytest.mark.parametrize("mode", [0o000, 0o300, 0o444], ids=["no-access", "not-listable", "not-searchable"])
+def test_a_source_folder_without_permissions_exits_2(tmp_path: Path, mode: int) -> None:
+    src = tmp_path / "src"
+    plant(src, "ok.py", "x = 1\n")
+    locked = src / "locked"
+    plant(locked, "hidden.py", "x = 1\n")
+    assert main(["--root", str(tmp_path), "--paths", str(src)]) == 0  # positive control: readable
+    locked.chmod(mode)
+    try:
+        if os.access(locked, os.R_OK | os.X_OK):  # root with CAP_DAC_OVERRIDE ignores the mode
+            pytest.skip("folder permissions do not bind here; the injected-fault tests above cover it")
+        assert main(["--root", str(tmp_path), "--paths", str(src)]) == 2
+    finally:
+        locked.chmod(0o755)
 
 
 def _symlink(link: Path, target: Path) -> None:

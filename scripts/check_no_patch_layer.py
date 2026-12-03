@@ -93,17 +93,19 @@ without a reason, or a file that is not UTF-8, is refused, and an entry that all
 finding is reported as stale.
 
 Exit status: 0 clean, 1 findings, 2 bad usage (a missing root, a default scan that finds no
-``packages/*/src`` folder, a source file or allowlist that cannot be read, or a malformed
-allowlist), with one line on standard error.
+``packages/*/src`` folder, a folder that cannot be listed or read, a source file or allowlist
+that cannot be read, or a malformed allowlist), with one line on standard error.
 """
 
 from __future__ import annotations
 
 import argparse
 import ast
+import os
 import re
+import stat
 import sys
-from collections.abc import Iterator, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -584,18 +586,40 @@ def _skipped(name: str) -> bool:
     return name == "__pycache__" or name.endswith(".egg-info")
 
 
-def _walk(root: Path) -> Iterator[Path]:
-    """Every folder, ``.py`` file and symlink under ``root``, sorted, skipping caches and metadata.
+def _walk(root: Path) -> list[tuple[Path, str]]:
+    """Every folder, ``.py`` file and symlink under ``root`` with its kind (``dir``, ``file`` or
+    ``symlink``), sorted, skipping caches and metadata.
 
-    ``rglob`` does not descend into a symlinked folder, so a symlink is yielded (and reported)
-    rather than followed.
+    A symlink is listed (and reported) rather than followed. A folder that cannot be listed
+    raises ``OSError``: ``Path.rglob`` would drop it silently (CPython 3.11 swallows
+    ``PermissionError`` there, 3.13 any ``OSError``) and leave its files unchecked.
     """
-    for path in sorted(root.rglob("*")):
-        parts = path.relative_to(root).parts
-        if any(_skipped(part) for part in parts):
-            continue
-        if path.is_symlink() or path.is_dir() or path.suffix == ".py":
-            yield path
+    found: list[tuple[Path, str]] = []
+    pending = [root]
+    while pending:
+        folder = pending.pop()
+        with os.scandir(folder) as entries:  # raises for a folder it cannot list
+            for entry in entries:
+                if _skipped(entry.name):
+                    continue
+                path = folder / entry.name
+                if entry.is_symlink():
+                    found.append((path, "symlink"))
+                elif entry.is_dir(follow_symlinks=False):
+                    found.append((path, "dir"))
+                    pending.append(path)
+                elif entry.name.endswith(".py") and entry.is_file(follow_symlinks=False):
+                    found.append((path, "file"))
+    return sorted(found)
+
+
+def _is_dir(path: Path) -> bool:
+    """Whether ``path`` is a folder; unlike ``Path.is_dir``, an error other than "no such
+    folder" (a ``PermissionError``) is raised, not read as False."""
+    try:
+        return stat.S_ISDIR(path.stat().st_mode)
+    except (FileNotFoundError, NotADirectoryError):
+        return False
 
 
 def _symlink_finding(path: Path) -> Finding:
@@ -613,12 +637,12 @@ def _patch_word(name: str) -> str | None:
     return next((word for word in ("".join(words), *words) if word in PATCH_WORDS), None)
 
 
-def _name_findings(path: Path, root: Path) -> list[Finding]:
-    name = path.name if path.is_dir() else path.stem
+def _name_findings(path: Path, is_dir: bool) -> list[Finding]:
+    name = path.name if is_dir else path.stem
     word = _patch_word(name)
     if word is None:
         return []
-    kind = "package" if path.is_dir() else "module"
+    kind = "package" if is_dir else "module"
     detail = (
         f"{kind} name {name!r} has the word {word!r} "
         "(hotfix, patch, monkeypatch, override or shim, or a plural)"
@@ -627,29 +651,40 @@ def _name_findings(path: Path, root: Path) -> list[Finding]:
 
 
 def default_roots(root: Path = ROOT) -> list[Path]:
-    """Every ``packages/<name>/src`` folder under ``root``, sorted."""
-    return sorted(p for p in (root / "packages").glob("*/src") if p.is_dir())
+    """Every ``packages/<name>/src`` folder under ``root``, sorted.
+
+    Raises ``OSError`` when ``packages`` or a package folder cannot be read, rather than
+    leaving that package out of the scan.
+    """
+    packages = root / "packages"
+    if not _is_dir(packages):
+        return []
+    with os.scandir(packages) as entries:
+        names = [entry.name for entry in entries]
+    return sorted(src for name in names if _is_dir(src := packages / name / "src"))
 
 
 def scan_roots(roots: Sequence[Path]) -> list[Finding]:
     """Scan each root for G1 and G2 findings.
 
-    Raises ``FileNotFoundError`` for a missing root and lets any other ``OSError`` from reading a
-    file escape. A file under two overlapping roots is reported once (the findings are a set; the
-    column keeps two identical calls on one line apart).
+    Raises ``FileNotFoundError`` for a missing root and lets any other ``OSError`` from listing a
+    folder or reading a file escape. A file under two overlapping roots is reported once (the
+    findings are a set; the column keeps two identical calls on one line apart).
     """
     findings: list[Finding] = []
     for root in roots:
         if not root.exists():
             raise FileNotFoundError(f"no such path: {root}")
-        paths = [root] if root.is_file() else list(_walk(root))
-        for path in paths:
-            if path != root and path.is_symlink():
+        if root.is_file():
+            findings.extend(_name_findings(root, is_dir=False))
+            findings.extend(scan_source(root.read_bytes(), root))
+            continue
+        for path, kind in _walk(root):
+            if kind == "symlink":
                 findings.append(_symlink_finding(path))
                 continue
-            if path != root or root.is_file():
-                findings.extend(_name_findings(path, root))
-            if path.is_file():
+            findings.extend(_name_findings(path, is_dir=kind == "dir"))
+            if kind == "file":
                 findings.extend(scan_source(path.read_bytes(), path))
     return sorted(set(findings))
 
@@ -718,7 +753,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     root: Path = args.root
-    roots: list[Path] = args.paths if args.paths else default_roots(root)
+    try:
+        roots: list[Path] = args.paths if args.paths else default_roots(root)
+    except OSError as exc:  # packages/ or a package folder that cannot be read
+        print(f"check_no_patch_layer: {exc}", file=sys.stderr)
+        return 2
     if not roots:
         print(
             f"check_no_patch_layer: no packages/*/src folder under {root}, nothing to scan", file=sys.stderr
