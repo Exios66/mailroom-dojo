@@ -11,6 +11,11 @@ schema chosen from its own label evidence, and grow it one field at a time throu
 recorded admission gate. Every number the design names (30 and 10 valued, 15 and 8, 0.90, 0.80,
 -0.02) is a placeholder until the threshold-method design sets it ("Next design", below).
 
+**Integration (2026-12-03, proposed, for the owner):** `docs/plans/2026-12-03-design-integration.md` ties this plan to the engine
+plan and the threshold method: the specialist asks for exactly the run's schema version, a
+"key field" for the threshold method's `missed_key_field` cost is a field of that version with
+valued gold, and the first baseline run serves both the fit and the admissions (its section 6).
+
 ## Goal
 
 A versioned core schema per class whose every field is backed by enough non-empty, varied truth

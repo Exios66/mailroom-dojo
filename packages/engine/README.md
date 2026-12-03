@@ -1,8 +1,9 @@
 # mailroom-engine
 
 The Mailroom engine (`mailroom_engine`, project 5, plan
-`docs/plans/2026-12-02-engine-plan.md`): a multi-agent graph whose shape, thresholds and budgets
-live in one policy file (ADR-0009), nodes that pass typed handoffs, one provider-free model
+`docs/plans/2026-12-02-engine-plan.md`): a multi-agent graph whose shape lives in one policy file (ADR-0009),
+which names its thresholds and budgets by id in the threshold registry (proposed, 2026-12-03:
+`docs/plans/2026-12-03-design-integration.md`), nodes that pass typed handoffs, one provider-free model
 client, and the run record as its only state. It imports `mailroom_common`,
 `mailroom_dictionaries` and `mailroom_record` and nothing else of the workspace, and it has no
 patch layer (ADR-0010).

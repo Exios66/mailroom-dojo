@@ -39,6 +39,15 @@ owner's sign-off of the design's amendment to the master design):
   step 0.3 is a Dojo config change; the admission report waits for rows 5 and 6; the paired
   admission runs wait for rows 18 to 23 and launcher L6, and start only through the spend gate.
 
+## Update 2026-12-03: integrating the engine go with the two approved designs
+
+`docs/plans/2026-12-03-design-integration.md` (proposed, for the owner) reconciles the 2026-12-02 engine go (engine plan, ADR-0009,
+ADR-0010) with the two designs above. For this document it proposes: recording the go as owner
+decision 8 (row 16 no longer waits for row 9; its section 8 has the text); widening R-H with
+`thresholds_registry_hash`, `thresholds_fitted_hash` and `thresholds_mode`; and, if the owner
+accepts the engine plan's `legacy` pin, moving D3a's `legacy` extracted pin, X2 and row 17 with
+it. Nothing below is rewritten until the owner confirms.
+
 ## 1. Scope
 
 What is left to move into this workspace, after record (project 1), labels (project 2) and the

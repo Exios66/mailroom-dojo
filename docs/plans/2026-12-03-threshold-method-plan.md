@@ -18,6 +18,12 @@ hypothesis.
 
 **Spec:** `docs/plans/2026-12-03-threshold-method-design.md` (approved 2026-12-03).
 
+**Integration (2026-12-03, proposed, for the owner):** `docs/plans/2026-12-03-design-integration.md` asks Task 1 for a `reproduced`
+registry section for the `legacy` lineage, puts the fitted-file reader (not the writer) in
+`mailroom_common.thresholds` so the engine can read it without importing the Dojo, adds
+`agent_models` to the fitted file's `inputs` (Task 5), and asks the owner which split the fit
+reads (its question Q3).
+
 ## Global Constraints
 
 - Every owner-set entry has a non-empty `reason`; the loader refuses one without it.

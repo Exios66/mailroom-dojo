@@ -5,6 +5,11 @@
 **Deciders:** JJB (request: build the new engine in this workspace, with routing, thresholds and
 experiments as configuration, so the old stack's pile of runtime fixes cannot grow back)
 
+**Update 2026-12-03 (proposed, for the owner):** under the threshold method, the policy keeps
+naming every threshold, cap and budget but by its registry id in `config/thresholds.yaml`
+(planned), never by value; the arm's identity is the policy, registry and fitted-file hashes
+together. See `docs/plans/2026-12-03-design-integration.md`, section 2. The decision below is otherwise unchanged.
+
 ## Context
 
 The old pipeline declares its graph in Python: a table of conditional routes and plain edges in

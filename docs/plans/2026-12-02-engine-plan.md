@@ -12,6 +12,27 @@ as the default experimental provider, then the launcher. A core motive: the old 
 hotfixes, many stacked on the same functions. The engine must be built so that cannot happen
 again.
 
+## Update 2026-12-03: thresholds and the core schema
+
+The owner approved the core extraction schema and the threshold method the day after this plan
+(`docs/plans/2026-12-03-core-extraction-schema-design.md`,
+`docs/plans/2026-12-03-threshold-method-design.md`). `docs/plans/2026-12-03-design-integration.md` (proposed, for the owner) says what
+that changes here; nothing below is rewritten until the owner confirms it. In short:
+
+- **Policy values move to the registry.** A policy names each decision point by its id in
+  `config/thresholds.yaml` (planned) and holds no numeric literal (proposed guardrail G11);
+  `legacy` and `legacy-rc18` read today's values from a `reproduced` section pinned to the
+  sandbox commit. Affects the Goal, the 12 `policy`-home rows, E2 and E7.
+- **The specialist asks for the run's schema version** (`legacy`, or `core` v1 and on), not every
+  profile field. Affects E6b and the R4 synthetic type test.
+- **Open question 4** is answered by the fitted file's model map, checked by the launcher's
+  preflight, which also runs `mailroom-dojo fit --check` (the engine may not import the Dojo).
+- **`decision` events** carry `point`, `class`, `score`, `value`, `source` and `action`, so the
+  Dojo can build fit rows; **R-H** gains the registry and fitted-file hashes and a
+  `thresholds_mode`.
+- **Open question 1** (the `legacy` pin), if accepted, also moves the D3a `legacy` schema pin,
+  X2 and the routing capture run (port design).
+
 ## Goal
 
 A multi-agent graph whose shape, thresholds and budgets live in one policy file, with nodes that
