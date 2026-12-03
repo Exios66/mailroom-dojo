@@ -18,8 +18,11 @@ The desk will have a CLI and an HTTP API (desk tasks D4 and D5) and later a web 
 through their own agents: Claude (Claude Code or the Claude apps), Hermes Agent, Cursor and the
 like. The gateway is a Model Context Protocol (MCP) server in front of the desk, so a reviewer can
 say to their own agent "give me the next low-confidence document", see the extraction and the
-model's confidence, and approve or correct it, without a separate review app. Every correction
-flows back, through the desk's existing export, as labelled data for the next evaluation round.
+model's confidence, and approve or correct it, without a separate review app. Field corrections
+flow back, through the desk's existing export, as labelled data for the next evaluation round.
+Only fields the reviewer confirmed or corrected count, and class decisions (`reclassify`) are not
+exported until the labels package has a class layer (desk plan, "Decisions become label
+candidates").
 
 Why an MCP server and not a skill, a plugin, a local script or a prompt:
 
@@ -46,10 +49,12 @@ The three reasons that decide it:
    resolve it (approve, correct, reclassify, reject), with the same rules as the desk's CLI and
    HTTP API.
 2. Every gateway action is a desk action: the same `review` and resolution events, the same
-   `human_correction` blob, the same reviewer identity. The gateway stores nothing of its own
-   (ADR-0001, ADR-0008).
-3. Corrections reach the labels through the desk's existing path (`desk export-labels`, then a
-   review snapshot), so the next Dojo run scores against them.
+   `human_correction` blob, the same reviewer identity. The gateway keeps no durable state of its
+   own (ADR-0001, ADR-0008); what it holds in memory (rate counters, open MCP sessions) is never
+   the truth and can be lost on restart without losing a decision.
+3. Field corrections reach the labels through the desk's existing path (`desk export-labels`,
+   then a review snapshot), so the next Dojo run scores against them. Class decisions wait for the
+   labels class layer, as in the desk plan.
 4. Read-only views of model quality on demand: per-document classification with its confidence,
    the list of documents below the review threshold, and a paired comparison of two models on a
    batch.
@@ -73,7 +78,8 @@ The three reasons that decide it:
 - A decision recorded as human that no human looked at.
 - Document text, extracted values or a model's free text in a log line or an event payload.
 - A paid model call started by a tool without the spend gate.
-- Gateway state (a queue, a cache of decisions, a session table) that can disagree with the record.
+- Durable gateway state (a queue, a cache of decisions, an assignment table) that can disagree
+  with the record.
 - A tool that names a provider or a model in code; models are named only in the run spec and
   client profile.
 
@@ -101,25 +107,33 @@ every launch path in R5.
 ## 2. Tools
 
 MCP tools return typed results (structured content with an output schema). Inputs are
-references (run id, document hash, queue name, case version); free text is accepted only where a
-reviewer writes a note, and it goes into a blob.
+references (run id, document hash, queue name, case version) except where the reviewer writes:
+corrected values, evidence quotes and notes. Those are free text, and they go only into the
+`human_correction` blob, never an event payload or a log line.
 
 ### Review tools (the desk's Python API; needs desk D2, D3 and D5)
 
 | Tool | Input | Output | Desk call | Writes? |
 |:--|:--|:--|:--|:--|
 | `review_queue_summary` | `queue?`, `run_id?` | counts by queue, priority and cause; oldest SLA due | `Desk.queue` | no |
-| `review_list_below_threshold` | `run_id?`, `class?`, `cause_prefix?`, `limit` (capped) | cases whose causes include a low-confidence cause, with priority, SLA due, `confidence_hint` and the threshold id it fell below | `Desk.queue`, filtered | no |
+| `review_list_below_threshold` | `run_id?`, `class?`, `limit` (capped) | cases whose causes include a low-confidence cause, with the cause, priority, SLA due and the `confidence_hint` read from the enqueue event | `Desk.queue`, then each case's enqueue event | no |
 | `review_next` | `queue`, `lease_minutes?` | one claimed case (see `review_case`) and its lease expiry, or "queue empty" | `Desk.queue`, then claim (D2) | yes (`claim`) |
-| `review_case` | `run_id`, `doc_id` | class and subclass, the extraction by field, per-field and routing confidence, the causes, evidence quotes (capped), the version chain by blob role, `case_version` | `Desk.case`, case view (D3) | no |
+| `review_case` | `run_id`, `doc_id` | class and subclass, the extraction by field, per-field and routing confidence, the causes, evidence quotes (capped), the version chain by blob role, `case_version` (the case's `head_seq`) | `Desk.case`, case view (D3) | no |
 | `review_resolve` | `run_id`, `doc_id`, `case_version`, `resolution` (`approve_as_is`, `correct`, `reclassify`, `reject`), `fields` (per-field `accept` or `correct` with value and optional evidence), `class_decision?`, `reject_reason?`, `note?` | the resolution event id and the disposition the engine will route on | resolve (D2) | yes |
 | `review_release` | `run_id`, `doc_id` | the case back in its queue | release (D2) | yes |
-| `review_escalate`, `review_defer` | `run_id`, `doc_id`, reason token, `until?` | the new case state | escalate, defer (D2) | yes |
+| `review_escalate` | `run_id`, `doc_id`, reason token, `priority` | the new case state | escalate (D2) | yes |
+| `review_defer` | `run_id`, `doc_id`, reason token, `until` | the new case state | defer (D2) | yes |
 
 Rules every review tool keeps:
 
-- `review_next` claims with a lease, so two reviewers' agents never get the same case. An agent
-  that stops answering leaves a lease that expires; nothing is locked for good.
+- Which causes count as low-confidence comes from configuration (a list in the review policy,
+  for example `sorter_low_confidence`, `reviewer_low_confidence`, `triage_low_confidence`), never
+  from code: the desk names no document class or pipeline node. The enqueue event records the
+  causes and `confidence_hint` but not which threshold the confidence fell below; recording a
+  threshold reference on enqueue is a desk follow-up if the owner wants it shown.
+- `review_next` claims with a lease, so two reviewers' agents never get the same case. It skips
+  cases whose `required_role` the reviewer lacks, and if a racing claim is refused it claims the
+  next case. An agent that stops answering leaves a lease that expires; nothing is locked for good.
 - `review_resolve` carries the `case_version` the reviewer saw. If the case moved (another
   reviewer, a reopen, an expired lease), the desk refuses with `StaleCase` and the tool returns
   the current case instead of writing.
@@ -134,9 +148,9 @@ Rules every review tool keeps:
 
 | Tool | Input | Output | Cost |
 |:--|:--|:--|:--|
-| `classify_document` | `run_id` and `doc_id` of a stored document, `model_alias?` | the class, subclass, routing confidence, the threshold id and value it was compared with, and the decision it would take (archive or review) | one sorter call: paid, through the spend gate |
+| `classify_document` | `run_id` and `doc_id` of a stored document, `model_alias?` | the new run's id, then the class, subclass, routing confidence, the threshold id and value it was compared with, and the routing it would take (hand off to the specialist, or review) | one sorter call in a new launcher run: paid, through the spend gate |
 | `compare_models` | `run_a`, `run_b` (stored runs) or a batch spec, `measure_ids?` | the Dojo's paired comparison: per-class accuracy and field scores with bounds, the documents where they disagree (as references), cost per document | read-only for stored runs; a new batch is a launcher run through the spend gate |
-| `threshold_lookup` | threshold id | value, kind (fitted or owner-set), the fitted file's hash and when it was fitted | none |
+| `threshold_lookup` | threshold id | value, kind (fitted or owner-set), the fitted file's hash and the hashes of the inputs it was fitted from | none |
 
 Notes:
 
@@ -145,8 +159,12 @@ Notes:
 - `compare_models` prefers stored runs: comparing the specialist and the gate model on the same
   batch is then a read of two records the Dojo has already scored, at no model cost. Starting a
   new batch goes through the launcher, with the spend gate and a person's own initials.
-- `classify_document` works only on documents already in the record. Accepting uploaded documents
-  over MCP is out of scope for this design.
+- `classify_document` works only on documents already in the record, and it never writes to the
+  document's existing run: it starts a new launcher run on that one document, so the call is
+  recorded with its model, prompt id and hash like every other, and a document in review is
+  never touched. A sorter call alone gives the sorter's routing; whether a document would be
+  archived depends on the specialist's confidence (threshold method, after PR #16 merges), so the
+  tool does not claim to answer that. Accepting uploaded documents over MCP is out of scope.
 
 ### Resources and prompts (optional)
 
@@ -179,12 +197,13 @@ reviewer ──▶ their agent ──MCP──▶ gateway ──▶ review_next 
 - A committed label snapshot is never edited in place; each export round makes a new snapshot.
 - **Selection bias.** Reviewed documents are mostly the low-confidence ones, so they are not a
   random sample. They are good gold labels for scoring, but a threshold fit that reads them must
-  account for how they were chosen. The desk's spot-check sample (`sampled=true`) is the unbiased
-  slice. How review snapshots enter the threshold fit's `calibration` set is an open question
-  (section 10).
-- **Agent provenance.** The resolution records which client the reviewer worked through (a
-  reference token such as `client:claude-code`, never free text), so a later analysis can check
-  whether decisions made through one agent differ from the rest.
+  account for how they were chosen. The desk's spot-check sample (`sampled=true`) is drawn from
+  auto-archived documents, so it is unbiased for that slice only. How review snapshots enter the
+  threshold fit's `calibration` set is an open question (section 10).
+- **Agent provenance.** The resolution records which client the reviewer worked through, as a
+  reference such as `client:claude-code` (never free text). To keep a gateway resolve and a
+  direct Python resolve identical, this is an optional input of the desk's D2 resolve, not
+  something the gateway adds. The MCP client reports its own name, so this is a hint, not proof.
 
 ## 4. Authentication and identity
 
@@ -216,7 +235,10 @@ reviewer ──▶ their agent ──MCP──▶ gateway ──▶ review_next 
 - `review_next` hands out one case at a time per reviewer; a reviewer holds at most N live leases.
 - Paid tools (`classify_document`, a new `compare_models` batch) check the run's spend cap through
   the launcher's spend gate before any model call, and need a person's own initials to start, as
-  every paid run does. A tool never starts paid work on an agent's initiative alone.
+  every paid run does. An agent could type initials itself, so the initials are collected from
+  the human by the confirmation step in section 7, not taken from the tool's arguments. A tool
+  never starts paid work on an agent's initiative alone. Who may approve paid runs through the
+  gateway is open (section 10).
 - The limit values are numbers the system decides with, so they belong in the threshold registry
   as policy limits (owner-set, with reasons), not in code.
 
@@ -229,8 +251,10 @@ Proposed safeguards, for the owner to weigh:
 
 1. Write tools (`review_resolve`, `review_escalate`, `review_defer`) ask the human to confirm
    through MCP elicitation, where the client supports it, showing the verdict per field. A client
-   without elicitation gets a two-step resolve: the tool returns a summary and a one-time
-   confirmation token, and a second call with that token writes.
+   without elicitation gets a two-step resolve: the tool returns a summary and a confirmation
+   token, and a second call with that token writes. The token is signed by the server and binds
+   the reviewer, the case's `head_seq` and a hash of the verdicts, so the server keeps no table of
+   pending confirmations: a token for a case that has since moved is refused as stale.
 2. The `review_session` prompt and the tool descriptions say plainly that the agent presents and
    the human decides.
 3. The resolution records the client token (section 3), and the Dojo can report agreement rates
@@ -245,8 +269,8 @@ example `reject`) must go through the web desk instead, is open.
   extracted values, evidence quotes) is sent to the model behind the reviewer's own client. That
   is the main privacy boundary of this design, and it is outside the gateway's control. Which
   clients and model providers are acceptable for which data is open (section 10).
-- Return the least that is needed: evidence quotes and fields, capped, instead of whole documents;
-  the full text only on an explicit request, and only for a reviewer whose role allows it.
+- Return the least that is needed: evidence quotes and fields, capped, instead of whole documents.
+  Whether full text is ever served over MCP, and to whom, is open (section 10, questions 2 and 3).
 - Nothing returned carries a server path; blobs are named by reference, as in the desk's case view.
 - Reviewer notes and corrections are blobs, so tombstoning a blob removes the content and keeps
   the audit event (ADR-0003).
@@ -261,8 +285,9 @@ Following R8 and `docs/test-strategy-desk.md`:
   mocked desk; refusals (`StaleCase`, an expired lease, a wrong role, an unknown reviewer in
   strict mode) each have a test.
 - Two clients calling `review_next` on one queue get different cases, in processes, not threads.
-- A resolve through the gateway and the same resolve through the desk's Python API produce the
-  same events and blob (parity test).
+- A resolve through the gateway and the same resolve through the desk's Python API, with the
+  same inputs (client reference included), produce the same events and blob (parity test).
+- A confirmation token for a case that has moved since it was issued is refused.
 - A log-scrubbing test: a run of every tool with a marker string in the document and the note,
   then a check that the marker appears in no log line and no event payload.
 - No real model call in any test: the classify and compare tools run against the engine's fake
@@ -274,10 +299,11 @@ Following R8 and `docs/test-strategy-desk.md`:
    shared server (Streamable HTTP, beside the HTTP API in Compose or on Modal), or both.
 2. **Access control.** Who gets a reviewer entry and which roles; how credentials are issued and
    revoked; whether teammates outside the project get read-only access; whether senior-only cases
-   are served over MCP at all.
+   are served over MCP at all; who may approve paid runs through the gateway.
 3. **Keeping the data private.** Which clients and model providers may receive document content
-   (section 8); whether some document classes are served as fields only, never as text; whether
-   the gateway is reachable only on a private network.
+   (section 8); whether full text is ever served over MCP, and to which roles; whether some
+   document classes are served as fields only, never as text; whether the gateway is reachable
+   only on a private network.
 4. **Human in the loop.** Whether the safeguards in section 7 are enough, and which resolutions,
    if any, must go through the web desk instead.
 5. **Corrections in the threshold fit.** Whether and how review snapshots enter `dojo fit`, given
@@ -290,6 +316,7 @@ Following R8 and `docs/test-strategy-desk.md`:
 
 - The tool shapes are proposals; no MCP code exists yet.
 - The desk actions this relies on (claim, release, resolve, case view, export) are desk tasks D2 to
-  D5, not built yet. The threshold registry is in PR #16, not merged.
+  D5, not built yet. The threshold registry (`config/thresholds.yaml`) is designed and planned in
+  PR #16, not merged, and does not exist yet on any branch.
 - Which MCP features (elicitation, structured output) each client supports today was not checked
   for this draft.
