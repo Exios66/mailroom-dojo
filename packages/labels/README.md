@@ -51,8 +51,11 @@ code here that touches the network);
 `classes` byte for byte from that profile and recomputing only the code tables (`precedence`,
 `scorable_statuses`, `tiers` and `legacy_gold_reviews`), and its header says so; with that notice taken out, its output
 is byte for byte a full build's (`tests/test_build_profile_reuse.py`). That mode does not
-re-verify the source hashes: the next time the EDA checkout and a Hub download are available,
-run a full build from the sources and `--check` it; `labels_report.py` writes the data-quality and coverage reports in
+re-verify the source hashes, and it trusts the reused blocks as they are: a hand edit to
+`dataset`, `vocabularies` or `classes` in the reused profile is carried over, and nothing
+offline detects it or any other staleness against the sources (only the header's sha256 of
+the reused text records what was copied). The next time the EDA checkout and a Hub download
+are available, run a full build from the sources and `--check` it; `labels_report.py` writes the data-quality and coverage reports in
 `docs/reports/labels/` with our own tokens only (a label value appears as its type, size and
 a short sha256, never as text); `derive_review_snapshot.py` derives a new review snapshot whose
 notes name the reviewing role instead of a person's initials (`--check` compares; see

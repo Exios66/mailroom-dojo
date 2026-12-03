@@ -269,6 +269,9 @@ Evidence: the refusal test names; a history report over a synthetic log; the mut
    label set updated.
 5. `labeling_benchmark.py` writes the round's report and `labeling-v1.yaml`.
 6. The coverage ledger is rebuilt; every harvested cell has an outcome.
+7. Deferred from G1 to here: two signed rounds on one cell (review focus 4). Today the resolver
+   ranks both as `review:gold` and the quality gate reports a conflict; before a second round
+   is imported, the later signed round must win, with the earlier decision kept in `layers_seen`.
 
 Evidence: each command with its exit code; cells per class by outcome; the audit counts and
 bounds per class; the signature line (initials only); the benchmark's headline rows with sample
