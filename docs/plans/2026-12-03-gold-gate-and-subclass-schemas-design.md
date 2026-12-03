@@ -231,8 +231,9 @@ A gate round is a recorded run over a set of (document, field) cells.
   absence counts as a value.
 - A cell rc.19 has no label for is left out of the gate. It is listed as a gap for a separate
   labeling round.
-- Hub cells are gated too. A Hub value the model accepts stays ground truth and is marked
-  confirmed in the round. One a person corrects becomes gold.
+- Hub cells are gated too. A Hub value that is correct as it stands (the model accepts it, or a
+  person keeps it) stays ground truth and is marked confirmed in the round; it does not become
+  gold. One a person corrects becomes gold (owner-confirmed).
 - A document's subclass, which picks its effective schema, is rc.19's subclass with the sandbox's
   reviewed subclass corrections applied. Subclass labels are silver; gating them is a later round.
 - Each cell records its source tier and rank.
@@ -317,7 +318,16 @@ from its parts, and imports its values directly.
 
 The model review reuses the sandbox's labeling workflow (`docs/gold-labels/NEAR_GOLD_PLAYBOOK.md`,
 `PASS_BRIEF_TEMPLATE.md`, `LABELING_GUIDE.md`, `scripts/gold_labels.py`). Before round one it is
-repaired and refined, in the sandbox, using the sandbox's `harness-doctor` persona:
+repaired and refined in the sandbox. The owner's direction: use the Claude skill doctor to
+diagnose the gold-labeling skill itself (`.cursor/skills/near-gold-labels/SKILL.md` and its
+`.claude/skills/` wrapper) and the documents and procedures it implements, and correct every
+mistake found in them as they stand today.
+
+0. **Doctor the skill.** Run the skill doctor over the near-gold-labels skill and keep its report.
+   Check each claim, path, command and step in the skill, the playbook, the brief template and
+   the labeling guide against what the scripts actually do. Every mismatch is a finding with its
+   evidence. Fix the document or the procedure, whichever is wrong, and re-run the doctor until
+   its report is clean. The before and after reports go in the pull request.
 
 1. **Collect the known failures.** One script-written catalogue of mislabels, per class, subclass
    and field, from:
@@ -327,8 +337,8 @@ repaired and refined, in the sandbox, using the sandbox's `harness-doctor` perso
      instruments);
    - the scoring hotfix rows that exist because a label convention was unclear.
    Each entry names the failure pattern, not document text.
-2. **Diagnose the workflow against them.** For each pattern, the doctor finds which part of the
-   workflow let it through (a brief, the guide, a builder rule, a missing check) and whether the
+2. **Diagnose the workflow against them.** For each pattern, find which part of the workflow let
+   it through (a brief, the guide, a builder rule, a missing check) and whether the
    workflow's own files have drifted from each other.
 3. **Repair.** Fix the brief, guide entry or check, and add the pattern to the field's contract
    as a lesson with its source. A pattern is closed only when a planted example of it is caught
@@ -362,6 +372,28 @@ hand-assembled:
   convention.
 - The prompts name no provider or model (a workspace hard rule). The sandbox carries a pinned
   copy for its workflow.
+
+### 4c. Using silver for a field admission: consensus and recorded bypass
+
+Admission of a new field reads gold and ground truth by default. Silver may be used only through
+one of two recorded routes, both written to the hash-chained admission log:
+
+- **Consensus route.** The admission report shows the field's label availability and coverage by
+  tier on the committed snapshots. If gold and ground truth are below the evidence rules and
+  silver is enough, the report proposes "admit on silver". It takes effect only when a person
+  agrees, with initials and a comment. The entry is marked `provisional_on_silver`.
+- **Bypass route.** Any other departure from a rule (a threshold, the tier filter, the add cap)
+  needs a `bypass` entry: the rule bypassed, the numbers at the time, the reason, the reviewer's
+  initials, a comment, and a `revisit_when` condition (for example "gold valued ≥ 15 on dev").
+  A bypass without initials and a comment is refused.
+
+**Looking back and revising.**
+- `dojo admission history` prints every provisional and bypass entry, with who decided, why, the
+  numbers then and the numbers now, and whether its `revisit_when` condition has been met. The
+  same table is written by script to `docs/reports/dojo/admission-history.md`.
+- A check lists entries whose condition is now met, so they are re-decided rather than forgotten.
+- Revising one is a new log entry that points at the old one (`supersedes`), with initials and a
+  comment. Nothing is edited in place.
 
 ### 5. The labeling benchmark
 
@@ -459,8 +491,8 @@ Each is updated in the pull request that lands the part it describes:
 
 - **Master design** (`docs/specs/`): the amendment below.
 - **Core extraction schema design and plan**: the single `v1.yaml` becomes per-class and
-  per-subclass lineages; step 0.1 gains the staged import; admission may read silver, marked
-  provisional until gold exists.
+  per-subclass lineages; step 0.1 gains the staged import; admission reads silver only through the consensus
+  or bypass route (section 4c).
 - **Threshold method design and plan**: the new policy entries (audit rate, audit minimum, the
   gate bar, the subclass derivation limits).
 - **Labels plan, labels README and `labels/README.md`**: the `staged` kind, rank and status, the
@@ -499,13 +531,14 @@ Each is updated in the pull request that lands the part it describes:
 1. Silver is a tier over statuses, not a status word. The only new status word is `staged`.
 2. A v1 human review decision made before the harvest (8 today) counts as gold with basis
    `legacy_human`. After the harvest, only a signed gate round makes gold.
-3. Silver may count as evidence when choosing schema fields and in a field's admission
-   measurement, marked provisional until gold exists. It never counts in headline scores, fitted
-   thresholds or calibration.
+3. Silver may count as evidence when choosing schema fields. In a field's admission it is used
+   only through the consensus or bypass route of section 4c (owner direction). It never counts in
+   headline scores, fitted thresholds or calibration.
 4. People review blind to the model's verdict and to which queue a cell came from.
 5. The class passes or fails as a whole on its audit's upper bound (0.05). The failing strata are
    named and re-audited at a higher rate.
-6. Hub cells are gated. An accepted one stays ground truth; a corrected one becomes gold.
+6. Hub cells are gated. A correct one stays ground truth; a corrected one becomes gold
+   (owner-confirmed).
 7. Cells rc.19 has no label for are left out of the gate and listed as gaps.
 8. A document's subclass is rc.19's with the reviewed subclass corrections applied, as silver.
 9. The new gold definition replaces the 2026-11-18 "gold from every layer" decision; the
@@ -514,5 +547,5 @@ Each is updated in the pull request that lands the part it describes:
 11. Round one's blind review tool is built in the sandbox and moves to the workspace desk later.
 12. Small audit strata (under 5 accepted cells) are pooled per field.
 13. The one-add cap per subclass stays as approved. Competing candidates are decided by admission.
-14. "Doctor" is read as the sandbox's `harness-doctor` persona, used to diagnose and repair the
-    labeling workflow (section 4a).
+14. Which doctor tool produces the skill report is the builder's choice among what the session
+    offers; the report and its fixes are required either way (section 4a, step 0).
