@@ -257,7 +257,7 @@ def label_set_directories(path: Path | str, name: str, labels_root: Path | str) 
     for directory in dirs:
         try:
             kind = json.loads((directory / "manifest.json").read_text(encoding="utf-8")).get("kind")
-        except (OSError, ValueError, AttributeError) as exc:
+        except (OSError, ValueError, AttributeError, RecursionError) as exc:
             problems.append(f"{name}: {directory.name}: no readable manifest ({exc.__class__.__name__})")
             continue
         kinds.setdefault(str(kind), []).append(directory.name)

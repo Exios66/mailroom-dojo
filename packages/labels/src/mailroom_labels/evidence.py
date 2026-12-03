@@ -100,7 +100,12 @@ def read_scoring_fields(path: Path | str) -> dict[str, dict[str, ScoringField]]:
                 declared[name] = (value, None)
             elif isinstance(value, dict) and isinstance(value.get("type"), str):
                 subs = value.get("subclasses")
-                declared[name] = (value["type"], tuple(subs) if isinstance(subs, list) and subs else None)
+                if subs is not None and not (
+                    isinstance(subs, list) and all(isinstance(s, str) and s.strip() for s in subs)
+                ):
+                    problems.append(f"{key}.{name}: subclasses must be a list of subclass names")
+                    continue
+                declared[name] = (value["type"], tuple(subs) if subs else None)
             else:
                 problems.append(f"{key}.{name}: no type")
         out[key] = declared

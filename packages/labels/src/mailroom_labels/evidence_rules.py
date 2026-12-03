@@ -190,6 +190,7 @@ def parse_evidence_rules(raw: Any, *, name: str, digest: str, path: Path | None 
     if (
         not isinstance(tiers, list)
         or not tiers
+        or not all(isinstance(t, str) for t in tiers)
         or len(set(tiers)) != len(tiers)
         or not set(tiers) <= set(TIERS)
     ):
@@ -210,6 +211,7 @@ def parse_evidence_rules(raw: Any, *, name: str, digest: str, path: Path | None 
         if (
             not isinstance(scopes, list)
             or not scopes
+            or not all(isinstance(x, str) for x in scopes)
             or len(set(scopes)) != len(scopes)
             or not set(scopes) <= set(SCOPES)
         ):

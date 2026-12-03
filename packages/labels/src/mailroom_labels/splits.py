@@ -86,6 +86,23 @@ class SplitAssignments:
         """The sorted ids of one set."""
         return tuple(sorted(d for d, s in self._by_id.items() if s == set_name))
 
+    # A read-only view does not pickle: ``__getstate__`` hands out plain dicts and
+    # ``__setstate__`` wraps them in read-only views again (as ``DocumentLabels`` does), so a
+    # split copies, deep-copies and pickles.
+    def __getstate__(self) -> dict[str, Any]:
+        state = dict(self.__dict__)
+        for name in _SPLIT_READ_ONLY:
+            state[name] = dict(state[name])
+        return state
+
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        for name, value in state.items():
+            frozen = MappingProxyType(dict(value)) if name in _SPLIT_READ_ONLY else value
+            object.__setattr__(self, name, frozen)
+
+
+_SPLIT_READ_ONLY = ("_by_id",)
+
 
 @dataclass(frozen=True)
 class _Row:
