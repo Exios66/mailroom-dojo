@@ -138,7 +138,7 @@ def test_mailroom_field_maps_match_the_old_registry(mailroom_profile):
     assert len(mailroom_profile.field_types("contract")) == 17
     assert len(mailroom_profile.field_types("correspondence")) == 11
     assert len(mailroom_profile.field_types("insurance_claim")) == 17
-    assert len(mailroom_profile.field_types("merger_agreement")) == 21
+    assert len(mailroom_profile.field_types("merger_agreement")) == 22  # + agreement_date (step 0.3)
     corporate = mailroom_profile.field_types("corporate_record")
     assert len(corporate) == 40
     assert list(corporate)[:9] == [
@@ -1018,23 +1018,152 @@ def test_profile_file_is_valid_for_a_fresh_reader():
     assert result.stdout.strip() == load_scoring_profile(Path(MAILROOM_PROFILE_PATH)).content_hash
 
 
+_FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def _intended_additions() -> list[dict[str, str]]:
+    """The listed intended field additions (``fixtures/intended_field_additions.json``)."""
+    additions = json.loads((_FIXTURES / "intended_field_additions.json").read_text(encoding="utf-8"))[
+        "additions"
+    ]
+    for entry in additions:
+        assert set(entry) == {"class", "field", "type", "reason", "changelog"}, entry
+        assert all(isinstance(v, str) and v.strip() for v in entry.values()), entry
+    return additions
+
+
+def registry_drift(
+    expected: dict[str, dict[str, str]],
+    actual: dict[str, dict[str, str]],
+    additions: list[dict[str, str]],
+    *,
+    ordered: frozenset[str] = frozenset(),
+) -> list[str]:
+    """Every difference between the declared field types (``actual``) and the frozen registry
+    (``expected``) that the listed ``additions`` do not explain, and every listed addition that
+    no longer occurs. Two-way, like the parity ledgers. For a class in ``ordered`` the field
+    order must also equal the registry's once the listed additions are taken out."""
+    problems: list[str] = []
+    listed: dict[tuple[str, str], str] = {}
+    for entry in additions:
+        key = (entry["class"], entry["field"])
+        if key in listed:
+            problems.append(f"{key[0]}.{key[1]}: listed twice")
+        listed[key] = entry["type"]
+    for class_key, old_types in expected.items():
+        new_types = actual.get(class_key, {})
+        for name in sorted(set(old_types) | set(new_types)):
+            if old_types.get(name) == new_types.get(name):
+                if (class_key, name) in listed:
+                    problems.append(
+                        f"{class_key}.{name}: listed as an addition but the frozen registry has it"
+                    )
+                continue
+            if name in old_types or (class_key, name) not in listed:
+                declared, old = new_types.get(name), old_types.get(name)
+                problems.append(f"{class_key}.{name}: declared {declared!r}, frozen {old!r}, not listed")
+            elif listed[(class_key, name)] != new_types.get(name):
+                wanted, declared = listed[(class_key, name)], new_types.get(name)
+                problems.append(f"{class_key}.{name}: listed as {wanted!r}, declared {declared!r}")
+        if class_key in ordered:
+            kept = [n for n in new_types if (class_key, n) not in listed]
+            if kept != list(old_types):
+                problems.append(f"{class_key}: field order differs from the frozen registry")
+    for class_key, name in sorted(listed):
+        if class_key not in expected:
+            problems.append(f"{class_key}.{name}: listed for a class the frozen registry does not have")
+        elif name not in actual.get(class_key, {}):
+            problems.append(f"{class_key}.{name}: listed as an addition but not declared")
+    return problems
+
+
 def test_every_class_field_type_equals_the_frozen_old_registry(mailroom_profile):
-    """Each class's fields, types and order equal the old Dojo's registry, byte for byte.
+    """Each class's fields, types and order equal the old Dojo's registry, byte for byte, apart
+    from the intended additions listed in ``fixtures/intended_field_additions.json``.
 
     corporate_record is compared with the 40-field map the old specialist suite scored with. A wrong type in
     scoring.yaml (for example a claim checklist typed as a name list) changes scores silently, so every
-    declared field is compared, not just counts.
+    declared field is compared, not just counts. The frozen fixture is never edited: a field added on
+    purpose is listed with its reason, and a listed addition that no longer occurs fails too.
     """
-    frozen = json.loads((Path(__file__).parent / "fixtures" / "old_registry_field_types.json").read_text())
+    frozen = json.loads((_FIXTURES / "old_registry_field_types.json").read_text())
     expected = {**frozen["registry"], "corporate_record": frozen["corporate_record_specialist_suite"]}
     assert set(mailroom_profile.class_keys) >= set(expected)
-    for class_key, old_types in expected.items():
-        new_types = dict(mailroom_profile.field_types(class_key))
-        assert new_types == old_types, class_key
-        if (
-            class_key != "corporate_record"
-        ):  # the old union lists the schema fields first; only the content matters
-            assert list(new_types) == list(old_types), f"{class_key}: field order differs"
+    actual = {class_key: dict(mailroom_profile.field_types(class_key)) for class_key in expected}
+    # the old corporate union lists the schema fields first; only the content matters there
+    ordered = frozenset(expected) - {"corporate_record"}
+    assert registry_drift(expected, actual, _intended_additions(), ordered=ordered) == []
+
+
+def test_the_listed_additions_name_a_changelog_section():
+    """Every intended addition is recorded in the score changelog under the section it names."""
+    changelog = (Path(__file__).resolve().parents[1] / "docs" / "score-changelog.md").read_text(
+        encoding="utf-8"
+    )
+    headings = {line[3:].strip() for line in changelog.splitlines() if line.startswith("## ")}
+    for entry in _intended_additions():
+        assert entry["changelog"] in headings, entry
+        section = changelog.split(f"## {entry['changelog']}", 1)[1].split("\n## ", 1)[0]
+        assert f"`{entry['class']}`" in section and f"`{entry['field']}`" in section, entry
+
+
+_FROZEN_SAMPLE = {"k": {"a": "name", "b": "date"}}
+_ADDITION = {"class": "k", "field": "c", "type": "money", "reason": "r", "changelog": "c"}
+
+
+@pytest.mark.parametrize(
+    ("actual", "additions", "problem"),
+    [
+        (
+            {"k": {"a": "name", "b": "date", "c": "money"}},
+            [],
+            "k.c: declared 'money', frozen None, not listed",
+        ),
+        ({"k": {"a": "name", "b": "money"}}, [], "k.b: declared 'money', frozen 'date', not listed"),
+        ({"k": {"a": "name"}}, [], "k.b: declared None, frozen 'date', not listed"),
+        ({"k": {"a": "name", "b": "date"}}, [_ADDITION], "k.c: listed as an addition but not declared"),
+        (
+            {"k": {"a": "name", "b": "date", "c": "date"}},
+            [_ADDITION],
+            "k.c: listed as 'money', declared 'date'",
+        ),
+        (
+            {"k": {"a": "name", "b": "date"}},
+            [{**_ADDITION, "field": "b", "type": "date"}],
+            "k.b: listed as an addition but the frozen registry has it",
+        ),
+        (
+            {"k": {"a": "name", "b": "date", "c": "money"}},
+            [_ADDITION, _ADDITION],
+            "k.c: listed twice",
+        ),
+        (
+            {"k": {"a": "name", "b": "date"}},
+            [{**_ADDITION, "class": "q"}],
+            "q.c: listed for a class the frozen registry does not have",
+        ),
+        ({"k": {"b": "date", "a": "name"}}, [], "k: field order differs from the frozen registry"),
+    ],
+    ids=[
+        "unlisted_addition",
+        "changed_type",
+        "dropped_field",
+        "stale_listing",
+        "listed_type_differs",
+        "listed_but_frozen",
+        "listed_twice",
+        "unknown_class",
+        "order",
+    ],
+)
+def test_registry_drift_reports_each_unexplained_difference(actual, additions, problem):
+    """Fault cases for the two-way rule: an unlisted difference and a stale or wrong listing."""
+    assert problem in registry_drift(_FROZEN_SAMPLE, actual, additions, ordered=frozenset({"k"}))
+
+
+def test_registry_drift_accepts_a_listed_addition_anywhere_in_the_order():
+    actual = {"k": {"a": "name", "c": "money", "b": "date"}}
+    assert registry_drift(_FROZEN_SAMPLE, actual, [_ADDITION], ordered=frozenset({"k"})) == []
 
 
 def test_a_frozen_mapping_offers_no_writable_view_of_its_items():
