@@ -25,10 +25,29 @@ def test_the_label_statuses_dictionary_has_exactly_the_status_words() -> None:
     assert sorted(e["key"] for e in data["entries"]) == sorted(STATUS_WORDS)
 
 
-def test_the_glossary_label_status_names_every_status_word() -> None:
+def _ranked_statuses() -> list[str]:
+    """The status words in the label_statuses dictionary's rank order (rank 1 first)."""
+    data = yaml.safe_load((DICTIONARIES / "label_statuses.yaml").read_text(encoding="utf-8"))
+    return [e["key"] for e in sorted(data["entries"], key=lambda e: e["rank"])]
+
+
+def _listed(phrase: str) -> list[str]:
+    """``a, b, c or d`` as ``[a, b, c, d]``: every item must be one bare word."""
+    items = re.split(r",\s*|\s+or\s+", phrase.strip())
+    assert all(re.fullmatch(r"[a-z_]+", item) for item in items), items
+    return items
+
+
+def test_the_glossary_label_status_lists_every_status_word_in_rank_order() -> None:
+    """The definition's own list (``with its source: gold, staged, ...``) is parsed and must be
+    the status words in rank order: a word dropped from the list fails even when it appears
+    elsewhere in the text."""
     terms = yaml.safe_load((DICTIONARIES / "glossary.yaml").read_text(encoding="utf-8"))["terms"]
     (entry,) = [t for t in terms if t["term"] == "Label status"]
-    assert set(STATUS_WORDS) <= _words(entry["definition"])
+    (phrase,) = re.findall(r"with its source: ([a-z_, ]+?)\.", entry["definition"])
+    listed = _listed(phrase)
+    assert sorted(listed) == sorted(STATUS_WORDS)
+    assert listed == _ranked_statuses()
 
 
 def test_the_dojo_label_status_docstring_names_every_status_word() -> None:
