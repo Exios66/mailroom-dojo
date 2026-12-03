@@ -2,6 +2,7 @@
 
 Date: 2026-12-03. Status: proposed, for the owner's review, except Q2 and Q3 of section 7, which
 the owner decided on 2026-12-03. Nothing else here is decided until the owner confirms it.
+F13 to F21 (section 10) come from the review of these drafts.
 
 Three owner decisions landed in two days, on two branches, each written without the others:
 
@@ -9,7 +10,7 @@ Three owner decisions landed in two days, on two branches, each written without 
 |:--|:--|:--|
 | 2026-12-02 | **Go** at the gate before project 5: build the engine in this workspace now (OpenRouter the default experimental provider), then the launcher; no patch layer | `docs/plans/2026-12-02-engine-plan.md`, ADR-0009, ADR-0010, `packages/engine/` (E1 scaffold) |
 | 2026-12-03 | **Core extraction schema**: start from a small evidence-backed core per class, grow one field at a time through a measured admission gate (approved, every threshold provisional) | `docs/plans/2026-12-03-core-extraction-schema-design.md`, `docs/plans/2026-12-03-core-extraction-schema-plan.md` |
-| 2026-12-03 | **Threshold method**: every decision number in one registry; cutoffs fitted by expected cost, cross-fitted on dev; targets only from a measured baseline (approved; costs provisional; master design amended) | `docs/plans/2026-12-03-threshold-method-design.md`, `docs/plans/2026-12-03-threshold-method-plan.md`, `docs/specs/2026-11-18-lean-rewrite-design.md` |
+| 2026-12-03 | **Threshold method**: every decision number in one registry; cutoffs fitted by expected cost, cross-fitted on dev (`calibration` since Q3, decided 2026-12-03); targets only from a measured baseline (approved; costs provisional; master design amended) | `docs/plans/2026-12-03-threshold-method-design.md`, `docs/plans/2026-12-03-threshold-method-plan.md`, `docs/specs/2026-11-18-lean-rewrite-design.md` |
 
 The engine plan predates the other two, so it still says thresholds live in the policy file and
 that the specialist composes its request from the whole client profile. This document finds every
@@ -216,11 +217,14 @@ order, with who starts what:
 | 6 | Dojo D4, D5 run reader, D6 `FitRow` producer | Dojo thread | 3, 4's event contract (5.2) |
 | 7 | **Baseline run**: `core-v1`, `thresholds: unfitted`, on `calibration` (the fit, Q3) and `dev` (arm A of the first admissions), every optional verifier on (Q2), nothing archived | **the owner starts it**, through the spend gate | 4, 5 |
 | 8 | `mailroom-dojo fit` with the provisional costs; the sweep report | Dojo thread | 6, 7 |
-| 9 | The owner sets the costs, then the targets, each with a reason | **the owner** | 8 |
-| 10 | Admissions, one field at a time, each a paired run against the current version | owner-started runs; Dojo admission report | 9 |
+| 9 | The owner sets the costs, each with a reason (`provisional: false`) | **the owner** | 8 |
+| 10 | `mailroom-dojo fit` again with the owner's costs, then `fit --check` passes on the new registry hash (threshold design section 4: "the fit is rerun") | Dojo thread | 9 |
+| 11 | The owner sets the targets from the refit's report, each with a reason | **the owner** | 10 |
+| 12 | Admissions, one field at a time, each a paired run against the current version, pinning the refit file | owner-started runs; Dojo admission report | 11 |
 
-Step 7 is the only paid step before step 10. The owner's questions in section 7 (Q2 to Q4) decide
-its shape and its cost.
+Step 7 is the only paid step before step 12. The owner's questions in section 7 (Q2 to Q4) decide
+its shape and its cost. A cost change moves the registry hash, so the fit from step 8 fails
+`--check` after step 9; step 10 is what lets the admission runs pass preflight.
 
 ## 7. Calls for the owner
 
@@ -236,6 +240,8 @@ Each has a recommendation. Q2 and Q3 are decided (owner, 2026-12-03); the rest w
 | Q6 | Engine open question 4 is answered by the fitted file's `agent_models` and preflight (section 3), not by a run-spec calibration block | yes | a fit is already bound to its runs; binding it to their model map adds one field and no model name in a policy |
 | Q7 | If engine open question 1 is accepted, move D3a's `legacy` pin, X2 and row 17 with it (4.1) | yes, together with open question 1 | otherwise `legacy` and D3a disagree on the field list |
 | Q8 | Record the 2026-12-02 go as port design decision 8 (section 8) | yes | the port design still shows row 16 waiting for the stage-2 gate |
+| Q9 | The evidence rules count only `pool`, `calibration` and `dev`; `heldout` counts are reported in their own column and decide nothing (F15) | yes | which fields enter the schema is a selection, and a held-out label must not decide it, or the milestone check on `heldout` is no longer independent of that selection. The cost: fields with thin truth may drop (the merger core fields have 31 to 50 values across all splits); the evidence report shows which |
+| Q10 | The core meets the candidate-accuracy bar on the baseline run (F16) | yes | it keeps approach B's "same bar" for the bar that applies to one arm; the other bars compare two arms and have no arm A for v1. The alternative is to amend approach B to "same evidence rules" for the core |
 
 ## 8. The go, in the port design's terms (F12)
 
@@ -258,3 +264,21 @@ Proposed text for the port design's section 10, decision 8:
 - The next design the threshold method names, the archive integration (the replicated copy of the
   record and the client archive hand-off, owner decision 2026-12-03). It is its own document:
   `docs/plans/2026-12-03-archive-integration-design.md` (draft, for the owner).
+
+## 10. Review findings (2026-12-03)
+
+An automated review of these drafts found gaps in the approved documents. Their text is not
+rewritten; each affected file gets a dated pointer here. Most are plan-level details that the
+implementer of the named step settles as proposed below; F15 and F16 need the owner (Q9, Q10).
+
+| # | Where | Gap | Proposed resolution | Owner call |
+|:--|:--|:--|:--|:--|
+| F13 | Engine plan, HF-034 row ("ordered after HF-014's") and the order-dependent stacks risk | In the old stack HF-034 rewrites HF-014's archive result. In a first-match policy, HF-014's archive rule would match first and HF-034 would never fire | For a class that sets `caveat_acceptance_parks`, the parking rule comes before HF-014's archive rule on `arbiter`. "After" describes the old wrapper stack, not rule order. E7's router replay and the documented-order test check it | no (E2, E7) |
+| F14 | Engine plan E9 ("claim by content hash and policy"; "a duplicate upload links to the first result") | A later run with another agent-to-model map, prompt set, schema version or fit would link to a result its own header did not produce; the paired-run and fit rules already refuse a model-map mismatch | The claim key is the content hash plus the run's configuration identity: the policy, prompt set, agent-to-model map (`Run.agent_models`), engine schema version, registry and fitted-file hashes (5.1). A duplicate links only when all of them match; otherwise it is processed again | no (E9) |
+| F15 | Core design section 2 ("Enough truth", "Not near-constant"); core plan step 1 | The rules count values and the dominant share over every split, so `heldout` labels can decide whether a field passes, although admissions never read `heldout` | Compute every rule from `pool`, `calibration` and `dev` only; the evidence report shows `heldout` counts in their own column, for the milestone check | **Q9** |
+| F16 | Core design, approach B ("the same evidence and the same bar") and section 5 | The core passes the evidence rules but no admission run measures it, so no core field meets the accuracy bar | The baseline run (section 6, step 7) measures every core field on `dev`. The candidate-accuracy bar (lower bound at least 0.80, provisional) applies to each core field; the existing-field, adherence and cost bars compare two arms and do not apply to v1. A core field under the bar is proposed for a logged eviction, which the owner confirms before the first admission | **Q10** |
+| F17 | Core plan decision 7 and step 3's re-check | A hash chain cannot detect an edit to, or the loss of, its last entry; and the check passes when an eviction is logged but the field is still in the current version | Each schema version file names the hash of the log entry that wrote it. The re-check test checks that the current version names the log's last entry, and that no field with a logged eviction is in it | no (step 3) |
+| F18 | Core plan step 0.1 acceptance (the 2026-11-18 set reproduces `docs/reports/labels/coverage-2026-11-18.json` byte for byte) | `mailroom_labels.coverage` lists every profile field, a field with no labels as zeros, so adding merger `agreement_date` to the profile adds an entry and the bytes change | Check byte identity with the profile the report was made with (the one on main before step 0.1); with the new profile, show that the only difference is the new zero entry. The report is regenerated only by its script, and the PR says so | no (step 0.1) |
+| F19 | Threshold plan Task 2 (`FitRow`) | Rows are built per document and decision point (5.2), but `FitRow` has no point id, so one rows file would mix scores of different cutoffs | `FitRow` gains `point: str` (the registry id, the `decision` event's `point`); the fit groups rows by point, then by class; the fitted file is already keyed by id | no (Task 2) |
+| F20 | Threshold plan Task 3 (`ClassFit`) and Task 6 (report) | `cross_fit_by_class` must count unscorable rows, but `ClassFit` has no field for them; the design's out-of-fold missed-field rate with bounds is in neither `ClassFit` nor the report | `ClassFit` gains `unscorable`, `missed_rate` and `missed_rate_upper` (the share of archived documents with at least one missed key field, with the same Clopper-Pearson bound as the other rates); the fitted file and the report carry all three | no (Tasks 3, 6) |
+| F21 | Threshold plan Task 5 (`check(path, registry_path, rows_path)`) | The design's `--check` covers the label manifest, runs, policy and fit code, but `check` receives only the registry and rows, and caller-given hashes record no source | Each entry of the fitted file's `inputs` records where to re-read it beside its sha256: a repository-relative path (registry, rows, label manifest, policy), a run id with its newest seal hash (runs, once D6 reads them), or the fit code version (the `mailroom_dojo` version and the hash of the fit modules). `check` takes only the fitted file and recomputes every entry; `fit` refuses a caller-given hash with no source | no (Task 5) |

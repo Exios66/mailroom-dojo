@@ -23,6 +23,9 @@ registry section for the `legacy` lineage, puts the fitted-file reader (not the 
 `mailroom_common.thresholds` so the engine can read it without importing the Dojo, adds
 `agent_models` to the fitted file's `inputs` (Task 5), and records the owner's split decision: the fit
 reads `calibration`, not `dev` (its Q3, decided 2026-12-03); the test split is `heldout`.
+Its section 10 adds review findings for Tasks 2, 3, 5 and 6: F19 (`FitRow` gains the decision
+point), F20 (`ClassFit` gains the unscorable count and the missed-field rate with its bound) and
+F21 (each fitted input records its source, so `--check` can recompute it).
 
 ## Global Constraints
 

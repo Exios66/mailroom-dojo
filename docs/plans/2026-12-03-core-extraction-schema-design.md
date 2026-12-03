@@ -7,6 +7,10 @@ sets them; the build does not depend on them before the label import in section 
 proposes an amendment to the master design (`docs/specs/2026-11-18-lean-rewrite-design.md`); see
 "Amendment to the master design".
 
+**Update 2026-12-03 (proposed, for the owner):** two review findings are open in
+`docs/plans/2026-12-03-design-integration.md`, section 10: F15, held-out labels in the
+evidence counts (Q9), and F16, the admission bar for the core itself (Q10).
+
 ## Intent and why
 
 Earlier attempts tried to extract and label every field at once. That produced a long tail of

@@ -15,6 +15,9 @@ recorded admission gate. Every number the design names (30 and 10 valued, 15 and
 plan and the threshold method: the specialist asks for exactly the run's schema version, a
 "key field" for the threshold method's `missed_key_field` cost is a field of that version with
 valued gold, and the first baseline run serves both the fit and the admissions (its section 6).
+Its section 10 adds review findings for this plan: F15 (held-out labels in the evidence counts,
+Q9), F16 (the core's admission bar, Q10), F17 (the admission log's tip and evictions, step 3) and
+F18 (the coverage byte-identity check in step 0.1).
 
 ## Goal
 
@@ -366,6 +369,11 @@ offline depends on a local EDA checkout at `aed84818` and the pinned Hub files
 Whether the design's proposed v1 survives re-derivation is unknown until step 1 runs.
 
 ## Next design: the threshold method
+
+**Update 2026-12-03:** that design now exists, approved by the owner with provisional costs:
+`docs/plans/2026-12-03-threshold-method-design.md`, built by
+`docs/plans/2026-12-03-threshold-method-plan.md`. The numbers below stay provisional until its
+fit and the owner's choices set them.
 
 Every number the system decides with (the evidence rules, the admission bars and cost budget,
 and later the routing and confidence thresholds) is still a placeholder. The next design is the
