@@ -12,8 +12,10 @@ Every edge comes from evidence in the committed files:
   Source lines;
 - relations: ``depends-on`` (pyproject dependencies, imports in ``packages/*/src``),
   ``serves`` ("Serves ..." lines and requirement tables), ``documents``, ``defines``,
-  ``involves``, ``references``, ``part-of`` (all ``extracted``), and ``mentions``
-  (a phrase-only match, marked ``inferred``).
+  ``involves``, ``references``, ``part-of`` (all ``extracted``), except two heuristics
+  marked ``inferred``: ``mentions`` (a phrase-only match) and ``documents`` where a plan,
+  ADR, hand-off or test strategy names the package in its first lines but not in its title
+  or first paragraph. A name inside a file name or path is never evidence.
 
 What it rewrites on every run: ``sources/``, ``entities/``, ``concepts/`` and
 ``_meta/index.md``. What it never touches: ``synthesis/``, ``_meta/log.md``,
