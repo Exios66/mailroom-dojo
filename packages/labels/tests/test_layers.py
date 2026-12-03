@@ -427,7 +427,7 @@ def test_a_v2_human_row_with_no_gate_block_is_near_gold(tmp_path: Path, gate: ob
     assert rec.rank == "review:near_gold"
 
 
-@pytest.mark.parametrize("signed_by", ["", None])
+@pytest.mark.parametrize("signed_by", [None])
 @pytest.mark.parametrize("basis", ["human_decision", "human_audit", "legacy_human"])
 def test_a_v2_row_with_an_empty_signature_is_never_gold(
     tmp_path: Path, signed_by: object, basis: str
@@ -537,3 +537,55 @@ def test_a_v1_human_row_in_a_pinned_snapshot_is_gold_legacy_human(tmp_path: Path
     )
     pins = {model.snapshot_id: model.manifest_hash}
     assert [r.rank for r in read_layer(model, legacy_gold_reviews=pins).records] == ["review:near_gold"]
+
+
+# --- G1 fix: initials are 2 to 6 capital letters; a gold person row carries them ------------
+
+
+@pytest.mark.parametrize("signed_by", ["", "xy", "X", "ABCDEFG", "X Y", "XY\n", 3])
+def test_a_signature_that_is_not_initials_is_malformed(tmp_path: Path, signed_by: object) -> None:
+    gate = {"round_id": "round-synthetic-1", "basis": "human_decision", "signed_by": signed_by}
+    out = read_v2(tmp_path, [review_row_v2("D1", "sender", "Ann", gate=gate)])
+    assert out.records == [] and [f.kind for f in out.findings] == ["malformed_record"]
+
+
+@pytest.mark.parametrize("initials", ["", "xy", "X", "ABCDEFG", "Ann Smith"])
+def test_reviewer_initials_that_are_not_initials_are_malformed(tmp_path: Path, initials: str) -> None:
+    row = review_row_v2("D1", "sender", "Ann", gate=None)
+    row["reviewer"] = {**row["reviewer"], "initials": initials}
+    out = read_v2(tmp_path, [row])
+    assert out.records == [] and [f.kind for f in out.findings] == ["malformed_record"]
+
+
+@pytest.mark.parametrize("basis", ["human_decision", "human_audit"])
+def test_a_gold_person_row_without_reviewer_initials_is_malformed(tmp_path: Path, basis: str) -> None:
+    gate = {"round_id": "round-synthetic-1", "basis": basis, "signed_by": "XY"}
+    row = review_row_v2("D1", "sender", "Ann", gate=gate)
+    row["reviewer"] = {**row["reviewer"], "initials": None}
+    out = read_v2(tmp_path, [row])
+    assert out.records == [] and [f.kind for f in out.findings] == ["malformed_record"]
+
+
+def test_initials_of_two_to_six_capital_letters_are_gold(tmp_path: Path) -> None:
+    gate = {"round_id": "round-synthetic-1", "basis": "human_decision", "signed_by": "ABCDEF"}
+    row = review_row_v2("D1", "sender", "Ann", gate=gate)
+    row["reviewer"] = {**row["reviewer"], "initials": "AB"}
+    out = read_v2(tmp_path, [row])
+    assert out.findings == [] and [r.rank for r in out.records] == ["review:gold"]
+
+
+@pytest.mark.parametrize(
+    "extra", [{"id": "", "initials": 3}, {"id": "reviewer-01", "initials": "XY"}, {"initials": None}]
+)
+@pytest.mark.parametrize("pinned", [False, True])
+def test_the_v1_upgrade_never_launders_reviewer_id_or_initials(
+    tmp_path: Path, extra: dict, pinned: bool
+) -> None:
+    """A v1 row has no reviewer id or initials: one that carries either stays malformed, the
+    upgrade never overwrites them with nulls (adversarial review finding 9)."""
+    row = review_row("D1", "sender", "Ann", human=True)
+    row["reviewer"] = {**row["reviewer"], **extra}
+    snap = load_snapshot(make_snapshot(tmp_path, "review", [row]))
+    pins = {snap.snapshot_id: snap.manifest_hash} if pinned else None
+    out = read_layer(snap, legacy_gold_reviews=pins)
+    assert out.records == [] and [f.kind for f in out.findings] == ["malformed_record"]

@@ -76,11 +76,14 @@ a populated Hub field), while a near_gold label never replaces any Hub presence 
 `staged` sits just above `hub` and the older ranks keep their order (ADR-0011).
 
 **Review rows v2 and the gate.** A v2 decision is a v1 decision plus `reviewer.id` and
-`reviewer.initials` (each a name or null) and a `gate` block, null or
-`{round_id, basis, signed_by}` with `basis` one of `human_decision`, `human_audit`,
-`model_accept_in_passed_round` or `legacy_human`. Only a decision whose gate names a round and
-a signature (both non-empty) is `review:gold`; a person's decision with no gate, or with an
-empty `signed_by` or `round_id`, is `review:near_gold`. A v1 human decision upgrades to the gate
+`reviewer.initials` (id a name or null, initials 2 to 6 capital letters or null) and a `gate`
+block, null or `{round_id, basis, signed_by}` with `basis` one of `human_decision`,
+`human_audit`, `model_accept_in_passed_round` or `legacy_human` and `signed_by` initials or
+null. Only a decision whose gate names a round and a signature is `review:gold`; a person's
+decision with no gate, or with a null `signed_by` or `round_id`, is `review:near_gold`. A
+signature that is not initials, or a signed `human_decision` or `human_audit` row whose
+reviewer has no initials, is a `malformed_record`, and so is a v1 row whose reviewer already
+carries an `id` or `initials` (the upgrade never overwrites them). A v1 human decision upgrades to the gate
 `{round_id: null, basis: legacy_human, signed_by: null}`, which is gold **only** in a review
 snapshot the client profile pins under `legacy_gold_reviews` (snapshot id and manifest hash:
 the committed pre-gate desk decisions, `gold-review-2026-11-18-r2`); in any other v1 snapshot

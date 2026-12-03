@@ -41,15 +41,18 @@ row per document (rank and status ``staged``, tier silver; ADR-0011)::
   document's subclass when a staged snapshot covers it (``resolve``).
 
 ``review`` / ``mailroom-labels/review/v2`` (current) — v1 (below) plus ``reviewer.id`` and
-``reviewer.initials`` (each a name or null) and an optional ``gate`` block, null or
-``{"round_id", "basis", "signed_by"}``, ``basis`` one of ``GATE_BASES``. **The gate is the only
-route to gold**: a decision is ``review:gold`` only when its gate block names a round
-(``round_id``) and a signature (``signed_by``), both non-empty, with basis ``human_decision``
+``reviewer.initials`` (id a name or null; initials 2 to 6 capital letters or null) and an
+optional ``gate`` block, null or ``{"round_id", "basis", "signed_by"}``, ``basis`` one of
+``GATE_BASES``, ``signed_by`` initials or null. **The gate is the only route to gold**: a
+decision is ``review:gold`` only when its gate block names a round (``round_id``) and a
+signature (``signed_by``), with basis ``human_decision``
 or ``human_audit`` (reviewer ``human``) or ``model_accept_in_passed_round`` (any other
 reviewer). A ``legacy_human`` gate is gold only on a row upgraded from v1 in one of the pinned
 pre-gate review snapshots (below), never in a native v2 file. Every other decision, a
 person's outside a signed round included, is ``review:near_gold``. A gate whose basis does
-not fit the reviewer is a ``malformed_record``.
+not fit the reviewer, a ``signed_by`` that is not initials, and a signed ``human_*`` decision
+whose reviewer has no initials are ``malformed_record``s. A v1 row whose reviewer already has
+an ``id`` or ``initials`` key stays malformed: the upgrade never overwrites them.
 
 ``review`` / ``mailroom-labels/review/v1`` — one decision per line: ``{"doc_id", "field",
 "verdict", "reviewer": {"model", "role"}, "note"?, "entry": {"value", "evidence"?,
@@ -91,6 +94,7 @@ __all__ = [
     "HUB_PRESENCES",
     "REVIEW_V1_SCHEMA",
     "HUB_UNLABELED",
+    "INITIALS",
     "UPGRADES",
     "LayerRead",
     "corpus_index",
@@ -121,12 +125,16 @@ _LEGACY = "legacy_human"
 
 def _review_v1_to_v2(row: dict[str, Any]) -> dict[str, Any]:
     """A v1 review decision as v2: no reviewer id or initials, and a ``legacy_human`` gate on
-    a human decision (none on any other). A v1 row that already holds a ``gate`` key is left
-    with it, so the reader reports it as malformed rather than trusting it."""
+    a human decision (none on any other). A v1 row that already holds a ``gate`` key, or a
+    reviewer ``id`` or ``initials`` (keys v1 does not have), is left with them under a marker,
+    so the reader reports it as malformed rather than trusting or overwriting them."""
     out = dict(row)
     reviewer = out.get("reviewer")
     if isinstance(reviewer, dict):
-        out["reviewer"] = {**reviewer, "id": None, "initials": None}
+        if "id" in reviewer or "initials" in reviewer:
+            out["reviewer"] = {**reviewer, "v1_reviewer_with_id_or_initials": True}
+        else:
+            out["reviewer"] = {**reviewer, "id": None, "initials": None}
     if "gate" in out:
         out["gate"] = {"v1_row_with_a_gate": out["gate"]}
         return out
@@ -150,7 +158,9 @@ INTERIM_TRUTH = ("gap_fill", "derived", "correction")
 FLAG_MISMATCH_RANK = "interim:flag_mismatch"
 INTERIM_STATUSES = (*INTERIM_TRUTH, "disputed")
 REVIEW_VERDICTS = ("correct", "accept")
-_HASH = re.compile(r"^[0-9a-f]{16,64}\Z")  # \Z: "$" would also match before a final newline
+_HASH = re.compile(r"^[0-9a-f]{16,64}\Z")
+#: A person's initials: 2 to 6 capital letters (``reviewer.initials``, ``gate.signed_by``).
+INITIALS = re.compile(r"^[A-Z]{2,6}\Z")  # \Z: "$" would also match before a final newline
 
 
 @dataclass
@@ -184,6 +194,10 @@ def _is_name(value: object) -> bool:
 
 def _opt_name(value: object) -> bool:
     return value is None or _is_name(value)
+
+
+def _opt_initials(value: object) -> bool:
+    return value is None or (isinstance(value, str) and bool(INITIALS.match(value)))
 
 
 class _Ctx:
@@ -462,8 +476,10 @@ def _read_staged(snap: LabelSnapshot, row: Row, out: LayerRead) -> None:
         )
 
 
-def _gate_problem(gate: object, human: bool) -> str | None:
-    """Why a v2 ``gate`` value is malformed, or None when it is null or well formed."""
+def _gate_problem(gate: object, human: bool, initials: object) -> str | None:
+    """Why a v2 ``gate`` value is malformed, or None when it is null or well formed.
+    ``initials`` is the reviewer's: a gold claim by a person (a named round and a signature
+    with basis ``human_decision`` or ``human_audit``) must carry them."""
     if gate is None:
         return None
     if not (isinstance(gate, dict) and set(gate) == {"round_id", "basis", "signed_by"}):
@@ -472,10 +488,15 @@ def _gate_problem(gate: object, human: bool) -> str | None:
         return f"gate.basis must be one of {', '.join(GATE_BASES)}"
     if not all(isinstance(gate[k], (str, type(None))) for k in ("round_id", "signed_by")):
         return "gate.round_id and gate.signed_by must be strings or null"
+    if not _opt_initials(gate["signed_by"]):
+        return "gate.signed_by must be initials (2 to 6 capital letters) or null"
     if gate["basis"] in (*_HUMAN_BASES, _LEGACY) and not human:
         return f"gate.basis {gate['basis']} needs a human reviewer"
     if gate["basis"] == "model_accept_in_passed_round" and human:
         return "gate.basis model_accept_in_passed_round needs a model reviewer"
+    signed = _is_name(gate["round_id"]) and gate["signed_by"] is not None
+    if signed and gate["basis"] in _HUMAN_BASES and initials is None:
+        return f"a signed {gate['basis']} decision needs reviewer.initials"
     return None
 
 
@@ -513,14 +534,14 @@ def _read_review(snap: LabelSnapshot, row: Row, out: LayerRead, *, legacy_gold: 
         and _is_name(reviewer["model"])
         and _is_name(reviewer["role"])
         and _opt_name(reviewer.get("id"))
-        and _opt_name(reviewer.get("initials"))
+        and _opt_initials(reviewer.get("initials"))
     ):
         problems.append(
-            "reviewer must be {model, role, id?, initials?}: model and role named, id and initials"
-            " names or null"
+            "reviewer must be {model, role, id?, initials?}: model and role named, id a name or"
+            " null, initials 2 to 6 capital letters or null"
         )
     else:
-        gate_problem = _gate_problem(d.get("gate"), reviewer["model"] == "human")
+        gate_problem = _gate_problem(d.get("gate"), reviewer["model"] == "human", reviewer.get("initials"))
         if gate_problem:
             problems.append(gate_problem)
     entry = d.get("entry")
