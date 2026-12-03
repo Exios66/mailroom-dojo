@@ -367,6 +367,17 @@ def test_an_existing_snapshot_is_never_rebuilt_in_place(env: SimpleNamespace, tm
     (tmp_path / "a-file").write_text("x", encoding="utf-8")
     with pytest.raises(ExportTargetExists):
         env.desk.export_labels(tmp_path / "a-file")
+    # A symlink is refused even when it points at an empty directory: the snapshot would be
+    # written through it, somewhere other than the named target.
+    (tmp_path / "elsewhere").mkdir()
+    (tmp_path / "link").symlink_to(tmp_path / "elsewhere", target_is_directory=True)
+    with pytest.raises(ExportTargetExists):
+        env.desk.export_labels(tmp_path / "link")
+    assert list((tmp_path / "elsewhere").iterdir()) == []
+    (tmp_path / "dangling").symlink_to(tmp_path / "nowhere")
+    with pytest.raises(ExportTargetExists):
+        env.desk.export_labels(tmp_path / "dangling")
+    assert not (tmp_path / "nowhere").exists()
     (tmp_path / "empty").mkdir()
     assert env.desk.export_labels(tmp_path / "empty").decisions == 2  # an empty directory is fine
     second = env.desk.export_labels(tmp_path / "round-2")
