@@ -60,8 +60,9 @@ at `knowledge/_meta/index.md` or query the graph with
 `.venv/bin/python tools/wiki/wiki.py graph neighbors <slug>`. The wiki is a map, not a
 source of truth: the docs and code it points to win, and the synthesis pages
 (`knowledge/synthesis/`) are agent-written drafts until a person reviews them. Regenerate
-with `make wiki` after docs change on `main` and append a log entry; never hand-edit the
-generated pages or the graph exports. No gate fails when the wiki is older than the docs.
+with `git fetch origin main` then `make wiki` (which never fetches) after docs change on
+`main`, and append a log entry; never hand-edit the generated pages or the graph exports.
+No gate fails when the wiki is older than the docs.
 
 ## 3. Package boundaries
 

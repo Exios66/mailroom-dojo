@@ -70,18 +70,28 @@ reads every page outside `_meta/`, so `_meta/` pages are not graph nodes.
 - Every generated link and relation comes from evidence in the committed files: a
   Markdown link or backticked path that resolves, an `ADR-000N` or `R<N>` reference, an
   import, a pyproject dependency, a "Serves" line or a requirements table. Its reason is
-  written next to it.
-- A heuristic edge is marked `confidence: inferred` (today the `mentions` edges from a
-  phrase such as "the engine" with no import name). The lint reports the inference rate.
-- In synthesis prose, anything inferred rather than read is labelled "Inferred:". Each
-  synthesis page links the source pages it drew on, in `sources` and in the text.
+  written next to it. A name inside a file name or path is not evidence: the spec table's
+  "Where" cell counts a package only as a word, outside backticks and paths.
+- A heuristic edge is marked `confidence: inferred`. Today that is the `mentions` edges
+  (a phrase such as "the engine" with no import name) and the `documents` edges where a
+  plan, ADR, hand-off or test strategy names a package in its first lines but not in its
+  title or first paragraph (it may be a package the doc uses, not its subject). The lint
+  reports the inference rate.
+- In synthesis prose, anything inferred rather than read is labelled "Inferred:", and a
+  link it infers goes into the page's `relations` with `confidence: inferred`, so the
+  inference rate counts it. Each synthesis page links the source pages it drew on, in
+  `sources` and in the text.
 
 ## Public repository: what may appear
 
 Only our own project prose and synthetic or sample data. Never text from a real client
 document, people's names beyond what the committed docs already carry, tokens,
 credentials, machine paths or agent session links. The generator replaces machine paths
-and session links in quoted text and exits with status 2 if any reach its output.
+and session links (the repository guard's own pattern: any Claude link, a session id or
+trailer, the tool footer) in quoted text, titles and relation reasons. It renders every
+page in memory and scans it before writing; if anything is still found (a file path is
+never rewritten), it exits with status 2, names the pages and writes nothing. A file that
+is not valid UTF-8, or a ref git cannot read, stops it with status 1, also before writing.
 
 ## Workflows
 
@@ -90,6 +100,7 @@ Run from the repository root with the workspace virtual environment (`make insta
 **1. Ingest (regenerate).** After docs or packages change on `main`:
 
 ```bash
+git fetch origin main              # make wiki reads origin/main as it is locally; it never fetches
 make wiki                          # build pages from origin/main, lint, rebuild the graph
 make wiki WIKI_REF=HEAD            # or from another committed ref
 ```
@@ -117,7 +128,7 @@ Answer with the pages you used. An answer worth keeping becomes a new synthesis 
 .venv/bin/python tools/wiki/wiki.py lint      # must end "Total: 0 issue(s) found"
 .venv/bin/python tools/wiki/wiki.py graph     # rewrites _meta/graph/
 .venv/bin/python tools/wiki/wiki.py graph stats
-make wiki-check                               # lint plus tests/test_knowledge_wiki.py
+make wiki-check                               # lint plus the two wiki test files
 ```
 
 The linter is a research-wiki tool: its advisory sections (section maps, key-claim counts,

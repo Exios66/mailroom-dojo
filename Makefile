@@ -75,6 +75,7 @@ hooks: ## Install the pre-commit and commit-msg hooks
 	$(BIN)/pre-commit install
 
 # The knowledge wiki (knowledge/_meta/SCHEMA.md). WIKI_REF is the committed state it is built from.
+# Offline: `make wiki` never fetches; run `git fetch origin main` first for the latest main.
 WIKI_REF ?= origin/main
 
 wiki: ## Regenerate the knowledge wiki from WIKI_REF, lint it and rebuild its graph
@@ -84,4 +85,4 @@ wiki: ## Regenerate the knowledge wiki from WIKI_REF, lint it and rebuild its gr
 
 wiki-check: ## Lint the committed wiki and test its generator (no files changed)
 	$(PYTHON) tools/wiki/wiki.py lint
-	$(PYTHON) -m pytest -q tests/test_knowledge_wiki.py
+	$(PYTHON) -m pytest -q tests/test_knowledge_wiki.py tests/test_wiki_generator_rules.py

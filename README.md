@@ -70,7 +70,7 @@ lists every target.
 | `make layout` | This README's layout map against the real folders |
 | `make session-links` | No session links in tracked files or in commit messages since `origin/main` |
 | `make hooks` | Install the pre-commit and commit-msg hooks (ruff, codespell, file hygiene, no session links) |
-| `make wiki` | Regenerate the knowledge wiki from `origin/main` (`WIKI_REF=` for another ref), lint it and rebuild its graph |
+| `make wiki` | Regenerate the knowledge wiki from `origin/main` as fetched (`git fetch origin main` first; `WIKI_REF=` for another ref), lint it and rebuild its graph |
 | `make wiki-check` | Lint the committed wiki and run its generator tests (no files changed) |
 
 Two variables change where the venv comes from: `PY` chooses the interpreter that creates
@@ -128,7 +128,7 @@ mailroom-dojo/
 │   └── reports/               gate reports, written by scripts
 │       └── labels/            label data-quality, coverage and sandbox cross-check reports
 ├── scripts/                   workspace checks: dependency boundaries, this layout map, session links, dictionary sources
-├── tests/                     workspace-level tests (the dependency rule, hashing parity, the checks in scripts/)
+├── tests/                     workspace-level tests (the dependency rule, hashing parity, the checks in scripts/, the knowledge-wiki generator)
 ├── knowledge/                 the LLM-maintained wiki and its knowledge graph (rules: `knowledge/_meta/SCHEMA.md`)
 │   ├── sources/               one generated page per committed Markdown document
 │   ├── entities/              generated pages: packages, config areas, label snapshots
