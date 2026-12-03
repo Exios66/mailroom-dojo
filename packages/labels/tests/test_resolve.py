@@ -744,7 +744,9 @@ def test_a_staged_row_naming_the_hub_subclass_is_still_a_staged_source(tmp_path:
 
 def test_conflicting_staged_subclasses_leave_the_hub_subclass(tmp_path: Path) -> None:
     hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Hub"})])
-    a = make_snapshot(tmp_path, "staged", [staged_row("D1", {"sender": "A"}, subclass="memo")], snapshot_id="st-a")
+    a = make_snapshot(
+        tmp_path, "staged", [staged_row("D1", {"sender": "A"}, subclass="memo")], snapshot_id="st-a"
+    )
     b = make_snapshot(
         tmp_path, "staged", [staged_row("D1", {"recipient": "B"}, subclass="email")], snapshot_id="st-b"
     )

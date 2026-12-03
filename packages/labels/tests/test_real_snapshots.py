@@ -412,5 +412,7 @@ def test_the_committed_set_with_a_stale_legacy_pin_fails_verify() -> None:
     assert "legacy_pin_mismatch" not in report.kinds()
     stale = prof.model_copy(update={"legacy_gold_reviews": {"gold-review-2026-11-18-r2": "0" * 64}})
     report, _ = check_dirs(DIRS, stale)
-    assert [(f.kind, f.location) for f in report.errors] == [("legacy_pin_mismatch", "gold-review-2026-11-18-r2")]
+    assert [(f.kind, f.location) for f in report.errors] == [
+        ("legacy_pin_mismatch", "gold-review-2026-11-18-r2")
+    ]
     assert verify(report) == 1

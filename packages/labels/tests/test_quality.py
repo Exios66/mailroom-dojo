@@ -199,8 +199,12 @@ CASES: list[Case] = [
     (
         "staged_subclass_conflict",
         lambda r: [
-            make_snapshot(r, "staged", [staged_row("D4", {"recipient": "X"}, subclass="memo")], snapshot_id="st-a"),
-            make_snapshot(r, "staged", [staged_row("D4", {"sender": "Y"}, subclass="email")], snapshot_id="st-b"),
+            make_snapshot(
+                r, "staged", [staged_row("D4", {"recipient": "X"}, subclass="memo")], snapshot_id="st-a"
+            ),
+            make_snapshot(
+                r, "staged", [staged_row("D4", {"sender": "Y"}, subclass="email")], snapshot_id="st-b"
+            ),
         ],
         {("staged_subclass_conflict", "D4", None)},
     ),
@@ -687,8 +691,12 @@ def test_two_non_gate_decisions_that_disagree_still_conflict(tmp_path: Path) -> 
 
 def test_two_signed_gate_decisions_that_disagree_still_conflict(tmp_path: Path) -> None:
     """Two signed rounds on one cell stay a conflict until G9 makes the later round win."""
-    r1 = review_row_v2("D1", "sender", "One", gate={"round_id": "r1", "basis": "human_decision", "signed_by": "AB"})
-    r2 = review_row_v2("D1", "sender", "Two", gate={"round_id": "r2", "basis": "human_decision", "signed_by": "AB"})
+    r1 = review_row_v2(
+        "D1", "sender", "One", gate={"round_id": "r1", "basis": "human_decision", "signed_by": "AB"}
+    )
+    r2 = review_row_v2(
+        "D1", "sender", "Two", gate={"round_id": "r2", "basis": "human_decision", "signed_by": "AB"}
+    )
     kinds = _decisions(tmp_path, ("rv-1", r1), ("rv-2", r2))
     assert "conflicting_decision" in kinds
 
@@ -698,7 +706,9 @@ def test_two_signed_gate_decisions_that_disagree_still_conflict(tmp_path: Path) 
 
 def test_a_staged_subclass_conflict_names_the_document_and_both_snapshots(tmp_path: Path) -> None:
     hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Hub"})])
-    a = make_snapshot(tmp_path, "staged", [staged_row("D1", {"sender": "A"}, subclass="memo")], snapshot_id="st-a")
+    a = make_snapshot(
+        tmp_path, "staged", [staged_row("D1", {"sender": "A"}, subclass="memo")], snapshot_id="st-a"
+    )
     b = make_snapshot(
         tmp_path, "staged", [staged_row("D1", {"recipient": "B"}, subclass="email")], snapshot_id="st-b"
     )
@@ -710,7 +720,9 @@ def test_a_staged_subclass_conflict_names_the_document_and_both_snapshots(tmp_pa
 
 def test_staged_snapshots_that_agree_on_the_subclass_are_no_conflict(tmp_path: Path) -> None:
     hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Hub"})])
-    a = make_snapshot(tmp_path, "staged", [staged_row("D1", {"sender": "A"}, subclass="memo")], snapshot_id="st-a")
+    a = make_snapshot(
+        tmp_path, "staged", [staged_row("D1", {"sender": "A"}, subclass="memo")], snapshot_id="st-a"
+    )
     b = make_snapshot(
         tmp_path, "staged", [staged_row("D1", {"recipient": "B"}, subclass="memo")], snapshot_id="st-b"
     )

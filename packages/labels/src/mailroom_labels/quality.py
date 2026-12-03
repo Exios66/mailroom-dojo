@@ -14,9 +14,10 @@ a status the layer does not allow, a truth flag that contradicts the status, a r
 decision aimed at a label no layer has, two signed gate decisions that disagree, a decision
 made outside a gate round that contradicts a person's decision also made outside one.
 Staged snapshots that name different subclasses for one document
-(``staged_subclass_conflict``). Against the client profile's ``legacy_gold_reviews``: a pinned snapshot id that loads with
-another manifest hash or layer schema (``legacy_pin_mismatch``; the pinned pre-gate review
-snapshot is frozen, and a rebuilt one would silently lose its legacy gold).
+(``staged_subclass_conflict``). Against the client profile's ``legacy_gold_reviews``: a
+pinned snapshot id that loads with another manifest hash or layer schema
+(``legacy_pin_mismatch``; the pinned pre-gate review snapshot is frozen, and a rebuilt one
+would silently lose its legacy gold).
 Against the client profile: unknown class, subclass or field, a value that does not have
 its field type, a closed-label value outside its vocabulary.
 """
@@ -357,7 +358,7 @@ def _check_decisions(records: Sequence[LayerRecord], out: _Once) -> None:
                     ),
                 )
 
-    for key, decisions in sorted(gate.items()):
+    for _, decisions in sorted(gate.items()):
         report(decisions, [], "another signed gate decision")
     for key, decisions in sorted(human.items()):
         report(decisions, others.get(key, []), "a human decision made outside a gate round")
@@ -381,7 +382,9 @@ def _check_staged_subclasses(records: Sequence[LayerRecord], index: dict, out: _
         named[r.document_id][r.subclass].add(r.snapshot_id)
     for doc, by_subclass in sorted(named.items()):
         if len(by_subclass) > 1:
-            sides = "; ".join(f"{sub!r} in {', '.join(sorted(ids))}" for sub, ids in sorted(by_subclass.items()))
+            sides = "; ".join(
+                f"{sub!r} in {', '.join(sorted(ids))}" for sub, ids in sorted(by_subclass.items())
+            )
             out.add(
                 finding(
                     "staged_subclass_conflict",
