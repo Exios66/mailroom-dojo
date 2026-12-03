@@ -48,3 +48,23 @@ What the labels package must prove and how each claim is tested. The plan is
   string it prints as and supersede a valid decision (`test_hardening.py`).
 - **Dumps do not depend on the hash seed.** Set-valued fields dump the same bytes in
   subprocesses under eight `PYTHONHASHSEED` values (`test_labelset.py`).
+
+## Split assignments (core extraction schema plan, step 0.2)
+
+`mailroom_labels.splits` and `mailroom-labels import-splits`; tests in `test_splits.py`.
+
+| Claim | Test |
+| --- | --- |
+| The import copies the source file byte for byte, with its provenance and both dataset revisions | `test_a_clean_split_loads_and_records_its_provenance`, `test_a_rebuild_is_byte_identical` |
+| A source file whose sha256 is not the one its manifest lists, or whose set sizes differ, is refused | `test_the_import_refuses_a_file_that_is_not_the_one_its_manifest_lists`, `test_the_import_refuses_set_sizes_that_differ_from_the_source_manifest` |
+| Every corpus document has exactly one set; each refusal names its document | `test_the_import_refuses_naming_the_document` (duplicate, unknown set, outside the index, class disagrees, index document missing, bad line, no id) |
+| Loading verifies the manifest first, as snapshots do | `test_load_refuses_a_changed_file`, `..._a_missing_file`, `..._an_extra_file`, `..._an_edited_manifest` |
+| Rows are checked even when a hand-written manifest matches | `test_load_refuses_a_duplicate_even_when_the_manifest_matches` |
+| The mapping does not depend on row order (property) | `test_the_loaded_mapping_does_not_depend_on_row_order` |
+| The committed split covers the Hub index once, with its source commit, hashes and revisions | `test_the_committed_split_covers_the_index_once` |
+
+Fault matrix: corrupt line, missing id, duplicate id, unknown set, id outside the index, class
+disagreement, indexed document with no set, changed, missing or extra file, edited manifest.
+Mutation shown red: drop the duplicate check (`[duplicate]` and the hand-written-manifest test).
+A subclass that differs from the index is counted in the manifest, not refused: the split keeps
+the subclass it was drawn with, and subclasses are revised by review.

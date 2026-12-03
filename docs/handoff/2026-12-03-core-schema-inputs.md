@@ -32,3 +32,14 @@ lineages) reads. Nothing here builds a schema file, a lineage or an admission.
   is one all-zero row for the new profile field (the report lists every profile field). Every
   count is unchanged, and `test_committed_reports_match_a_fresh_build` still pins it byte for
   byte.
+
+## Step 0.2: the runbook-v2 split assignments
+
+- `config/clients/mailroom-dataset/splits/runbook-v2/`: `assignments.jsonl`, a byte copy of the
+  sandbox's `config/splits/runbook-v2/assignments.jsonl` at `df4dfd1` (3,302 rows: pool 402,
+  calibration 1,000, dev 900, heldout 1,000; seed 20261118; drawn on dataset revision
+  `ff4ca546`), and `manifest.json` (file hash, sets, source commit and hashes, both dataset
+  revisions, the index check: 3,302 of 3,302 indexed documents assigned once, 0 class and 0
+  subclass disagreements).
+- `mailroom_labels.splits.load_splits(directory, index)` is the loader the evidence report uses;
+  `mailroom-labels import-splits` wrote the folder (command in `packages/labels/README.md`).

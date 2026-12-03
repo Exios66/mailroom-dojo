@@ -15,6 +15,8 @@ PyPI, where no such package of ours is published.
 mailroom-labels verify [--strict] --profile config/clients/<client>/profile.yaml labels/<snapshot>...
 mailroom-labels coverage --profile ... --json-out c.json --md-out c.md labels/<snapshot>...
 mailroom-labels import-hub|import-interim|import-near-gold|import-review --out labels/<snapshot> ... [--check]
+mailroom-labels import-splits --out config/clients/<client>/splits/<split> --source-file ... --source-manifest ... \
+    --source-path ... --repository ... --commit <40-hex> --index labels/<hub snapshot> [--check]
 ```
 
 `verify` exits 0 with no error and 1 with any error; warnings fail it only under
@@ -39,8 +41,9 @@ profile errors exit 2. The importers read parquet, so they need the `import` ext
 | `quality.py` | `check`, `check_dirs`, `verify`: typed findings for every data-quality check |
 | `findings.py` | Finding kinds and their severities |
 | `coverage.py` | Scorable documents and fields per class, by status, rank and tier; JSON and Markdown |
+| `splits.py` | `load_splits`, `build_splits`, `SplitAssignments`: committed split assignments with their manifest, checked against the corpus index (every document exactly one set) |
 | `importers/` | `hub.py`, `interim.py`, `near_gold.py` (both on `overlay.py`), `review.py`, `common.py`: pure, deterministic builders from files already on disk |
-| `cli.py` | `mailroom-labels verify`, `coverage` and the four `import-*` commands |
+| `cli.py` | `mailroom-labels verify`, `coverage`, the four snapshot `import-*` commands and `import-splits` |
 
 Scripts (`scripts/`): `fetch_hub.py` downloads pinned Hub files and verifies each against
 the dataset's `manifest.txt`, deleting any download that fails or does not match (the only

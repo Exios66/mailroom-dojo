@@ -16,6 +16,10 @@
              it cannot order against a decision) unless ``--allow-rejected`` is given;
              then it is listed in the manifest and ``verify`` reports it as an error.
              An ``unsure`` desk mark on its own is a normal outcome, never refused.
+``import-splits``
+             copy a split assignments file into ``config/clients/<client>/splits/<id>/`` with
+             its manifest, after checking it against its source manifest and the corpus index
+             (``--index``, the Hub snapshot). ``--check`` compares a fresh build with ``--out``.
 
 Usage errors (a missing option, a profile that does not validate) exit 2.
 """
@@ -24,6 +28,8 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
+import tempfile
 from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated, Any
@@ -33,7 +39,7 @@ import yaml
 
 from mailroom_labels.coverage import coverage as build_coverage
 from mailroom_labels.coverage import render_markdown
-from mailroom_labels.errors import ProfileError
+from mailroom_labels.errors import LabelsError, ProfileError
 from mailroom_labels.importers import (
     ImportRefused,
     build_hub,
@@ -50,7 +56,8 @@ from mailroom_labels.profile import ClientProfile, load_profile
 from mailroom_labels.quality import QualityReport, check_dirs
 from mailroom_labels.quality import verify as quality_verify
 from mailroom_labels.resolve import resolve
-from mailroom_labels.snapshot import snapshot_refs
+from mailroom_labels.snapshot import load_snapshot, snapshot_refs
+from mailroom_labels.splits import build_splits
 
 __all__ = ["app"]
 
@@ -326,6 +333,81 @@ def import_review(
             allow_rejected=allow_rejected,
         ),
         sid,
+    )
+
+
+@app.command("import-splits")
+def import_splits(
+    out: OutOpt,
+    source_file: Annotated[Path, typer.Option("--source-file", help="The source assignments.jsonl.")],
+    source_manifest: Annotated[
+        Path, typer.Option("--source-manifest", help="The source split's manifest.json (file hashes, sizes).")
+    ],
+    source_path: Annotated[
+        str, typer.Option("--source-path", help="The source directory inside the repository.")
+    ],
+    repository: Annotated[str, typer.Option("--repository")],
+    commit: Annotated[
+        str, typer.Option("--commit", help="The repository commit the files are from (40 hex).")
+    ],
+    index: Annotated[
+        Path, typer.Option("--index", help="The Hub snapshot whose corpus index the split must cover.")
+    ],
+    check: CheckOpt = False,
+) -> None:
+    """Import split assignments (checked against their source manifest and the corpus index)."""
+    try:
+        hub = load_snapshot(index)
+        read = read_layers([hub])
+    except (OSError, ValueError, LabelsError) as exc:
+        raise _usage_error(f"--index {index}: {exc.__class__.__name__}: {exc}") from exc
+    if hub.kind != "hub" or not read.corpus:
+        raise _usage_error(f"--index {index} is not a Hub snapshot with a corpus index")
+    revision = hub.manifest.source.get("revision")
+    ref = {"snapshot_id": hub.snapshot_id, "manifest_hash": hub.manifest_hash, "revision": str(revision)}
+
+    def build(directory: Path) -> dict[str, Any]:
+        return build_splits(
+            directory,
+            source_file=source_file,
+            source_manifest=source_manifest,
+            source_path=source_path,
+            repository=repository,
+            commit=commit,
+            index=corpus_index(read.corpus),
+            index_ref=ref,
+            split_id=out.name,
+        )
+
+    try:
+        if check:
+            tmp = Path(tempfile.mkdtemp(prefix="splits-check-"))
+            try:
+                build(tmp / out.name)
+                names = sorted({p.name for p in (tmp / out.name).iterdir()} | {p.name for p in out.glob("*")})
+                diffs = [
+                    n
+                    for n in names
+                    if not ((out / n).is_file() and (tmp / out.name / n).is_file())
+                    or (out / n).read_bytes() != (tmp / out.name / n).read_bytes()
+                ]
+            finally:
+                shutil.rmtree(tmp, ignore_errors=True)
+            for name in diffs:
+                typer.echo(f"differs from a fresh build: {name}")
+            typer.echo(
+                f"{out.name}: " + ("DIFFERS from a fresh build" if diffs else "identical to a fresh build")
+            )
+            raise typer.Exit(1 if diffs else 0)
+        manifest = build(out)
+    except ImportRefused as exc:
+        typer.echo(f"import refused: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    except (ValueError, OSError) as exc:
+        raise _usage_error(f"{exc.__class__.__name__}: {exc}") from exc
+    sizes = ", ".join(f"{k} {v}" for k, v in manifest["sets"].items())
+    typer.echo(
+        f"wrote {out} ({manifest['file']['rows']} row(s): {sizes}; manifest_hash {manifest['manifest_hash']})"
     )
 
 

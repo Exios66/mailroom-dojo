@@ -416,6 +416,7 @@ def test_layout_map_names_the_label_folders() -> None:
         "profile-extensions.yaml",
         "profile.yaml",
         "scoring.yaml",
+        "splits",
     ]
 
 
