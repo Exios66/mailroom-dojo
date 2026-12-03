@@ -21,8 +21,8 @@ hypothesis.
 **Integration (2026-12-03, proposed, for the owner):** `docs/plans/2026-12-03-design-integration.md` asks Task 1 for a `reproduced`
 registry section for the `legacy` lineage, puts the fitted-file reader (not the writer) in
 `mailroom_common.thresholds` so the engine can read it without importing the Dojo, adds
-`agent_models` to the fitted file's `inputs` (Task 5), and asks the owner which split the fit
-reads (its question Q3).
+`agent_models` to the fitted file's `inputs` (Task 5), and records the owner's split decision: the fit
+reads `calibration`, not `dev` (its Q3, decided 2026-12-03); the test split is `heldout`.
 
 ## Global Constraints
 

@@ -6,6 +6,11 @@ owner's decision; they are chosen after the first baseline run (section 4). The 
 amendment to the master design (`docs/specs/2026-11-18-lean-rewrite-design.md`); see "Amendment to
 the master design".
 
+**Update 2026-12-03 (owner decision, after approval):** `mailroom-dojo fit` reads the `calibration`
+set of the runbook-v2 split, cross-fitted as below, instead of `dev`; field admissions keep reading
+`dev`, and `heldout` is this design's "test". The baseline run calls every optional verifier so the
+internal bands can be fitted. See `docs/plans/2026-12-03-design-integration.md`, Q2 and Q3.
+
 ## Intent and why
 
 Every number the system decides with must be easy to explain, easy to reproduce and refreshed as

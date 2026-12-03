@@ -1,7 +1,7 @@
 # Design integration: the engine go, the core extraction schema and the threshold method
 
-Date: 2026-12-03. Status: proposed, for the owner's review. Nothing here is decided until the
-owner confirms it; section 7 lists each call.
+Date: 2026-12-03. Status: proposed, for the owner's review, except Q2 and Q3 of section 7, which
+the owner decided on 2026-12-03. Nothing else here is decided until the owner confirms it.
 
 Three owner decisions landed in two days, on two branches, each written without the others:
 
@@ -214,7 +214,7 @@ order, with who starts what:
 | 4 | Engine E1 to E7 with the policy rule of 2.1 and the schema rule of 4; `config/policies/core-v1.yaml` (planned) beside `legacy` | engine thread | 1 (for `core-v1`), 3 |
 | 5 | Launcher L1 (run spec pins the fitted file and the schema version; preflight runs section 3's checks) and L6 (spend gate) | launcher thread | 2, 3, Dojo D5 (price sheet) |
 | 6 | Dojo D4, D5 run reader, D6 `FitRow` producer | Dojo thread | 3, 4's event contract (5.2) |
-| 7 | **Baseline run**: `core-v1`, `thresholds: unfitted`, on `dev`, every optional verifier on, nothing archived | **the owner starts it**, through the spend gate | 4, 5 |
+| 7 | **Baseline run**: `core-v1`, `thresholds: unfitted`, on `calibration` (the fit, Q3) and `dev` (arm A of the first admissions), every optional verifier on (Q2), nothing archived | **the owner starts it**, through the spend gate | 4, 5 |
 | 8 | `mailroom-dojo fit` with the provisional costs; the sweep report | Dojo thread | 6, 7 |
 | 9 | The owner sets the costs, then the targets, each with a reason | **the owner** | 8 |
 | 10 | Admissions, one field at a time, each a paired run against the current version | owner-started runs; Dojo admission report | 9 |
@@ -224,13 +224,13 @@ its shape and its cost.
 
 ## 7. Calls for the owner
 
-Each has a recommendation; none is applied until the owner confirms it.
+Each has a recommendation. Q2 and Q3 are decided (owner, 2026-12-03); the rest wait for the owner.
 
 | Q | Question | Recommended | Why |
 |:--|:--|:--|:--|
 | Q1 | Policies name registry ids and hold no numeric literal; `legacy` reads a `reproduced` section (2.1, 2.2) | yes | keeps ADR-0009's "one file is the graph" and the threshold method's "one list of numbers" both true; old cutoffs cannot leak into new arms |
-| Q2 | The baseline run (step 7) calls every optional verifier (judge on every document, sorter reviewer on every classification) and archives nothing | yes | without it, the judge and sorter bands have no counterfactual and cannot be fitted; the extra cost is bounded by the 900 `dev` documents and goes through the spend gate. The alternative is to fit only `route.archive_cutoff` and `route.judge_archive_min` and keep the bands owner-set and provisional |
-| Q3 | What the `calibration` set (1,000 documents) is for: (a) unused, as both designs read today; (b) pooled with `dev` for `mailroom-dojo fit` only; (c) fits read `calibration`, admissions read `dev` | (c) | thresholds and fields are then tuned on different documents, so an admission's paired run is not measured on the documents that set its cutoffs; it also gives the fit 1,000 documents instead of 900. It changes the approved decision 4 of the threshold design ("cross-fitting on dev"), so only the owner can choose it. `heldout` is the threshold design's "test" in every case |
+| Q2 | **Decided 2026-12-03: yes.** The baseline run (step 7) calls every optional verifier (judge on every document, sorter reviewer on every classification) and archives nothing | yes | without it, the judge and sorter bands have no counterfactual and cannot be fitted; the extra cost is bounded by the documents drawn and goes through the spend gate. The alternative is to fit only `route.archive_cutoff` and `route.judge_archive_min` and keep the bands owner-set and provisional |
+| Q3 | **Decided 2026-12-03: (c).** What the `calibration` set (1,000 documents) is for: (a) unused, as both designs read today; (b) pooled with `dev` for `mailroom-dojo fit` only; (c) fits read `calibration`, admissions read `dev` | (c) | thresholds and fields are then tuned on different documents, so an admission's paired run is not measured on the documents that set its cutoffs; it also gives the fit 1,000 documents instead of 900. It changes the approved decision 4 of the threshold design ("cross-fitting on dev"), so only the owner can choose it. `heldout` is the threshold design's "test" in every case |
 | Q4 | A "key field" (the `missed_key_field` cost) is a field of the run's schema version whose gold is valued; a miss is an empty or wrong archived value | yes | ties the cost to the core design, so admitting a field raises the stakes of missing it, and an unvalued field never costs a miss |
 | Q5 | Widen R-H with the three threshold fields (5.1) | yes | one tier-3 header change instead of two |
 | Q6 | Engine open question 4 is answered by the fitted file's `agent_models` and preflight (section 3), not by a run-spec calibration block | yes | a fit is already bound to its runs; binding it to their model map adds one field and no model name in a policy |
