@@ -26,7 +26,9 @@ G1, no runtime monkeypatching. Patterns:
   ``self.__setattr__(...)`` and a zero-argument ``super().__setattr__(...)`` count as
   targeting ``self``. A ``super(T, obj).__setattr__(...)`` (any ``super`` with arguments) is
   reported, since it binds to any object. ``cls`` is not ``self``: a classmethod that writes
-  its own class at run time is reported.
+  its own class at run time is reported, and so is a ``self`` that is the first parameter of
+  a classmethod or staticmethod (decorated, under any module prefix) or of
+  ``__init_subclass__``, ``__class_getitem__`` or ``__new__``.
 - ``sys-modules-write``: an item store or delete on ``sys.modules`` (any import spelling), a
   mutating method call on it (the mapping methods above), an in-place merge
   ``sys.modules |= {...}``, or an ``operator`` item setter whose first argument is it.
@@ -66,13 +68,14 @@ loader reached other than through ``importlib``, ``builtins``, a name bound to a
 loader call (``sys.modules['importlib'].import_module('m').f = g``): a method merely named
 ``import_module`` on any other object is not a loader. A mapping
 method called unbound on its type (``dict.__setitem__(sys.modules, ...)``,
-``dict.update(vars(json), ...)``). ``setattr``, ``delattr``, ``builtins``, ``operator`` or
-an item setter (or ``vars``) reached through an attribute, a loader call, ``getattr`` or a container
-(``getattr(builtins, 'setattr')``, ``importlib.import_module('operator').setitem``). A name
-rebound through ``global`` from another module, ``exec``, ``eval`` or ``compile``,
-``gc.get_referents`` and other reflection. A ``self`` that is not the instance: a
-zero-argument ``super().__setattr__`` call inside a classmethod, ``self`` rebound inside a
-method (``self = json``), or a staticmethod whose first parameter is named ``self``. A
+``dict.update(vars(json), ...)``). ``setattr``, ``delattr``, ``vars``, ``builtins``,
+``operator`` or an item setter reached through an attribute, a loader call, ``getattr`` or
+a container (``getattr(builtins, 'setattr')``,
+``importlib.import_module('operator').setitem``). A name rebound through ``global`` from
+another module, ``exec``, ``eval`` or ``compile``, ``gc.get_referents`` and other
+reflection. A ``self`` that is not the instance: ``self`` rebound inside a method
+(``self = json``), a classmethod or staticmethod made other than by a decorator
+(``f = classmethod(f)``) or behind another decorator's name, or a method of a metaclass. A
 symlink above a scanned root, or a root that is itself a symlink. The names are per file,
 not per scope, so a name imported (or a setter bound) anywhere in a file counts everywhere
 in it.
@@ -155,6 +158,9 @@ _DUNDER_SETTERS = frozenset({"__setattr__", "__delattr__"})
 #: The ``operator`` module (and its C twin) and its functions that write into a mapping.
 _OPERATOR_MODULES = frozenset({"operator", "_operator"})
 _ITEM_SETTERS = frozenset({"setitem", "delitem", "ior", "__setitem__", "__delitem__", "__ior__"})
+#: Decorators and implicit forms whose first parameter is a class or nothing, never the instance.
+_NOT_INSTANCE_DECORATORS = frozenset({"classmethod", "staticmethod"})
+_IMPLICIT_CLASSMETHODS = frozenset({"__init_subclass__", "__class_getitem__", "__new__"})
 
 
 @dataclass(frozen=True, order=True)
@@ -435,11 +441,25 @@ class _Scanner(ast.NodeVisitor):
     def visit_ClassDef(self, node: ast.ClassDef) -> None:
         self._visit_scoped("class", node)
 
+    @staticmethod
+    def _def_kind(node: ast.FunctionDef | ast.AsyncFunctionDef) -> str:
+        """``def`` for a function whose first parameter may be the instance; ``classdef`` for a
+        classmethod, staticmethod or implicit classmethod (``__init_subclass__``, ``__new__``),
+        where a parameter named ``self`` is a class or anything at all."""
+        decorators = {
+            d.id if isinstance(d, ast.Name) else d.attr
+            for d in node.decorator_list
+            if isinstance(d, (ast.Name, ast.Attribute))
+        }
+        if decorators & _NOT_INSTANCE_DECORATORS or node.name in _IMPLICIT_CLASSMETHODS:
+            return "classdef"
+        return "def"
+
     def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
-        self._visit_scoped("def", node)
+        self._visit_scoped(self._def_kind(node), node)
 
     def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
-        self._visit_scoped("def", node)
+        self._visit_scoped(self._def_kind(node), node)
 
     def _add(self, node: ast.AST, pattern: str, detail: str) -> None:
         line = getattr(node, "lineno", 0)

@@ -219,6 +219,37 @@ POSITIVE: list[tuple[str, str, str]] = [
         "class A:\n    @classmethod\n    def set(cls, v):\n        object.__setattr__(cls, 'x', v)\n",
         "G1 setattr",
     ),
+    # a first parameter named self is not the instance in a classmethod or staticmethod
+    (
+        "setattr-classmethod-self",
+        "class A:\n    @classmethod\n    def set(self, k, v):\n        setattr(self, k, v)\n",
+        "G1 setattr",
+    ),
+    (
+        "object-setattr-classmethod-self",
+        "class A:\n    @classmethod\n    def set(self, v):\n        object.__setattr__(self, 'x', v)\n",
+        "G1 setattr",
+    ),
+    (
+        "self-dunder-setattr-in-classmethod",
+        "class A:\n    @builtins.classmethod\n    def set(self, k, v):\n        self.__setattr__(k, v)\n",
+        "G1 setattr",
+    ),
+    (
+        "super-setattr-in-classmethod",
+        "class A:\n    @classmethod\n    def set(cls, k, v):\n        super().__setattr__(k, v)\n",
+        "G1 setattr",
+    ),
+    (
+        "setattr-staticmethod-self",
+        "class A:\n    @staticmethod\n    def set(self, k, v):\n        setattr(self, k, v)\n",
+        "G1 setattr",
+    ),
+    (
+        "setattr-init-subclass-self",
+        "class A:\n    def __init_subclass__(self, **kw):\n        setattr(self, 'x', 1)\n",
+        "G1 setattr",
+    ),
     # setattr and delattr under another name: rebound, imported from builtins, builtins aliased
     ("setattr-rebound", "import json\ns = setattr\ns(json, 'dumps', len)\n", "G1 setattr"),
     ("delattr-rebound", "import json\nd = delattr\nd(json, 'dumps')\n", "G1 setattr"),
@@ -475,6 +506,12 @@ NEGATIVE: list[tuple[str, str]] = [
     ("own-class-attr-in-class", "class A:\n    count = 0\n    def bump(self):\n        A.count += 1\n"),
     ("own-class-attr-at-module", "class A:\n    pass\n\nA.label = 'a'\n"),
     ("setattr-self", "class A:\n    def set(self, k, v):\n        setattr(self, k, v)\n"),
+    (
+        "setattr-self-in-decorated-method",
+        "import functools\nclass A:\n    @property\n    def x(self):\n        return 1\n\n    @x.setter\n"
+        "    def x(self, v):\n        object.__setattr__(self, '_x', v)\n\n    @functools.cache\n"
+        "    def y(self):\n        setattr(self, '_y', 1)\n",
+    ),
     (
         "super-setattr",
         "class A:\n    def __setattr__(self, k, v):\n        super().__setattr__(k, v)\n",
