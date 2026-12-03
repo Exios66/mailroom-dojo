@@ -53,9 +53,9 @@ These shape the design. Each was confirmed by at least two lenses; the file refe
 | C1 | `pack_run` refuses a run whose latest seal does not cover every flushed event, and a `service_period` run keeps writing after each seal | `packages/record/src/mailroom_record/pack.py` (module doc, `pack_run`) | packs cannot replicate a live production run; the copy must be incremental |
 | C2 | A pack carries blob content by default (`include_blobs=True`), and `prune_run` removes local content because "the archive keeps it"; a later `tombstone` then raises `BlobMissing` | `pack.py` (`pack_run`, `prune_run`); `packages/record/src/mailroom_record/blobs.py` (`tombstone`) | content deleted after packing survives in the pack and comes back on unpack, against ADR-0003; a pruned run's blob cannot be erased |
 | C3 | `pack.json` records an absolute local archive path; `prune.json` describes one store | `pack.py` | neither is copied to the replica |
-| C4 | `verify_run(log, blobs, run_id)` takes no expected seal, so it cannot use an anchor | `packages/record/src/mailroom_record/verify.py` | `verify_run` gains an optional anchor argument (record follow-up R1) |
-| C5 | One writer per document is not enforced across processes; the desk's lock orders desk actions only | `packages/record/src/mailroom_record/log.py`; `packages/desk/src/mailroom_desk/lock.py` | a delivery writer and the desk could fork a document's chain; a public run lock in the record that every writer except the engine takes is needed (R1) |
-| C6 | The desk reads the seals folder itself to tell whether a run is closed | `packages/desk/src/mailroom_desk/desk.py` | a public "is this run closed" call (R1; also asked by the engine plan and the desk plan) |
+| C4 | `verify_run(log, blobs, run_id)` takes no expected seal, so it cannot use an anchor | `packages/record/src/mailroom_record/verify.py` | `verify_run` gains an optional anchor argument (record follow-up RF1) |
+| C5 | One writer per document is not enforced across processes; the desk's lock orders desk actions only | `packages/record/src/mailroom_record/log.py`; `packages/desk/src/mailroom_desk/lock.py` | a delivery writer and the desk could fork a document's chain; a public run lock in the record that every writer except the engine takes is needed (RF1) |
+| C6 | The desk reads the seals folder itself to tell whether a run is closed | `packages/desk/src/mailroom_desk/desk.py` | a public "is this run closed" call (RF1; also asked by the engine plan and the desk plan) |
 | C7 | Event kinds and blob roles are closed sets | `packages/record/src/mailroom_record/models.py` | delivery fits the existing kinds (section 5); no record schema change |
 | C8 | ADR-0002 leaves where to anchor the seal to "the deploy's decision"; the port design lists the external anchor as "open, the record work decides" | `docs/adr/0002-per-document-hash-chains-and-chained-seals.md`; `docs/plans/2026-11-18-workspace-port-design.md`, section 7 | this design settles it: the replica's write-once seals are the anchor (ADR-0011, planned) |
 | C9 | "Encrypted at rest in a deploy" and "a stated retention rule" have no owner or plan | ADR-0003; master design, storage pains | owned here: section 4.4 and the retention entries in section 9 |
@@ -84,7 +84,8 @@ The replica keeps the store's own layout for every file except segments, which i
 write-once parts. The store's reader lists only `<writer>[.<k>].jsonl` segment files
 (`mailroom_record.log`), so a part is never read in place: restore and `verify_replica` first
 reassemble the parts into those files in a staging root (4.3), and `verify_run` runs on the
-staged copy unchanged. One **copy cycle** for one run writes, in this order, each key once:
+staged copy unchanged. One **copy cycle** for one run first reads the number of the newest local
+seal, then writes, in this order, each key once:
 
 1. **Tombstones**, each with a delete marker on its content key (4.5), then **new blobs**
    (`blobs/<aa>/<bb>/<sha256>.zst`, written only if absent; a blob shared by many runs is copied
@@ -95,8 +96,10 @@ staged copy unchanged. One **copy cycle** for one run writes, in this order, eac
    re-hashes the source prefix it already copied; if the prefix changed, it raises
    `SourceDiverged` and copies nothing. The replica is evidence and is never overwritten.
 3. **Column files** (`runs/<id>/columns/events-<n>.parquet`) and **`run.json`**.
-4. **Seals** (`runs/<id>/seals/<n>.json`), last among the record's own files: a seal on the
-   replica never names data the replica lacks.
+4. **Seals** (`runs/<id>/seals/<n>.json`) up to the number read at the start, last among the
+   record's own files: a seal on the replica never names data the replica lacks. A live
+   `service_period` run can write a seal after step 2 has cut the parts; that seal names events
+   the parts do not hold yet, so it waits for the next cycle.
 5. **A cycle manifest** (`runs/<id>/replica/<k>.json`): each segment's copied length and the
    sha256 of that prefix, and the newest seal's number and hash.
 
@@ -114,7 +117,9 @@ anchor service. `verify_run` gains an optional `anchor` argument (the newest rep
 number and hash) and two failing kinds: `anchor_mismatch` (the local seal with that number hashes
 differently) and `rolled_back` (the local seal chain is shorter than the anchor). The record
 package stays offline: the caller passes the anchor in. ADR-0011 (planned) records this and
-amends ADR-0002's accepted risk.
+amends ADR-0002's accepted risk. On a second disk we control (Q1, its first step) no credential
+stops a deletion, so the anchor then detects accidents only; it is tamper-evident once the
+object-lock bucket holds it.
 
 ### 4.3 Restore
 
@@ -201,7 +206,7 @@ The record is the outbox. The engine's `archivist` writes the `archived_record` 
 (launcher, planned) folds the record to find archived documents of `service_period` runs not yet
 delivered, sends each through a carrier adapter, reads it back, and writes every step as an event
 in the document's own chain, with writer id `delivery`, under the record's public run lock
-(R1, C5), as the desk does (ADR-0008). Delivery never happens inside the graph, so a carrier
+(RF1, C5), as the desk does (ADR-0008). Delivery never happens inside the graph, so a carrier
 outage cannot park a document.
 
 ```python
@@ -230,7 +235,7 @@ The real carrier adapter waits for the intake checklist (section 7).
 
 | Step | Kind | Node | Payload (our tokens and hashes only) |
 |:--|:--|:--|:--|
-| Attempt reached the wire | `handoff` | `client_archive` | `key`, `version`, `supersedes` (earlier archived hash or null), `attempt`, `sent_sha256` |
+| Attempt about to reach the wire (written and flushed before the `deliver` call) | `handoff` | `client_archive` | `key`, `version`, `supersedes` (earlier archived hash or null), `attempt`, `sent_sha256` |
 | Carrier accepted | `output` | `client_archive` | `receipt_sha256` (the carrier's reference, hashed: it may carry a claim number) |
 | Read-back | `decision` | `client_archive` | `decision={readback: match \| mismatch \| absent}` |
 | Older version not sent | `decision` | `client_archive` | `decision={skipped: superseded}`, `version` |
@@ -273,6 +278,7 @@ wrong-archive number; delivery figures are their own rows (section 6).
 | A retry of an older version after a correction | the fold before each attempt | the older version is marked `superseded` and never sent (5.3) |
 | Wrong archive found after delivery (spot check, desk, Dojo) | desk correction | supersede; a recall command lists every affected document by class, policy hash, fitted-threshold hash and time window, and sends supersede or withdraw notices (or a correction-notice report if the carrier cannot version) |
 | A crash mid-delivery | the next fold | at-least-once with a fixed key, so effectively once where the carrier honours keys |
+| A crash after the carrier accepted, before the `output` event | the next fold finds a `handoff` with no `output` | `lookup(key)` or a resend with the same key (5.1, "Recovering a receipt"); the `handoff` event, flushed before `deliver`, already counts the version as possibly at the carrier, so a later correction names it in `supersedes` |
 
 ## 6. Operations and measures
 
@@ -315,25 +321,26 @@ The real adapter is not built until these are answered. Send them to the carrier
 
 | Chunk | What | Waits for | Proof gate |
 |:--|:--|:--|:--|
-| A0 | ADR-0011 (replica format and anchor; amends ADR-0002 and ADR-0004) and ADR-0012 (delivery on the record) | this design's approval | docs checks |
-| R1 | Record follow-ups, tier 3 review: public run lock for every writer except the engine (the desk adopts it); public `is_closed`; `verify_run` anchor argument with `anchor_mismatch` and `rolled_back`; `tombstone` on a pruned run's blob; replica packs without blob content | A0 | fault and property tests; one mutation per behaviour red |
-| A1 | `mailroom_record.replica` with `DirectoryTarget` and an in-memory target | R1 | the claim-to-test table below; works now over imported and synthetic runs |
-| A2 | Launcher: object-store target (stubbed client in tests), scheduler, replica CLI, prune guard | A1, the launcher scaffold | contract kit shared with A1; no network; a real bucket only after the owner's go-ahead |
-| B1 | Delivery fold, `FolderArchive`, `FakeArchive`, the adapter contract kit, dictionary tokens | R1 | `DeliveryMachine` (below) over synthetic archivist events |
+| AR0 | ADR-0011 (replica format and anchor; amends ADR-0002 and ADR-0004) and ADR-0012 (delivery on the record) | this design's approval | docs checks |
+| RF1 | Record follow-ups, tier 3 review: public run lock for every writer except the engine (the desk adopts it); public `is_closed`; `verify_run` anchor argument with `anchor_mismatch` and `rolled_back`; `tombstone` on a pruned run's blob; replica packs without blob content | AR0 | fault and property tests; one mutation per behaviour red |
+| AR1 | `mailroom_record.replica` with `DirectoryTarget` and an in-memory target | RF1 | the claim-to-test table below; works now over imported and synthetic runs. On a second disk the anchor detects accidental rollback only, until AR2's bucket (Q1) |
+| AR2 | Launcher: object-store target (stubbed client in tests), scheduler, replica CLI, prune guard | AR1, the launcher scaffold | contract kit shared with AR1; no network; a real bucket only after the owner's go-ahead |
+| B1 | Delivery fold, `FolderArchive`, `FakeArchive`, the adapter contract kit, dictionary tokens | RF1 | `DeliveryMachine` (below) over synthetic archivist events |
 | B2 | Desk causes `delivery_mismatch` and `delivery_dead_letter` in `config/review/` | B1 | desk policy tests |
 | B3 | Replica and delivery in the service loop | engine E6d (archivist contract), E9 (seal timer, breaker); launcher L2, L7 | `kill -9` of each process; backlog drains after an outage |
 | B4 | The real carrier adapter; shadow delivery first, then live | the checklist answered; the owner's go-ahead for the first live write | the adapter passes the contract kit against the carrier's test environment |
 | B5 | Delivery and replica views on the TUI and floor | launcher operator tools | ported render tests |
 
-A1 and B1 can start as soon as R1 lands; nothing in A0 to B2 waits for the engine.
+AR1 and B1 can start as soon as RF1 lands; nothing in AR0 to B2 waits for the engine.
 
 **Tests** (R8; QA lens). Two stateful machines in the style of `packages/record/tests/test_record_machine.py`:
 
-- `ReplicaMachine` (append, seal, tombstone, replicate with a crash at step k, damage the
-  replica, roll back, restore). Invariants: the audit reports exactly the injected problems; no
-  seal appears on the replica before what it names; a repeat cycle with nothing new writes
-  nothing; a tombstoned blob's content is hidden on the replica after the next cycle and gone
-  after the purge; a restored run verifies and matches the anchor.
+- `ReplicaMachine` (append, seal, tombstone, replicate with a crash at step k, write a seal
+  mid-cycle, damage the replica, roll back, restore). Invariants: the audit reports exactly the
+  injected problems; no seal appears on the replica before what it names, including a seal
+  written mid-cycle; a repeat cycle with nothing new writes nothing; a tombstoned blob's content
+  is hidden on the replica after the next cycle and gone after the purge; a restored run
+  verifies and matches the anchor.
 - `DeliveryMachine` (archive, correct, fault the adapter, tick a fake clock, deliver, create
   experiment runs). Invariants: every archived document is in exactly one delivery state; the
   carrier holds the latest version; at most one live copy per key; experiment runs make no
@@ -342,6 +349,7 @@ A1 and B1 can start as soon as R1 lands; nothing in A0 to B2 waits for the engin
 | Claim | Fault | Mutation that must turn a test red |
 |:--|:--|:--|
 | A crash mid-cycle leaves a consistent replica | crash at every step | write the seal before its blobs |
+| A seal written mid-cycle waits for the next cycle | write a seal, and events after the cut, between steps 2 and 4 | copy every seal present at step 4 instead of those up to the number read at the start |
 | A dropped or altered object is caught | `ack_but_drop`, `alter` | trust the listing instead of fetching and hashing |
 | A seal rollback is detected | delete the latest seal and its tail locally | ignore the anchor |
 | Tombstones propagate | sentinel scan of the replica | skip tombstones in the cycle |
@@ -352,6 +360,7 @@ A1 and B1 can start as soon as R1 lands; nothing in A0 to B2 waits for the engin
 | A carrier outage never dead-letters | `down` past the attempt limit | count `transient` errors toward the limit |
 | A lost receipt does not duplicate | `ack_lost_after_commit` | drop the idempotency key |
 | A receipt is recovered after a crash | crash between acceptance and read-back | skip `lookup` and the resend |
+| An accepted version is never missing from the record | crash after the carrier accepted, before the `output` event | write the `handoff` event after the `deliver` call |
 | A read-back mismatch is caught | `readback_alter` | skip the read-back |
 | A correction is re-delivered | correct after delivery | deliver only the first version |
 | Pending versions get distinct numbers and keys | correct before the first receipt; correct A, B, then A again | number versions by receipts; drop the version from the key |
@@ -365,7 +374,7 @@ get their own fakes with fault knobs, each with a positive control.
 
 | Q | Question | Options | Recommended | Why |
 |:--|:--|:--|:--|:--|
-| Q1 | **Decided 2026-12-03: (c).** Where do the replica and its write-once seals live? | (a) a second disk or host we control; (b) an object store with object lock in an account the owner holds; (c) both, (a) first | (c) | (a) needs no hosted write and can start now; (b) is the durable, tamper-evident answer and is a hosted write that needs the go-ahead. The location is a one-way door for privacy and retention |
+| Q1 | **Decided 2026-12-03: (c).** Where do the replica and its write-once seals live? | (a) a second disk or host we control; (b) an object store with object lock in an account the owner holds; (c) both, (a) first | (c) | (a) needs no hosted write and can start now; (b) is the durable, tamper-evident answer and is a hosted write that needs the go-ahead. The location is a one-way door for privacy and retention. Until the bucket exists, the anchor (4.2) sits on a disk we control and can be deleted, so it detects an accidental rollback but not a deliberate one |
 | Q2 | Seal period and copy cycle for production runs | seal hourly (the master design's example), every 15 minutes, or every 5; copy cycle 5 minutes including unsealed tails, or at each seal only | seal every 15 minutes; copy every 5 minutes, tails included | bounds both the loss on a lost disk and the anchor's detection window; the master design names the period only as an example, so no amendment is needed |
 | Q3 | **Decided 2026-12-03: (a).** Where the delivery worker lives | (a) a launcher module; (b) a new package `packages/delivery` (proposed, not created) that can be built before the launcher scaffold | (a) | one fewer package for a small team; the carrier interface is unknown, so there is no rush to build delivery before the launcher exists. (b) only if the owner wants B1 now |
 | Q4 | Deliver at once, or hold for a spot check | hold N hours for the sampled share; deliver at once and correct by superseding | deliver at once (`hold_hours: 0` in the registry) | the desk already spot-checks archived documents and the correction path is needed anyway; a hold adds a second state machine |
