@@ -153,6 +153,7 @@ from mailroom_desk.errors import (
     UnknownReviewer,
     UnknownRun,
 )
+from mailroom_desk.export import LabelExport, NotExported, decision_rows, write_export
 from mailroom_desk.fold import fold_case
 from mailroom_desk.lock import DEFAULT_LOCK_TIMEOUT, check_timeout, desk_lock, seal_guard
 from mailroom_desk.models import (
@@ -179,6 +180,7 @@ from mailroom_desk.models import (
 )
 from mailroom_desk.policy import SPOT_CHECK, Policy, Route, is_outage
 from mailroom_desk.reviewers import ReviewerRegistry
+from mailroom_desk.view import CaseView, PrefillLookup, build_view, shown_refs
 from mailroom_labels.profile import ClientProfile
 from mailroom_record.blobs import BlobStore, BlobTombstoned
 from mailroom_record.hashing import sha256_hex
@@ -804,7 +806,7 @@ class Desk:
                 case_seq=case.head_seq,
                 opened_seq=case.opened_seq,
                 causes=case.causes,
-                shown=_shown(case),
+                shown=shown_refs(case),
             )
             ref = self._put_correction(run_id, doc_id, blob)
             payload = ResolutionPayload(
@@ -899,6 +901,86 @@ class Desk:
             raise RecordDamaged(run_id, exc) from exc
         return out
 
+    # --- the case view --------------------------------------------------------------
+
+    def view(
+        self,
+        run_id: str,
+        doc_id: str,
+        policy: Policy,
+        *,
+        prefill: PrefillLookup | None = None,
+        now: datetime | None = None,
+    ) -> CaseView:
+        """The case as a reviewer sees it (``view.py``): routing, hints, SLA, the blobs shown
+        with their text cut to ``policy.view.max_text_chars``, the version chain by blob
+        role, the prefill looked up by name in ``prefill`` (never as a path) and
+        ``head_seq``, the case version. Read from the log only, like ``case``; raises
+        ``UnknownRun``, ``RunArchived``, ``RecordDamaged`` or ``NoCase``."""
+        if not isinstance(policy, Policy):
+            raise TypeError(f"policy must be a Policy, got {type(policy).__name__}")
+        self.run(run_id)
+        events = self._events(run_id, doc_id)
+        state = fold_case(run_id, doc_id, events, now or self.now())
+        if state is None:
+            raise NoCase(run_id, doc_id)
+        return build_view(state, events, self.blobs, policy, prefill)
+
+    # --- label export ---------------------------------------------------------------
+
+    def export_labels(
+        self,
+        out_dir: Path | str,
+        *,
+        run_ids: Iterable[str] | None = None,
+        snapshot_id: str | None = None,
+    ) -> LabelExport:
+        """Build a new ``review`` label snapshot at ``out_dir`` from the resolutions of
+        ``run_ids`` (every run when ``None``), through ``build_review`` (``export.py``:
+        which resolution counts, what is left out and why). ``out_dir`` must be missing or
+        empty (``ExportTargetExists``); the snapshot id defaults to its name. A named run
+        that is unknown, pruned or damaged raises ``UnknownRun``, ``RunArchived`` or
+        ``RecordDamaged``; over every run a pruned run is listed in ``archived_runs``."""
+        if run_ids is None:
+            named, wanted = False, self.run_ids()
+        else:
+            named, wanted = True, sorted(set(run_ids))
+            for rid in wanted:
+                self.run(rid)
+        per_run: dict[str, list[dict[str, Any]]] = {}
+        left: list[NotExported] = []
+        archived: list[str] = []
+        read = 0
+        for rid in wanted:
+            try:
+                rows, skipped, count = decision_rows(rid, self._documents(rid), self.blobs)
+            except RunArchived:
+                if named:
+                    raise
+                archived.append(rid)
+                continue
+            per_run[rid] = rows
+            left.extend(skipped)
+            read += count
+        return write_export(
+            Path(out_dir),
+            snapshot_id=snapshot_id,
+            per_run=per_run,
+            not_exported=left,
+            archived_runs=archived,
+            resolutions=read,
+        )
+
+    def _documents(self, run_id: str) -> Iterator[tuple[str, list[Event]]]:
+        """Each document of the run with its events, from one ordered scan of its log."""
+        try:
+            for doc_id, group in itertools.groupby(self.log.iter_events(run_id), key=lambda e: e.doc_id):
+                yield doc_id, _unforked(run_id, doc_id, list(group))
+        except RunPruned:
+            raise RunArchived(run_id, pruned_archive(self.log, run_id)) from None
+        except (CorruptLine, ValueError, TypeError, OSError) as exc:
+            raise RecordDamaged(run_id, exc) from exc
+
     # --- index diagnostics ----------------------------------------------------------
 
     def index_drift(self, run_id: str | None = None) -> list[str]:
@@ -954,16 +1036,6 @@ def _not_held_by_other(case: CaseState, reviewer_id: str) -> None:
         raise AssignedToOther(case.run_id, case.doc_id, case.claimed_by, "claimed")
     if case.assignee is not None and case.assignee != reviewer_id:
         raise AssignedToOther(case.run_id, case.doc_id, case.assignee, "assigned")
-
-
-def _shown(case: CaseState) -> list[BlobRef]:
-    """The blobs the episode's review events showed the reviewer, in order, each once."""
-    out: list[BlobRef] = []
-    for event in case.events:
-        for ref in event.inputs:
-            if ref not in out:
-                out.append(ref)
-    return out
 
 
 def _unforked(run_id: str, doc_id: str, events: list[Event]) -> list[Event]:

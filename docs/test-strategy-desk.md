@@ -83,6 +83,29 @@ one-off unit tests.
 | Free text in a payload | A marker string in a note, a value, a list value, evidence, an absent reason, a case note and a field name | Absent from every segment and from the `InvalidCorrection` message; present in the blobs (positive control) | `test_free_text_is_only_in_the_blob_never_in_a_payload_or_an_error` |
 | A gateway resolve and a direct one differ | The same history on two roots, with `client_ref="client:claude-code"`; a third without | Byte-identical events and blobs; without the reference only `client_ref` differs | `test_a_gateway_resolve_and_a_direct_resolve_write_the_same_event` |
 
+## Fault and refusal matrix (D3: case view and label export)
+
+| Fault or refusal | How injected | Expected | Test |
+|:---|:---|:---|:---|
+| Text larger than the cap | Shown blobs of exactly the cap (two-byte characters), one code point over (an emoji at the cut), shorter, and binary; a policy `view.max_text_chars` of 10, then 14 | Exactly the cap is not cut; over it is cut to the cap and `truncated`, `chars` the whole length; binary has no text; a larger cap shows it whole | `test_view.py::test_text_is_capped_at_the_configured_limit_exactly` |
+| A server path in the view | A case in review (with a prefill and a tombstoned shown blob) and resolved, serialised with `model_dump_json` | The record root (as given and resolved), `blobs/`, `/runs/`, `segments` and home or temp prefixes are absent; positive controls: the document id and a marker in the blob text are present | `test_the_view_holds_no_server_path` |
+| A corrupt or erased shown blob | `BlobStore.get` raising `BlobCorrupt` with the root in its message; a tombstone after the enqueue | `content="unavailable"` with the state, and for the corrupt one only the error type; the root never reaches the view | `test_a_corrupt_shown_blob_is_unavailable_with_its_error_type`, `test_a_shown_blob_that_is_gone_is_unavailable_not_an_error` |
+| `prefill_ref` used as a path | Sentinel files in the working directory, the record root, the run directory and `a/`; refs `<sentinel>`, `a/<sentinel>`, `a/../../<sentinel>`, `runs/r1/<sentinel>`, `a/../<sentinel>` routed by a policy; `../x`, `/etc/passwd`, `../<sentinel>`, `/<sentinel>`, an empty string and a NUL given to `resolve_prefill` | A lookup spy receives exactly the stored string; the status is `unknown` (or `no_lookup`); a Python audit hook plus wrapped `os.stat`/`os.lstat` record no open, listing or existence check naming the sentinel; positive control: the watch sees a real open and a `Path.exists` of the sentinel | `test_a_path_like_prefill_ref_is_never_opened`, `test_hostile_refs_reaching_the_lookup_are_names_only` |
+| A prefill lookup that fails | A raising lookup, an unknown name, a non-JSON value (an object, NaN), no lookup, no prefill on the case | `lookup_failed` (error type), `unknown`, `not_json`, `no_lookup`, `None` (lookup never asked); the found content is a copy | `test_the_prefill_is_looked_up_by_name` |
+| A foreign review event with a path in `prefill_ref` | Another writer's enqueue-shaped payload with `prefill_ref="../<sentinel>"` | An anomaly naming `prefill_ref`; no prefill; nothing opened | `test_a_foreign_review_event_with_a_path_in_prefill_is_an_anomaly` |
+| Round trip to gold | enqueue, claim, resolve `correct` (one corrected and one accepted field), export, then `load_snapshot`, `read_layer` and `mailroom_labels.resolve` | Both fields `gold`, rank `review:gold`, reviewer `human:desk:rv-a`; unlisted fields absent; the class decision listed and counted, not exported | `test_export.py::test_round_trip_correct_is_gold_with_the_reviewer` |
+| Confirmation by omission | `approve_as_is` listing one field; one listing none | Only the listed field is a candidate; the empty one gives no row | `test_approve_as_is_confirms_only_the_listed_fields` |
+| Reject and reclassify | A reject with a class; a reclassify with a field of the new class | The reject exports nothing and is listed; the reclassify exports its field and lists the class | `test_a_reject_exports_nothing_and_is_listed`, `test_a_reclassify_exports_its_fields_and_lists_the_class` |
+| Resolved more than once | resolve (two fields), resolve again (one field); then a reopen with no resolve | Only the latest decision's field; the first is `superseded`; back in review gives no row (`back_in_review`) | `test_the_latest_resolution_of_a_document_counts` |
+| Two runs decide one document | `r2` earlier, `r1` an hour later, different values | `build_review` keeps the later value, lists the older as superseded; `run_ids=["r2"]` alone gives the older | `test_across_runs_the_latest_reviewed_at_wins` |
+| Tombstoned or corrupt correction | The latest correction blob tombstoned (an earlier one intact); `BlobStore.get` raising `BlobCorrupt` | Skipped and listed (`correction_tombstoned`, `unreadable` with the type); the earlier decision is not used instead; other documents export | `test_a_tombstoned_correction_is_skipped_and_reported`, `test_a_corrupt_correction_blob_is_unreadable_not_fatal` |
+| Forged or broken resolutions | Another writer appends resolution-shaped events: wrong blob schema, reviewer differing from the event, no blob, a payload that does not validate, a field verdict that does not validate, and one well-formed | Five `unreadable` with fixed reasons, never a value; the well-formed one exports | `test_unreadable_resolutions_are_reported` |
+| A value the labels reader refuses | A list nested 80 deep (the labels reader caps rows at 64 levels) | That field is `not_a_label_row`; the other field exports | `test_a_value_the_labels_reader_refuses_is_not_a_row` |
+| Repeatability | Two exports of one record into two directories of the same name | Every file byte-identical, equal results, rows sorted by document and field, no scratch directory left | `test_the_export_is_deterministic` |
+| Rebuilding a snapshot in place | Export into an existing snapshot, onto a file, into an empty directory, with an invalid snapshot id | `ExportTargetExists` naming the directory without its path, the old snapshot byte-identical; a file refused; an empty directory accepted; a bad id `ValueError` with nothing created | `test_an_existing_snapshot_is_never_rebuilt_in_place` |
+| Unknown and pruned runs | A pruned run among two; named; an unknown run; no runs | Over every run the pruned one is in `archived_runs` (and the manifest); named it is `RunArchived`, unknown `UnknownRun`, with no target created | `test_run_selection` |
+| Free text in the export | Markers in a case note, a field note, an evidence quote and a reject's note | The case and reject notes are in no snapshot file; the field note and the evidence only in that field's row (`note`, `entry.evidence`), never the manifest; rows carry only the review row keys; positive control: the markers are in the blobs | `test_notes_reach_only_the_row_the_labels_shape_gives_them` |
+
 ## What is tested, by risk
 
 | Risk | Test type | Where |
@@ -94,6 +117,7 @@ one-off unit tests.
 | The policy hash misses a change or changes without one | Property-like table: every rule, cause and sample field mutated in turn changes it; key order, comments and `24` vs `24.0` do not | `test_any_change_of_meaning_changes_the_hash`, `test_hash_ignores_key_order_comments_and_number_format` |
 | The sample is biased or not repeatable | 10,000 ids at three rates within five binomial sigmas; same seed same set, other seed other set; rate 0 none, 1 all; monotone in the rate; strict threshold | `test_sampling_*` |
 | A strict registry admits an unknown reviewer | Unit: strict and open modes, tokens, roles | `test_reviewers.py` |
+| A bad view cap loads | Validation: zero, negative, above 1,000,000, a float, a bool, text, a huge integer, unknown keys, not a mapping; the default and the shipped policy; spelling out the default keeps the hash, changing it changes it | `test_bad_view_caps_are_refused`, `test_view_cap_defaults_and_the_shipped_policy`, `test_an_explicit_default_view_hashes_like_no_view`, `test_any_change_of_meaning_changes_the_hash[view.max_text_chars]` |
 | A bad claim lease loads | Validation: zero, negative, too large, bools, text, NaN, `minutes` above `max_minutes`, unknown keys; defaults and the shipped policy; spelling out the defaults keeps the hash, changing either value changes it | `test_bad_leases_are_refused`, `test_lease_defaults_and_the_shipped_policy`, `test_an_explicit_default_lease_hashes_like_no_lease`, `test_any_change_of_meaning_changes_the_hash` |
 | The fold disagrees with the index | Property: random histories over two runs, four documents and the run-level chain `_run`, of non-review events, foreign review events (also on `_run`, which the queue then shows, as the index does; unreadable payloads, assign, live and lapsed claims, defer, release, a claim with no opening), desk enqueues and desk case actions (assign, claim, release, escalate, defer, reopen, resolve and reject by one of two reviewers, each refused exactly with the error the model predicts: `NoCase`, `AlreadyResolved`, `AssignedToOther`, `RunChainNotReviewable`); after every step the queues of a desk without and with an index are the same list (cases, statuses, order), their membership equals `Index.review_queue()` of an applied and a rebuilt index and a model the test keeps from the operations alone, each status equals the model's, the queue is in `sort_key` order, enqueue refuses exactly when the model says so (`AlreadyInReview`, `RunChainNotReviewable`), an action appends one event when it succeeds and none when refused, no enqueue follows a review event, and `drift == []` | `test_fold.py::test_fold_agrees_with_the_index_on_random_histories` |
 | A lease or deferral outlives its time | Injected clock at the boundary (one microsecond before; exactly at) | `test_claim_holds_until_the_lease_expires_exactly`, `test_injected_clock_drives_lease_expiry_in_the_queue`, `test_release_escalate_defer_and_reopen` |
@@ -170,9 +194,26 @@ correction table, the free-text test); the blob without `shown`
 (`test_reopen_of_a_case_in_review_resets_it_unless_another_holds_it`); `defer` accepting
 the past (`test_defer_sets_the_case_aside_until_a_time`).
 
+## Mutation pass (D3)
+
+Each mutation was applied to the source alone, the desk suite was run (`-n auto`), and the
+source was restored (the diff hash unchanged afterwards). Every one made the suite fail, with
+the test that fails: no text cap and the cap's boundary off by one
+(`test_text_is_capped_at_the_configured_limit_exactly`); an existence check on the prefill
+name (`test_a_path_like_prefill_ref_is_never_opened`, `test_hostile_refs_reaching_the_lookup_are_names_only`);
+the error message instead of its type in the view
+(`test_a_corrupt_shown_blob_is_unavailable_with_its_error_type`); the first resolution
+counted instead of the latest (`test_the_latest_resolution_of_a_document_counts`); no
+back-in-review hold (the same); a reviewer model other than `human` (the round trip); the
+target refusal dropped (`test_an_existing_snapshot_is_never_rebuilt_in_place`); a tombstoned
+correction falling back to an older one (`test_a_tombstoned_correction_is_skipped_and_reported`);
+a note on every row (`test_notes_reach_only_the_row_the_labels_shape_gives_them`); class
+decisions not listed (the round trip, the reclassify test); the view cap left out of the
+policy hash (`test_any_change_of_meaning_changes_the_hash[view.max_text_chars]`); a reject
+not skipped (`test_a_reject_exports_nothing_and_is_listed`).
+
 ## Later tasks
 
-- D3: case view and `export-labels` round trip to a gold label with the reviewer.
 - D4: the `human_review` node with a fake engine loop over a real record; the CLI.
 - D5: the HTTP API, old-shape compatibility routes, token identity.
 
@@ -183,9 +224,15 @@ the past (`test_defer_sets_the_case_aside_until_a_time`).
   given the events); `Desk.index_drift()` names the run and `reindex` repairs it. No test
   kills a process at that exact point.
 - References bound what fits in a payload but cannot stop a short label or a path-like
-  string (`a/../../etc` is accepted); `prefill_ref` must be treated as an opaque name by
-  D3, never as a path. Tested: whitespace, controls, non-ASCII and over-long values are
-  refused.
+  string (`a/../../etc` is accepted); `prefill_ref` is treated as an opaque name by the
+  case view (D3), never as a path. Tested: whitespace, controls, non-ASCII and over-long
+  values are refused, and path-like references reach only the caller's lookup. What the
+  lookup itself does with a name is the caller's code and is not tested here.
+- The view's "never opened" proof watches Python's audit events (`open`, listings) and
+  `os.stat`/`os.lstat`; a C extension touching the file system without an audit event would
+  not be seen. The desk calls none for the prefill.
+- A label export reads a run's whole log once and holds one document's events at a time;
+  no test measures its cost on a large run.
 - A process forked without `exec` while it holds a desk lock keeps the lock (tested and
   documented, not prevented): workers must be started with `spawn` or `subprocess`.
 - Multi-host writers are out of scope (ADR-0004): `flock` serialises one host only.

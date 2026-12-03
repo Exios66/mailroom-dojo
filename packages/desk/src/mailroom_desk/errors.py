@@ -25,6 +25,7 @@ __all__ = [
     "ConfigError",
     "DeskError",
     "DeskLockTimeout",
+    "ExportTargetExists",
     "InvalidCorrection",
     "NoCase",
     "NoRegistry",
@@ -331,3 +332,17 @@ class NoRegistry(DeskError):
 
     def __init__(self) -> None:
         super().__init__("this desk has no reviewer registry; pass registry= to act on cases")
+
+
+class ExportTargetExists(DeskError):
+    """``export_labels`` was given a snapshot directory that already holds something. Each
+    export is a new snapshot: a committed or earlier snapshot is never rebuilt in place, so
+    pick a new directory (and snapshot id) for each round. The message names the directory
+    by its last component only, never by its full path."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = Path(path)
+        super().__init__(
+            f"the export target {_said(self.path.name)} already exists and is not empty; "
+            "each export writes a new snapshot"
+        )

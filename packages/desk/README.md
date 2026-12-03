@@ -6,10 +6,11 @@ configured rules; the queue is a fold over each document's `review` events, so t
 stores nothing beside the record. It imports `mailroom_record` and `mailroom_labels` and
 nothing else of the workspace, and names no document class, field or pipeline node.
 
-Status: tasks D1 (models, review policy, reviewer registry, `enqueue`, the queue fold) and
-D2 (assign, claim with a lease, release, escalate, defer, reopen, and resolve with a
-correction blob checked against the client profile). The case view and `export-labels`,
-the `human_review` node, the CLI and the HTTP API are tasks D3 to D5.
+Status: tasks D1 (models, review policy, reviewer registry, `enqueue`, the queue fold), D2
+(assign, claim with a lease, release, escalate, defer, reopen, and resolve with a
+correction blob checked against the client profile) and D3 (the case view `Desk.view` and
+the label export `Desk.export_labels`, as a Python API). The `human_review` node and the
+CLI (with its `export-labels` command) are task D4, the HTTP API task D5.
 
 From the workspace root (`make install` installs every package; this installs only the
 desk and what it needs, editable, because `mailroom-record` and `mailroom-labels` are not
@@ -43,6 +44,11 @@ desk.resolve("r1", "<doc sha256>", "correct", correction,
              load_profile("config/clients/<client>/profile.yaml"),
              reviewer="<reviewer id>", version=claimed.case.head_seq)  # the version decided on
 desk.index_drift()                        # with an index: problem lines, [] when it agrees with the log
+view = desk.view("r1", "<doc sha256>", policy, prefill={"<prefill name>": {...}})  # or a callable
+view.head_seq                             # the case version to pass as version=
+view.model_dump(mode="json")              # the wire shape: no file system path anywhere
+export = desk.export_labels("labels/<new snapshot id>")  # a new review snapshot of every run
+export.not_exported                       # what was left out and why (class decisions, rejects, ...)
 ```
 
 Also `assign`, `release`, `escalate`, `defer` and `reopen` (see `desk.py`, "Case actions").
@@ -52,13 +58,15 @@ Also `assign`, `release`, `escalate`, `defer` and `reopen` (see `desk.py`, "Case
 | Module | What it holds |
 |---|---|
 | `models.py` | `ReviewRequest`, `ReviewerRef`, the action payloads (`enqueue`, `reopen`, `assign`, `claim`, `release`, `escalate`, `defer`) and `parse_payload`, `CaseState`; the resolution inputs (`Correction`, `FieldVerdict`, `FieldEntry`, `ClassDecision`), `ResolutionPayload` and `parse_resolution` |
-| `policy.py` | `load_policy` / `parse_policy`: cause catalog, rules (first match wins, final default required), spot-check sample, claim lease, outage refusal, the policy hash |
+| `policy.py` | `load_policy` / `parse_policy`: cause catalog, rules (first match wins, final default required), spot-check sample, claim lease, the case view's text cap, outage refusal, the policy hash |
 | `reviewers.py` | `load_registry` / `parse_registry`: strict or open mode, roles, token identity, the registry hash |
 | `fold.py` | `fold_case`: a document's case from its events (episode, leases, deferrals, SLA) |
 | `corrections.py` | `check_correction` (a correction against its resolution and the client profile), `correction_blob` (`mailroom-desk/correction/v1`), `profile_hash` |
 | `lock.py` | `desk_lock` (per run, `<root>/desk/<run_id>.lock`) and `seal_guard` (the record's seal lock; makes `seals/` durable first) |
-| `desk.py` | `Desk`: `enqueue`, `assign`, `claim`, `release`, `escalate`, `defer`, `reopen`, `resolve`, `case`, `queue`, `index_drift`, `run`, `is_closed` |
-| `errors.py` | one typed error per refusal (`AlreadyInReview`, `AlreadyResolved`, `AssignedToOther`, `StaleCase`, `InvalidCorrection`, `RunClosed`, `OutageNotReviewable`, ...) |
+| `view.py` | `CaseView` and its parts (`ShownBlob`, `RoleChain`, `BlobVersion`, `Prefill`, `ResolutionSummary`), `build_view`, `cap_text`, `resolve_prefill` (by name only) |
+| `export.py` | `decision_rows` (which resolution counts, what is left out), `write_export` (through `build_review`), `LabelExport`, `NotExported` |
+| `desk.py` | `Desk`: `enqueue`, `assign`, `claim`, `release`, `escalate`, `defer`, `reopen`, `resolve`, `case`, `view`, `queue`, `export_labels`, `index_drift`, `run`, `is_closed` |
+| `errors.py` | one typed error per refusal (`AlreadyInReview`, `AlreadyResolved`, `AssignedToOther`, `StaleCase`, `InvalidCorrection`, `RunClosed`, `OutageNotReviewable`, `ExportTargetExists`, ...) |
 
 ## Rules worth knowing
 
@@ -170,5 +178,33 @@ Also `assign`, `release`, `escalate`, `defer` and `reopen` (see `desk.py`, "Case
   client that passed the decision on). The event and blob depend only on the inputs, the
   case and the clock, so a gateway call and a direct call with the same inputs write the
   same bytes.
+
+- **The case view** (`Desk.view`) is read from the log only and holds no file system path:
+  blobs are named by hash and role, times are record timestamps, and the record root never
+  appears (a test scans the serialised view for it). Each blob shown is cut to the policy's
+  `view.max_text_chars` code points (20,000 by default; `truncated` and `chars` say what
+  was cut); a binary blob has no text, and a tombstoned, missing or corrupt one is
+  `unavailable` (with the error type, never its message). `versions` lists every blob of
+  the document's chain by role, each hash once, where it first appeared and its state.
+  Adding the `view` section changed every policy hash once (the hashed content gained a
+  `view` key); spelling out the default changes nothing.
+- **`prefill_ref` is resolved by name only**: `Desk.view(..., prefill=...)` hands the
+  stored string to the caller's lookup (a mapping or a callable) and does nothing else
+  with it: no path join, no open, no existence check. A name the lookup lacks is
+  `unknown`; no lookup is `no_lookup`; a lookup that raises is `lookup_failed`; content
+  that is not JSON is `not_json`. None of these fails the view.
+- **The label export** (`Desk.export_labels(out_dir, run_ids=None)`) writes one
+  `decisions.jsonl` row per listed field of each counted resolution, in the labels review
+  shape with `reviewer={model: "human", role: "desk:<id>"}` and `reviewed_at` the
+  resolution's time, and builds the snapshot with `mailroom_labels.importers.review.build_review`,
+  so the labels resolver reads the rows as `gold` (`review:gold`) with the reviewer. The
+  latest resolution of a document in a run counts; earlier ones are `superseded`; a
+  document back in review, a reject, a class decision (no class layer in labels yet), a
+  tombstoned, missing or unreadable correction and a value the labels reader refuses are
+  each listed in `not_exported` and counted, never fatal and never silent. A field's own
+  note goes in its row's `note`; the case note and the reject reason never reach a row.
+  `out_dir` must be missing or empty (`ExportTargetExists`): every export is a new
+  snapshot, never a rebuild of an existing one, and the same record gives byte-identical
+  files.
 
 Test strategy: `docs/test-strategy-desk.md`.
