@@ -103,6 +103,8 @@ SYNTHETIC = {
         "| Req | What | Where |\n|:---|:---|:---|\n"
         "| R1 | Score every run | Dojo, engine |\n"
         "| R2 | Keep the record | Record |\n"
+        "| R3 | Keep history | Audit record-keeping; docs/x/record.md |\n"
+        "| R4 | Domain-free | Tests; `record` fixtures |\n"
         "| R8 | Tests detect failure | All; see `docs/x-record.md` |\n"
     ),
     "packages/record/pyproject.toml": (
@@ -123,8 +125,16 @@ SYNTHETIC = {
     ),
     "docs/test-strategy-dojo.md": (
         "# Test strategy: `mailroom_dojo`\n\nWhat the Dojo must prove.\n\n"
-        "## Principles\n\n- Tests build runs with `mailroom_record`.\n"
+        "## Principles\n\n- Tests build runs with `mailroom_record`.\n\n"
+        "## Traceability\n\n| R8 | the fault tests |\n"
     ),
+    "docs/adr/0002-retire-the-old-tree.md": (
+        "# ADR 0002: retire the old tree\n\nRemoves `packages/record-old` from the tree.\n"
+    ),
+    "docs/plans/2026-11-18-dojo-plan.md": (
+        "# Dojo plan\n\nServes R1 to R3 (see `R8-checklist.md`; R4 indirectly, through the record).\n"
+    ),
+    "docs/budget.md": "# Budget\n\n## Reserves\n\n| R1 | cash |\n",
     "docs/notes.md": f"# Notes from {MACHINE_PATH}\n\nThe engine will run it. See `docs/x-record.md`.\n",
     "docs/links.md": f"# Thread {PROJECT_LINK}\n\nPlain text.\n",
     "docs/naïve.md": "# Naïve notes\n\nPlain text.\n",
@@ -133,6 +143,8 @@ SYNTHETIC = {
 EXPECTED: set[Relation] = {
     ("src-specs-2026-11-18-lean-rewrite-design", "defines", "req-r1", "extracted"),
     ("src-specs-2026-11-18-lean-rewrite-design", "defines", "req-r2", "extracted"),
+    ("src-specs-2026-11-18-lean-rewrite-design", "defines", "req-r3", "extracted"),
+    ("src-specs-2026-11-18-lean-rewrite-design", "defines", "req-r4", "extracted"),
     ("src-specs-2026-11-18-lean-rewrite-design", "defines", "req-r8", "extracted"),
     ("req-r1", "involves", "pkg-dojo", "extracted"),
     ("req-r1", "involves", "planned-engine", "extracted"),
@@ -144,6 +156,11 @@ EXPECTED: set[Relation] = {
     ("src-adr-0001-keep-a-record", "documents", "pkg-record", "extracted"),
     ("src-test-strategy-dojo", "documents", "pkg-dojo", "extracted"),
     ("src-test-strategy-dojo", "documents", "pkg-record", "inferred"),
+    ("src-test-strategy-dojo", "serves", "req-r8", "extracted"),
+    ("src-plans-2026-11-18-dojo-plan", "serves", "req-r1", "extracted"),
+    ("src-plans-2026-11-18-dojo-plan", "serves", "req-r2", "extracted"),
+    ("src-plans-2026-11-18-dojo-plan", "serves", "req-r3", "extracted"),
+    ("src-plans-2026-11-18-dojo-plan", "serves", "req-r4", "inferred"),
     ("src-notes", "mentions", "planned-engine", "inferred"),
 }
 
@@ -164,11 +181,26 @@ def test_typed_relations_are_exactly_the_evidenced_ones(
     assert set(relations(out)) == EXPECTED
 
 
-def test_a_backticked_file_name_in_a_where_cell_is_not_a_package(
+@pytest.mark.parametrize(
+    "req",
+    [
+        "req-r3",  # "record-keeping" and an unbackticked docs/x/record.md: words and paths
+        "req-r4",  # a backticked bare `record`: code, not prose
+        "req-r8",  # a backticked file name `docs/x-record.md`
+    ],
+)
+def test_a_name_in_a_where_cell_counts_only_as_a_bare_word(
+    built: tuple[subprocess.CompletedProcess[str], Path], req: str
+) -> None:
+    _, out = built
+    assert not [k for k in relations(out) if k[0] == req and k[1] == "involves"]
+
+
+def test_a_longer_package_path_does_not_name_the_package(
     built: tuple[subprocess.CompletedProcess[str], Path],
 ) -> None:
     _, out = built
-    assert not [k for k in relations(out) if k[0] == "req-r8" and k[1] == "involves"]
+    assert not [k for k in relations(out) if k[0] == "src-adr-0002-retire-the-old-tree"]
 
 
 def test_mentions_are_inferred_and_say_why(built: tuple[subprocess.CompletedProcess[str], Path]) -> None:
@@ -186,7 +218,37 @@ def test_only_a_serves_line_or_table_gives_a_serves_edge(
 ) -> None:
     _, out = built
     serves = {(k[0], k[2]) for k in relations(out) if k[1] == "serves"}
-    assert serves == {("src-adr-0001-keep-a-record", "req-r2")}
+    plan = "src-plans-2026-11-18-dojo-plan"
+    # "R1 to R3" is expanded; R8 inside a backticked file name and the "Reserves" table are not claims
+    assert serves == {
+        ("src-adr-0001-keep-a-record", "req-r2"),
+        ("src-test-strategy-dojo", "req-r8"),
+        (plan, "req-r1"),
+        (plan, "req-r2"),
+        (plan, "req-r3"),
+        (plan, "req-r4"),
+    }
+
+
+def test_a_requirement_the_serves_line_calls_indirect_is_inferred(
+    built: tuple[subprocess.CompletedProcess[str], Path],
+) -> None:
+    _, out = built
+    because = relations(out)[("src-plans-2026-11-18-dojo-plan", "serves", "req-r4", "inferred")]
+    assert "indirect" in because
+
+
+def test_extracted_evidence_wins_over_inferred_for_one_pair() -> None:
+    gen = load_generator()
+    w = gen.Wiki()
+    for slug in ("a", "b", "c"):
+        w.new_page(slug, slug, "concept", "2026-11-18", "2026-11-18", origin=slug)
+    w.rel("a", "b", "serves", "heuristic", conf="inferred")
+    w.rel("a", "b", "serves", "table row")
+    w.rel("a", "c", "serves", "table row")
+    w.rel("a", "c", "serves", "heuristic", conf="inferred")
+    assert w.pages["a"]["rels"][("b", "serves")] == {"confidence": "extracted", "because": ["table row"]}
+    assert w.pages["a"]["rels"][("c", "serves")] == {"confidence": "extracted", "because": ["table row"]}
 
 
 def test_imports_and_dependencies_give_depends_on(
@@ -221,6 +283,8 @@ def test_clean_replaces_machine_paths_and_links() -> None:
     text = gen.clean(f"see {MACHINE_PATH}/x and {PROJECT_LINK} and Claude-" + "Session: abc")
     assert MACHINE_PATH not in text and DOT_AI not in text and "Session:" not in text
     assert text.count("<abs-path>") == 1 and "<link removed>" in text
+    # the whole token carrying the link goes, not just the host: no tail of the URL is left
+    assert "0123abcd" not in text and "/project/" not in text and "https:" not in text
 
 
 def test_unsafe_output_exits_2_names_the_page_and_writes_nothing(tmp_path: Path) -> None:
@@ -238,6 +302,100 @@ def test_unsafe_output_exits_2_names_the_page_and_writes_nothing(tmp_path: Path)
     assert DOT_AI not in result.stdout + result.stderr
     assert sorted(p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()) == [
         "sources/src-kept.md"
+    ]
+
+
+def test_a_machine_path_in_a_file_name_exits_2_and_writes_nothing(tmp_path: Path) -> None:
+    # A file name is never rewritten by clean(): the path reaches repo_path and the body as is.
+    repo, env = make_repo(tmp_path, {"docs/notes " + MACHINE_PATH + "/x.md": "# X\n\nPlain.\n"})
+    out = tmp_path / "knowledge"
+
+    result = run_generator(repo, out, env)
+
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert "sources/src-notes-home-alice-work-x.md" in result.stdout + result.stderr
+    assert MACHINE_PATH not in result.stdout + result.stderr
+    assert not out.exists()
+
+
+def test_readme_and_docs_readme_get_distinct_slugs(tmp_path: Path) -> None:
+    files = {"README.md": "# Root\n\nRoot.\n", "docs/README.md": "# Docs\n\nDocs.\n", "docs/x.md": "# X\n"}
+    repo, env = make_repo(tmp_path, files)
+    out = tmp_path / "knowledge"
+
+    result = run_generator(repo, out, env)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    pages = {p.stem: front(p)["repo_path"] for p in (out / "sources").glob("*.md")}
+    # only the colliding pair changes: README.md keeps src-readme, docs/x.md keeps src-x
+    assert pages == {"src-readme": "README.md", "src-docs-readme": "docs/README.md", "src-x": "docs/x.md"}
+
+
+@pytest.mark.parametrize(
+    ("files", "message"),
+    [
+        (
+            {"a-b.md": "# A\n", "a/b.md": "# B\n"},
+            "error: a/b.md and a-b.md both make the page slug src-a-b; rename one; nothing written",
+        ),
+        (
+            {"docs/glossary.md": "# Glossary\n\n## Run record\n\nA.\n\n## Run-record\n\nB.\n"},
+            "error: glossary heading 'Run-record' and glossary heading 'Run record' both make the "
+            "page slug term-run-record; rename one; nothing written",
+        ),
+        (
+            {"config/a_b/x.yaml": "x: 1\n", "config/a-b/y.yaml": "y: 1\n"},
+            "error: config area config/a_b and config area config/a-b both make the page slug "
+            "cfg-a-b; rename one; nothing written",
+        ),
+    ],
+    ids=["sources", "glossary", "config"],
+)
+def test_a_duplicate_slug_is_a_one_line_input_error(
+    tmp_path: Path, files: dict[str, str], message: str
+) -> None:
+    repo, env = make_repo(tmp_path, files)
+    out = tmp_path / "knowledge"
+
+    result = run_generator(repo, out, env)
+
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert result.stderr.strip().splitlines() == [message]
+    assert not out.exists()
+
+
+def test_a_malformed_pyproject_is_a_one_line_input_error(tmp_path: Path) -> None:
+    repo, env = make_repo(
+        tmp_path, {"packages/x/pyproject.toml": "[project\n", "packages/x/src/mailroom_x/a.py": ""}
+    )
+    out = tmp_path / "knowledge"
+
+    result = run_generator(repo, out, env)
+
+    assert result.returncode == 1, result.stdout + result.stderr
+    lines = result.stderr.strip().splitlines()
+    assert len(lines) == 1, result.stderr
+    assert lines[0].startswith("error: packages/x/pyproject.toml at HEAD is not valid TOML (")
+    assert lines[0].endswith("); nothing written")
+    assert not out.exists()
+
+
+def test_bad_yaml_in_a_synthesis_page_is_a_one_line_input_error(tmp_path: Path) -> None:
+    repo, env = make_repo(tmp_path, {"docs/x.md": "# X\n"})
+    out = tmp_path / "knowledge"
+    page = out / "synthesis" / "syn-bad.md"
+    page.parent.mkdir(parents=True)
+    page.write_text("---\ntitle: [unclosed\n---\n\n# Bad\n", encoding="utf-8")
+
+    result = run_generator(repo, out, env)
+
+    assert result.returncode == 1, result.stdout + result.stderr
+    lines = result.stderr.strip().splitlines()
+    assert len(lines) == 1, result.stderr
+    assert lines[0].startswith("error: synthesis/syn-bad.md frontmatter is not valid YAML (")
+    assert lines[0].endswith("); nothing written")
+    assert sorted(p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()) == [
+        "synthesis/syn-bad.md"
     ]
 
 

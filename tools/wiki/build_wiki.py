@@ -119,6 +119,14 @@ def pkg_named(text: str, imp: str, pdir: str) -> bool:
     return bool(re.search(rf"\b{imp}\b", text) or re.search(rf"\bpackages/{pdir}(?![\w-])", text))
 
 
+def req_numbers(seg: str) -> set[str]:
+    """The requirement numbers ``R<N>`` names in ``seg``, with a range such as ``R1 to R10`` expanded."""
+    rs = set(REQ_RE.findall(seg))
+    for a1, a2 in RANGE_RE.findall(seg):
+        rs.update(str(i) for i in range(int(a1), int(a2) + 1))
+    return rs
+
+
 def bare_word(word: str, text: str) -> bool:
     """``word`` stands alone in ``text``: not part of a file name, path or hyphenated word."""
     return bool(re.search(rf"(?<![\w./-]){re.escape(word)}(?![\w/-]|\.\w)", text, re.I))
@@ -227,11 +235,25 @@ def title_of(md: str, path: str) -> str:
     return path
 
 
-def source_slug(path: str) -> str:
+def source_slug(path: str, full: bool = False) -> str:
+    """``src-`` plus the path without ``.md`` (and without ``docs/`` unless ``full``)."""
     p = path[:-3] if path.endswith(".md") else path
-    if p.startswith("docs/"):
+    if p.startswith("docs/") and not full:
         p = p[5:]
     return "src-" + slugify(p)
+
+
+def source_slugs(paths: list[str]) -> dict[str, str]:
+    """A slug per document: the short slug, or the full-path slug where two short slugs coincide.
+
+    ``README.md`` and ``docs/README.md`` both shorten to ``src-readme``; the second becomes
+    ``src-docs-readme`` and every other page keeps its slug. A collision even the full paths
+    cannot resolve (``a-b.md`` and ``a/b.md``) is left for ``Wiki.new_page`` to refuse.
+    """
+    short: dict[str, list[str]] = defaultdict(list)
+    for p in paths:
+        short[source_slug(p)].append(p)
+    return {p: source_slug(p, full=len(short[source_slug(p)]) > 1) for p in paths}
 
 
 def dump_page(fm: dict[str, Any], body: str) -> str:
@@ -239,14 +261,22 @@ def dump_page(fm: dict[str, Any], body: str) -> str:
     return f"---\n{front}---\n\n{body.rstrip()}\n"
 
 
-def read_frontmatter(path: Path) -> dict[str, Any]:
-    text = path.read_text(encoding="utf-8")
+def read_frontmatter(path: Path, name: str) -> dict[str, Any]:
+    """The YAML frontmatter of ``path``; unreadable text or YAML is a ``WikiInputError`` on ``name``."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        raise WikiInputError(f"{name} is not valid UTF-8") from None
     if not text.startswith("---\n"):
         return {}
     end = text.find("\n---", 4)
     if end < 0:
         return {}
-    data = yaml.safe_load(text[4:end])
+    try:
+        data = yaml.safe_load(text[4:end])
+    except yaml.YAMLError as exc:
+        first = str(exc).strip().splitlines()[0] if str(exc).strip() else type(exc).__name__
+        raise WikiInputError(f"{name} frontmatter is not valid YAML ({first})") from None
     return data if isinstance(data, dict) else {}
 
 
@@ -255,10 +285,17 @@ class Wiki:
 
     def __init__(self) -> None:
         self.pages: dict[str, dict[str, Any]] = {}
+        self.origin: dict[str, str] = {}
 
-    def new_page(self, slug: str, title: str, ptype: str, created: str, updated: str, **extra: Any) -> None:
+    def new_page(
+        self, slug: str, title: str, ptype: str, created: str, updated: str, origin: str, **extra: Any
+    ) -> None:
+        """Add a page; ``origin`` names what made it, for the error when two inputs share a slug."""
         if slug in self.pages:
-            raise ValueError(f"duplicate page slug {slug!r}")
+            raise WikiInputError(
+                f"{clean(origin)} and {clean(self.origin[slug])} both make the page slug {slug}; rename one"
+            )
+        self.origin[slug] = origin
         fm: dict[str, Any] = {
             "title": clean(title),
             "type": ptype,
@@ -281,11 +318,11 @@ class Wiki:
         because = clean(because)
         rels = self.pages[src]["rels"]
         existing = rels.get((tgt, rtype))
-        if existing:
-            if because not in existing["because"]:
-                existing["because"].append(because)
-        else:
+        if not existing or (existing["confidence"] == "inferred" and conf == "extracted"):
+            # extracted evidence wins: the pair is no longer a guess, and keeps only real reasons
             rels[(tgt, rtype)] = {"confidence": conf, "because": [because]}
+        elif existing["confidence"] == conf and because not in existing["because"]:
+            existing["because"].append(because)
 
 
 def build(repo: Path, ref: str, out: Path) -> dict[str, Any]:  # noqa: C901 - one linear pass
@@ -325,16 +362,16 @@ def build(repo: Path, ref: str, out: Path) -> dict[str, Any]:  # noqa: C901 - on
     # ---------------- nodes ---------------------------------------------------
     docs = [f for f in tree if f.endswith(".md")]
     doc_text = {d: show(d) for d in docs}
-    path_to_slug: dict[str, str] = {}
+    path_to_slug = source_slugs(docs)
     for d in docs:
-        s = source_slug(d)
-        path_to_slug[d] = s
+        s = path_to_slug[d]
         w.new_page(
             s,
             title_of(doc_text[d], d),
             "source",
             created(d),
             updated(d),
+            d,
             tags=["repo-doc", d.split("/")[0].lstrip(".") or "root"],
             bibkey=f"mailroomdojo-{created(d)[:4]}-{s[4:]}",
             repo_path=d,
@@ -346,7 +383,10 @@ def build(repo: Path, ref: str, out: Path) -> dict[str, Any]:  # noqa: C901 - on
         pp = f"packages/{p}/pyproject.toml"
         if pp not in tree_set:
             continue
-        proj = tomllib.loads(show(pp)).get("project", {})
+        try:
+            proj = tomllib.loads(show(pp)).get("project", {})
+        except tomllib.TOMLDecodeError as exc:
+            raise WikiInputError(f"{pp} at {ref} is not valid TOML ({exc})") from None
         s = f"pkg-{p}"
         pkg_info[p] = {"slug": s, "imp": "mailroom_" + p, "dist": proj.get("name", ""), "data": proj}
         w.new_page(
@@ -355,6 +395,7 @@ def build(repo: Path, ref: str, out: Path) -> dict[str, Any]:  # noqa: C901 - on
             "entity",
             created(pp),
             updated(pp),
+            f"package packages/{p}",
             tags=["package", "built"],
             repo_path=f"packages/{p}",
             lifecycle="built",
@@ -367,7 +408,14 @@ def build(repo: Path, ref: str, out: Path) -> dict[str, Any]:  # noqa: C901 - on
     for s, (imp, pdir, _, title) in PLANNED.items():
         if pdir not in pkg_info and re.search(rf"\b{imp}\b", all_doc_text):
             w.new_page(
-                s, title, "entity", ref_date, ref_date, tags=["package", "planned"], lifecycle="planned"
+                s,
+                title,
+                "entity",
+                ref_date,
+                ref_date,
+                f"planned package {imp}",
+                tags=["package", "planned"],
+                lifecycle="planned",
             )
             pages[s]["summary"] = f"Planned package `{imp}`; named in the docs, not built yet."
 
@@ -391,6 +439,7 @@ def build(repo: Path, ref: str, out: Path) -> dict[str, Any]:  # noqa: C901 - on
             "entity",
             min(created(f) for f in files),
             max(updated(f) for f in files),
+            f"{kind.replace('-', ' ')} {area}",
             tags=[kind],
             repo_path=area,
             lifecycle="built",
@@ -428,6 +477,7 @@ def build(repo: Path, ref: str, out: Path) -> dict[str, Any]:  # noqa: C901 - on
                 "concept",
                 created(spec),
                 updated(spec),
+                f"requirement {r}",
                 tags=["requirement"],
                 sources=[f"[[{spec_slug}]]"],
             )
@@ -465,6 +515,7 @@ def build(repo: Path, ref: str, out: Path) -> dict[str, Any]:  # noqa: C901 - on
                 "concept",
                 created(gl),
                 updated(gl),
+                f"glossary heading '{head}'",
                 tags=["glossary-term"],
                 sources=[f"[[{path_to_slug[gl]}]]"],
             )
@@ -503,6 +554,7 @@ def build(repo: Path, ref: str, out: Path) -> dict[str, Any]:  # noqa: C901 - on
                 "concept",
                 created(dp),
                 updated(dp),
+                f"desk task {tid}",
                 tags=["plan-task", "desk"],
                 sources=[f"[[{path_to_slug[dp]}]]"],
             )
@@ -571,10 +623,7 @@ def build(repo: Path, ref: str, out: Path) -> dict[str, Any]:  # noqa: C901 - on
             for p2, s2 in path_to_slug.items():
                 if p2.startswith(pre):
                     w.link(s, s2, f"mentions ADR-{int(n):04d}")
-        reqs = set(REQ_RE.findall(txt))
-        for a1, a2 in RANGE_RE.findall(txt):
-            reqs.update(str(i) for i in range(int(a1), int(a2) + 1))
-        for r in reqs:
+        for r in req_numbers(txt):
             if f"R{r}" in req_slugs:
                 w.link(s, req_slugs[f"R{r}"], "requirement reference")
         for p, info in pkg_info.items():
@@ -600,20 +649,31 @@ def build(repo: Path, ref: str, out: Path) -> dict[str, Any]:  # noqa: C901 - on
         m = re.search(r"\bServes\b(.+?)(?:\.\s|\.$|\n\n)", head, re.S)
         if m:
             seg = re.sub(r"`[^`]*`", " ", m.group(1))  # an R<N> inside a file name is not a claim
-            rs = set(REQ_RE.findall(seg))
-            for a1, a2 in RANGE_RE.findall(seg):
-                rs.update(str(i) for i in range(int(a1), int(a2) + 1))
-            for r in sorted(rs, key=int):
+            # a parenthetical the line itself calls indirect ("R2 and R3 indirectly") is a
+            # weaker claim than the line: its requirements are inferred, not extracted
+            indirect = [x for x in re.findall(r"\(([^()]*)\)", seg) if re.search(r"indirect", x, re.I)]
+            direct = req_numbers(re.sub(r"\([^()]*indirect[^()]*\)", " ", seg, flags=re.I))
+            weak = set().union(*map(req_numbers, indirect)) - direct if indirect else set()
+            for r in sorted(direct, key=int):
                 if f"R{r}" in req_slugs:
                     w.rel(s, req_slugs[f"R{r}"], "serves", "'Serves ...' line at the top of the doc")
-        # serves: requirement tables under a requirements-served or traceability heading
+            for r in sorted(weak, key=int):
+                if f"R{r}" in req_slugs:
+                    w.rel(
+                        s,
+                        req_slugs[f"R{r}"],
+                        "serves",
+                        "named in a parenthetical of the 'Serves ...' line that calls it indirect",
+                        conf="inferred",
+                    )
+        # serves: requirement tables under a requirements-served, traceability or serves heading
         section = ""
         for line in txt.splitlines():
             hm = re.match(r"#+\s+(.*)", line)
             if hm:
                 section = hm.group(1)
                 continue
-            if re.search(r"requirements? served|traceability|serves", section, re.I):
+            if re.search(r"\b(?:requirements? served|traceability|serves)\b", section, re.I):
                 tm = re.match(r"\|\s*R(10|[1-9])\b", line)
                 if tm and f"R{tm.group(1)}" in req_slugs:
                     w.rel(
@@ -797,7 +857,7 @@ def render_index(out: Path, pages: dict[str, dict[str, Any]], ref: str, sha: str
     synthesis_dir = out / "synthesis"
     synth = sorted(synthesis_dir.glob("*.md")) if synthesis_dir.is_dir() else []
     for path in synth:
-        fm = read_frontmatter(path)
+        fm = read_frontmatter(path, f"synthesis/{path.name}")
         lines.append(f"- [[{path.stem}]]: {clean(str(fm.get('summary') or fm.get('title') or path.stem))}")
     if not synth:
         lines.append("- (none yet)")
