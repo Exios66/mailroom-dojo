@@ -1,7 +1,8 @@
 # Design integration: the engine go, the core extraction schema and the threshold method
 
-Date: 2026-12-03. Status: proposed, for the owner's review, except Q2 and Q3 of section 7, which
-the owner decided on 2026-12-03. Nothing else here is decided until the owner confirms it.
+Date: 2026-12-03. Status: proposed, for the owner's review, except Q2, Q3, Q9 and Q10 of
+section 7, which the owner decided on 2026-12-03. Nothing else here is decided until the owner
+confirms it.
 F13 to F21 (section 10) come from the review of these drafts.
 
 Three owner decisions landed in two days, on two branches, each written without the others:
@@ -94,7 +95,10 @@ reproduced:
 
 ### 2.3 The decision points `legacy` has today
 
-From the engine plan's `policy`-home rows. The id names are proposals; E2 fixes them.
+From the engine plan: its `policy`-home rows that carry a number (HF-007, HF-012, HF-014, HF-018,
+HF-035, HF-037, HF-055), the per-slot caps of E8, and HF-032, whose home there is `config` but
+which sets numbers too. The other `policy`-home rows are rules with no number. The id names are
+proposals; E2 fixes them.
 
 | Hotfix | Decision number | Registry id (proposed) | Kind in `legacy` | Kind in a new arm | Fittable from a baseline run |
 |:--|:--|:--|:--|:--|:--|
@@ -222,13 +226,14 @@ order, with who starts what:
 | 11 | The owner sets the targets from the refit's report, each with a reason | **the owner** | 10 |
 | 12 | Admissions, one field at a time, each a paired run against the current version, pinning the refit file | owner-started runs; Dojo admission report | 11 |
 
-Step 7 is the only paid step before step 12. The owner's questions in section 7 (Q2 to Q4) decide
-its shape and its cost. A cost change moves the registry hash, so the fit from step 8 fails
+Step 7 is the only paid step before step 12. The owner's questions in section 7 (Q2 to Q4, and
+Q10, which puts every core field's accuracy bar on this run) decide its shape and its cost. A cost change moves the registry hash, so the fit from step 8 fails
 `--check` after step 9; step 10 is what lets the admission runs pass preflight.
 
 ## 7. Calls for the owner
 
-Each has a recommendation. Q2 and Q3 are decided (owner, 2026-12-03); the rest wait for the owner.
+Each has a recommendation. Q2, Q3, Q9 and Q10 are decided (owner, 2026-12-03); the rest wait for
+the owner.
 
 | Q | Question | Recommended | Why |
 |:--|:--|:--|:--|
