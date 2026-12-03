@@ -208,7 +208,6 @@ def test_the_committed_near_gold_r3_excerpts_are_capped() -> None:
     assert recorded["max_chars"] == 240 and recorded["chars_after"] < recorded["chars_before"]
 
 
-
 def test_every_shortened_r3_excerpt_carries_a_pointer_and_the_counts_add_up() -> None:
     snap = ROOT / "labels/near-gold-2026-11-30-r3"
     statuses: dict[str, int] = {}
