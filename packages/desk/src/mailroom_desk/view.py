@@ -29,8 +29,9 @@ what the queue does not carry:
 Every field is a string, number, boolean, ``None``, tuple or nested view model, except
 ``prefill.content``, which is the found prefill as JSON (it may be a dict or a list, so a
 view is not hashable); times are record timestamps (``...Z``), so
-``model_dump(mode="json")`` is the wire shape a gateway serialises. The view holds no file system path: blobs are named by hash and role, and the
-record root appears nowhere (a test scans the serialised view for it).
+``model_dump(mode="json")`` is the wire shape a gateway serialises. The view holds no file
+system path: blobs are named by hash and role, and the record root appears nowhere (a test
+scans the serialised view for it).
 """
 
 from __future__ import annotations
