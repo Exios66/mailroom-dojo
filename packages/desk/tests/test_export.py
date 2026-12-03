@@ -487,3 +487,58 @@ def test_a_corrupt_correction_blob_is_unreadable_not_fatal(
     assert ("unreadable", "d1", "BlobCorrupt") in [
         (n.reason, n.doc_id, n.problem) for n in result.not_exported
     ]
+
+
+def test_an_overlapping_export_never_replaces_a_finished_snapshot(
+    env: SimpleNamespace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Two exports to one new directory with the same snapshot id overlap: the second one
+    finishes during the first one's build. The first must then be refused, not swap the
+    finished snapshot out (the labels writer accepts an earlier build of the same id)."""
+    import mailroom_desk.export as export_module
+
+    decide(env.desk, "d1", "correct", correction("kind_a", "accept", fix("f_name", "One")))
+    out = tmp_path / "round-1"
+    real = export_module.build_review
+    finished: dict[str, bytes] = {}
+    calls: list[str] = []
+
+    def overlapped(*args: Any, **kwargs: Any) -> Any:
+        calls.append("build")
+        if len(calls) == 1:  # the overlapping export, with different content, finishes first
+            assert env.desk.export_labels(out, run_ids=[]).decisions == 0
+            finished.update(tree(out))
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(export_module, "build_review", overlapped)
+    with pytest.raises(ExportTargetExists) as info:
+        env.desk.export_labels(out)
+    assert str(tmp_path) not in str(info.value)
+    assert finished and tree(out) == finished  # the finished snapshot is untouched
+    assert [p.name for p in tmp_path.iterdir() if "round-1" in p.name] == ["round-1"]  # no scratch left
+
+
+def test_a_target_taken_by_a_file_or_symlink_during_the_build_is_refused(
+    env: SimpleNamespace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import mailroom_desk.export as export_module
+
+    decide(env.desk, "d1", "correct", correction("kind_a", "accept", fix("f_name", "One")))
+    real = export_module.build_review
+    (tmp_path / "elsewhere").mkdir()
+    for name, take in (
+        ("as-link", lambda p: p.symlink_to(tmp_path / "elsewhere", target_is_directory=True)),
+        ("as-file", lambda p: p.write_text("x", encoding="utf-8")),
+    ):
+        out = tmp_path / name
+
+        def taken(*args: Any, _out: Path = out, _take: Any = take, **kwargs: Any) -> Any:
+            _take(_out)  # the check passed; the target is taken while the snapshot is built
+            return real(*args, **kwargs)
+
+        monkeypatch.setattr(export_module, "build_review", taken)
+        with pytest.raises(ExportTargetExists):
+            env.desk.export_labels(out)
+        assert list((tmp_path / "elsewhere").iterdir()) == []  # nothing written through the link
+        assert out.is_symlink() or out.read_text(encoding="utf-8") == "x"
+        assert [p.name for p in tmp_path.iterdir() if name in p.name] == [name]  # no scratch left

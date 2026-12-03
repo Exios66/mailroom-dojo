@@ -55,13 +55,17 @@ are named ``desk/<run_id>/decisions.jsonl``, the snapshot id defaults to the tar
 directory's name, and rows are sorted, so the same record gives byte-identical files.
 The target directory must be missing or empty, and not a symlink (``ExportTargetExists`` otherwise, nothing
 touched): an existing snapshot is never rebuilt in place, and each round is a new snapshot.
-The per-run source files are written to a scratch directory beside the target and removed
-afterwards.
+The per-run source files and the snapshot are built in a scratch directory beside the
+target (removed afterwards), and the snapshot is moved to the target with one rename, which
+refuses a target that is no longer missing or empty: of two overlapping exports to one
+directory the later one is ``ExportTargetExists`` and the finished snapshot stays as it is.
 """
 
 from __future__ import annotations
 
+import errno
 import json
+import os
 import re
 import shutil
 import tempfile
@@ -317,6 +321,23 @@ def _check_target(out_dir: Path, snapshot_id: str) -> None:
         raise ExportTargetExists(out_dir)
 
 
+#: What ``rename`` raises when the target is no longer missing or an empty directory: a
+#: non-empty directory (``ENOTEMPTY``, or ``EEXIST`` on some systems), a file or a symlink
+#: (``ENOTDIR``).
+_TARGET_TAKEN = frozenset({errno.ENOTEMPTY, errno.EEXIST, errno.ENOTDIR})
+
+
+def _install(built: Path, out_dir: Path) -> None:
+    """Move the finished snapshot to ``out_dir`` in one rename (atomic, within one parent);
+    a target taken in the meantime is ``ExportTargetExists`` and is left as it is."""
+    try:
+        os.rename(built, out_dir)
+    except OSError as exc:
+        if exc.errno in _TARGET_TAKEN:
+            raise ExportTargetExists(out_dir) from None
+        raise
+
+
 def write_export(
     out_dir: Path,
     *,
@@ -326,9 +347,13 @@ def write_export(
     archived_runs: Sequence[str],
     resolutions: int,
 ) -> LabelExport:
-    """Write one source file per run (in a scratch directory beside ``out_dir``) and build
-    the review snapshot at ``out_dir`` with ``build_review``. ``out_dir`` must be missing or
-    empty (``ExportTargetExists``)."""
+    """Write one source file per run and build the review snapshot with ``build_review``,
+    both in a scratch directory beside ``out_dir``, then move the snapshot to ``out_dir``
+    with one rename. ``out_dir`` must be missing or empty (``ExportTargetExists``): it is
+    checked first, and the rename itself refuses a target that is no longer missing or empty
+    (or is a file or a symlink), so an export that overlaps another to the same directory is
+    refused and never replaces the snapshot the other one finished. Nothing is written at
+    ``out_dir`` before the rename, and the scratch directory is always removed."""
     out_dir = Path(out_dir)
     sid = out_dir.name if snapshot_id is None else snapshot_id
     _check_target(out_dir, sid)
@@ -353,7 +378,9 @@ def write_export(
             rows = sorted(per_run[run_id], key=_row_order)
             path.write_bytes(b"".join(canonical_json(r) + b"\n" for r in rows))
             sources.append((path, f"desk/{run_id}/decisions.jsonl"))
-        manifest = build_review(out_dir, decisions=sources, provenance=provenance, snapshot_id=sid)
+        built = scratch / "snapshot"
+        manifest = build_review(built, decisions=sources, provenance=provenance, snapshot_id=sid)
+        _install(built, out_dir)
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
     all_rows = [r for rows in per_run.values() for r in rows]

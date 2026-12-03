@@ -214,6 +214,8 @@ Also `assign`, `release`, `escalate`, `defer` and `reopen` (see `desk.py`, "Case
   note goes in its row's `note`; the case note and the reject reason never reach a row.
   `out_dir` must be missing or empty, and not a symlink (`ExportTargetExists`): every export is a new
   snapshot, never a rebuild of an existing one, and the same record gives byte-identical
-  files.
+  files. The snapshot is built beside `out_dir` and moved there with one rename, which
+  refuses a target taken in the meantime, so of two overlapping exports to one directory
+  the later one is refused and the finished snapshot stays as it is.
 
 Test strategy: `docs/test-strategy-desk.md`.
