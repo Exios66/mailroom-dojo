@@ -9,6 +9,29 @@ The owner's request (2026-11-18), in summary: every score is still built from th
 dataset and the interim gold labels, which move into this repository too, at the highest data
 quality, for experimental runs, testing and calibration.
 
+## Update 2026-12-03: core extraction schema
+
+The owner approved `docs/plans/2026-12-03-core-extraction-schema-design.md` (every threshold
+in it provisional); its build plan is `docs/plans/2026-12-03-core-extraction-schema-plan.md`.
+
+What changes for this project (nothing above is rewritten; decisions 1 to 9 stand):
+
+- **A second near-gold import.** The sandbox's current `data/labels/gold-overlay/` comes in as a
+  new snapshot `labels/near-gold-<overlay build date>/` (to be created) through the existing
+  `import-near-gold`, and replaces `labels/near-gold-2026-11-17/` in the active snapshot set,
+  which a new `config/clients/mailroom-dataset/label-sets.yaml` names (to be created). The old
+  snapshot stays committed and unchanged.
+- **The profile gains merger `agreement_date`** first, through a new generator input,
+  `config/clients/mailroom-dataset/profile-extensions.yaml` (to be created), read by
+  `packages/labels/scripts/build_profile.py`; the profile is still never hand-edited.
+- **Split assignments** (the sandbox's runbook-v2 `pool`, `calibration`, `dev`, `heldout`) become
+  a committed, hashed file with provenance under `config/clients/mailroom-dataset/splits/runbook-v2/`
+  and a loader in this package (to be created).
+- **New outputs:** the field evidence report and the evidence rules, the core schema v1 loader and
+  its re-check test, and the gaps list (plan steps 1, 2, 3 and 5). The public surface (decision
+  8) gains the split loader and the evidence modules; the Dojo reads them, this package never
+  imports the Dojo (decision 9).
+
 ## Goal
 
 One place where every label the benchmark scores against lives, versioned, hash-checked and
