@@ -12,10 +12,12 @@ Every edge comes from evidence in the committed files:
   Source lines;
 - relations: ``depends-on`` (pyproject dependencies, imports in ``packages/*/src``),
   ``serves`` ("Serves ..." lines and requirement tables), ``documents``, ``defines``,
-  ``involves``, ``references``, ``part-of`` (all ``extracted``), except two heuristics
-  marked ``inferred``: ``mentions`` (a phrase-only match) and ``documents`` where a plan,
+  ``involves``, ``references``, ``part-of`` (all ``extracted``), except three heuristics
+  marked ``inferred``: ``mentions`` (a phrase-only match), ``documents`` where a plan,
   ADR, hand-off or test strategy names the package in its first lines but not in its title
-  or first paragraph. A name inside a file name or path is never evidence.
+  or first paragraph, and ``serves`` for a requirement a "Serves" line names only in a
+  parenthetical that calls it indirect. A name inside a file name or path is never
+  evidence. For one pair, extracted evidence replaces an inferred guess.
 
 What it rewrites on every run: ``sources/``, ``entities/``, ``concepts/`` and
 ``_meta/index.md``. What it never touches: ``synthesis/``, ``_meta/log.md``,
@@ -28,9 +30,10 @@ anything those still find (a file path is never rewritten) stops the run before 
 written.
 
 Usage: python tools/wiki/build_wiki.py [--repo PATH] [--ref origin/main] [--out DIR]
-Exit status: 0 written; 1 an input could not be read (bad ref, a file that is not UTF-8),
-nothing written; 2 the safety scan found a session link or a machine path in the output,
-nothing written.
+Exit status: 0 written; 1 an input could not be read (bad ref, a file that is not UTF-8, a
+``pyproject.toml`` that is not TOML, synthesis frontmatter that is not YAML, two inputs
+making one slug), nothing written; 2 the safety scan found a session link or a machine path
+in the output, nothing written.
 """
 
 from __future__ import annotations
@@ -98,7 +101,7 @@ FOLDER = {"source": "sources", "entity": "entities", "concept": "concepts"}
 
 
 class WikiInputError(Exception):
-    """An input the generator cannot read: a bad ref, or a file that is not UTF-8."""
+    """An input the generator cannot use: a bad ref, unreadable text, TOML or YAML, a slug clash."""
 
 
 def git(repo: Path, *args: str, what: str = "") -> str:

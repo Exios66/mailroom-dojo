@@ -69,17 +69,28 @@ reads every page outside `_meta/`, so `_meta/` pages are not graph nodes.
 
 - Every generated link and relation comes from evidence in the committed files: a
   Markdown link or backticked path that resolves, an `ADR-000N` or `R<N>` reference, an
-  import, a pyproject dependency, a "Serves" line or a requirements table. Its reason is
-  written next to it. A name inside a file name or path is not evidence: the spec table's
+  import, a pyproject dependency, a "Serves" line near the top of a doc, or a table whose
+  rows start with `R<N>` under a heading containing the whole words "requirement served",
+  "requirements served", "traceability" or "serves". Its reason is written next to it. A name inside a file name or path is not evidence: the spec table's
   "Where" cell counts a package only as a word, outside backticks and paths.
 - A heuristic edge is marked `confidence: inferred`. Today that is the `mentions` edges
-  (a phrase such as "the engine" with no import name) and the `documents` edges where a
+  (a phrase such as "the engine" with no import name), the `documents` edges where a
   plan, ADR, hand-off or test strategy names a package in its first lines but not in its
-  title or first paragraph (it may be a package the doc uses, not its subject). The lint
-  reports the inference rate.
+  title or first paragraph (it may be a package the doc uses, not its subject), and the
+  `serves` edges to requirements a "Serves" line names only in a parenthetical that calls
+  them indirect. When one pair has both, extracted evidence replaces the inferred guess.
+  The lint reports the inference rate.
+- A pair can carry an inferred relation and a wikilink at once, when the wikilink has its
+  own evidence: an inferred `documents` edge's doc does name the package (the wikilink
+  says "names the package"), and an indirect `serves` edge's doc does name the requirement
+  ("requirement reference"). The wikilink states only that the name appears; the relation
+  carries the inferred claim. `graph neighbors` lists each neighbour once, by the first
+  edge it meets, which is the wikilink; use `graph relations --confidence inferred` (or
+  `--type`) to see the typed edge.
 - In synthesis prose, anything inferred rather than read is labelled "Inferred:", and a
   link it infers goes into the page's `relations` with `confidence: inferred`, so the
-  inference rate counts it. Each synthesis page links the source pages it drew on, in
+  inference rate counts it, and is named in the text without a wikilink (a wikilink would
+  add an extracted edge for the same pair). Each synthesis page links the source pages it drew on, in
   `sources` and in the text.
 
 ## Public repository: what may appear
@@ -90,8 +101,13 @@ credentials, machine paths or agent session links. The generator replaces machin
 and session links (the repository guard's own pattern: any Claude link, a session id or
 trailer, the tool footer) in quoted text, titles and relation reasons. It renders every
 page in memory and scans it before writing; if anything is still found (a file path is
-never rewritten), it exits with status 2, names the pages and writes nothing. A file that
-is not valid UTF-8, or a ref git cannot read, stops it with status 1, also before writing.
+never rewritten), it exits with status 2, names the pages and writes nothing. An input it
+cannot read stops it with status 1 and a one-line error, also before writing: a ref git
+cannot read, a file that is not valid UTF-8, a `pyproject.toml` that is not valid TOML, a
+synthesis page whose frontmatter is not valid YAML, or two inputs that make the same slug.
+Source slugs drop a leading `docs/`; when two documents would share a slug (`README.md`
+and `docs/README.md`), each of them uses its full path (`src-readme`,
+`src-docs-readme`), and every other slug stays as it was.
 
 ## Workflows
 

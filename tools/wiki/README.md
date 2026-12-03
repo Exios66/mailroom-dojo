@@ -22,7 +22,9 @@ make wiki-check                             # lint and the generator tests; chan
 `tests/test_knowledge_wiki.py` checks determinism, the kept and rewritten files, and broken
 links; `tests/test_wiki_generator_rules.py` checks the evidence rules, the safety scan and
 input errors on a synthetic repository. `build_wiki.py` exits 0 when it wrote the pages, 1
-when an input cannot be read (a bad ref, a file that is not UTF-8) and 2 when the safety
+with a one-line error when an input cannot be used (a bad ref, a file that is not UTF-8, a
+`pyproject.toml` that is not TOML, synthesis frontmatter that is not YAML, two inputs that
+make the same page slug) and 2 when the safety
 scan finds a session link or a machine path in what it would write; in both error cases it
 writes nothing.
 

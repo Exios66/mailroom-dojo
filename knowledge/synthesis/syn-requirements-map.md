@@ -20,14 +20,15 @@ sources:
 # Requirements map: which plans and ADRs serve R1 to R10
 
 Drafted by an agent from the generated pages at `bbe0d05`; not reviewed by a person. A
-`serves` edge exists only where a doc says "Serves ..." near its top or has a table under a
-"Requirements served" heading.
+`serves` edge exists only where a doc says "Serves ..." near its top, or has a table whose
+rows start with `R<N>` under a heading that contains the whole words "requirement served",
+"requirements served", "traceability" or "serves".
 
 | Requirement | Plans with a `serves` edge |
 |:---|:---|
 | [[req-r1]] | [[src-plans-2026-11-18-workspace-port-design]], [[src-plans-2026-11-18-review-desk-plan]] |
-| [[req-r2]] | workspace port design, [[src-plans-2026-11-18-dojo-scoring-core-plan]], [[src-plans-2026-11-18-labels-plan]] (see note) |
-| [[req-r3]] | workspace port design, Dojo scoring core, labels plan (see note) |
+| [[req-r2]] | workspace port design, [[src-plans-2026-11-18-dojo-scoring-core-plan]]; [[src-plans-2026-11-18-labels-plan]] inferred (see note) |
+| [[req-r3]] | workspace port design, Dojo scoring core; labels plan inferred (see note) |
 | [[req-r4]] | workspace port design, Dojo scoring core, labels plan, review desk |
 | [[req-r5]] | workspace port design, review desk |
 | [[req-r6]] | workspace port design, Dojo scoring core, labels plan, review desk |
@@ -39,8 +40,9 @@ Drafted by an agent from the generated pages at `bbe0d05`; not reviewed by a per
 Every requirement has at least one plan. The workspace port design states "R1 to R10" as
 a whole; the others name requirements one by one.
 
-**Note on R2 and R3.** The labels plan serves them only "indirectly", in its own words; the
-generator reads the whole "Serves" sentence and records the edges anyway.
+**Note on R2 and R3.** The labels plan serves them only "indirectly", in its own words, in a
+parenthetical of its "Serves" line. The generator marks requirements named only in such a
+parenthetical `serves` with confidence `inferred`, so these two edges are inferred.
 
 **Docs that state no requirement in a form the generator reads:**
 
