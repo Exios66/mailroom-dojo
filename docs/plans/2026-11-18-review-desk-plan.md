@@ -114,8 +114,9 @@ document in a run counts and an earlier one is `superseded`; a document back in 
 until it is resolved again; a reject exports nothing; a tombstoned or missing correction blob is
 skipped and listed, never replaced by an older decision; every left-out decision is listed with a
 reason in the result and in the snapshot manifest (`source.desk_export`). Each export writes a new
-snapshot directory (a non-empty target is refused) and reads no clock, so the same record gives
-byte-identical files. Across runs, `build_review`'s own rule (latest `reviewed_at` per field) applies.
+snapshot directory (a non-empty target is refused) and reads no clock, so the same record and the
+same snapshot id give byte-identical files (the id is in the manifest and defaults to the target
+directory's name, so another name gives another manifest). Across runs, `build_review`'s own rule (latest `reviewed_at` per field) applies.
 
 ### Surfaces
 

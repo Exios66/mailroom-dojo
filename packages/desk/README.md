@@ -213,8 +213,9 @@ Also `assign`, `release`, `escalate`, `defer` and `reopen` (see `desk.py`, "Case
   never silent. A field's own
   note goes in its row's `note`; the case note and the reject reason never reach a row.
   `out_dir` must be missing or empty, and not a symlink (`ExportTargetExists`): every export is a new
-  snapshot, never a rebuild of an existing one, and the same record gives byte-identical
-  files. The snapshot is built beside `out_dir` and moved there with one rename, which
+  snapshot, never a rebuild of an existing one, and the same record with the same snapshot
+  id gives byte-identical files (the id is in the manifest and defaults to `out_dir`'s name,
+  so another directory name gives another manifest; pass `snapshot_id` to pin it). The snapshot is built beside `out_dir` and moved there with one rename, which
   refuses a target taken in the meantime, so of two overlapping exports to one directory
   the later one is refused and the finished snapshot stays as it is.
 

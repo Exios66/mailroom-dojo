@@ -352,6 +352,15 @@ def test_the_export_is_deterministic(env: SimpleNamespace, tmp_path: Path) -> No
     ]
     # no scratch directory is left beside the target
     assert sorted(p.name for p in (tmp_path / "a").iterdir()) == ["desk-round"]
+    # the snapshot id is part of the bytes: it defaults to the directory's name, so another
+    # name gives another manifest, and the same explicit id gives the same files again
+    other = tmp_path / "c" / "other-name"
+    env.desk.export_labels(other)
+    assert tree(other)["decisions.jsonl"] == tree(tmp_path / "a" / "desk-round")["decisions.jsonl"]
+    assert tree(other)["manifest.json"] != tree(tmp_path / "a" / "desk-round")["manifest.json"]
+    pinned = env.desk.export_labels(tmp_path / "d" / "other-name", snapshot_id="desk-round")
+    assert tree(tmp_path / "d" / "other-name") == tree(tmp_path / "a" / "desk-round")
+    assert pinned == first
 
 
 def test_an_existing_snapshot_is_never_rebuilt_in_place(env: SimpleNamespace, tmp_path: Path) -> None:
