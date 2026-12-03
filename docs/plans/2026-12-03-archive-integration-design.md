@@ -1,7 +1,7 @@
 # Archive integration: the replicated record and the client archive hand-off
 
-Date: 2026-12-03. Status: **draft, for the owner's review**. Section 9 lists every call made
-without the owner. It is the next design that the threshold method names
+Date: 2026-12-03. Status: **draft, for the owner's review**; Q1 and Q3 decided by the owner on 2026-12-03
+(section 9). Section 9 lists every call made without the owner. It is the next design that the threshold method names
 (`docs/plans/2026-12-03-threshold-method-design.md`, "Non-goals"). Asked what it should cover,
 the owner chose both parts:
 
