@@ -150,7 +150,7 @@ def build(
         return None
     read = read_layers(loaded, legacy_gold_reviews=profile.legacy_gold_reviews)
     index = corpus_index(read.corpus)
-    docs = resolve(read.records, profile, index)
+    docs = resolve(read.records, profile, index, read.subclass_corrections)
     by_doc = {d.document_id: d for d in docs}
     refs = snapshot_refs(loaded)
     cov = coverage(docs, profile, refs)

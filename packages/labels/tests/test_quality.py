@@ -98,6 +98,20 @@ def truth_flag(root: Path) -> list[Path]:
 
 Case = tuple[str, Callable[[Path], list[Path]], set[tuple]]
 
+
+def _correction(doc: str, subclass: str = "memo", hub_subclass: str = "email") -> dict[str, object]:
+    """A reviewed subclass correction row (``subclass_correction`` snapshot)."""
+    return {
+        "document_id": doc,
+        "doc_class": "letter",
+        "hub_subclass": hub_subclass,
+        "subclass": subclass,
+        "verdict": "correct",
+        "reviewed_at": None,
+        "reviewer": "synthetic reviewer",
+    }
+
+
 CASES: list[Case] = [
     ("manifest_missing", no_manifest, {("manifest_missing", None, None)}),
     ("manifest_mismatch", tampered, {("manifest_mismatch", None, None)}),
@@ -207,6 +221,18 @@ CASES: list[Case] = [
             ),
         ],
         {("staged_subclass_conflict", "D4", None)},
+    ),
+    (
+        "subclass_correction_mismatch",
+        lambda r: [make_snapshot(r, "subclass_correction", [_correction("D4", hub_subclass="memo")])],
+        {("subclass_correction_mismatch", "D4", None)},
+    ),
+    (
+        "subclass_correction_conflict",
+        lambda r: [
+            make_snapshot(r, "subclass_correction", [_correction("D4", "memo"), _correction("D4", "email")])
+        ],
+        {("subclass_correction_conflict", "D4", None)},
     ),
     (
         "unknown_class",
@@ -337,6 +363,8 @@ EXPECTED_SEVERITY = {
     "conflicting_decision": "error",
     "legacy_pin_mismatch": "error",
     "staged_subclass_conflict": "error",
+    "subclass_correction_mismatch": "warning",
+    "subclass_correction_conflict": "error",
     "unknown_class": "error",
     "unknown_subclass": "error",
     "unknown_field": "error",

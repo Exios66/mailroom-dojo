@@ -49,6 +49,24 @@ What the labels package must prove and how each claim is tested. The plan is
 - **Dumps do not depend on the hash seed.** Set-valued fields dump the same bytes in
   subprocesses under eight `PYTHONHASHSEED` values (`test_labelset.py`).
 
+## Reviewed subclass corrections (core schema review, finding 1)
+
+`mailroom_labels.importers.subclass_corrections`, the `subclass_correction` layer reader,
+`layers.corrected_subclasses`, the resolver and the gate; tests in `test_subclass_corrections.py`
+and the `test_quality.py` contract table.
+
+| Claim | Test |
+| --- | --- |
+| Without a correction a row on another subclass is stale | `test_without_a_correction_a_row_on_another_subclass_is_stale` |
+| A row on the reviewed subclass counts and the document takes that subclass (source `correction`) | `test_a_row_on_the_reviewed_subclass_counts_and_the_document_takes_it`, `test_a_correction_moves_the_subclass_even_when_no_layer_carries_it` |
+| A third subclass is still stale; a staged subclass wins over a correction | `test_a_row_on_a_third_subclass_is_still_stale`, `test_a_staged_subclass_wins_over_a_correction` |
+| A rejected decision, or one that does not fit the index, is inert and a warning | `test_a_correction_that_does_not_fit_the_index_is_inert`, `test_a_correction_that_does_not_fit_the_index_is_a_warning` |
+| Disagreeing corrections are an error and neither applies; an unknown corrected subclass is `unknown_subclass` | `test_two_corrections_that_disagree_are_an_error_and_both_inert`, `test_a_correction_to_a_subclass_the_profile_lacks_is_an_unknown_subclass` |
+| The import keeps the decision only (no evidence quote, note or run text) and refuses what it cannot read | `test_the_import_keeps_the_decision_and_drops_every_text`, `test_the_import_refuses_a_row_it_cannot_read`, `test_the_import_refuses_a_document_corrected_twice`, `test_the_cli_imports_and_checks` |
+
+Mutation shown red: staleness that ignores the corrected subclass
+(`test_a_row_on_the_reviewed_subclass_counts_and_the_document_takes_it`).
+
 ## Split assignments (core extraction schema plan, step 0.2)
 
 `mailroom_labels.splits` and `mailroom-labels import-splits`; tests in `test_splits.py`.

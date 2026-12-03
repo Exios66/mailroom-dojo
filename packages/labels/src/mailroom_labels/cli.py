@@ -6,7 +6,8 @@
 ``coverage`` verify, then resolve and write the coverage report (JSON and Markdown).
              Exit 1, writing nothing, when verification finds an error.
 
-``import-hub``, ``import-interim``, ``import-near-gold``, ``import-review``
+``import-hub``, ``import-interim``, ``import-near-gold``, ``import-review``,
+``import-subclass-corrections``
              build a snapshot from local source files (never the network). With
              ``--check`` they build into a temporary directory and compare it byte for
              byte with the committed snapshot instead of writing: exit 0 identical,
@@ -51,6 +52,7 @@ from mailroom_labels.importers import (
     build_interim,
     build_near_gold,
     build_review,
+    build_subclass_corrections,
     check_snapshot,
 )
 from mailroom_labels.importers.common import file_sha256, known_warnings_for
@@ -125,7 +127,7 @@ def coverage(
         typer.echo("coverage not written: fix the errors first", err=True)
         raise typer.Exit(1)
     read = read_layers(loaded, legacy_gold_reviews=prof.legacy_gold_reviews)
-    docs = resolve(read.records, prof, corpus_index(read.corpus))
+    docs = resolve(read.records, prof, corpus_index(read.corpus), read.subclass_corrections)
     result = build_coverage(docs, prof, snapshot_refs(loaded))
     json_out.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     md_out.write_text(render_markdown(result), encoding="utf-8")
@@ -336,6 +338,37 @@ def import_review(
             snapshot_id=sid,
             known_warnings=known_warnings_for(known_warnings, sid),
             allow_rejected=allow_rejected,
+        ),
+        sid,
+    )
+
+
+@app.command("import-subclass-corrections")
+def import_subclass_corrections(
+    out: OutOpt,
+    source_file: Annotated[
+        Path, typer.Option("--source-file", help="The sandbox's subclass_corrections.jsonl.")
+    ],
+    source_path: Annotated[str, typer.Option("--source-path", help="Its path inside the repository.")],
+    repository: Annotated[str, typer.Option("--repository")],
+    commit: Annotated[str, typer.Option("--commit", help="The repository commit the file is from (40 hex).")],
+    snapshot_id: IdOpt = None,
+    known_warnings: KnownOpt = None,
+    check: CheckOpt = False,
+) -> None:
+    """Import reviewed subclass corrections (decisions only; no evidence text or notes)."""
+    sid = snapshot_id or out.name
+    _run_import(
+        out,
+        check,
+        lambda d: build_subclass_corrections(
+            d,
+            source_file=source_file,
+            source_path=source_path,
+            repository=repository,
+            commit=commit,
+            snapshot_id=sid,
+            known_warnings=known_warnings_for(known_warnings, sid),
         ),
         sid,
     )

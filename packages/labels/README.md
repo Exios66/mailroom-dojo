@@ -15,6 +15,8 @@ PyPI, where no such package of ours is published.
 mailroom-labels verify [--strict] --profile config/clients/<client>/profile.yaml labels/<snapshot>...
 mailroom-labels coverage --profile ... --json-out c.json --md-out c.md labels/<snapshot>...
 mailroom-labels import-hub|import-interim|import-near-gold|import-review --out labels/<snapshot> ... [--check]
+mailroom-labels import-subclass-corrections --out labels/<snapshot> --source-file ... --source-path ... \
+    --repository ... --commit <40-hex> [--check]
 mailroom-labels import-splits --out config/clients/<client>/splits/<split> --source-file ... --source-manifest ... \
     --source-path ... --repository ... --commit <40-hex> --index labels/<hub snapshot> [--check]
 ```
@@ -37,15 +39,15 @@ profile errors exit 2. The importers read parquet, so they need the `import` ext
 | `snapshot.py` | `write_snapshot`, `build_manifest`, `load_snapshot` (verifies before reading), `load_snapshot_set`, `snapshot_refs`, `label_snapshot_ids`; `LabelSnapshot.rows()` streams the raw native rows |
 | `labelset.py` | `load_label_set`, `LabelSet`, `QualityGateFailed`: the set-level surface a scorer uses; `load_label_set_names` and `label_set_directories` read the client's named sets (`label-sets.yaml`) |
 | `layers.py` | Readers for the five native snapshot kinds (`hub`, `interim`, `near_gold`, `review`, `staged`), read-time upgrades (review v1 to v2) and the gate-only gold rule |
-| `resolve.py` | `resolve`: the precedence, staleness and scorability rules |
+| `resolve.py` | `resolve`: the precedence, staleness and scorability rules; a reviewed subclass correction that fits the index (`layers.corrected_subclasses`) is the document's subclass, and a label made for it is not stale |
 | `quality.py` | `check`, `check_dirs`, `verify`: typed findings for every data-quality check |
 | `findings.py` | Finding kinds and their severities |
 | `coverage.py` | Scorable documents and fields per class, by status, rank and tier; JSON and Markdown |
 | `evidence.py` | `field_evidence`, `evidence_from_files`, `render_evidence_markdown`: per profile field, labelled and valued documents per set and tier, dominant and within-subclass shares, scope from the scoring profile (verified documents of a named label set only) |
 | `splits.py` | `load_splits`, `build_splits`, `SplitAssignments`: committed split assignments with their manifest and retired lists (`is_retired`, `retired()`), checked against the corpus index (every document exactly one set) |
-| `importers/` | `hub.py`, `interim.py`, `near_gold.py` (both on `overlay.py`), `review.py`, `common.py`: pure, deterministic builders from files already on disk |
+| `importers/` | `hub.py`, `interim.py`, `near_gold.py` (both on `overlay.py`), `review.py`, `subclass_corrections.py` (reviewed subclass decisions only, never their evidence text or notes), `common.py`: pure, deterministic builders from files already on disk |
 | `evidence_rules.py` | `load_evidence_rules`, `failing_rules`, `judge_report`, `judged_evidence_from_files`: the client's `extraction-schema/evidence-rules.yaml` (every threshold, simple type and descriptive field name; `status: provisional`) applied to the field evidence report, each field passing or naming its failing rules from a closed set |
-| `cli.py` | `mailroom-labels verify`, `coverage`, `evidence`, the four snapshot `import-*` commands and `import-splits` |
+| `cli.py` | `mailroom-labels verify`, `coverage`, `evidence`, the five snapshot `import-*` commands and `import-splits` |
 
 Scripts (`scripts/`): `fetch_hub.py` downloads pinned Hub files and verifies each against
 the dataset's `manifest.txt`, deleting any download that fails or does not match (the only

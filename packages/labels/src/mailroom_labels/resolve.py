@@ -17,9 +17,14 @@ Rules (plan decision 1 and 4, ``docs/plans/2026-11-18-labels-plan.md``):
   exception: it carries the sandbox's reviewed subclass correction (design section 3), so it
   is not compared with the index; the staged subclass becomes the document's subclass. Two
   staged labels of one document that name different subclasses are all stale (and the quality
-  gate reports ``staged_subclass_conflict``). ``DocumentLabels.subclass_source`` says whether
-  the subclass came from the index (``hub``), a staged correction (``staged``) or, with no
-  index entry, a layer row (``layer``). A stale label
+  gate reports ``staged_subclass_conflict``). A **reviewed subclass correction** (a
+  ``subclass_correction`` snapshot's ``correct`` decision that fits the index:
+  ``layers.corrected_subclasses``) is the document's subclass when no staged row names one,
+  and a label whose subclass is that corrected one is not stale: the index's subclass is
+  known to be wrong, and the label was made for the right one. ``DocumentLabels.subclass_source``
+  says whether the subclass came from the index (``hub``), a staged correction (``staged``), a
+  reviewed correction (``correction``) or, with no index entry, a layer row (``layer``). A
+  stale label
   is never truth
   (the sandbox's "a hash mismatch leaves the document untouched") and the document becomes
   unverified. An unverified document (also: not in the index, or Hub text not verified)
@@ -51,13 +56,14 @@ import json
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 
-from mailroom_labels.layers import hash_matches
+from mailroom_labels.layers import corrected_subclasses, hash_matches
 from mailroom_labels.models import (
     RANK_STATUS,
     CorpusEntry,
     DocumentLabels,
     FieldLabel,
     LayerRecord,
+    SubclassCorrection,
     SubclassSource,
 )
 from mailroom_labels.profile import ClientProfile
@@ -73,9 +79,11 @@ _HUB_RANKS = ("hub", "hub:absent")
 _CONFIRMS_HUB = (_GOLD, _STAGED)
 
 
-def is_stale(record: LayerRecord, entry: CorpusEntry | None) -> bool:
+def is_stale(record: LayerRecord, entry: CorpusEntry | None, corrected: str | None = None) -> bool:
     """True when ``record`` disagrees with the corpus index entry of its document. A staged
-    record's subclass is a reviewed correction, never compared with the index."""
+    record's subclass is a reviewed correction, never compared with the index; any other
+    record's subclass may be the index's or ``corrected`` (the document's reviewed subclass
+    correction, when one applies)."""
     if entry is None:
         return False
     if not hash_matches(record.content_sha256, entry.content_sha256):
@@ -84,7 +92,7 @@ def is_stale(record: LayerRecord, entry: CorpusEntry | None) -> bool:
         return True
     if record.layer == _STAGED:
         return False
-    return record.subclass is not None and record.subclass != entry.subclass
+    return record.subclass is not None and record.subclass not in (entry.subclass, corrected)
 
 
 def _value_key(value: object) -> str:
@@ -104,15 +112,17 @@ def resolve_document(
     records: Iterable[LayerRecord],
     profile: ClientProfile,
     entry: CorpusEntry | None,
+    corrected: str | None = None,
 ) -> DocumentLabels:
-    """Resolve one document's labels (``records`` must all belong to ``document_id``)."""
+    """Resolve one document's labels (``records`` must all belong to ``document_id``);
+    ``corrected`` is the document's applicable reviewed subclass correction, if any."""
     recs = sorted(records, key=_origin)
     reasons: list[str] = []
     if entry is None:
         reasons.append("not_in_corpus_index")
     elif not entry.text_verified:
         reasons.append("hub_text_unverified")
-    stale = {id(r): is_stale(r, entry) for r in recs}
+    stale = {id(r): is_stale(r, entry, corrected) for r in recs}
     staged_subclasses = {r.subclass for r in recs if r.layer == _STAGED and r.subclass and not stale[id(r)]}
     if len(staged_subclasses) > 1:  # staged cuts disagree on the reviewed subclass: none is trusted
         stale.update({id(r): True for r in recs if r.layer == _STAGED and r.subclass})
@@ -126,6 +136,8 @@ def resolve_document(
         if len(staged_subclasses) == 1:
             (subclass,) = staged_subclasses
             source = "staged"
+        elif corrected is not None:
+            subclass, source = corrected, "correction"
     else:
         doc_class = next((r.doc_class for r in recs if r.doc_class is not None), None)
         subclass = next((r.subclass for r in recs if r.subclass is not None), None)
@@ -200,12 +212,15 @@ def resolve(
     records: Iterable[LayerRecord],
     profile: ClientProfile,
     corpus_index: Mapping[str, CorpusEntry],
+    subclass_corrections: Iterable[SubclassCorrection] = (),
 ) -> tuple[DocumentLabels, ...]:
-    """Resolve every document in the corpus index or in ``records``, sorted by id."""
+    """Resolve every document in the corpus index or in ``records``, sorted by id, applying
+    the reviewed ``subclass_corrections`` that fit the index (``corrected_subclasses``)."""
     by_doc: dict[str, list[LayerRecord]] = defaultdict(list)
     for r in records:
         by_doc[r.document_id].append(r)
+    applied = corrected_subclasses(subclass_corrections, corpus_index).applied
     return tuple(
-        resolve_document(doc, by_doc.get(doc, ()), profile, corpus_index.get(doc))
+        resolve_document(doc, by_doc.get(doc, ()), profile, corpus_index.get(doc), applied.get(doc))
         for doc in sorted(set(corpus_index) | set(by_doc))
     )

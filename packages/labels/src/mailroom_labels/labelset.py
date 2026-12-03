@@ -72,7 +72,7 @@ __all__ = [
 LABEL_SETS_SCHEMA = "mailroom-labels/label-sets/v1"
 #: Layers a named set may hold at most one snapshot of: two overlay imports of one layer would
 #: label the same (document, field) twice at the same rank.
-SINGLE_SNAPSHOT_KINDS: tuple[str, ...] = ("hub", "interim", "near_gold")
+SINGLE_SNAPSHOT_KINDS: tuple[str, ...] = ("hub", "interim", "near_gold", "subclass_correction")
 
 
 class QualityGateFailed(LabelsError):
@@ -194,7 +194,7 @@ def load_label_set(
     except ManifestMismatch as exc:  # a file or manifest changed after the gate read it
         changed = finding("manifest_mismatch", location=str(exc.path), detail=f"{exc.kind}: {exc.detail}")
         raise QualityGateFailed(QualityReport((changed, *report.findings))) from exc
-    docs = resolve(read.records, profile, corpus_index(read.corpus))
+    docs = resolve(read.records, profile, corpus_index(read.corpus), read.subclass_corrections)
     return LabelSet(snapshots=tuple(loaded), profile=profile, report=report, _documents=docs)
 
 

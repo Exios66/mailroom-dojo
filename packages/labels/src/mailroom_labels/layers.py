@@ -42,6 +42,18 @@ row per document (rank and status ``staged``, tier silver; ADR-0011)::
   the field labels, so a row with an empty ``fields`` is a ``malformed_record``, never a
   subclass correction dropped silently.
 
+``subclass_correction`` / ``mailroom-labels/subclass-corrections/v1`` — reviewed subclass
+decisions (the sandbox's ``data/labels/review/subclass_corrections.jsonl``), one per line::
+
+    {"document_id", "doc_class", "hub_subclass", "subclass", "verdict", "reviewed_at",
+     "reviewer"}
+
+  ``verdict`` is ``correct`` (the Hub's ``hub_subclass`` is wrong and ``subclass`` is right)
+  or ``rejected`` (the Hub subclass stands). The rows yield no label: each becomes a
+  ``SubclassCorrection`` in ``LayerRead.subclass_corrections``, which ``resolve`` consults
+  (a ``correct`` decision that fits the index is the document's subclass, and a layer row
+  carrying it is not stale) and the quality gate checks against the index.
+
 ``review`` / ``mailroom-labels/review/v2`` (current) — v1 (below) plus ``reviewer.id`` and
 ``reviewer.initials`` (id a name or null; initials 2 to 6 capital letters or null) and an
 optional ``gate`` block, null or ``{"round_id", "basis", "signed_by"}``, ``basis`` one of
@@ -87,7 +99,7 @@ from pydantic import ValidationError
 
 from mailroom_labels.errors import CorruptLine, UnknownSnapshotSchema
 from mailroom_labels.findings import finding
-from mailroom_labels.models import PRESENCES, CorpusEntry, Finding, LayerRecord
+from mailroom_labels.models import PRESENCES, CorpusEntry, Finding, LayerRecord, SubclassCorrection
 from mailroom_labels.snapshot import MANIFEST_NAME, LabelSnapshot, Row
 
 __all__ = [
@@ -100,6 +112,7 @@ __all__ = [
     "UPGRADES",
     "LayerRead",
     "corpus_index",
+    "corrected_subclasses",
     "hash_matches",
     "is_legacy_gold",
     "read_layer",
@@ -113,6 +126,7 @@ CURRENT_LAYER_SCHEMA: dict[str, str] = {
     "near_gold": "mailroom-interim-labels/v1",
     "review": "mailroom-labels/review/v2",
     "staged": "mailroom-labels/staged/v1",
+    "subclass_correction": "mailroom-labels/subclass-corrections/v1",
 }
 #: The first review row version, read through the upgrade below. ``import-review`` writes v2
 #: (with no gate block); the committed pre-gate snapshot is v1.
@@ -167,16 +181,19 @@ INITIALS = re.compile(r"^[A-Z]{2,6}\Z")  # \Z: "$" would also match before a fin
 
 @dataclass
 class LayerRead:
-    """What one snapshot contributed: labels, corpus entries (Hub only) and findings."""
+    """What one snapshot contributed: labels, corpus entries (Hub only), reviewed subclass
+    corrections (``subclass_correction`` only) and findings."""
 
     records: list[LayerRecord] = field(default_factory=list)
     corpus: list[CorpusEntry] = field(default_factory=list)
     findings: list[Finding] = field(default_factory=list)
+    subclass_corrections: list[SubclassCorrection] = field(default_factory=list)
 
     def extend(self, other: LayerRead) -> None:
         self.records.extend(other.records)
         self.corpus.extend(other.corpus)
         self.findings.extend(other.findings)
+        self.subclass_corrections.extend(other.subclass_corrections)
 
 
 def hash_matches(label_hash: str | None, index_hash: str | None) -> bool:
@@ -593,6 +610,48 @@ def _read_review(snap: LabelSnapshot, row: Row, out: LayerRead, *, legacy_gold: 
     )
 
 
+_CORRECTION_KEYS = {
+    "document_id",
+    "doc_class",
+    "hub_subclass",
+    "subclass",
+    "verdict",
+    "reviewed_at",
+    "reviewer",
+}
+
+
+def _read_subclass_correction(snap: LabelSnapshot, row: Row, out: LayerRead) -> None:
+    ctx, d = _Ctx(snap, row), row.data
+    doc = d.get("document_id")
+    problems = []
+    if set(d) != _CORRECTION_KEYS:
+        problems.append(f"keys must be {sorted(_CORRECTION_KEYS)}, got {sorted(d)}")
+    for key in ("document_id", "doc_class", "subclass", "reviewer"):
+        if not _is_name(d.get(key)):
+            problems.append(f"{key} must be a name")
+    if not _opt_name(d.get("hub_subclass")):
+        problems.append("hub_subclass must be a name or null")
+    if d.get("verdict") not in ("correct", "rejected"):
+        problems.append("verdict must be correct or rejected")
+    if not (d.get("reviewed_at") is None or isinstance(d.get("reviewed_at"), str)):
+        problems.append("reviewed_at must be text or null")
+    if problems:
+        out.findings.append(ctx.bad("; ".join(problems), doc))
+        return
+    out.subclass_corrections.append(
+        SubclassCorrection(
+            document_id=doc,
+            doc_class=d["doc_class"],
+            hub_subclass=d["hub_subclass"],
+            subclass=d["subclass"],
+            verdict=d["verdict"],
+            snapshot_id=snap.snapshot_id,
+            location=ctx.location,
+        )
+    )
+
+
 def _upgrade_steps(kind: str, schema: str) -> list[Callable[[dict[str, Any]], dict[str, Any]]] | None:
     """The upgrade functions from ``schema`` to the current one, or None if there is no path."""
     steps = []
@@ -661,7 +720,7 @@ def read_layer(snapshot: LabelSnapshot, *, legacy_gold_reviews: Mapping[str, str
                 out.findings.append(_Ctx(snapshot, row).bad(f"cannot upgrade {schema}: {exc!r}"))
                 continue
             row = Row(row.file, row.line, data)
-        marks = (len(out.records), len(out.corpus), len(out.findings))
+        marks = (len(out.records), len(out.corpus), len(out.findings), len(out.subclass_corrections))
         try:
             if kind == "hub":
                 _read_hub(snapshot, row, out, unverified)
@@ -671,6 +730,8 @@ def read_layer(snapshot: LabelSnapshot, *, legacy_gold_reviews: Mapping[str, str
                 _read_near_gold(snapshot, row, out)
             elif kind == "staged":
                 _read_staged(snapshot, row, out)
+            elif kind == "subclass_correction":
+                _read_subclass_correction(snapshot, row, out)
             else:
                 _read_review(snapshot, row, out, legacy_gold=legacy_gold)
         except ValidationError as exc:
@@ -678,6 +739,7 @@ def read_layer(snapshot: LabelSnapshot, *, legacy_gold_reviews: Mapping[str, str
             # record model refuses makes the whole row malformed, so it yields nothing,
             # not even what its earlier fields already added.
             del out.records[marks[0] :], out.corpus[marks[1] :], out.findings[marks[2] :]
+            del out.subclass_corrections[marks[3] :]
             doc = row.data.get("document_id", row.data.get("doc_id"))
             detail = f"a value the {exc.title} model refuses ({exc.error_count()} error(s))"
             out.findings.append(_Ctx(snapshot, row).bad(detail, doc))
@@ -692,6 +754,48 @@ def read_layers(
     for snap in snapshots:
         out.extend(read_layer(snap, legacy_gold_reviews=legacy_gold_reviews))
     return out
+
+
+@dataclass(frozen=True)
+class CorrectedSubclasses:
+    """``corrected_subclasses``' answer: ``applied`` (document id -> reviewed subclass),
+    ``mismatched`` (a ``correct`` decision that does not fit the index, with why) and
+    ``conflicts`` (document id -> the different subclasses its decisions name)."""
+
+    applied: Mapping[str, str]
+    mismatched: tuple[tuple[SubclassCorrection, str], ...]
+    conflicts: Mapping[str, tuple[str, ...]]
+
+
+def corrected_subclasses(
+    corrections: Iterable[SubclassCorrection], index: Mapping[str, CorpusEntry]
+) -> CorrectedSubclasses:
+    """Which reviewed subclass corrections apply. A ``correct`` decision applies when its
+    document is indexed with the same class and the index still files it under the decision's
+    ``hub_subclass`` (a decision written against another Hub revision is not applied), and no
+    other applicable decision of that document names another subclass (then none applies). A
+    ``rejected`` decision changes nothing."""
+    fitting: dict[str, set[str]] = {}
+    mismatched: list[tuple[SubclassCorrection, str]] = []
+    for c in sorted(corrections, key=lambda c: (c.document_id, c.location)):
+        if c.verdict != "correct":
+            continue
+        entry = index.get(c.document_id)
+        if entry is None:
+            mismatched.append((c, "the document is not in the corpus index"))
+        elif entry.doc_class != c.doc_class:
+            mismatched.append((c, f"class {c.doc_class!r}, the index says {entry.doc_class!r}"))
+        elif entry.subclass != c.hub_subclass:
+            mismatched.append(
+                (c, f"written against Hub subclass {c.hub_subclass!r}, the index says {entry.subclass!r}")
+            )
+        else:
+            fitting.setdefault(c.document_id, set()).add(c.subclass)
+    return CorrectedSubclasses(
+        applied={doc: next(iter(subs)) for doc, subs in sorted(fitting.items()) if len(subs) == 1},
+        mismatched=tuple(mismatched),
+        conflicts={doc: tuple(sorted(subs)) for doc, subs in sorted(fitting.items()) if len(subs) > 1},
+    )
 
 
 def corpus_index(entries: Iterable[CorpusEntry]) -> dict[str, CorpusEntry]:

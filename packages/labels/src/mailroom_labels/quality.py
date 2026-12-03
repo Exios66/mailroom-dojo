@@ -42,6 +42,7 @@ from mailroom_labels.layers import (
     REVIEW_V1_SCHEMA,
     LayerRead,
     corpus_index,
+    corrected_subclasses,
     hash_matches,
     is_legacy_gold,
     read_layer,
@@ -395,6 +396,44 @@ def _check_staged_subclasses(records: Sequence[LayerRecord], index: dict, out: _
             )
 
 
+def _check_subclass_corrections(read: LayerRead, index: dict, profile: ClientProfile, out: _Once) -> None:
+    """Reviewed subclass corrections against the index and the profile: one that does not fit
+    the index is a warning (the resolver ignores it), two that disagree are an error (neither
+    applies), and a corrected subclass the profile does not know is an ``unknown_subclass``."""
+    answer = corrected_subclasses(read.subclass_corrections, index)
+    for c, why in answer.mismatched:
+        out.add(
+            finding(
+                "subclass_correction_mismatch",
+                doc=c.document_id,
+                layer="subclass_correction",
+                detail=f"reviewed subclass {c.subclass!r} not applied: {why}",
+                location=c.location,
+            )
+        )
+    for doc, subs in answer.conflicts.items():
+        out.add(
+            finding(
+                "subclass_correction_conflict",
+                doc=doc,
+                layer="subclass_correction",
+                detail=f"reviewed corrections name different subclasses: {', '.join(map(repr, subs))}",
+            )
+        )
+    for doc, sub in answer.applied.items():
+        spec = profile.classes.get(index[doc].doc_class)
+        if spec is not None and sub not in spec.subclasses:
+            out.add(
+                finding(
+                    "unknown_subclass",
+                    doc=doc,
+                    layer="subclass_correction",
+                    detail=f"reviewed subclass {sub!r} is not a subclass of {index[doc].doc_class!r}",
+                ),
+                ("unknown_subclass", doc),
+            )
+
+
 def _text_unverified_owners(snapshots: Sequence[LabelSnapshot]) -> dict[str, str]:
     """Document id -> the first Hub snapshot (in the order given, as ``corpus_index`` keeps
     the first entry) whose manifest lists it under ``text_unverified_documents``."""
@@ -464,6 +503,7 @@ def check_read(
     _check_duplicates(read.records, out)
     _check_decisions(read.records, out)
     _check_staged_subclasses(read.records, index, out)
+    _check_subclass_corrections(read, index, profile, out)
 
     items = [
         f.model_copy(update={"known": True}) if known_entry(f, snapshots) is not None else f

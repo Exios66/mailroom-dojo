@@ -48,10 +48,15 @@ __all__ = [
     "LayerRecord",
     "ManifestFile",
     "SnapshotManifest",
+    "SubclassCorrection",
 ]
 
 Layer = Literal["hub", "interim", "near_gold", "review", "staged"]
 LAYERS: tuple[str, ...] = Layer.__args__  # type: ignore[attr-defined]
+#: Every snapshot kind: the label layers, and ``subclass_correction`` (reviewed subclass
+#: decisions, which yield no label).
+SnapshotKind = Literal["hub", "interim", "near_gold", "review", "staged", "subclass_correction"]
+SNAPSHOT_KINDS: tuple[str, ...] = SnapshotKind.__args__  # type: ignore[attr-defined]
 
 StatusWord = Literal["hub", "interim", "near_gold", "gold", "staged"]
 STATUS_WORDS: tuple[str, ...] = StatusWord.__args__  # type: ignore[attr-defined]
@@ -59,7 +64,7 @@ STATUS_WORDS: tuple[str, ...] = StatusWord.__args__  # type: ignore[attr-defined
 Tier = Literal["gold", "ground_truth", "silver"]
 
 #: Where a resolved document's subclass came from (``DocumentLabels.subclass_source``).
-SubclassSource = Literal["hub", "staged", "layer"]
+SubclassSource = Literal["hub", "staged", "correction", "layer"]
 TIERS: tuple[str, ...] = Tier.__args__  # type: ignore[attr-defined]
 
 Presence = Literal["populated", "schema_documented_absence", "not_applicable"]
@@ -188,6 +193,22 @@ class CorpusEntry(BaseModel):
     text_verified: bool = True
 
 
+class SubclassCorrection(BaseModel):
+    """One reviewed subclass decision of a ``subclass_correction`` snapshot: the review found
+    the Hub's ``hub_subclass`` for ``document_id`` wrong (``verdict`` ``correct``: ``subclass``
+    is right) or upheld it (``rejected``). ``location`` is ``<snapshot>/<file>:<line>``."""
+
+    model_config = _FROZEN
+
+    document_id: str
+    doc_class: str
+    hub_subclass: str | None
+    subclass: str
+    verdict: Literal["correct", "rejected"]
+    snapshot_id: str
+    location: str
+
+
 class FieldLabel(BaseModel):
     """The effective label of one field: the winning layer's value, plus every layer seen.
     ``tier`` is the profile's tier of ``status``."""
@@ -213,8 +234,9 @@ class DocumentLabels(BaseModel):
     resolved labels (so a reviewer can see them) but ``scorable_fields`` is empty.
     ``untrusted`` holds fields that only untrusted or stale layers labelled.
     ``subclass_source`` says where ``subclass`` came from: ``hub`` (the corpus index),
-    ``staged`` (a staged snapshot's reviewed correction, ADR-0011), ``layer`` (no index entry:
-    the first layer row that names one) or None when there is no subclass.
+    ``staged`` (a staged snapshot's reviewed correction, ADR-0011), ``correction`` (a reviewed
+    subclass correction of a ``subclass_correction`` snapshot that fits the index), ``layer``
+    (no index entry: the first layer row that names one) or None when there is no subclass.
     """
 
     model_config = _FROZEN
@@ -329,7 +351,7 @@ class SnapshotManifest(BaseModel):
 
     manifest_schema: str
     snapshot_id: str = Field(pattern=SNAPSHOT_ID_PATTERN)
-    kind: Layer
+    kind: SnapshotKind
     layer_schema: str
     stored_source: Mapping[str, JsonValue] = Field(alias="source", repr=False)
     builder: str
