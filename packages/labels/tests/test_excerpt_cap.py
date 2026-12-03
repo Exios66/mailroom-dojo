@@ -166,7 +166,7 @@ def test_the_import_cuts_excerpts_never_values_and_records_counts(tmp_path: Path
     assert [e["text"] for e in d1["evidence"]] == ["e e e e e e e e e e" + MARK, "short"]
     assert [(e["start"], e["end"]) for e in d1["evidence"]][0] == (0, 400)  # offsets name the full span
     excerpts = load_snapshot(first).manifest.source["excerpts"]
-    assert dict(excerpts) == {
+    assert {k: excerpts[k] for k in excerpts if k not in ("authority", "window")} == {
         "policy": {"name": "overlay-import.yaml", "sha256": "0" * 64},
         "max_chars": 20,
         "marker": MARK,
@@ -174,7 +174,15 @@ def test_the_import_cuts_excerpts_never_values_and_records_counts(tmp_path: Path
         "shortened": 1,
         "chars_before": 400 + 5 + 2,
         "chars_after": len("e e e e e e e e e e" + MARK) + 5 + 2,
+        "shortened_by_value": {  # the value is not in the excerpt: the head cut, not centred
+            "value_inside": 0,
+            "value_partial": 0,
+            "value_not_found": 1,
+            "value_no_value": 0,
+            "value_exceeds_cap": 0,
+        },
     }
+    assert "evidence of record" in excerpts["authority"]
 
 
 def test_without_a_policy_the_import_copies_excerpts_unchanged(tmp_path: Path) -> None:
@@ -198,3 +206,4 @@ def test_the_committed_near_gold_r2_excerpts_are_capped() -> None:
     assert longest <= 240
     recorded = load_snapshot(snap).manifest.source["excerpts"]
     assert recorded["max_chars"] == 240 and recorded["chars_after"] < recorded["chars_before"]
+

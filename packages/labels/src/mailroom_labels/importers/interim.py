@@ -27,6 +27,7 @@ def build_interim(
     known_warnings: Sequence[Mapping[str, str | None]] = (),
     allow_rejected: bool = False,
     excerpt_policy: ExcerptPolicy | None = None,
+    full_excerpts_also_at: Mapping[str, str] | None = None,
 ) -> SnapshotManifest:
     """Write the interim snapshot (see ``overlay.build_overlay``)."""
     return build_overlay(
@@ -41,4 +42,5 @@ def build_interim(
         known_warnings=known_warnings,
         allow_rejected=allow_rejected,
         excerpt_policy=excerpt_policy,
+        full_excerpts_also_at=full_excerpts_also_at,
     )

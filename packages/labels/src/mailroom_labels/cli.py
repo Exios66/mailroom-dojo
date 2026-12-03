@@ -20,6 +20,10 @@
 ``evidence`` write the field evidence report (JSON and Markdown) for a named label set of
              ``label-sets.yaml``, a split and the scoring profile; exit 1 when the set
              fails its gate or an input is invalid.
+``check-full-spans``
+             re-derive every concise evidence excerpt of an overlay snapshot from its
+             ``full_span`` pointer against a source checkout at the pinned commit; exit 0 when
+             all agree, 1 otherwise.
 ``import-splits``
              copy a split assignments file into ``config/clients/<client>/splits/<id>/`` with
              its manifest, after checking it against its source manifest and the corpus index
@@ -34,6 +38,7 @@ import json
 import re
 import shutil
 import tempfile
+from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated, Any
@@ -56,6 +61,7 @@ from mailroom_labels.importers import (
     check_snapshot,
 )
 from mailroom_labels.importers.common import file_sha256, known_warnings_for
+from mailroom_labels.importers.excerpts import check_full_spans
 from mailroom_labels.importers.hub import load_hub_pins
 from mailroom_labels.importers.overlay import load_excerpt_policy
 from mailroom_labels.layers import corpus_index, read_layers
@@ -270,6 +276,13 @@ def _overlay_command(name: str, build: Callable[..., Any], what: str) -> None:
                 help="overlay-import.yaml: cap evidence excerpts (never values); none copies them as given.",
             ),
         ] = None,
+        full_excerpts_also_at: Annotated[
+            str | None,
+            typer.Option(
+                "--full-excerpts-also-at",
+                help="<commit>:<path> of an earlier snapshot here that also holds the full excerpts.",
+            ),
+        ] = None,
         check: CheckOpt = False,
     ) -> None:
         sid = snapshot_id or out.name
@@ -277,6 +290,12 @@ def _overlay_command(name: str, build: Callable[..., Any], what: str) -> None:
             policy = None if excerpt_policy is None else load_excerpt_policy(excerpt_policy)
         except ConfigError as exc:
             raise _usage_error(str(exc)) from exc
+        also_at = None
+        if full_excerpts_also_at is not None:
+            at_commit, _, at_path = full_excerpts_also_at.partition(":")
+            if not re.fullmatch(r"[0-9a-f]{40}", at_commit) or not at_path or at_path.startswith("/"):
+                raise _usage_error("--full-excerpts-also-at: <40-hex commit>:<repository-relative path>")
+            also_at = {"repository": "this repository", "commit": at_commit, "path": at_path}
         _run_import(
             out,
             check,
@@ -290,6 +309,7 @@ def _overlay_command(name: str, build: Callable[..., Any], what: str) -> None:
                 known_warnings=known_warnings_for(known_warnings, sid),
                 allow_rejected=allow_rejected,
                 excerpt_policy=policy,
+                full_excerpts_also_at=also_at,
             ),
             sid,
         )
@@ -300,6 +320,26 @@ def _overlay_command(name: str, build: Callable[..., Any], what: str) -> None:
 
 _overlay_command("import-interim", build_interim, "interim")
 _overlay_command("import-near-gold", build_near_gold, "near-gold")
+
+
+@app.command("check-full-spans")
+def check_full_spans_command(
+    snapshot: Annotated[Path, typer.Option("--snapshot", help="An overlay snapshot with capped excerpts.")],
+    source_root: Annotated[
+        Path, typer.Option("--source-root", help="A checkout of the source repository at the pinned commit.")
+    ],
+) -> None:
+    """Re-derive every concise excerpt from its full_span pointer; exit 0 when all agree, 1 not."""
+    try:
+        result = check_full_spans(snapshot, source_root)
+    except LabelsError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    problems = result["problems"]
+    typer.echo(f"pointers {result['pointers']}, agree {result['agree']}, problems {len(problems)}")
+    for kind, count in sorted(Counter(p["kind"] for p in problems).items()):
+        typer.echo(f"  {kind}: {count}")
+    raise typer.Exit(1 if problems else 0)
 
 
 def _named(items: list[str], root: Path | None) -> list[tuple[Path, str]]:

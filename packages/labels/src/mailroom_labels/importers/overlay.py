@@ -13,14 +13,18 @@ importer:
    the same name, sorted by document id;
 3. lists every line that is not one JSON object under ``source.rejected_lines`` instead of
    writing it;
-4. with an excerpt policy (``load_excerpt_policy``: a client's ``overlay-import.yaml``), cuts
-   every evidence excerpt (``labels.<field>.evidence[].text``, or a plain-string item) longer
-   than ``evidence_excerpt_max_chars`` characters at a word boundary and ends it with the
-   policy's ``ellipsis`` marker (``shorten_excerpt``). The span offsets (``start``, ``end``)
-   still name the full span in the document. A label value is never shortened. The manifest
-   records the policy (file name and sha256), the cap and marker, and counts only: excerpts
-   seen, shortened, and total characters before and after (``source.excerpts``). Without a
-   policy the excerpts are copied unchanged (as the committed earlier imports were built).
+4. with an excerpt policy (``load_excerpt_policy``: a client's ``overlay-import.yaml``),
+   replaces every evidence excerpt (``labels.<field>.evidence[].text``) longer than
+   ``evidence_excerpt_max_chars`` characters by a concise excerpt: a window of it centred on the
+   label's value, cut at word boundaries and marked with the policy's ``ellipsis``
+   (``mailroom_labels.importers.excerpts``). The concise excerpt is the evidence of record; the
+   span gains a ``full_span`` pointer (no text: source file, document, field, evidence index,
+   the full excerpt's sha256 and length, the window's offsets in it, the value status) and,
+   when the value is longer than the cap, ``value_exceeds_cap``. The span offsets (``start``,
+   ``end``) still name the full span in the document. A label value is never shortened. The
+   manifest records the policy (file name and sha256), the cap and marker, the authority
+   statement, and counts only (``source.excerpts``). Without a policy the excerpts are copied
+   unchanged (as the committed earlier imports were built).
 
 Statuses are never rewritten here: an interim ``disputed`` label stays ``disputed`` with
 ``use_as_truth`` false, and the layer reader keeps it out of the truth.
@@ -29,7 +33,6 @@ Statuses are never rewritten here: an interim ``disputed`` label stays ``dispute
 from __future__ import annotations
 
 import json
-import re
 from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -48,12 +51,19 @@ from mailroom_labels.importers.common import (
     read_source,
     refuse_dropped,
 )
+from mailroom_labels.importers.excerpts import (
+    VALUE_STATUSES,
+    full_span_pointer,
+    shorten_excerpt,
+    window_excerpt,
+)
 from mailroom_labels.layers import CURRENT_LAYER_SCHEMA
 from mailroom_labels.models import SnapshotManifest
 from mailroom_labels.profile import load_unique_yaml
 from mailroom_labels.snapshot import write_snapshot
 
 __all__ = [
+    "EXCERPT_AUTHORITY",
     "EXCERPT_POLICY_SCHEMA",
     "OVERLAY_SCHEMA",
     "ExcerptPolicy",
@@ -63,6 +73,13 @@ __all__ = [
 ]
 
 EXCERPT_POLICY_SCHEMA = "mailroom-labels/overlay-import/v1"
+#: What the snapshot manifest says about a shortened excerpt and its pointer.
+EXCERPT_AUTHORITY = (
+    "The concise excerpt is the evidence of record. full_span is a reference only: it names "
+    "where the full excerpt is and never overrides the concise one; no check reads through it."
+)
+#: The per-status counts of shortened excerpts (``excerpts.VALUE_STATUSES``).
+_STATUS_COUNTS = tuple(f"value_{s}" for s in VALUE_STATUSES)
 
 OVERLAY_SCHEMA = "mailroom-interim-labels/v1"
 _MANIFEST = "MANIFEST.json"
@@ -118,29 +135,15 @@ def load_excerpt_policy(path: Path | str) -> ExcerptPolicy:
     return ExcerptPolicy(max_chars=cap, marker=marker, sha256=sha256(data).hexdigest(), name=path.name)
 
 
-_SPACE = re.compile(r"\s")
-
-
-def shorten_excerpt(text: str, max_chars: int, marker: str) -> str:
-    """``text`` unchanged when it has at most ``max_chars`` characters; else its longest
-    prefix that ends before a whitespace character (or, with none, its plain prefix), trimmed,
-    plus ``marker``, at most ``max_chars`` characters in all. Characters are code points, so a
-    multi-byte character is never split."""
-    if len(text) <= max_chars:
-        return text
-    room = max_chars - len(marker)
-    head = text[:room]
-    if not _SPACE.match(text[room]):  # the cut falls inside a word: back up to its start
-        spaces = [m.start() for m in _SPACE.finditer(head)]
-        if spaces and head[: spaces[-1]].strip():
-            head = head[: spaces[-1]]
-    return head.rstrip() + marker
-
-
-def _cap_excerpts(rows: list[dict[str, Any]], policy: ExcerptPolicy, tally: Counter) -> list[dict[str, Any]]:
-    """The rows with every evidence excerpt capped (a copy where one changes; values untouched)."""
+def _cap_excerpts(
+    rows: list[tuple[int, dict[str, Any]]], policy: ExcerptPolicy, tally: Counter, origin: Mapping[str, str]
+) -> list[dict[str, Any]]:
+    """The rows with every evidence excerpt longer than the cap replaced by its value-centred
+    concise excerpt and a ``full_span`` pointer (``mailroom_labels.importers.excerpts``); values
+    and excerpts within the cap untouched. ``origin`` names the source file (``repository``,
+    ``commit``, ``path``); each row comes with its source line number."""
     out = []
-    for row in rows:
+    for line, row in rows:
         labels = row.get("labels")
         if not isinstance(labels, dict):
             out.append(row)
@@ -152,17 +155,36 @@ def _cap_excerpts(rows: list[dict[str, Any]], policy: ExcerptPolicy, tally: Coun
                 new_labels[name] = label
                 continue
             spans = []
-            for span in evidence:
+            for index, span in enumerate(evidence):
                 text = span.get("text") if isinstance(span, dict) else span
                 if not isinstance(text, str):
                     spans.append(span)
                     continue
-                cut = shorten_excerpt(text, policy.max_chars, policy.marker)
                 tally["excerpts"] += 1
                 tally["chars_before"] += len(text)
-                tally["chars_after"] += len(cut)
-                tally["shortened"] += cut != text
-                spans.append({**span, "text": cut} if isinstance(span, dict) else cut)
+                if len(text) <= policy.max_chars:
+                    tally["chars_after"] += len(text)
+                    spans.append(span)
+                    continue
+                window = window_excerpt(text, label.get("value"), policy.max_chars, policy.marker)
+                tally["shortened"] += 1
+                tally["chars_after"] += len(window.text)
+                tally[f"value_{window.status}"] += 1
+                pointer = full_span_pointer(
+                    **origin,
+                    doc_id=str(row.get("doc_id")),
+                    line=line,
+                    field=name,
+                    evidence_index=index,
+                    full=text,
+                    window=window,
+                    is_list=isinstance(label.get("value"), list),
+                )
+                new_span = dict(span) if isinstance(span, dict) else {}
+                new_span.update(text=window.text, full_span=pointer)
+                if window.status == "exceeds_cap":
+                    new_span["value_exceeds_cap"] = True
+                spans.append(new_span)
             new_labels[name] = {**label, "evidence": spans}
         out.append({**row, "labels": new_labels})
     return out
@@ -190,12 +212,14 @@ def build_overlay(
     known_warnings: Sequence[Mapping[str, str | None]] = (),
     allow_rejected: bool = False,
     excerpt_policy: ExcerptPolicy | None = None,
+    full_excerpts_also_at: Mapping[str, str] | None = None,
 ) -> SnapshotManifest:
     """Write an ``interim`` or ``near_gold`` snapshot from a sandbox overlay directory.
 
     ``source_path`` is how the directory is named in the manifest (its path inside
     ``repository`` at ``commit``), never a local path. ``excerpt_policy`` caps evidence
-    excerpts (step 4 of the module docstring).
+    excerpts (step 4 of the module docstring); ``full_excerpts_also_at`` (``commit`` and
+    ``path`` in this repository) names an earlier snapshot that also holds the full excerpts.
     """
     if kind not in ("interim", "near_gold"):
         raise ValueError(f"an overlay snapshot is interim or near_gold, not {kind!r}")
@@ -241,7 +265,9 @@ def build_overlay(
         rejected.extend(bad)
         files[name] = [r.data for r in rows]
         if excerpt_policy is not None:
-            files[name] = _cap_excerpts(files[name], excerpt_policy, excerpt_tally)
+            origin = {"repository": repository, "commit": commit, "path": f"{source_path}/{name}"}
+            numbered = [(r.line, r.data) for r in rows]
+            files[name] = _cap_excerpts(numbered, excerpt_policy, excerpt_tally, origin)
         file_facts.append({"path": f"{source_path}/{name}", "sha256": actual, "rows": len(rows)})
         for r in rows:
             labels = r.data.get("labels")
@@ -268,8 +294,13 @@ def build_overlay(
             "policy": {"name": excerpt_policy.name, "sha256": excerpt_policy.sha256},
             "max_chars": excerpt_policy.max_chars,
             "marker": excerpt_policy.marker,
+            "authority": EXCERPT_AUTHORITY,
+            "window": "centred on the label value (importers/excerpts.py); head cut when not found",
             **{k: excerpt_tally[k] for k in ("excerpts", "shortened", "chars_before", "chars_after")},
+            "shortened_by_value": {k: excerpt_tally[k] for k in _STATUS_COUNTS},
         }
+        if full_excerpts_also_at is not None:
+            source["excerpts"]["full_excerpts_also_at"] = dict(full_excerpts_also_at)
     return write_snapshot(
         out_dir,
         files,
