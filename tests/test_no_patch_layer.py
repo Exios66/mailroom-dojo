@@ -321,6 +321,27 @@ POSITIVE: list[tuple[str, str, str]] = [
         "import _operator, sys\n_operator.setitem(sys.modules, 'j', None)\n",
         "G1 sys-modules-write",
     ),
+    # a loader method counts only on importlib or builtins (any alias) or a module a loader returned
+    (
+        "aliased-importlib-loader",
+        "import importlib as il\nil.import_module('json').dumps = len\n",
+        "G1 attribute-assignment",
+    ),
+    (
+        "rebound-importlib-loader",
+        "import importlib\nil = importlib\nm = il.import_module('json')\nm.dumps = len\n",
+        "G1 attribute-assignment",
+    ),
+    (
+        "builtins-dunder-import",
+        "import builtins\nbuiltins.__import__('json').dumps = len\n",
+        "G1 attribute-assignment",
+    ),
+    (
+        "loader-through-loader",
+        "__import__('importlib').import_module('json').dumps = len\n",
+        "G1 attribute-assignment",
+    ),
 ]
 
 
@@ -458,6 +479,11 @@ NEGATIVE: list[tuple[str, str]] = [
     ("local-dict-update", "d = {}\nd.update(x=1)\nd.pop('x')\n"),
     ("rebound-plain-variable", "x = object()\ny = x\ny.attr = 2\n"),
     ("loader-result-read", "x = __import__('json').dumps({})\n"),
+    (
+        "own-import-module-method",
+        "class Factory:\n    def import_module(self):\n        return object()\n\n\n"
+        "record = Factory().import_module()\nrecord.value = 1\nFactory().import_module().other = 2\n",
+    ),
     (
         "setattr-alias-on-self",
         "class A:\n    def m(self):\n        s = setattr\n        s(self, 'x', 1)\n",

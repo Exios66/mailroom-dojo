@@ -62,7 +62,10 @@ comprehension or a function argument). A namespace bound to a plain name
 (``d = json.__dict__``, then ``d['f'] = g``, ``d |= {...}``, ``d.update(...)`` or
 ``operator.setitem(d, ...)``); ``sys.modules`` bound to a name is followed, a namespace is
 not. ``sys.modules`` reached other than through ``sys`` (``importlib.sys.modules``). A
-mapping method called unbound on its type (``dict.__setitem__(sys.modules, ...)``,
+loader reached other than through ``importlib``, ``builtins``, a name bound to a loader or a
+loader call (``sys.modules['importlib'].import_module('m').f = g``): a method merely named
+``import_module`` on any other object is not a loader. A mapping
+method called unbound on its type (``dict.__setitem__(sys.modules, ...)``,
 ``dict.update(vars(json), ...)``). ``setattr``, ``delattr``, ``builtins``, ``operator`` or
 an item setter reached through an attribute, a loader call, ``getattr`` or a container
 (``getattr(builtins, 'setattr')``, ``importlib.import_module('operator').setitem``). A name
@@ -258,14 +261,23 @@ class _Bindings:
             and func.value.id in self.operator_names
         )
 
+    def is_loader(self, func: ast.expr) -> bool:
+        """``import_module`` or ``__import__`` under any spelling followed so far: a bound name,
+        or the attribute on ``importlib`` or ``builtins`` (any alias) or on a module a loader
+        call returned (``__import__('importlib').import_module``). A method of that name on
+        anything else (``Factory().import_module``) is not a loader."""
+        if isinstance(func, ast.Name):
+            return func.id in self.loader_names
+        if not (isinstance(func, ast.Attribute) and func.attr in _LOADERS):
+            return False
+        receiver = func.value
+        if isinstance(receiver, ast.Name):
+            return receiver.id in self.importlib_names or receiver.id in self.builtins_names
+        return self.is_loader_call(receiver)
+
     def is_loader_call(self, node: ast.expr) -> bool:
         """``import_module(...)`` or ``__import__(...)`` under any spelling followed so far."""
-        if not isinstance(node, ast.Call):
-            return False
-        func = node.func
-        return (isinstance(func, ast.Name) and func.id in self.loader_names) or (
-            isinstance(func, ast.Attribute) and func.attr in _LOADERS
-        )
+        return isinstance(node, ast.Call) and self.is_loader(node.func)
 
     def is_sys_modules(self, node: ast.expr) -> bool:
         if isinstance(node, ast.Name):
@@ -289,7 +301,7 @@ class _Bindings:
                 sets.append(self.sys_modules_names)
             if value.attr == "reload" and value.value.id in self.importlib_names:
                 sets.append(self.reload_names)
-            if value.attr in _LOADERS:
+            if self.is_loader(value):
                 sets.append(self.loader_names)
             # ``s = object.__setattr__`` (an unbound setter), but not ``s = self.__setattr__``
             if self.is_attr_setter(value) or (value.attr in _DUNDER_SETTERS and value.value.id != "self"):
