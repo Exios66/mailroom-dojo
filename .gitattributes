@@ -1,2 +1,12 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Knowledge wiki: generated graph exports and vendored minified JavaScript are collapsed in
+# GitHub diffs and treated as binary by local diffs. Regenerate them; never hand-edit them.
+knowledge/_meta/graph/** linguist-generated=true -diff
+tools/wiki/vendor/**/*.min.js linguist-vendored=true -diff
+# Generated wiki pages: collapsed in GitHub diffs, still diffable locally.
+knowledge/sources/** linguist-generated=true
+knowledge/entities/** linguist-generated=true
+knowledge/concepts/** linguist-generated=true
+knowledge/_meta/index.md linguist-generated=true
