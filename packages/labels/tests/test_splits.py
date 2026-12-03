@@ -47,7 +47,16 @@ def _lines(sets: dict[str, str] = SETS, docs: dict[str, str] = DOCS) -> list[str
     return [_line(d, s, docs.get(d, "letter")) for d, s in sets.items()]
 
 
-def _source(tmp_path: Path, lines: list[str], sizes: dict[str, int] | None = None) -> tuple[Path, Path]:
+def _source(
+    tmp_path: Path,
+    lines: list[str],
+    sizes: dict[str, int] | None = None,
+    retired: dict[str, list[str]] | None = None,
+    retired_count: dict[str, int] | None = None,
+) -> tuple[Path, Path]:
+    """A source split; ``retired`` writes ``<set>-retired.ids`` files (with a comment header)
+    listed in the source manifest's ``files`` and ``retired`` counts (``retired_count`` overrides
+    a count)."""
     tmp_path.mkdir(parents=True, exist_ok=True)
     data = ("\n".join(lines) + "\n").encode("utf-8")
     src = tmp_path / "assignments.jsonl"
@@ -60,20 +69,29 @@ def _source(tmp_path: Path, lines: list[str], sizes: dict[str, int] | None = Non
             except (ValueError, KeyError, TypeError):
                 continue
             sizes[name] = sizes.get(name, 0) + 1
-    manifest = {
+    manifest: dict[str, Any] = {
         "dataset": {"revision": "c" * 40, "rows": len(lines)},
         "files": {"assignments.jsonl": sha256(data).hexdigest()},
         "schema": "example.split/v1",
         "seed": 7,
         "sizes": sizes,
     }
+    if retired:
+        manifest["retired"] = {}
+        for set_name, ids in retired.items():
+            ids_data = ("# spent by a tuning decision\n" + "".join(f"{d}\n" for d in ids)).encode()
+            (tmp_path / f"{set_name}-retired.ids").write_bytes(ids_data)
+            manifest["files"][f"{set_name}-retired.ids"] = sha256(ids_data).hexdigest()
+            manifest["retired"][set_name] = (retired_count or {}).get(set_name, len(ids))
     man = tmp_path / "manifest.json"
     man.write_text(json.dumps(manifest), encoding="utf-8")
     return src, man
 
 
 def _build(tmp_path: Path, lines: list[str], index: dict[str, CorpusEntry] | None = None, **kw: Any) -> Path:
-    src, man = _source(tmp_path / "src", lines, kw.pop("sizes", None))
+    src, man = _source(
+        tmp_path / "src", lines, kw.pop("sizes", None), kw.pop("retired", None), kw.pop("retired_count", None)
+    )
     out = tmp_path / "splits" / "example-v1"
     build_splits(
         out,
@@ -295,4 +313,80 @@ def test_the_committed_split_covers_the_index_once() -> None:
     assert manifest["dataset_revisions"]["drawn_on"] == "ff4ca546d4346991628c2616ae014afc15e9fe04"
     assert manifest["dataset_revisions"]["index"]["revision"] == "ccd040f6a1b6b414bdefd161cdc622b68f6dacf8"
     assert manifest["seed"] == 20261118 and manifest["index_check"]["result"] == "pass"
-    assert split.manifest_hash == "5c3674b32891f8c235f4884bc251b6bcb5f0e20d725c0ebfca8001331f97d56a"
+    assert split.manifest_hash == "4c48481a551f728e1dbe1ad60e401ac1c96a4f3184e73abc342d045dafa80f13"
+
+
+# --- retired members (the sandbox's <set>-retired.ids) ------------------------------------------
+
+
+def test_retired_members_keep_their_set_and_are_marked(tmp_path: Path) -> None:
+    out = _build(tmp_path, _lines(), retired={"heldout": ["F2"]})
+    split = load_splits(out, _index())
+    assert split.set_of("F2") == "heldout" and split.counts()["heldout"] == 2
+    assert split.is_retired("F2") and not split.is_retired("D3") and not split.is_retired("nope")
+    assert split.retired() == {"heldout": ("F2",)}
+    manifest = json.loads((out / "manifest.json").read_text())
+    data = (tmp_path / "src/heldout-retired.ids").read_bytes()
+    assert manifest["retired"] == {
+        "heldout": {"path": "heldout-retired.ids", "sha256": sha256(data).hexdigest(), "count": 1}
+    }
+    assert (out / "heldout-retired.ids").read_bytes() == data  # a byte copy, header kept
+
+
+def test_a_split_without_retired_members_says_so(tmp_path: Path) -> None:
+    split = load_splits(_build(tmp_path, _lines()))
+    assert split.retired() == {} and not split.is_retired("F2")
+    assert json.loads((tmp_path / "splits/example-v1/manifest.json").read_text())["retired"] == {}
+
+
+@pytest.mark.parametrize(
+    ("retired", "count", "message"),
+    [
+        ({"heldout": ["D1"]}, None, "D1: retired from 'heldout' but assigned to 'dev'"),
+        ({"heldout": ["F2"]}, {"heldout": 2}, "heldout-retired.ids: 1 ids, the source manifest says 2"),
+    ],
+    ids=["outside_its_set", "count"],
+)
+def test_the_import_refuses_a_bad_retired_list(
+    tmp_path: Path, retired: dict[str, list[str]], count: dict[str, int] | None, message: str
+) -> None:
+    with pytest.raises(ImportRefused, match=message):
+        _build(tmp_path, _lines(), retired=retired, retired_count=count)
+
+
+def test_the_import_refuses_a_retired_file_its_manifest_does_not_list(tmp_path: Path) -> None:
+    src, man = _source(tmp_path / "src", _lines(), retired={"heldout": ["F2"]})
+    (tmp_path / "src/heldout-retired.ids").write_text("F2\nD3\n")
+    with pytest.raises(ImportRefused, match="heldout-retired.ids: sha256"):
+        build_splits(
+            tmp_path / "out",
+            source_file=src,
+            source_manifest=man,
+            source_path="config/splits/example",
+            repository="example/sandbox",
+            commit=COMMIT,
+            index=_index(),
+            index_ref=INDEX_REF,
+        )
+
+
+def test_load_refuses_a_changed_retired_list(tmp_path: Path) -> None:
+    out = _build(tmp_path, _lines(), retired={"heldout": ["F2"]})
+    (out / "heldout-retired.ids").write_text("F2\nD3\n")
+    with pytest.raises(ConfigError, match="heldout-retired.ids"):
+        load_splits(out)
+
+
+def test_load_refuses_a_missing_retired_list(tmp_path: Path) -> None:
+    out = _build(tmp_path, _lines(), retired={"heldout": ["F2"]})
+    (out / "heldout-retired.ids").unlink()
+    with pytest.raises(ConfigError, match="heldout-retired.ids"):
+        load_splits(out)
+
+
+def test_the_committed_split_carries_the_ten_retired_heldout_documents() -> None:
+    split = load_splits(COMMITTED)
+    retired = split.retired()
+    assert list(retired) == ["heldout"] and len(retired["heldout"]) == 10
+    assert all(split.set_of(d) == "heldout" and split.is_retired(d) for d in retired["heldout"])
+    assert json.loads((COMMITTED / "manifest.json").read_text())["source"]["commit"].startswith("df4dfd1")

@@ -66,8 +66,10 @@ code.
    `config/splits/runbook-v2/assignments.jsonl` from the sandbox once, with the sandbox commit, the
    source file's sha256, the dataset revision it was drawn on (`ff4ca546`, from the sandbox
    split manifest) and the seed, into a `manifest.json` beside it. Nothing reads the sandbox
-   at run or test time. Only `assignments.jsonl` is copied: the sandbox's `.ids` files are views
-   of it.
+   at run or test time. Only `assignments.jsonl` and the retired lists (`heldout-retired.ids`:
+   10 exposed held-out documents the sandbox retired from its sealed set) are copied: the
+   sandbox's other `.ids` files are views of them. A retired document keeps its set and is
+   counted apart (`heldout-retired`) in the field evidence report.
 5. **Evidence uses the runbook-v2 sets** (`pool`, `calibration`, `dev`, `heldout`), not the Hub's
    `train` and `test`. The Hub split stays in the snapshot rows and in the coverage report.
 6. **The rules gate; a person picks.** The rules file holds every threshold, marked

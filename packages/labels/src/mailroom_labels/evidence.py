@@ -5,7 +5,9 @@ section 1). The numbers decide whether a field can be measured; the evidence rul
 
 Counted over the **verified** documents of a resolved label set only. An unverified document
 is counted and listed by id per class, never used. Every document of the set must have a set
-in the split assignments: a missing one is an error (``ConfigError``), never a skip.
+in the split assignments: a missing one is an error (``ConfigError``), never a skip. A retired
+member of a set (``SplitAssignments.is_retired``: the sandbox's spent held-out documents) is
+counted under its own bucket ``<set>-retired`` (one of the report's ``sets``), never in its set.
 
 Per field (of each class the profile defines):
 
@@ -48,7 +50,7 @@ import yaml
 from mailroom_labels.errors import ConfigError
 from mailroom_labels.models import TIERS, DocumentLabels
 from mailroom_labels.profile import ClientProfile, load_unique_yaml
-from mailroom_labels.splits import SplitAssignments, load_splits
+from mailroom_labels.splits import RETIRED_SUFFIX, SplitAssignments, load_splits
 from mailroom_record.hashing import canonical_json
 
 __all__ = [
@@ -203,7 +205,9 @@ def field_evidence(
     if unknown or not counted_tiers:
         raise ValueError(f"counted_tiers must name tiers of {TIERS}, got {list(counted_tiers)}")
     counted = frozenset(counted_tiers)
-    sets = tuple(sorted(splits.sets))
+    # A retired member keeps its set in the split but is counted apart from it, under
+    # ``<set>-retired``, as the sandbox leaves it out of its set's draw.
+    sets = tuple(sorted({*splits.sets, *(f"{s}{RETIRED_SUFFIX}" for s in splits.retired())}))
     docs = sorted(documents, key=lambda d: d.document_id)
     missing = [d.document_id for d in docs if splits.set_of(d.document_id) is None]
     if missing:
@@ -231,6 +235,8 @@ def field_evidence(
             row["unverified"].append(doc.document_id)
             continue
         set_name = splits.set_of(doc.document_id) or ""
+        if splits.is_retired(doc.document_id):
+            set_name += RETIRED_SUFFIX
         sub = doc.subclass or _NO_SUBCLASS
         row["documents"] += 1
         row["documents_by_set"][set_name] += 1

@@ -23,8 +23,15 @@
     "result": "pass",
     "subclass_disagreements": 0
   },
-  "manifest_hash": "5c3674b32891f8c235f4884bc251b6bcb5f0e20d725c0ebfca8001331f97d56a",
-  "manifest_schema": "mailroom-labels/splits/v1",
+  "manifest_hash": "4c48481a551f728e1dbe1ad60e401ac1c96a4f3184e73abc342d045dafa80f13",
+  "manifest_schema": "mailroom-labels/splits/v2",
+  "retired": {
+    "heldout": {
+      "count": 10,
+      "path": "heldout-retired.ids",
+      "sha256": "7383462a35b144ce0006fce7261b0126c90fa1d459e435b953a5755a2c561691"
+    }
+  },
   "row_schema": "mailroom.experiment_split/v1",
   "seed": 20261118,
   "sets": {

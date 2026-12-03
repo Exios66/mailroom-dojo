@@ -62,6 +62,8 @@ What the labels package must prove and how each claim is tested. The plan is
 | Rows are checked even when a hand-written manifest matches | `test_load_refuses_a_duplicate_even_when_the_manifest_matches` |
 | The mapping does not depend on row order (property) | `test_the_loaded_mapping_does_not_depend_on_row_order` |
 | The committed split covers the Hub index once, with its source commit, hashes and revisions | `test_the_committed_split_covers_the_index_once` |
+| Retired members (the sandbox's `<set>-retired.ids`) are copied, verified and marked, keeping their set | `test_retired_members_keep_their_set_and_are_marked`, `test_a_split_without_retired_members_says_so`, `test_the_committed_split_carries_the_ten_retired_heldout_documents` |
+| A retired list outside its set, with the wrong count or not the one the source lists is refused; a changed or missing one fails the load | `test_the_import_refuses_a_bad_retired_list`, `test_the_import_refuses_a_retired_file_its_manifest_does_not_list`, `test_load_refuses_a_changed_retired_list`, `test_load_refuses_a_missing_retired_list` |
 
 Fault matrix: corrupt line, missing id, duplicate id, unknown set, id outside the index, class
 disagreement, indexed document with no set, changed, missing or extra file, edited manifest.
@@ -83,6 +85,7 @@ committed `current` set.
 | A subclass-only field is reported per offering subclass | `test_a_subclass_only_field_is_reported_per_offering_subclass` |
 | Unverified documents are counted and listed, never used | `test_unverified_documents_are_counted_and_listed_never_used` |
 | A document with no set is an error, not a skip | `test_a_document_missing_from_the_split_is_an_error_not_a_skip` |
+| A retired member is counted under `<set>-retired`, never in its set | `test_retired_members_are_counted_apart_from_their_set` |
 | The counted tiers decide what each count rests on; the by-tier columns show every tier | `test_counted_tiers_choose_what_the_counts_rest_on` |
 | Same bytes under shuffled documents and split rows (property) | `test_the_report_does_not_depend_on_input_order` |
 | No value text in the report (sentinel with a positive control) | `test_no_value_text_reaches_the_report`, `test_the_value_token_is_the_labels_reports_token` |

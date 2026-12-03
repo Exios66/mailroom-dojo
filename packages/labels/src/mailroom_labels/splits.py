@@ -1,13 +1,18 @@
 """Split assignments: which experiment set (for example ``pool``, ``calibration``, ``dev``,
 ``heldout``) each document of the corpus belongs to, as committed data with provenance.
 
-A split directory (``config/clients/<client>/splits/<split_id>/``) holds exactly two files:
+A split directory (``config/clients/<client>/splits/<split_id>/``) holds:
 
 - ``assignments.jsonl``: a byte copy of the source file, one JSON object per document with at
   least ``id`` (the document id), ``set`` and ``doc_class``; other keys are kept as given;
+- ``<set>-retired.ids`` for each set with retired members: a byte copy of the source's list
+  of spent members (one id per line, ``#`` comments allowed). A retired document keeps its
+  assignment (the split still rebuilds from its seed) but leaves its set's draw: a tuning
+  decision already read it (the sandbox retired 10 exposed held-out documents this way);
 - ``manifest.json``: the file's sha256, rows and bytes; the set names and their sizes; the
-  seed and row schema the source declares; where the file came from (repository, commit, path,
-  the source file's and the source manifest's sha256); both dataset revisions (the one the split
+  seed and row schema the source declares; ``retired`` (per set: the list's file name, sha256
+  and count; ``{}`` when none); where the files came from (repository, commit, path, the
+  source file's and the source manifest's sha256); both dataset revisions (the one the split
   was drawn on, and the corpus index it was checked against); the result of that check; and
   ``manifest_hash`` (``hash_obj`` of every other key).
 
@@ -18,7 +23,9 @@ that every indexed document has exactly one set. Every problem is collected and 
 outside the index, a class that disagrees with the index, an indexed document with no set.
 ``build_splits`` (the ``mailroom-labels import-splits`` command) copies the source file once,
 refusing it (``ImportRefused``) when its sha256 is not the one its source manifest lists, a
-set's row count is not the size the source manifest states, or the index check fails.
+set's row count is not the size the source manifest states, or the index check fails; and
+copies each retired list the source manifest counts (``retired: {set: n}``), refusing one
+whose sha256 is not listed, whose count differs, or that names a document of another set.
 
 No set name, class or field is fixed here: the set names come from the source manifest.
 """
@@ -45,6 +52,7 @@ from mailroom_record.hashing import hash_obj
 __all__ = [
     "ASSIGNMENTS_FILE",
     "MANIFEST_FILE",
+    "RETIRED_SUFFIX",
     "SPLITS_MANIFEST_SCHEMA",
     "SplitAssignments",
     "build_splits",
@@ -53,7 +61,10 @@ __all__ = [
     "parse_assignments",
 ]
 
-SPLITS_MANIFEST_SCHEMA = "mailroom-labels/splits/v1"
+SPLITS_MANIFEST_SCHEMA = "mailroom-labels/splits/v2"
+#: The file name suffix of a set's retired list (the sandbox's ``<set>-retired.ids``), and of
+#: the bucket the field evidence report counts retired members under.
+RETIRED_SUFFIX = "-retired"
 ASSIGNMENTS_FILE = "assignments.jsonl"
 MANIFEST_FILE = "manifest.json"
 _HEX40 = re.compile(r"^[0-9a-f]{40}\Z")
@@ -62,12 +73,26 @@ _HEX64 = re.compile(r"^[0-9a-f]{64}\Z")
 
 @dataclass(frozen=True)
 class SplitAssignments:
-    """A verified split: ``set_of(document_id)``, ``counts()``, ``document_ids(set_name)``."""
+    """A verified split: ``set_of(document_id)``, ``counts()``, ``document_ids(set_name)``,
+    ``is_retired(document_id)`` and ``retired()``."""
 
     split_id: str
     manifest_hash: str
     sets: tuple[str, ...]
     _by_id: Mapping[str, str] = field(repr=False)
+    #: ``{document_id: set}`` of the retired members (still in ``_by_id`` under that set).
+    _retired: Mapping[str, str] = field(default_factory=dict, repr=False)
+
+    def is_retired(self, document_id: str) -> bool:
+        """True when the document is a retired member of its set (see the module docstring)."""
+        return document_id in self._retired
+
+    def retired(self) -> dict[str, tuple[str, ...]]:
+        """``{set: sorted retired ids}`` for each set with retired members."""
+        out: dict[str, list[str]] = {}
+        for doc, set_name in sorted(self._retired.items()):
+            out.setdefault(set_name, []).append(doc)
+        return {name: tuple(ids) for name, ids in sorted(out.items())}
 
     def set_of(self, document_id: str) -> str | None:
         """The set of a document, or None when the split does not name it."""
@@ -101,7 +126,7 @@ class SplitAssignments:
             object.__setattr__(self, name, frozen)
 
 
-_SPLIT_READ_ONLY = ("_by_id",)
+_SPLIT_READ_ONLY = ("_by_id", "_retired")
 
 
 @dataclass(frozen=True)
@@ -150,6 +175,37 @@ def parse_assignments(
         sub = row.get("subclass")
         rows[doc] = _Row(set=name, doc_class=cls, subclass=sub if isinstance(sub, str) else None)
     return rows, problems
+
+
+def parse_id_list(data: bytes) -> tuple[list[str], list[str]]:
+    """The ids of a ``.ids`` file (one per line; ``#`` starts a comment; blank lines skipped)
+    and its problems (not UTF-8, an id given twice)."""
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        return [], [f"not UTF-8: {exc}"]
+    ids: list[str] = []
+    for line in text.splitlines():
+        doc = line.split("#", 1)[0].strip()
+        if doc:
+            ids.append(doc)
+    dupes = sorted({d for d in ids if ids.count(d) > 1})
+    return ids, [f"{d}: listed twice" for d in dupes]
+
+
+def _retired_problems(
+    name: str, ids: list[str], set_name: str, rows: Mapping[str, _Row], count: int, whose: str
+) -> list[str]:
+    """A retired list checked against the rows: its count, and every id a member of its set."""
+    problems = []
+    if len(ids) != count:
+        problems.append(f"{name}: {len(ids)} ids, {whose} says {count}")
+    for doc in ids:
+        if doc not in rows:
+            problems.append(f"{doc}: retired from {set_name!r} but not in the split")
+        elif rows[doc].set != set_name:
+            problems.append(f"{doc}: retired from {set_name!r} but assigned to {rows[doc].set!r}")
+    return problems
 
 
 def check_against_index(
@@ -201,7 +257,8 @@ def load_splits(directory: Path | str, index: Mapping[str, CorpusEntry] | None =
     if problems:
         raise ConfigError(man_path, problems)
     on_disk = sorted(p.name for p in directory.iterdir()) if directory.is_dir() else []
-    extra = sorted(set(on_disk) - {MANIFEST_FILE, ASSIGNMENTS_FILE})
+    retired_files = {spec["path"] for spec in manifest["retired"].values()}
+    extra = sorted(set(on_disk) - {MANIFEST_FILE, ASSIGNMENTS_FILE} - retired_files)
     if extra:
         raise ConfigError(directory, [f"file not in the manifest: {name}" for name in extra])
     path = directory / ASSIGNMENTS_FILE
@@ -224,6 +281,22 @@ def load_splits(directory: Path | str, index: Mapping[str, CorpusEntry] | None =
     for name, size in manifest["sets"].items():
         if counted.get(name, 0) != size:
             problems.append(f"set {name!r} holds {counted.get(name, 0)} documents, the manifest says {size}")
+    retired: dict[str, str] = {}
+    for set_name, spec in sorted(manifest["retired"].items()):
+        ids_path = directory / spec["path"]
+        try:
+            ids_data = ids_path.read_bytes()
+        except OSError as exc:
+            problems.append(f"{spec['path']}: missing or unreadable ({exc.__class__.__name__})")
+            continue
+        ids_digest = sha256(ids_data).hexdigest()
+        if ids_digest != spec["sha256"]:
+            problems.append(f"{spec['path']}: sha256 is {ids_digest}, the manifest says {spec['sha256']}")
+            continue
+        ids, id_problems = parse_id_list(ids_data)
+        problems += [f"{spec['path']}: {p}" for p in id_problems]
+        problems += _retired_problems(spec["path"], ids, set_name, rows, spec["count"], "the manifest")
+        retired.update(dict.fromkeys(ids, set_name))
     if index is not None:
         problems += check_against_index(rows, index)[0]
     if problems:
@@ -233,6 +306,7 @@ def load_splits(directory: Path | str, index: Mapping[str, CorpusEntry] | None =
         manifest_hash=manifest["manifest_hash"],
         sets=tuple(sorted(sets)),
         _by_id=MappingProxyType({doc: rows[doc].set for doc in sorted(rows)}),
+        _retired=MappingProxyType(dict(sorted(retired.items()))),
     )
 
 
@@ -248,6 +322,7 @@ _MANIFEST_KEYS = {
     "index_check",
     "builder",
     "manifest_hash",
+    "retired",
 }
 
 
@@ -272,6 +347,22 @@ def _manifest_problems(manifest: Any) -> list[str]:
     sets = manifest["sets"]
     if not (isinstance(sets, dict) and sets and all(isinstance(v, int) and v >= 0 for v in sets.values())):
         problems.append("sets must map each set name to its size")
+    retired = manifest["retired"]
+    if not (
+        isinstance(retired, dict)
+        and all(
+            isinstance(sets, dict)
+            and name in sets
+            and isinstance(spec, dict)
+            and set(spec) == {"path", "sha256", "count"}
+            and spec["path"] == f"{name}{RETIRED_SUFFIX}.ids"
+            and isinstance(spec["sha256"], str)
+            and isinstance(spec["count"], int)
+            and not isinstance(spec["count"], bool)
+            for name, spec in retired.items()
+        )
+    ):
+        problems.append(f"retired must map a set to {{path: <set>{RETIRED_SUFFIX}.ids, sha256, count}}")
     if manifest["manifest_hash"] != _manifest_hash(manifest):
         problems.append("manifest_hash does not match the manifest")
     return problems
@@ -330,6 +421,28 @@ def build_splits(
     ]
     index_problems, index_counts = check_against_index(rows, index)
     problems += index_problems
+    retired_counts = source.get("retired", {})
+    if not (isinstance(retired_counts, dict) and all(isinstance(v, int) for v in retired_counts.values())):
+        raise ImportRefused("the source manifest's retired must map a set to a count")
+    retired_files: dict[str, bytes] = {}
+    retired_specs: dict[str, dict[str, Any]] = {}
+    for set_name, count in sorted(retired_counts.items()):
+        name = f"{set_name}{RETIRED_SUFFIX}.ids"
+        if set_name not in sizes:
+            raise ImportRefused(f"{name}: {set_name!r} is not a set of the split")
+        ids_path = Path(source_file).parent / name
+        try:
+            ids_data = ids_path.read_bytes()
+        except OSError as exc:
+            raise ImportRefused(f"{name}: missing beside the source file ({exc.__class__.__name__})") from exc
+        ids_digest = sha256(ids_data).hexdigest()
+        if (source.get("files") or {}).get(name) != ids_digest:
+            raise ImportRefused(f"{name}: sha256 {ids_digest} is not the one the source manifest lists")
+        ids, id_problems = parse_id_list(ids_data)
+        problems += [f"{name}: {p}" for p in id_problems]
+        problems += _retired_problems(name, ids, set_name, rows, count, "the source manifest")
+        retired_files[name] = ids_data
+        retired_specs[set_name] = {"path": name, "sha256": ids_digest, "count": len(ids)}
     if problems:
         shown = problems[:20]
         more = f" (and {len(problems) - len(shown)} more)" if len(problems) > len(shown) else ""
@@ -350,6 +463,7 @@ def build_splits(
         "row_schema": source.get("schema"),
         "seed": source.get("seed"),
         "sets": dict(sorted(sizes.items())),
+        "retired": retired_specs,
         "source": {
             "repository": repository,
             "commit": commit,
@@ -365,7 +479,7 @@ def build_splits(
         "builder": builder_name("import-splits"),
     }
     manifest["manifest_hash"] = _manifest_hash(manifest)
-    _write_dir(out_dir, {ASSIGNMENTS_FILE: data, MANIFEST_FILE: _manifest_bytes(manifest)})
+    _write_dir(out_dir, {ASSIGNMENTS_FILE: data, **retired_files, MANIFEST_FILE: _manifest_bytes(manifest)})
     return manifest
 
 

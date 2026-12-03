@@ -88,6 +88,7 @@ def test_a_split_copies_deep_copies_and_pickles() -> None:
         assert twin == split
         assert twin.assignments() == split.assignments()
         assert twin.counts() == split.counts()
+        assert twin.retired() == split.retired() and twin.is_retired(split.retired()["heldout"][0])
         with pytest.raises(TypeError):
             twin._by_id["x"] = "dev"  # type: ignore[index]  # still a read-only view
     assert json.dumps(pickle.loads(pickle.dumps(split)).counts(), sort_keys=True) == json.dumps(

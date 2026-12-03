@@ -185,6 +185,30 @@ def test_a_document_missing_from_the_split_is_an_error_not_a_skip() -> None:
     assert info.value.problems == ["D05: has no set in split 'example'"]
 
 
+def test_retired_members_are_counted_apart_from_their_set() -> None:
+    """A retired held-out document (the sandbox's ``heldout-retired.ids``) keeps its labels but
+    is counted under ``heldout-retired``, never in ``heldout``; the buckets still sum to the
+    class."""
+    retiring = SplitAssignments(
+        split_id="example",
+        manifest_hash="0" * 64,
+        sets=("dev", "heldout", "pool"),
+        _by_id=dict(sorted(assignments().items())),
+        _retired={"D01": "heldout", "D04": "heldout"},
+    )
+    out = field_evidence(corpus(), PROFILE, retiring, SCORING)
+    plain = report()
+    assert out["sets"] == ["dev", "heldout", "heldout-retired", "pool"]
+    c, p = out["classes"]["letter"], plain["classes"]["letter"]
+    assert c["verified_documents_by_set"]["heldout-retired"] == 2
+    assert c["verified_documents_by_set"]["heldout"] == p["verified_documents_by_set"]["heldout"] - 2
+    assert sum(c["verified_documents_by_set"].values()) == c["verified_documents"] == 12
+    sender, plain_sender = c["fields"]["sender"], p["fields"]["sender"]
+    assert sender["valued_by_set"]["heldout-retired"] == 1  # D01 holds a sender, D04 does not
+    assert sender["valued_by_set"]["heldout"] == plain_sender["valued_by_set"]["heldout"] - 1
+    assert sender["valued"] == plain_sender["valued"]
+
+
 def test_counted_tiers_choose_what_the_counts_rest_on() -> None:
     every = report()["classes"]["letter"]["fields"]["sent_on"]
     gold_gt = report(counted_tiers=("gold", "ground_truth"))["classes"]["letter"]["fields"]["sent_on"]
@@ -297,7 +321,7 @@ def test_the_report_header_names_the_current_set_and_every_input_hash() -> None:
     }
     assert r["split"] == {
         "split_id": "runbook-v2",
-        "manifest_hash": "5c3674b32891f8c235f4884bc251b6bcb5f0e20d725c0ebfca8001331f97d56a",
+        "manifest_hash": "4c48481a551f728e1dbe1ad60e401ac1c96a4f3184e73abc342d045dafa80f13",
     }
     assert r["counted_tiers"] == ["gold", "ground_truth", "silver"]
     assert "/" not in r["profile"]["name"] and "/" not in r["scoring_profile"]["name"]
