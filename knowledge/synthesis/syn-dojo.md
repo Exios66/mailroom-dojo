@@ -49,9 +49,12 @@ variable, no clock, no network. The profile for the sample client is part of
 behaviour kept on purpose, is listed in [[src-packages-dojo-docs-score-changelog]]. The
 test matrix is [[src-test-strategy-dojo-core]].
 
-**Inputs.** Labels come from [[pkg-labels]] snapshots ([[term-label-snapshot]],
-[[term-label-status]]); runs come from [[pkg-record]] ([[syn-run-record]]). The Dojo never
-imports the engine or the desk ([[syn-package-architecture]]).
+**Inputs.** By the design, the Dojo scores records ([[syn-run-record]]) against label
+snapshots ([[term-label-snapshot]], [[term-label-status]]). Today the package depends on no
+other workspace package: it may import [[pkg-record]] and [[pkg-labels]], but the label
+interface is structural, so no import is needed ([[src-packages-dojo-readme]]; the graph has
+no `depends-on` edge from [[pkg-dojo]]). It never imports the engine or the desk
+([[syn-package-architecture]]).
 
 Out of scope of the scoring-core chunk, by its plan: suites, serving, cost, calibration,
 bootstrap and the stage gate that re-scores imported runs. Whether a later chunk has built

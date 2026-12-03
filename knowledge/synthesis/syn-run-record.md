@@ -17,6 +17,20 @@ sources:
 - "[[src-adr-0004-storage-formats]]"
 - "[[src-adr-0005-schema-versions-and-read-time-upgrades]]"
 - "[[src-adr-0006-importing-sandbox-runs]]"
+- "[[src-plans-2026-11-18-record-and-store-plan]]"
+relations:
+- target: req-r4
+  type: serves
+  confidence: inferred
+  because: no ADR has a Serves line; the record plan the ADRs implement spells out R4 (a domain-free record) for project 1
+- target: req-r7
+  type: serves
+  confidence: inferred
+  because: no ADR has a Serves line; the record plan the ADRs implement spells out R7 (floor replay through the importer) for project 1
+- target: req-r8
+  type: serves
+  confidence: inferred
+  because: no ADR has a Serves line; the record plan the ADRs implement spells out R8 (tests per docs/test-strategy-record.md) for project 1
 ---
 
 # The run record and its guarantees
@@ -51,5 +65,9 @@ and its test matrix [[src-test-strategy-record]]. The guarantees, each from an a
    the run folders the current sandbox writes.
 
 These guarantees are what the desk ([[syn-review-desk]]) and the Dojo ([[syn-dojo]]) build
-on. Inferred: they serve [[req-r8]] (failure detection) and [[req-r1]] (auditability), but
-no ADR states a "Serves" line (see [[syn-requirements-map]]).
+on. No ADR names a requirement or states a "Serves" line (see [[syn-requirements-map]]).
+Inferred: they serve [[req-r4]], [[req-r7]] and [[req-r8]], the three requirements the record
+plan they implement spells out for project 1 ([[src-plans-2026-11-18-record-and-store-plan]]:
+a domain-free record, floor replay through the importer, tests that detect every failure).
+The spec's requirements table also lists the record under R4, R7 and R10 (decision events).
+These three links are the page's `relations`, marked `inferred`.

@@ -46,8 +46,10 @@ generator reads the whole "Serves" sentence and records the edges anyway.
 
 - All eight ADRs ([[src-adr-0001-event-log-is-the-only-truth]] to
   [[src-adr-0008-review-desk-is-event-sourced-on-the-record]]) have no "Serves" line.
-  Inferred: the record ADRs serve R8 and R9 and ADR-0008 serves R1 and R7, through the
-  plans that cite them ([[syn-run-record]], [[syn-review-desk]]).
+  [[src-adr-0007-shared-leaf-packages]] cites R4 and R9 in its context; the others name no
+  requirement. The record ADRs (0001 to 0006) are inferred to serve R4, R7 and R8 on
+  [[syn-run-record]], through the record plan; ADR-0008 is the review desk's design, and the
+  desk plan's own Serves line is in the table above ([[syn-review-desk]]).
 - [[src-plans-2026-11-18-record-and-store-plan]] says R1 to R8 "bind this plan" rather than
   "Serves".
 - [[src-plans-2026-11-18-dojo-d2-measures-plan]] names no requirement.

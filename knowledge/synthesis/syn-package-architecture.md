@@ -49,8 +49,9 @@ workspace test run it ([[src-readme]], [[src-agents]]).
 
 **What the graph adds.** The generator found the actual import edges in `packages/*/src`
 and pyproject dependencies (the `depends-on` relations on the package pages), and reported
-no package that imports another without declaring it. Inferred, not checked here: the
-`depends-on` edges match the table, since the boundary check passes on `main`.
+no package that imports another without declaring it. Checked against the table: all four
+`depends-on` edges (desk to labels and record, dictionaries to common, labels to record) are
+ones it allows; the Dojo has none.
 
 The remaining packages' port design is [[src-plans-2026-11-18-workspace-port-design]]; the
 system overview is [[syn-workspace-overview]].
