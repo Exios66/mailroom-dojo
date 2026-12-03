@@ -193,7 +193,8 @@ Also `assign`, `release`, `escalate`, `defer` and `reopen` (see `desk.py`, "Case
   stored string to the caller's lookup (a mapping or a callable) and does nothing else
   with it: no path join, no open, no existence check. A name the lookup lacks is
   `unknown`; no lookup is `no_lookup`; a lookup that raises is `lookup_failed`; content
-  that is not JSON is `not_json`. None of these fails the view.
+  that is not JSON, or nested deeper than the view's JSON depth limit (about 255), is
+  `not_json`. None of these fails the view.
 - **The label export** (`Desk.export_labels(out_dir, run_ids=None)`) writes one
   `decisions.jsonl` row per listed field of each counted resolution, in the labels review
   shape with `reviewer={model: "human", role: "desk:<id>"}` and `reviewed_at` the

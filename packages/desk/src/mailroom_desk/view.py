@@ -19,8 +19,8 @@ what the queue does not carry:
   string to the lookup and nothing else: it never joins it to a path, never opens it and
   never checks a file system for it. A name the lookup does not know is
   ``status="unknown"``; no lookup is ``no_lookup``; a lookup that raises is
-  ``lookup_failed`` (the error's type only); a value that is not JSON is ``not_json``.
-  None of these is fatal;
+  ``lookup_failed`` (the error's type only); a value that is not JSON, or nested deeper
+  than the view model's JSON depth limit, is ``not_json``. None of these is fatal;
 - ``resolution``: for a resolved case, the event that resolved it (and, for a desk
   resolution, its resolution, route and reviewer).
 
@@ -212,9 +212,11 @@ def resolve_prefill(ref: str, lookup: PrefillLookup | None) -> Prefill:
         return Prefill(ref=ref, status="unknown")
     try:
         content = json.loads(canonical_json({"content": found}))["content"]
-    except (TypeError, ValueError, RecursionError):
+        # Inside the guard: the model's JSON validation has its own depth limit (a list
+        # nested about 255 deep is refused there even though canonical JSON took it).
+        return Prefill(ref=ref, status="found", content=content)
+    except (TypeError, ValueError, RecursionError):  # ValidationError is a ValueError
         return Prefill(ref=ref, status="not_json")
-    return Prefill(ref=ref, status="found", content=content)
 
 
 def _state(blobs: BlobStore, sha256: str) -> BlobState:

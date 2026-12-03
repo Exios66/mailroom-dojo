@@ -326,6 +326,26 @@ def test_the_prefill_is_looked_up_by_name(env: SimpleNamespace) -> None:
     assert quiet.asked == []
 
 
+def _nested(depth: int) -> Any:
+    value: Any = 1
+    for _ in range(depth):
+        value = [value]
+    return value
+
+
+@pytest.mark.parametrize("depth", [300, 5_000])
+def test_a_prefill_nested_too_deep_is_not_json_never_an_error(env: SimpleNamespace, depth: int) -> None:
+    # 300 passes canonical JSON but not the view model's depth limit; 5,000 fails JSON first.
+    assert resolve_prefill("p", {"p": _nested(depth)}).status == "not_json"
+    pol = prefill_policy("prefill-a")
+    env.desk.enqueue(request("d1", "flag_normal"), pol)
+    got = env.desk.view("r1", "d1", pol, prefill={"prefill-a": _nested(depth)}).prefill
+    assert got is not None and (got.status, got.content) == ("not_json", None)
+    # Positive control: a modest depth is found as it was given.
+    shallow = env.desk.view("r1", "d1", pol, prefill={"prefill-a": _nested(50)}).prefill
+    assert shallow is not None and (shallow.status, shallow.content) == ("found", _nested(50))
+
+
 SENTINEL = "desk-prefill-sentinel.json"
 
 
