@@ -45,13 +45,13 @@ binds ``a``), ``from m import C``, or an assignment from a loader call
 (``x = importlib.import_module(...)``, ``x = __import__(...)``), followed through plain
 rebindings to a fixpoint: ``j = m``, ``j: T = m``, ``(j := m)`` and ``j, k = m, n``, in any
 order in the file. ``sys``, ``sys.modules``, ``importlib``, the loaders (``import_module``,
-``__import__``), ``builtins``, ``setattr`` and ``delattr``, ``operator`` (and
+``__import__``), ``builtins``, ``setattr``, ``delattr`` and ``vars``, ``operator`` (and
 ``_operator``) and its item setters are followed the same way, from ``import`` and
 ``from ... import`` under any alias and through plain rebindings, so ``s = sys``,
 ``m = sys.modules``, ``il = importlib``, ``load = importlib.import_module``,
-``s = setattr``, ``s = builtins.setattr``, ``s = object.__setattr__``, ``op = operator`` and
-``si = operator.setitem`` are seen through. A class defined in the same module and a plain
-variable or parameter are not imported names.
+``s = setattr``, ``s = builtins.setattr``, ``s = object.__setattr__``, ``v = vars``,
+``op = operator`` and ``si = operator.setitem`` are seen through. A class defined in the
+same module and a plain variable or parameter are not imported names.
 
 Not covered: these are the known gaps, not an exhaustive list (a syntactic scan cannot
 follow data flow; review, guardrail G10 in ADR-0010, is the backstop). A module or class
@@ -67,7 +67,7 @@ loader call (``sys.modules['importlib'].import_module('m').f = g``): a method me
 ``import_module`` on any other object is not a loader. A mapping
 method called unbound on its type (``dict.__setitem__(sys.modules, ...)``,
 ``dict.update(vars(json), ...)``). ``setattr``, ``delattr``, ``builtins``, ``operator`` or
-an item setter reached through an attribute, a loader call, ``getattr`` or a container
+an item setter (or ``vars``) reached through an attribute, a loader call, ``getattr`` or a container
 (``getattr(builtins, 'setattr')``, ``importlib.import_module('operator').setitem``). A name
 rebound through ``global`` from another module, ``exec``, ``eval`` or ``compile``,
 ``gc.get_referents`` and other reflection. A ``self`` that is not the instance: a
@@ -223,6 +223,7 @@ class _Bindings:
     attr_setter_names: set[str]
     operator_names: set[str]
     item_setter_names: set[str]
+    vars_names: set[str]
 
     def all_sets(self) -> tuple[set[str], ...]:
         return (
@@ -236,6 +237,18 @@ class _Bindings:
             self.attr_setter_names,
             self.operator_names,
             self.item_setter_names,
+            self.vars_names,
+        )
+
+    def is_vars(self, func: ast.expr) -> bool:
+        """``vars`` under any spelling followed so far (``v = vars``, ``builtins.vars``)."""
+        if isinstance(func, ast.Name):
+            return func.id in self.vars_names
+        return (
+            isinstance(func, ast.Attribute)
+            and func.attr == "vars"
+            and isinstance(func.value, ast.Name)
+            and func.value.id in self.builtins_names
         )
 
     def is_attr_setter(self, func: ast.expr) -> bool:
@@ -308,6 +321,8 @@ class _Bindings:
                 sets.append(self.attr_setter_names)
             if self.is_item_setter(value):
                 sets.append(self.item_setter_names)
+            if self.is_vars(value):
+                sets.append(self.vars_names)
         if self.is_loader_call(value):
             sets.append(self.imported)
         return sets
@@ -350,6 +365,7 @@ def _bindings(tree: ast.Module) -> _Bindings:
         attr_setter_names=set(_ATTR_SETTERS),
         operator_names=set(),
         item_setter_names=set(),
+        vars_names={"vars"},
     )
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -381,6 +397,8 @@ def _bindings(tree: ast.Module) -> _Bindings:
                     found.attr_setter_names.add(bound)
                 if node.level == 0 and node.module in _OPERATOR_MODULES and alias.name in _ITEM_SETTERS:
                     found.item_setter_names.add(bound)
+                if node.level == 0 and node.module == "builtins" and alias.name == "vars":
+                    found.vars_names.add(bound)
     pairs = _rebindings(tree)
     changed = True
     while changed:
@@ -445,12 +463,7 @@ class _Scanner(ast.NodeVisitor):
         """For ``m.__dict__`` or ``vars(m)`` with ``m`` rooted in an import: what ``m`` is."""
         if isinstance(node, ast.Attribute) and node.attr == "__dict__":
             return self._imported_root(node.value)
-        if (
-            isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Name)
-            and node.func.id == "vars"
-            and node.args
-        ):
+        if isinstance(node, ast.Call) and self.names.is_vars(node.func) and node.args:
             return self._imported_root(node.args[0])
         return None
 

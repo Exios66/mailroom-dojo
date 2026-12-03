@@ -342,6 +342,23 @@ POSITIVE: list[tuple[str, str, str]] = [
         "__import__('importlib').import_module('json').dumps = len\n",
         "G1 attribute-assignment",
     ),
+    # vars under another name: rebound, imported from builtins, on builtins
+    ("vars-rebound", "import json\nv = vars\nv(json)['loads'] = len\n", "G1 attribute-assignment"),
+    (
+        "vars-from-builtins",
+        "from builtins import vars as v\nimport json\nv(json).update(dumps=len)\n",
+        "G1 attribute-assignment",
+    ),
+    (
+        "builtins-vars",
+        "import builtins, json\nbuiltins.vars(json)['dumps'] = len\n",
+        "G1 attribute-assignment",
+    ),
+    (
+        "vars-rebound-operator",
+        "import json, operator\nv = vars\nw = v\noperator.setitem(w(json), 'dumps', len)\n",
+        "G1 attribute-assignment",
+    ),
 ]
 
 
@@ -479,6 +496,7 @@ NEGATIVE: list[tuple[str, str]] = [
     ("local-dict-update", "d = {}\nd.update(x=1)\nd.pop('x')\n"),
     ("rebound-plain-variable", "x = object()\ny = x\ny.attr = 2\n"),
     ("loader-result-read", "x = __import__('json').dumps({})\n"),
+    ("vars-rebound-read", "import json\nv = vars\nx = v(json).get('dumps')\n"),
     (
         "own-import-module-method",
         "class Factory:\n    def import_module(self):\n        return object()\n\n\n"
