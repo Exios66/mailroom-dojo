@@ -1,15 +1,43 @@
 # Review gateway (an MCP server for the review desk): design
 
-Status: **draft for the owner, not approved.** Hosting, access control and keeping the data
-private are open (section 10); this document lays out the choices and decides none of them.
+Status: **draft, not approved.** The owner settled hosting, access control, the privacy boundary
+and the project's scope on 2026-12-03 ("Owner decisions" below); section 10 lists what is still
+open. Nothing is built.
 Serves R1 (less human review, every decision auditable), R2 (field corrections feed the
 extraction scores), R6 (human decisions become label snapshots), R9 (one more surface on the
 desk's Python API, no new truth) and R10 (model comparisons read from the record and the Dojo).
 
 Builds on the review desk (`docs/plans/2026-11-18-review-desk-plan.md`, ADR-0008) and, for the
 threshold it lists against, the threshold method (`docs/plans/2026-12-03-threshold-method-design.md`,
-after PR #16 merges). Next step: prototype and flesh out the tool shapes, then turn this into a
-build plan with tasks.
+after PR #16 merges). Next step: settle the remaining questions in section 10, prototype the tool
+shapes, then turn this into a build plan with tasks.
+
+## Owner decisions (2026-12-03)
+
+These are the owner's decisions, paraphrased. Where an older sentence below disagreed, it was
+changed to match.
+
+1. **A separate project, built in parallel.** The gateway is its own project beside the desk, not
+   a desk task. It serves three kinds of caller: the agents inside the pipeline, the humans who
+   review, and maintainers. It is the one place that offers the workspace's tools, resources and
+   utilities to all three.
+2. **Hosting: one shared server.** Reached over Streamable HTTP, and deployable through Docker
+   Compose or on Modal. A local stdio server is not the target (it may still exist for tests).
+3. **Access: teams with permission levels.** Callers belong to designated teams; each team has a
+   permission level. Keys follow strict rules, with a written procedure for the whole credential
+   cycle: issue, rotate, revoke, audit and upkeep. A hosted identity provider (Clerk was named)
+   may be the auth layer if that is the shortest path.
+4. **Content: by team.** A team designated for full access gets the gateway's full capabilities,
+   document content included. The core functions and modules are open to agents as a matter of
+   routine.
+5. **Human review belongs to the gateway.** The human review layer fits directly into the
+   gateway and the server's human review module; the gateway's review tools are the desk's
+   actions, not a copy.
+6. **Placement by efficiency.** Use the desk extra plus launcher composition if that bundles best
+   with processes already running; otherwise the gateway gets its own package. Section 1 gives
+   the recommendation that follows from decision 1.
+7. **The sandbox CLI.** The gateway should be easy to reach from the core `sandbox` CLI of the
+   original pipeline. That is a change in `local-mailroom-sandbox`, made there (section 1).
 
 ## Intent and why
 
@@ -38,8 +66,8 @@ The three reasons that decide it:
 1. **Any client.** One server works from every MCP-capable agent; reviewers keep the tool they use.
 2. **Live pipeline state.** Tools read the queue, cases and scores from the run record as they are
    now, not from a copy.
-3. **One place for auth, logging and rate limits.** Every review action passes one choke point
-   that maps a credential to a registered reviewer, records who did what in the document's hash
+3. **One place for auth, logging and rate limits.** Every call passes one choke point that maps
+   a credential to a registered caller and its team, records who did what in the document's hash
    chain, and caps paid work.
 
 ## Goals
@@ -60,18 +88,20 @@ The three reasons that decide it:
    batch.
 5. Every call is authenticated, logged with our own tokens only, and rate-limited; paid work goes
    through the launcher's spend gate.
+6. Pipeline agents and maintainers use the same server for the core functions their team's
+   permission level allows (owner decisions 1 and 4), under the same auth, logging and limits.
 
 ## Non-goals
 
 - A second review desk. Queue logic, policy, leases and validation stay in `mailroom_desk`; the
   gateway only translates MCP calls into desk calls.
 - Replacing the CLI, HTTP API, web desk or TUI. The gateway is one more surface beside them.
-- Deciding hosting, access control or the privacy boundary (section 10).
-- Letting an agent review on its own. The gateway is for a human reviewer who works through an
-  agent; an automated reviewer is a pipeline node with its own causes, not a desk reviewer
-  (section 7).
+- Letting an agent resolve a review case on its own. Agents call the core functions as routine
+  (owner decision 4), but a resolution the record marks as human needs a human; an automated
+  reviewer is a pipeline node with its own causes, not a desk reviewer (section 7).
 - Changing thresholds. The gateway reads them; `dojo fit` sets them.
-- The sandbox. It keeps its own framework; this design is for the workspace.
+- Rebuilding the sandbox. It keeps its own framework; its `sandbox` CLI only gains a way to
+  reach this server (owner decision 7).
 
 ## Anti-goals (a failure even if it works)
 
@@ -89,7 +119,10 @@ The review tools need only the desk. The classify and compare tools need the eng
 The Dojo never imports the desk, and the engine imports neither, so only the launcher (which may
 import every package) can compose all of them (README, "Package boundaries").
 
-Proposal, for the owner to confirm:
+The owner left placement to whichever bundles best (decision 6). Because the gateway is now its
+own project serving agents and maintainers as well as reviewers (decision 1), the recommendation
+is the second form below, `packages/gateway/`: a server with its own teams, keys and deployment
+is more than a desk extra. The first form is kept as the fallback. For the owner to confirm:
 
 - **Review tools** as an optional extra of the desk, `mailroom_desk.mcp`, beside the planned HTTP
   API extra (D5), calling the desk's Python API (`Desk.queue`, `Desk.case` and the D2 actions).
@@ -102,7 +135,13 @@ would need its own line in the boundaries table and in the layout map; the launc
 needs neither.
 
 Either way the server only needs a record root, the client profile and the run spec, so it fits
-every launch path in R5.
+every launch path in R5: one shared server over Streamable HTTP, as a Compose service sharing
+the record volume or as a Modal app (decision 2).
+
+**The sandbox CLI (decision 7).** The `sandbox` CLI lives in `local-mailroom-sandbox`, which this
+repository never patches. What this workspace owes it is a stable server address, the tool
+contract and a credential procedure; the command that connects to the server is a change made in
+the sandbox repository, in its own PR.
 
 ## 2. Tools
 
@@ -207,15 +246,27 @@ reviewer ──▶ their agent ──MCP──▶ gateway ──▶ review_next 
 
 ## 4. Authentication and identity
 
-- Every call maps to a reviewer in `config/review/reviewers.yaml`. The desk already supports a
-  hashed API token per reviewer and a strict mode that refuses unknown reviewers; the gateway
-  reuses it, so desk events record `identity: "authenticated"`.
+- **Teams and permission levels (decision 3).** Every caller, human or agent, belongs to a team,
+  and each team has a permission level that names the tools it may call and whether it may
+  receive document content. The team table is configuration, hashed like the review policy; the
+  levels themselves are open (section 10).
+- **The credential cycle (decision 3)** is a written procedure, due with the build plan: who
+  issues a key and to whom, how long it lives, how it is rotated and revoked, how each use is
+  audited, and who reviews the list of live keys and how often. A revoked key stops working at
+  once; the record keeps the events it wrote.
+- **A hosted identity provider is allowed (decision 3).** If one is used (Clerk was named), it
+  holds accounts and sessions only: no document content and no review data go to it, and the
+  mapping from its user and organisation ids to our teams stays in our configuration. What
+  identity data leaves for it is listed in section 8.
+- Every review call still maps to a reviewer in `config/review/reviewers.yaml`. The desk already
+  supports a hashed API token per reviewer and a strict mode that refuses unknown reviewers; the
+  gateway reuses it, so desk events record `identity: "authenticated"`.
 - Roles carry over: a case with `required_role: senior` can only be claimed and resolved by a
   reviewer with that role (`config/review/default.yaml`, rule `arbiter_and_conflict_to_senior`).
-- How the credential reaches the server depends on the transport, which is a hosting choice
-  (section 10): a local stdio server can read a token from the environment; a remote server over
-  Streamable HTTP would follow the MCP authorization spec (OAuth 2.1) or a bearer token mapped to
-  the registry. Either way the token itself is never stored, logged or returned.
+- The server is shared and speaks Streamable HTTP (decision 2), so the credential arrives as the
+  MCP authorization spec describes (OAuth 2.1, which a hosted identity provider can serve) or as
+  a bearer key mapped to the team table. Either way the token itself is never stored, logged or
+  returned.
 - Open mode (unknown reviewers recorded as `asserted`) stays for development and tests only.
 
 ## 5. Logging and audit
@@ -238,14 +289,17 @@ reviewer ──▶ their agent ──MCP──▶ gateway ──▶ review_next 
   every paid run does. An agent could type initials itself, so the initials are collected from
   the human by the confirmation step in section 7, not taken from the tool's arguments. A tool
   never starts paid work on an agent's initiative alone. Who may approve paid runs through the
-  gateway is open (section 10).
+  gateway is open (section 10). A pipeline agent has no initials of its own, so an agent caller
+  can never start paid work through the gateway.
 - The limit values are numbers the system decides with, so they belong in the threshold registry
   as policy limits (owner-set, with reasons), not in code.
 
 ## 7. Keeping a human in the loop
 
 An MCP client can be set to run tools without asking. A decision the record marks as human must
-have had a human behind it.
+have had a human behind it. Pipeline agents are callers too (decision 1): an agent credential
+may call the read tools and the core functions its team allows, and is refused by every tool
+that writes a human decision (`review_resolve`, `review_escalate`, `review_defer`).
 
 Proposed safeguards, for the owner to weigh:
 
@@ -267,10 +321,13 @@ example `reject`) must go through the web desk instead, is open.
 
 - **Content leaves through the reviewer's agent.** Whatever a tool returns (document text,
   extracted values, evidence quotes) is sent to the model behind the reviewer's own client. That
-  is the main privacy boundary of this design, and it is outside the gateway's control. Which
-  clients and model providers are acceptable for which data is open (section 10).
-- Return the least that is needed: evidence quotes and fields, capped, instead of whole documents.
-  Whether full text is ever served over MCP, and to whom, is open (section 10, questions 2 and 3).
+  is the main privacy boundary of this design, and it is outside the gateway's control. The owner
+  decided who may receive content: teams designated for full access (decision 4). Which clients
+  and model providers those teams may use is still open (section 10).
+- A team without full access gets fields and capped evidence quotes, never whole documents; a
+  team with full access may be served full text.
+- If a hosted identity provider is used, it receives account data only (a login, an email
+  address, team membership), never document content, extracted values or review decisions.
 - Nothing returned carries a server path; blobs are named by reference, as in the desk's case view.
 - Reviewer notes and corrections are blobs, so tombstoning a blob removes the content and keeps
   the audit event (ADR-0003).
@@ -295,21 +352,27 @@ Following R8 and `docs/test-strategy-desk.md`:
 
 ## 10. Open questions for the owner
 
-1. **Hosting.** Local per reviewer (stdio, the record on their machine or a mounted volume), one
-   shared server (Streamable HTTP, beside the HTTP API in Compose or on Modal), or both.
-2. **Access control.** Who gets a reviewer entry and which roles; how credentials are issued and
-   revoked; whether teammates outside the project get read-only access; whether senior-only cases
-   are served over MCP at all; who may approve paid runs through the gateway.
-3. **Keeping the data private.** Which clients and model providers may receive document content
-   (section 8); whether full text is ever served over MCP, and to which roles; whether some
-   document classes are served as fields only, never as text; whether the gateway is reachable
-   only on a private network.
-4. **Human in the loop.** Whether the safeguards in section 7 are enough, and which resolutions,
+Settled on 2026-12-03 (see "Owner decisions"): hosting (one shared server, Streamable HTTP,
+Compose or Modal), the shape of access control (teams with permission levels and a written
+credential cycle), who may receive document content (teams designated for full access), and that
+the gateway is its own project. Still open:
+
+1. **Placement.** Confirm `packages/gateway/` (recommended in section 1) or the desk extra plus
+   launcher composition.
+2. **The teams.** Which teams exist, which permission level each has, which tools each level may
+   call, and which teams are designated for full content. Whether senior-only cases are served
+   over MCP at all, and who may approve paid runs through the gateway.
+3. **The identity provider.** Clerk, another provider, or our own hashed keys only; if hosted,
+   confirm that account data may leave for it (section 8).
+4. **Clients and providers.** Which MCP clients and model providers a full-access team may use
+   with document content, and whether the server is reachable only on a private network.
+5. **Agent callers.** Which core functions pipeline agents get as routine, and confirm that no
+   agent credential may write a human decision or start paid work (sections 6 and 7).
+6. **Human in the loop.** Whether the safeguards in section 7 are enough, and which resolutions,
    if any, must go through the web desk instead.
-5. **Corrections in the threshold fit.** Whether and how review snapshots enter `dojo fit`, given
+7. **Corrections in the threshold fit.** Whether and how review snapshots enter `dojo fit`, given
    the selection bias in section 3.
-6. **Placement.** Desk extra plus launcher composition (section 1) or a separate gateway package.
-7. **Order.** The review tools need desk D2, D3 and D5; whether the gateway waits for them or a
+8. **Order.** The review tools need desk D2, D3 and D5 (D2 and D3 are being built now); whether a
    read-only first version (summary, list, case view) ships after D3.
 
 ## Not verified
