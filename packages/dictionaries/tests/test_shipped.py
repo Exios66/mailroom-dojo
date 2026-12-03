@@ -136,8 +136,8 @@ def test_concurrent_first_loads_agree() -> None:
 def test_label_status_precedence() -> None:
     d = load_dictionary("label_statuses")
     assert d.ordered
-    assert sorted(d.keys(), key=d.rank) == ["gold", "hub", "interim", "near_gold"]
-    assert d.rank("gold") < d.rank("hub") < d.rank("interim") < d.rank("near_gold")
+    assert sorted(d.keys(), key=d.rank) == ["gold", "staged", "hub", "interim", "near_gold"]
+    assert d.rank("gold") < d.rank("staged") < d.rank("hub") < d.rank("interim") < d.rank("near_gold")
     assert d.require("Near-Gold") == "near_gold" and d.require("HUB") == "hub"
     assert "lower rank wins" in d.description
     for key in d:
@@ -152,7 +152,7 @@ def test_urgency_is_ordered_and_takes_time_sensitive() -> None:
 
 
 def test_label_status_words_are_exact() -> None:
-    assert set(load_dictionary("label_statuses").keys()) == {"hub", "interim", "near_gold", "gold"}
+    assert set(load_dictionary("label_statuses").keys()) == {"hub", "interim", "near_gold", "gold", "staged"}
 
 
 def test_field_type_words_are_exact() -> None:

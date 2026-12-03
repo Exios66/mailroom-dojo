@@ -59,7 +59,7 @@ class FieldLabel(Protocol):
 
     @property
     def status(self) -> str:
-        """``hub``, ``interim``, ``near_gold`` or ``gold``."""
+        """``hub``, ``interim``, ``near_gold``, ``gold`` or ``staged``."""
 
     @property
     def source(self) -> str:

@@ -79,11 +79,11 @@ Source: llm-dojo-scoring llm_dojo_scoring/scoring/field_scoring.py; llm-mailroom
 
 ## Gold
 
-A gold-label review decision, recorded with the reviewer's initials. Gold decisions sit on top of every other label layer.
+A decision of a signed gold gate round, recorded with the round and the initials of the person who decided it or signed the round. Gold decisions sit on top of every other label layer; a person's review outside a gate round is silver, not gold.
 
 See also: [Label status](#label-status).
 
-Source: docs/specs/2026-11-18-lean-rewrite-design.md (R6, "Labels package")
+Source: docs/adr/0011-label-tiers-gold-ground-truth-silver.md
 
 ## Hand-off
 
@@ -129,11 +129,11 @@ Source: docs/specs/2026-11-18-lean-rewrite-design.md (R6, "Labels package")
 
 ## Label status
 
-The status every ground-truth label keeps, with its source: Hub, interim, near_gold or gold. Precedence is Hub, then interim, then near_gold, with gold reviewer decisions on top; it does not change. The label_statuses dictionary ranks them.
+The status every ground-truth label keeps, with its source: gold, staged, hub, interim or near_gold. Gold gate decisions sit on top, the staged overlay cut just above the Hub, then Hub, interim and near_gold (ADR-0011). Each status belongs to one label tier: gold, ground truth (hub) or silver (staged, interim, near_gold). The label_statuses dictionary ranks them.
 
 See also: [Hub](#hub), [Interim](#interim), [Near-gold](#near-gold), [Gold](#gold).
 
-Source: docs/specs/2026-11-18-lean-rewrite-design.md (R6, "Labels package")
+Source: docs/specs/2026-11-18-lean-rewrite-design.md (R6, "Labels package"); docs/adr/0011-label-tiers-gold-ground-truth-silver.md
 
 ## Near-gold
 
