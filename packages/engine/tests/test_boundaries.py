@@ -1,8 +1,10 @@
 """mailroom_engine imports common, dictionaries and record and no other workspace package.
 
-A copy of ``packages/record/tests/test_boundaries.py`` (dynamic imports included) with the
-engine's forbidden list. The launcher composes the engine; the Dojo, the labels and the desk
-never come in through an import (the desk's node loads through an entry point, step E3).
+Derived from ``packages/record/tests/test_boundaries.py`` (dynamic imports included), with
+the engine's forbidden list and two additions the record copy lacks: a loader fetched by
+``getattr`` with a constant name, and a loader stored in an attribute (a rebound target).
+The launcher composes the engine; the Dojo, the labels and the desk never come in through an
+import (the desk's node loads through an entry point, step E3).
 """
 
 from __future__ import annotations
@@ -30,8 +32,10 @@ def imports_in_tree(root: Path) -> list[str]:
     string constant, a name the function was assigned to), with the module name
     given by position or as ``name=``. A string constant is a name; any other argument, or
     the function handed on without being called or stored anywhere but a plain name, cannot
-    be checked statically and is reported as ``<dynamic>``. A known gap: a ``getattr`` whose
-    attribute name is not a string constant is not seen.
+    be checked statically and is reported as ``<dynamic>``. Known gaps include a ``getattr``
+    whose attribute name is not a string constant, ``getattr`` aliased or qualified
+    (``g = getattr``, ``builtins.getattr``), reflection through ``__dict__`` or ``vars``
+    (``vars(importlib)["import_module"]``), and ``exec`` or ``eval`` of a string.
     """
     found: list[str] = []
     for path in sorted(root.rglob("*.py")):
