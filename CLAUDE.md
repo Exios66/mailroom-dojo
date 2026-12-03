@@ -4,7 +4,12 @@ Workspace for the lean Mailroom rewrite: installable packages around one append-
 hash-chained run record. The engine and launcher write records; the Dojo only reads them
 and is the one place a run is scored. Python 3.11 or later. The design (the master plan,
 with requirements R1 to R10) is `docs/specs/2026-11-18-lean-rewrite-design.md`; each
-project has a dated build plan in `docs/plans/`. (Both arrive with PR #2.)
+project has a dated build plan in `docs/plans/`. (Both arrive with PR #2.) **Read
+`docs/plans/README.md` before any design or plan:** it says which design is current and what a
+later design overrides. Decision records are in `docs/adr/` (ADR-0009 to ADR-0012 are the
+2026-12-03 pivots: this workspace is the source of truth for schemas and scoring, schemas are
+per class and per subclass, labels carry a gold, ground truth or silver tier, and only a signed
+gold gate round makes gold).
 
 `AGENTS.md` is the long-form manual and is **not** auto-loaded. Read the matching section
 on demand ("Package boundaries", "Configuration, not code", "Testing", "Commits",

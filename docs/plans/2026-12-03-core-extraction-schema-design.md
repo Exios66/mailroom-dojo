@@ -1,5 +1,7 @@
 # Core extraction schema and field admission: design
 
+> **Amended 2026-12-03.** `2026-12-03-gold-gate-and-subclass-schemas-design.md` (ADR-0010, ADR-0011) replaces the single schema file of section 3 with one lineage per class core and one per subclass, adds the `staged` rc.19 import to section 0, and limits admission (section 5) to gold and ground truth, with silver only by recorded consensus or bypass. Where this document differs, that one wins. See `docs/plans/README.md` for what is current.
+
 Status: approved by the owner (2026-12-03), with every threshold in it provisional. The
 numbers in the evidence rules and the admission bars (30 and 10 valued, 15 and 8, 0.90, 0.80,
 -0.02) are placeholders until the workspace's threshold method (a separate design, to follow)

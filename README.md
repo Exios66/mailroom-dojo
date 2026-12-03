@@ -13,7 +13,8 @@ multi-repo dependency mess from growing back: no commit pins between packages, n
 copies, one version, one CI (`AGENTS.md`, section 3).
 
 The design (the master plan) is `docs/specs/2026-11-18-lean-rewrite-design.md`. Each
-project has a dated build plan in `docs/plans/`.
+project has a dated build plan in `docs/plans/`. `docs/plans/README.md` says which design is
+current and what a later design overrides; read it before any design or plan.
 
 ## Quick start
 

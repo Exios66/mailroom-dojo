@@ -1,7 +1,8 @@
 # Subclass schemas, gold and silver labels, the gold gate and the labeling benchmark: design
 
-Status: draft for the owner's review (2026-12-03), revised after a builder check and the owner's
-answers to it. It extends two approved designs from the same
+Status: approved by the owner (2026-12-03), after a builder check and the owner's answers to it.
+Decision records: ADR-0009 to ADR-0012 (`docs/adr/`). The build plan follows. The sandbox's
+pre-release v0.4.2 is the checkpoint of the state before this design. It extends two approved designs from the same
 day, `2026-12-03-core-extraction-schema-design.md` (the core schema and its admission gate) and
 `2026-12-03-threshold-method-design.md` (where every number lives), and it proposes an amendment
 to the master design (`docs/specs/2026-11-18-lean-rewrite-design.md`, R6 and the labels

@@ -28,8 +28,9 @@ need it.
    do not load them automatically; they bind you all the same.
 2. Read the design, `docs/specs/2026-11-18-lean-rewrite-design.md` (the master plan),
    especially "Requirements added 2026-11-18" (R1 to R10), "Constraints" and "Build order
-   and proof gates". Then read the plan for the project you are working on in
-   `docs/plans/` and its test strategy (`docs/test-strategy-<package>.md`). These arrive
+   and proof gates". Then read `docs/plans/README.md` (which design is current, and what a
+   later design overrides; decision records are in `docs/adr/`) and the plan for the project
+   you are working on in `docs/plans/` and its test strategy (`docs/test-strategy-<package>.md`). These arrive
    with PR #2.
 3. Check the actual state before trusting any doc: `git status --short`,
    `git log --oneline -5`, and the files you are about to change. If a doc and the code
