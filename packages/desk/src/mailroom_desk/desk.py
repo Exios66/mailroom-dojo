@@ -580,11 +580,13 @@ class Desk:
         if not isinstance(policy, Policy):
             raise TypeError(f"policy must be a Policy, got {type(policy).__name__}")
         length = policy.lease.minutes if minutes is None else minutes
+        # The range check comes first: it compares exactly, while isfinite converts to a
+        # float and overflows on an integer too large for one (NaN fails the range too).
         if (
             not isinstance(length, (int, float))
             or isinstance(length, bool)
-            or not math.isfinite(length)
             or not 0 < length <= policy.lease.max_minutes
+            or not math.isfinite(length)
         ):
             raise ValueError(f"a lease is more than 0 and at most {policy.lease.max_minutes:g} minutes")
         self._who(reviewer, role, token)

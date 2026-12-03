@@ -147,7 +147,20 @@ def test_the_claimant_renews_and_may_ask_for_another_length(env: SimpleNamespace
     assert renewed.case.lease_expires_at == T0 + timedelta(minutes=130)
 
 
-@pytest.mark.parametrize("minutes", [0, -1, 481, float("nan"), float("inf"), True, "30"])
+@pytest.mark.parametrize(
+    "minutes",
+    [
+        0,
+        -1,
+        481,
+        float("nan"),
+        float("inf"),
+        True,
+        "30",
+        pytest.param(10**400, id="huge"),
+        pytest.param(-(10**400), id="-huge"),
+    ],
+)
 def test_a_lease_outside_the_policy_is_refused(env: SimpleNamespace, minutes: Any) -> None:
     opened(env)
     before = segment_files(env.root)
