@@ -55,3 +55,18 @@ lineages) reads. Nothing here builds a schema file, a lineage or an admission.
   design lets field evidence count silver) with a per-tier breakdown of every count.
 - Scope (class or subclass) comes from the scoring profile's per-field `subclasses`, the only
   per-subclass applicability the workspace holds before G2; G2's lineages replace it.
+
+## Step 2: the evidence rules
+
+- `config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml`: the design's section 2
+  table as data, `status: provisional` with a pointer to the threshold method design (whose plan
+  moves these values into `config/thresholds.yaml` as `policy.core_extraction` entries), and
+  `count_tiers` (every tier today). Read by `mailroom_labels.evidence_rules.load_evidence_rules`.
+- `judge_report(report, rules)` gives every field `pass` or `fail` with its failing rules from
+  `free_text`, `descriptive`, `no_truth`, `too_little_truth`, `near_constant` and
+  `fixed_by_subclass`; a subclass-scoped field is judged per offering subclass.
+  `judged_evidence_from_files(rules=..., ...)` builds the report on the rules' `count_tiers` and
+  judges it; `field_evidence_report.py` and `mailroom-labels evidence --rules` use it.
+- The committed `field-evidence-2026-12-03` report is judged by the rules: its header carries
+  their sha256 and `provisional` status, and each class lists `passing_fields`. Step 3 and G2 read
+  verdicts from there; neither the rules nor the report picks a schema field.

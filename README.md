@@ -101,6 +101,7 @@ mailroom-dojo/
 ├── config/                    everything tuned without code (from project 2 on)
 │   ├── clients/<client>/      a client profile: document classes, schemas, thresholds, label snapshot
 │   │   └── mailroom-dataset/  profile.yaml (from build_profile.py and profile-extensions.yaml), known-warnings.yaml, hub-revisions.yaml, label-sets.yaml (named snapshot sets), scoring.yaml (the Dojo's scoring profile)
+│   │       ├── extraction-schema/  evidence-rules.yaml (the provisional evidence rules a schema field must pass)
 │   │       └── splits/        split assignments, one folder per split (runbook-v2/: assignments.jsonl and its manifest, from import-splits)
 │   ├── review/                review-desk rules (default.yaml) and the reviewer roster (reviewers.yaml)
 │   ├── policies/              routing policies (one file each; its hash is stored on every run)

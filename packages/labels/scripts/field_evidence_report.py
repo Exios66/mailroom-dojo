@@ -4,11 +4,14 @@
         --out-dir docs/reports/labels                         # --check: compare only
 
 Writes ``field-evidence-<date>.json`` and ``field-evidence-<date>.md``
-(``mailroom_labels.evidence``). Inputs default to the committed client configuration:
-``config/clients/mailroom-dataset/`` (``profile.yaml``, ``label-sets.yaml``, ``scoring.yaml``,
-``splits/runbook-v2/``) and ``labels/``. The report names every input by id and hash, never by
-a local path, and holds counts, field names, hashes and value tokens only. Never edit the
-report by hand.
+(``mailroom_labels.evidence``), judged by the evidence rules
+(``mailroom_labels.evidence_rules``): counts rest on the rules' ``count_tiers``, the header
+carries the rules' hash and status, and every field gets a verdict. Inputs default to the
+committed client configuration: ``config/clients/mailroom-dataset/`` (``profile.yaml``,
+``label-sets.yaml``, ``scoring.yaml``, ``splits/runbook-v2/``,
+``extraction-schema/evidence-rules.yaml``) and ``labels/``. The report names every input by
+id and hash, never by a local path, and holds counts, field names, hashes and value tokens
+only. Never edit the report by hand.
 
 Exit 0: written (or identical under ``--check``); 1: the label set fails its gate, an input is
 invalid, or (``--check``) the committed report differs; 2: usage.
@@ -23,14 +26,16 @@ from pathlib import Path
 from typing import Any
 
 from mailroom_labels.errors import LabelsError
-from mailroom_labels.evidence import evidence_from_files, render_evidence_markdown
+from mailroom_labels.evidence import render_evidence_markdown
+from mailroom_labels.evidence_rules import judged_evidence_from_files
 
 CLIENT = Path("config/clients/mailroom-dataset")
 
 
 def build(args: argparse.Namespace) -> tuple[str, str]:
     """The report's JSON and Markdown text."""
-    report: dict[str, Any] = evidence_from_files(
+    report: dict[str, Any] = judged_evidence_from_files(
+        rules=args.rules,
         profile=args.profile,
         label_sets=args.label_sets,
         label_set=args.label_set,
@@ -51,6 +56,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--labels-root", type=Path, default=Path("labels"))
     p.add_argument("--splits", type=Path, default=CLIENT / "splits/runbook-v2")
     p.add_argument("--scoring", type=Path, default=CLIENT / "scoring.yaml")
+    p.add_argument("--rules", type=Path, default=CLIENT / "extraction-schema/evidence-rules.yaml")
     p.add_argument("--check", action="store_true", help="compare with the committed report; write nothing")
     return p
 

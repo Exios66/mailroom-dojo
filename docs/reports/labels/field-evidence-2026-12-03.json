@@ -319,6 +319,10 @@
           },
           "dominant_share": 0.205405,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 185,
           "labelled_by_set": {
             "calibration": 33,
@@ -666,6 +670,10 @@
           },
           "dominant_share": 0.735043,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 351,
           "labelled_by_set": {
             "calibration": 77,
@@ -1013,6 +1021,12 @@
           },
           "dominant_share": 0.001965,
           "dominant_value": "string of 1320 chars, sha256:185fb6f9e9b1",
+          "evidence": {
+            "failing": [
+              "free_text"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 509,
           "labelled_by_set": {
             "calibration": 96,
@@ -1360,6 +1374,14 @@
           },
           "dominant_share": null,
           "dominant_value": null,
+          "evidence": {
+            "failing": [
+              "free_text",
+              "no_truth",
+              "too_little_truth"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 0,
           "labelled_by_set": {
             "calibration": 0,
@@ -1707,6 +1729,13 @@
           },
           "dominant_share": null,
           "dominant_value": null,
+          "evidence": {
+            "failing": [
+              "no_truth",
+              "too_little_truth"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 0,
           "labelled_by_set": {
             "calibration": 0,
@@ -2054,6 +2083,10 @@
           },
           "dominant_share": 0.473146,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 391,
           "labelled_by_set": {
             "calibration": 83,
@@ -2401,6 +2434,10 @@
           },
           "dominant_share": 0.08,
           "dominant_value": "string of 20 chars, sha256:cccd1317555f",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 50,
           "labelled_by_set": {
             "calibration": 0,
@@ -2748,6 +2785,10 @@
           },
           "dominant_share": 0.625,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 112,
           "labelled_by_set": {
             "calibration": 1,
@@ -3095,6 +3136,13 @@
           },
           "dominant_share": 0.917355,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [
+              "near_constant",
+              "fixed_by_subclass"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 363,
           "labelled_by_set": {
             "calibration": 74,
@@ -3442,6 +3490,12 @@
           },
           "dominant_share": 0.243243,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [
+              "too_little_truth"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 37,
           "labelled_by_set": {
             "calibration": 0,
@@ -3789,6 +3843,10 @@
           },
           "dominant_share": 0.010309,
           "dominant_value": "list of 2, sha256:b53db32cc9e1",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 97,
           "labelled_by_set": {
             "calibration": 7,
@@ -4136,6 +4194,12 @@
           },
           "dominant_share": 0.007895,
           "dominant_value": "list of 2, sha256:fd10bfe41474",
+          "evidence": {
+            "failing": [
+              "free_text"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 380,
           "labelled_by_set": {
             "calibration": 92,
@@ -4483,6 +4547,12 @@
           },
           "dominant_share": 0.232911,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [
+              "free_text"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 395,
           "labelled_by_set": {
             "calibration": 85,
@@ -4830,6 +4900,12 @@
           },
           "dominant_share": 0.414286,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [
+              "free_text"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 70,
           "labelled_by_set": {
             "calibration": 0,
@@ -5177,6 +5253,10 @@
           },
           "dominant_share": 0.246032,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 378,
           "labelled_by_set": {
             "calibration": 78,
@@ -5524,6 +5604,12 @@
           },
           "dominant_share": 0.396552,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [
+              "free_text"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 58,
           "labelled_by_set": {
             "calibration": 0,
@@ -5871,6 +5957,12 @@
           },
           "dominant_share": 0.441441,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [
+              "free_text"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 333,
           "labelled_by_set": {
             "calibration": 66,
@@ -6218,6 +6310,12 @@
           },
           "dominant_share": 0.656489,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [
+              "free_text"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 393,
           "labelled_by_set": {
             "calibration": 82,
@@ -6249,6 +6347,15 @@
           "within_subclass_dominant_share": 0.664122
         }
       },
+      "passing_fields": [
+        "agreement_date",
+        "contract_value",
+        "dispute_forum",
+        "document_name",
+        "effective_date",
+        "parties",
+        "signatories"
+      ],
       "subclass_documents": {
         "Affiliate_Agreements": 11,
         "Agency Agreements": 13,
@@ -6306,6 +6413,13 @@
             "board_resolution": {
               "documents": 17,
               "dominant_share": 1.0,
+              "evidence": {
+                "failing": [
+                  "too_little_truth",
+                  "near_constant"
+                ],
+                "verdict": "fail"
+              },
               "labelled": 3,
               "valued": 3,
               "valued_by_set": {
@@ -6402,6 +6516,13 @@
           },
           "dominant_share": 1.0,
           "dominant_value": "string of 18 chars, sha256:9c33a413381b",
+          "evidence": {
+            "failing": [
+              "too_little_truth",
+              "near_constant"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 3,
           "labelled_by_set": {
             "calibration": 0,
@@ -6451,6 +6572,13 @@
             "board_resolution": {
               "documents": 17,
               "dominant_share": 0.333333,
+              "evidence": {
+                "failing": [
+                  "free_text",
+                  "too_little_truth"
+                ],
+                "verdict": "fail"
+              },
               "labelled": 3,
               "valued": 3,
               "valued_by_set": {
@@ -6547,6 +6675,13 @@
           },
           "dominant_share": 0.333333,
           "dominant_value": "string of 259 chars, sha256:2ce12d8572e0",
+          "evidence": {
+            "failing": [
+              "free_text",
+              "too_little_truth"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 3,
           "labelled_by_set": {
             "calibration": 0,
@@ -6644,6 +6779,14 @@
             "officer_certificate": {
               "documents": 59,
               "dominant_share": 1.0,
+              "evidence": {
+                "failing": [
+                  "no_truth",
+                  "too_little_truth",
+                  "near_constant"
+                ],
+                "verdict": "fail"
+              },
               "labelled": 39,
               "valued": 0,
               "valued_by_set": {
@@ -6692,6 +6835,14 @@
           },
           "dominant_share": 1.0,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [
+              "no_truth",
+              "too_little_truth",
+              "near_constant"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 39,
           "labelled_by_set": {
             "calibration": 20,
@@ -6765,6 +6916,12 @@
             "charter_amendment": {
               "documents": 72,
               "dominant_share": 0.038462,
+              "evidence": {
+                "failing": [
+                  "free_text"
+                ],
+                "verdict": "fail"
+              },
               "labelled": 52,
               "valued": 52,
               "valued_by_set": {
@@ -6837,6 +6994,12 @@
           },
           "dominant_share": 0.038462,
           "dominant_value": "list of 1, sha256:bf1fa06ba8aa",
+          "evidence": {
+            "failing": [
+              "free_text"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 52,
           "labelled_by_set": {
             "calibration": 35,
@@ -6910,6 +7073,13 @@
             "charter_amendment": {
               "documents": 72,
               "dominant_share": 0.942308,
+              "evidence": {
+                "failing": [
+                  "too_little_truth",
+                  "near_constant"
+                ],
+                "verdict": "fail"
+              },
               "labelled": 52,
               "valued": 3,
               "valued_by_set": {
@@ -6982,6 +7152,13 @@
           },
           "dominant_share": 0.942308,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [
+              "too_little_truth",
+              "near_constant"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 52,
           "labelled_by_set": {
             "calibration": 35,
@@ -7091,6 +7268,10 @@
             "powers_of_attorney": {
               "documents": 26,
               "dominant_share": 0.117647,
+              "evidence": {
+                "failing": [],
+                "verdict": "pass"
+              },
               "labelled": 17,
               "valued": 17,
               "valued_by_set": {
@@ -7127,6 +7308,10 @@
           },
           "dominant_share": 0.117647,
           "dominant_value": "list of 5, sha256:bbd39336ba88",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 17,
           "labelled_by_set": {
             "calibration": 7,
@@ -7236,6 +7421,12 @@
             "powers_of_attorney": {
               "documents": 26,
               "dominant_share": 0.117647,
+              "evidence": {
+                "failing": [
+                  "free_text"
+                ],
+                "verdict": "fail"
+              },
               "labelled": 17,
               "valued": 17,
               "valued_by_set": {
@@ -7272,6 +7463,12 @@
           },
           "dominant_share": 0.117647,
           "dominant_value": "string of 362 chars, sha256:bc3e03627fb7",
+          "evidence": {
+            "failing": [
+              "free_text"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 17,
           "labelled_by_set": {
             "calibration": 7,
@@ -7309,6 +7506,12 @@
             "articles_of_incorporation": {
               "documents": 51,
               "dominant_share": 0.090909,
+              "evidence": {
+                "failing": [
+                  "free_text"
+                ],
+                "verdict": "fail"
+              },
               "labelled": 33,
               "valued": 31,
               "valued_by_set": {
@@ -7417,6 +7620,12 @@
           },
           "dominant_share": 0.090909,
           "dominant_value": "string of 47 chars, sha256:7e57b08ca6c6",
+          "evidence": {
+            "failing": [
+              "free_text"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 33,
           "labelled_by_set": {
             "calibration": 11,
@@ -7514,6 +7723,12 @@
             "officer_certificate": {
               "documents": 59,
               "dominant_share": 0.051282,
+              "evidence": {
+                "failing": [
+                  "free_text"
+                ],
+                "verdict": "fail"
+              },
               "labelled": 39,
               "valued": 37,
               "valued_by_set": {
@@ -7562,6 +7777,12 @@
           },
           "dominant_share": 0.051282,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [
+              "free_text"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 39,
           "labelled_by_set": {
             "calibration": 20,
@@ -7623,6 +7844,12 @@
             "bylaws": {
               "documents": 33,
               "dominant_share": 0.529412,
+              "evidence": {
+                "failing": [
+                  "too_little_truth"
+                ],
+                "verdict": "fail"
+              },
               "labelled": 17,
               "valued": 8,
               "valued_by_set": {
@@ -7659,6 +7886,10 @@
             "officer_certificate": {
               "documents": 59,
               "dominant_share": 0.410256,
+              "evidence": {
+                "failing": [],
+                "verdict": "pass"
+              },
               "labelled": 39,
               "valued": 23,
               "valued_by_set": {
@@ -7707,6 +7938,10 @@
           },
           "dominant_share": 0.446429,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 56,
           "labelled_by_set": {
             "calibration": 20,
@@ -7853,6 +8088,10 @@
           },
           "dominant_share": 0.393204,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 412,
           "labelled_by_set": {
             "calibration": 113,
@@ -7996,6 +8235,10 @@
           },
           "dominant_share": 0.033735,
           "dominant_value": "string of 18 chars, sha256:08ddbd1c427d",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 415,
           "labelled_by_set": {
             "calibration": 113,
@@ -8115,6 +8358,12 @@
             "rights_instrument": {
               "documents": 47,
               "dominant_share": 0.740741,
+              "evidence": {
+                "failing": [
+                  "too_little_truth"
+                ],
+                "verdict": "fail"
+              },
               "labelled": 27,
               "valued": 7,
               "valued_by_set": {
@@ -8139,6 +8388,12 @@
           },
           "dominant_share": 0.740741,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [
+              "too_little_truth"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 27,
           "labelled_by_set": {
             "calibration": 9,
@@ -8248,6 +8503,14 @@
             "powers_of_attorney": {
               "documents": 26,
               "dominant_share": 1.0,
+              "evidence": {
+                "failing": [
+                  "no_truth",
+                  "too_little_truth",
+                  "near_constant"
+                ],
+                "verdict": "fail"
+              },
               "labelled": 16,
               "valued": 0,
               "valued_by_set": {
@@ -8284,6 +8547,14 @@
           },
           "dominant_share": 1.0,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [
+              "no_truth",
+              "too_little_truth",
+              "near_constant"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 16,
           "labelled_by_set": {
             "calibration": 7,
@@ -8429,6 +8700,12 @@
           },
           "dominant_share": 0.898148,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [
+              "too_little_truth"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 216,
           "labelled_by_set": {
             "calibration": 72,
@@ -8512,6 +8789,12 @@
             "indenture": {
               "documents": 57,
               "dominant_share": 0.72973,
+              "evidence": {
+                "failing": [
+                  "too_little_truth"
+                ],
+                "verdict": "fail"
+              },
               "labelled": 37,
               "valued": 10,
               "valued_by_set": {
@@ -8572,6 +8855,12 @@
           },
           "dominant_share": 0.72973,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [
+              "too_little_truth"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 37,
           "labelled_by_set": {
             "calibration": 17,
@@ -8693,6 +8982,10 @@
             "rights_instrument": {
               "documents": 47,
               "dominant_share": 0.464286,
+              "evidence": {
+                "failing": [],
+                "verdict": "pass"
+              },
               "labelled": 28,
               "valued": 15,
               "valued_by_set": {
@@ -8717,6 +9010,10 @@
           },
           "dominant_share": 0.464286,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 28,
           "labelled_by_set": {
             "calibration": 9,
@@ -8754,6 +9051,12 @@
             "articles_of_incorporation": {
               "documents": 51,
               "dominant_share": 0.757576,
+              "evidence": {
+                "failing": [
+                  "too_little_truth"
+                ],
+                "verdict": "fail"
+              },
               "labelled": 33,
               "valued": 8,
               "valued_by_set": {
@@ -8862,6 +9165,12 @@
           },
           "dominant_share": 0.757576,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [
+              "too_little_truth"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 33,
           "labelled_by_set": {
             "calibration": 12,
@@ -8983,6 +9292,10 @@
             "rights_instrument": {
               "documents": 47,
               "dominant_share": 0.357143,
+              "evidence": {
+                "failing": [],
+                "verdict": "pass"
+              },
               "labelled": 28,
               "valued": 27,
               "valued_by_set": {
@@ -9007,6 +9320,10 @@
           },
           "dominant_share": 0.357143,
           "dominant_value": "string of 19 chars, sha256:e00c91f29e2b",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 28,
           "labelled_by_set": {
             "calibration": 9,
@@ -9152,6 +9469,13 @@
           },
           "dominant_share": 0.296386,
           "dominant_value": "string of 16 chars, sha256:5e97333bb931",
+          "evidence": {
+            "failing": [
+              "descriptive",
+              "fixed_by_subclass"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 415,
           "labelled_by_set": {
             "calibration": 113,
@@ -9295,6 +9619,10 @@
           },
           "dominant_share": 0.560976,
           "dominant_value": "string of 8 chars, sha256:4f77490bc70d",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 369,
           "labelled_by_set": {
             "calibration": 102,
@@ -9438,6 +9766,12 @@
           },
           "dominant_share": 0.021687,
           "dominant_value": "list of 2, sha256:a42c78af873e",
+          "evidence": {
+            "failing": [
+              "descriptive"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 415,
           "labelled_by_set": {
             "calibration": 113,
@@ -9497,6 +9831,12 @@
             "bylaws": {
               "documents": 33,
               "dominant_share": 0.470588,
+              "evidence": {
+                "failing": [
+                  "too_little_truth"
+                ],
+                "verdict": "fail"
+              },
               "labelled": 17,
               "valued": 9,
               "valued_by_set": {
@@ -9581,6 +9921,12 @@
           },
           "dominant_share": 0.470588,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [
+              "too_little_truth"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 17,
           "labelled_by_set": {
             "calibration": 0,
@@ -9666,6 +10012,12 @@
             "indenture": {
               "documents": 57,
               "dominant_share": 0.888889,
+              "evidence": {
+                "failing": [
+                  "too_little_truth"
+                ],
+                "verdict": "fail"
+              },
               "labelled": 36,
               "valued": 4,
               "valued_by_set": {
@@ -9726,6 +10078,12 @@
           },
           "dominant_share": 0.888889,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [
+              "too_little_truth"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 36,
           "labelled_by_set": {
             "calibration": 16,
@@ -9823,6 +10181,10 @@
             "officer_certificate": {
               "documents": 59,
               "dominant_share": 0.384615,
+              "evidence": {
+                "failing": [],
+                "verdict": "pass"
+              },
               "labelled": 39,
               "valued": 24,
               "valued_by_set": {
@@ -9871,6 +10233,10 @@
           },
           "dominant_share": 0.384615,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 39,
           "labelled_by_set": {
             "calibration": 20,
@@ -9944,6 +10310,13 @@
             "certificate_of_formation": {
               "documents": 0,
               "dominant_share": null,
+              "evidence": {
+                "failing": [
+                  "no_truth",
+                  "too_little_truth"
+                ],
+                "verdict": "fail"
+              },
               "labelled": 0,
               "valued": 0,
               "valued_by_set": {
@@ -10028,6 +10401,13 @@
           },
           "dominant_share": null,
           "dominant_value": null,
+          "evidence": {
+            "failing": [
+              "no_truth",
+              "too_little_truth"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 0,
           "labelled_by_set": {
             "calibration": 0,
@@ -10137,6 +10517,10 @@
             "powers_of_attorney": {
               "documents": 26,
               "dominant_share": 0.125,
+              "evidence": {
+                "failing": [],
+                "verdict": "pass"
+              },
               "labelled": 16,
               "valued": 16,
               "valued_by_set": {
@@ -10173,6 +10557,10 @@
           },
           "dominant_share": 0.125,
           "dominant_value": "string of 18 chars, sha256:503933a2040f",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 16,
           "labelled_by_set": {
             "calibration": 7,
@@ -10258,6 +10646,12 @@
             "indenture": {
               "documents": 57,
               "dominant_share": 0.65625,
+              "evidence": {
+                "failing": [
+                  "too_little_truth"
+                ],
+                "verdict": "fail"
+              },
               "labelled": 32,
               "valued": 11,
               "valued_by_set": {
@@ -10318,6 +10712,12 @@
           },
           "dominant_share": 0.65625,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [
+              "too_little_truth"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 32,
           "labelled_by_set": {
             "calibration": 13,
@@ -10391,6 +10791,13 @@
             "charter_amendment": {
               "documents": 72,
               "dominant_share": 0.961538,
+              "evidence": {
+                "failing": [
+                  "too_little_truth",
+                  "near_constant"
+                ],
+                "verdict": "fail"
+              },
               "labelled": 52,
               "valued": 2,
               "valued_by_set": {
@@ -10463,6 +10870,13 @@
           },
           "dominant_share": 0.961538,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [
+              "too_little_truth",
+              "near_constant"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 52,
           "labelled_by_set": {
             "calibration": 35,
@@ -10608,6 +11022,12 @@
           },
           "dominant_share": 0.448193,
           "dominant_value": "string of 5 chars, sha256:d448c0e0f65d",
+          "evidence": {
+            "failing": [
+              "fixed_by_subclass"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 415,
           "labelled_by_set": {
             "calibration": 113,
@@ -10643,6 +11063,10 @@
             "articles_of_incorporation": {
               "documents": 51,
               "dominant_share": 0.294118,
+              "evidence": {
+                "failing": [],
+                "verdict": "pass"
+              },
               "labelled": 34,
               "valued": 24,
               "valued_by_set": {
@@ -10679,6 +11103,13 @@
             "certificate_of_formation": {
               "documents": 0,
               "dominant_share": null,
+              "evidence": {
+                "failing": [
+                  "no_truth",
+                  "too_little_truth"
+                ],
+                "verdict": "fail"
+              },
               "labelled": 0,
               "valued": 0,
               "valued_by_set": {
@@ -10763,6 +11194,10 @@
           },
           "dominant_share": 0.294118,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 34,
           "labelled_by_set": {
             "calibration": 12,
@@ -10813,6 +11248,13 @@
             "board_resolution": {
               "documents": 17,
               "dominant_share": 0.333333,
+              "evidence": {
+                "failing": [
+                  "free_text",
+                  "too_little_truth"
+                ],
+                "verdict": "fail"
+              },
               "labelled": 3,
               "valued": 3,
               "valued_by_set": {
@@ -10909,6 +11351,13 @@
           },
           "dominant_share": 0.333333,
           "dominant_value": "list of 1, sha256:59a43c85be59",
+          "evidence": {
+            "failing": [
+              "free_text",
+              "too_little_truth"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 3,
           "labelled_by_set": {
             "calibration": 0,
@@ -11030,6 +11479,13 @@
             "rights_instrument": {
               "documents": 47,
               "dominant_share": 0.962963,
+              "evidence": {
+                "failing": [
+                  "too_little_truth",
+                  "near_constant"
+                ],
+                "verdict": "fail"
+              },
               "labelled": 27,
               "valued": 1,
               "valued_by_set": {
@@ -11054,6 +11510,13 @@
           },
           "dominant_share": 0.962963,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [
+              "too_little_truth",
+              "near_constant"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 27,
           "labelled_by_set": {
             "calibration": 9,
@@ -11175,6 +11638,12 @@
             "rights_instrument": {
               "documents": 47,
               "dominant_share": 0.074074,
+              "evidence": {
+                "failing": [
+                  "free_text"
+                ],
+                "verdict": "fail"
+              },
               "labelled": 27,
               "valued": 26,
               "valued_by_set": {
@@ -11199,6 +11668,12 @@
           },
           "dominant_share": 0.074074,
           "dominant_value": "string of 75 chars, sha256:ea9d8ab32f60",
+          "evidence": {
+            "failing": [
+              "free_text"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 27,
           "labelled_by_set": {
             "calibration": 9,
@@ -11284,6 +11759,10 @@
             "indenture": {
               "documents": 57,
               "dominant_share": 0.216216,
+              "evidence": {
+                "failing": [],
+                "verdict": "pass"
+              },
               "labelled": 37,
               "valued": 29,
               "valued_by_set": {
@@ -11344,6 +11823,10 @@
           },
           "dominant_share": 0.216216,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 37,
           "labelled_by_set": {
             "calibration": 16,
@@ -11489,6 +11972,10 @@
           },
           "dominant_share": 0.323607,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 377,
           "labelled_by_set": {
             "calibration": 104,
@@ -11632,6 +12119,13 @@
           },
           "dominant_share": 0.021687,
           "dominant_value": "string of 46 chars, sha256:a3b640104ae1",
+          "evidence": {
+            "failing": [
+              "free_text",
+              "descriptive"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 415,
           "labelled_by_set": {
             "calibration": 113,
@@ -11763,6 +12257,10 @@
             "subsidiary_list": {
               "documents": 53,
               "dominant_share": 0.02439,
+              "evidence": {
+                "failing": [],
+                "verdict": "pass"
+              },
               "labelled": 41,
               "valued": 41,
               "valued_by_set": {
@@ -11775,6 +12273,10 @@
           },
           "dominant_share": 0.02439,
           "dominant_value": "list of 5, sha256:d2c9333a5446",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 41,
           "labelled_by_set": {
             "calibration": 13,
@@ -11908,6 +12410,10 @@
             "subsidiary_list": {
               "documents": 53,
               "dominant_share": 0.121951,
+              "evidence": {
+                "failing": [],
+                "verdict": "pass"
+              },
               "labelled": 41,
               "valued": 39,
               "valued_by_set": {
@@ -11920,6 +12426,10 @@
           },
           "dominant_share": 0.121951,
           "dominant_value": "list of 1, sha256:271f7b4600a0",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 41,
           "labelled_by_set": {
             "calibration": 13,
@@ -12005,6 +12515,10 @@
             "indenture": {
               "documents": 57,
               "dominant_share": 0.236842,
+              "evidence": {
+                "failing": [],
+                "verdict": "pass"
+              },
               "labelled": 38,
               "valued": 38,
               "valued_by_set": {
@@ -12065,6 +12579,10 @@
           },
           "dominant_share": 0.236842,
           "dominant_value": "string of 30 chars, sha256:d3db8c16a6b3",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 38,
           "labelled_by_set": {
             "calibration": 17,
@@ -12098,6 +12616,23 @@
           "within_subclass_dominant_share": null
         }
       },
+      "passing_fields": [
+        "attorneys_in_fact",
+        "certifying_officer",
+        "effective_date",
+        "entity_name",
+        "holder",
+        "instrument_kind",
+        "jurisdiction",
+        "officer_title",
+        "principal",
+        "registered_agent",
+        "securities_series",
+        "signatories",
+        "subsidiaries",
+        "subsidiary_jurisdictions",
+        "trustee"
+      ],
       "subclass_documents": {
         "articles_of_incorporation": 51,
         "board_resolution": 17,
@@ -12258,6 +12793,12 @@
           },
           "dominant_share": 0.59,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [
+              "free_text"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 1000,
           "labelled_by_set": {
             "calibration": 356,
@@ -12389,6 +12930,12 @@
           },
           "dominant_share": 0.623,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [
+              "free_text"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 1000,
           "labelled_by_set": {
             "calibration": 356,
@@ -12520,6 +13067,10 @@
           },
           "dominant_share": 0.372,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 1000,
           "labelled_by_set": {
             "calibration": 356,
@@ -12651,6 +13202,12 @@
           },
           "dominant_share": 0.146667,
           "dominant_value": "string of 6 chars, sha256:b492cc125e55",
+          "evidence": {
+            "failing": [
+              "fixed_by_subclass"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 300,
           "labelled_by_set": {
             "calibration": 95,
@@ -12782,6 +13339,12 @@
           },
           "dominant_share": 0.537,
           "dominant_value": "string of 16 chars, sha256:753e93c7763e",
+          "evidence": {
+            "failing": [
+              "free_text"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 1000,
           "labelled_by_set": {
             "calibration": 356,
@@ -12913,6 +13476,15 @@
           },
           "dominant_share": 1.0,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [
+              "no_truth",
+              "too_little_truth",
+              "near_constant",
+              "fixed_by_subclass"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 1000,
           "labelled_by_set": {
             "calibration": 356,
@@ -13044,6 +13616,12 @@
           },
           "dominant_share": 0.221,
           "dominant_value": "string of 7 chars, sha256:8869ad22943e",
+          "evidence": {
+            "failing": [
+              "descriptive"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 1000,
           "labelled_by_set": {
             "calibration": 356,
@@ -13175,6 +13753,12 @@
           },
           "dominant_share": 0.004,
           "dominant_value": "list of 5, sha256:77b9376af296",
+          "evidence": {
+            "failing": [
+              "descriptive"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 1000,
           "labelled_by_set": {
             "calibration": 356,
@@ -13306,6 +13890,10 @@
           },
           "dominant_share": 0.256,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 1000,
           "labelled_by_set": {
             "calibration": 356,
@@ -13437,6 +14025,10 @@
           },
           "dominant_share": 0.128,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 1000,
           "labelled_by_set": {
             "calibration": 356,
@@ -13568,6 +14160,12 @@
           },
           "dominant_share": 0.566,
           "dominant_value": "string of 7 chars, sha256:9d3b02424c51",
+          "evidence": {
+            "failing": [
+              "free_text"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 1000,
           "labelled_by_set": {
             "calibration": 356,
@@ -13699,6 +14297,13 @@
           },
           "dominant_share": 0.143,
           "dominant_value": "string of 43 chars, sha256:381c0a049338",
+          "evidence": {
+            "failing": [
+              "free_text",
+              "descriptive"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 1000,
           "labelled_by_set": {
             "calibration": 356,
@@ -13830,6 +14435,10 @@
           },
           "dominant_share": 0.876,
           "dominant_value": "string of 7 chars, sha256:82f552a6a429",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 1000,
           "labelled_by_set": {
             "calibration": 356,
@@ -13861,6 +14470,12 @@
           "within_subclass_dominant_share": 0.876
         }
       },
+      "passing_fields": [
+        "communication_date",
+        "recipient",
+        "sender",
+        "urgency"
+      ],
       "subclass_documents": {
         "attorney_demand": 3,
         "demand": 66,
@@ -13960,6 +14575,10 @@
           },
           "dominant_share": 0.863636,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 1100,
           "labelled_by_set": {
             "calibration": 383,
@@ -14067,6 +14686,14 @@
           },
           "dominant_share": null,
           "dominant_value": null,
+          "evidence": {
+            "failing": [
+              "free_text",
+              "no_truth",
+              "too_little_truth"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 0,
           "labelled_by_set": {
             "calibration": 0,
@@ -14174,6 +14801,10 @@
           },
           "dominant_share": 0.000909,
           "dominant_value": "string of 15 chars, sha256:3ca68b1d7630",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 1100,
           "labelled_by_set": {
             "calibration": 383,
@@ -14281,6 +14912,12 @@
           },
           "dominant_share": 0.545455,
           "dominant_value": "string of 6 chars, sha256:69b7c75b4a02",
+          "evidence": {
+            "failing": [
+              "fixed_by_subclass"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 1100,
           "labelled_by_set": {
             "calibration": 383,
@@ -14388,6 +15025,10 @@
           },
           "dominant_share": 0.072727,
           "dominant_value": "string of 4 chars, sha256:95d90d488a0d",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 1100,
           "labelled_by_set": {
             "calibration": 383,
@@ -14495,6 +15136,13 @@
           },
           "dominant_share": 0.253731,
           "dominant_value": "string of 3 chars, sha256:73bd1574fdf0",
+          "evidence": {
+            "failing": [
+              "free_text",
+              "fixed_by_subclass"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 536,
           "labelled_by_set": {
             "calibration": 208,
@@ -14602,6 +15250,12 @@
           },
           "dominant_share": 0.6,
           "dominant_value": "string of 8 chars, sha256:70ab47ec8fbd",
+          "evidence": {
+            "failing": [
+              "fixed_by_subclass"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 1100,
           "labelled_by_set": {
             "calibration": 383,
@@ -14709,6 +15363,12 @@
           },
           "dominant_share": 0.043636,
           "dominant_value": "string of 68 chars, sha256:7dfdce8528f2",
+          "evidence": {
+            "failing": [
+              "free_text"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 1100,
           "labelled_by_set": {
             "calibration": 383,
@@ -14816,6 +15476,10 @@
           },
           "dominant_share": 0.006364,
           "dominant_value": "string of 10 chars, sha256:9ab1bf1849ce",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 1100,
           "labelled_by_set": {
             "calibration": 383,
@@ -14923,6 +15587,10 @@
           },
           "dominant_share": 0.005455,
           "dominant_value": "string of 10 chars, sha256:d66a031c59cf",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 1100,
           "labelled_by_set": {
             "calibration": 383,
@@ -15030,6 +15698,15 @@
           },
           "dominant_share": 0.967273,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [
+              "free_text",
+              "too_little_truth",
+              "near_constant",
+              "fixed_by_subclass"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 1100,
           "labelled_by_set": {
             "calibration": 383,
@@ -15137,6 +15814,10 @@
           },
           "dominant_share": 0.003636,
           "dominant_value": "string of 13 chars, sha256:44298f064468",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 1100,
           "labelled_by_set": {
             "calibration": 383,
@@ -15244,6 +15925,10 @@
           },
           "dominant_share": 0.545455,
           "dominant_value": "string of 12 chars, sha256:315537518d64",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 1100,
           "labelled_by_set": {
             "calibration": 383,
@@ -15351,6 +16036,12 @@
           },
           "dominant_share": 0.545455,
           "dominant_value": "string of 17 chars, sha256:eea66e1e5138",
+          "evidence": {
+            "failing": [
+              "descriptive"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 1100,
           "labelled_by_set": {
             "calibration": 383,
@@ -15458,6 +16149,12 @@
           },
           "dominant_share": 0.000909,
           "dominant_value": "list of 7, sha256:ea21fbb374ff",
+          "evidence": {
+            "failing": [
+              "descriptive"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 1100,
           "labelled_by_set": {
             "calibration": 383,
@@ -15565,6 +16262,10 @@
           },
           "dominant_share": 0.001818,
           "dominant_value": "string of 16 chars, sha256:0f7ad42b2371",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 1100,
           "labelled_by_set": {
             "calibration": 383,
@@ -15672,6 +16373,13 @@
           },
           "dominant_share": 0.001818,
           "dominant_value": "string of 62 chars, sha256:bc5b374cea06",
+          "evidence": {
+            "failing": [
+              "free_text",
+              "descriptive"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 1100,
           "labelled_by_set": {
             "calibration": 383,
@@ -15779,6 +16487,12 @@
           },
           "dominant_share": 0.178182,
           "dominant_value": "list of 1, sha256:551182defaef",
+          "evidence": {
+            "failing": [
+              "free_text"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 1100,
           "labelled_by_set": {
             "calibration": 383,
@@ -15810,6 +16524,16 @@
           "within_subclass_dominant_share": 0.344545
         }
       },
+      "passing_fields": [
+        "adjuster",
+        "claim_number",
+        "claimed_amount",
+        "date_filed",
+        "date_of_loss",
+        "insured_party",
+        "insurer",
+        "policy_number"
+      ],
       "subclass_documents": {
         "auto": 300,
         "carrier": 150,
@@ -15895,6 +16619,12 @@
           },
           "dominant_share": 0.034483,
           "dominant_value": "string of 16 chars, sha256:b2952fda73b1",
+          "evidence": {
+            "failing": [
+              "too_little_truth"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 29,
           "labelled_by_set": {
             "calibration": 1,
@@ -15990,6 +16720,10 @@
           },
           "dominant_share": 0.047619,
           "dominant_value": "string of 10 chars, sha256:f4bec44e4df9",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 42,
           "labelled_by_set": {
             "calibration": 0,
@@ -16085,6 +16819,10 @@
           },
           "dominant_share": 0.862745,
           "dominant_value": "string of 28 chars, sha256:4c6322abd824",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 51,
           "labelled_by_set": {
             "calibration": 4,
@@ -16180,6 +16918,12 @@
           },
           "dominant_share": 0.656716,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [
+              "too_little_truth"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 67,
           "labelled_by_set": {
             "calibration": 3,
@@ -16275,6 +17019,12 @@
           },
           "dominant_share": 0.051724,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [
+              "free_text"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 58,
           "labelled_by_set": {
             "calibration": 1,
@@ -16370,6 +17120,13 @@
           },
           "dominant_share": 0.622222,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [
+              "free_text",
+              "too_little_truth"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 45,
           "labelled_by_set": {
             "calibration": 0,
@@ -16465,6 +17222,10 @@
           },
           "dominant_share": 0.037037,
           "dominant_value": "list of 2, sha256:bce913fe9db5",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 54,
           "labelled_by_set": {
             "calibration": 0,
@@ -16560,6 +17321,10 @@
           },
           "dominant_share": 0.8,
           "dominant_value": "string of 17 chars, sha256:d921ec48259c",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 50,
           "labelled_by_set": {
             "calibration": 4,
@@ -16655,6 +17420,14 @@
           },
           "dominant_share": null,
           "dominant_value": null,
+          "evidence": {
+            "failing": [
+              "descriptive",
+              "no_truth",
+              "too_little_truth"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 0,
           "labelled_by_set": {
             "calibration": 0,
@@ -16750,6 +17523,14 @@
           },
           "dominant_share": null,
           "dominant_value": null,
+          "evidence": {
+            "failing": [
+              "descriptive",
+              "no_truth",
+              "too_little_truth"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 0,
           "labelled_by_set": {
             "calibration": 0,
@@ -16845,6 +17626,10 @@
           },
           "dominant_share": 0.1,
           "dominant_value": "list of 2, sha256:ac121edc4548",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 30,
           "labelled_by_set": {
             "calibration": 0,
@@ -16940,6 +17725,12 @@
           },
           "dominant_share": 0.006667,
           "dominant_value": "string of 8185 chars, sha256:2d1b1da37170",
+          "evidence": {
+            "failing": [
+              "free_text"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 150,
           "labelled_by_set": {
             "calibration": 34,
@@ -17035,6 +17826,14 @@
           },
           "dominant_share": null,
           "dominant_value": null,
+          "evidence": {
+            "failing": [
+              "free_text",
+              "no_truth",
+              "too_little_truth"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 0,
           "labelled_by_set": {
             "calibration": 0,
@@ -17130,6 +17929,13 @@
           },
           "dominant_share": null,
           "dominant_value": null,
+          "evidence": {
+            "failing": [
+              "no_truth",
+              "too_little_truth"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 0,
           "labelled_by_set": {
             "calibration": 0,
@@ -17225,6 +18031,10 @@
           },
           "dominant_share": 0.137255,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 51,
           "labelled_by_set": {
             "calibration": 1,
@@ -17320,6 +18130,10 @@
           },
           "dominant_share": 0.066667,
           "dominant_value": "string of 10 chars, sha256:5ce8fdc631b0",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 30,
           "labelled_by_set": {
             "calibration": 0,
@@ -17415,6 +18229,12 @@
           },
           "dominant_share": 0.609756,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [
+              "too_little_truth"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 41,
           "labelled_by_set": {
             "calibration": 0,
@@ -17510,6 +18330,10 @@
           },
           "dominant_share": 0.020408,
           "dominant_value": "list of 3, sha256:68a4ae4a67d7",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 49,
           "labelled_by_set": {
             "calibration": 0,
@@ -17605,6 +18429,12 @@
           },
           "dominant_share": 0.382979,
           "dominant_value": "(empty)",
+          "evidence": {
+            "failing": [
+              "too_little_truth"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 47,
           "labelled_by_set": {
             "calibration": 1,
@@ -17700,6 +18530,10 @@
           },
           "dominant_share": 0.018182,
           "dominant_value": "list of 2, sha256:2164f8159862",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 55,
           "labelled_by_set": {
             "calibration": 0,
@@ -17795,6 +18629,15 @@
           },
           "dominant_share": null,
           "dominant_value": null,
+          "evidence": {
+            "failing": [
+              "free_text",
+              "descriptive",
+              "no_truth",
+              "too_little_truth"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 0,
           "labelled_by_set": {
             "calibration": 0,
@@ -17890,6 +18733,12 @@
           },
           "dominant_share": 0.041667,
           "dominant_value": "string of 11 chars, sha256:16bc6ddf1eb3",
+          "evidence": {
+            "failing": [
+              "too_little_truth"
+            ],
+            "verdict": "fail"
+          },
           "labelled": 24,
           "labelled_by_set": {
             "calibration": 1,
@@ -17985,6 +18834,10 @@
           },
           "dominant_share": 0.046512,
           "dominant_value": "string of 12 chars, sha256:bf91ee646916",
+          "evidence": {
+            "failing": [],
+            "verdict": "pass"
+          },
           "labelled": 43,
           "labelled_by_set": {
             "calibration": 0,
@@ -18016,6 +18869,18 @@
           "within_subclass_dominant_share": 0.116279
         }
       },
+      "passing_fields": [
+        "agreement_date",
+        "document_name",
+        "financial_advisors",
+        "governing_law",
+        "legal_counsel",
+        "merger_sub",
+        "outside_date",
+        "parties",
+        "signatories",
+        "target_termination_fee"
+      ],
       "subclass_documents": {
         "all_cash": 57,
         "all_stock": 24,
@@ -18043,6 +18908,14 @@
     "ground_truth",
     "silver"
   ],
+  "evidence_rules": {
+    "name": "evidence-rules.yaml",
+    "sha256": "dabb45340551eac57664d07e3bd3a8a6d2aad80e5813cd6bb23c3ff96494d10f",
+    "source": "docs/plans/2026-12-03-core-extraction-schema-design.md (section 2)",
+    "status": "provisional",
+    "threshold_method": "docs/plans/2026-12-03-threshold-method-design.md",
+    "version": "2026-12-03"
+  },
   "label_set": {
     "manifest_hash": "9ee14bad84af5fadf9c9bb97b523311838bced25cd29ef10c75946cc5af70355",
     "name": "current",

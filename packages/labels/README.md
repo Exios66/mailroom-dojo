@@ -44,6 +44,7 @@ profile errors exit 2. The importers read parquet, so they need the `import` ext
 | `evidence.py` | `field_evidence`, `evidence_from_files`, `render_evidence_markdown`: per profile field, labelled and valued documents per set and tier, dominant and within-subclass shares, scope from the scoring profile (verified documents of a named label set only) |
 | `splits.py` | `load_splits`, `build_splits`, `SplitAssignments`: committed split assignments with their manifest, checked against the corpus index (every document exactly one set) |
 | `importers/` | `hub.py`, `interim.py`, `near_gold.py` (both on `overlay.py`), `review.py`, `common.py`: pure, deterministic builders from files already on disk |
+| `evidence_rules.py` | `load_evidence_rules`, `failing_rules`, `judge_report`, `judged_evidence_from_files`: the client's `extraction-schema/evidence-rules.yaml` (every threshold, simple type and descriptive field name; `status: provisional`) applied to the field evidence report, each field passing or naming its failing rules from a closed set |
 | `cli.py` | `mailroom-labels verify`, `coverage`, `evidence`, the four snapshot `import-*` commands and `import-splits` |
 
 Scripts (`scripts/`): `fetch_hub.py` downloads pinned Hub files and verifies each against
@@ -64,7 +65,8 @@ the reused text records what was copied). The next time the EDA checkout and a H
 are available, run a full build from the sources and `--check` it; `labels_report.py` writes the data-quality and coverage reports in
 `docs/reports/labels/` with our own tokens only (a label value appears as its type, size and
 a short sha256, never as text); `field_evidence_report.py --date <date>` writes `field-evidence-<date>.json` and `.md` in
-`docs/reports/labels/` for the `current` label set (`--check` compares);
+`docs/reports/labels/` for the `current` label set, counted on the evidence rules'
+`count_tiers` and judged by them (`--check` compares);
 `derive_review_snapshot.py` derives a new review snapshot whose
 notes name the reviewing role instead of a person's initials (`--check` compares; see
 "Rebuild the committed snapshots" below).

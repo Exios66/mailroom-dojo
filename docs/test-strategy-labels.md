@@ -91,3 +91,26 @@ committed `current` set.
 | Every reported type equals the scoring profile's where it declares the field | `test_every_reported_type_equals_the_scoring_profiles_type` |
 
 Mutation shown red: count every scorable label as valued (five tests fail).
+
+## Evidence rules (core extraction schema plan, step 2)
+
+`mailroom_labels.evidence_rules` and `config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml`;
+tests in `test_evidence_rules.py`. The boundary cases use synthetic rules carrying the design's
+numbers, so retuning the committed (provisional) file moves only the committed-file tests.
+
+| Claim | Test |
+| --- | --- |
+| Each bar at, just below and just above its threshold (class and subclass valued and dev bars, near-constant, fixed by subclass, no truth) | `test_valued_bar_boundaries`, `test_dev_bar_boundaries`, `test_near_constant_boundaries`, `test_fixed_by_subclass_boundaries`, `test_no_truth_boundary` |
+| Only simple Dojo types pass; a field the scoring profile does not declare fails `free_text` | `test_only_simple_types_pass` |
+| Descriptive fields fail by name; no labels fail no share rule; fixed by subclass is class-only | `test_a_descriptive_field_fails_by_name`, `test_no_labels_fail_no_share_rule`, `test_fixed_by_subclass_does_not_apply_to_a_subclass_field` |
+| Every failing rule is named, in the closed-set order | `test_every_failing_rule_is_named_in_the_closed_set_order` |
+| More truth or more variety never adds a failing rule (property) | `test_more_truth_or_more_variety_never_adds_a_failing_rule` |
+| A subclass-scoped field passes when one offering subclass passes; otherwise it names the union | `test_a_subclass_field_passes_when_one_offering_subclass_passes`, `test_a_subclass_field_failing_everywhere_names_the_union_in_order` |
+| A report counted on other tiers, or rules naming an unknown set, are refused | `test_a_report_counted_on_other_tiers_is_refused`, `test_rules_naming_a_set_the_report_lacks_are_refused` |
+| The loader refuses every malformed file | `test_the_loader_refuses_each_problem`, `test_the_loader_refuses_a_duplicate_key_and_names_the_file` |
+| No threshold, simple type or descriptive field name is a literal in the code | `test_no_threshold_type_or_field_name_appears_in_the_code` |
+| One number changed in a `tmp_path` copy moves a verdict; `count_tiers` in a copy changes what the counts rest on | `test_changing_one_number_in_a_copy_moves_the_verdict`, `test_count_tiers_in_a_copy_change_what_the_counts_rest_on` |
+| The report header carries `provisional` while the file says so | `test_status_in_the_header_follows_the_file`, `test_the_committed_report_carries_the_rules_hash_and_status` |
+| The committed file is the design's table; the design's worked cases get their failing rules | `test_the_committed_rules_are_the_design_table`, `test_the_design_worked_cases_get_their_failing_rules` |
+
+Mutation shown red: disable the near-constant rule (six tests fail).

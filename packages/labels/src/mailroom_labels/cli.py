@@ -43,7 +43,8 @@ import yaml
 from mailroom_labels.coverage import coverage as build_coverage
 from mailroom_labels.coverage import render_markdown
 from mailroom_labels.errors import LabelsError, ProfileError
-from mailroom_labels.evidence import evidence_from_files, render_evidence_markdown
+from mailroom_labels.evidence import render_evidence_markdown
+from mailroom_labels.evidence_rules import judged_evidence_from_files
 from mailroom_labels.importers import (
     ImportRefused,
     build_hub,
@@ -346,6 +347,7 @@ def evidence(
     label_sets: Annotated[Path, typer.Option("--label-sets", help="label-sets.yaml of the client.")],
     splits: Annotated[Path, typer.Option("--splits", help="The split directory (assignments and manifest).")],
     scoring: Annotated[Path, typer.Option("--scoring", help="The Dojo scoring profile (scoring.yaml).")],
+    rules: Annotated[Path, typer.Option("--rules", help="The evidence rules (evidence-rules.yaml).")],
     json_out: Annotated[Path, typer.Option("--json-out", help="Where to write the JSON report.")],
     md_out: Annotated[Path, typer.Option("--md-out", help="Where to write the Markdown report.")],
     label_set: Annotated[str, typer.Option("--label-set", help="The named set to read.")] = "current",
@@ -353,9 +355,11 @@ def evidence(
         "labels"
     ),
 ) -> None:
-    """Write the field evidence report; exit 1 (writing nothing) when an input fails."""
+    """Write the field evidence report, judged by the evidence rules; exit 1 (writing nothing)
+    when an input fails."""
     try:
-        report = evidence_from_files(
+        report = judged_evidence_from_files(
+            rules=rules,
             profile=profile,
             label_sets=label_sets,
             label_set=label_set,
@@ -369,7 +373,10 @@ def evidence(
     json_out.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     md_out.write_text(render_evidence_markdown(report), encoding="utf-8")
     fields = sum(len(c["fields"]) for c in report["classes"].values())
-    typer.echo(f"{len(report['classes'])} classes, {fields} fields, label set {label_set}")
+    passing = sum(len(c["passing_fields"]) for c in report["classes"].values())
+    status = report["evidence_rules"]["status"]
+    summary = f"{len(report['classes'])} classes, {fields} fields ({passing} pass the {status} rules)"
+    typer.echo(f"{summary}, label set {label_set}")
 
 
 @app.command("import-splits")

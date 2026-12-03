@@ -1,0 +1,64 @@
+# Evidence rules of the mailroom-dataset client: the gate a field must pass before it can enter a
+# core extraction schema or be admitted to one (core extraction schema design, section 2; plan,
+# step 2). The rules gate; they do not pick: which passing fields form a schema is written in the
+# schema file with a reason per field.
+#
+# Read by mailroom_labels.evidence_rules.load_evidence_rules and applied to the field evidence
+# report (mailroom_labels.evidence_rules.judge_report; packages/labels/scripts/field_evidence_report.py).
+# Every number here is provisional until the threshold method sets it (threshold_method below;
+# its plan moves these values into config/thresholds.yaml as policy.core_extraction entries).
+# Change a number here, never in code, then rewrite the report with its script.
+#
+# Rule semantics (each rule names one way a field fails; a field passes when none fails):
+#   fail_below: N         fails when the count is less than N            ("valued >= N" passes)
+#   fail_at_or_above: X   fails when the share is X or more              ("share < X" passes)
+#   fail_at_or_below: N   fails when the count is N or less
+#   applies_to            the scopes a rule is checked for: class (a field of every subclass) or
+#                         subclass (a field offered by named subclasses, checked per subclass)
+schema: mailroom-labels/evidence-rules/v1
+version: "2026-12-03"
+status: provisional
+source: docs/plans/2026-12-03-core-extraction-schema-design.md (section 2)
+threshold_method: docs/plans/2026-12-03-threshold-method-design.md
+# The tiers every count rests on. The gold gate design (section 2) lets field evidence count
+# silver labels; the report shows each count by tier as well.
+count_tiers: [gold, ground_truth, silver]
+rules:
+  free_text:
+    description: Simple type only; free text has no simple right answer.
+    applies_to: [class, subclass]
+    simple_types: [name, date, money, id, label, "entity_list:name"]
+  descriptive:
+    description: Not descriptive; classification or summary output, not entities.
+    applies_to: [class, subclass]
+    fields: [intent, keywords, subject_matter]
+  no_truth:
+    description: No non-empty truth at all in the counted tiers.
+    applies_to: [class, subclass]
+    valued:
+      fail_at_or_below: 0
+  too_little_truth:
+    description: Enough non-empty truth, overall and in the named sets; counts values, not labels.
+    applies_to: [class, subclass]
+    class:
+      valued:
+        fail_below: 30
+      valued_in_set:
+        dev:
+          fail_below: 10
+    subclass:
+      valued:
+        fail_below: 15
+      valued_in_set:
+        dev:
+          fail_below: 8
+  near_constant:
+    description: Not near-constant; blocks "answer none and win".
+    applies_to: [class, subclass]
+    dominant_share:
+      fail_at_or_above: 0.90
+  fixed_by_subclass:
+    description: Not fixed by subclass; blocks "echo the subclass and win".
+    applies_to: [class]
+    within_subclass_dominant_share:
+      fail_at_or_above: 0.90

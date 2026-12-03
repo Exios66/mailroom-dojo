@@ -19,12 +19,12 @@ from typer.testing import CliRunner
 from mailroom_labels.cli import app
 from mailroom_labels.errors import ConfigError
 from mailroom_labels.evidence import (
-    evidence_from_files,
     field_evidence,
     read_scoring_fields,
     render_evidence_markdown,
     value_token,
 )
+from mailroom_labels.evidence_rules import judged_evidence_from_files
 from mailroom_labels.models import DocumentLabels, FieldLabel
 from mailroom_labels.profile import parse_profile
 from mailroom_labels.splits import SplitAssignments
@@ -264,7 +264,9 @@ def test_read_scoring_fields_reads_types_and_subclasses(tmp_path: Path) -> None:
 
 @lru_cache(maxsize=1)
 def committed_inputs_report() -> dict[str, Any]:
-    return evidence_from_files(
+    """The report the script commits: the current set, judged by the committed evidence rules."""
+    return judged_evidence_from_files(
+        rules=CLIENT / "extraction-schema/evidence-rules.yaml",
         profile=CLIENT / "profile.yaml",
         label_sets=CLIENT / "label-sets.yaml",
         label_set="current",
@@ -353,6 +355,8 @@ def test_the_cli_writes_the_report(tmp_path: Path) -> None:
         str(CLIENT / "splits/runbook-v2"),
         "--scoring",
         str(CLIENT / "scoring.yaml"),
+        "--rules",
+        str(CLIENT / "extraction-schema/evidence-rules.yaml"),
         "--json-out",
         str(tmp_path / "e.json"),
         "--md-out",

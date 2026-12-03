@@ -362,12 +362,32 @@ def _cell(text: str) -> str:
     return str(text).replace("\\", "\\\\").replace("|", "\\|")
 
 
+def _verdict_cell(evidence: Mapping[str, Any]) -> str:
+    """``pass``, or ``fail:`` and the failing rules (``mailroom_labels.evidence_rules``)."""
+    return "pass" if not evidence["failing"] else "fail: " + ", ".join(evidence["failing"])
+
+
 def render_evidence_markdown(report: Mapping[str, Any]) -> str:
     """A Markdown rendering of ``field_evidence(...)``: the header, then per class a field table
-    and, for subclass-scoped fields, a per-subclass table. Counts, field names, hashes and
-    tokens only."""
+    and, for subclass-scoped fields, a per-subclass table. A report judged by the evidence rules
+    (``mailroom_labels.evidence_rules.judge_report``) also shows the rules' status, the passing
+    fields and a verdict column. Counts, field names, hashes and tokens only."""
     sets = list(report["sets"])
+    judged = "evidence_rules" in report
     lines = [f"# Field evidence: {report['client']}", ""]
+    rules = report.get("evidence_rules")
+    if rules is not None:
+        lines += [
+            f"**Evidence rules: {rules['name']} version {rules['version']}, status {rules['status']}.** "
+            + (
+                "Every threshold is provisional until the threshold method sets it "
+                f"({rules['threshold_method']}). "
+                if rules["status"] == "provisional"
+                else ""
+            )
+            + "The rules gate; they do not pick.",
+            "",
+        ]
     for key in sorted(k for k in report if k not in {"report", "client", "classes", "sets", "counted_tiers"}):
         lines.append(f"- {key}: `{json.dumps(report[key], sort_keys=True)}`")
     lines += [
@@ -389,13 +409,20 @@ def render_evidence_markdown(report: Mapping[str, Any]) -> str:
             f"({by_set}); "
             f"unverified, not used: {c['unverified_documents']}.",
             "",
+        ]
+        if judged:
+            passing = ", ".join(c["passing_fields"]) or "none"
+            lines += [f"Fields that pass the evidence rules: {_cell(passing)}.", ""]
+        lines += [
             "| Field | Type | Scope | Labelled | Valued | "
             + " | ".join(f"Valued {s}" for s in sets)
             + " | Valued by tier (gold/gt/silver) | Dominant share | Within-subclass share"
-            + " | Dominant value |",
+            + " | Dominant value |"
+            + (" Verdict |" if judged else ""),
             "| --- | --- | --- | ---: | ---: | "
             + " | ".join("---:" for _ in sets)
-            + " | --- | ---: | ---: | --- |",
+            + " | --- | ---: | ---: | --- |"
+            + (" --- |" if judged else ""),
         ]
         for name, f in c["fields"].items():
             tiers = "/".join(str(f["valued_by_tier"][t]) for t in TIERS)
@@ -405,6 +432,7 @@ def render_evidence_markdown(report: Mapping[str, Any]) -> str:
                 + " | ".join(str(f["valued_by_set"][s]) for s in sets)
                 + f" | {tiers} | {_fmt(f['dominant_share'])} | {_fmt(f['within_subclass_dominant_share'])} | "
                 f"{_cell(_fmt(f['dominant_value']))} |"
+                + (f" {_verdict_cell(f['evidence'])} |" if judged else "")
             )
         lines.append("")
         scoped = {n: f for n, f in c["fields"].items() if f["scope"] == "subclass"}
@@ -412,8 +440,9 @@ def render_evidence_markdown(report: Mapping[str, Any]) -> str:
             lines += [
                 f"### {cls}: subclass-scoped fields",
                 "",
-                "| Field | Subclass | Documents | Labelled | Valued | Valued per set | Dominant share |",
-                "| --- | --- | ---: | ---: | ---: | --- | ---: |",
+                "| Field | Subclass | Documents | Labelled | Valued | Valued per set | Dominant share |"
+                + (" Verdict |" if judged else ""),
+                "| --- | --- | ---: | ---: | ---: | --- | ---: |" + (" --- |" if judged else ""),
             ]
             for name, f in scoped.items():
                 for sub in f["offered_by"]:
@@ -422,6 +451,7 @@ def render_evidence_markdown(report: Mapping[str, Any]) -> str:
                     lines.append(
                         f"| {_cell(name)} | {_cell(sub)} | {s['documents']} | {s['labelled']} | "
                         f"{s['valued']} | {per_set} | {_fmt(s['dominant_share'])} |"
+                        + (f" {_verdict_cell(s['evidence'])} |" if judged else "")
                     )
             lines.append("")
     return "\n".join(lines)
