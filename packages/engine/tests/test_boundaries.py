@@ -26,10 +26,12 @@ def imports_in_tree(root: Path) -> list[str]:
 
     Dynamic imports count too: ``__import__`` and ``importlib.import_module`` under any
     spelling (``builtins.__import__``, an alias from ``import ... as`` or
-    ``from ... import ... as``, a name the function was assigned to), with the module name
+    ``from ... import ... as``, ``getattr(importlib, "import_module")`` with the name as a
+    string constant, a name the function was assigned to), with the module name
     given by position or as ``name=``. A string constant is a name; any other argument, or
-    the function handed on without being called, cannot be checked statically and is
-    reported as ``<dynamic>``.
+    the function handed on without being called or stored anywhere but a plain name, cannot
+    be checked statically and is reported as ``<dynamic>``. A known gap: a ``getattr`` whose
+    attribute name is not a string constant is not seen.
     """
     found: list[str] = []
     for path in sorted(root.rglob("*.py")):
@@ -56,6 +58,14 @@ def imports_in_tree(root: Path) -> list[str]:
 def _is_loader(node: ast.AST, names: set[str]) -> bool:
     if isinstance(node, ast.Name):
         return node.id in names and isinstance(node.ctx, ast.Load)
+    if isinstance(node, ast.Call):  # getattr(importlib, "import_module")
+        return (
+            isinstance(node.func, ast.Name)
+            and node.func.id == "getattr"
+            and len(node.args) >= 2
+            and isinstance(node.args[1], ast.Constant)
+            and node.args[1].value in _LOADERS
+        )
     return isinstance(node, ast.Attribute) and node.attr in _LOADERS
 
 
@@ -174,6 +184,14 @@ def test_imports_in_tree_sees_dynamic_imports(tmp_path: Path) -> None:
         ("import builtins as b\nb.__import__(name='mailroom_dojo.d')\n", "mailroom_dojo.d"),
         ("import importlib\nimportlib.import_module(name=n)\n", "<dynamic>"),
         ("import importlib\nlist(map(importlib.import_module, names))\n", "<dynamic>"),
+        # a loader fetched by getattr with a constant name
+        ("import importlib\ngetattr(importlib, 'import_module')('mailroom_dojo.e')\n", "mailroom_dojo.e"),
+        (
+            "import importlib\nload = getattr(importlib, 'import_module')\nload('mailroom_desk.f')\n",
+            "mailroom_desk.f",
+        ),
+        ("import builtins\ngetattr(builtins, '__import__')(name='mailroom_labels.g')\n", "mailroom_labels.g"),
+        ("import importlib\nhooks = [getattr(importlib, 'import_module')]\n", "<dynamic>"),
         # a loader stored anywhere but a plain name cannot be followed
         (
             "import types\nholder = types.SimpleNamespace()\nholder.load = __import__\n"
