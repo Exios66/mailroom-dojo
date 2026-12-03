@@ -138,13 +138,13 @@ failures (R8); `docs/test-strategy-desk.md` has the matrix.
 | D2 | assign, claim, release, lease expiry, escalate, defer, reopen; resolve (4 resolutions) with correction blob, validation against the client profile, optimistic concurrency; multi-process tests | done (the caller passes the client's `ClientProfile` to `resolve`; the lease length is the policy's `lease` section) |
 | D3 | Case view (version chain by blob role, capped text, no server path; `prefill_ref` resolved by name only, never as a path); `export-labels` through `build_review`; round trip through `mailroom_labels.resolve` shows gold with the reviewer | done (Python API `Desk.view` and `Desk.export_labels`; the `export-labels` CLI command is D4; the text cap is the policy's `view` section, which changed every policy hash once) |
 | D4 | `human_review` node, `Disposition`, entry-point registration, a fake engine loop test (park, wait, resume) over a real record; CLI | not started |
-| D5 | HTTP API with old-shape compatibility routes and token identity | not started |
+| D5 | HTTP API with old-shape compatibility routes and token identity; size caps in config for correction text and for blobs the view reads (known gap after D3: a 50 MB note is stored and the view reads whole blobs before capping) | not started |
 | D6 | Web desk UI (rebuild of the sandbox desk on case data, evidence quotes, structured edits, identity, audit panel) | not started (a later chunk) |
 | D7 | Terminal TUI (Textual) and Compose wiring example | not started (a later chunk) |
 
 ## Follow-ups owned by other threads (not edited here)
 
-1. Engine: load nodes from the entry-point group `mailroom.nodes`; route on `Disposition`; wait, never write, while a document is in review; outage means wait.
+1. Engine: load nodes from the entry-point group `mailroom.nodes`; route on `Disposition`; wait, never write, while a document is in review; outage means wait. D4's contract must also close the reopen window: a reviewer `reopen` of a resolved document the engine may be processing again hands it to the desk with no hand-off, so a reopen is allowed only after the engine has released the document (`mailroom_desk.desk`, module doc).
 2. Record: a decision on whether `kind="review"` payload actions need a registered vocabulary; appending to a sealed run (the desk refuses it). The record has no public "is this run closed" call or closing lock: the desk applies `verify`'s rule (an experiment run with a `seals/<n>.json`) and, for an experiment run, holds `runs/<run_id>/seals/.lock` (the lock `seal_run` takes) between its check and its append; a test pins that layout. A public API would remove the coupling.
 3. Labels: an explicit reviewer id field (today `reviewer` is exactly `{model, role}`, so the desk uses `role="desk:<id>"`); a class layer for human class decisions.
 4. Shared tooling: add `mailroom_desk` to the `WORKSPACE` tuple of the record and labels boundary tests and the dependency rule line in `README.md` and spec R9; add the desk tests to the root `pyproject.toml` `testpaths` and `.circleci/config.yml` (this PR makes the minimal edits it needs and says so).

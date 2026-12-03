@@ -243,6 +243,12 @@ not skipped (`test_a_reject_exports_nothing_and_is_listed`).
 - A crash between storing the correction blob and appending the resolution leaves an
   unreferenced blob (content-addressed, harmless; a retry stores the same bytes for the
   same case version). Not tested by a kill at that point.
+- No size bounds yet: a correction's notes and values are stored whatever their size (a
+  50 MB note is accepted), and `Desk.view` reads a whole blob before capping its text. A
+  config cap for both is a D5 follow-up (the plan's D5 row).
+- A reviewer `reopen` of a resolved document the engine may be processing again is an
+  ownership window the desk cannot see; D4's node contract must close it (reopen only after
+  the engine has released the document). Not tested until D4.
 - The class decision is checked against the profile, not against the class the case was
   shown with (a review event's `class_hint` is a hint, not a decision); D3's case view
   shows both.

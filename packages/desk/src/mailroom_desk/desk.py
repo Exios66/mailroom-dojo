@@ -95,7 +95,10 @@ the desk, never writes to a document in review, and opens a fresh writer when pr
 resumes (a writer kept open across the review caches a stale head). In this process a
 live writer holding the document gives ``RecordBusy``; across processes a broken contract
 forks the chain, which every later ``enqueue``, ``case`` and ``queue`` refuses as
-``RecordDamaged``.
+``RecordDamaged``. One window is still open: ``reopen`` of a resolved document hands it back
+to the desk while the engine may already be processing it again after the resolution, and
+nothing here can tell. D4's node contract must close it (a reviewer reopens only after the
+engine has released the document); until then a reopen racing the engine can fork the chain.
 
 The closed-run rule and the seal lock are read from the record's documented layout
 (``runs/<run_id>/seals/<n>.json`` and ``seals/.lock``): the record has no public "is this
