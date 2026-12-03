@@ -98,7 +98,10 @@ person's decisions included; a decision line that carries its own `gate` is a re
 A gold decision that confirms a Hub label (same value and presence as the field's `hub` or
 `hub:absent` label, any gate basis) does not make it gold: the resolver keeps the Hub label,
 status `hub`, tier ground truth, with the decision in `layers_seen`; a gold decision that
-differs from the Hub's label, or where the Hub has none, is gold.
+differs from the Hub's label, or where the Hub has none, is gold. The same holds for a
+`staged` value: one whose value and presence equal the field's non-stale `hub` or `hub:absent`
+label resolves as that Hub label (status `hub`, tier ground truth, the staged row in
+`layers_seen`), so only a cell where the staged value differs from the Hub becomes silver.
 
 **Tiers.** The profile's `tiers` puts every status word in exactly one label tier: `gold`
 (`gold`), `ground_truth` (`hub`) and `silver` (`interim`, `near_gold`, `staged`). A status in

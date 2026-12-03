@@ -185,7 +185,8 @@ precedence: [review:gold, interim:correction, staged, hub, review:near_gold,
   rc.19 already merges the interim, near-gold and reviewed layers, so on the cells it covers it
   is the workspace's best pre-gate value. A cell where rc.19 differs from the Hub resolves to the
   rc.19 value with tier silver. A document the Hub got wrong is then scored in the silver results,
-  never in a headline score built on a value known to be wrong.
+  never in a headline score built on a value known to be wrong. A cell where the rc.19 value and
+  presence equal the Hub label resolves as that Hub label, tier ground truth.
 - The older ranks keep their relative order.
 
 - **Gold** means a label that passed a gold gate round (section 3). Each gold row records its

@@ -27,6 +27,11 @@ Rules (plan decision 1 and 4, ``docs/plans/2026-11-18-labels-plan.md``):
   field (``hub`` or ``hub:absent``, not stale), the Hub label is the effective one, status
   ``hub``, tier ground_truth; the decision stays in ``layers_seen``. A gate decision whose
   value differs from the Hub's, or where the Hub has no label, is gold.
+- **A staged value equal to the Hub label is the Hub label** (design section 2): only a cell
+  where the staged value differs from the Hub becomes silver. When the winner is ``staged``
+  and a non-stale ``hub`` or ``hub:absent`` label has the same value and presence, the Hub
+  label is effective (status ``hub``, tier ground_truth) and the staged row stays in
+  ``layers_seen``.
 - Every effective label carries the profile's ``tier`` of its status (gold, ground_truth or
   silver); scorability does not depend on it.
 - ``scorable_fields``: fields of the document's class in the profile whose effective
@@ -58,8 +63,10 @@ __all__ = ["is_stale", "resolve", "resolve_document"]
 
 _GOLD = "review:gold"
 _STAGED = "staged"
-#: The Hub's ranks: a gate decision equal to one of these labels confirms it (ground truth).
+#: The Hub's ranks: a gate decision or staged value equal to one of these labels confirms it.
 _HUB_RANKS = ("hub", "hub:absent")
+#: Ranks above the Hub that resolve as the Hub label when they carry its value and presence.
+_CONFIRMS_HUB = (_GOLD, _STAGED)
 
 
 def is_stale(record: LayerRecord, entry: CorpusEntry | None) -> bool:
@@ -137,7 +144,7 @@ def resolve_document(
             untrusted[name] = facts
             continue
         win = min(candidates, key=order)
-        if win.rank == _GOLD:
+        if win.rank in _CONFIRMS_HUB:
             confirmed = [
                 r
                 for r in candidates
@@ -145,7 +152,7 @@ def resolve_document(
                 and r.presence == win.presence
                 and _value_key(r.value) == _value_key(win.value)
             ]
-            if confirmed:  # the gate confirmed the Hub label: it stays ground truth, never gold
+            if confirmed:  # it agrees with the Hub label: that stays ground truth, never gold or silver
                 win = min(confirmed, key=order)
         fields[name] = FieldLabel(
             value=win.value,

@@ -125,7 +125,7 @@ def oracle(records: list[LayerRecord], index: dict[str, CorpusEntry]) -> dict:
                     json.dumps(r.value, sort_keys=True),
                 ),
             )[0]
-            if win.rank == "review:gold":  # a gate decision that equals a Hub label confirms it
+            if win.rank in ("review:gold", "staged"):  # equal to a Hub label: the Hub label stays
                 same = [
                     r
                     for r in truth
@@ -671,3 +671,54 @@ def test_a_staged_subclass_the_profile_does_not_know_is_an_unknown_subclass(tmp_
     staged = make_snapshot(tmp_path, "staged", [staged_row("D1", {"sender": "Staged"}, subclass="fax")])
     report, _ = check_dirs([hub, staged], profile())
     assert [(f.kind, f.doc) for f in report.findings] == [("unknown_subclass", "D1")]
+
+
+# --- a staged value equal to the Hub label leaves it ground truth (design section 2) ---------
+
+
+def _staged_over_hub(tmp_path: Path, staged: dict, hub_fields: dict):
+    dirs = [
+        make_snapshot(tmp_path, "hub", [hub_row("D1", fields=hub_fields)]),
+        make_snapshot(tmp_path, "staged", [staged_row("D1", staged)]),
+    ]
+    return resolve_dirs(dirs)["D1"]
+
+
+def test_a_staged_value_equal_to_the_hub_value_resolves_as_hub_ground_truth(tmp_path: Path) -> None:
+    label = _staged_over_hub(tmp_path, {"sender": "Hub"}, {"sender": "Hub"}).fields["sender"]
+    assert (label.value, label.rank, label.status, label.tier) == ("Hub", "hub", "hub", "ground_truth")
+    assert [f.rank for f in label.layers_seen] == ["staged", "hub"]  # the staged row stays visible
+
+
+def test_a_staged_absence_equal_to_a_hub_absence_resolves_as_hub_ground_truth(tmp_path: Path) -> None:
+    label = _staged_over_hub(tmp_path, {"sender": None}, {"sender": None}).fields["sender"]
+    assert (label.value, label.presence, label.rank, label.tier) == (
+        None,
+        "schema_documented_absence",
+        "hub:absent",
+        "ground_truth",
+    )
+
+
+def test_a_staged_value_whose_presence_differs_from_the_hub_stays_staged(tmp_path: Path) -> None:
+    staged = {"sender": (None, "not_applicable")}
+    label = _staged_over_hub(tmp_path, staged, {"sender": None}).fields["sender"]
+    assert (label.rank, label.tier) == ("staged", "silver")
+
+
+def test_a_staged_value_that_differs_from_the_hub_stays_staged_silver(tmp_path: Path) -> None:
+    label = _staged_over_hub(tmp_path, {"sender": "rc19"}, {"sender": "Hub"}).fields["sender"]
+    assert (label.value, label.rank, label.tier) == ("rc19", "staged", "silver")
+
+
+def test_a_staged_value_equal_to_a_stale_hub_label_is_not_a_confirmation(tmp_path: Path) -> None:
+    """A Hub row whose hash disagrees with the index (a second Hub snapshot of the document) is
+    stale and never truth, so the staged value cannot borrow its tier."""
+    hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"recipient": "R"})], snapshot_id="hub-a")
+    stale = make_snapshot(
+        tmp_path, "hub", [hub_row("D1", fields={"sender": "Hub"}, sha="0" * 64)], snapshot_id="hub-b"
+    )
+    staged = make_snapshot(tmp_path, "staged", [staged_row("D1", {"sender": "Hub"})])
+    doc = resolve_dirs([hub, stale, staged])["D1"]
+    assert [(f.rank, f.stale) for f in doc.fields["sender"].layers_seen] == [("staged", False), ("hub", True)]
+    assert (doc.fields["sender"].rank, doc.fields["sender"].tier) == ("staged", "silver")
