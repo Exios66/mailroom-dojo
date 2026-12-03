@@ -2,28 +2,28 @@
   "builder": "mailroom-labels import-near-gold 0.1.0",
   "files": [
     {
-      "bytes": 2095970,
+      "bytes": 2150334,
       "path": "contract.jsonl",
       "rows": 413,
-      "sha256": "25e4dfce851f41af8deaac1f1fbbd4cb320c3d51e4d3a634bbd74f1827dd48cf"
+      "sha256": "e226a997010e74178ae78eaa805673e0633f55debf8e2b781679f1c6fcc6d2db"
     },
     {
-      "bytes": 1393516,
+      "bytes": 1415294,
       "path": "corporate_record.jsonl",
       "rows": 447,
-      "sha256": "223d6e10df6f02a43c6a7a2960d6eb2c71e7053fdadb2dbfb5b8ad020e914fde"
+      "sha256": "49294e090330f90c9ac6dddf579731f7774707fb442a53b65a332c394cf20a7d"
     },
     {
-      "bytes": 4141075,
+      "bytes": 4305673,
       "path": "correspondence.jsonl",
       "rows": 1000,
-      "sha256": "4f6aead6c368a2556b0f4eeb6a5b12604c8990bcf6190764673a4c8d16f29403"
+      "sha256": "f208c153438e58ea89f8bc4df3101ab94bd2349159e39723712e16c731a7fd1a"
     },
     {
-      "bytes": 442408,
+      "bytes": 471127,
       "path": "merger_agreement.jsonl",
       "rows": 62,
-      "sha256": "4b6fcab57d15d651409d34e3b29c187ef3e54f8d6698b2440b4851b249074aa1"
+      "sha256": "f0ec211e5ef16143b098363be6be6344145e2fade905ef5c67998349a7d2daaa"
     }
   ],
   "kind": "near_gold",
@@ -247,9 +247,9 @@
     }
   ],
   "layer_schema": "mailroom-interim-labels/v1",
-  "manifest_hash": "214d18d771f06adcd1c141ab5f3b48edfca26b39b576178d986511ccfe7ea68e",
+  "manifest_hash": "ef6271c8aa680e2dacd4a74b4d477683de7fe64b10acf856a5d50bd8b35ff8a8",
   "manifest_schema": "mailroom-labels/manifest/v1",
-  "snapshot_id": "near-gold-2026-11-30-r2",
+  "snapshot_id": "near-gold-2026-11-30-r3",
   "source": {
     "builder": {
       "name": "mailroom_labels.importers.near_gold",
@@ -257,16 +257,30 @@
     },
     "commit": "df4dfd1abdf40df875454a04371a83ac3d35a831",
     "excerpts": {
-      "chars_after": 947772,
+      "authority": "The concise excerpt is the evidence of record. full_span is a reference only: it names where the full excerpt is and never overrides the concise one; no check reads through it.",
+      "chars_after": 947538,
       "chars_before": 1162667,
       "excerpts": 13570,
+      "full_excerpts_also_at": {
+        "commit": "5529a2a6e0a36ee1ade374c65bb707cfdfe2d127",
+        "path": "labels/near-gold-2026-11-30/",
+        "repository": "this repository"
+      },
       "marker": "…",
       "max_chars": 240,
       "policy": {
         "name": "overlay-import.yaml",
         "sha256": "4ed979031f583982166e20ed9f6f6f6111343c14fdd707a2c978f23b96aeb1a8"
       },
-      "shortened": 646
+      "shortened": 646,
+      "shortened_by_value": {
+        "value_exceeds_cap": 40,
+        "value_inside": 123,
+        "value_no_value": 0,
+        "value_not_found": 335,
+        "value_partial": 148
+      },
+      "window": "centred on the label value (importers/excerpts.py); head cut when not found"
     },
     "files": [
       {

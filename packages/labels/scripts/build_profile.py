@@ -25,7 +25,7 @@ fields alone.
 
     python packages/labels/scripts/build_profile.py --eda-dir <EDA checkout> \
         --eda-commit <40-hex> --hub-dir <fetch_hub.py output> \
-        --covers labels/interim-2026-11-01 labels/near-gold-2026-11-17 labels/near-gold-2026-11-30-r2 \
+        --covers labels/interim-2026-11-01 labels/near-gold-2026-11-17 labels/near-gold-2026-11-30-r3 \
         --out config/clients/mailroom-dataset/profile.yaml          # --check: compare only
 
 Offline rebuild (no EDA checkout and no Hub download at hand)::

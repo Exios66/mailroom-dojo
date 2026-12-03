@@ -34,7 +34,7 @@ SNAPSHOTS = {
     "hub-ccd040f6": "hub",
     "interim-2026-11-01": "interim",
     "near-gold-2026-11-17": "near_gold",
-    "near-gold-2026-11-30-r2": "near_gold",
+    "near-gold-2026-11-30-r3": "near_gold",
     "gold-review-2026-11-18-r2": "review",
     "subclass-corrections-df4dfd1": "subclass_correction",
 }
@@ -447,7 +447,7 @@ def test_the_current_set_verifies_strictly_with_every_warning_known() -> None:
     assert owners == {
         ("orphan_decision", "gold-review-2026-11-18-r2"): 1,
         ("subclass_mismatch", "interim-2026-11-01"): 6,
-        ("subclass_mismatch", "near-gold-2026-11-30-r2"): 31,
+        ("subclass_mismatch", "near-gold-2026-11-30-r3"): 31,
     }
     assert all(f.known for f in report.warnings) and verify(report, strict=True) == 0
     result = CliRunner().invoke(app, ["verify", "--strict", "--profile", str(PROFILE), *map(str, CURRENT)])
@@ -456,7 +456,7 @@ def test_the_current_set_verifies_strictly_with_every_warning_known() -> None:
 
 
 def test_the_new_near_gold_snapshot_names_its_source_commit_and_hashes() -> None:
-    snap = load_snapshot(ROOT / "labels" / "near-gold-2026-11-30-r2")
+    snap = load_snapshot(ROOT / "labels" / "near-gold-2026-11-30-r3")
     source = snap.manifest.source
     assert (source["repository"], source["commit"], source["path"]) == (
         "Exios66/local-mailroom-sandbox",
@@ -473,7 +473,7 @@ def test_the_new_near_gold_snapshot_names_its_source_commit_and_hashes() -> None
         ("correspondence.jsonl", 1000, "55dc2afac2dd"),
         ("merger_agreement.jsonl", 62, "8f038ff111bf"),
     ]
-    assert snap.manifest_hash == "214d18d771f06adcd1c141ab5f3b48edfca26b39b576178d986511ccfe7ea68e"
+    assert snap.manifest_hash == "ef6271c8aa680e2dacd4a74b4d477683de7fe64b10acf856a5d50bd8b35ff8a8"
     assert len(snap.manifest.known_warnings) == 31
     # each accepted warning says what is true: the Hub subclass is wrong and a reviewed
     # correction exists, so the row is not stale (core schema review, finding 1)
@@ -508,7 +508,7 @@ def test_the_new_near_gold_snapshot_documents_per_class() -> None:
     docs: dict[str, set[str]] = {}
     labels: Counter[str] = Counter()
     for r in read.records:
-        if r.snapshot_id == "near-gold-2026-11-30-r2":
+        if r.snapshot_id == "near-gold-2026-11-30-r3":
             docs.setdefault(index[r.document_id], set()).add(r.document_id)
             labels[index[r.document_id]] += 1
     assert {c: (len(ids), labels[c]) for c, ids in docs.items()} == {

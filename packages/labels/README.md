@@ -45,9 +45,9 @@ profile errors exit 2. The importers read parquet, so they need the `import` ext
 | `coverage.py` | Scorable documents and fields per class, by status, rank and tier; JSON and Markdown |
 | `evidence.py` | `field_evidence`, `evidence_from_files`, `render_evidence_markdown`: per profile field, labelled and valued documents per set and tier, dominant and within-subclass shares, scope from the scoring profile (verified documents of a named label set only) |
 | `splits.py` | `load_splits`, `build_splits`, `SplitAssignments`: committed split assignments with their manifest and retired lists (`is_retired`, `retired()`), checked against the corpus index (every document exactly one set) |
-| `importers/` | `hub.py`, `interim.py`, `near_gold.py` (both on `overlay.py`), `review.py`, `subclass_corrections.py` (reviewed subclass decisions only, never their evidence text or notes), `common.py`: pure, deterministic builders from files already on disk |
+| `importers/` | `hub.py`, `interim.py`, `near_gold.py` (both on `overlay.py`; value-centred concise excerpts and their `full_span` pointers in `excerpts.py`), `review.py`, `subclass_corrections.py` (reviewed subclass decisions only, never their evidence text or notes), `common.py`: pure, deterministic builders from files already on disk |
 | `evidence_rules.py` | `load_evidence_rules`, `failing_rules`, `judge_report`, `judged_evidence_from_files`: the client's `extraction-schema/evidence-rules.yaml` (every threshold, simple type and descriptive field name; `status: provisional`) applied to the field evidence report, each field passing or naming its failing rules from a closed set |
-| `cli.py` | `mailroom-labels verify`, `coverage`, `evidence`, the five snapshot `import-*` commands and `import-splits` |
+| `cli.py` | `mailroom-labels verify`, `coverage`, `evidence`, the five snapshot `import-*` commands, `check-full-spans` and `import-splits` |
 
 Scripts (`scripts/`): `fetch_hub.py` downloads pinned Hub files and verifies each against
 the dataset's `manifest.txt`, deleting any download that fails or does not match (the only
@@ -220,20 +220,26 @@ mailroom-labels import-interim --out labels/interim-2026-11-01 --source-dir <san
 mailroom-labels import-near-gold --out labels/near-gold-2026-11-17 --source-dir <sandbox>/data/labels/gold-overlay \
     --source-path data/labels/gold-overlay --repository Exios66/local-mailroom-sandbox \
     --commit 93f298c2c03c58d36c5ef15874736c6ea211d9ab --check
-mailroom-labels import-near-gold --out labels/near-gold-2026-11-30-r2 --source-dir <sandbox at df4dfd1>/data/labels/gold-overlay \
+mailroom-labels import-near-gold --out labels/near-gold-2026-11-30-r3 --source-dir <sandbox at df4dfd1>/data/labels/gold-overlay \
     --source-path data/labels/gold-overlay --repository Exios66/local-mailroom-sandbox \
     --commit df4dfd1abdf40df875454a04371a83ac3d35a831 \
     --known-warnings config/clients/mailroom-dataset/known-warnings.yaml \
-    --excerpt-policy config/clients/mailroom-dataset/overlay-import.yaml --check
+    --excerpt-policy config/clients/mailroom-dataset/overlay-import.yaml \
+    --full-excerpts-also-at 5529a2a6e0a36ee1ade374c65bb707cfdfe2d127:labels/near-gold-2026-11-30/ --check
+mailroom-labels check-full-spans --snapshot labels/near-gold-2026-11-30-r3 --source-root <sandbox at df4dfd1>
 mailroom-labels import-subclass-corrections --out labels/subclass-corrections-df4dfd1 \
     --source-file <sandbox at df4dfd1>/data/labels/review/subclass_corrections.jsonl \
     --source-path data/labels/review/subclass_corrections.jsonl --repository Exios66/local-mailroom-sandbox \
     --commit df4dfd1abdf40df875454a04371a83ac3d35a831 --check
 ```
 
-`--excerpt-policy` caps evidence excerpts (never label values) at the configured length, cut at a
-word boundary with the policy's marker, and records the cap and counts in the manifest; the
-earlier imports were built without it and rebuild without it.
+`--excerpt-policy` replaces each evidence excerpt longer than the configured cap (never a label
+value) by a concise excerpt: a window centred on the label value, cut at word boundaries with the
+policy's marker (`importers/excerpts.py`). The span gains a `full_span` pointer (no text) and, when
+the value itself is longer than the cap, `value_exceeds_cap`; the manifest records the cap, the
+authority statement (the concise excerpt is the evidence of record) and counts. The earlier
+imports were built without it and rebuild without it. `check-full-spans` re-derives every concise
+excerpt from its pointer against a source checkout whose files have the pinned sha256.
 
 `<sandbox>` is a checkout of the sandbox at that commit (for the 2026-11-30 snapshot, the files
 at `df4dfd1` read with `git show`, for example). The committed review snapshot

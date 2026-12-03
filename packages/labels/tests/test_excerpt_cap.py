@@ -196,7 +196,7 @@ def test_without_a_policy_the_import_copies_excerpts_unchanged(tmp_path: Path) -
 
 
 def test_the_committed_near_gold_r2_excerpts_are_capped() -> None:
-    snap = ROOT / "labels/near-gold-2026-11-30-r2"
+    snap = ROOT / "labels/near-gold-2026-11-30-r3"
     longest = 0
     for path in snap.glob("*.jsonl"):
         for line in path.read_text(encoding="utf-8").splitlines():
@@ -207,3 +207,27 @@ def test_the_committed_near_gold_r2_excerpts_are_capped() -> None:
     recorded = load_snapshot(snap).manifest.source["excerpts"]
     assert recorded["max_chars"] == 240 and recorded["chars_after"] < recorded["chars_before"]
 
+
+
+def test_every_shortened_r3_excerpt_carries_a_pointer_and_the_counts_add_up() -> None:
+    snap = ROOT / "labels/near-gold-2026-11-30-r3"
+    statuses: dict[str, int] = {}
+    unpointed_long = 0
+    for path in snap.glob("*.jsonl"):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            for label in json.loads(line)["labels"].values():
+                for span in label.get("evidence") or []:
+                    pointer = span.get("full_span")
+                    if pointer is None:
+                        unpointed_long += len(span["text"]) >= 240 and span["text"].endswith(MARK)
+                        continue
+                    assert pointer["commit"] == "df4dfd1abdf40df875454a04371a83ac3d35a831"
+                    assert bool(span.get("value_exceeds_cap")) == (pointer["value"] == "exceeds_cap")
+                    statuses[pointer["value"]] = statuses.get(pointer["value"], 0) + 1
+    recorded = load_snapshot(snap).manifest.source["excerpts"]
+    assert unpointed_long == 0
+    assert sum(statuses.values()) == recorded["shortened"] == 646
+    assert {f"value_{k}": v for k, v in statuses.items()} == {
+        k: v for k, v in recorded["shortened_by_value"].items() if v
+    }
+    assert recorded["full_excerpts_also_at"]["commit"].startswith("5529a2a")
