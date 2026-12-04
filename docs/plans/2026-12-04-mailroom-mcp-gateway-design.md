@@ -1,6 +1,6 @@
 # Mailroom MCP gateway: pipeline, scoring and archive integration, and stage contracts
 
-Date: 2026-12-04. Status: **draft, for the owner's review.** Nothing here is built. Tracking issue:
+Date: 2026-12-04. Status: **draft**; the owner settled scope, checker placement, the first lineage and the read-time policy on 2026-12-04 (below). Nothing here is built. Tracking issue:
 #37 (the Mailroom MCP roadmap tracker; phases M1 to M6 are #38 to #43).
 
 **Decision records:** none yet. ADR-0020 (stage contracts are configuration, checked at every
@@ -10,6 +10,25 @@ Serves R1 (every decision auditable, less human review), R2 (extraction quality 
 the stage that produced it), R4 (a new document type is configuration: its stage contracts
 included), R5 (one gateway in front of every launch path), R9 (no new truth, one-way imports)
 and R10 (decision experiments are read and compared through one surface).
+
+## Owner decisions (2026-12-04)
+
+The owner answered section 7's first four questions on 2026-12-04, paraphrased:
+
+1. **One server, in layers.** One gateway serves review, pipeline, scoring, archive, labels and
+   contracts, organised in layers (transport, auth, tool families, one adapter per package) so
+   each part stays simple to find and to swap (section 5a).
+2. **The checker lives in `common`.** `mailroom_common.contracts` (section 3.3).
+3. **`legacy` first, and backward compatible.** The first contract lineage covers runs from the
+   old stack in `local-mailroom-sandbox`, imported through the record's sandbox importer. The
+   Dojo here scores with its enhanced, refactored scoring; the gateway also stays backward
+   compatible with old-stack runs, and their run data is used to validate and test the gateway
+   and the contracts on real outputs (section 6, "Testing on old-stack runs").
+4. **Leave failing documents out.** A document that fails an `error` rule is left out of the
+   headline rows and counted in its own `contract_failures` rows; this is the default policy of
+   `score_run` (issue #48).
+
+Questions 5 and 6 are still open.
 
 ## What this design adds to the review gateway draft
 
@@ -161,7 +180,7 @@ dicts, as `mailroom_record` reads them), it returns a report of rule results wit
 references (run id, document hash, sequence number) and no values. It reads blob content only
 for rules that declare `reads_content: true`, and then only through a caller-supplied reader.
 
-Placement, for the owner to confirm (open question 2): `mailroom_common.contracts`, because
+Placement (owner decision 2, 2026-12-04): `mailroom_common.contracts`, because
 `common` imports nothing of ours, so the engine, the desk, the Dojo, the launcher and the
 gateway may all use one checker without a new dependency edge. The contracts themselves stay in
 `config/`.
@@ -316,31 +335,32 @@ tests.
 | Phase | Ships | Needs first | Exit evidence |
 |:--|:--|:--|:--|
 | M0 design | this design and the tracker issues | none | the owner's review of sections 3, 5 and 7 |
-| M1 stage contracts, offline | the checker, the `legacy` contract lineage, a `contracts check` command, checked against imported sandbox fixtures | owner answer to question 2 (placement) | the checker's tests (each rule shown to fail on a mutated fixture), a report over the record's importer fixtures |
+| M1 stage contracts, offline | the checker, the `legacy` contract lineage, a `contracts check` command, checked against imported sandbox fixtures and, outside git, real old-stack runs | none (placement decided) | the checker's tests (each rule shown to fail on a mutated fixture), a report over the record's importer fixtures |
 | M2 contracts at the readers | the Dojo refuses to score a document that fails an `error` rule and reports `contract_failures`; the desk case view shows failures | M1; the scoring refactor's `score_run` | a scored fixture run with one broken document: excluded from headline rows, counted in its own row |
 | M3 gateway scaffold, read-only, local | the gateway package with `runs_list`, `run_status`, `document_trace`, `contracts_check_run`, `labels_snapshot`, `field_contract`, `measures_list` over a local record; stdio for tests, Streamable HTTP for the server; bearer keys mapped to a team table, all in development mode | owner answers to PR #17 questions 1 and 2 | in-process MCP client tests over a real record directory; the log-scrubbing test (PR #17 section 9) |
 | M4 scoring and review tools | `score_run`, `score_compare`, `field_report`, `calibration_report`; PR #17's read-only review tools, then its write tools with the confirmation flow | M2, desk D2 to D5 | parity tests (gateway call equals the package call), the human-confirmation tests of PR #17 |
 | M5 deployment | a Compose service sharing the record volume, a Modal app definition, the credential cycle procedure, rate limits from the threshold registry as policy entries | owner answer to PR #17 question 3 (identity provider); the owner's go-ahead for any hosted deploy | Compose up and a smoke call in CI with no network; the Modal app built and smoke-tested only with the owner's go-ahead (a hosted write) |
 | M6 pipeline and archive tools | `run_preflight`, `run_start`, `run_resume`, `classify_document`, `archive_*`, `delivery_status` | the launcher, the engine (E1 onward), the archive integration's replica | spend gate tests with a fake backend; restore drill on a fixture run; no real model call in any test |
 
+**Testing on old-stack runs (owner decision 3).** Runs from `local-mailroom-sandbox` enter the
+record through `mailroom_record.importer` and are checked against the `legacy` lineage and
+served by the gateway like any other run, so the gateway is tested on real outputs before the
+engine exists. This repository is public: only synthetic or scrubbed fixtures are committed
+(the importer already stores free text as hashes); runs with real content are imported into a
+local or shared record outside git, and only counts, rule ids and hashes from them go into a
+pull request's evidence.
+
 The sandbox side (a `sandbox` command that reaches the gateway) follows M5, as a pull request in
 `local-mailroom-sandbox`.
 
 ## 7. Open questions for the owner
 
-1. **Scope.** Accept the widened gateway (pipeline, scoring, archive, labels and contracts beside
-   review) as one project with one server, or keep review alone in the gateway and give the
-   others a separate server.
-2. **Checker placement.** `mailroom_common.contracts` (recommended: every package can use it
-   with no new edge), or a new small package.
-3. **Contract lineages.** Start with `legacy` for imported sandbox runs (recommended: the only
-   runs that exist), then `engine` with E2.
-4. **Read-time policy.** On an `error` rule, the Dojo excludes the document from headline rows
-   and reports it (recommended), or refuses the whole run. Per #48 this is a configured policy
-   of `score_run`, so the answer sets the default, not code.
-5. **Evidence checks.** Whether the evidence-span rule (section 2, reads blob content) runs by
+Questions 1 to 4 (scope, checker placement, first lineage, read-time policy) were answered on
+2026-12-04 ("Owner decisions (2026-12-04)" above). Still open:
+
+1. **Evidence checks.** Whether the evidence-span rule (section 2, reads blob content) runs by
    default in the Dojo, or only on request, given its cost on large runs.
-6. **Archive tools.** Whether `archive_restore_drill` is offered through the gateway at all, or
+2. **Archive tools.** Whether `archive_restore_drill` is offered through the gateway at all, or
    stays a maintainer command.
 
 ## Not verified
