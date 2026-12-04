@@ -35,8 +35,8 @@ that were run.
    the working tree. A finding you could not reproduce is marked `UNCONFIRMED`.
 5. Grade each finding:
    - **BLOCKING:** wrong behaviour, data loss, a broken record or chain, a broken package
-     boundary, the original problem not solved, a session link or tool footer anywhere,
-     or evidence that does not hold up.
+     boundary, the original problem not solved, a session link or tool footer anywhere
+     (except the one exact tool footer line in a PR description, ADR-0020), or evidence that does not hold up.
    - **MAJOR:** a likely bug, a missing test for changed behaviour, a test that cannot
      fail, a false claim in docs or the PR description.
    - **MINOR:** clarity, naming, small inconsistencies.

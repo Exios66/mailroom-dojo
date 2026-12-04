@@ -284,7 +284,7 @@ The full flow is `.claude/rules/pr-flow.md`. The points that matter most:
   guard skips one exact line, the footer those tools append, in a PR description
   (ADR-0020, the owner's ruling of 2026-12-04); never write it, or any other footer, yourself.
 - **Base branch and promotion (ADR-0020):** before the cutover, PRs target `main`. After it
-  (`git ls-remote --heads origin develop` prints a line), feature, fix and docs PRs target
+  (`git ls-remote origin refs/heads/develop` prints that ref), feature, fix and docs PRs target
   `develop`; `develop` is promoted to `staging`, and `staging` to `main`, by promotion PRs
   (`.github/PULL_REQUEST_TEMPLATE/promotion.md`) with the whole gate re-run on the merged
   result; a hotfix goes to `main` only with the owner's `hotfix` label and is merged back.
@@ -292,7 +292,8 @@ The full flow is `.claude/rules/pr-flow.md`. The points that matter most:
 - **Review bots** may re-wrap the description under their own heading and append a
   section inviting bot commands. Overwrite from your scratch file again before merging,
   and never reply to a bot by comment.
-- **Merge gate:** CircleCI `test` and `no-session-links` green on the verified head, every
+- **Merge gate:** every CircleCI job that reports (`test`, `lint`, `no-session-links`,
+  `promotion-path`) green on the verified head, re-run after the last body, base or label change, every
   review thread handled, the PR's one independent Opus review with its fixes verified on
   the final head, a clean final sweep for session links, and the owner's go-ahead (unless the owner has durably said otherwise). Until CircleCI reports a commit status or check run on the PR's head (section 12), gate item 1 is replaced by the local runs of the governance suite and the guard script, with their exit codes quoted in the PR, and the owner's go-ahead must name this exception. (Section 12.)
 - **Squash-merge** with a hand-written title (`type(scope): summary (#N)`) and body (what,
@@ -389,7 +390,10 @@ account. `.circleci/config.yml` is on `main` (since #2). Its `checks` workflow r
 - `promotion-path`: `scripts/check_promotion_path.py --from-circleci` fails a PR into
   `main` that does not come from `staging` (or carry the owner's `hotfix` label), and a PR
   into `staging` that does not come from `develop` or `main` (ADR-0020). It passes
-  everything before the cutover (no `develop` on the remote).
+  everything before the cutover (no `develop` on the remote). It sees only the PRs that
+  exist when the build runs, and CircleCI does not rebuild when a PR is opened later
+  (unless the project builds pull requests only), nor on a base or label change: re-run it,
+  or run the script's explicit form locally and quote it (`.claude/rules/promotion-flow.md`).
 
 There are two guard scripts. `scripts/check_no_session_links.sh` (also `make
 session-links` and the commit-msg hook) is the narrow one; `.circleci/check_no_session_links.sh`
@@ -406,7 +410,7 @@ gh api repos/<owner>/<repo>/commits/<sha>/check-runs --jq '.check_runs[] | "\(.n
 ```
 
 Only when both print nothing has no job reported. The merge gate covers every job that
-reports (`test` on each Python version, `lint`, `no-session-links`).
+reports (`test` on each Python version, `lint`, `no-session-links`, `promotion-path`).
 
 **Until CircleCI reports on a PR's head**, the evidence for its session-link check is a
 local `bash .circleci/check_no_session_links.sh` run (exit 0) on the final commit and a
@@ -445,7 +449,9 @@ The owner sets, in the service settings:
   `staging` and `develop` (pull request required, no force push or deletion, and the CI
   contexts required once they report: `lint`, `no-session-links`, `promotion-path` and the
   `test` matrix; unverified: CircleCI may report one `test` context per Python version, so
-  require the names it actually emits). ADR-0020 lists the steps.
+  require the names it actually emits), CircleCI's "Only build pull requests" setting, and
+  the default squash and merge commit messages set to the PR title. ADR-0020 lists the
+  steps.
 
 CircleCI does not rebuild when a PR description is edited. Re-run the `no-session-links`
 job after opening the PR and after every body edit.

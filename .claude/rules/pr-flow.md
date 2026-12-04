@@ -141,17 +141,20 @@ the owner. Never review an unchanged commit.
 
 ## 4. Push and open a draft PR (only when asked)
 
-- **Base branch.** Before the ADR-0020 cutover, `main`. After it (`git ls-remote --heads
-  origin develop` prints a line), `develop` for every feature, fix and docs PR, and
-  `origin/develop` wherever this file says `origin/main` for the diff and the guard;
-  promotions and hotfixes follow `.claude/rules/promotion-flow.md`.
+- **Base branch.** Before the ADR-0020 cutover, `main`. After it (`git ls-remote origin
+  refs/heads/develop` prints that ref), `develop` for every feature, fix and docs PR, and
+  `origin/develop` wherever this file says `origin/main` for the diff and the stacked-PR
+  retarget. The guard always compares with `origin/main`, which after the cutover covers
+  `develop`'s unreleased commits too, so it needs no change. Promotions and hotfixes follow
+  `.claude/rules/promotion-flow.md`.
 - Push the designated branch only: `git push -u origin <branch>`. Never force-push and
   never rewrite pushed history. Deleting a PR's branch or emptying it closes the PR, and a
   closed PR whose head was force-pushed has not been reopenable here; open a replacement.
 - **Stacked PRs.** The cloud tooling has refused an API merge of a PR whose base is
   another open branch, so stack only when you must. After the base PR is squash-merged,
-  the stacked PR still carries the base's commits: retarget it to `main` with
-  `update_pull_request` (`base`) before the base branch is deleted, merge `origin/main`
+  the stacked PR still carries the base's commits: retarget it to the base branch
+  (`main`, or `develop` after the cutover) with `update_pull_request` (`base`) before the
+  base branch is deleted, merge that branch from `origin`
   into it (no rebase, no force-push), re-run the local gate, then squash-merge it.
 - Open the PR **as a draft by default** from `.github/pull_request_template.md`
   (executive summary, blast map whose last row is the cross-repo impact, evidence, not
@@ -159,8 +162,8 @@ the owner. Never review an unchanged commit.
   `.github/PULL_REQUEST_TEMPLATE/` (docs, stage gate or promotion), which keeps its own sections. Open it ready for review only when
   the owner asks; the merge gate (step 7) applies either way. Then apply step 0 at once:
   overwrite the body from your scratch file with `update_pull_request` and read it back.
-- Mark it ready only when every evidence item is present and CircleCI (`test` and
-  `no-session-links`) is green on the pushed commit. **Interim:** until CircleCI reports a commit status or check run on the PR's head,
+- Mark it ready only when every evidence item is present and every CircleCI job that
+  reports (`test`, `lint`, `no-session-links`, `promotion-path`) is green on the pushed commit. **Interim:** until CircleCI reports a commit status or check run on the PR's head,
   the local runs of the
   governance suite and the guard script, with their exit codes quoted in the PR, stand in
   for the green jobs (`AGENTS.md`, section 12).
@@ -190,7 +193,9 @@ PR, so the next fresh reviewer checks for it.
 
 **Merge gate.** Merge only when all of these hold:
 
-1. CircleCI `test` and `no-session-links` are green on the head you verified.
+1. Every CircleCI job that reports (`test`, `lint`, `no-session-links`,
+   `promotion-path`) is green on the head you verified, re-run after the last change to
+   the PR's body, base or labels (CircleCI does not rebuild on those).
    **Interim:** until CircleCI reports a commit status or check run on the PR's head (`AGENTS.md`, section 12),
    this item is replaced by the local runs, on that head, of the governance suite and
    the guard script (with `CIRCLE_PULL_REQUEST` set to the PR), their exit codes quoted

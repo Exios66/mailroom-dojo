@@ -1,6 +1,7 @@
 # ADR-0020: Changes land on develop, are promoted to staging, then to main
 
-**Status:** Accepted (cutover pending: the owner creates the branches and settings below)
+**Status:** Accepted. The cutover is pending: the owner creates the branches and settings
+listed at the end.
 **Date:** 2026-12-04
 **Deciders:** JJB (owner decisions of 2026-12-04: the pipeline itself, merge commits for
 promotion pull requests only, and the PR-description footer exemption)
@@ -46,7 +47,10 @@ until a person deleted the footer by hand.
    `promotion-path`, fails a PR into `main` that does not come from `staging` (or carry
    `hotfix`), and a PR into `staging` that does not come from `develop` or `main`. GitHub's
    branch protection cannot express "from which branch", so this job does. Before the
-   cutover (no `develop` on the remote) it passes everything.
+   cutover (no `develop` on the remote) it passes everything. It sees only the pull
+   requests that exist when a build runs, and CircleCI does not rebuild on a later PR
+   open (unless the project builds pull requests only), base change or label change, so
+   the merge gate re-runs it, or runs the script locally, after the last such change.
 6. **CI runs the full guard and the governance tests** (most of the wiring follow-up of
    `AGENTS.md` section 12): `no-session-links` runs `.circleci/check_no_session_links.sh`,
    and the `lint` job runs `tools/governance/tests`. `-n auto` for the package suites stays
@@ -104,4 +108,8 @@ These need repository admin rights and the CircleCI account, so the owner does t
    per Python version; the exact names are unverified until the first run). Do not
    require linear history: hotfix back-merges into `develop` are merge commits.
 5. Keep "Allow squash merging" and "Allow merge commits" on; turn "Allow rebase merging"
-   off. Create the `hotfix` label.
+   off; set the default squash and merge commit messages to "Pull request title", so a
+   merge that forgets its hand-written message never copies a description into history.
+   Create the `hotfix` label.
+6. CircleCI: turn on "Only build pull requests" in the project's advanced settings, so a
+   pushed branch builds again once its PR exists and `promotion-path` sees it.

@@ -80,8 +80,10 @@ This workspace replaces three older repositories with packages around one run re
 - **Squash-merge** with a hand-written title (`type(scope): summary (#N)`) and body (what
   and why, `Fixes #N`, optional `Co-Authored-By`). Never accept GitHub's concatenated
   default or the PR body as the message. End the title with `(#N)` yourself (GitHub adds
-  no suffix when a title is given). Pin the verified head sha. Always squash; if a merge
-  commit ever seems needed, ask the owner.
-- Never force-push or rewrite pushed history. For a stacked PR, retarget it to `main`
-  after its base merges, merge `origin/main` into it and re-run the gates
+  no suffix when a title is given). Pin the verified head sha. Squash every feature PR;
+  promotion PRs and hotfix back-merges use a merge commit (ADR-0020); ask the owner before
+  any other merge commit.
+- Never force-push or rewrite pushed history. For a stacked PR, retarget it to the base
+  branch (`main`, or `develop` after the cutover) after its base merges, merge that branch
+  into it and re-run the gates
   (`.claude/rules/pr-flow.md`, step 4).

@@ -52,8 +52,8 @@ How to work:
 Severity:
 
 - **BLOCKING:** wrong behaviour, data loss, a broken record or chain, a broken package
-  boundary, the original problem not solved, a session link or tool footer anywhere, or
-  evidence that does not hold up.
+  boundary, the original problem not solved, a session link or tool footer anywhere
+  (except the one exact tool footer line in a PR description, ADR-0020), or evidence that does not hold up.
 - **MAJOR:** a likely bug, a missing test for changed behaviour, a test that cannot fail,
   stale docs on a public surface.
 - **MINOR:** clarity, naming, small inconsistencies.

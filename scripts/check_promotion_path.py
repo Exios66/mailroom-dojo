@@ -23,12 +23,17 @@ Run it two ways:
 
 ``--from-circleci`` reads every pull request in ``CIRCLE_PULL_REQUESTS`` (or
 ``CIRCLE_PULL_REQUEST``) from the GitHub API, and decides whether the pipeline is active
-with ``git ls-remote --heads origin develop``. Like the session-link guard, it sends
+with ``git ls-remote origin refs/heads/develop`` (the exact ref). Like the session-link guard, it sends
 ``GITHUB_TOKEN`` in a request header when set: with a token, a pull request that cannot be
 read fails the check; without one, it only warns.
 
 Exit status: 0 allowed (or nothing to check), 1 a pull request breaks the path, 2 a pull
 request could not be read with ``GITHUB_TOKEN`` set, or the remote could not be listed.
+
+Limit: CircleCI sees only the pull requests that exist when the build runs, and does not
+rebuild when a PR is opened later (unless the project builds pull requests only), when its
+base changes or when a label changes. Re-run the job after any of those, or run the
+explicit form above locally and quote it (``.claude/rules/promotion-flow.md``).
 """
 
 from __future__ import annotations
@@ -107,9 +112,15 @@ def read_pull_request(data: object) -> PullRequest:
 
 
 def pipeline_active(run: Callable[[list[str]], str] | None = None) -> bool:
-    """True when ``develop`` exists on ``origin``; raises ``OSError`` if git cannot list it."""
+    """True when ``develop`` exists on ``origin``; raises ``OSError`` if git cannot list it.
+
+    ``git ls-remote`` matches a pattern by its tail, so the exact ref is asked for and
+    checked: a branch such as ``feature/develop`` must not start the pipeline.
+    """
     runner = run or _git_output
-    return bool(runner(["git", "ls-remote", "--heads", "origin", DEVELOP]).strip())
+    ref = f"refs/heads/{DEVELOP}"
+    listed = runner(["git", "ls-remote", "origin", ref])
+    return any(line.split("\t")[-1].strip() == ref for line in listed.splitlines())
 
 
 def _git_output(cmd: list[str]) -> str:
@@ -139,7 +150,8 @@ def _from_circleci(
     active: Callable[[], bool],
     out: Callable[[str], None],
 ) -> int:
-    urls = [u.strip() for u in env.get("CIRCLE_PULL_REQUESTS", env.get("CIRCLE_PULL_REQUEST", "")).split(",")]
+    listed = env.get("CIRCLE_PULL_REQUESTS") or env.get("CIRCLE_PULL_REQUEST", "")
+    urls = [u.strip() for u in listed.split(",")]
     urls = [u for u in urls if u]
     if not urls:
         out("note: no pull request for this build yet; promotion path not checked")

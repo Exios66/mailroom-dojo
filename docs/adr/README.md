@@ -25,7 +25,7 @@ the designs in `docs/plans/`. `docs/plans/README.md` says which design is curren
 | [0010](0010-core-schema-per-class-and-derived-schema-per-subclass.md) | A core schema per class and a derived schema per subclass, each in its own lineage | Accepted |
 | [0011](0011-label-tiers-gold-ground-truth-silver.md) | Labels carry a tier (gold, ground truth, silver); rc.19 is a staged layer above the Hub | Accepted |
 | [0012](0012-the-gold-gate-and-the-labeling-benchmark.md) | The gold gate: model review, a person on disagreements, a stratified blind audit, and a published benchmark | Accepted |
-| [0020](0020-development-staging-main-promotion.md) | Work lands on `develop`, is promoted to `staging`, then to `main` by merge-commit PRs; CI enforces the path; one exact PR-description footer line is exempt from the guard | Accepted (cutover pending) |
+| [0020](0020-development-staging-main-promotion.md) | Work lands on `develop`, is promoted to `staging`, then to `main` by merge-commit PRs; CI enforces the path; one exact PR-description footer line is exempt from the guard | Accepted |
 
 ## Status values
 

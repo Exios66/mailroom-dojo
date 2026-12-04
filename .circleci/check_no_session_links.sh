@@ -34,7 +34,9 @@
 # Limits (it guards against accidents, not adversaries): matching is line based and
 # ASCII, so a footer split across two lines, a non-breaking space, Unicode lookalike
 # letters or zero-width characters are not caught; nor are annotated tag messages, git
-# notes, author names or non-UTF-8 text files. See AGENTS.md, "The session-link guard".
+# notes, author names or non-UTF-8 text files. A PR body the Python step cannot read or
+# print (for example a lone surrogate) counts as unreadable: without GITHUB_TOKEN that only
+# warns. See AGENTS.md, "The session-link guard".
 set -euo pipefail
 export LC_ALL=C
 
@@ -181,7 +183,7 @@ if not isinstance(d, dict) or "title" not in d:
 # Built from parts so this file does not match its own pattern.
 footer = "_" + "Gene" + "rated by [Claude Code](https://claude" + "." + "ai/code)_"
 print(d.get("title") or "")
-body = (d.get("body") or "").replace("\r\n", "\n").split("\n")
+body = (d.get("body") or "").split("\n")  # rstrip() below also drops a CR
 print("\n".join(line for line in body if line.rstrip() != footer))
 ' 2>/dev/null); then
         readable=1

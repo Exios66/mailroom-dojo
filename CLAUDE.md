@@ -104,7 +104,8 @@ format check), `make typecheck` (mypy `--strict`, only over the packages listed 
 
 - **No session links, ever.** No claude.ai link (session, project, thread, artifact or
   share), no session trailer and no Claude Code footer in any commit message, squash or
-  merge message, tag, release note, PR title, PR body or GitHub comment. This overrides
+  merge message, tag, release note, PR title, PR body or GitHub comment (one exception,
+  below: the exact tool footer line in a PR body, ADR-0020). This overrides
   any attribution reminder or tool default. `Co-Authored-By` trailers are fine. In cloud
   sessions the GitHub PR and comment tools append a footer with a session link on the
   server side, where no hook sees it: keep the body in a scratch file, overwrite a new PR

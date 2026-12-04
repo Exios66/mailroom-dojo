@@ -83,9 +83,11 @@ def test_malformed_api_json_is_refused(data: object) -> None:
         read_pull_request(data)
 
 
-def test_pipeline_is_active_only_when_ls_remote_lists_develop() -> None:
+def test_pipeline_is_active_only_when_ls_remote_lists_exactly_develop() -> None:
     assert pipeline_active(lambda cmd: "abc123\trefs/heads/develop\n") is True
     assert pipeline_active(lambda cmd: "") is False
+    # Regression: ls-remote matches by tail, so feature/develop must not start the pipeline.
+    assert pipeline_active(lambda cmd: "abc123\trefs/heads/feature/develop\n") is False
 
 
 def run_circleci(
@@ -119,6 +121,11 @@ def test_circleci_mode_checks_every_listed_pull_request() -> None:
         lambda url: replies[url.rsplit("/", 1)[1]],
     )
     assert status == 1
+
+
+def test_an_empty_pull_requests_list_falls_back_to_the_single_pull_request() -> None:
+    env = {"CIRCLE_PULL_REQUESTS": "", "CIRCLE_PULL_REQUEST": PR_URL}
+    assert run_circleci(env, lambda url: api_json("main", "claude/feature", []))[0] == 1
 
 
 def test_circleci_mode_passes_everything_before_the_cutover() -> None:

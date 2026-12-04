@@ -10,7 +10,7 @@ adds to `.claude/rules/pr-flow.md` and loosens nothing there.
 The pipeline starts at the cutover, when the owner has created `develop`:
 
 ```bash
-git ls-remote --heads origin develop     # prints a line: live. Prints nothing: not yet.
+git ls-remote origin refs/heads/develop   # prints that ref: live. Prints nothing: not yet.
 ```
 
 Before the cutover, everything stays as `pr-flow.md` describes, with `main` as the base.
@@ -26,7 +26,15 @@ commands as `origin/develop` for feature work, except where this file says other
 | `main` | Production: what stored runs, reports and downstream users read | `staging`; a PR with the owner's `hotfix` label | merge commit (promotion); squash (hotfix) |
 
 The CircleCI job `promotion-path` (`scripts/check_promotion_path.py`) fails a PR that breaks
-the "takes pull requests from" column. Never push to `develop`, `staging` or `main`
+the "takes pull requests from" column. It sees only the PRs that exist when the build runs,
+and CircleCI does not rebuild when a PR is opened later (unless the project builds pull
+requests only), nor when its base or labels change. So for every PR into `staging` or
+`main`, after the last base or label change, re-run the job on the head, or run and quote:
+
+```bash
+python3 scripts/check_promotion_path.py --pipeline-active --base <base> --head <head> \
+  --base-repo <owner>/<repo> --head-repo <owner>/<repo> [--label hotfix]
+``` Never push to `develop`, `staging` or `main`
 directly, and never delete or force-push them.
 
 ## Feature work (agents, every day)
@@ -56,6 +64,11 @@ Who: the orchestrator of a thread the owner asked to cut a release candidate.
 5. Merge with a **merge commit** (never squash or rebase), pinned to the verified head,
    with a hand-written title `release-candidate: <date> (#N)` and a body listing the PRs it
    carries. The owner's go-ahead is needed unless the owner has durably said otherwise.
+   With the MCP `merge_pull_request`: `merge_method: "merge"`, `expectedHeadSha`,
+   `commit_title` and `commit_message`. With `gh`:
+   `gh pr merge <n> --merge --match-head-commit <sha> --subject <title> --body <message>`.
+   Never accept GitHub's default message: it can carry the description's footer into
+   history, where the guard finds it only after the merge.
 
 ## Promoting staging to main (release)
 
@@ -67,7 +80,8 @@ Who: the orchestrator of a thread the owner asked to cut a release candidate.
 4. Re-run the local gate on `staging`'s head, as in the candidate step.
 5. **Ask the owner** (one decision card or message). A release always needs the owner's
    go-ahead.
-6. Merge with a **merge commit**, title `release: <date> (#N)`, body listing the PRs.
+6. Merge with a **merge commit**, title `release: <date> (#N)`, body listing the PRs, by
+   the same command as for a candidate.
    Then, with the owner's go-ahead, tag `main`'s new head `vYYYY.MM.DD` (`.N` for a second
    release that day), and run `CIRCLE_BRANCH=main bash .circleci/check_no_session_links.sh`
    on it.
@@ -82,8 +96,11 @@ Only for a defect in production that cannot wait for the next release.
 1. Ask the owner. Only the owner applies the `hotfix` label; an agent never does.
 2. Branch from `origin/main`, open the PR into `main`, and follow `pr-flow.md` in full
    (squash, the one review, the owner's go-ahead).
-3. After it merges, open merge-commit PRs from `main` into `staging` and into `develop`
-   (the back-merges) so the fix is not lost at the next promotion.
+3. After it merges, open merge-commit PRs from `main` into `develop` and into `staging`
+   (the back-merges, merged by the candidate step's command) so the fix is not lost at the
+   next promotion. If the back-merge into `staging` conflicts, do not resolve it on another
+   branch (`promotion-path` refuses that head): close it, back-merge into `develop`, resolve
+   there, and promote `develop` to `staging` as usual.
 
 ## The PR-description footer
 
