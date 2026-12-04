@@ -326,8 +326,6 @@ class _Bindings:
                 sets.append(self.sys_modules_names)
             if value.attr == "reload" and value.value.id in self.importlib_names:
                 sets.append(self.reload_names)
-            if self.is_loader(value):
-                sets.append(self.loader_names)
             # ``s = object.__setattr__`` (an unbound setter), but not ``s = self.__setattr__``
             if self.is_attr_setter(value) or (value.attr in _DUNDER_SETTERS and value.value.id != "self"):
                 sets.append(self.attr_setter_names)
@@ -335,15 +333,23 @@ class _Bindings:
                 sets.append(self.item_setter_names)
             if self.is_vars(value):
                 sets.append(self.vars_names)
+        # ``load = importlib.import_module`` and ``load = __import__('importlib').import_module``
+        if isinstance(value, ast.Attribute) and self.is_loader(value):
+            sets.append(self.loader_names)
         if isinstance(value, ast.Call) and self.is_loader_call(value):
             sets.append(self.imported)
-            # ``il = __import__('importlib')``, ``b = import_module('builtins')``
-            first = value.args[0] if value.args else None
+            # ``il = __import__('importlib')``, ``b = import_module(name='builtins')``
+            first = value.args[0] if value.args else _keyword(value, "name")
             if isinstance(first, ast.Constant) and first.value == "importlib":
                 sets.append(self.importlib_names)
             if isinstance(first, ast.Constant) and first.value == "builtins":
                 sets.append(self.builtins_names)
         return sets
+
+
+def _keyword(call: ast.Call, name: str) -> ast.expr | None:
+    """The value passed to ``call`` as ``name=...``, or None."""
+    return next((kw.value for kw in call.keywords if kw.arg == name), None)
 
 
 def _rebindings(tree: ast.Module) -> list[tuple[str, ast.expr]]:

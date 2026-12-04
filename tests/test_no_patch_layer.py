@@ -389,6 +389,23 @@ POSITIVE: list[tuple[str, str, str]] = [
         "__import__('importlib').import_module('json').dumps = len\n",
         "G1 attribute-assignment",
     ),
+    (
+        "loader-bound-through-loader",
+        "load = __import__('importlib').import_module\nload('json').dumps = len\n",
+        "G1 attribute-assignment",
+    ),
+    # the module name given by keyword binds importlib or builtins as well
+    (
+        "builtins-from-loader-keyword-setattr",
+        "b = __import__(name='builtins')\nimport json\nb.setattr(json, 'dumps', len)\n",
+        "G1 setattr",
+    ),
+    (
+        "importlib-from-loader-keyword",
+        "import importlib\nil = importlib.import_module(name='importlib')\n"
+        "il.import_module('json').dumps = len\n",
+        "G1 attribute-assignment",
+    ),
     # vars under another name: rebound, imported from builtins, on builtins
     ("vars-rebound", "import json\nv = vars\nv(json)['loads'] = len\n", "G1 attribute-assignment"),
     (
