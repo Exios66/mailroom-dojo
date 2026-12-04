@@ -205,7 +205,7 @@ def load_label_set_names(path: Path | str) -> dict[str, tuple[str, ...]]:
     path = Path(path)
     try:
         raw = load_unique_yaml(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
+    except (OSError, UnicodeDecodeError, yaml.YAMLError, RecursionError) as exc:
         raise ConfigError(path, [f"cannot read: {exc}"]) from exc
     if not isinstance(raw, dict) or set(raw) != {"schema", "sets"}:
         raise ConfigError(path, ["top-level keys must be schema and sets"])

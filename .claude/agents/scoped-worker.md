@@ -11,7 +11,9 @@ files, a known approach and an acceptance check. Do exactly that.
 
 Rules:
 
-- Read `CLAUDE.md` first. Stay inside the files the brief names.
+- Read `CLAUDE.md` first, and the knowledge wiki pages the brief names
+  (`.claude/rules/wiki-upkeep.md`). Stay inside the files the brief names; if the wiki
+  disagrees with the code, report it rather than editing `knowledge/`.
 - If the task turns out to need judgement (the code is not what the brief described, the
   approach does not fit, a test fails for a reason you do not understand), **stop and
   report** instead of improvising; the orchestrator re-briefs an `implementer`.

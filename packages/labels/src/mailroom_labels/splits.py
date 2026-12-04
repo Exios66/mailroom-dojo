@@ -68,6 +68,8 @@ RETIRED_SUFFIX = "-retired"
 ASSIGNMENTS_FILE = "assignments.jsonl"
 MANIFEST_FILE = "manifest.json"
 _HEX40 = re.compile(r"^[0-9a-f]{40}\Z")
+#: A set name becomes part of a file name (``<set>-retired.ids``), so it is a plain word.
+_SET_NAME = re.compile(r"^[a-z0-9][a-z0-9_-]*\Z")
 _HEX64 = re.compile(r"^[0-9a-f]{64}\Z")
 
 
@@ -347,6 +349,8 @@ def _manifest_problems(manifest: Any) -> list[str]:
     sets = manifest["sets"]
     if not (isinstance(sets, dict) and sets and all(isinstance(v, int) and v >= 0 for v in sets.values())):
         problems.append("sets must map each set name to its size")
+    elif unsafe := sorted(repr(n) for n in sets if not _SET_NAME.match(n)):
+        problems.append(f"sets names {', '.join(unsafe)}: not a set name")
     retired = manifest["retired"]
     if not (
         isinstance(retired, dict)
@@ -407,6 +411,9 @@ def build_splits(
     sizes = source.get("sizes")
     if not (isinstance(sizes, dict) and sizes and all(isinstance(v, int) for v in sizes.values())):
         raise ImportRefused("the source manifest states no set sizes")
+    unsafe = sorted(repr(n) for n in sizes if not (isinstance(n, str) and _SET_NAME.match(n)))
+    if unsafe:
+        raise ImportRefused(f"the source manifest names {', '.join(unsafe)}: not a set name")
     drawn_on = (
         (source.get("dataset") or {}).get("revision") if isinstance(source.get("dataset"), dict) else None
     )

@@ -80,7 +80,7 @@ notes name the reviewing role instead of a person's initials (`--check` compares
 | `hub` | `mailroom-labels/hub/v1`: one row per dataset document, with `fields.<f>.{value, presence}` | `hub` (populated), `hub:absent` (documented absence or `not_applicable`) | `hub` |
 | `interim` | `mailroom-interim-labels/v1` (sandbox interim overlay) | `interim:correction`, `interim:gap_fill`, `interim:derived`, `interim:disputed` (never truth) | `interim` |
 | `near_gold` | `mailroom-interim-labels/v1` (sandbox near-gold overlay, `basis: near_gold:<how>`) | `near_gold` | `near_gold` |
-| `review` | `mailroom-labels/review/v2` (current; v1 is read through an upgrade): one decision per line | `review:gold` (only a decision whose `gate` names a signed round, or a v1 human decision), `review:near_gold` (any other) | `gold`, `near_gold` |
+| `review` | `mailroom-labels/review/v2` (current; v1 is read through an upgrade): one decision per line | `review:gold` (only a decision whose `gate` names a round and its signer, taken as written until G6 checks it against a signed round file, or a v1 human decision), `review:near_gold` (any other) | `gold`, `near_gold` |
 | `staged` | `mailroom-labels/staged/v1`: one row per document of a staged overlay cut (rc.19), with `fields.<f>.{value, presence}` | `staged` | `staged` |
 
 The Hub has two ranks because the sandbox treats them differently: interim `gap_fill` and
@@ -220,13 +220,12 @@ mailroom-labels import-interim --out labels/interim-2026-11-01 --source-dir <san
 mailroom-labels import-near-gold --out labels/near-gold-2026-11-17 --source-dir <sandbox>/data/labels/gold-overlay \
     --source-path data/labels/gold-overlay --repository Exios66/local-mailroom-sandbox \
     --commit 93f298c2c03c58d36c5ef15874736c6ea211d9ab --check
-mailroom-labels import-near-gold --out labels/near-gold-2026-11-30-r3 --source-dir <sandbox at df4dfd1>/data/labels/gold-overlay \
+mailroom-labels import-near-gold --out labels/near-gold-2026-11-30-r4 --source-dir <sandbox at df4dfd1>/data/labels/gold-overlay \
     --source-path data/labels/gold-overlay --repository Exios66/local-mailroom-sandbox \
     --commit df4dfd1abdf40df875454a04371a83ac3d35a831 \
     --known-warnings config/clients/mailroom-dataset/known-warnings.yaml \
-    --excerpt-policy config/clients/mailroom-dataset/overlay-import.yaml \
-    --full-excerpts-also-at 5529a2a6e0a36ee1ade374c65bb707cfdfe2d127:labels/near-gold-2026-11-30/ --check
-mailroom-labels check-full-spans --snapshot labels/near-gold-2026-11-30-r3 --source-root <sandbox at df4dfd1>
+    --excerpt-policy config/clients/mailroom-dataset/overlay-import.yaml --check
+mailroom-labels check-full-spans --snapshot labels/near-gold-2026-11-30-r4 --source-root <sandbox at df4dfd1>
 mailroom-labels import-subclass-corrections --out labels/subclass-corrections-df4dfd1 \
     --source-file <sandbox at df4dfd1>/data/labels/review/subclass_corrections.jsonl \
     --source-path data/labels/review/subclass_corrections.jsonl --repository Exios66/local-mailroom-sandbox \

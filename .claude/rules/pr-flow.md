@@ -97,6 +97,8 @@ Read your own diff top to bottom before handing it to a reviewer:
   Counts, versions, paths and commands named in prose are still true. A new folder has a
   line in the layout map.
 - Cross-repo impact is stated ("none" with a reason is a claim too).
+- The knowledge wiki page this change affects is updated, or none is
+  (`.claude/rules/wiki-upkeep.md`).
 - No session links or tool footers anywhere (step 0).
 
 ## 3. One fresh-context review (required)
