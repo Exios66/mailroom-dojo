@@ -1339,9 +1339,7 @@ def _entry(name: str, share: str, *, failing: tuple[str, ...] = (), ruled: bool 
         ),
     ],
 )
-def test_family_add_choice(
-    entries: list[Any], max_adds: int, adds: list[Any], candidates: list[Any]
-) -> None:
+def test_family_add_choice(entries: list[Any], max_adds: int, adds: list[Any], candidates: list[Any]) -> None:
     from mailroom_labels.schema_families import choose_family_adds
 
     policy = derivation_rules(family_max_adds=max_adds).policy

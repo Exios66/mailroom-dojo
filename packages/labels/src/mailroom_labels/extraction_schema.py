@@ -245,7 +245,10 @@ def _policy_value_problem(key: str, value: Any) -> str | None:
     if key in SHARE_KEYS and not _is_share(value):
         return f"{key} must be a share in (0, 1]"
     if key in LIFT_KEYS and not (
-        isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value >= 1
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(value)
+        and value >= 1
     ):
         return f"{key} must be a finite number of at least 1"
     if key in COUNT_KEYS and not _is_count(value):
@@ -936,8 +939,8 @@ def derive_family(inputs: DerivationInputs, core: DerivedCore, family: str) -> D
             "status": status,
             "reason": (
                 f"unites the family: valued share {m['share']} against {m['share_outside']} in the rest "
-                f"of the class, reaching {float(rules.policy.member_min_share):g} in {m['members_reaching']} of "
-                f"{m['members_eligible']} members"
+                f"of the class, reaching {float(rules.policy.member_min_share):g} in "
+                f"{m['members_reaching']} of {m['members_eligible']} members"
             ),
             "contract": f"{cls}.{e.meta.name}",
             "family_measures": m,
@@ -1544,9 +1547,9 @@ _BASE_RE = re.compile(r"(?P<cls>[a-z0-9_]+)/(?P<lineage>core|families/[a-z0-9_]+
 
 def load_lineages(schema_dir: Path | str) -> Lineages:
     """Read and validate every lineage file under ``schema_dir/<class>/``: each lineage's versions
-    run from v1 without a gap, and each file's own structure and hash, each family file's derivation from the core version it names, and each
-    subclass file's from the core or family version it names. Raises ``ConfigError`` on the
-    first invalid file."""
+    run from v1 without a gap, and each file's own structure and hash, each family file's
+    derivation from the core version it names, and each subclass file's from the core or family
+    version it names. Raises ``ConfigError`` on the first invalid file."""
     schema_dir = Path(schema_dir)
     files: dict[str, dict[str, dict[int, LineageFile]]] = {}
     raws: list[tuple[LineageFile, dict[str, Any], Path]] = []
@@ -1694,7 +1697,8 @@ def _version_gap(lineage: str, versions: Iterable[int]) -> str | None:
     missing = sorted(set(range(1, max(present, default=0) + 1)) - present)
     if not missing:
         return None
-    return f"{lineage}: versions must run from v1 without a gap; missing {', '.join(f'v{v}' for v in missing)}"
+    listed = ", ".join(f"v{v}" for v in missing)
+    return f"{lineage}: versions must run from v1 without a gap; missing {listed}"
 
 
 def _choose(
@@ -1709,10 +1713,10 @@ def _choose(
         rel = f"{cls}/{lineage}.v{latest}.yaml"
         if rel not in logged:
             prefix = f"{cls}/{lineage}.v"
-            last_logged = max(
-                (int(r[len(prefix) : -5]) for r in logged if r.startswith(prefix) and r[len(prefix) : -5].isdigit()),
-                default=0,
-            )
+            numbers = [
+                r[len(prefix) : -len(".yaml")] for r in logged if r.startswith(prefix) and r.endswith(".yaml")
+            ]
+            last_logged = max((int(n) for n in numbers if n.isdigit()), default=0)
             if latest != last_logged + 1:
                 raise ConfigError(
                     schema_dir / rel,

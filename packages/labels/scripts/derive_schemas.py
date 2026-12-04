@@ -63,7 +63,9 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--schema-dir", type=Path, default=CLIENT / "extraction-schema")
     p.add_argument("--profile", type=Path, default=CLIENT / "profile.yaml")
     p.add_argument("--report", type=Path, default=Path("docs/reports/labels/field-evidence-2026-12-03.json"))
-    p.add_argument("--date", type=_date, help="the date of the log entries (YYYY-MM-DD); required unless --check")
+    p.add_argument(
+        "--date", type=_date, help="the date of the log entries (YYYY-MM-DD); required unless --check"
+    )
     p.add_argument("--check", action="store_true", help="compare with the committed lineages; write nothing")
     p.add_argument("--calibrate", action="store_true", help="sweep the family policy and write its report")
     p.add_argument(
