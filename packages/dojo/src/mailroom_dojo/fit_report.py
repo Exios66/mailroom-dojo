@@ -165,13 +165,31 @@ def _no_band_load(point: str, bands: Mapping[str, Mapping[str, Mapping[str, Any]
     ]
 
 
+def _pool(band: Mapping[str, Any]) -> str:
+    """``"pool: "`` when a figure was measured on the class pool, not on the subclass's own rows."""
+    return "pool: " if band["fitted_on"] == "class" else ""
+
+
+def _gate(band: Mapping[str, Any]) -> str:
+    """The quality bar's misses and passes with their bound; for a pooled subclass, labelled as
+    the pool's, followed by the subclass's own share (owner decision, 2026-12-04: its own misses
+    per pass above the bar take its judge step away)."""
+    gate = f"{band['gate_misses']} / {band['gate_passes']}, upper {_number(band['gate_miss_rate_upper'])}"
+    if band["fitted_on"] != "class":
+        return gate
+    return f"pool: {gate}; own: {band['own_gate_misses']} / {band['own_gate_passes']}"
+
+
 def _band(point: str, fitted: Mapping[str, Any]) -> list[str]:
     """The sections of one judge band point."""
     lines = [f"## `{point}` (judge band)", "", _band_tiers(fitted["rows_by_tier"][point]), ""]
     lines += [
         "Each class and subclass archives at or above High, sends Low up to High to the judge and "
         "reviews below Low. Rates and costs are out of fold over the subclass's own rows; the "
-        "quality bar (judge misses per pass, upper bound) is on the rows the band is fitted on.",
+        "quality bar (judge misses per pass, upper bound) and the AUROC are on the rows the band is "
+        "fitted on, marked `pool:` for a subclass pooled within its class. A pooled subclass also "
+        "shows its own share of the bar's misses and passes, and loses its judge step "
+        "(`judge_unreliable`) when its own misses per pass are above the bar.",
         "",
     ]
     rows = [
@@ -185,10 +203,10 @@ def _band(point: str, fitted: Mapping[str, Any]) -> list[str]:
             _bounded(band["review_rate"], band["review_rate_upper"]),
             _bounded(band["judge_miss_rate"], band["judge_miss_rate_upper"]),
             _bounded(band["judge_false_alarm_rate"], band["judge_false_alarm_rate_upper"]),
-            f"{band['gate_misses']} / {band['gate_passes']}, upper {_number(band['gate_miss_rate_upper'])}",
+            _gate(band),
             _bounded(band["wrong_rate"], band["wrong_rate_upper"]),
             _number(band["mean_cost"]),
-            _bounded(band["auroc"], band["auroc_lower"], side="lower"),
+            _pool(band) + _bounded(band["auroc"], band["auroc_lower"], side="lower"),
         ]
         for name, subclasses in sorted(fitted["fitted"][point].items())
         for subclass, band in sorted(subclasses.items())

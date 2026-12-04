@@ -19,16 +19,19 @@ number is read as the exact decimal it is written as, so a tie is a tie.
 
 :func:`cross_fit_band` fits a band per (class, subclass) and reports its outcome out of fold,
 with the folds dealt exactly as :func:`~.cost.cross_fit_by_class` deals them (scorable rows
-sorted by document id, shuffled with ``random.Random(seed)``, every ``folds``-th to one fold).
-A subclass with ``min_documents`` scorable rows or more is fitted on its own rows (``fitted``).
-A smaller one takes the band fitted on every scorable row of its own class (``class_pooled``)
-when ``class_pool`` is true and that pool has ``min_documents`` rows, and never a band fitted on
-another class's rows; otherwise it reviews everything (``too_few``). Before a band is fitted,
-the score's signal is checked on all the fitting rows (L3): none gives ``no_signal`` and
-review-all in every fold (a cautious direction, so those figures are not strictly out of fold).
-When it passes, each fold is also gated on its own training rows: a fold whose training rows
-fail it gets no band and reviews its held-out rows.
-A subclass with no correct document to archive is ``review_all``.
+sorted by document id, shuffled with ``random.Random(seed)``, every ``folds``-th to one fold). A
+subclass with ``min_documents`` scorable rows or more is fitted on its own rows (``fitted``). A
+smaller one takes the band fitted on every scorable row of its own class (``class_pooled``) when
+``class_pool`` is true and that pool has ``min_documents`` rows, and never a band fitted on
+another class's rows; otherwise it reviews everything (``too_few``). The pool proves the judge's
+bar for a pooled subclass, which keeps the judge step only when its own out-of-fold misses per
+own pass under the pool's fold bands are at most the bar (no own pass does not contradict);
+otherwise it takes the pool's judge-free band, ``judge_unreliable`` (owner decision,
+2026-12-04). Before a band is fitted, the score's signal is checked on all the fitting rows
+(L3): none gives ``no_signal`` and review-all in every fold (a cautious direction, so those
+figures are not strictly out of fold). When it passes, each fold is also gated on its own
+training rows: a fold whose training rows fail it gets no band and reviews its held-out rows. A
+subclass with no correct document to archive is ``review_all``.
 
 The judge's quality bar: on the fitting rows, out of fold, the share of the judge's passes
 that are unsafe (a wrong archive or a missed key field) has a Clopper-Pearson upper bound. A
@@ -207,10 +210,12 @@ class BandFit:
     unsafe passes; ``judge_false_alarms`` are flagged safe documents out of ``judged_safe``.
     Rates carry one-sided upper bounds; one with no denominator is ``None``. ``gate_passes``,
     ``gate_misses`` and ``gate_miss_rate_upper`` are the quality bar's own figures on the
-    fitting rows, before any collapse. ``unscorable_reviewed`` counts the unscorable documents
-    the final band reviews (below ``low``, or judged and flagged), as the projections do.
-    ``mean_cost`` (review units per document) and ``mean_spend_usd`` include the pipeline spend
-    and the judge's spend on the documents it saw.
+    fitting rows (the class pool's, for a pooled subclass), before any collapse;
+    ``own_gate_passes`` and ``own_gate_misses`` are this subclass's own share of them.
+    ``unscorable_reviewed`` counts the unscorable documents the final band reviews (below
+    ``low``, or judged and flagged), as the projections do. ``mean_cost`` (review units per
+    document) and ``mean_spend_usd`` include the pipeline spend and the judge's spend on the
+    documents it saw.
     """
 
     doc_class: str
@@ -246,6 +251,8 @@ class BandFit:
     gate_passes: int
     gate_misses: int
     gate_miss_rate_upper: float | None
+    own_gate_passes: int
+    own_gate_misses: int
     auroc: float | None
     auroc_lower: float | None
     positives: int
@@ -264,6 +271,8 @@ class _Fitting:
     gate_passes: int = 0
     gate_misses: int = 0
     gate_upper: float | None = None
+    #: The fold bands the quality bar counted the judge's passes under (before any collapse).
+    gate_folds: list[Band] | None = None
 
 
 @dataclass(frozen=True)
@@ -345,22 +354,41 @@ def _fit_on(rows: Sequence[FitRow], basis: Basis, settings: _Settings) -> _Fitti
     signal = _signal(rows, settings.confidence)
     if not has_signal(signal, settings.signal_min):
         return _Fitting("no_signal", Band(None, None), None, signal)
-    passes, misses = _judge_record(rows, _fold_bands(rows, settings, judge=True), settings)
+    gate_folds = _fold_bands(rows, settings, judge=True)
+    passes, misses = _judge_record(rows, gate_folds, settings)
     proven, upper = _proven(passes, misses, settings)
     band = band_at_min_cost(rows, settings.costs)
     if _judges(band) and not proven:
         # No evidence, or not enough, for the judge: no judge step.
-        return _Fitting(
+        return _judge_free(
+            _Fitting(basis, band, None, signal, passes, misses, upper, gate_folds),
             "judge_unreliable" if misses else "judge_unproven",
-            band_at_min_cost(rows, settings.costs, judge=False),
-            _fold_bands(rows, settings, judge=False),
-            signal,
-            passes,
-            misses,
-            upper,
+            rows,
+            settings,
         )
     folds = _fold_bands(rows, settings, judge=True, gate_judge=True)
-    return _Fitting(basis, band, folds, signal, passes, misses, upper)
+    return _Fitting(basis, band, folds, signal, passes, misses, upper, gate_folds)
+
+
+def _judge_free(fitting: _Fitting, basis: Basis, rows: Sequence[FitRow], settings: _Settings) -> _Fitting:
+    """``fitting`` with no judge step: the cheapest archive cutoff on ``rows`` and its fold
+    bands, under ``basis``; the quality bar's figures and fold bands are kept."""
+    return dataclasses.replace(
+        fitting,
+        basis=basis,
+        band=band_at_min_cost(rows, settings.costs, judge=False),
+        folds=_fold_bands(rows, settings, judge=False),
+    )
+
+
+def _contradicts(own: Sequence[FitRow], pooled: _Fitting, settings: _Settings) -> bool:
+    """Whether a pooled subclass's own out-of-fold judge record contradicts the pool's proof:
+    its own misses per own pass above the bar (no own pass does not contradict). Owner decision,
+    2026-12-04."""
+    if pooled.gate_folds is None:
+        return False
+    passes, misses = _judge_record(own, pooled.gate_folds, settings)
+    return passes > 0 and Fraction(misses, passes) > _exact(settings.bar)
 
 
 def _reviewed(row: FitRow, band: Band) -> bool:
@@ -418,6 +446,7 @@ def _band_fit(
         cost_terms.append(cost)
     n = len(own)
     confidence = settings.confidence
+    own_gate = (0, 0) if fitting.gate_folds is None else _judge_record(own, fitting.gate_folds, settings)
     wrong_rate = _rate(wrong, archived + passed, confidence)
     review_rate = _rate(reviewed, n, confidence)
     judge_share = _rate(judged, n, confidence)
@@ -457,6 +486,8 @@ def _band_fit(
         gate_passes=fitting.gate_passes,
         gate_misses=fitting.gate_misses,
         gate_miss_rate_upper=fitting.gate_upper,
+        own_gate_passes=own_gate[0],
+        own_gate_misses=own_gate[1],
         auroc=fitting.signal.auroc,
         auroc_lower=fitting.signal.auroc_lower,
         positives=fitting.signal.positives,
@@ -559,6 +590,7 @@ def cross_fit_band_with_actions(
             unscorable_rows.setdefault((row.doc_class, str(row.doc_subclass)), []).append(row)
     actions: dict[str, Action] = {}
     pools: dict[str, _Fitting | None] = {}
+    pools_free: dict[str, _Fitting] = {}
     out: list[BandFit] = []
     for key in keys:
         own = own_rows[key]
@@ -582,6 +614,11 @@ def cross_fit_band_with_actions(
                 fitting = _Fitting("too_few", Band(None, None), None, _signal(own, confidence))
             else:
                 fitting, fitted_on = pooled, "class"
+                if pooled.basis == "class_pooled" and _contradicts(own, pooled, settings):
+                    # The pool proves the bar, but this subclass's own passes miss too often.
+                    if key[0] not in pools_free:
+                        pools_free[key[0]] = _judge_free(pooled, "judge_unreliable", pool, settings)
+                    fitting = pools_free[key[0]]
         unscorable = unscorable_rows.get(key, [])
         out.append(_band_fit(key, own, unscorable, fitting, fitted_on, settings, ceiling, actions))
         for item in unscorable:

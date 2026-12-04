@@ -223,6 +223,42 @@ def test_small_subclass_pools_within_its_own_class_only():
     assert (alone.basis, alone.low, alone.high, alone.reviewed, alone.n) == ("too_few", None, None, 5, 5)
 
 
+@pytest.mark.parametrize(
+    ("unsafe", "basis"), [(False, "class_pooled"), (True, "judge_unreliable")], ids=["clean", "contradicts"]
+)
+def test_a_pooled_subclass_keeps_the_judge_step_only_if_its_own_passes_agree(unsafe, basis):
+    """Owner decision (2026-12-04, PR #68 adversarial review, P3): the class pool proves the bar,
+    and a pooled subclass loses the judge step when its own out-of-fold record misses more than
+    the bar (own misses / own passes above 0.10). A small subclass whose judge passes everything,
+    half of it unsafe, takes the pool's judge-free band; with every row safe it keeps the pool's
+    band and is judged."""
+    rows = [
+        row(f"a{i:03d}", i / 200, wrong=i < 60, doc_class="contract", doc_subclass="license")
+        for i in range(200)
+    ]
+    rows += [
+        row(
+            f"b{i:03d}",
+            0.30 + i / 100,
+            wrong=unsafe and i % 2 == 0,
+            judge_pass=True,
+            doc_class="contract",
+            doc_subclass="supply",
+        )
+        for i in range(40)
+    ]
+    fits = keyed(cross_fit_band(rows, COSTS, **{**FIT, "judge_max_miss_rate_upper": 0.10}))
+    small = fits[("contract", "supply")]
+    assert (small.basis, small.fitted_on) == (basis, "class")
+    assert small.gate_miss_rate_upper is not None and small.gate_miss_rate_upper <= 0.10  # the pool proves it
+    assert small.own_gate_passes > 0
+    if unsafe:
+        assert small.own_gate_misses / small.own_gate_passes > 0.10
+        assert (small.judged, small.low) == (0, small.high)
+    else:
+        assert small.own_gate_misses == 0 and small.judged > 0
+
+
 def test_class_pool_off_reviews_a_small_subclass():
     """policy.judge_band_class_pool 0: a subclass below min_documents gets no band."""
     rows = [row(f"a{i:03d}", 0.3 + i / 200, wrong=i < 20, doc_subclass="big") for i in range(80)]

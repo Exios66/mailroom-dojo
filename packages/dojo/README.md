@@ -215,7 +215,9 @@ mailroom-dojo fit --check --rows <rows.jsonl> [--labels-manifest <manifest>]   #
   Archive at or above `high`, judge from `low` up to `high`, review below `low`, cut to
   minimise exact cost, cross-fitted like the cutoff. A subclass below `method.min_documents`
   takes its own class's pooled band when `policy.judge_band_class_pool` is 1 (never another
-  class's), else reviews all (`too_few`). The signal check runs first, on all the fitting rows,
+  class's), else reviews all (`too_few`); a pooled subclass whose own out-of-fold judge misses
+  per pass are above the bar takes the pool's judge-free band (`judge_unreliable`, owner
+  decision 2026-12-04). The signal check runs first, on all the fitting rows,
   and gates each fold on its own training rows as for the cutoff; a band whose judge's
   out-of-fold miss rate per pass has no upper bound (no pass) or one above
   `policy.judge_max_miss_rate_upper` loses its judge step (`judge_unreliable` after a miss,

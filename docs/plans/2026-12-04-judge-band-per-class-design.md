@@ -77,7 +77,11 @@ read as the exact decimal it is written as and compared as a fraction, so a tie 
    band fitted on every row of **its own primary class** (`class_pooled`), never on another
    class's rows; when it is 0, or the class pool is also below `method.min_documents`, it gets no
    band and reviews everything (`too_few`). The owner chose 1 on 2026-12-04; switching is a
-   registry edit.
+   registry edit. The class pool proves the judge's bar (item 6) for the pooled band, and a
+   pooled subclass keeps the judge step only when its own out-of-fold record does not
+   contradict it: its own misses per own pass, under the pool's fold bands, at most the bar (no
+   own pass does not contradict). Otherwise it takes the pool's judge-free band with the basis
+   `judge_unreliable` (owner decision, 2026-12-04, PR #68 review).
 5. **Signal first** (predecessor lessons, L3). Before a band is fitted, the score's AUROC for
    "safe to archive" (not a wrong archive, no missed key field) is checked on the rows the band
    would be fitted on (the subclass's own or its class pool). No signal gives `no_signal` and
@@ -113,7 +117,9 @@ read as the exact decimal it is written as and compared as a fraction, so a tie 
   reviews), the out-of-fold counts (archived on score, judged, judge passes,
   reviewed, wrong archives, missed key fields), the judge share and review share, the wrong rate
   per archive, the judge's miss and false-alarm rates, each with its upper bound, the mean cost
-  and mean spend, and the quality bar's own figures on the fitting rows.
+  and mean spend, and the quality bar's own figures on the fitting rows (the class pool's for a
+  pooled subclass, which the report marks `pool:`, as it does the pooled AUROC) with the
+  subclass's own share of them (`own_gate_passes`, `own_gate_misses`).
 - `rows_by_tier` counts gold and ground-truth rows per class and subclass.
 - `judge_quality` gives the judge's miss and false-alarm rates per class over every scorable row.
 - Projections per class and in total: reviews and judge calls per million documents (out of
@@ -165,6 +171,10 @@ byte determinism; the archive cutoff's fitted output is unchanged.
   miss-rate bound under the bar, loses its step (`judge_unproven`), as one that misses too often
   does (`judge_unreliable`). At the 0.10 bar and 95% confidence that takes at least 29 clean
   out-of-fold passes in the fitting rows.
+- A pooled subclass: the class pool proves the bar, and a pooled subclass loses the judge step
+  when its own out-of-fold record misses more than the bar (its own misses per own pass above
+  0.10; no own pass does not contradict the pool). It then takes the pool's judge-free band,
+  `judge_unreliable` (PR #68 review).
 - A subclass whose score has no signal goes to human review, not to the judge. Those reviews
   must not saturate the queue and are to be kept as few as possible, so the report lists every
   subclass with no band (`no_signal`, `too_few`, `review_all`) with its reviews and its share of

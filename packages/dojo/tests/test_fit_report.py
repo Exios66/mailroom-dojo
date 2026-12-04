@@ -183,6 +183,25 @@ def test_report_has_a_band_table_per_class_and_subclass(band_fitted):
     assert render_report(band_fitted) == render_report(yaml.safe_load(dumps_fitted(band_fitted)))
 
 
+def test_a_pooled_subclass_shows_the_pools_figures_as_the_pools_and_its_own_passes(band_fitted):
+    """PR #68 adversarial review (P3): a pooled subclass's quality bar and AUROC are the class
+    pool's, so they are labelled so, and its own share of the bar's misses and passes is shown."""
+    bands = band_fitted["fitted"]["route.judge_band"]
+    pooled = {**bands["contract"]["supply"], "own_gate_misses": 3, "own_gate_passes": 7}
+    bands["contract"]["supply"] = pooled
+    assert pooled["fitted_on"] == "class"
+    row = next(
+        line for line in render_report(band_fitted).splitlines() if line.startswith("| contract | supply | ")
+    )
+    gate = f"{pooled['gate_misses']} / {pooled['gate_passes']}, upper {pooled['gate_miss_rate_upper']:.4f}"
+    assert f"| pool: {gate}; own: 3 / 7 |" in row
+    assert f"| pool: {pooled['auroc']:.4f} (lower " in row
+    own = next(
+        line for line in render_report(band_fitted).splitlines() if line.startswith("| contract | license | ")
+    )
+    assert "pool:" not in own and "own:" not in own
+
+
 def test_wrong_rate_is_shown_beside_its_archive_count(fitted):
     """Regression (PR #67 bot review): the wrong rate is per archive, so each class row shows the
     archived count, the rate's denominator, beside the scorable count."""
