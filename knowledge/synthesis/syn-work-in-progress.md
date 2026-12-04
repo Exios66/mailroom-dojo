@@ -43,7 +43,6 @@ table, which says which work thread owns which branch.
 | #35 | `claude/project-thread-x3dsfb` (`a71b10f`) | The MAUD and CUAD build plan, tasks 1 to 11 (`docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan.md`) and its row in `docs/plans/README.md` | A merge conflict with `main` in `docs/plans/README.md` since #33 merged; then the owner's merge go-ahead |
 | #32 | `claude/project-thread-cnejpb` (`a6eaa7d`) | 27 specialist prompts generated from the v1 core schemas and field contracts (`config/prompts/core_v1/`), the builder and `make prompts` drift check, ADR-0018 and ADR-0019 (proposed), draft MAUD and CUAD field contracts | Merge conflicts with `main` in `docs/adr/README.md` and `docs/plans/README.md` since #33 merged, and in this page once the wiki refresh after #33 lands; the owner's call on ADR-0018 and ADR-0019 and the subclass descriptions |
 | #16 | `claude/sleepy-dijkstra-2psf0y` (`aa68d12`) | Engine plan and the `packages/engine` E1 scaffold, ADR-0013 and ADR-0014, the no-patch-layer check; the design integration notes and the archive integration design; dated update notes on the 2026-12-03 designs | A merge conflict with `main` in `docs/adr/README.md` since #33 merged; its pre-PR review; the owner's answers to Q1 and Q4 to Q8 of its integration notes |
-| #18 | `claude/keen-cray-d18qgx` (`59a298e`) | Desk tasks D2 (case actions and resolve) and D3 (case view and label export); the review policy gains `lease` and `view` | Merges with `main` cleanly; five design calls the PR lists for the owner to confirm |
 | #17 | `claude/review-gateway-mcp-design` (`d8c1840`) | A draft design for an MCP review gateway in front of the desk | The owner fleshing it out; marked not for merge yet |
 
 Three PRs add a row to `docs/adr/README.md` or `docs/plans/README.md`, which #33 reorganised:
@@ -73,7 +72,7 @@ uses 0013 and 0014, #32 uses 0018 and 0019.
 - **#16:** new source pages for the engine plan, ADR-0013, ADR-0014 and the integration
   notes; [[planned-engine]] becomes a package page; [[syn-package-architecture]] and
   [[syn-requirements-map]] need a pass.
-- **#18:** the desk tasks D2 and D3 move to done in [[syn-review-desk]]; [[cfg-review]]
+- **#18** (merged as `5a056bf` on 2026-12-04; re-ingest pending): the desk tasks D2 and D3 move to done in [[syn-review-desk]]; [[cfg-review]]
   gains the two policy sections.
 - **#17:** one new source page for the gateway design.
 

@@ -2,7 +2,7 @@
 title: The human review desk
 type: synthesis
 created: '2026-12-03'
-updated: '2026-12-03'
+updated: '2026-12-04'
 status: draft
 author: llm
 summary: The review desk (mailroom_desk), event-sourced on the run record, and its build tasks D0 to D7.
@@ -23,7 +23,7 @@ Drafted by an agent from the committed docs at `bbe0d05`; not reviewed by a pers
 **Goal** ([[src-plans-2026-11-18-review-desk-plan]], project 7). The whole review tray is
 managed from this workspace: documents enter review by configured rules, are assigned and
 claimed, reviewed through a CLI and an HTTP API (later a web desk and a TUI), and every
-outcome is written to the run record and becomes a [[term-gold]] label candidate carrying
+outcome is written to the run record and becomes a silver label candidate (gold only through a signed gold gate round, ADR-0011) carrying
 the reviewer's identity. The desk has no LLM, names no provider and no document class.
 
 **Design** ([[src-adr-0008-review-desk-is-event-sourced-on-the-record]]). The queue is a
