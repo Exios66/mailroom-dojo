@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from dojo_testkit import REPOSITORY_ROOT, synthetic_rows, write_rows
+from dojo_testkit import REPOSITORY_ROOT, synthetic_rows, write_dev_splits, write_rows
 from mailroom_dojo import cli
 from mailroom_dojo.fit import dumps_fitted, fit
 from mailroom_dojo.fit_report import render_report
@@ -20,7 +20,8 @@ def fitted(tmp_path: Path) -> dict:
     registry = tmp_path / "thresholds.yaml"
     shutil.copyfile(REPOSITORY_ROOT / "config" / "thresholds.yaml", registry)
     rows = write_rows(tmp_path / "rows.jsonl", synthetic_rows())
-    return fit(registry, rows, inputs={"labels_manifest": "ab" * 32})
+    splits = write_dev_splits(tmp_path / "assignments.jsonl", synthetic_rows())
+    return fit(registry, rows, splits_path=splits, inputs={"labels_manifest": "ab" * 32})
 
 
 def test_report_shows_provisional_banner(fitted):
@@ -43,7 +44,8 @@ def test_report_names_the_label_tiers(fitted):
     line = (
         f"Fitted on {gold + truth} rows: {gold} gold and {truth} ground truth "
         f"(contract {counts['contract']['gold']} and {counts['contract']['ground_truth']}, "
-        f"letter {counts['letter']['gold']} and {counts['letter']['ground_truth']}); silver is never read."
+        f"letter {counts['letter']['gold']} and {counts['letter']['ground_truth']}); "
+        "rows labelled silver are refused."
     )
     assert line in render_report(fitted)
 
@@ -110,7 +112,18 @@ def test_cli_writes_the_report(tmp_path):
     shutil.copyfile(REPOSITORY_ROOT / "config" / "thresholds.yaml", registry)
     rows = write_rows(tmp_path / "rows.jsonl", synthetic_rows())
     out, report = tmp_path / "fitted.yaml", tmp_path / "report.md"
-    arguments = ["fit", "--registry", str(registry), "--rows", str(rows), "--out", str(out)]
+    splits = write_dev_splits(tmp_path / "assignments.jsonl", synthetic_rows())
+    arguments = [
+        "fit",
+        "--registry",
+        str(registry),
+        "--rows",
+        str(rows),
+        "--splits",
+        str(splits),
+        "--out",
+        str(out),
+    ]
     assert cli.main([*arguments, "--report", str(report)]) == 0
     assert report.read_text(encoding="utf-8") == render_report(
         yaml.safe_load(out.read_text(encoding="utf-8"))

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import ast
 import importlib.util
+import json
 import os
 import random
 import re
@@ -15,7 +16,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from dojo_testkit import REPOSITORY_ROOT, synthetic_rows, write_rows
+from dojo_testkit import REPOSITORY_ROOT, synthetic_rows, write_dev_splits, write_rows
 from mailroom_common.errors import ConfigError
 from mailroom_dojo import cli
 from mailroom_dojo import fit as fit_module
@@ -27,7 +28,8 @@ REGISTRY = REPOSITORY_ROOT / "config" / "thresholds.yaml"
 
 @pytest.fixture
 def workspace(tmp_path: Path) -> dict[str, Path]:
-    """A copy of the committed registry, a synthetic rows file and a labels manifest, all under tmp_path."""
+    """A copy of the committed registry, a synthetic rows file, split assignments putting every
+    synthetic document in dev and a labels manifest, all under tmp_path."""
     registry = tmp_path / "thresholds.yaml"
     shutil.copyfile(REGISTRY, registry)
     labels = tmp_path / "manifest.json"
@@ -36,6 +38,7 @@ def workspace(tmp_path: Path) -> dict[str, Path]:
         "registry": registry,
         "rows": write_rows(tmp_path / "rows.jsonl", synthetic_rows()),
         "labels": labels,
+        "splits": write_dev_splits(tmp_path / "assignments.jsonl", synthetic_rows()),
         "out": tmp_path / "thresholds-fitted.yaml",
     }
 
@@ -57,6 +60,8 @@ def run(workspace: dict[str, Path], *extra: str) -> int:
             str(workspace["rows"]),
             "--labels-manifest",
             str(workspace["labels"]),
+            "--splits",
+            str(workspace["splits"]),
             "--out",
             str(workspace["out"]),
             *extra,
@@ -72,18 +77,39 @@ def test_same_inputs_give_identical_bytes(workspace, tmp_path):
     first, second, shuffled = tmp_path / "a.yaml", tmp_path / "b.yaml", tmp_path / "c.yaml"
     rows = varied_spend(synthetic_rows())
     write_rows(workspace["rows"], rows)
-    write_fitted(fit(workspace["registry"], workspace["rows"], inputs={"labels_manifest": "x"}), first)
-    write_fitted(fit(workspace["registry"], workspace["rows"], inputs={"labels_manifest": "x"}), second)
+    write_fitted(
+        fit(
+            workspace["registry"],
+            workspace["rows"],
+            splits_path=workspace["splits"],
+            inputs={"labels_manifest": "x"},
+        ),
+        first,
+    )
+    write_fitted(
+        fit(
+            workspace["registry"],
+            workspace["rows"],
+            splits_path=workspace["splits"],
+            inputs={"labels_manifest": "x"},
+        ),
+        second,
+    )
     random.Random(9).shuffle(rows)
     reordered = write_rows(tmp_path / "shuffled.jsonl", rows)
-    write_fitted(fit(workspace["registry"], reordered, inputs={"labels_manifest": "x"}), shuffled)
+    write_fitted(
+        fit(
+            workspace["registry"], reordered, splits_path=workspace["splits"], inputs={"labels_manifest": "x"}
+        ),
+        shuffled,
+    )
     assert first.read_bytes() == second.read_bytes() == shuffled.read_bytes()
     assert first.read_text(encoding="utf-8").startswith("# Written by `mailroom-dojo fit`")
 
 
 def test_fitted_document_carries_each_class_and_its_signal(workspace):
     """Each class of the fitted id has a basis, its out-of-fold rates and its signal check."""
-    doc = fit(workspace["registry"], workspace["rows"], inputs={})
+    doc = fit(workspace["registry"], workspace["rows"], splits_path=workspace["splits"], inputs={})
     assert doc["schema"] == "mailroom.thresholds_fitted/v1"
     assert sorted(doc["fitted"]) == ["route.archive_cutoff"]
     assert doc["unfitted"] == ["route.judge_band"]
@@ -104,7 +130,7 @@ def test_fitted_document_names_the_label_tiers_its_numbers_rest_on(workspace):
     """Label-work rule (review 2, finding 13): the fitted file counts its rows per decision point,
     class and tier (gold, ground_truth), so every number in it says which tiers it rests on."""
     rows = synthetic_rows()
-    doc = fit(workspace["registry"], workspace["rows"], inputs={})
+    doc = fit(workspace["registry"], workspace["rows"], splits_path=workspace["splits"], inputs={})
     expected = {
         name: {
             tier: sum(1 for item in rows if (item["doc_class"], item["label_tier"]) == (name, tier))
@@ -131,15 +157,15 @@ def test_projections_count_unscorable_documents(workspace):
     write_rows(workspace["rows"], rows)
     cutoffs = {
         name: item["cutoff"]
-        for name, item in fit(workspace["registry"], workspace["rows"], inputs={})["fitted"][
-            "route.archive_cutoff"
-        ].items()
+        for name, item in fit(
+            workspace["registry"], workspace["rows"], splits_path=workspace["splits"], inputs={}
+        )["fitted"]["route.archive_cutoff"].items()
     }
     assert None not in cutoffs.values()
     for name, cutoff in cutoffs.items():
         next(item for item in rows if item["doc_class"] == name and not item["scorable"])["score"] = cutoff
     write_rows(workspace["rows"], rows)
-    doc = fit(workspace["registry"], workspace["rows"], inputs={})
+    doc = fit(workspace["registry"], workspace["rows"], splits_path=workspace["splits"], inputs={})
     classes = doc["fitted"]["route.archive_cutoff"]
     assert {
         name: item["cutoff"] for name, item in classes.items()
@@ -176,7 +202,7 @@ def test_spend_per_million_carries_a_seeded_bootstrap_upper_bound(workspace):
     moved by the seed."""
     rows = varied_spend(synthetic_rows())
     write_rows(workspace["rows"], rows)
-    doc = fit(workspace["registry"], workspace["rows"], inputs={})
+    doc = fit(workspace["registry"], workspace["rows"], splits_path=workspace["splits"], inputs={})
     assert doc["method"]["spend_bootstrap_resamples"]["value"] > 0
     items = doc["projections"]["route.archive_cutoff"]
     for item in [*items["classes"].values(), items["total"]]:
@@ -184,14 +210,16 @@ def test_spend_per_million_carries_a_seeded_bootstrap_upper_bound(workspace):
         assert item["spend_per_million_usd_upper"] < 0.006 * 1_000_000
     text = workspace["registry"].read_text(encoding="utf-8")
     workspace["registry"].write_text(text.replace("seed: {value: 42", "seed: {value: 43"), encoding="utf-8")
-    reseeded = fit(workspace["registry"], workspace["rows"], inputs={})["projections"]["route.archive_cutoff"]
+    reseeded = fit(workspace["registry"], workspace["rows"], splits_path=workspace["splits"], inputs={})[
+        "projections"
+    ]["route.archive_cutoff"]
     assert reseeded["total"]["spend_per_million_usd_upper"] != items["total"]["spend_per_million_usd_upper"]
     for item in rows:
         item["spend_usd"] = 0.005
     write_rows(workspace["rows"], rows)
-    flat = fit(workspace["registry"], workspace["rows"], inputs={})["projections"]["route.archive_cutoff"][
-        "total"
-    ]
+    flat = fit(workspace["registry"], workspace["rows"], splits_path=workspace["splits"], inputs={})[
+        "projections"
+    ]["route.archive_cutoff"]["total"]
     assert flat["spend_per_million_usd_upper"] == pytest.approx(flat["spend_per_million_usd"])
 
 
@@ -203,7 +231,7 @@ def test_a_binding_ceiling_is_listed_with_what_it_cost(workspace):
     )
     assert tight != text
     workspace["registry"].write_text(tight, encoding="utf-8")
-    doc = fit(workspace["registry"], workspace["rows"], inputs={})
+    doc = fit(workspace["registry"], workspace["rows"], splits_path=workspace["splits"], inputs={})
     classes = doc["fitted"]["route.archive_cutoff"]
     expected = [
         {
@@ -219,14 +247,23 @@ def test_a_binding_ceiling_is_listed_with_what_it_cost(workspace):
     assert all(item["extra_mean_cost"] > 0 for item in expected)
 
 
-@pytest.mark.parametrize("moved", ["registry", "rows", "tier", "labels_manifest"])
+@pytest.mark.parametrize("moved", ["registry", "rows", "tier", "splits", "labels_manifest"])
 def test_check_names_the_moved_input(workspace, moved):
     """After a fit, changing one input makes --check name exactly that input."""
     assert run(workspace) == 0
     inputs = {"labels_manifest": "unchanged"}
     labels_hash = yaml.safe_load(workspace["out"].read_text(encoding="utf-8"))["inputs"]["labels_manifest"]
     inputs["labels_manifest"] = labels_hash
-    assert check(workspace["out"], workspace["registry"], workspace["rows"], inputs=inputs) == []
+    assert (
+        check(
+            workspace["out"],
+            workspace["registry"],
+            workspace["rows"],
+            splits_path=workspace["splits"],
+            inputs=inputs,
+        )
+        == []
+    )
     if moved == "registry":
         text = workspace["registry"].read_text(encoding="utf-8")
         workspace["registry"].write_text(text.replace("value: 20, provisional", "value: 25, provisional", 1))
@@ -237,10 +274,18 @@ def test_check_names_the_moved_input(workspace, moved):
         else:  # a row promoted from ground truth to gold moves the rows hash too
             rows[0]["label_tier"] = "gold" if rows[0]["label_tier"] == "ground_truth" else "ground_truth"
         write_rows(workspace["rows"], rows)
+    elif moved == "splits":  # a retired list added beside the assignments moves the splits hash
+        (workspace["splits"].parent / "pool-retired.ids").write_text("unrelated\n", encoding="utf-8")
     else:
         inputs["labels_manifest"] = "0" * 64
     expected = "rows" if moved == "tier" else moved
-    assert check(workspace["out"], workspace["registry"], workspace["rows"], inputs=inputs) == [expected]
+    assert check(
+        workspace["out"],
+        workspace["registry"],
+        workspace["rows"],
+        splits_path=workspace["splits"],
+        inputs=inputs,
+    ) == [expected]
 
 
 CODE_PACKAGES = ("mailroom_dojo", "mailroom_common")
@@ -316,21 +361,38 @@ def test_a_change_to_any_fit_module_makes_check_name_the_code(workspace, tmp_pat
         fit_module, "CODE_ROOTS", {package: copy / package for package in fit_module.CODE_ROOTS}
     )
     assert fit_module.code_sha256() == original
-    assert check(workspace["out"], workspace["registry"], workspace["rows"], inputs=labels) == []
+    assert (
+        check(
+            workspace["out"],
+            workspace["registry"],
+            workspace["rows"],
+            splits_path=workspace["splits"],
+            inputs=labels,
+        )
+        == []
+    )
     with (copy / changed).open("a", encoding="utf-8") as stream:
         stream.write("\n# changed\n")
     assert fit_module.code_sha256() != original
-    assert check(workspace["out"], workspace["registry"], workspace["rows"], inputs=labels) == ["code"]
+    assert check(
+        workspace["out"],
+        workspace["registry"],
+        workspace["rows"],
+        splits_path=workspace["splits"],
+        inputs=labels,
+    ) == ["code"]
 
 
 def test_check_without_a_fitted_file_names_it(workspace):
     """No fitted file is never current."""
-    assert check(workspace["out"], workspace["registry"], workspace["rows"]) == ["fitted_file"]
+    assert check(
+        workspace["out"], workspace["registry"], workspace["rows"], splits_path=workspace["splits"]
+    ) == ["fitted_file"]
 
 
 def test_provisional_costs_are_marked_in_the_output(workspace):
     """Every provisional cost and method value the fit used is flagged and listed."""
-    doc = fit(workspace["registry"], workspace["rows"], inputs={})
+    doc = fit(workspace["registry"], workspace["rows"], splits_path=workspace["splits"], inputs={})
     assert all(entry["provisional"] for entry in doc["costs"].values())
     assert doc["method"]["min_documents"]["provisional"] is True
     assert doc["method"]["folds"]["provisional"] is False
@@ -435,19 +497,86 @@ def test_silver_rows_are_refused(workspace):
         rows[index]["label_tier"] = "silver"
     write_rows(workspace["rows"], rows)
     with pytest.raises(ConfigError, match="gold and ground-truth") as raised:
-        fit(workspace["registry"], workspace["rows"], inputs={})
+        fit(workspace["registry"], workspace["rows"], splits_path=workspace["splits"], inputs={})
     assert raised.value.context["silver_rows"] == 3
 
 
 @pytest.mark.parametrize("split", ["test", "heldout", "calibration"])
 def test_rows_outside_dev_are_refused(workspace, split):
-    """The test split never feeds a fit and the held-out split is never read: only dev rows are fitted."""
+    """No test or held-out row is fitted: a row whose split field is not dev is refused, with the count."""
     rows = synthetic_rows()
     rows[5]["split"] = split
     write_rows(workspace["rows"], rows)
     with pytest.raises(ConfigError, match="dev rows only") as raised:
-        fit(workspace["registry"], workspace["rows"], inputs={})
+        fit(workspace["registry"], workspace["rows"], splits_path=workspace["splits"], inputs={})
     assert raised.value.context["rows_by_split"] == {split: 1}
+
+
+COMMITTED_SPLITS = REPOSITORY_ROOT / cli.DEFAULT_SPLITS
+
+
+def committed_ids(set_name: str) -> list[str]:
+    """The committed split assignments' document ids in one set, sorted (read at run time)."""
+    rows = [json.loads(line) for line in COMMITTED_SPLITS.read_text(encoding="utf-8").splitlines()]
+    return sorted(item["id"] for item in rows if item["set"] == set_name)
+
+
+@pytest.mark.parametrize("case", ["heldout-in-committed-splits", "absent", "retired"])
+def test_a_document_the_split_assignments_do_not_put_in_dev_is_refused(workspace, capsys, monkeypatch, case):
+    """Regression (PR #67 adversarial review, finding 3): a row's own ``split`` was trusted, so a
+    held-out document labelled dev was fitted. Each row's document is checked against the split
+    assignments: one they put in another set, leave out or list as retired is refused, exit 2,
+    naming the row number and never the document id. The held-out case uses the committed
+    assignments through the default ``--splits``, with every other row a committed dev document."""
+    rows = synthetic_rows()
+    splits = rows
+    if case == "heldout-in-committed-splits":
+        for item, doc_id in zip(rows, committed_ids("dev"), strict=False):
+            item["doc_id"] = doc_id
+        rows[5]["doc_id"] = committed_ids("heldout")[0]
+        monkeypatch.chdir(REPOSITORY_ROOT)
+    elif case == "absent":
+        splits = rows[:5] + rows[6:]
+    else:
+        (workspace["splits"].parent / "heldout-retired.ids").write_text(
+            "# synthetic\n" + rows[5]["doc_id"] + "\n", encoding="utf-8"
+        )
+    write_rows(workspace["rows"], rows)
+    write_dev_splits(workspace["splits"], splits)
+    arguments = ["fit", "--registry", str(workspace["registry"]), "--rows", str(workspace["rows"])]
+    arguments += ["--out", str(workspace["out"])]
+    if case != "heldout-in-committed-splits":
+        arguments += ["--splits", str(workspace["splits"])]
+    assert cli.main(arguments) == 2
+    err = capsys.readouterr().err
+    assert "split assignments put in dev only" in err and "row=6" in err
+    expected = {
+        "heldout-in-committed-splits": "rows_by_assigned_set={'heldout': 1}",
+        "absent": "absent_rows=1",
+        "retired": "retired_rows=1",
+    }[case]
+    assert expected in err
+    assert rows[5]["doc_id"] not in err
+    assert not workspace["out"].exists()
+
+
+@pytest.mark.parametrize(
+    ("line", "message"),
+    [
+        ("[]", "needs a string id"),
+        ('{"set": "dev"}', "needs a string id"),
+        ('{"id": "doc-0000", "set": "Dev Set"}', "set must be a token"),
+        ('{"id": "doc-0001", "set": "dev"}', "more than one split assignment"),
+    ],
+    ids=["not-an-object", "no-id", "set-not-a-token", "id-twice"],
+)
+def test_a_malformed_split_assignments_row_is_refused(workspace, line, message):
+    """The split assignments are parsed strictly: a row that is not an object with a string id and
+    a token set, or an id given twice, is refused naming the file's row number (the second row)."""
+    workspace["splits"].write_text('{"id": "doc-0001", "set": "dev"}\n' + line + "\n", encoding="utf-8")
+    with pytest.raises(ConfigError, match=message) as raised:
+        fit_module.read_splits(workspace["splits"])
+    assert raised.value.context["row"] == 2
 
 
 def test_unregistered_decision_point_is_refused(workspace):
@@ -456,7 +585,7 @@ def test_unregistered_decision_point_is_refused(workspace):
     rows[0]["decision_point"] = "route.unregistered"
     write_rows(workspace["rows"], rows)
     with pytest.raises(ConfigError, match="decision point"):
-        fit(workspace["registry"], workspace["rows"], inputs={})
+        fit(workspace["registry"], workspace["rows"], splits_path=workspace["splits"], inputs={})
 
 
 def test_cli_fit_then_check_passes(workspace, capsys):
@@ -551,7 +680,7 @@ def test_a_registry_edited_while_it_is_read_is_refused(workspace, monkeypatch):
 
     monkeypatch.setattr(fit_module, "load_registry", load_then_edit)
     with pytest.raises(ConfigError, match="the registry changed while the fit read it"):
-        fit(workspace["registry"], workspace["rows"], inputs={})
+        fit(workspace["registry"], workspace["rows"], splits_path=workspace["splits"], inputs={})
 
 
 def set_registry_value(registry: Path, key: str, value: str) -> None:
@@ -654,7 +783,7 @@ def test_spend_too_large_for_the_projections_is_refused(workspace, rows_at_max):
         item["spend_usd"] = 1e308
     write_rows(workspace["rows"], rows)
     with pytest.raises(ConfigError, match="not finite") as raised:
-        fit(workspace["registry"], workspace["rows"], inputs={})
+        fit(workspace["registry"], workspace["rows"], splits_path=workspace["splits"], inputs={})
     assert raised.value.context["decision_point"] == "route.archive_cutoff"
 
 

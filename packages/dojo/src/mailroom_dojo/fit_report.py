@@ -72,7 +72,7 @@ def _tiers(counts: Mapping[str, Mapping[str, int]]) -> str:
     )
     return (
         f"Fitted on {gold + truth} rows: {gold} gold and {truth} ground truth ({per_class}); "
-        "silver is never read."
+        "rows labelled silver are refused."
     )
 
 

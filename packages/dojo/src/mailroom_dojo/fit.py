@@ -7,8 +7,9 @@ method values and the review ceiling from the registry (``config/thresholds.yaml
 Lines file, and returns the fitted document:
 
 - ``inputs``: the sha256 of the registry file, of the rows (canonical: the rows sorted by
-  decision point and document id, so the file's order does not matter), of the fit code, and
-  any hashes the caller adds (such as ``labels_manifest``);
+  decision point and document id, so the file's order does not matter), of the split files the
+  rows were checked against (``splits``), of the fit code, and any hashes the caller adds (such
+  as ``labels_manifest``);
 - ``costs``, ``method`` and ``policy``: the values used, each with its ``provisional`` flag,
   and ``provisional``, the ids of every provisional entry the fit used;
 - ``fitted``: per fitted id and class, the :class:`~mailroom_dojo.statistics.cost.ClassFit`;
@@ -29,9 +30,16 @@ Lines file, and returns the fitted document:
 - ``rows_by_tier``: per fitted id and class, how many ``gold`` and ``ground_truth`` rows the
   numbers rest on (the label-work rule: every count names its tiers).
 
-The fit reads gold and ground-truth rows only (ADR-0011) and dev rows only: a silver row, or a
-row of any other split (the test split never feeds a fit; the held-out split is never read), is
-refused with the count. Every registry value the fit reads is checked against its domain (a
+The fit reads gold and ground-truth rows only (ADR-0011) and dev rows only. A row labelled
+silver, or whose own ``split`` is not ``dev``, is refused with the count. Each row's document is
+then checked against the committed split assignments (``splits_path``, by default
+``config/clients/mailroom-dataset/splits/runbook-v2/assignments.jsonl``, and every
+``<set>-retired.ids`` beside it): a document they put in any set but dev (held-out included),
+leave out, or list as retired is refused, naming the first such row's number, never its id. So
+no held-out document's row is fitted, whatever its ``split`` says; the fit reads the assignments
+file, which lists held-out ids, only to refuse them. A row's ``label_tier`` is trusted as the
+rows file gives it: no label snapshot is checked against yet, and ``--labels-manifest`` only
+hashes the manifest into the inputs. Every registry value the fit reads is checked against its domain (a
 cost or sweep value at least 0, ``dollars_per_review`` above 0, ``folds`` at least 2,
 ``confidence`` inside (0, 1), the ceiling and the AUROC floor inside [0, 1]), and a value
 outside it is a :class:`ConfigError` naming the entry. :func:`write_fitted` writes canonical
@@ -77,7 +85,9 @@ __all__ = [
     "check",
     "fit",
     "read_fit_rows",
+    "read_splits",
     "rows_sha256",
+    "split_files",
     "write_fitted",
     "write_text_atomic",
 ]
@@ -88,6 +98,10 @@ LABEL_TIERS = ("gold", "ground_truth", "silver")
 FIT_TIERS = ("gold", "ground_truth")
 #: The one split a fit reads (threshold method design, owner decision 4).
 FIT_SPLIT = "dev"
+#: The name pattern of a set's retired list beside the split assignments
+#: (``mailroom_labels.splits``: ``<set>-retired.ids``). A retired document was already read by a
+#: tuning decision, so the fit never reads it.
+RETIRED_GLOB = "*-retired.ids"
 PER_MILLION = 1_000_000
 ROW_FIELDS = tuple(field.name for field in dataclasses.fields(FitRow))
 COST_IDS = ("wrong_archive", "missed_key_field", "dollars_per_review")
@@ -276,7 +290,8 @@ def code_sha256() -> str:
 
 
 def _admit(rows: Sequence[FitRow]) -> None:
-    """Refuse every row the fit must never read: silver labels, and any split but dev."""
+    """Refuse every row labelled silver or with a split field other than dev; the split field is
+    then checked against the committed assignments (:func:`_check_splits`)."""
     silver = sum(1 for row in rows if row.label_tier not in FIT_TIERS)
     if silver:
         raise ConfigError(
@@ -286,8 +301,79 @@ def _admit(rows: Sequence[FitRow]) -> None:
     other = Counter(row.split for row in rows if row.split != FIT_SPLIT)
     if other:
         raise ConfigError(
-            "the fit reads dev rows only: the test split never feeds a fit and held-out is never read",
+            "the fit reads dev rows only: the test split never feeds a fit and held-out is never fitted",
             rows_by_split=dict(sorted(other.items())),
+        )
+
+
+def split_files(splits_path: str | Path) -> list[Path]:
+    """The split assignments file and every retired list beside it (``RETIRED_GLOB``), sorted:
+    the files :func:`read_splits` reads and the ``splits`` input hash covers."""
+    path = Path(splits_path)
+    return [path, *sorted(path.parent.glob(RETIRED_GLOB))]
+
+
+def read_splits(splits_path: str | Path) -> tuple[dict[str, str], frozenset[str]]:
+    """The committed split assignments (``{document id: set}``, from each row's ``id`` and ``set``)
+    and the retired document ids listed beside them (``#`` comments and blank lines skipped).
+
+    A row that is not an object with a string ``id`` and a token ``set``, or an id given twice, is
+    a :class:`ConfigError` naming the file and row number, never the id."""
+    path = Path(splits_path)
+    assignments: dict[str, str] = {}
+    try:
+        for number, data in enumerate(iter_jsonl(path), start=1):
+            where = {"path": str(path), "row": number}
+            if not isinstance(data, dict) or not isinstance(data.get("id"), str) or not data["id"]:
+                raise ConfigError("a split assignment needs a string id", **where)
+            set_name = _token(data.get("set"), "set", where)
+            if data["id"] in assignments:
+                raise ConfigError("a document has more than one split assignment", **where)
+            assignments[data["id"]] = set_name
+    except IntegrityError as error:
+        raise ConfigError("the split assignments file is not valid JSON Lines", **error.context) from error
+    retired: set[str] = set()
+    for listed in split_files(path)[1:]:
+        for line in listed.read_text(encoding="utf-8").splitlines():
+            text = line.strip()
+            if text and not text.startswith("#"):
+                retired.add(text)
+    return assignments, frozenset(retired)
+
+
+def splits_sha256(splits_path: str | Path) -> str:
+    """The hash of the split files the fit checked its rows against (:func:`split_files`)."""
+    return hash_obj({path.name: sha256_hex(path.read_bytes()) for path in split_files(splits_path)})
+
+
+def _check_splits(rows: Sequence[FitRow], splits_path: str | Path) -> None:
+    """Refuse a row whose document the committed split assignments do not put in dev: assigned to
+    another set (held-out included), absent from them, or retired. A row's own ``split`` field is
+    not trusted alone. The error names the first such row's number and the counts, never an id."""
+    assignments, retired = read_splits(splits_path)
+    first: int | None = None
+    absent = retired_rows = 0
+    assigned: Counter[str] = Counter()
+    for number, row in enumerate(rows, start=1):
+        set_name = assignments.get(row.doc_id)
+        if row.doc_id in retired:
+            retired_rows += 1
+        elif set_name is None:
+            absent += 1
+        elif set_name != FIT_SPLIT:
+            assigned[set_name] += 1
+        else:
+            continue
+        first = number if first is None else first
+    if first is not None:
+        raise ConfigError(
+            "the fit reads documents the split assignments put in dev only; held-out and every "
+            "other set, retired documents and documents absent from them are refused",
+            row=first,
+            absent_rows=absent,
+            retired_rows=retired_rows,
+            rows_by_assigned_set=dict(sorted(assigned.items())),
+            splits=str(splits_path),
         )
 
 
@@ -477,13 +563,21 @@ def _fit_point(
     }
 
 
-def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str, str]) -> dict[str, Any]:
+def fit(
+    registry_path: str | Path,
+    rows_path: str | Path,
+    *,
+    splits_path: str | Path,
+    inputs: Mapping[str, str],
+) -> dict[str, Any]:
     """Fit every registered decision point the rows hold, and return the fitted document.
 
-    ``inputs`` adds caller-given hashes (for example ``labels_manifest``) to the document's
-    ``inputs``; they may not reuse the names ``registry``, ``rows`` or ``code``.
+    ``splits_path`` is the split assignments file every row's document is checked against
+    (:func:`read_splits`). ``inputs`` adds caller-given hashes (for example ``labels_manifest``)
+    to the document's ``inputs``; they may not reuse the names ``registry``, ``rows``, ``splits``
+    or ``code``.
     """
-    clash = sorted(set(inputs) & {"registry", "rows", "code"})
+    clash = sorted(set(inputs) & {"registry", "rows", "splits", "code"})
     if clash:
         raise ConfigError("these input names are the fit's own", names=clash)
     # Hash the registry on both sides of the read, so the hash recorded is that of the bytes
@@ -494,6 +588,7 @@ def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str
         raise ConfigError("the registry changed while the fit read it", path=str(registry_path))
     rows = read_fit_rows(rows_path)
     _admit(rows)
+    _check_splits(rows, splits_path)
     costs_used = {name: _entry(registry, f"costs.{name}") for name in COST_IDS}
     method = {name: _entry(registry, f"method.{name}") for name in METHOD_IDS}
     policy = {name: _entry(registry, f"policy.{name}") for name in POLICY_IDS}
@@ -575,6 +670,7 @@ def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str
         "inputs": {
             "registry": registry_hash,
             "rows": rows_sha256(rows),
+            "splits": splits_sha256(splits_path),
             "code": code_sha256(),
             **dict(inputs),
         },
@@ -647,6 +743,7 @@ def check(
     registry_path: str | Path,
     rows_path: str | Path,
     *,
+    splits_path: str | Path,
     inputs: Mapping[str, str] | None = None,
 ) -> list[str]:
     """The names of every input whose hash differs from the fitted file's, sorted; empty when
@@ -662,6 +759,7 @@ def check(
     current = {
         "registry": registry_sha256(registry_path),
         "rows": rows_sha256(read_fit_rows(rows_path)),
+        "splits": splits_sha256(splits_path),
         "code": code_sha256(),
         **dict(inputs or {}),
     }
