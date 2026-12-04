@@ -47,18 +47,31 @@ jobs:
       - run:
           name: Layout map
           command: make layout
+      - run:
+          name: Governance tests (the guard and the hooks)
+          command: PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest tools/governance/tests -q --import-mode=importlib -p no:cacheprovider
 
   no-session-links:
     executor: python
     steps:
       - checkout
       - run:
-          name: Reject session links in commit messages and tracked files
-          # The patterns live in the script (also a pre-commit hook); --require-base fails the
-          # job if origin/main cannot be fetched instead of skipping the commit messages.
-          command: |
-            git fetch --quiet origin main:refs/remotes/origin/main
-            scripts/check_no_session_links.sh --require-base
+          name: Reject session links in commits, PR titles and descriptions, and tracked files
+          # The full guard (AGENTS.md section 12): it fetches origin/main itself and fails if
+          # it cannot. A read-only GITHUB_TOKEN in the project settings makes an unreadable PR
+          # fail the job instead of warning. CircleCI does not rebuild on a PR body edit:
+          # re-run this job after opening the PR and after every body edit.
+          command: bash .circleci/check_no_session_links.sh
+
+  promotion-path:
+    executor: python
+    steps:
+      - checkout
+      - run:
+          name: A PR into main or staging comes from the branch ADR-0020 allows
+          # Standard library only, so no install. Passes with a note before the cutover
+          # (no develop branch on origin). Re-run it after changing a PR's base or labels.
+          command: python3 scripts/check_promotion_path.py --from-circleci
 
 workflows:
   checks:
@@ -69,3 +82,4 @@ workflows:
               python: ["3.11.14", "3.12.7", "3.13.9"]
       - lint
       - no-session-links
+      - promotion-path
