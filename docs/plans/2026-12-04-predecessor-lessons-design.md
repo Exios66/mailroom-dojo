@@ -86,6 +86,38 @@ pipeline knows from one only the labels know. (The first draft of this design al
 desk's catalog, `config/review/default.yaml`, already queues them for a person, and a document
 whose window or judge failed does need one, so they count as defective output, section 3.)
 
+### 1e. What these rates mean at 20 million documents
+
+The owner's targets (2026-12-04) are cost at about 20 million documents and a small human-review
+backlog. The rows below scale the measured rates linearly to that volume. They are projections,
+not measurements: one run's prices and document mix, no bounds, and no queueing effects.
+
+| Quantity | Measured | At 20 million documents | Source of the measured rate |
+|:--|:--|:--|:--|
+| Model spend | $0.483 for 100 documents (5.4 calls each) | about $96,600 | slice-0100-r3, `docs/audits/2026-11-30-hf038-hf039-offline-validation.md`; sandbox PR 502 |
+| Reviews at the r3 pooled rate | 0.400 of 95 gated documents | about 8,000,000 | same audit |
+| Reviews at 5% (the old, uncalibrated bar) | 0.05 | about 1,000,000 | `config/production/bars.yaml` in the sandbox |
+| Reviews at 1% | 0.01 | about 200,000 | illustration only |
+| Estimated review hours | 20.1 per 100 documents, 11.0 to 38.2 at half to double the time per review (74 paired rc.18 dev documents, at-base arm) | about 4,000,000 hours (2,200,000 to 7,600,000) | sandbox PR 576 |
+
+What follows from it:
+
+- **Review volume, not model spend, sets the cost at this scale.** Even at 1% review, 200,000
+  documents reach a person; at the measured rates, millions do. A model call that removes one
+  avoidable park pays for itself many times over, and a call that changes no route (1c) is pure
+  cost multiplied by 20 million.
+- **Avoidable parks are the first lever.** At the measured share (34 of 91 parks, single runs),
+  roughly a third of all reviews would be avoidable; L2 (judge as a fitted signal) and L3 (no
+  cutoff on a signal-free score) target exactly those.
+- **Long documents dominate spend.** Seventeen merger agreements, 5% of the test documents, were
+  53% of the sorter-model bill, and that model's price triples above 32,000 tokens
+  (`reports/decisions/01-executive-summary.md`). Per-class budgets and windowing matter more than
+  per-call price.
+- **The fit needs a review-capacity input.** The threshold fit minimises cost with a review cost
+  of 1 unit; at 20 million documents the owner will also want a hard ceiling on reviews per day or
+  per million documents. Proposed for L3: the fit reports projected reviews and spend per million
+  documents with bounds, and accepts an owner-set review ceiling as a constraint.
+
 ## 2. What the new workspace already does
 
 | Pain point | Already decided | Where |
