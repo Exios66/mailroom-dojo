@@ -20,7 +20,7 @@ relations:
 
 # Handoff: Dojo scoring core (project 3, chunk 1)
 
-Repository path: `docs/handoff/2026-11-18-dojo-scoring-core.md` (at `bbe0d05`).
+Repository path: `docs/handoff/2026-11-18-dojo-scoring-core.md` (at `03fd30d`).
 
 First paragraph: Date: 2026-11-18. Repo: Exios66/mailroom-dojo. Branch: `claude/project-thread-fmjkqn` (pushed), built on the run-record branch `claude/project-thread-h3rj4z`. PR: see the PR for this branch.
 

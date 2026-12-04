@@ -113,3 +113,14 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   #22 path added, r3 follow-ups removed. [[syn-workspace-overview]] names the status pages.
 - `make wiki` from `origin/main` at `bbe0d05`: lint `Total: 0 issue(s) found` (129 pages);
   graph 126 nodes, 879 edges, 0 dangling.
+
+## [2026-12-04] ingest | re-ingest after #19 merged
+
+- #19 squash-merged as `03fd30d`; this branch merged `origin/main`.
+- Ref `origin/main` at `03fd30d` (`git fetch origin main`, then `make wiki`).
+- 57 documents read; 119 pages written: 57 source, 14 entity, 48 concept. 518 wikilinks.
+  New: `src-tools-wiki-readme` (`tools/wiki/README.md` is on `main` now). The other
+  generated pages change only in the commit they name.
+- [[syn-work-in-progress]]: the #19 row is gone; #23 has a row.
+- `tools/wiki/wiki.py lint`: `Total: 0 issue(s) found`. Graph: 127 nodes, 0 dangling.
+- Safety scan: none.

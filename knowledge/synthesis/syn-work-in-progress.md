@@ -34,7 +34,7 @@ How to keep this page true is in `knowledge/_meta/SCHEMA.md`, "Keeping the wiki 
 | #16 | `claude/sleepy-dijkstra-2psf0y` (`6f199c2`) | Engine plan and the `packages/engine` E1 scaffold, ADR-0013 and ADR-0014, the no-patch-layer check; the core schema and threshold method designs and plans; the design integration notes | The archive integration design (in progress on the branch), then its one pre-PR review, which has not run; the owner's answers to Q1 and Q4 to Q8; merge order with #20 |
 | #17 | `claude/review-gateway-mcp-design` (`d8c1840`) | A draft design for an MCP review gateway in front of the desk | The owner fleshing it out; marked not for merge yet |
 | #18 | `claude/keen-cray-d18qgx` (`59a298e`) | Desk tasks D2 (case actions and resolve) and D3 (case view and label export); the review policy gains `lease` and `view` | Five design calls the PR lists for the owner to confirm |
-| #19 | `claude/knowledge-wiki-graph` (`9b58fdb`) | This wiki: the generator, the first ingest and the graph | The owner's merge go-ahead |
+| #23 | `claude/project-thread-tosj5e` | This page and [[syn-core-extraction-schemas]], the wiki upkeep rule (`.claude/rules/wiki-upkeep.md`) and the pointers to the wiki in every agent instruction file; three generator fixes | The owner's merge go-ahead (given); its description footer removed by hand |
 | #20 | `claude/project-thread-zvxzqr` (`a5a813c`) | Core extraction schema groundwork: core plan steps 0.1 to 2 and gold gate step G1 (label tiers, the near-gold import as r4, split sets, the field evidence report, provisional evidence rules), ADR-0009 to ADR-0012 | Review and the owner's merge go-ahead; merge order with #16 |
 | #22 (draft) | `claude/project-thread-x3dsfb` (`d55020a`), stacked on `claude/gallant-knuth-pt23ag` | The design for merger and contract schemas built from MAUD and CUAD: a transformed label snapshot, the merger and contract cores, consideration and contract families, a family layer between core and subclass; amendment notes on the two 2026-12-03 schema designs | The owner's confirmation of five changes made after approval and sign-off of its master-design amendment; retarget to `main` once the groundwork merges |
 
@@ -65,8 +65,8 @@ branch was copied from it, and #22 and the G2 branch build on it. It has no PR o
 - **#17:** one new source page for the gateway design.
 - **#22:** one new source page for the MAUD and CUAD design; [[syn-core-extraction-schemas]]
   points at it on `main`.
-- **#19 and the PR that adds this page:** drop their rows; the ingest adds source pages for
-  `.claude/rules/wiki-upkeep.md` and the changed instruction files.
+- **#23:** drop its row; the ingest adds a source page for `.claude/rules/wiki-upkeep.md`
+  and refreshes the pages of the changed instruction files.
 
 After any of these merges: `git fetch origin`, `make wiki`, update the synthesis pages
 named above, move the row out of this page, and append an `ingest` entry to

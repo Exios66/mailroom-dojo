@@ -15,6 +15,6 @@ repo_path: docs/reports/labels/coverage-2026-11-18.md
 
 # Label coverage: mailroom-dataset
 
-Repository path: `docs/reports/labels/coverage-2026-11-18.md` (at `bbe0d05`).
+Repository path: `docs/reports/labels/coverage-2026-11-18.md` (at `03fd30d`).
 
 First paragraph: Documents: 3302; verified: 3296; with a scorable field: 3235; scorable labels: 32983.

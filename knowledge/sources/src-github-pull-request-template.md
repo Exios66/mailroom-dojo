@@ -15,7 +15,7 @@ repo_path: .github/pull_request_template.md
 
 # .github/pull_request_template.md
 
-Repository path: `.github/pull_request_template.md` (at `bbe0d05`).
+Repository path: `.github/pull_request_template.md` (at `03fd30d`).
 
 First paragraph: Commit: `<short sha>`
 

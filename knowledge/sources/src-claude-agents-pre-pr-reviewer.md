@@ -15,7 +15,7 @@ repo_path: .claude/agents/pre-pr-reviewer.md
 
 # .claude/agents/pre-pr-reviewer.md
 
-Repository path: `.claude/agents/pre-pr-reviewer.md` (at `bbe0d05`).
+Repository path: `.claude/agents/pre-pr-reviewer.md` (at `03fd30d`).
 
 First paragraph: --- name: pre-pr-reviewer description: The one fresh-context review of a PR in mailroom-dojo, before its first push. Given a summary of the request, the diff range and the draft PR description, it reviews the final diff in a single pass through a written checklist. Read-only. Always dispatch a NEW instance; never reuse one that saw the implementation. model: opus effort: high tools: Read, Grep, Glob, Bash ---
 

@@ -15,6 +15,6 @@ repo_path: .github/PULL_REQUEST_TEMPLATE/stage-gate.md
 
 # .github/PULL_REQUEST_TEMPLATE/stage-gate.md
 
-Repository path: `.github/PULL_REQUEST_TEMPLATE/stage-gate.md` (at `bbe0d05`).
+Repository path: `.github/PULL_REQUEST_TEMPLATE/stage-gate.md` (at `03fd30d`).
 
 First paragraph: Commit: `<short sha>` Gate script: `<command>` -> `<exit code>` Report: `docs/reports/<kind>/<file>` (written by the script) Session links: `CIRCLE_PULL_REQUEST=<this PR's URL> bash .circleci/check_no_session_links.sh` -> `<exit code>`; title and body read back after the last edit

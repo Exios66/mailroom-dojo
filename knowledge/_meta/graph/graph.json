@@ -1,7 +1,7 @@
 {
   "stats": {
-    "nodes": 126,
-    "edges": 879,
+    "nodes": 127,
+    "edges": 898,
     "communities": 6,
     "dangling": 0,
     "relations_total": 155,
@@ -647,6 +647,14 @@
       "title": "tools/governance",
       "status": "draft",
       "community": 3
+    },
+    {
+      "id": "src-tools-wiki-readme",
+      "type": "source",
+      "subtype": null,
+      "title": "tools/wiki: the knowledge-wiki tooling",
+      "status": "draft",
+      "community": 0
     },
     {
       "id": "syn-core-extraction-schemas",
@@ -4600,6 +4608,69 @@
     },
     {
       "source": "src-readme",
+      "target": "req-r1",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-readme",
+      "target": "req-r10",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-readme",
+      "target": "req-r2",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-readme",
+      "target": "req-r3",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-readme",
+      "target": "req-r4",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-readme",
+      "target": "req-r5",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-readme",
+      "target": "req-r6",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-readme",
+      "target": "req-r7",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-readme",
+      "target": "req-r8",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-readme",
       "target": "req-r9",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -5092,6 +5163,76 @@
     {
       "source": "src-tools-governance-readme",
       "target": "src-agents",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-tools-wiki-readme",
+      "target": "req-r1",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-tools-wiki-readme",
+      "target": "req-r10",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-tools-wiki-readme",
+      "target": "req-r2",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-tools-wiki-readme",
+      "target": "req-r3",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-tools-wiki-readme",
+      "target": "req-r4",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-tools-wiki-readme",
+      "target": "req-r5",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-tools-wiki-readme",
+      "target": "req-r6",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-tools-wiki-readme",
+      "target": "req-r7",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-tools-wiki-readme",
+      "target": "req-r8",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-tools-wiki-readme",
+      "target": "req-r9",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -6021,7 +6162,7 @@
       "target": "syn-core-extraction-schemas",
       "relation_type": "wikilink",
       "confidence": "extracted",
-      "weight": 5
+      "weight": 6
     },
     {
       "source": "syn-work-in-progress",
@@ -7366,7 +7507,12 @@
     {
       "id": "req-r4",
       "type": "concept",
-      "degree": 34
+      "degree": 36
+    },
+    {
+      "id": "src-readme",
+      "type": "source",
+      "degree": 35
     },
     {
       "id": "syn-requirements-map",
@@ -7389,19 +7535,14 @@
       "degree": 31
     },
     {
-      "id": "src-claude",
-      "type": "source",
+      "id": "req-r6",
+      "type": "concept",
       "degree": 31
     },
     {
-      "id": "req-r6",
-      "type": "concept",
-      "degree": 29
-    },
-    {
-      "id": "req-r9",
-      "type": "concept",
-      "degree": 28
+      "id": "src-claude",
+      "type": "source",
+      "degree": 31
     }
   ],
   "bridges": [
@@ -7510,12 +7651,12 @@
   "communities": [
     {
       "community": 0,
-      "size": 33,
+      "size": 34,
       "label": "Lean Mailroom Rewrite Design",
       "by_type": {
         "entity": 3,
         "concept": 10,
-        "source": 18,
+        "source": 19,
         "synthesis": 2
       },
       "members": [
@@ -7550,6 +7691,7 @@
         "src-specs-2026-11-18-lean-rewrite-design",
         "src-test-strategy-dojo-core",
         "src-test-strategy-labels",
+        "src-tools-wiki-readme",
         "syn-dojo",
         "syn-requirements-map"
       ]
