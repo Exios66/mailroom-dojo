@@ -447,7 +447,9 @@ COST_DOMAINS: Mapping[str, tuple[str, float]] = MappingProxyType(
 )
 
 
-_NOT_FINITE = "a fitted value is not finite: spend_usd or a cost is too large to compute with"
+_NOT_FINITE = (
+    "a fitted value is not finite: spend_usd, judge_spend_usd or a cost is too large to compute with"
+)
 
 
 def _all_finite(value: Any) -> bool:

@@ -620,6 +620,20 @@ def test_spend_too_large_for_the_projections_is_refused(workspace, rows_at_max):
     assert raised.value.context["decision_point"] == "route.archive_cutoff"
 
 
+def test_judge_spend_too_large_for_the_projections_is_refused(band_workspace):
+    """A judge spend near the float maximum is refused like a pipeline spend, and the message
+    names judge_spend_usd among the inputs that can be too large. A review priced as high keeps
+    each judge call at 0.1 review units, so the judge is still used and its spend summed."""
+    set_registry_value(band_workspace["registry"], "dollars_per_review", "1.0e+308")
+    rows = synthetic_band_rows()
+    for item in rows:
+        item["judge_spend_usd"] = 1e307
+    write_rows(band_workspace["rows"], synthetic_rows() + rows)
+    with pytest.raises(ConfigError, match="judge_spend_usd") as raised:
+        fit(band_workspace["registry"], band_workspace["rows"], inputs={})
+    assert raised.value.context["decision_point"] == "route.judge_band"
+
+
 @pytest.mark.skipif(os.name != "posix", reason="POSIX file modes")
 def test_atomic_write_keeps_the_old_mode_or_gives_0644(tmp_path):
     """Regression (fit review 2, finding 5): the temporary file's 0600 mode replaced the fitted
