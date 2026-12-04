@@ -181,7 +181,8 @@ mailroom-dojo fit --check --rows <rows.jsonl> [--labels-manifest <manifest>]   #
   ceiling (with the extra wrong archives and cost it forced) and every breach,
   projected reviews and model spend per million documents over every row, unscorable ones
   included, each with an upper bound (labelled as projections from the fitted rows), the sweep over every provisional cost, and the sha256 of the registry, the rows
-  (order-independent), the fit code and the labels manifest. The same inputs give the same bytes.
+  (order-independent), the fit code and the labels manifest, and per fitted id and class the gold and
+  ground-truth row counts every number rests on (`rows_by_tier`). The same inputs give the same bytes.
 
 The fitted file is written only by the command, never by hand; none is committed until there are
 real dev rows. Tests call `mailroom_dojo.cli.main(argv)` directly.

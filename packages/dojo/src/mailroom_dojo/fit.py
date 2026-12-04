@@ -25,7 +25,9 @@ Lines file, and returns the fitted document:
   fitting rows; ``ceiling_breaches``: every fitted id and class whose out-of-fold review rate
   is above the ceiling;
 - ``sweep``: per fitted id and provisional cost, each sweep value's per-class cutoff, basis,
-  rates and cost.
+  rates and cost;
+- ``rows_by_tier``: per fitted id and class, how many ``gold`` and ``ground_truth`` rows the
+  numbers rest on (the label-work rule: every count names its tiers).
 
 The fit reads gold and ground-truth rows only (ADR-0011) and dev rows only: a silver row, or a
 row of any other split (the test split never feeds a fit; the held-out split is never read), is
@@ -412,6 +414,10 @@ def _fit_point(
     for row in point_rows:
         class_rows.setdefault(row.doc_class, []).append(row)
     return {
+        "rows_by_tier": {
+            name: {tier: sum(1 for row in mine if row.label_tier == tier) for tier in FIT_TIERS}
+            for name, mine in class_rows.items()
+        },
         "fitted": {fit.doc_class: _fit_dict(fit) for fit in fits},
         "projections": {
             "classes": {fit.doc_class: _projection([fit], class_rows[fit.doc_class], bound) for fit in fits},
@@ -501,6 +507,7 @@ def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str
     fitted: dict[str, Any] = {}
     projections: dict[str, Any] = {}
     sweep_out: dict[str, Any] = {}
+    rows_by_tier: dict[str, Any] = {}
     breaches: list[dict[str, str]] = []
     binding: list[dict[str, Any]] = []
     rows_by_point: dict[str, list[FitRow]] = {}
@@ -519,6 +526,7 @@ def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str
         fitted[point] = part["fitted"]
         projections[point] = part["projections"]
         sweep_out[point] = part["sweep"]
+        rows_by_tier[point] = part["rows_by_tier"]
         breaches += part["breaches"]
         binding += part["binding"]
     used = (
@@ -541,6 +549,7 @@ def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str
         "fitted": fitted,
         "unfitted": [point for point in registered if point not in fitted],
         "projections": projections,
+        "rows_by_tier": rows_by_tier,
         "ceiling_binding": binding,
         "ceiling_breaches": breaches,
         "sweep": sweep_out,

@@ -34,6 +34,20 @@ def test_report_shows_provisional_banner(fitted):
     assert "**Provisional.**" not in without
 
 
+def test_report_names_the_label_tiers(fitted):
+    """Label-work rule (review 2, finding 13): each fitted id says how many gold and ground-truth
+    rows its numbers rest on."""
+    counts = fitted["rows_by_tier"]["route.archive_cutoff"]
+    gold = sum(item["gold"] for item in counts.values())
+    truth = sum(item["ground_truth"] for item in counts.values())
+    line = (
+        f"Fitted on {gold + truth} rows: {gold} gold and {truth} ground truth "
+        f"(contract {counts['contract']['gold']} and {counts['contract']['ground_truth']}, "
+        f"letter {counts['letter']['gold']} and {counts['letter']['ground_truth']}); silver is never read."
+    )
+    assert line in render_report(fitted)
+
+
 def test_report_has_no_document_ids(fitted):
     """The report carries class names, counts and rates, never a document id."""
     report = render_report(fitted)

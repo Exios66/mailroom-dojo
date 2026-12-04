@@ -100,6 +100,22 @@ def test_fitted_document_carries_each_class_and_its_signal(workspace):
     ]
 
 
+def test_fitted_document_names_the_label_tiers_its_numbers_rest_on(workspace):
+    """Label-work rule (review 2, finding 13): the fitted file counts its rows per decision point,
+    class and tier (gold, ground_truth), so every number in it says which tiers it rests on."""
+    rows = synthetic_rows()
+    doc = fit(workspace["registry"], workspace["rows"], inputs={})
+    expected = {
+        name: {
+            tier: sum(1 for item in rows if (item["doc_class"], item["label_tier"]) == (name, tier))
+            for tier in ("gold", "ground_truth")
+        }
+        for name in ("contract", "letter")
+    }
+    assert doc["rows_by_tier"] == {"route.archive_cutoff": expected}
+    assert all(count > 0 for counts in expected.values() for count in counts.values())
+
+
 def test_projections_count_unscorable_documents(workspace):
     """Regression (fit review, finding 1): unscorable rows still pass the decision point and cost spend.
 
@@ -203,7 +219,7 @@ def test_a_binding_ceiling_is_listed_with_what_it_cost(workspace):
     assert all(item["extra_mean_cost"] > 0 for item in expected)
 
 
-@pytest.mark.parametrize("moved", ["registry", "rows", "labels_manifest"])
+@pytest.mark.parametrize("moved", ["registry", "rows", "tier", "labels_manifest"])
 def test_check_names_the_moved_input(workspace, moved):
     """After a fit, changing one input makes --check name exactly that input."""
     assert run(workspace) == 0
@@ -214,13 +230,17 @@ def test_check_names_the_moved_input(workspace, moved):
     if moved == "registry":
         text = workspace["registry"].read_text(encoding="utf-8")
         workspace["registry"].write_text(text.replace("value: 20, provisional", "value: 25, provisional", 1))
-    elif moved == "rows":
+    elif moved in ("rows", "tier"):
         rows = synthetic_rows()
-        rows[0]["archive_wrong"] = not rows[0]["archive_wrong"]
+        if moved == "rows":
+            rows[0]["archive_wrong"] = not rows[0]["archive_wrong"]
+        else:  # a row promoted from ground truth to gold moves the rows hash too
+            rows[0]["label_tier"] = "gold" if rows[0]["label_tier"] == "ground_truth" else "ground_truth"
         write_rows(workspace["rows"], rows)
     else:
         inputs["labels_manifest"] = "0" * 64
-    assert check(workspace["out"], workspace["registry"], workspace["rows"], inputs=inputs) == [moved]
+    expected = "rows" if moved == "tier" else moved
+    assert check(workspace["out"], workspace["registry"], workspace["rows"], inputs=inputs) == [expected]
 
 
 CODE_PACKAGES = ("mailroom_dojo", "mailroom_common")

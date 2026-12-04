@@ -2,11 +2,12 @@
 
 What the owner reads to choose the costs and set targets (threshold method design, sections 4
 and 5): a banner listing every provisional value the fit used; the inputs' hashes; per fitted
-id, a table of each class's basis, cutoff, out-of-fold rates with their upper bounds, mean cost
-and signal check; reviews and model spend per million documents, labelled as projections; the
-review ceilings that bind (with the wrong archives and cost they forced) and those breached;
-and one sweep table per provisional cost. It carries counts, rates, hashes and class names
-only, never a document id or text. ``mailroom-dojo fit --report <path>``
+id, the gold and ground-truth row counts its numbers rest on, a table of each class's basis,
+cutoff, out-of-fold rates with their upper bounds, mean cost and signal check; reviews and
+model spend per million documents, labelled as projections; the review ceilings that bind
+(with the wrong archives and cost they forced) and those breached; and one sweep table per
+provisional cost. It carries counts, rates, hashes and class names only, never a document id
+or text. ``mailroom-dojo fit --report <path>``
 writes it; the owner points it under ``docs/reports/``.
 """
 
@@ -56,6 +57,18 @@ def _values(title: str, entries: Mapping[str, Any]) -> list[str]:
     return [f"## {title}", "", *_table(["Entry", "Value", "Status"], rows), ""]
 
 
+def _tiers(counts: Mapping[str, Mapping[str, int]]) -> str:
+    gold = sum(item["gold"] for item in counts.values())
+    truth = sum(item["ground_truth"] for item in counts.values())
+    per_class = ", ".join(
+        f"{name} {item['gold']} and {item['ground_truth']}" for name, item in sorted(counts.items())
+    )
+    return (
+        f"Fitted on {gold + truth} rows: {gold} gold and {truth} ground truth ({per_class}); "
+        "silver is never read."
+    )
+
+
 def render_report(fitted: Mapping[str, Any]) -> str:
     """The fitted document as a markdown report; the same document always gives the same text."""
     lines = ["# Threshold fit report", ""]
@@ -73,7 +86,7 @@ def render_report(fitted: Mapping[str, Any]) -> str:
     lines += _values("Method", fitted["method"])
     lines += _values("Policy", fitted["policy"])
     for point, classes in sorted(fitted["fitted"].items()):
-        lines += [f"## `{point}`", ""]
+        lines += [f"## `{point}`", "", _tiers(fitted["rows_by_tier"][point]), ""]
         rows = [
             [
                 name,
