@@ -60,7 +60,7 @@ The runbook-v2 split assignments (`pool`, `calibration`, `dev`, `heldout`, plus 
   `config/clients/mailroom-dataset/gate-rounds/<round_id>/` (written by
   `packages/dojo/scripts/gate_round.py` once it is built).
 - A one-off build (a gap catalog, a working packet) lives in a dated folder such as
-  `docs/label-roadmap/<date>/` (arrives with #27), with a README that names its pinned
+  `docs/label-roadmap/<date>/`, with a README that names its pinned
   inputs (commit shas, snapshot ids) and the command that ran it
   (`.claude/rules/file-organization.md`).
 - Inputs from another repository are pinned by commit sha and repository name. If an input
