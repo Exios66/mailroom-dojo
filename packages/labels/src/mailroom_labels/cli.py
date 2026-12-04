@@ -440,6 +440,10 @@ def evidence(
     labels_root: Annotated[Path, typer.Option("--labels-root", help="Where the snapshots are.")] = Path(
         "labels"
     ),
+    subclass_names: Annotated[
+        Path | None,
+        typer.Option("--subclass-names", help="Count by schema subclass name (subclass-names.yaml)."),
+    ] = None,
 ) -> None:
     """Write the field evidence report, judged by the evidence rules; exit 1 (writing nothing)
     when an input fails."""
@@ -452,6 +456,7 @@ def evidence(
             labels_root=labels_root,
             splits=splits,
             scoring=scoring,
+            subclass_names=subclass_names,
         )
     except (LabelsError, OSError, ValueError) as exc:
         typer.echo(f"field evidence not written: {exc.__class__.__name__}: {exc}", err=True)

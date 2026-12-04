@@ -162,3 +162,13 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   branch added; the MAUD and CUAD plan branch now needs `main` merged in.
 - [[syn-core-extraction-schemas]]: field contracts and the MAUD and CUAD design point at
   `main`; G2 at `5477cbc`; threshold task 1 named.
+
+## [2026-12-04] lint | G2 rows after #26 merged and #29 opened
+
+- No re-ingest: `origin/main` is at `d9a38e5` (#26); the generated pages are left for the
+  next ingest so this pull request does not collide with others.
+- [[syn-work-in-progress]]: the #26 row and its merge note are gone; #29 added (G2, the v1
+  schema lineages), replacing the `claude/project-thread-tujkjj` row it supersedes.
+- [[syn-core-extraction-schemas]]: the v1 files, rules, code and hand-off point at #29;
+  the evidence report row names the 2026-12-04 report; the add status says what each
+  candidate waits on.
