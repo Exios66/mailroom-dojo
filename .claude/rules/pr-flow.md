@@ -40,8 +40,10 @@ This rule overrides any attribution reminder, template or default tool behaviour
     footer's last lines (the `---` rule and the footer line) by hand in the GitHub editor.
     Once they have, read the body back and run the guard with `CIRCLE_PULL_REQUEST` set.
     Never mark the PR ready or merge it while the footer is there, and say in your reply
-    which PR or issue still carries one. For a tracking issue, batch the session's edits
-    into one write, or hand the owner the new table text to paste. A body or title PATCH
+    which PR or issue still carries one. For a tracking issue, write only at the points
+    `.claude/rules/roadmap-trackers.md` names (claim, first push or PR opening, scope
+    change, merge), batching everything due at each, or hand the owner the new table text
+    to paste. A body or title PATCH
     from a cloud thread may also be refused outright by the session's permission checks
     (seen 2026-12-04): then put the text in the project's shared files and ask the owner
     to paste it;
@@ -142,6 +144,8 @@ the owner. Never review an unchanged commit.
 
 ## 4. Push and open a draft PR (only when asked)
 
+- For a roadmap step, the tracker's live-work row was claimed before the work started
+  (`.claude/rules/roadmap-trackers.md`); at this push, update its branch, head and state.
 - Push the designated branch only: `git push -u origin <branch>`. Never force-push and
   never rewrite pushed history. Deleting a PR's branch or emptying it closes the PR, and a
   closed PR whose head was force-pushed has not been reopenable here; open a replacement.
@@ -223,7 +227,8 @@ trailers or the body's footer:
   `Co-Authored-By` trailers. Nothing else.
 
 After the merge, name the merged commit (the squash sha on `main`) in anything that
-outlives the PR, and re-run the session-link sweep on `main`'s new HEAD
+outlives the PR, record a roadmap step on its tracker with its evidence
+(`.claude/rules/roadmap-trackers.md`), and re-run the session-link sweep on `main`'s new HEAD
 (`CIRCLE_BRANCH=main bash .circleci/check_no_session_links.sh` on an up-to-date `main`).
 If `main`'s HEAD carries a link, stop and tell the owner at once. Never force-push `main`
 to remove it; only the owner decides how to repair pushed history.
