@@ -3,7 +3,8 @@ version: 2
 description: >-
   The cause tokens the pipeline attaches when it parks a document for human review, as
   collected by collect_review_causes in llm-mailroom src/pipeline/reconsideration.py; the
-  keys and the wording of each description are its canonical tokens and CAUSE_LABELS. Every
+  keys and the wording of each description are its canonical tokens and CAUSE_LABELS
+  (`out_of_vocabulary` from the pinned upstream commit, newer than the sandbox's vendored copy). Every
   route into human review carries at least one. A decision point that parks a document adds a
   composite token `decision_point:<slot>:<cause>` instead (src/graph/decision_points.py); it is
   not a key here because its slot and cause vary. Each entry names its family
@@ -47,12 +48,12 @@ entries:
     label: Guardrail
     description: Guardrail triggered (src/pipeline/reconsideration.py).
     attributes:
-      family: uncertainty
+      family: defective_output
   - key: parse_error
     label: Parse error
     description: The model output could not be parsed (src/pipeline/reconsideration.py).
     attributes:
-      family: operational
+      family: defective_output
   - key: reporting_incomplete
     label: Reporting incomplete
     description: Report or completeness incomplete (src/pipeline/reconsideration.py).
@@ -79,7 +80,7 @@ entries:
     label: Reviewer unavailable
     description: Decision reviewer returned no valid answer (src/pipeline/decision_review.py).
     attributes:
-      family: operational
+      family: defective_output
   - key: reviewer_no_text
     label: Reviewer no text
     description: Document has no usable text for the decision reviewer (src/pipeline/decision_review.py).
@@ -151,7 +152,7 @@ entries:
     label: Judge error
     description: Judge verification failed (src/pipeline/reconsideration.py).
     attributes:
-      family: operational
+      family: defective_output
   - key: retries_exhausted
     label: Retries exhausted
     description: Confidence retry budget spent without a settled answer (src/pipeline/reconsideration.py).
@@ -161,7 +162,7 @@ entries:
     label: Chunk failed
     description: One or more extraction windows failed (src/pipeline/reconsideration.py).
     attributes:
-      family: operational
+      family: defective_output
   - key: out_of_vocabulary
     label: Out of vocabulary
     description: A closed-label field holds a value off its vocabulary (src/pipeline/reconsideration.py).

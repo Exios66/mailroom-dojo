@@ -22,13 +22,15 @@ was mostly not misrouting.** Classification with a decision-model reviewer misro
 1% of documents. The review rate was driven by an unreliable judge, archive floors that a weak
 extraction could not reach, outage parks and a sorter whose confidence carried no signal. So the
 fixes are mainly about which signals may park a document and how their cutoffs are set, and only
-secondarily about the graph's shape.
+secondarily about the graph's shape. The open routing problem is the archive decision, not the
+class: wrong-archive rates of 0.559 to 0.727 (1a) come from archiving extractions whose quality
+no trusted signal vouched for, which L3 addresses.
 
 ## 1. Evidence
 
-All numbers are read from committed files in `local-mailroom-sandbox` (at `efb11c5`, its `main`
-on 2026-12-04) or from the bodies of its pull requests, named "sandbox PR N". Each row gives the
-denominator. Nothing here was recomputed from per-document data, which is not in this checkout or
+All numbers are read from committed files in `local-mailroom-sandbox` (at `efb11c5`, dated
+2026-12-01, its `main` as fetched on 2026-12-04) or from the bodies of its pull requests, named
+"sandbox PR N" (open ones are marked). Each row gives the denominator where its source does. Nothing here was recomputed from per-document data, which is not in this checkout or
 the project files; rows marked *single run* come from one run and identify causes but do not
 estimate rates (sandbox PR 577: run-to-run judge verdicts differ on 28% of documents).
 
@@ -38,7 +40,7 @@ estimate rates (sandbox PR 577: run-to-run judge verdicts differ on 28% of docum
 |:--|:--|:--|:--|
 | 2026-11-16 | slice-100 r2: review rate and wrong-archive rate | review 9 of 95; wrong archive 40 of 55 scorable (0.727) | `docs/runbooks/production-readiness-handoff.md` lines 25 and 26 |
 | 2026-11-28 | rc.11 live smoke, 50 documents | review 0.292, wrong archive 0.559 | `docs/audits/2026-11-28-rc11-live-smokes.md` |
-| 2026-11-30 | slice-0100-r3 on rc.14, 95 gated documents | pooled review 0.400; contract 0.833, merger 0.800 | `docs/audits/2026-11-30-hf038-hf039-offline-validation.md` |
+| 2026-11-30 | slice-0100-r3 on rc.14, 95 gated documents (the source gives no per-class n) | pooled review 0.400; contract 0.833, merger 0.800 | `docs/audits/2026-11-30-hf038-hf039-offline-validation.md` |
 | 2026-12-01 | park diagnosis, three rc.18 dev arms (*single runs*) | 34 of 91 parks avoidable, 33 of them judge false alarms (labels score the extraction at 0.9 or more) | sandbox PR 577 |
 | 2026-12-01 | judge field precision on those arms | 54 of the 408 fields the judge named are wrong by the labels; 144 right; 210 unlabelled | sandbox PR 577 |
 | 2026-12-02 | 76 paired rc.18 dev documents, at-base to best prompts | parked 28 to 23; avoidable parks 9 to 9; misarchives 9 to 11 | sandbox PR 589 |
@@ -62,9 +64,9 @@ threshold design already drops those bars as starting values because they were n
 
 | Node or loop | Number | Source |
 |:--|:--|:--|
-| Arbiter retry loop | 76 of 161 calls in the rc.17 smoke; lifted no document over the bar; let 2 wrong archives through | sandbox PR 549 |
+| Arbiter retry loop | 76 of 161 calls in the rf diagnosis of the rc.17 review stack; lifted no document over the bar; let 2 wrong archives through | sandbox PR 549 |
 | Judge on above-band documents (HF-007) | caught 1 of 6 wrong archives; sent 2 correct and 3 unscorable documents to review | sandbox PR 502 |
-| Judge `complete` verdicts | good (quality 0.9 or more) for 27 of 63 correspondence documents and 0 of 10 contracts | sandbox PR 565 |
+| Judge `complete` verdicts | good (quality 0.9 or more) for 27 of 63 correspondence documents and 0 of 10 contracts | sandbox PR 565 (open) |
 | Re-reads after a `partial` verdict | 6 of 12 scored lower, 2 higher | `docs/critical-regressions.md` (row 41) |
 | Whole graph | 536 model calls for 100 documents (5.4 each) in production-slice-0100-r3 | sandbox PR 502 |
 | `retry_classify` | no measurement of what it changes was found; given 1b, a second sorter call on the same confidence cannot help (inferred) | none |
@@ -77,10 +79,13 @@ arbiter retry the production default (`judge_max_passes: 1`, `arbiter_retry_max:
 The predecessor's `collect_review_causes` (llm-mailroom `src/pipeline/reconsideration.py`)
 attaches every cause to the same list. Four of them read the ground-truth labels: `class_miss`,
 `subclass_miss`, `extraction_miss` and `needs_judge_review` (the last from the label-scored field
-result, `src/graph/build_graph.py`, the `score_and_log_extraction` call). Five are system faults:
-`transient_exhausted`, `parse_error`, `reviewer_unavailable`, `judge_error`, `chunk_failed`. A
-review rate built from that list counts outages as reviews (1a, sandbox PR 585) and, in
-evaluation runs, cannot tell a cause the live pipeline knows from one only the labels know.
+result, `src/graph/build_graph.py`, the `score_and_log_extraction` call). One is a provider fault,
+`transient_exhausted`, the cause an outage leaves. A review rate built from that list counts
+outages as reviews (1a, sandbox PR 585) and, in evaluation runs, cannot tell a cause the live
+pipeline knows from one only the labels know. (The first draft of this design also called
+`parse_error`, `reviewer_unavailable`, `judge_error` and `chunk_failed` operational. The review
+desk's catalog, `config/review/default.yaml`, already queues them for a person, and a document
+whose window or judge failed does need one, so they count as defective output, section 3.)
 
 ## 2. What the new workspace already does
 
@@ -91,7 +96,7 @@ evaluation runs, cannot tell a cause the live pipeline knows from one only the l
 | Retry loops and call blow-ups | Per-document budgets in the policy (HF-018); arbiter allowed decisions from the remaining budget (HF-015); no verification on a settled park (HF-040) | engine plan, section 1 |
 | Judge parse failures read as verdicts | A parse failure is never a verdict (HF-002, HF-013) | engine plan, section 1 |
 | Wrong hand-offs | The specialist may refuse a wrong class (HF-028) | engine plan, section 1 |
-| Graph shape | The policy file is the graph; `legacy` reproduces today, other policies are experiment arms | ADR-0013 and the engine plan (PR #16) |
+| Graph shape | The policy file is the graph; `legacy` reproduces today, other policies are experiment arms | ADR-0013 and the engine plan (both after PR #16 merges) |
 | Measuring parks | Document outcomes, the archive gate and oversight behaviour | scoring tracker #52, step #50 |
 
 ## 3. What is still open, and the proposed fixes
@@ -105,22 +110,29 @@ A new dictionary, `review_cause_families`, and a `family` on every `review_cause
 
 | Family | Counts as review | Production route | Causes |
 |:--|:--|:--|:--|
-| `uncertainty` | yes | yes | judge miss, partial or incomplete; guardrail; sorter and reviewer low confidence; reviewer disagreement; boss conflict; arbiter and classification arbiter escalated; low extraction confidence; retries exhausted |
-| `defective_output` | yes | yes | schema invalid, hollow extraction, out of vocabulary, reporting incomplete |
+| `uncertainty` | yes | yes | judge miss, partial or incomplete; sorter and reviewer low confidence; reviewer disagreement; boss conflict; arbiter and classification arbiter escalated; low extraction confidence; retries exhausted |
+| `defective_output` | yes | yes | schema invalid, hollow extraction, out of vocabulary, reporting incomplete, guardrail, parse error, chunk failed, judge error, reviewer unavailable |
 | `out_of_scope` | yes | yes | unknown class, empty document, unsupported extraction, reviewer no text, reviewer ineligible label |
-| `operational` | no (an error or dead-letter row) | yes | transient exhausted, parse error, reviewer unavailable, judge error, chunk failed |
+| `operational` | no (an error or dead-letter row) | yes | transient exhausted |
 | `oracle` | no | **no** | class miss, subclass miss, extraction miss, needs judge review |
 
 The loader refuses a review cause without a known family, so a new cause has to say what it is.
+A workspace test checks the desk's catalog against the families: every cause it queues counts as
+a review, and the cause it refuses for an outage does not. The guard covers the shipped
+dictionaries; a client profile could still override them (the loader fixes only
+`label_statuses`), which the engine's policy compiler must refuse when it is built.
 What it gives the rest of the workspace: the Dojo (#50) reports the review rate on the three
 counted families only, with each family as its own row, so an outage can no longer raise it and
 no real uncertainty is hidden in it; the engine's policy compiler can refuse a production policy
 that parks on an `oracle` cause; the desk can sort its queue by family.
 
-Two calls made without the owner (correct if wrong): `parse_error` is `operational` (the engine
-already gives a parse failure one repair re-ask; what is left is a dead-letter row, still in the
-queue, not a review), and `guardrail` is `uncertainty` (the classification guard did not trust
-the class). `below_archive_floor` (HF-036) is not added: the dictionary keeps to llm-mailroom's
+Two calls made without the owner (correct if wrong): `operational` holds only
+`transient_exhausted`, the one cause a later retry can clear and the one the desk already
+refuses; and `guardrail` is `defective_output`, because it fires from the extraction guard (a
+parse error, a schema failure, an empty extraction or no specialist; llm-mailroom
+`src/pipeline/reconsideration.py`, `_state_derived_causes`). `retries_exhausted` stays
+`uncertainty`, although the source also sets it after schema-invalid retries; it counts either
+way. `below_archive_floor` (HF-036) is not added: the dictionary keeps to llm-mailroom's
 tokens, checked by `test_sources.py`; the engine's `legacy` policy adds it with E7.
 
 ### L2. A `lean` policy arm with fewer nodes
@@ -136,8 +148,9 @@ never a code fork:
    (1c).
 4. **The judge's verdict is a fit signal, not a hard park.** It parks only where the fit shows
    it ranks quality per class (1a: 33 of 34 avoidable parks; 1c: 27 of 63 and 0 of 10).
-5. **The boss only on a matter conflict, after the queue's content-hash claim dedupes** (the
-   predecessor's boss ran on re-ingested copies; engine plan HF-019 row).
+5. **The boss only on a matter conflict, after the queue's content-hash claim dedupes.** No clean
+   measure of the boss's value exists: its counts in the sandbox floor run were inflated by the
+   same documents re-ingested across attempts (`reports/dashboard/FLOOR_RUN_REPORT.md`, caveats).
 
 Proof: router replay keeps `legacy` exact; `lean` is compared on the same draws with the paired
 statistics (threshold design, section 5): calls per document, review rate per counted family,
@@ -168,7 +181,7 @@ parallel build.
 
 Already decided (section 2), but not yet proven by a test. The engine's E-steps each get a test:
 an outage leaves the document `waiting` and never adds a review cause; a document over its call
-budget goes to dead-letter with `operational`; two runs started together never share state
+budget goes to dead-letter with its cause, counted as an error; two runs started together never share state
 (sandbox PR 517: two arms in one checkout corrupted each other); a judge reply is never re-asked
 except by the declared repair rule. These go on the engine plan when PR #16 merges.
 

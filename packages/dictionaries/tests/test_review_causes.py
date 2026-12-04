@@ -20,8 +20,17 @@ from mailroom_dictionaries import DATA_DIR, load_dictionary, load_dictionary_dir
 #: collect_review_causes; ``needs_judge_review`` from the label-scored field result).
 LABEL_READING = {"class_miss", "subclass_miss", "extraction_miss", "needs_judge_review"}
 
-#: Causes a provider or system fault produces, not a judgement about the document.
-SYSTEM_FAULTS = {"transient_exhausted", "parse_error", "reviewer_unavailable", "judge_error", "chunk_failed"}
+#: Causes a provider fault produces, not anything about the document.
+SYSTEM_FAULTS = {"transient_exhausted"}
+
+#: Each family's two flags. Hiding a counted family from the review rate hides real uncertainty.
+FAMILY_FLAGS = {
+    "uncertainty": (True, True),
+    "defective_output": (True, True),
+    "out_of_scope": (True, True),
+    "operational": (False, True),
+    "oracle": (False, False),
+}
 
 
 def _family(cause: str) -> dict[str, Any]:
@@ -34,7 +43,7 @@ def _family(cause: str) -> dict[str, Any]:
 
 
 @pytest.mark.parametrize("cause", sorted(LABEL_READING))
-def test_a_label_reading_cause_can_never_route_or_count_in_production(cause: str) -> None:
+def test_a_shipped_label_reading_cause_can_never_route_or_count_in_production(cause: str) -> None:
     family = _family(cause)
     assert family["key"] == "oracle"
     assert family["production_route"] is False
@@ -47,6 +56,13 @@ def test_a_system_fault_is_an_error_not_a_review(cause: str) -> None:
     assert family["key"] == "operational"
     assert family["counts_as_review"] is False
     assert family["production_route"] is True
+
+
+@pytest.mark.parametrize("family", sorted(FAMILY_FLAGS))
+def test_each_family_counts_as_review_and_routes_as_designed(family: str) -> None:
+    attributes = load_dictionary("review_cause_families").get(family).attributes  # type: ignore[union-attr]
+    assert (attributes["counts_as_review"], attributes["production_route"]) == FAMILY_FLAGS[family]
+    assert set(load_dictionary("review_cause_families")) == set(FAMILY_FLAGS)
 
 
 def test_only_the_oracle_family_is_barred_from_production_routes() -> None:

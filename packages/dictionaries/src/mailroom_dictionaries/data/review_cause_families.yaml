@@ -23,8 +23,10 @@ entries:
   - key: defective_output
     label: Defective output
     description: >-
-      The extraction came back unusable after its retries (fails its schema, holds no fields, a
-      closed field off its vocabulary, a failed report). A person extracts the document.
+      A model's output was unusable after its retries: the extraction fails its schema, holds no
+      fields, has a closed field off its vocabulary, could not be parsed, tripped the extraction
+      guard or lost a window; the judge or the sorter reviewer failed; the report failed. A person
+      handles the document.
     attributes:
       counts_as_review: true
       production_route: true
@@ -39,10 +41,10 @@ entries:
   - key: operational
     label: Operational
     description: >-
-      A system fault, not a judgement about the document (a provider error that outlasted its
-      retries, a reply that could not be parsed, a failed window or judge call). The document waits
-      and is retried, then moves to the dead-letter state with its cause; it is counted as an
-      error, never as a review.
+      A provider fault that outlasted its retries, not anything about the document. The document
+      waits and is retried (master design, "Failure handling"); one that still fails moves to the
+      dead-letter state with its cause and is counted as an error, never as a review. The review
+      desk refuses these causes (config/review/default.yaml).
     attributes:
       counts_as_review: false
       production_route: true
