@@ -206,7 +206,10 @@ class BandFit:
     ``class``: every row of its class; ``None`` when no band was fitted). Every count, rate and
     cost is out of fold over the subclass's own ``n`` scorable rows: ``archived`` on the score
     alone, ``judged``, ``judge_passed`` (archived by the judge), ``reviewed`` (below ``low`` or
-    flagged), ``wrong`` and ``missed_key_fields`` over every archive. ``judge_misses`` are
+    flagged), ``wrong`` and ``missed_key_fields`` over every archive, and ``missed_archives``,
+    the archives that missed at least one key field (as in
+    :class:`~mailroom_dojo.statistics.cost.ClassFit`). ``wrong_rate`` and ``missed_rate`` are
+    per archive (on the score or passed by the judge). ``judge_misses`` are
     unsafe passes; ``judge_false_alarms`` are flagged safe documents out of ``judged_safe``.
     Rates carry one-sided upper bounds; one with no denominator is ``None``. ``gate_passes``,
     ``gate_misses`` and ``gate_miss_rate_upper`` are the quality bar's own figures on the
@@ -233,6 +236,7 @@ class BandFit:
     reviewed: int
     wrong: int
     missed_key_fields: int
+    missed_archives: int
     judge_misses: int
     judge_false_alarms: int
     judged_safe: int
@@ -240,6 +244,8 @@ class BandFit:
     mean_spend_usd: float | None
     wrong_rate: float | None
     wrong_rate_upper: float | None
+    missed_rate: float | None
+    missed_rate_upper: float | None
     review_rate: float | None
     review_rate_upper: float | None
     judge_share: float | None
@@ -413,7 +419,8 @@ def _band_fit(
 ) -> BandFit:
     """Count one subclass's out-of-fold decisions under ``fitting``'s fold bands, and record each
     row's action in ``actions``."""
-    archived = judged = passed = reviewed = wrong = missed = misses = false_alarms = judged_safe = 0
+    archived = judged = passed = reviewed = wrong = missed = missed_archives = 0
+    misses = false_alarms = judged_safe = 0
     cost_terms: list[Fraction] = []
     spend: list[float] = []
     for row in own:
@@ -443,11 +450,13 @@ def _band_fit(
         if where == "archive" or (where == "judge" and row.judge_pass):
             wrong += row.archive_wrong
             missed += row.missed_key_fields
+            missed_archives += row.missed_key_fields > 0
         cost_terms.append(cost)
     n = len(own)
     confidence = settings.confidence
     own_gate = (0, 0) if fitting.gate_folds is None else _judge_record(own, fitting.gate_folds, settings)
     wrong_rate = _rate(wrong, archived + passed, confidence)
+    missed_rate = _rate(missed_archives, archived + passed, confidence)
     review_rate = _rate(reviewed, n, confidence)
     judge_share = _rate(judged, n, confidence)
     miss_rate = _rate(misses, passed, confidence)
@@ -468,6 +477,7 @@ def _band_fit(
         reviewed=reviewed,
         wrong=wrong,
         missed_key_fields=missed,
+        missed_archives=missed_archives,
         judge_misses=misses,
         judge_false_alarms=false_alarms,
         judged_safe=judged_safe,
@@ -475,6 +485,8 @@ def _band_fit(
         mean_spend_usd=math.fsum(spend) / n if n else None,
         wrong_rate=wrong_rate[0],
         wrong_rate_upper=wrong_rate[1],
+        missed_rate=missed_rate[0],
+        missed_rate_upper=missed_rate[1],
         review_rate=review_rate[0],
         review_rate_upper=review_rate[1],
         judge_share=judge_share[0],

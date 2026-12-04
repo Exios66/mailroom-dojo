@@ -22,6 +22,7 @@ from mailroom_dojo.statistics.band import (
     judge_quality,
     sweep_band,
 )
+from mailroom_dojo.statistics.calibration import clopper_pearson_upper
 from mailroom_dojo.statistics.cost import Costs, FitRow, cutoff_at_min_cost
 
 COSTS = Costs(wrong_archive=20, missed_key_field=2, dollars_per_review=1.5)
@@ -187,6 +188,10 @@ def test_band_counts_rates_and_costs_match_a_hand_count():
     assert (fit.wrong, fit.missed_key_fields) == (1, 2)
     assert (fit.judge_misses, fit.judge_false_alarms, fit.judged_safe) == (1, 1, 10)
     assert fit.wrong_rate == 1 / 52  # 1 wrong over 42 score archives + 10 judge passes
+    # PR #67 into PR #68: the missed-field rate is per archive too, the score archive h-missed and
+    # the judge pass m-miss over the same 52 archives, with its own Clopper-Pearson bound
+    assert (fit.missed_archives, fit.missed_rate) == (2, 2 / 52)
+    assert fit.missed_rate_upper == clopper_pearson_upper(2, 52, confidence=FIT["confidence"])
     assert fit.judge_miss_rate == 1 / 10
     assert fit.judge_false_alarm_rate == 1 / 10
     assert (fit.review_rate, fit.judge_share) == (13 / 65, 13 / 65)

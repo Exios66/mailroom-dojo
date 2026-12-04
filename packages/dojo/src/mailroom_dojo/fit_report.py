@@ -230,6 +230,12 @@ def _band(point: str, fitted: Mapping[str, Any]) -> list[str]:
                 band["wrong_rate"],
                 band["wrong_rate_upper"],
             ),
+            _ratio(
+                band["missed_archives"],
+                band["archived"] + band["judge_passed"],
+                band["missed_rate"],
+                band["missed_rate_upper"],
+            ),
             _number(band["mean_cost"]),
             _pool(band) + _bounded(band["auroc"], band["auroc_lower"], side="lower"),
         ]
@@ -249,6 +255,7 @@ def _band(point: str, fitted: Mapping[str, Any]) -> list[str]:
         "Judge false alarms / judged safe = false-alarm rate",
         "Quality bar: misses / passes",
         "Wrong archives / archives = wrong rate",
+        "Archives that missed a key field / archives = missed-field rate",
         "Mean cost",
         "AUROC (lower bound)",
     ]
@@ -331,6 +338,12 @@ def _band(point: str, fitted: Mapping[str, Any]) -> list[str]:
                     band["judge_miss_rate"],
                     band["judge_miss_rate_upper"],
                 ),
+                _ratio(
+                    band["missed_archives"],
+                    band["archived"] + band["judge_passed"],
+                    band["missed_rate"],
+                    band["missed_rate_upper"],
+                ),
                 _number(band["mean_cost"]),
             ]
             for step in values
@@ -348,6 +361,7 @@ def _band(point: str, fitted: Mapping[str, Any]) -> list[str]:
             "Judge share",
             "Review rate",
             "Judge miss rate per pass",
+            "Missed-field rate per archive",
             "Mean cost",
         ]
         lines += [*_table(header, rows), ""]

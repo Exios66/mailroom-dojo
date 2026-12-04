@@ -266,6 +266,9 @@ def test_band_rates_show_their_numerators_and_denominators(band_fitted):
         "wrong": 4,
         "wrong_rate": 0.1,
         "wrong_rate_upper": 0.2,
+        "missed_archives": 3,
+        "missed_rate": 0.075,
+        "missed_rate_upper": 0.18,
     }
     bands["letter"]["notice"] = band
     report = render_report(band_fitted)
@@ -273,9 +276,11 @@ def test_band_rates_show_their_numerators_and_denominators(band_fitted):
     assert "| 1 / 10 = 0.1000 (upper 0.3942) |" in row
     assert "| 2 / 8 = 0.2500 (upper 0.5000) |" in row
     assert "| 4 / 40 = 0.1000 (upper 0.2000) |" in row
+    # PR #67 into PR #68: the missed-field rate, per archive, after the wrong rate
+    assert "| 4 / 40 = 0.1000 (upper 0.2000) | 3 / 40 = 0.0750 (upper 0.1800) |" in row
     header = (
         "| Value | Class | Subclass | Basis | Low | High | n | Judge share | Review rate | "
-        "Judge miss rate per pass |"
+        "Judge miss rate per pass | Missed-field rate per archive |"
     )
     assert header in report
     step = next(iter(band_fitted["sweep"]["route.judge_band"].values()))[0]
@@ -287,6 +292,11 @@ def test_band_rates_show_their_numerators_and_denominators(band_fitted):
         if "| letter | notice |" in line
     ]
     assert sweep_rows and cell in sweep_rows[0] and f"| {swept['n']} |" in sweep_rows[0]
+    missed = (
+        f"| {swept['missed_archives']} / {swept['archived'] + swept['judge_passed']} = "
+        f"{swept['missed_rate']:.4f} (upper {swept['missed_rate_upper']:.4f}) |"
+    )
+    assert missed in sweep_rows[0]
 
 
 def test_wrong_rate_is_shown_beside_its_archive_count(fitted):

@@ -210,6 +210,7 @@ SWEEP_FIELDS = (
     "wrong_rate_upper",
 )
 BAND_SWEEP_FIELDS = (
+    "archived",
     "basis",
     "high",
     "judge_misses",
@@ -219,6 +220,9 @@ BAND_SWEEP_FIELDS = (
     "judge_share",
     "low",
     "mean_cost",
+    "missed_archives",
+    "missed_rate",
+    "missed_rate_upper",
     "n",
     "review_rate",
     "review_rate_upper",
