@@ -98,6 +98,13 @@ def _band_tiers(counts: Mapping[str, Mapping[str, Mapping[str, int]]]) -> str:
     return _tiers(flat)
 
 
+#: Added to the report's header when the fit has a judge band point.
+JUDGE_BAR_NOTE = (
+    " At a judge band point the judge's quality bar works the same way: when it fails on all the "
+    "fitting rows no fold judges, and when it passes each fold keeps its judge step only when its "
+    "own training rows prove the bar."
+)
+
 NO_BAND_BASES = ("no_signal", "too_few", "review_all")
 
 
@@ -294,7 +301,8 @@ def render_report(fitted: Mapping[str, Any]) -> str:
         "the signal check and the ceiling costs are on all the fitting rows. When that signal check "
         "fails every row is reviewed in every fold (a cautious direction, so those rates are not "
         "strictly out of fold); when it passes, each fold is also gated on its own training rows. "
-        "Unscorable documents in the projections follow the final cutoff.",
+        "Unscorable documents in the projections follow the final cutoff."
+        + (JUDGE_BAR_NOTE if fitted.get("judge_quality") else ""),
         "",
     ]
     inputs = [[name, f"`{value[:12]}`"] for name, value in sorted(fitted["inputs"].items())]

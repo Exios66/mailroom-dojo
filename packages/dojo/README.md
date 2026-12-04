@@ -219,7 +219,10 @@ mailroom-dojo fit --check --rows <rows.jsonl> [--labels-manifest <manifest>]   #
   and gates each fold on its own training rows as for the cutoff; a band whose judge's
   out-of-fold miss rate per pass has no upper bound (no pass) or one above
   `policy.judge_max_miss_rate_upper` loses its judge step (`judge_unreliable` after a miss,
-  `judge_unproven` with none). Out: the band's rates with the judge's miss and
+  `judge_unproven` with none). That bar, too, is decided on all the fitting rows (a cautious
+  direction: when it fails no fold judges), and when it passes each fold keeps its judge step
+  only when its own training rows prove the bar in an inner cross-fit, so a held-out row's
+  label never grants its own fold the judge step. Out: the band's rates with the judge's miss and
   false-alarm rates, `judge_quality` per class, and judge calls per million beside reviews and
   spend, and the review load of the subclasses with no band (`no_signal`, `too_few`,
   `review_all`), largest first. The band's policy is read, and listed, only when a band point has rows.

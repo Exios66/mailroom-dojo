@@ -94,7 +94,12 @@ read as the exact decimal it is written as and compared as a fraction, so a tie 
    review-all), with the basis `judge_unreliable` when the judge missed at least once and
    `judge_unproven` when it never missed but its passes are too few to prove the bar (no pass at
    all included). At the 0.10 bar and 95% confidence a clean judge needs at least 29 out-of-fold
-   passes (the bound for 0 misses in 29 is 0.0981; in 28, 0.1015).
+   passes (the bound for 0 misses in 29 is 0.0981; in 28, 0.1015). As built (PR #68 review), as
+   for the signal check: the bar is decided on all the fitting rows, so when it fails no fold
+   judges (a cautious direction, so those figures are not strictly out of fold); when it passes,
+   each fold keeps its judge step only when its own training rows prove the bar in an inner
+   cross-fit (the same seed, folds and bar), and otherwise gets the judge-free band fitted on
+   those rows. A held-out row's own label can take its fold's judge step away, never grant it.
 7. **The judge's false-alarm rate** (the predecessor's pain point) is reported per band out of
    fold (flags among the judged safe documents) and per class over every scorable row (the judge
    is not fitted, so its verdicts are not tuned to these rows), beside its miss rate.

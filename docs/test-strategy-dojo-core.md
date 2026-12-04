@@ -213,7 +213,7 @@ Mutations (2026-12-04, each on a scratch copy, then restored): the tie rule `<` 
 Judge band mutations (2026-12-04, one scratch script applying each and restoring it, 18 of 18
 red): ties to more archive (`<=` on the running minimum) and to less review turn the tie test
 and the brute-force property red; swapping `low` and `high` turns the property red; fitting
-each fold on every row turns `test_band_rates_and_the_judge_bar_are_out_of_fold` red; pooling a small subclass
+each fold on every row turns `test_band_rates_and_the_judge_bars_passes_are_out_of_fold` red; pooling a small subclass
 over every class turns `test_small_subclass_pools_within_its_own_class_only` red; ignoring the
 class pool switch, never collapsing on the judge bar, skipping the signal check and counting
 flagged unsafe documents as false alarms each turn their named test red; in `fit.py`, reading

@@ -138,6 +138,18 @@ def test_report_says_which_numbers_are_out_of_fold(fitted):
         "when it passes, each fold is also gated on its own training rows. Unscorable documents in "
         "the projections follow the final cutoff."
     ) in report
+    assert "quality bar works the same way" not in report  # said only when a band point is fitted
+
+
+def test_report_says_the_judge_bar_is_also_gated_per_fold(band_fitted):
+    """PR #68 adversarial review: the judge's quality bar is decided on all the fitting rows and
+    then per fold on each fold's own training rows; the report header says so for a band fit."""
+    assert (
+        "Unscorable documents in the projections follow the final cutoff. At a judge band point the "
+        "judge's quality bar works the same way: when it fails on all the fitting rows no fold "
+        "judges, and when it passes each fold keeps its judge step only when its own training rows "
+        "prove the bar."
+    ) in render_report(band_fitted)
 
 
 @pytest.fixture

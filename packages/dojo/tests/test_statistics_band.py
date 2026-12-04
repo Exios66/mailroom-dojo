@@ -135,7 +135,7 @@ def test_ties_go_to_the_more_conservative_action(wrong, expected):
     assert band_at_min_cost([row("d1", 0.5, wrong=wrong)], COSTS) == expected
 
 
-def test_band_rates_and_the_judge_bar_are_out_of_fold():
+def test_band_rates_and_the_judge_bars_passes_are_out_of_fold():
     """A planted safe row that alone opens the in-sample band is never judged in its own fold, so
     the judge has no out-of-fold pass to vouch for it: no evidence means no judge step
     (``judge_unproven``, the archive cutoff alone), and the planted row is reviewed out of fold."""
@@ -297,6 +297,41 @@ def test_a_fold_whose_training_rows_lack_a_signal_reviews_its_rows():
     [fit] = cross_fit_band(rows, COSTS, **FIT)
     assert (fit.basis, fit.low, fit.high, fit.wrong) == ("fitted", 0.9, None, 0)
     assert fit.reviewed in (20, 21) and fit.archived + fit.judged == 101 - fit.reviewed
+
+
+def gate_rows(clean: int, flagged: str | None = None) -> list[FitRow]:
+    """100 wrong low-score rows, ``clean`` safe mid-score rows the judge passes and 40 wrong
+    mid-score rows it flags: the band judges the mid scores, and the judge never misses. The row
+    named ``flagged`` is turned into a wrong row the judge flags (one clean pass fewer)."""
+    rows = [row(f"lo{i:03d}", 0.1 + i / 10000, wrong=True) for i in range(100)]
+    rows += [row(f"mid{i:03d}", 0.5 + i / 10000) for i in range(clean)]
+    rows += [row(f"midw{i:03d}", 0.5 + (i + 0.5) / 10000, wrong=True) for i in range(40)]
+    return [
+        dataclasses.replace(item, archive_wrong=True, judge_pass=False) if item.doc_id == flagged else item
+        for item in rows
+    ]
+
+
+def test_a_held_out_rows_own_label_never_grants_its_fold_the_judge_step():
+    """Regression (PR #68 adversarial review, P2): the judge's bar was decided on every fitting
+    row, so a held-out row's own clean pass could lift the bound under the bar and give its own
+    fold the judge step. With 30 clean rows the judge has 29 out-of-fold passes (bound 0.0981, at
+    most the 0.10 bar) and 28 once mid010 is flagged (0.1015, above it); each fold's training rows
+    alone hold too few passes to prove the bar, so no fold judges, and mid010's own action does
+    not depend on its own label. With 40 clean rows every fold's training rows prove it."""
+    bar = {**FIT, "judge_max_miss_rate_upper": 0.10}
+    [fit], clean = cross_fit_band_with_actions(gate_rows(30), COSTS, **bar)
+    [flagged_fit], flagged = cross_fit_band_with_actions(gate_rows(30, "mid010"), COSTS, **bar)
+    assert (fit.basis, fit.gate_passes, flagged_fit.basis, flagged_fit.gate_passes) == (
+        "fitted",
+        29,
+        "judge_unproven",
+        28,
+    )
+    assert clean["mid010"] == flagged["mid010"] == "review"
+    assert fit.judged == 0 and fit.low is not None and fit.low != fit.high  # every fold judge-free
+    [proven] = cross_fit_band(gate_rows(40), COSTS, **bar)
+    assert proven.basis == "fitted" and proven.judged > 0
 
 
 def test_no_signal_gives_no_band():

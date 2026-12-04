@@ -36,7 +36,13 @@ band keeps its judge step only when that bound exists and is at most
 ``judge_max_miss_rate_upper``. Otherwise the band is refitted with no judge step (``low ==
 high``, the cheapest archive cutoff alone): ``judge_unreliable`` when the judge missed at least
 once, ``judge_unproven`` when it never missed but has too few passes to prove the bar (no pass at
-all included). No evidence means no judge step.
+all included). No evidence means no judge step. Like the signal check, the bar is decided on all
+the fitting rows, so when it fails no fold judges (a cautious direction: a held-out label can
+take the judge step away but never grant it, so those figures are not strictly out of fold).
+When it passes, each fold keeps its judge step only when its own training rows prove the bar in
+an inner cross-fit (same seed, folds and bar); a fold whose training rows do not gets the
+judge-free band fitted on them, so a held-out row's own label never decides its own fold's
+judge step.
 
 :func:`judge_quality` gives the judge's miss and false-alarm rates per class over every
 scorable row: the judge is not fitted, so its verdicts are not tuned to these rows.
@@ -259,6 +265,7 @@ class _Fitting:
 @dataclass(frozen=True)
 class _Settings:
     folds: int
+    seed: int
     fold_of: Mapping[str, int]
     costs: Costs
     confidence: float
@@ -266,31 +273,77 @@ class _Settings:
     bar: float
 
 
-def _fold_bands(rows: Sequence[FitRow], settings: _Settings, *, judge: bool) -> list[Band]:
-    """Each fold's band, fitted on the rows of every other fold. A fold whose training rows fail
-    the signal check gets no band (its rows are reviewed), so a held-out row's own label never
-    passes the gate for its fold."""
-    out: list[Band] = []
-    for fold in range(settings.folds):
-        train = [row for row in rows if settings.fold_of[row.doc_id] != fold]
-        gated = has_signal(_signal(train, settings.confidence), settings.signal_min)
-        out.append(band_at_min_cost(train, settings.costs, judge=judge) if gated else Band(None, None))
-    return out
+def _deal(rows: Sequence[FitRow], seed: int, folds: int) -> dict[str, int]:
+    """Each row's fold: sorted by document id, shuffled with ``random.Random(seed)``, every
+    ``folds``-th to one fold (as :func:`~.cost.cross_fit_by_class` deals them)."""
+    shuffled = sorted(rows, key=lambda row: row.doc_id)
+    random.Random(seed).shuffle(shuffled)
+    return {row.doc_id: index % folds for index, row in enumerate(shuffled)}
 
 
-def _fit_on(rows: Sequence[FitRow], basis: Basis, settings: _Settings) -> _Fitting:
-    """The signal check, the band, its fold bands and the judge's quality bar on ``rows``."""
-    signal = _signal(rows, settings.confidence)
-    if not has_signal(signal, settings.signal_min):
-        return _Fitting("no_signal", Band(None, None), None, signal)
-    folds = _fold_bands(rows, settings, judge=True)
+def _judges(band: Band) -> bool:
+    """Whether ``band`` has a judge zone (``low != high``)."""
+    return band.low != band.high
+
+
+def _judge_record(rows: Sequence[FitRow], folds: Sequence[Band], settings: _Settings) -> tuple[int, int]:
+    """The judge's out-of-fold passes and misses on ``rows`` under ``folds``."""
     passes = misses = 0
     for row in rows:
         if action(row, folds[settings.fold_of[row.doc_id]]) == "judge" and row.judge_pass:
             passes += 1
             misses += _unsafe(row)
+    return passes, misses
+
+
+def _proven(passes: int, misses: int, settings: _Settings) -> tuple[bool, float | None]:
+    """Whether the judge's miss-rate upper bound exists and is at most the bar, and the bound."""
     upper = clopper_pearson_upper(misses, passes, confidence=settings.confidence)
-    if upper is None or upper > settings.bar:
+    return upper is not None and upper <= settings.bar, upper
+
+
+def _proven_on_training_rows(train: Sequence[FitRow], settings: _Settings) -> bool:
+    """The judge's quality bar on one fold's training rows alone: an inner cross-fit of those
+    rows with the same seed, folds and bar, so the fold's held-out labels never prove it."""
+    inner = dataclasses.replace(settings, fold_of=_deal(train, settings.seed, settings.folds))
+    folds = _fold_bands(train, inner, judge=True)
+    return _proven(*_judge_record(train, folds, inner), inner)[0]
+
+
+def _fold_bands(
+    rows: Sequence[FitRow], settings: _Settings, *, judge: bool, gate_judge: bool = False
+) -> list[Band]:
+    """Each fold's band, fitted on the rows of every other fold. A fold whose training rows fail
+    the signal check gets no band (its rows are reviewed), so a held-out row's own label never
+    passes the gate for its fold. With ``gate_judge``, a fold whose band judges keeps its judge
+    step only when its training rows prove the judge's bar on their own; otherwise it gets the
+    judge-free band fitted on those rows."""
+    out: list[Band] = []
+    for fold in range(settings.folds):
+        train = [row for row in rows if settings.fold_of[row.doc_id] != fold]
+        if not has_signal(_signal(train, settings.confidence), settings.signal_min):
+            out.append(Band(None, None))
+            continue
+        band = band_at_min_cost(train, settings.costs, judge=judge)
+        if gate_judge and _judges(band) and not _proven_on_training_rows(train, settings):
+            band = band_at_min_cost(train, settings.costs, judge=False)
+        out.append(band)
+    return out
+
+
+def _fit_on(rows: Sequence[FitRow], basis: Basis, settings: _Settings) -> _Fitting:
+    """The signal check, the band, its fold bands and the judge's quality bar on ``rows``.
+
+    The bar is first decided on all of ``rows``, out of fold: when it fails, no fold judges (the
+    cautious direction, so a held-out label can take a judge step away but never grant one).
+    When it passes, each fold also keeps its judge step only when its own training rows prove the
+    bar (:func:`_proven_on_training_rows`)."""
+    signal = _signal(rows, settings.confidence)
+    if not has_signal(signal, settings.signal_min):
+        return _Fitting("no_signal", Band(None, None), None, signal)
+    passes, misses = _judge_record(rows, _fold_bands(rows, settings, judge=True), settings)
+    proven, upper = _proven(passes, misses, settings)
+    if not proven:
         # No evidence, or not enough, for the judge: no judge step.
         return _Fitting(
             "judge_unreliable" if misses else "judge_unproven",
@@ -301,6 +354,7 @@ def _fit_on(rows: Sequence[FitRow], basis: Basis, settings: _Settings) -> _Fitti
             misses,
             upper,
         )
+    folds = _fold_bands(rows, settings, judge=True, gate_judge=True)
     return _Fitting(basis, band_at_min_cost(rows, settings.costs), folds, signal, passes, misses, upper)
 
 
@@ -472,11 +526,10 @@ def cross_fit_band_with_actions(
     _check_costs(costs)
     _check_rows(rows)
     scorable = sorted((row for row in rows if row.scorable), key=lambda row: row.doc_id)
-    shuffled = list(scorable)
-    random.Random(seed).shuffle(shuffled)
     settings = _Settings(
         folds=folds,
-        fold_of={row.doc_id: index % folds for index, row in enumerate(shuffled)},
+        seed=seed,
+        fold_of=_deal(scorable, seed, folds),
         costs=costs,
         confidence=confidence,
         signal_min=signal_min,
