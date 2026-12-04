@@ -24,6 +24,11 @@ mutation evidence, as `docs/test-strategy-desk.md` does for D1 to D3.
 - **Failure is typed and never silent.** Each failure the plan names (timeout, rate limit,
   non-JSON body, truncated body, code defect, cap reached, a too-long input (HF-009), `NotRecorded`) has a
   test that asserts the exact type and the event it writes, not just "it failed".
+- **Failures are classified for the Dojo** (updated 2026-12-04, MCP gateway design on `main`,
+  section 3). Each recorded failure also carries its class (`integrity` for a broken record,
+  `output` for a bad model output), its stage and a reason token, and each node checks the
+  `engine` stage contract lineage before it writes (`mailroom_common.contracts`). Planned tests
+  assert the class, stage and token, and that a contract violation writes nothing.
 - **Faults are real.** Killed workers are real killed processes (`kill -9` on a child
   process), leases expire on an injected clock, and disk faults are injected the way
   `docs/test-strategy-record.md` does it.

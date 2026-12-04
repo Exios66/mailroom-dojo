@@ -4,6 +4,8 @@
 
 > **Amended 2026-12-03.** `2026-12-03-gold-gate-and-subclass-schemas-design.md` adds policy entries to the registry and restricts fitting to gold and ground truth labels (ADR-0011). See `docs/plans/README.md` for what is current.
 
+> **Update 2026-12-04.** The integration's section 11 (`docs/plans/2026-12-03-design-integration.md`) lists the later scoring requirements. Task 1 is built in PR #61 (open: registry v2 with the `gold_gate.*` entries), the fit tasks in PR #67 (open) and the judge band per class and subclass in PR #68 (open). As built, PR #67 fits on `dev`, while the owner's Q3 moves the fit to `calibration`: an open owner call.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** One registry of every number the workspace decides with, and one fit command that

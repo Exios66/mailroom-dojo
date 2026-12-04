@@ -50,6 +50,11 @@ decision 8 (row 16 no longer waits for row 9; its section 8 has the text); widen
 accepts the engine plan's `legacy` pin, moving D3a's `legacy` extracted pin, X2 and row 17 with
 it. Nothing below is rewritten until the owner confirms.
 
+**Update 2026-12-04:** the owner confirmed those calls on 2026-12-04 (integration Q5, Q7 and Q8, as
+proposed; Q7's pins move only if engine open question 1 is accepted). The integration's section 11
+lists the scoring requirements that came later, among them schemas per class and subclass, which
+D3a's `extracted` versions follow.
+
 ## 1. Scope
 
 What is left to move into this workspace, after record (project 1), labels (project 2) and the

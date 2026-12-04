@@ -40,6 +40,36 @@ finding F13 proposes (HF-034's parking rule before HF-014's archive rule). In sh
   archive rule in a first-match policy; F14, the E9 claim key adds the run's configuration
   identity, model map and client profile included.
 
+## Update 2026-12-04: the integration decided, and later scoring requirements
+
+The owner decided every call of the integration on 2026-12-03 and 2026-12-04, each as
+recommended (`docs/plans/2026-12-03-design-integration.md`, section 7): policies name registry
+ids (Q1), open question 4 is answered by the fitted file's model map and preflight (Q6), and the
+`legacy` pins move with open question 1 if it is accepted (Q7). No answer to open question 1 or
+the other open questions below is recorded here. The integration's section 11 lists the scoring
+requirements that came after it; for the engine they mean, without rewriting the rows below:
+
+- **The schema is per class and subclass.** The specialist asks for the document's effective
+  schema (its class core plus its subclass or family schema), and a field that only some
+  subclasses carry (merger `per_share_cash_amount`, `exchange_ratio`) comes from the subclass
+  schema, never from the class core (owner, 2026-12-04). Affects HF-020, HF-023 and E6b.
+- **The judge band is per class and subclass in new arms.** HF-007 and HF-055 stay per class in
+  `legacy` (reproduced). In a new arm `route.judge_band` is two fitted cutoffs per (class,
+  subclass), with no judge step where the judge has not shown it meets its bar (after PR #68
+  merges). A `decision` event at that point also carries the subclass, the judge's verdict and
+  its spend.
+- **Failures are classified.** Engine nodes check the `engine` stage contract lineage before each
+  write (`mailroom_common.contracts`, on `main`; MCP gateway design, section 3.2), and every
+  failure the model client and nodes raise carries a kind, the stage and a reason token, so the
+  Dojo can leave out a broken record (`integrity`) and score a bad model output as 0 (`output`).
+  Affects E4's error taxonomy and E2.
+- **The registry** is `config/thresholds.yaml` with `mailroom_common.thresholds` (after PR #61
+  merges).
+- **The owner's targets** are the cost at about 20 million documents and a small human-review
+  backlog. Every edge into `human_review` keeps its cause token (HF-036), so the Dojo and the desk
+  can count reviews by cause, class and subclass; the review-all fallbacks of the band fit are the
+  ones to watch.
+
 ## Goal
 
 A multi-agent graph whose shape, thresholds and budgets live in one policy file, with nodes that

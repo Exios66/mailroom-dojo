@@ -15,6 +15,14 @@ today, and orders the port as launcher steps after the engine's E10
 wins; the old inventory's chunks L3 (CLI and TUI) and L4 (floor) are refined into the L-ops steps
 of section 5. Everything under "Improvement candidates" is a proposal for the owner to pick from.
 
+**Update 2026-12-04 (scoring requirements since this plan):** wherever the floor or the watcher
+shows a headline score, it shows the Dojo's per-tier numbers (gold and ground truth in the headline,
+silver in its own row, never pooled; G3, on `main`) and, beside it, the count of documents an
+`integrity` contract failure left out, with failures grouped by class, stage and reason (MCP
+gateway design, on `main`). Review counts are shown per cause, class and subclass, because the
+owner's targets are the cost at about 20 million documents and a small review backlog
+(`docs/plans/2026-12-03-design-integration.md`, section 11).
+
 ## Sources and method
 
 | Source | State read |
