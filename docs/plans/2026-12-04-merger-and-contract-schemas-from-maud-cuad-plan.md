@@ -12,24 +12,29 @@ schemas on them.
 transform that reads only the committed Hub snapshot and writes a `transformed` label snapshot
 with a per-cell trace; two new status words and ranks threaded through every copy of the status
 lists; a family layer in the G2 schema lineages; the selection edit that replaces the merger and
-contract placeholders. The Dojo's scorers do not change.
+contract placeholders; two new Dojo scorer plug-ins (`ratio`, and an `ordinal` scorer for the
+matching right period). The existing scorers do not change.
 
 **Tech stack:** Python 3.11, pydantic models and typer CLI in `packages/labels`, YAML
 dictionaries in `packages/dictionaries`, pytest (with hypothesis where the labels package
 already uses it).
 
 **Spec:** `docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md`
-(approved 2026-12-04; its post-approval changes are listed under its status line).
+(approved 2026-12-04; the owner's answers on its post-approval changes are under its status
+line).
 
 ## Global constraints
 
 - Every threshold is provisional and lives in config, never in code: the family rules
   `family_min_share_gap` 0.15, `family_min_lift` 1.5, `family_member_min_share` 0.30,
-  `family_max_adds` 3; the existing evidence rules and `subclass_max_adds` 1.
+  `family_max_adds` 3; the existing evidence rules and `subclass_max_adds` 1. These are starting
+  values: Task 8's calibration sweep chooses the values written to config (200 bootstrap
+  resamples within each subclass, fixed seed, an add kept when selected in at least 80% of them,
+  the setting with the fewest distinct effective schemas wins).
 - Status words `transformed_exact` (tier `ground_truth`) and `transformed_heuristic` (tier
   `silver`); layer and snapshot kind `transformed`; ranks `transformed:exact` (between
-  `interim:correction` and `staged`) and `transformed:heuristic` (between `hub` and
-  `review:near_gold`).
+  `interim:correction` and `staged`) and `transformed:heuristic`
+  (last, after `near_gold`, until Task 5's evaluation and the owner's decision move it).
 - Outcomes, exactly one per considered (document, field): `transformed_exact`,
   `transformed_heuristic`, `unresolved_ambiguous`, `unresolved_parse`, `unlabelled_source`. Only
   the first two write a row.
@@ -59,6 +64,7 @@ already uses it).
    same bytes. Task 4.
 5. A status-word copy left behind (dictionary, glossary, Dojo constant, README list) must fail a
    test, not drift. Task 1.
+6. An exchange ratio given as a range or a collar must not score as either end. Task 6.
 
 ---
 
@@ -85,8 +91,8 @@ already uses it).
 
 - [ ] **Step 1: Write the failing tests.** In `test_profile.py`:
   `test_precedence_places_transformed_ranks` asserts the generated precedence is
-  `[review:gold, interim:correction, transformed:exact, staged, hub, transformed:heuristic,
-  review:near_gold, interim:gap_fill, interim:derived, hub:absent, near_gold]`, and
+  `[review:gold, interim:correction, transformed:exact, staged, hub, review:near_gold,
+  interim:gap_fill, interim:derived, hub:absent, near_gold, transformed:heuristic]`, and
   `test_transformed_tiers` asserts the two tier lists above. The existing copy tests in
   `test_status_copies.py` and `packages/dojo/tests/test_measure.py` need no new code: they go red
   once `models.py` changes alone.
@@ -118,7 +124,9 @@ already uses it).
   `load_gazetteer(path) -> tuple[str, ...]`.
 - Produces: `ParseResult = tuple[Literal["exact", "heuristic", "unresolved"], str | None]`;
   `parse_date_span(texts: Sequence[str]) -> ParseResult`; `parse_jurisdiction_span(texts,
-  gazetteer) -> ParseResult`; `single_span_name(texts) -> ParseResult`.
+  gazetteer) -> ParseResult`; `single_span_name(texts) -> ParseResult`; and, for Task 5's
+  evaluation, `heuristic_value(rule: str, texts: Sequence[str], gazetteer) -> str | None`, the
+  value the heuristic path gives with the exact conditions skipped.
 
 - [ ] **Step 1: Write the failing tests.** Rules: a file with a `map` rule whose target term is
   not in the named vocabulary is refused (`ConfigError`); an unknown rule kind is refused; the
@@ -159,7 +167,8 @@ already uses it).
 - [ ] **Step 1: Write the failing tests** on synthetic Hub rows built with `labels_testkit`:
   `test_unannotated_contract_yields_no_rows` (all 41 lists empty -> every outcome
   `unlabelled_source`, zero rows); `test_annotated_contract_absent_category_is_exact_no` (presence
-  field -> value `no`, `transformed_exact`); `test_annotated_contract_missing_date_is_documented_absence`;
+  field -> value `no`, `transformed_exact`);
+  `test_annotated_contract_missing_date_is_documented_absence`;
   `test_bare_yes_is_unresolved_ambiguous`; `test_unknown_answer_is_unresolved_ambiguous`;
   `test_unanswered_deal_point_is_unlabelled`; `test_consideration_presence_rules` (all_cash ->
   `exchange_ratio` documented absence, all_stock -> `per_share_cash_amount` documented absence,
@@ -198,7 +207,8 @@ already uses it).
 - [ ] **Step 1: Write the failing tests:** `test_rebuild_is_byte_identical` (build twice into two
   `tmp_path` folders, compare trees); `test_id_changes_with_either_transform_file`;
   `test_check_mode_detects_drift`; `test_reader_ranks` (an exact row wins over a `staged` value
-  and loses to `interim:correction`; a heuristic row loses to `hub` and wins over `near_gold`);
+  and loses to `interim:correction`; a heuristic row loses to `near_gold` and fills a cell no other
+  layer has);
   `test_exact_absence_outranks_populated_silver`; in `test_real_snapshots.py`, the committed
   snapshot verifies against its manifest and every trace resolves to a Hub row and its hash.
 - [ ] **Step 2: Run** -> FAIL.
@@ -225,18 +235,67 @@ already uses it).
   per subclass (resolved), every clause category's yes-count, share, rest share, lift, member
   coverage and dev count, and per MAUD deal point the answered, transformed, ambiguous and
   dominant-share numbers.
+- Produces: `evaluate_heuristic_rank(outcomes, resolved, min_known: int = 30) -> dict`, per field:
+  on exact cells, `known` (count), `heuristic_agree` and `silver_agree` (shares) with 95% Wilson
+  intervals, using Task 2's `heuristic_value`; on heuristic-only cells, the agree and differ
+  counts and the differing document ids (gate candidates); and a `recommendation` of `move_up`
+  or `stay` by design section 1e's rule. `min_known` lives in config.
 
 - [ ] **Step 1: Write the failing tests** on synthetic outcomes: the counts add up to the
   considered cells; a silver value equal to the exact label is not listed; the markdown holds no
   span text (assert no input text string appears in the output); two runs give identical bytes.
+  For the evaluation: `test_wilson_interval` (8 of 10 -> 0.490 to 0.943, three decimals);
+  `test_stay_when_any_field_worse` (two fields with 40 known cells each, heuristic 0.95 and 0.80
+  against silver 0.90 and 0.85 -> `stay`); `test_small_field_reported_not_counted` (a field with
+  29 known cells and a worse heuristic does not block `move_up`, and is listed);
+  `test_no_silver_cell_not_counted` (an exact cell with no silver value counts for neither
+  agreement).
 - [ ] **Step 2: Run** -> FAIL. **Step 3: Implement.** **Step 4: Run** -> PASS, then run both
   scripts on the committed snapshots and check the design's numbers (509 and 91 contracts; 347, 11
   and 111 agreement dates; 139, 89 and 99 deal-point cells; every family add's share and lift).
   Where a number differs, the report wins: record the difference in the PR body, and if a family
-  add or core field no longer passes, stop and tell the owner.
-- [ ] **Step 5: Commit** (`feat(labels): report the transform ledger and the MAUD and CUAD evidence`).
+  add or core field no longer passes, stop and tell the owner. Put the heuristic-rank evaluation
+  to the owner with the PR. If the owner moves the rank, that is its own small change (the rank
+  list, the Task 1 precedence test and an ADR-0017 entry), not part of this task.
+- [ ] **Step 5: Commit** (`feat(labels): report the transform ledger and the MAUD and CUAD
+      evidence`).
 
-### Task 6: Vocabularies, profile fields and evidence counting
+### Task 6: The `ratio` and `ordinal` scorers (Dojo)
+
+**Files:**
+- Create: `packages/dojo/src/mailroom_dojo/field_scoring/plugins/ratio.py`, `.../plugins/ordinal.py`
+- Modify: `packages/dojo/src/mailroom_dojo/field_scoring/plugins/__init__.py` (`BUNDLED_PLUGINS`
+  gains `ratio` and `matching_right_period_ordinal`), `packages/dojo/docs/score-changelog.md`
+- Test: `packages/dojo/tests/test_ratio_scorer.py`, `test_ordinal_scorer.py`,
+  `test_scorer_registry.py`
+
+**Interfaces:**
+- Produces: `parse_ratio(text: object) -> Decimal | None`; `score_ratio(predicted: object,
+  expected: object, rescue: EmbeddingRescue | None = None) -> float`;
+  `make_ordinal_scorer(scale: Sequence[str]) -> ScalarScorer`; `MATCHING_RIGHT_PERIOD_SCALE =
+  ("le_2_business_days", "3_business_days", "4_business_days", "5_business_days")`. The Dojo does
+  not import the dictionaries package, so the scale is a constant in the plug-in and a test pins
+  it to the vocabulary file's order.
+
+- [ ] **Step 1: Write the failing tests.** Ratio: `"0.4512"`, `"0.45120"`, `"0.4512 shares"` all
+  parse to `Decimal("0.4512")`; `"3/4"` -> `0.75`; `"1.25x"` -> `1.25`; `"between 0.40 and
+  0.45"`, `"0.40 to 0.45"` and `""` -> `None`; `score_ratio("0.45120", "0.4512") == 1.0`;
+  `score_ratio("0.4513", "0.4512") == 0.0`; `score_ratio("0.40 to 0.45", "0.40") == 0.0`.
+  Ordinal: equal -> 1.0; `4_business_days` against `5_business_days` -> `2/3`; `le_2` against
+  `5_business_days` -> 0.0; `continuous` against `continuous` -> 1.0 and against any scale value
+  -> 0.0; `none` likewise; an unknown term -> 0.0; the scale equals the business-day terms of
+  `matching_right_period.yaml` in order (read by path). Registry: a profile naming either plug-in
+  in `scorer_plugins` resolves it; neither shadows a built-in.
+- [ ] **Step 2: Run** `.venv/bin/python -m pytest packages/dojo/tests/test_ratio_scorer.py
+  packages/dojo/tests/test_ordinal_scorer.py -q` -> FAIL (modules missing).
+- [ ] **Step 3: Implement.** Equality is on the parsed `Decimal` values, so trailing zeros do not
+  matter; a string with two numbers is `None`, except a fraction.
+- [ ] **Step 4: Run** the Dojo suite -> PASS. Mutation: let the ordinal scorer return 0.0 for
+  every miss -> the 2/3 case goes red; restore. Add the score-changelog entry (two new plug-ins,
+  no existing score moves).
+- [ ] **Step 5: Commit** (`feat(dojo): add the ratio and ordinal scorer plug-ins`).
+
+### Task 7: Vocabularies, profile fields and evidence counting
 
 **Files:**
 - Create: `packages/dictionaries/src/mailroom_dictionaries/data/clause_presence.yaml`,
@@ -244,8 +303,10 @@ already uses it).
   candidates' (`superior_offer_threshold`, `antitrust_efforts_standard`, `knowledge_standard`,
   `ordinary_course_efforts`); refresh the lock
 - Modify: `config/clients/mailroom-dataset/profile-extensions.yaml` (every new field with type and
-  vocabulary; `exchange_ratio` becomes `id`), regenerate `profile.yaml`;
-  `config/clients/mailroom-dataset/scoring.yaml`; `packages/dojo/docs/score-changelog.md`
+  vocabulary; `exchange_ratio` becomes type `ratio`, `matching_right_period` type
+  `matching_right_period_ordinal`), regenerate `profile.yaml`;
+  `config/clients/mailroom-dataset/scoring.yaml` (`scorer_plugins` gains both);
+  `packages/dojo/docs/score-changelog.md`
 - Modify: `config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml` (a
   `valued_values` setting: for vocabulary `clause_presence`, only `yes` counts as valued),
   `packages/labels/src/mailroom_labels/evidence.py`, `evidence_rules.py`; rewrite
@@ -265,9 +326,10 @@ already uses it).
 - [ ] **Step 2: Run** -> FAIL. **Step 3: Implement**, regenerate the profile and the report with
   their scripts. **Step 4: Run** the three suites -> PASS. Mutation: drop the `valued_values`
   read -> `test_presence_field_counts_yes_only` red; restore.
-- [ ] **Step 5: Commit** (`feat(labels): add the MAUD and CUAD fields, vocabularies and presence counting`).
+- [ ] **Step 5: Commit** (`feat(labels): add the MAUD and CUAD fields, vocabularies and presence
+      counting`).
 
-### Task 7: The family layer and the merger and contract selections (after G2 merges)
+### Task 8: The family layer and the merger and contract selections (after G2 merges)
 
 **Files:**
 - Modify (from the G2 branch): `packages/labels/src/mailroom_labels/extraction_schema.py`,
@@ -283,26 +345,40 @@ already uses it).
 
 **Interfaces:**
 - Consumes: the field evidence report with family scope (Task 5's evidence numbers feed the
-  selection's reasons; Task 6's report feeds the verdicts).
+  selection's reasons; Task 7's report feeds the verdicts).
 - Produces: `effective_schema(class, subclass)` = core minus core and family excludes, plus family
   adds, plus subclass adds; a subclass file's `base` names its family's id and hash.
+- Produces: `calibrate(evidence, grid, resamples: int = 200, seed: int = 0, keep_share: float =
+  0.80) -> Calibration` in `derive_schemas.py` (`--calibrate` flag): per grid setting, the count
+  of distinct effective schemas, subclasses with an add of their own, surviving family adds and
+  each add's selection share; the chosen setting (fewest distinct effective schemas that keeps
+  every add selected in at least `keep_share` of the resamples). It writes its result into the
+  evidence report and the chosen values into `derivation-rules.yaml`. The grid lives in config.
 
 - [ ] **Step 1: Write the failing tests:** a family add that fails any family rule is refused
   with the rule named; a subclass in two families is refused; `family_max_adds` caps adds in
   ranked order; a stock-family exclude removes `per_share_cash_amount` from `all_stock` only; a
   family-file hash change re-derives its subclasses; the effective contract `license` schema is
-  the four core fields plus the three licensing_ip adds.
-- [ ] **Step 2: Run** -> FAIL. **Step 3: Implement**, edit the selection, run
+  the four core fields plus the three licensing_ip adds. Calibration:
+  `test_calibration_is_deterministic` (same seed, same bytes); `test_unstable_add_stays_candidate`
+  (an add that passes on the full set but is selected in 60% of resamples is a candidate, not an
+  add); `test_fewest_schemas_wins` (of two settings that keep every stable add, the one with
+  fewer distinct effective schemas is chosen); `test_small_subclass_inherits_family` (a subclass
+  with 3 documents gets no add of its own).
+- [ ] **Step 2: Run** -> FAIL. **Step 3: Implement**, run `derive_schemas.py --calibrate`, edit
+      the selection, run
   `derive_schemas.py`. **Step 4: Run** -> PASS; the written schemas match design sections 3 and 4
-  or the admission log names why a field is out. Mutation: skip the member-coverage rule -> a
+  (12 distinct contract schemas, 19 of 25 subclasses with no add of their own, at the starting
+  values) or the admission log and the calibration report name why they differ. Mutation: skip the
+  member-coverage rule -> a
   refusal test goes red; restore.
 - [ ] **Step 5: Commit** (`feat(labels): add the family layer and the MAUD and CUAD selections`).
 
-### Task 8: Field contracts for the new fields (with or after G5)
+### Task 9: Field contracts for the new fields (with or after G5)
 
 **Files:** `config/clients/mailroom-dataset/extraction-schema/contracts.yaml` (G5's format):
-a contract for each of the three deal terms, each `has_*` add, and `exchange_ratio` (normalised
-to a plain decimal string).
+a contract for each of the three deal terms, each `has_*` add, and `exchange_ratio` (a plain
+decimal; a range or collar is left empty).
 
 - [ ] **Step 1:** Write each contract: what the field is, where the value comes from in a
   document (never the CUAD or MAUD wording as the question), what `no` or empty means, the
@@ -310,7 +386,7 @@ to a plain decimal string).
   subclass adds that waited on a contract now enter. **Step 3: Commit**
   (`docs(labels): field contracts for the MAUD and CUAD fields`).
 
-### Task 9: The parties support measure (Dojo)
+### Task 10: The parties support measure (Dojo)
 
 **Files:** `packages/dojo/src/mailroom_dojo/measures/metrics.yaml` (a `parties_supported_by_cuad`
 row, reported apart from headline rows), its computation beside the existing per-field measures,
@@ -329,8 +405,9 @@ it is; runs on the new schemas score their `has_*` fields as ordinary label fiel
 
 ### Dependencies and order
 
-Tasks 1 to 6 build on the schema groundwork branch and need nothing from G2. Task 7 waits for the
-G2 lineage work to merge; Task 8 waits for G5's format. Headline and silver Dojo rows for
+Tasks 1 to 7 build on the schema groundwork branch and need nothing from G2 (Task 6 needs only the
+Dojo, and Task 7 lands after it so the profile can name the new types). Task 8 waits for the G2
+lineage work to merge; Task 9 waits for G5's format. Headline and silver Dojo rows for
 transformed labels wait for the gold gate plan's `label_tier` step; until then `label_status`
 already names `transformed_exact`. The follow-ups the design names (recovering the mixed MAUD
 sub-questions, labeling the 57 unanswered consideration types) are separate tasks with their own
