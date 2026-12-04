@@ -227,7 +227,9 @@ def test_band_cutoffs_say_what_a_missing_cutoff_does(band_fitted, low, high, exp
             band = step["classes"][name][subclass]
             step["classes"][name][subclass] = {**band, "low": low, "high": high}
     report = render_report(band_fitted)
-    rows = [line for line in report.splitlines() if f"| {name} | {subclass} | " in line]
+    head, rest = report.split("review load from subclasses with no band", 1)
+    tables = head + rest.split("Per million documents", 1)[1]  # the load table shows no cutoffs
+    rows = [line for line in tables.splitlines() if f"| {name} | {subclass} | " in line]
     assert rows and all(expected in line for line in rows)
 
 
@@ -238,7 +240,14 @@ def test_report_shows_the_review_load_of_subclasses_with_no_band(band_fitted):
     bands = band_fitted["fitted"]["route.judge_band"]
     name, subclasses = sorted(bands.items())[0]
     subclass = sorted(subclasses)[0]
-    subclasses[subclass] = {**subclasses[subclass], "basis": "no_signal", "reviewed": 40, "unscorable": 2}
+    subclasses[subclass] = {
+        **subclasses[subclass],
+        "basis": "no_signal",
+        "low": None,
+        "high": None,
+        "reviewed": 40,
+        "unscorable": 2,
+    }
     total = sum(band["reviewed"] for subs in bands.values() for band in subs.values())
     report = render_report(band_fitted)
     assert "## `route.judge_band`: review load from subclasses with no band" in report
@@ -250,6 +259,21 @@ def test_report_shows_the_review_load_of_subclasses_with_no_band(band_fitted):
     )
     assert row.endswith(f"| 2 | 40 | {share} |")
     assert f"40 of {total} out-of-fold reviews ({share})" in report
+
+
+def test_the_no_band_table_lists_every_review_all_band_whatever_its_basis(band_fitted):
+    """Regression (PR #68 adversarial review, P4b): a fitted band whose cheapest form reviews
+    everything (both cutoffs absent) loads the review queue like a no-signal one, so it is listed;
+    a band with a cutoff is not, whatever its basis."""
+    bands = band_fitted["fitted"]["route.judge_band"]
+    name, subclasses = sorted(bands.items())[0]
+    first, second = sorted(subclasses)[:2]
+    subclasses[first] = {**subclasses[first], "basis": "fitted", "low": None, "high": None}
+    subclasses[second] = {**subclasses[second], "basis": "judge_unproven", "low": 0.7, "high": 0.7}
+    section = render_report(band_fitted).split("review load from subclasses with no band", 1)[1]
+    listed = [line.split(" | ")[1:3] for line in section.split("\n## ", 1)[0].splitlines()]
+    assert [first, "fitted"] in listed
+    assert not any(item[0] == second for item in listed if len(item) == 2)
 
 
 def test_a_pooled_class_the_ceiling_helped_reads_fewer_not_negative_more(fitted):

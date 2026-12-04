@@ -89,7 +89,9 @@ read as the exact decimal it is written as and compared as a fraction, so a tie 
 6. **The judge's quality bar.** Out of fold, on the fitting rows the fold bands send to the
    judge, the judge's **miss rate** is the share of its passes that are unsafe, with its
    Clopper-Pearson upper bound. A band keeps its judge step only when that bound exists and is
-   at most `policy.judge_max_miss_rate_upper`. Otherwise the judge is not trusted there: the band
+   at most `policy.judge_max_miss_rate_upper` (as built, PR #68 review: the bar is applied only
+   to a band that judges, `low != high`; a band with no judge zone, review-all included, keeps
+   its basis). Otherwise the judge is not trusted there: the band
    collapses to no judge step (`low == high`, the cheapest archive cutoff alone, which may be
    review-all), with the basis `judge_unreliable` when the judge missed at least once and
    `judge_unproven` when it never missed but its passes are too few to prove the bar (no pass at
@@ -163,7 +165,8 @@ byte determinism; the archive cutoff's fitted output is unchanged.
   must not saturate the queue and are to be kept as few as possible, so the report lists every
   subclass with no band (`no_signal`, `too_few`, `review_all`) with its reviews and its share of
   all reviews at the decision point, largest first: the list says which subclass's score or labels
-  to fix first.
+  to fix first. As built (PR #68 review), the list holds every subclass whose final band has
+  neither cutoff, whatever its basis, so a fitted band that reviews everything is listed too.
 - The review ceiling is reported for bands and does not constrain them.
 
 ## Calls made without the owner (correct if wrong)

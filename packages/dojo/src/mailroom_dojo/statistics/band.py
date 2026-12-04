@@ -33,16 +33,17 @@ A subclass with no correct document to archive is ``review_all``.
 The judge's quality bar: on the fitting rows, out of fold, the share of the judge's passes
 that are unsafe (a wrong archive or a missed key field) has a Clopper-Pearson upper bound. A
 band keeps its judge step only when that bound exists and is at most
-``judge_max_miss_rate_upper``. Otherwise the band is refitted with no judge step (``low ==
-high``, the cheapest archive cutoff alone): ``judge_unreliable`` when the judge missed at least
-once, ``judge_unproven`` when it never missed but has too few passes to prove the bar (no pass at
-all included). No evidence means no judge step. Like the signal check, the bar is decided on all
-the fitting rows, so when it fails no fold judges (a cautious direction: a held-out label can
-take the judge step away but never grant it, so those figures are not strictly out of fold).
-When it passes, each fold keeps its judge step only when its own training rows prove the bar in
-an inner cross-fit (same seed, folds and bar); a fold whose training rows do not gets the
-judge-free band fitted on them, so a held-out row's own label never decides its own fold's
-judge step.
+``judge_max_miss_rate_upper``; the bar is applied only to a band that judges (``low != high``),
+so a band with no judge zone, review-all included, keeps its basis. Otherwise the band is
+refitted with no judge step (``low == high``, the cheapest archive cutoff alone):
+``judge_unreliable`` when the judge missed at least once, ``judge_unproven`` when it never
+missed but has too few passes to prove the bar (no pass at all included). No evidence means no
+judge step. Like the signal check, the bar is decided on all the fitting rows, so when it fails
+no fold judges (a cautious direction: a held-out label can take the judge step away but never
+grant it, so those figures are not strictly out of fold). When it passes, each fold keeps its
+judge step only when its own training rows prove the bar in an inner cross-fit (same seed, folds
+and bar); a fold whose training rows do not gets the judge-free band fitted on them, so a
+held-out row's own label never decides its own fold's judge step.
 
 :func:`judge_quality` gives the judge's miss and false-alarm rates per class over every
 scorable row: the judge is not fitted, so its verdicts are not tuned to these rows.
@@ -343,7 +344,8 @@ def _fit_on(rows: Sequence[FitRow], basis: Basis, settings: _Settings) -> _Fitti
         return _Fitting("no_signal", Band(None, None), None, signal)
     passes, misses = _judge_record(rows, _fold_bands(rows, settings, judge=True), settings)
     proven, upper = _proven(passes, misses, settings)
-    if not proven:
+    band = band_at_min_cost(rows, settings.costs)
+    if _judges(band) and not proven:
         # No evidence, or not enough, for the judge: no judge step.
         return _Fitting(
             "judge_unreliable" if misses else "judge_unproven",
@@ -355,7 +357,7 @@ def _fit_on(rows: Sequence[FitRow], basis: Basis, settings: _Settings) -> _Fitti
             upper,
         )
     folds = _fold_bands(rows, settings, judge=True, gate_judge=True)
-    return _Fitting(basis, band_at_min_cost(rows, settings.costs), folds, signal, passes, misses, upper)
+    return _Fitting(basis, band, folds, signal, passes, misses, upper)
 
 
 def _rate(count: int, total: int, confidence: float) -> tuple[float | None, float | None]:

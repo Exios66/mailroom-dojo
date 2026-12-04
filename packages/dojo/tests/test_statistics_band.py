@@ -289,6 +289,17 @@ def test_a_clean_judge_needs_enough_passes_to_keep_its_step(bar, basis):
         assert (fit.judged, fit.low) == (0, fit.high)
 
 
+def test_a_band_with_no_judge_zone_is_not_relabelled_by_the_judge_bar():
+    """Regression (PR #68 adversarial review, P4b): a judge too dear to use (2 review units a call)
+    leaves the cheapest band with no judge zone (here review-all), so the bar has nothing to
+    gate; it ran anyway, found no pass and relabelled the band ``judge_unproven``. The band keeps
+    its basis, ``fitted``."""
+    rows = [row(f"x{i:03d}", i / 100, wrong=i < 50 or i % 3 == 0, judge_spend=3.0) for i in range(100)]
+    [fit] = cross_fit_band(rows, COSTS, **{**FIT, "judge_max_miss_rate_upper": 0.10})
+    assert (fit.basis, fit.low, fit.high, fit.judged) == ("fitted", None, None, 0)
+    assert fit.auroc_lower is not None and fit.auroc_lower > 0.5  # the score has a signal
+
+
 def test_a_fold_whose_training_rows_lack_a_signal_reviews_its_rows():
     """Regression (PR #67 review, carried to the band): the signal check ran on every row, so a
     held-out row's own label could pass the gate for its fold. The one wrong row's fold trains on

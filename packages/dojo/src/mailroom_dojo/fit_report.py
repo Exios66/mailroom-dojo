@@ -105,7 +105,10 @@ JUDGE_BAR_NOTE = (
     "own training rows prove the bar."
 )
 
-NO_BAND_BASES = ("no_signal", "too_few", "review_all")
+
+def _no_band(band: Mapping[str, Any]) -> bool:
+    """Whether a band reviews everything: both cutoffs absent, whatever its basis."""
+    return band["low"] is None and band["high"] is None
 
 
 def _no_band_load(point: str, bands: Mapping[str, Mapping[str, Mapping[str, Any]]]) -> list[str]:
@@ -117,17 +120,19 @@ def _no_band_load(point: str, bands: Mapping[str, Mapping[str, Mapping[str, Any]
             (-band["reviewed"], name, subclass, band)
             for name, subclasses in bands.items()
             for subclass, band in subclasses.items()
-            if band["basis"] in NO_BAND_BASES
+            if _no_band(band)
         ),
         key=lambda item: item[:3],
     )
     lines = [
         f"## `{point}`: review load from subclasses with no band",
         "",
-        "Subclasses whose score has no signal (`no_signal`), that are too small even for their class "
-        "pool (`too_few`) or that have no correct document to archive (`review_all`) send every "
-        "document to human review. Reviews are out of fold over scorable rows; unscorable rows are "
-        "reviewed too. Largest first, so the biggest load is fixed first.",
+        "Subclasses whose final band reviews everything (no Low, no High), whatever the basis: no "
+        "signal in the score (`no_signal`), too small even for their class pool (`too_few`), no "
+        "correct document to archive (`review_all`), or a cost-optimal band that archives nothing "
+        "and judges nothing. Each sends every document to human review. Reviews are out of fold "
+        "over scorable rows; unscorable rows are reviewed too. Largest first, so the biggest load "
+        "is fixed first.",
         "",
     ]
     if not load:
