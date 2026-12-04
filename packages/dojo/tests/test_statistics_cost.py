@@ -165,6 +165,14 @@ def test_non_finite_score_is_refused():
         cutoff_at_min_cost([row("a", float("nan"))], COSTS)
 
 
+def test_integer_score_a_float_cannot_hold_is_refused():
+    """Regression (PR #67 review): 2**53 + 1 rounds to 2**53 as a cutoff, so the cutoff could archive
+    a row the exact search kept apart; refused. 2**53 itself is exact and still fits."""
+    with pytest.raises(ValueError, match="score of b must be a number a float holds exactly"):
+        cutoff_at_min_cost([row("a", 2**53), row("b", 2**53 + 1, wrong=True)], COSTS)
+    assert cutoff_at_min_cost([row("a", 2**53), row("b", 0.1, wrong=True)], COSTS) == 2**53
+
+
 fit_rows = st.lists(
     st.tuples(
         st.sampled_from([0.1, 0.3, 0.5, 0.7, 0.9, 0.95]),

@@ -173,6 +173,15 @@ def _number(value: Any, name: str, where: dict[str, Any]) -> float:
     return value
 
 
+def _score(value: Any, where: dict[str, Any]) -> float:
+    """A score is also a cutoff, which is a float: an integer past 2**53 would become a cutoff
+    that merges it with its neighbour, so it is refused."""
+    score = _number(value, "score", where)
+    if float(score) != score:
+        raise ConfigError("score must be a number a float holds exactly", **where)
+    return score
+
+
 def _flag(value: Any, name: str, where: dict[str, Any]) -> bool:
     if not isinstance(value, bool):
         raise ConfigError(f"{name} must be true or false", **where)
@@ -210,7 +219,7 @@ def _row(data: Any, where: dict[str, Any]) -> FitRow:
     return FitRow(
         doc_id=doc_id,
         doc_class=_token(data["doc_class"], "doc_class", where),
-        score=_number(data["score"], "score", where),
+        score=_score(data["score"], where),
         archive_wrong=_flag(data["archive_wrong"], "archive_wrong", where),
         missed_key_fields=missed,
         spend_usd=spend,

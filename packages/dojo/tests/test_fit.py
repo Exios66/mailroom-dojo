@@ -370,6 +370,19 @@ def test_cli_refuses_an_integer_too_large_for_a_float(workspace, capsys, field):
     assert f"{field} must be a finite number" in err and "row=5" in err
 
 
+def test_cli_refuses_an_integer_score_a_float_cannot_hold(workspace, capsys):
+    """Regression (PR #67 review): an integer score past 2**53 became a cutoff that merged it with
+    its neighbour; refused with its row number. 2**53 itself is exact and still read."""
+    rows = synthetic_rows()
+    rows[4]["score"] = 2**53 + 1
+    write_rows(workspace["rows"], rows)
+    assert run(workspace) == 2
+    err = capsys.readouterr().err
+    assert "score must be a number a float holds exactly" in err and "row=5" in err
+    rows[4]["score"] = 2**53
+    assert read_fit_rows(write_rows(workspace["rows"], rows))[4].score == 2**53
+
+
 def test_cli_refuses_a_document_twice_at_one_decision_point(workspace, capsys):
     """Regression (fit review, finding 3): a repeated doc_id at one decision point was a raw ValueError."""
     rows = synthetic_rows()

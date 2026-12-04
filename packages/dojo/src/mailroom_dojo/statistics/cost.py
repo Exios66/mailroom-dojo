@@ -120,7 +120,9 @@ def _check_costs(costs: Costs) -> None:
 
 
 def _check_row(row: FitRow) -> None:
-    _finite_real(row.score, f"score of {row.doc_id}")
+    score = _finite_real(row.score, f"score of {row.doc_id}")
+    if score != row.score:  # an integer past 2**53: its cutoff would merge it with a neighbour
+        raise ValueError(f"score of {row.doc_id} must be a number a float holds exactly; got {row.score!r}")
     if _finite_real(row.spend_usd, f"spend_usd of {row.doc_id}") < 0:
         raise ValueError(f"spend_usd of {row.doc_id} must not be negative")
     missed = row.missed_key_fields
