@@ -41,7 +41,6 @@ table, which says which work thread owns which branch.
 |:---|:---|:---|:---|
 | #60 | `claude/project-thread-36za03` (see the PR for its head) | The predecessor lessons design (`docs/plans/2026-12-04-predecessor-lessons-design.md`: measured pain points, fixes L1 to L5, tracker #54) and L1: the `review_cause_families` dictionary and a `family` on every review cause, checked against the desk's catalog | The owner agreed the design (2026-12-04); the adversarial Opus review's fixes, then the owner's merge go-ahead |
 | #35 | `claude/project-thread-x3dsfb` (`a71b10f`) | The MAUD and CUAD build plan, tasks 1 to 11 (`docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan.md`) and its row in `docs/plans/README.md` | A merge conflict with `main` in `docs/plans/README.md` since #33 merged; then the owner's merge go-ahead |
-| #34 | `claude/project-thread-tosj5e` (`7e35462`) | A binding rule `.claude/rules/roadmap-trackers.md` (read #21 or #25 and its live-work table first, claim a step, record shipped work with evidence) and pointers to it in `CLAUDE.md`, `AGENTS.md` and other agent files | Merges with `main` cleanly (`git merge-tree`); the owner's merge go-ahead |
 | #32 | `claude/project-thread-cnejpb` (`a6eaa7d`) | 27 specialist prompts generated from the v1 core schemas and field contracts (`config/prompts/core_v1/`), the builder and `make prompts` drift check, ADR-0018 and ADR-0019 (proposed), draft MAUD and CUAD field contracts | Merge conflicts with `main` in `docs/adr/README.md` and `docs/plans/README.md` since #33 merged, and in this page once the wiki refresh after #33 lands; the owner's call on ADR-0018 and ADR-0019 and the subclass descriptions |
 | #16 | `claude/sleepy-dijkstra-2psf0y` (`aa68d12`) | Engine plan and the `packages/engine` E1 scaffold, ADR-0013 and ADR-0014, the no-patch-layer check; the design integration notes and the archive integration design; dated update notes on the 2026-12-03 designs | A merge conflict with `main` in `docs/adr/README.md` since #33 merged; its pre-PR review; the owner's answers to Q1 and Q4 to Q8 of its integration notes |
 | #18 | `claude/keen-cray-d18qgx` (`59a298e`) | Desk tasks D2 (case actions and resolve) and D3 (case view and label export); the review policy gains `lease` and `view` | Merges with `main` cleanly; five design calls the PR lists for the owner to confirm |
@@ -61,10 +60,13 @@ uses 0013 and 0014, #32 uses 0018 and 0019.
 
 ## What changes in the wiki when each merges
 
+- **#53** (merged as `abc20b2` on 2026-12-04; re-ingest pending): [[syn-core-extraction-schemas]] says the Dojo scores on the effective schemas; the Dojo package page and the requirements map name `field_scoring/applicability.py` and `Measure.label_tiers` after the re-ingest.
+- **#44** (merged as `5bc9589` on 2026-12-04; re-ingest pending): a new source page for the
+  Mailroom MCP gateway design; the row left the open table here.
 - **#35:** a new source page for the build plan; [[syn-core-extraction-schemas]] names it
   beside the MAUD and CUAD design.
-- **#34:** a new source page for the roadmap-trackers rule; [[syn-workspace-overview]] lists
-  nine binding rules.
+- **#34** (merged as `dde66ba` on 2026-12-04; re-ingest pending): a new source page for the
+  roadmap-trackers rule; [[syn-workspace-overview]] lists nine binding rules.
 - **#32:** `config/prompts/` appears in the layout map and gets a config entity page;
   source pages for ADR-0018 and ADR-0019; [[syn-core-extraction-schemas]] names the prompts
   beside each core.
