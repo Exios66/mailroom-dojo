@@ -4,6 +4,7 @@
 **Date:** 2026-11-18
 **Deciders:** JJB (design approval: the new Dojo must read the run folders the current
 sandbox writes)
+**Design:** [the master design](../specs/2026-11-18-lean-rewrite-design.md); plan [`2026-11-18-record-and-store-plan.md`](../plans/archive/2026-11-18-record-and-store-plan.md) (archived; the package is built); carried into [`2026-11-18-workspace-port-design.md`](../plans/2026-11-18-workspace-port-design.md)
 
 ## Context
 
