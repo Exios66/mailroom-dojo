@@ -9,14 +9,19 @@
 # read by mailroom_labels.contracts.load_contracts, which checks every field, type and subclass
 # against the client profile.
 #
-# Sources were read and summarised, never copied. Sandbox lessons are from the pinned commit
-# below; the mislabel catalogue of the sandbox's workflow repair (S2) does not exist yet, and
+# Sources were read and summarised; a short example is kept only where the source gives a generic
+# one, and every example drawn from a real document was replaced by a synthetic one, so no
+# document text appears here (a test checks the near-gold evidence spans). Sandbox lessons are
+# from the pinned commit below; the mislabel catalogue of the sandbox's workflow repair (S2) does not exist yet, and
 # its patterns are added here as lessons when it lands.
+#
+# Corporate rights_instrument `instrument_kind` has no contract: the owner removed it from the
+# add-on candidates on 2026-12-04 (see the rulings source). It can return through an admission.
 #
 # Status: provisional until the owner approves the wording. Text marked "Guess:" in an open
 # question is an inference from the labels, not from a written rule.
 schema: mailroom-labels/field-contracts/v1
-version: "2026-12-04.2"
+version: "2026-12-04.4"
 status: provisional
 design: docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md
 sources:
@@ -51,6 +56,10 @@ sources:
   core_design:
     repository: Exios66/mailroom-dojo
     path: docs/plans/2026-12-03-core-extraction-schema-design.md
+  gold_gate_design:
+    repository: Exios66/mailroom-dojo
+    path: docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md
+    note: section 1, the derivation rules and their examples
   near_gold_r3:
     repository: Exios66/mailroom-dojo
     path: labels/near-gold-2026-11-30-r3
@@ -143,14 +152,18 @@ contracts:
   insurance_claim.adjuster:
     type: name
     what: The claims adjuster named as handling the claim.
-    source: The adjuster line of an automobile claim document.
-    empty: Documented absent when the document names no adjuster. Medicare notices, Part D statements and property first notices of loss name none.
+    source: The adjuster line of an automobile decision letter.
+    by_subclass:
+      auto: The adjuster line of the decision letter. A claim record extract names no adjuster.
+    empty: Documented absent when the document names no adjuster. Automobile claim record extracts, Medicare notices, Part D statements and property first notices of loss name none.
     normalisation: The name as printed, first-last.
     lessons:
-      - lesson: Only automobile documents carry an adjuster (150 of 300 auto documents; none of the Medicare, Part D or property ones); on the other templates the answer is empty, and a value there is scored as a hallucination.
+      - lesson: Only automobile decision letters carry an adjuster (150 of 300 auto documents; none of the Medicare, Part D or property ones); on the other templates the answer is empty, and a value there is scored as a hallucination.
         source: hub
+      - lesson: The decision letter prints the adjuster and the claim record extract does not. The Hub labels agree (every auto document without an adjuster has a pending determination, as an extract does).
+        source: rulings
     open_questions:
-      - Guess - the decision letter prints the adjuster and the claim record extract does not. The owner does not know; the Hub labels agree with it (all 150 auto documents without an adjuster have a pending determination, as an extract does, and every approved or denied one has an adjuster), but no document text was read to confirm the line.
+      - No document text was read to confirm the adjuster line; the source rests on the owner's knowledge of the template and the Hub label pattern.
   insurance_claim.insurer:
     type: name
     what: The insurer that holds the policy.
@@ -191,7 +204,7 @@ contracts:
     what: Who sent the top message of the document.
     source: The top message's own header (the From display name). Without a header, the top message's author (its signature). For a press release or wire story, the issuing company or the media-contact line.
     empty: Only when no sender is named anywhere.
-    normalisation: The display name in first-last order without the address ("Lavorato, John" is "John Lavorato"); the address only when no name is given.
+    normalisation: The display name in first-last order without the address ("Doe, Jane" is "Jane Doe"); the address only when no name is given.
     lessons:
       - lesson: A header's "Last, First" display name is one person, not two names.
         source: guide
@@ -243,20 +256,20 @@ contracts:
       time-sensitive:
         definition: A near deadline or a dated request on the reader, without stated urgency.
         flags:
-          - asks the reader to act, reply or confirm by a stated date or time ("by Thursday", "by end of next week")
+          - asks the reader to act, reply or confirm by a stated date or time ("by Friday", "before the end of the month")
           - asks the reader to do or confirm something today or tomorrow without calling it urgent
-          - a notice that gives the reader a fixed window to respond ("within 10 days of this notice")
+          - a notice that gives the reader a fixed window to respond ("you have 14 days from receipt to reply")
           - a meeting or call request for today or a stated near time that needs the reader's answer
       urgent:
         definition: Urgency stated in words, aimed at the reader.
         flags:
           - '"ASAP", "as soon as possible", "immediately", "urgent" or "high priority" about what the reader must do'
-          - a request tied to a deadline the document itself calls pressing ("this needs to be filed tomorrow")
+          - a request tied to a deadline the document itself calls pressing ("we must submit this by tomorrow morning")
       critical:
         definition: Legal, financial or safety consequences stated as imminent.
         flags:
           - a stated imminent termination, default, suit or loss if the reader does not act now
-          - a same-day hard deadline with a stated consequence ("until 4 PM today, or ...")
+          - a same-day hard deadline with a stated consequence ("unless payment arrives by noon today, service stops")
           - a received notice of default or breach that the reader must answer
     rating_method: Read the whole document. Find every statement of deadline, pressure or consequence that is put to the reader by this document (not quoted older mail, not the sender's own speed, not sales pressure in a mass mailing). Rate each against the flags and take the highest level any one of them reaches; with none, the document is routine. A level above routine needs a quote of at least three words that states the pressure, not a single keyword; routine needs a one-sentence basis instead of a quote.
     scoring:
@@ -394,7 +407,7 @@ contracts:
       - lesson: A bundled filing is labelled by its first record.
         source: guide
       - lesson: A subsidiary list usually states no date (only 2 of 53 valued), which is why the subclass excludes the field.
-        source: core_design
+        source: gold_gate_design
   corporate_record.signatories:
     type: entity_list:name
     what: The people who sign the record.
@@ -453,19 +466,6 @@ contracts:
     lessons:
       - lesson: The person who signs the certification, not an officer merely named in the body.
         source: registry
-  corporate_record.instrument_kind:
-    type: name
-    what: What kind of rights instrument the record is.
-    source: The title and the first recital.
-    empty: Not expected on a rights instrument.
-    normalisation: The kind alone, in lower case (registration rights, warrant, rights plan, preferred stock, specimen stock certificate, unit purchase option), not the instrument's full title.
-    lessons:
-      - lesson: The kind the instrument's own title gives, not an exhibit caption.
-        source: registry
-      - lesson: Ten of the 29 labels hold the full title with the kind in brackets ("amendment no. 1 to registration rights agreement (registration rights)") instead of the kind alone, so values that mean the same kind do not match.
-        source: near_gold_r3
-    open_questions:
-      - The owner ruled it becomes a closed label when that makes sense and verified label coverage can benchmark it. Today it has 29 silver values and no gold, so it stays a name; the kinds listed under normalisation are the proposed vocabulary.
   corporate_record.registered_agent:
     type: name
     what: The registered agent for service of process.
@@ -501,7 +501,7 @@ contracts:
     empty: Not expected.
     normalisation: Each entity once, as written; parent, each merger sub and the target.
     lessons:
-      - lesson: Parent, each merger sub and the target are all parties; a full list is not over-inclusion (the earlier reviewer agreed with correct merger party lists only 39% of the time).
+      - lesson: Parent, each merger sub and the target are all parties; a full list is not over-inclusion (the earlier automated reviewer rejected correct merger party lists, scoring 0.39 on them).
         source: vetting
   merger_agreement.document_name:
     type: name
@@ -580,7 +580,7 @@ contracts:
       - lesson: Not the aggregate equity or debt value.
         source: guide
       - lesson: For all-stock agreements the field is empty (0 of 12 valued), which is why that subclass excludes it.
-        source: core_design
+        source: gold_gate_design
   merger_agreement.target_termination_fee:
     type: money
     what: The termination fee payable by the target.

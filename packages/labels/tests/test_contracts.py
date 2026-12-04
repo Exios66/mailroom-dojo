@@ -27,7 +27,8 @@ RULES_FILE = CLIENT / "extraction-schema/evidence-rules.yaml"
 REPORT_JSON = ROOT / "docs/reports/labels/field-evidence-2026-12-03.json"
 
 #: The fields the approved designs propose for each class core, and the add-on candidates they
-#: name (core extraction schema design, section 3; gold gate design, section 6).
+#: name (core extraction schema design, section 3; gold gate design, section 6), less
+#: rights_instrument `instrument_kind`, which the owner removed on 2026-12-04.
 PROPOSED = {
     "insurance_claim": {
         "claim_number", "policy_number", "insured_party", "date_of_loss", "claimed_amount",
@@ -37,7 +38,7 @@ PROPOSED = {
     "contract": {"parties", "document_name", "agreement_date", "signatories"},
     "corporate_record": {
         "entity_name", "jurisdiction", "effective_date", "subsidiaries", "subsidiary_jurisdictions",
-        "trustee", "securities_series", "certifying_officer", "instrument_kind", "registered_agent",
+        "trustee", "securities_series", "certifying_officer", "registered_agent",
         "principal",
     },
     "merger_agreement": {
@@ -126,7 +127,8 @@ def problems_of(raw: Any, profile: ClientProfile) -> list[str]:
 def test_the_committed_contracts_load_against_the_profile(committed_profile: ClientProfile) -> None:
     contracts = load_contracts(CONTRACTS_FILE, committed_profile)
     assert contracts.status == "provisional"
-    assert len(contracts.contracts) == 46
+    assert len(contracts.contracts) == 45
+    assert "corporate_record.instrument_kind" not in contracts.contracts
     for c in contracts.contracts.values():
         assert c.type == committed_profile.classes[c.doc_class].fields[c.field].type, c.key
         assert c.lessons, c.key
@@ -347,7 +349,7 @@ def test_a_scale_that_is_not_the_vocabulary_is_refused(committed_profile: Client
     }
     problems = problems_of(raw, committed_profile)
     assert problems == [
-        "contracts.correspondence.urgency.scale: must be exactly the field's vocabulary "
+        "contracts.correspondence.urgency.scale: must be exactly the field's vocabulary in its order "
         "['routine', 'time-sensitive', 'urgent', 'critical']"
     ]
 
@@ -408,3 +410,183 @@ def test_an_edit_to_the_committed_file_changes_its_hash(
     path.write_text(yaml.safe_dump(raw, sort_keys=False), encoding="utf-8")
     edited = load_contracts(path, committed_profile)
     assert edited.sha256 != load_contracts(CONTRACTS_FILE, committed_profile).sha256
+
+
+# --- review findings: every refusal has a test ------------------------------------------------
+
+
+def test_a_level_whose_body_is_not_a_mapping_is_refused(committed_profile: ClientProfile) -> None:
+    """A level left empty in YAML (null) must not drop out of the scale and shift the distances."""
+    raw = urgency()
+    raw["contracts"]["correspondence.urgency"]["levels"]["urgent"] = None
+    assert problems_of(raw, committed_profile) == [
+        "contracts.correspondence.urgency.levels.urgent: must map definition and flags"
+    ]
+
+
+def test_a_scale_in_another_order_is_refused(committed_profile: ClientProfile) -> None:
+    raw = urgency(scale=["critical", "urgent", "time-sensitive", "routine"])
+    assert problems_of(raw, committed_profile) == [
+        "contracts.correspondence.urgency.scale: must be exactly the field's vocabulary in its order "
+        "['routine', 'time-sensitive', 'urgent', 'critical']"
+    ]
+
+
+def test_a_scale_on_a_field_without_a_vocabulary_is_refused(committed_profile: ClientProfile) -> None:
+    body = dict(urgency()["contracts"]["correspondence.urgency"], type="name")
+    raw = minimal()
+    raw["contracts"] = {"correspondence.sender": body}
+    assert problems_of(raw, committed_profile) == [
+        "contracts.correspondence.sender.scale: only a field with a closed vocabulary can have a scale"
+    ]
+
+
+@pytest.mark.parametrize("source", [["guide"], {"guide": 1}, None, 3])
+def test_a_lesson_source_that_is_not_a_name_is_refused(committed_profile: ClientProfile, source: Any) -> None:
+    raw = minimal(lessons=[{"lesson": "Not the recipient.", "source": source}])
+    assert problems_of(raw, committed_profile) == [
+        f"contracts.correspondence.sender.lessons[0].source: {source!r} is not a declared source"
+    ]
+
+
+@pytest.mark.parametrize("credit", [10**400, 2, True])
+def test_a_credit_that_is_not_a_number_within_range_is_refused(
+    committed_profile: ClientProfile, credit: Any
+) -> None:
+    scoring = dict(
+        urgency()["contracts"]["correspondence.urgency"]["scoring"], credit_by_steps=[1.0, credit, 0.0, 0.0]
+    )
+    assert problems_of(urgency(scoring=scoring), committed_profile) == [
+        "contracts.correspondence.urgency.scoring.credit_by_steps: "
+        "must list one number per distance in levels"
+    ]
+
+
+def _set(raw: dict[str, Any], path: tuple[Any, ...], value: Any) -> dict[str, Any]:
+    node: Any = raw
+    for part in path[:-1]:
+        node = node[part]
+    node[path[-1]] = value
+    return raw
+
+
+U = ("contracts", "correspondence.urgency")
+
+
+@pytest.mark.parametrize(
+    ("path", "value", "problem"),
+    [
+        (
+            (*U, "levels", "urgent", "colour"),
+            "red",
+            "contracts.correspondence.urgency.levels.urgent: unknown key 'colour'",
+        ),
+        ((*U, "scoring", "weights"), [1], "contracts.correspondence.urgency.scoring: unknown key 'weights'"),
+        ((*U, "lessons", 0, "why"), "x", "contracts.correspondence.urgency.lessons[0]: unknown key 'why'"),
+        (("sources", "guide", "url"), "x", "sources.guide: unknown key 'url'"),
+        (("sources", "guide", "repository"), " ", "sources.guide.repository: must be non-blank text"),
+        (("sources", "guide", "path"), None, "sources.guide.path: must be non-blank text"),
+        (("sources", "guide", "note"), {"a": 1}, "sources.guide.note: must be non-blank text"),
+        (
+            ("sources", "guide", "commit"),
+            "g" * 40,
+            "sources.guide.commit: must be a 40-character commit or absent",
+        ),
+        (
+            ("sources", "guide", "commit"),
+            None,
+            "sources.guide.commit: must be a 40-character commit or absent",
+        ),
+        (("design",), "", "design: must be non-blank text"),
+        (("version",), None, "version: must be non-blank text"),
+        (
+            (*U, "open_questions"),
+            ["Fine.", " "],
+            "contracts.correspondence.urgency.open_questions[1]: must be non-blank text",
+        ),
+        (
+            (*U, "by_subclass"),
+            {"email": ""},
+            "contracts.correspondence.urgency.by_subclass.email: must be non-blank text",
+        ),
+        (
+            (*U, "what"),
+            "bad \ud800 text",
+            "contracts.correspondence.urgency.what: must be valid Unicode text",
+        ),
+    ],
+)
+def test_each_nested_part_is_checked(
+    committed_profile: ClientProfile, path: tuple[Any, ...], value: Any, problem: str
+) -> None:
+    assert problems_of(_set(urgency(), path, value), committed_profile) == [problem]
+
+
+def test_duplicate_scale_names_and_empty_sources_are_refused(committed_profile: ClientProfile) -> None:
+    raw = urgency(scale=["routine", "urgent", "urgent", "critical"])
+    assert (
+        "contracts.correspondence.urgency.scale: must list at least two distinct level names, lowest first"
+        in problems_of(raw, committed_profile)
+    )
+    raw = minimal()
+    raw["sources"] = {}
+    assert problems_of(raw, committed_profile) == [
+        "sources: must map a source id to its repository, commit and path",
+        "contracts.correspondence.sender.lessons[0].source: 'guide' is not a declared source",
+    ]
+
+
+def test_a_prediction_off_the_scale_earns_nothing(committed_profile: ClientProfile) -> None:
+    contract = parse_contracts(urgency(), committed_profile, digest="0" * 64).get("correspondence", "urgency")
+    assert contract is not None and contract.scale is not None
+    assert contract.scale.credit("routine", "panic") == 0.0
+    with pytest.raises(ValueError, match="not on the scale"):
+        contract.scale.credit("panic", "routine")
+
+
+def test_the_loaded_mappings_are_read_only(committed_profile: ClientProfile) -> None:
+    contracts = load_contracts(CONTRACTS_FILE, committed_profile)
+    sender = contracts.contracts["insurance_claim.date_of_loss"]
+    for mapping in (
+        contracts.contracts,
+        contracts.sources,
+        contracts.sources["guide"],
+        contracts.type_rules,
+        sender.by_subclass,
+    ):
+        with pytest.raises(TypeError):
+            mapping["x"] = "y"  # type: ignore[index]
+
+
+#: Legal anchor phrases the contracts name on purpose as places to look; they are generic
+#: drafting formulas, not text that identifies a document.
+ANCHORS = ("made and entered into as of", ", organized under the laws of")
+
+
+def test_no_contract_text_copies_a_document(committed_profile: ClientProfile) -> None:
+    """No run of six words in what the prompts are built from appears verbatim in a near-gold
+    evidence span (document text), apart from the named legal anchors."""
+    contracts = load_contracts(CONTRACTS_FILE, committed_profile)
+    texts = list(contracts.type_rules.values())
+    for c in contracts.contracts.values():
+        texts += [c.what, c.source, c.empty, c.normalisation, *c.by_subclass.values(), *c.open_questions]
+        texts += [lesson.text for lesson in c.lessons]
+        if c.scale:
+            texts += [c.scale.rating_method, c.scale.scoring.calibration]
+            texts += [part for level in c.scale.levels for part in (level.definition, *level.flags)]
+    spans = []
+    for path in sorted((ROOT / "labels/near-gold-2026-11-30-r3").glob("*.jsonl")):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            for label in json.loads(line)["labels"].values():
+                spans += [" ".join(e["text"].split()).lower() for e in label.get("evidence") or []]
+    corpus = "\n".join(spans)
+    copied = set()
+    for text in texts:
+        words = re.findall(r"[A-Za-z0-9$%'.,]+", text)
+        for i in range(len(words) - 5):
+            run = " ".join(words[i : i + 6]).lower()
+            if run in corpus and not any(
+                run in " ".join(re.findall(r"[A-Za-z0-9$%'.,]+", a)) for a in ANCHORS
+            ):
+                copied.add(run)
+    assert copied == set()

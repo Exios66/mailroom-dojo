@@ -11,8 +11,10 @@ level, one rating method and an ordinal scoring rule (a credit per distance in l
 The contracts are the single source the labeler and reviewer prompts are generated from, so
 ``load_contracts`` refuses anything a prompt could not rest on: a field or subclass the client
 profile does not define, a type that differs from the profile's, a blank part, a lesson without
-a known source, a scale that is not the field's whole vocabulary in order, or an unknown key.
-Every problem is listed in one ``ConfigError``.
+a known source, a scale on a field with no vocabulary or one that is not the field's whole
+vocabulary in its order, a credit list that does not start at 1 or that rises, text that is not
+valid Unicode, or an unknown key. Every problem is listed in one ``ConfigError``; the loaded
+mappings are read-only.
 
 The evidence rules read only each contract's ``scale``
 (``mailroom_labels.evidence_rules.load_contract_scales``); this module reads the rest.
@@ -24,6 +26,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 
 import yaml
@@ -87,8 +90,13 @@ class Scale:
 
     def credit(self, expected: str, predicted: str) -> float:
         """The ordinal credit of ``predicted`` against ``expected``: the scoring's credit for the
-        number of levels between them."""
+        number of levels between them. A prediction off the scale earns 0; an expected value off
+        the scale is a ``ValueError`` (the label layer never holds one)."""
         names = self.names
+        if expected not in names:
+            raise ValueError(f"expected value {expected!r} is not on the scale {list(names)}")
+        if predicted not in names:
+            return 0.0
         return self.scoring.credit_by_steps[abs(names.index(expected) - names.index(predicted))]
 
 
@@ -135,6 +143,11 @@ def _text(value: Any, where: str, problems: list[str]) -> str:
     if not (isinstance(value, str) and value.strip()):
         problems.append(f"{where}: must be non-blank text")
         return ""
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        problems.append(f"{where}: must be valid Unicode text")
+        return ""
     return value.strip()
 
 
@@ -165,8 +178,12 @@ def _scale(
         problems.append(f"{where}.scale: must list at least two distinct level names, lowest first")
         names_raw = []
     names = [str(n) for n in names_raw]
-    if vocabulary is not None and names and sorted(names) != sorted(vocabulary):
-        problems.append(f"{where}.scale: must be exactly the field's vocabulary {list(vocabulary)}")
+    if vocabulary is None:
+        problems.append(f"{where}.scale: only a field with a closed vocabulary can have a scale")
+    elif names and tuple(names) != vocabulary:
+        problems.append(
+            f"{where}.scale: must be exactly the field's vocabulary in its order {list(vocabulary)}"
+        )
     levels_raw = raw.get("levels", {})
     if not isinstance(levels_raw, Mapping):
         problems.append(f"{where}.levels: must map each level to its definition and flags")
@@ -178,6 +195,8 @@ def _scale(
         body = levels_raw.get(name)
         at = f"{where}.levels.{name}"
         if not isinstance(body, Mapping):
+            if name in levels_raw:
+                problems.append(f"{at}: must map definition and flags")
             continue
         _unknown(body, _LEVEL_KEYS, at, problems)
         definition = _text(body.get("definition"), f"{at}.definition", problems)
@@ -204,7 +223,10 @@ def _scoring(raw: Any, where: str, n_levels: int, problems: list[str]) -> Scorin
     credits: tuple[float, ...] = ()
     if not (
         isinstance(credits_raw, list)
-        and all(isinstance(c, (int, float)) and not isinstance(c, bool) for c in credits_raw)
+        and all(
+            isinstance(c, float) or (isinstance(c, int) and not isinstance(c, bool) and abs(c) <= 1)
+            for c in credits_raw
+        )
     ):
         problems.append(f"{where}.credit_by_steps: must list one number per distance in levels")
     else:
@@ -271,10 +293,10 @@ def _contract(
         _unknown(item, {"lesson", "source"}, at, problems)
         text = _text(item.get("lesson"), f"{at}.lesson", problems)
         source = item.get("source")
-        if source not in sources:
+        if not (isinstance(source, str) and source in sources):
             problems.append(f"{at}.source: {source!r} is not a declared source")
             continue
-        lessons.append(Lesson(text, str(source)))
+        lessons.append(Lesson(text, source))
     questions_raw = raw.get("open_questions", [])
     if not isinstance(questions_raw, list):
         problems.append(f"{where}.open_questions: must be a list")
@@ -288,7 +310,7 @@ def _contract(
         type=field_spec.type,
         what=_text(raw.get("what"), f"{where}.what", problems),
         source=_text(raw.get("source"), f"{where}.source", problems),
-        by_subclass=by_subclass,
+        by_subclass=MappingProxyType(by_subclass),
         empty=_text(raw.get("empty"), f"{where}.empty", problems),
         normalisation=_text(raw.get("normalisation"), f"{where}.normalisation", problems),
         lessons=tuple(lessons),
@@ -313,7 +335,7 @@ def parse_contracts(
         problems.append(f"status: must be one of {list(STATUSES)}")
     _text(raw.get("design"), "design", problems)
     sources_raw = raw.get("sources")
-    sources: dict[str, dict[str, str]] = {}
+    sources: dict[str, Mapping[str, str]] = {}
     if not (isinstance(sources_raw, Mapping) and sources_raw):
         problems.append("sources: must map a source id to its repository, commit and path")
         sources_raw = {}
@@ -322,12 +344,18 @@ def parse_contracts(
             problems.append(f"sources.{sid}: must be a mapping")
             continue
         _unknown(src, _SOURCE_KEYS, f"sources.{sid}", problems)
-        for part in ("repository", "path"):
-            _text(src.get(part), f"sources.{sid}.{part}", problems)
+        entry = {
+            part: _text(src.get(part), f"sources.{sid}.{part}", problems) for part in ("repository", "path")
+        }
+        if "note" in src:
+            entry["note"] = _text(src.get("note"), f"sources.{sid}.note", problems)
         commit = src.get("commit")
-        if commit is not None and not (isinstance(commit, str) and len(commit) == 40):
-            problems.append(f"sources.{sid}.commit: must be a 40-character commit or absent")
-        sources[str(sid)] = {k: str(v) for k, v in src.items()}
+        if "commit" in src:
+            if isinstance(commit, str) and len(commit) == 40 and all(c in "0123456789abcdef" for c in commit):
+                entry["commit"] = commit
+            else:
+                problems.append(f"sources.{sid}.commit: must be a 40-character commit or absent")
+        sources[str(sid)] = MappingProxyType(entry)
     type_rules_raw = raw.get("type_rules")
     type_rules: dict[str, str] = {}
     if not isinstance(type_rules_raw, Mapping):
@@ -353,9 +381,9 @@ def parse_contracts(
         version=version,
         status=str(status),
         sha256=digest,
-        sources=sources,
-        type_rules=type_rules,
-        contracts=contracts,
+        sources=MappingProxyType(sources),
+        type_rules=MappingProxyType(type_rules),
+        contracts=MappingProxyType(contracts),
     )
 
 
