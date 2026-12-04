@@ -1,5 +1,7 @@
 # Design integration: the engine go, the core extraction schema and the threshold method
 
+**Decision records:** [ADR-0013](../adr/0013-the-policy-file-is-the-graph.md) (its 2026-12-03 update: policies name registry ids), [ADR-0014](../adr/0014-no-patch-layer.md).
+
 Date: 2026-12-03. Status: proposed, for the owner's review, except Q2, Q3, Q9 and Q10 of
 section 7, which the owner decided on 2026-12-03. Nothing else here is decided until the owner
 confirms it.

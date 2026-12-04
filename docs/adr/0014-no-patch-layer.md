@@ -4,6 +4,8 @@
 **Date:** 2026-12-02
 **Deciders:** JJB (request: make sure the old stack's hotfix pile-up can never happen in this
 workspace)
+**Design:** [`2026-12-02-engine-plan.md`](../plans/2026-12-02-engine-plan.md)
+**Related:** [`2026-12-03-design-integration.md`](../plans/2026-12-03-design-integration.md)
 
 ## Context
 

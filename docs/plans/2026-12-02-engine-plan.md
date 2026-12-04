@@ -1,5 +1,7 @@
 # Project 5: the engine
 
+**Decision records:** [ADR-0013](../adr/0013-the-policy-file-is-the-graph.md), [ADR-0014](../adr/0014-no-patch-layer.md).
+
 Serves R1, R2, R3, R4, R5, R8, R9 and R10 of `docs/specs/2026-11-18-lean-rewrite-design.md`.
 Package: `packages/engine/` (`mailroom_engine`; scaffold from E1). Configuration it reads:
 `config/policies/` and `config/prompts/<prompt_set>/` (both planned) and

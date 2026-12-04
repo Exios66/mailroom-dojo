@@ -1,5 +1,7 @@
 # Launcher operator tools: refreshed inventory and port plan
 
+**Decision records:** none.
+
 Date: 2026-12-02. Serves R7 (and R8, R9) of `docs/specs/2026-11-18-lean-rewrite-design.md`.
 Package: `packages/launcher/` (`mailroom_launcher`, planned, project 6). Docs only: nothing in
 any repository was changed to write it, and nothing here is built yet.
