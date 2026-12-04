@@ -1127,6 +1127,44 @@ def test_a_band_ceiling_breach_is_listed_with_its_class_and_subclass(band_worksp
     assert [item for item in doc["ceiling_breaches"] if item["id"] == "route.judge_band"] == expected
 
 
+def test_a_band_row_the_split_assignments_do_not_put_in_dev_is_refused(band_workspace):
+    """PR #67 into PR #68: the split cross-check covers band rows as well as cutoff rows, so a
+    judge band row whose document the assignments put in held-out is refused naming its row
+    number (the 160 cutoff rows come first), never its id."""
+    rows = synthetic_rows() + synthetic_band_rows()
+    lines = [{"id": item["doc_id"], "set": "dev"} for item in rows]
+    lines[165]["set"] = "heldout"
+    band_workspace["splits"].write_text("".join(json.dumps(item) + "\n" for item in lines), encoding="utf-8")
+    with pytest.raises(ConfigError, match="split assignments put in dev only") as raised:
+        fit(
+            band_workspace["registry"],
+            band_workspace["rows"],
+            splits_path=band_workspace["splits"],
+            inputs={},
+        )
+    assert raised.value.context["row"] == 166
+    assert raised.value.context["rows_by_assigned_set"] == {"heldout": 1}
+    assert rows[165]["doc_id"] not in str(raised.value)
+
+
+def test_check_finds_a_hand_edit_of_a_band_fitted_file(band_workspace, capsys):
+    """PR #67 into PR #68: the body hash covers a band point's nested bands, so a fitted file with
+    a judge band checks clean as written and names ``fitted_body`` after one band's ``low`` is
+    edited by hand."""
+    assert run(band_workspace) == 0
+    text = band_workspace["out"].read_text(encoding="utf-8")
+    labels = {"labels_manifest": yaml.safe_load(text)["inputs"]["labels_manifest"]}
+    arguments = (band_workspace["out"], band_workspace["registry"], band_workspace["rows"])
+    assert check(*arguments, splits_path=band_workspace["splits"], inputs=labels) == []
+    edited, count = re.subn(r"low: [0-9.]+", "low: 0.01", text, count=1)
+    assert count == 1 and edited != text
+    band_workspace["out"].write_text(edited, encoding="utf-8")
+    assert check(*arguments, splits_path=band_workspace["splits"], inputs=labels) == ["fitted_body"]
+    capsys.readouterr()
+    assert run(band_workspace, "--check") == 1
+    assert capsys.readouterr().out.startswith("edited: ")
+
+
 def test_a_cutoff_only_fit_reads_no_band_policy(workspace):
     """Without judge band rows the fit neither reads nor lists the band's policy, and carries no
     judge_quality: a cutoff-only fit holds the keys it held before the band existed."""
