@@ -1,5 +1,6 @@
 """Label export (D3): resolutions become a ``review`` snapshot through the labels importer,
-and ``mailroom_labels.resolve`` reads them back as gold with the reviewer.
+and ``mailroom_labels.resolve`` reads them back as silver (``near_gold``) with the reviewer:
+a desk decision is a person's review outside a signed gold gate round (ADR-0011).
 
 Real record roots and real snapshots in ``tmp_path``; the labels package reads the snapshot
 with its own loader, layer reader and resolver (nothing of it is mocked).
@@ -91,7 +92,7 @@ def tree(directory: Path) -> dict[str, bytes]:
 # --- the round trip -----------------------------------------------------------------
 
 
-def test_round_trip_correct_is_gold_with_the_reviewer(env: SimpleNamespace, tmp_path: Path) -> None:
+def test_round_trip_correct_is_silver_with_the_reviewer(env: SimpleNamespace, tmp_path: Path) -> None:
     acted = decide(
         env.desk,
         "d1",
@@ -115,13 +116,13 @@ def test_round_trip_correct_is_gold_with_the_reviewer(env: SimpleNamespace, tmp_
     name = doc.fields["f_name"]
     assert (name.value, name.status, name.rank, name.reviewer) == (
         "Synthetic Corrected",
-        "gold",
-        "review:gold",
+        "near_gold",
+        "review:near_gold",
         "human:desk:rv-a",
     )
     assert name.source == "review:human-desk:rv-a"
     flag = doc.fields["f_flag"]
-    assert (flag.value, flag.status, flag.reviewer) == ("yes", "gold", "human:desk:rv-a")
+    assert (flag.value, flag.status, flag.reviewer) == ("yes", "near_gold", "human:desk:rv-a")
     rows = rows_of(out)
     assert {r["field"]: r["verdict"] for r in rows} == {"f_name": "correct", "f_flag": "accept"}
     assert {r["reviewed_at"] for r in rows} == {acted.event.ts}
@@ -151,7 +152,7 @@ def test_approve_as_is_confirms_only_the_listed_fields(env: SimpleNamespace, tmp
     assert set(labels["d1"].fields) == {"f_name"}
     assert (labels["d1"].fields["f_name"].value, labels["d1"].fields["f_name"].status) == (
         "Shown Name",
-        "gold",
+        "near_gold",
     )
     assert [r["verdict"] for r in rows_of(out)] == ["accept"]
     assert (result.resolutions, result.decisions) == (2, 1)
@@ -202,7 +203,7 @@ def test_the_latest_resolution_of_a_document_counts(env: SimpleNamespace, tmp_pa
     assert sorted(n.reason for n in held.not_exported) == ["back_in_review", "superseded"]
 
     # The reopened episode is then closed by a non-desk event (another node's output): the
-    # doubted decision still does not count, and it is listed, never exported as gold.
+    # doubted decision still does not count, and it is listed, never exported.
     engine_append(env.root, "r1", "d1", "output", node="step")
     closed = env.desk.export_labels(tmp_path / "three")
     assert rows_of(tmp_path / "three") == []
@@ -472,7 +473,9 @@ def test_notes_reach_only_the_row_the_labels_shape_gives_them(env: SimpleNamespa
         "note",
         "origin",
         "reviewed_at",
+        "gate",
     }
+    assert by_field["f_name"]["gate"] is None  # outside a gate round: silver (ADR-0011)
 
 
 def test_a_corrupt_correction_blob_is_unreadable_not_fatal(

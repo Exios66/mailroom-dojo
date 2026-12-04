@@ -5,8 +5,10 @@ run under the root when ``run_ids`` is ``None``), reads each correction blob
 (``mailroom-desk/correction/v1``), writes one ``decisions.jsonl`` per run in the labels
 review shape (``mailroom-labels/review/v1``), and builds a review snapshot from those files
 with ``mailroom_labels.importers.review.build_review``. The labels package's rules then
-apply unchanged: a decision whose reviewer model is ``human`` is ``gold`` (rank
-``review:gold``), and the reviewer is recorded.
+apply unchanged: a desk decision is a person's review outside a signed gold gate round, so
+its row carries a null ``gate`` and reads as silver (``near_gold``, rank ``review:near_gold``;
+ADR-0011), and the reviewer is recorded. Only a gate round's import makes gold; the desk
+never writes a ``gate`` block.
 
 One row per field verdict of a counted resolution::
 

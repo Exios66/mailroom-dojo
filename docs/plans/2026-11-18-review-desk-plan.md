@@ -108,8 +108,9 @@ decision, the reviewer and the versions shown. Only fields the reviewer confirme
 candidates (a bulk "confirm shown fields" action lists them explicitly; nothing is confirmed by
 omission). `desk export-labels` scans resolution events, writes `decisions.jsonl` rows in
 `mailroom-labels/review/v1` with `reviewer={model:"human", role:"desk:<id>"}` and builds a review
-snapshot with `mailroom_labels.importers.review.build_review`, so human decisions are `gold`
-(`review:gold`) with the reviewer recorded and the labels precedence is untouched. The export is
+snapshot with `mailroom_labels.importers.review.build_review`, so human decisions are labels
+with the reviewer recorded and the labels precedence is untouched (silver, `near_gold`, since
+ADR-0011: only a signed gold gate round makes gold). The export is
 derived and repeatable: the record stays the truth. Class decisions are listed as not exported until
 the labels package has a class layer (follow-up).
 
@@ -141,7 +142,7 @@ failures (R8); `docs/test-strategy-desk.md` has the matrix.
 | D0 | This plan, ADR-0008, test strategy, README layout line | done |
 | D1 | Package skeleton; models; review policy and reviewer registry (load, validate, hash); `enqueue` with rules and sampling; queue fold; agreement with `Index.review_queue()` | done |
 | D2 | assign, claim, release, lease expiry, escalate, defer, reopen; resolve (4 resolutions) with correction blob, validation against the client profile, optimistic concurrency; multi-process tests | done (the caller passes the client's `ClientProfile` to `resolve`; the lease length is the policy's `lease` section) |
-| D3 | Case view (version chain by blob role, capped text, no server path; `prefill_ref` resolved by name only, never as a path); `export-labels` through `build_review`; round trip through `mailroom_labels.resolve` shows gold with the reviewer | done (Python API `Desk.view` and `Desk.export_labels`; the `export-labels` CLI command is D4; the text cap is the policy's `view` section, which changed every policy hash once) |
+| D3 | Case view (version chain by blob role, capped text, no server path; `prefill_ref` resolved by name only, never as a path); `export-labels` through `build_review`; round trip through `mailroom_labels.resolve` shows the label with the reviewer (silver, `near_gold`, since ADR-0011) | done (Python API `Desk.view` and `Desk.export_labels`; the `export-labels` CLI command is D4; the text cap is the policy's `view` section, which changed every policy hash once) |
 | D4 | `human_review` node, `Disposition`, entry-point registration, a fake engine loop test (park, wait, resume) over a real record; CLI | not started |
 | D5 | HTTP API with old-shape compatibility routes and token identity; size caps in config for correction text and for blobs the view reads (known gap after D3: a 50 MB note is stored and the view reads whole blobs before capping) | not started |
 | D6 | Web desk UI (rebuild of the sandbox desk on case data, evidence quotes, structured edits, identity, audit panel) | not started (a later chunk) |

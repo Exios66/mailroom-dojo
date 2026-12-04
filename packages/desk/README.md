@@ -204,7 +204,11 @@ Also `assign`, `release`, `escalate`, `defer` and `reopen` (see `desk.py`, "Case
   `decisions.jsonl` row per listed field of each counted resolution, in the labels review
   shape with `reviewer={model: "human", role: "desk:<id>"}` and `reviewed_at` the
   resolution's time, and builds the snapshot with `mailroom_labels.importers.review.build_review`,
-  so the labels resolver reads the rows as `gold` (`review:gold`) with the reviewer. The
+  so the labels resolver reads the rows as silver (`near_gold`, rank `review:near_gold`) with
+  the reviewer: a desk decision is a review outside a signed gold gate round (ADR-0011), and
+  only a gate round makes gold. The export does not filter by split yet: a decision on a
+  document in the held-out split is exported like any other, so keep held-out documents out
+  of desk runs until the split filter (a follow-up) lands. The
   latest resolution of a document in a run counts; earlier ones are `superseded`; a
   document back in review (`back_in_review`), a decision followed by a new review episode
   that another node's event closed (`returned_to_review`), a reject, a class decision (no

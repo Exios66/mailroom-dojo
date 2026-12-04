@@ -69,8 +69,11 @@ POLICY: dict[str, Any] = {
 PROFILE: dict[str, Any] = {
     "client": "synthetic-desk-client",
     "dataset": {"repository": "example/synthetic", "revision": "0" * 40},
-    "precedence": ["review:gold", "hub"],
-    "scorable_statuses": ["hub", "gold"],
+    # A desk decision is a person's review outside a signed gold gate round, so the labels
+    # package reads it as silver (``near_gold``, rank ``review:near_gold``; ADR-0011).
+    "precedence": ["review:near_gold", "hub"],
+    "scorable_statuses": ["hub", "near_gold"],
+    "tiers": {"gold": ["gold"], "ground_truth": ["hub"], "silver": ["interim", "near_gold", "staged"]},
     "vocabularies": {"yes_no": ["yes", "no"]},
     "classes": {
         "kind_a": {
