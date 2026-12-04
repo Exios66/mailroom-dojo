@@ -230,6 +230,8 @@ def test_report_shows_the_review_load_of_subclasses_with_no_band(band_fitted):
     share = f"{40 / total:.4f}"
     assert f"| {name} | {subclass} | no_signal | " in report
     section = report.split("review load from subclasses with no band", 1)[1].split("\n## ", 1)[0]
-    row = next(line for line in section.splitlines() if line.startswith(f"| {name} | {subclass} | no_signal | "))
+    row = next(
+        line for line in section.splitlines() if line.startswith(f"| {name} | {subclass} | no_signal | ")
+    )
     assert row.endswith(f"| 2 | 40 | {share} |")
     assert f"40 of {total} out-of-fold reviews ({share})" in report

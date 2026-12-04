@@ -120,8 +120,15 @@ def _no_band_load(point: str, bands: Mapping[str, Mapping[str, Mapping[str, Any]
     if not load:
         return [*lines, "None.", ""]
     rows = [
-        [name, subclass, band["basis"], _number(band["n"]), _number(band["unscorable"]),
-         _number(band["reviewed"]), _number(band["reviewed"] / total if total else None)]
+        [
+            name,
+            subclass,
+            band["basis"],
+            _number(band["n"]),
+            _number(band["unscorable"]),
+            _number(band["reviewed"]),
+            _number(band["reviewed"] / total if total else None),
+        ]
         for _, name, subclass, band in load
     ]
     carried = sum(band["reviewed"] for *_, band in load)
