@@ -163,8 +163,9 @@ each one. The orchestrator adds a line when a new one gets through
 - A claim that CircleCI reported or passed, with no commit status or check run on that
   head to show it (none reported on `main` as of 2026-12-04).
 - A claim that CI runs a check it does not run yet (`-n auto` for the package suites).
-- A feature PR whose base is not `develop` after the ADR-0021 cutover, or a promotion PR
-  merged by squash.
+- A feature PR whose base is `main` or `staging` after the ADR-0021 cutover (its base is
+  `develop`, or another feature branch when it is stacked), or a promotion PR merged by
+  squash.
 - A guard or report prints the text it matched into a public CI log. Name the commit, PR
   or file only.
 - A fact changed in one doc but not in the others that repeat it (counts, paths, commands,
