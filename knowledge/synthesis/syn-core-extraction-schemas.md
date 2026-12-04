@@ -38,7 +38,9 @@ on label evidence. Each subclass has a schema **derived** from its class core by
 passing evidence and a field contract). Every version is a file with its own hash, written
 by a script and recorded in a hash-chained admission log; no version is ever edited. The
 engine asks for exactly the fields of a document's effective schema, and the Dojo scores
-exactly those. The decisions are ADR-0009 to ADR-0012 ([[src-adr-0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring]], [[src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass]], [[src-adr-0011-label-tiers-gold-ground-truth-silver]], [[src-adr-0012-the-gold-gate-and-the-labeling-benchmark]]). Related terms on
+exactly those. The designs are [[src-plans-2026-12-03-core-extraction-schema-design]] and
+[[src-plans-2026-12-03-gold-gate-and-subclass-schemas-design]], with the inputs in
+[[src-handoff-2026-12-03-core-schema-inputs]]. The decisions are ADR-0009 to ADR-0012 ([[src-adr-0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring]], [[src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass]], [[src-adr-0011-label-tiers-gold-ground-truth-silver]], [[src-adr-0012-the-gold-gate-and-the-labeling-benchmark]]). Related terms on
 `main`: [[term-client-profile]], [[term-scorable-field]], [[term-label-snapshot]],
 [[term-gold]], [[term-near-gold]]; the client profile is under
 [[cfg-clients-mailroom-dataset]] and the label code is [[pkg-labels]].
@@ -79,7 +81,8 @@ owner ruling of 2026-12-04); the gold gate later confirms or evicts it. No subcl
 Done on `main` (#20, `8a54d80`): the three designs approved on 2026-12-03 and ADR-0009 to
 ADR-0012; core plan steps 0.1 to 2 (the near-gold import as r4, split sets, merger
 `agreement_date`, the field evidence report, the provisional evidence rules); gold gate G1
-(label tiers and the `staged` rank). Done on branches: G2 (the v1 lineages, no PR yet); G5
+(label tiers and the `staged` rank). Done on branches: G2 (the v1 lineages and the family layer; gates pass on its head, PR not
+opened yet); G5
 part 1 (field contracts, PR #24); the MAUD and CUAD design (approved; later changes await the
 owner's confirmation, PR #22).
 

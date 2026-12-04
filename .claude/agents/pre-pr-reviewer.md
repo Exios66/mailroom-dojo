@@ -112,7 +112,7 @@ READY | FIX FIRST
 <model and effort you ran on>
 ## Checklist
 1. Claims against the code - checked: <how> | n/a: <why>
-… (one line for each of items 1 to 12)
+… (one line for each of items 1 to 13)
 ## Findings
 1. [BLOCKING|MAJOR|MINOR] [CONFIRMED|UNCONFIRMED] path:line - <defect>
    Probe: <command> -> <output that shows it>

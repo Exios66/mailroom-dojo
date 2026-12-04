@@ -57,9 +57,12 @@ by more than about 20% or its wall time by more than about 25% since the last en
    `docs/test-strategy-<package>.md`. For each, apply one deliberate mutation and check
    that at least one test goes red. A mutation that nothing catches is a gap: write the
    test. Restore every mutation; never commit one.
-3. **Bloat.** List tests that fail on no mutation you tried, near-duplicates (same calls,
-   different literals), tests of private helpers with no contract, and fixtures used once.
-   Fold, parametrize or delete them, each with its reason.
+3. **Bloat.** List candidates: tests that failed on no mutation you tried, near-duplicates
+   (same calls, different literals), tests of private helpers with no contract, and
+   fixtures used once. A sampled mutation that a test survives does not make it redundant:
+   read the behaviour it names (bar item 1) and check that another test covers it. Fold or
+   parametrize near-duplicates; delete a test only when no named behaviour is lost (bar
+   item 2), each with its reason.
 4. **Quality.** Check the order-leak rules (`AGENTS.md`, section 6): no state left behind,
    `tmp_path` only, dependencies resolved at call time, deterministic parametrize ids.
 5. **Record it.** Append an entry to `docs/test-suite-log.md` (date, package, commit,

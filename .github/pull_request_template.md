@@ -29,7 +29,7 @@ scoring, labels, governance guard, anything a run or score reads).
 | Scores and gate numbers (Dojo output, reports) | | | |
 | Governance (`.claude/`, `.github/`, `.circleci/`, `tools/governance/`, bot configs) | | | |
 | Docs, ADRs, wiki (`docs/`, `knowledge/`) | | | |
-| Other repositories (sandbox, `llm-mailroom`, `llm-dojo-scoring`) | | | |
+| Other repositories (sandbox, `llm-mailroom`, `llm-dojo-scoring`); "none" says why | | | |
 
 **Start review at:** `<file or function>`. **Safe to skim:** `<generated files, fixtures>`.
 
@@ -82,7 +82,7 @@ Commit: `<short sha>`
 ## Checklist
 
 - [ ] Evidence taken on the final commit, on a clean tree
-- [ ] Every behaviour change has a test, and one was shown to fail (R8); no test skipped, deleted or loosened
+- [ ] Every behaviour change has a test, and one was shown to fail (R8); no test skipped or loosened to get green, and any deleted test names what still covers its behaviour
 - [ ] Package boundaries hold; tuning lives in `config/` or `labels/`, not in code
 - [ ] Docs, READMEs and the wiki page for this change match; every path and command named exists
 - [ ] No real model call, paid run or hosted write without the owner's go-ahead

@@ -15,9 +15,11 @@ code differs from `main`). Machine: the cloud session's container. Measured, not
 | Parallel wall time | `.venv/bin/python -m pytest -q -n auto -p no:cacheprovider --durations=15` | `4839 passed, 15 skipped in 83.44s` (real 1m24s, user 4m36s) |
 | Skips | `.venv/bin/python -m pytest -q -n auto -rs -p no:cacheprovider` | all 15 are opt-in parity checks needing an outside checkout: 13 in `record` (`MAILROOM_SANDBOX_CHECKOUT`), 1 in `dojo` (`OLD_DOJO_CHECKOUT`), 1 in `dictionaries` (`llm_dojo_scoring` importable) |
 
-Test functions per package (`grep -c 'def test_'` over `packages/<p>/tests`; parametrized cases
-count once): record 573 in 23 files, dojo 554 in 33, labels 514 in 26, common 271 in 12, desk 151
-in 7, dictionaries 117 in 7.
+Collected test cases per package (`pytest packages/<p>/tests --co -q`; the growth trigger reads
+these): dojo 1810, labels 948, record 913, common 482, desk 338, dictionaries 247, and the
+workspace `tests/` 116, which sum to 4854 (4839 passed plus 15 skipped). Test functions
+(`grep -c 'def test_'`, parametrized cases once): record 573 in 23 files, dojo 554 in 33, labels
+514 in 26, common 271 in 12, desk 151 in 7, dictionaries 117 in 7.
 
 Slowest calls (parallel run): `record` `test_record_machine` (stateful, 14.7 s); `dojo`
 `test_hostile_values_score_in_bounds_and_in_time[str100000]` (8.6 s); `record`

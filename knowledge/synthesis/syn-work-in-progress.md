@@ -29,6 +29,9 @@ merges. The branch and its pull request win over this page: check the head sha b
 rely on a line about it.
 
 How to keep this page true is in `knowledge/_meta/SCHEMA.md`, "Keeping the wiki current".
+Which design is current is in [[src-plans-readme]]; the step names below (G2, G5, threshold
+tasks) come from [[src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan]] and
+[[src-plans-2026-12-03-threshold-method-plan]].
 Tracking issue #21 (core extraction schemas) and #25 (label repair) hold the live-work
 table, which says which work thread owns which branch.
 
@@ -38,6 +41,7 @@ table, which says which work thread owns which branch.
 |:---|:---|:---|:---|
 | #24 | `claude/project-thread-ny2el5` (`1a9d088`), base `main` | Gold gate G5 part 1: `contracts.yaml` (45 provisional field contracts; `instrument_kind` removed; `urgency` gets its 4-level scale), `mailroom_labels.contracts` and its tests | Its one review and the owner's merge go-ahead. Retargeted from #20's branch after #20 merged; its diff is now its own 12 files |
 | #22 | `claude/project-thread-x3dsfb` (`cd4b09b`), base `main` | The design for merger and contract schemas from MAUD and CUAD: a transformed snapshot, new merger and contract cores, consideration and contract families, a family layer between core and subclass; amendment notes on the two 2026-12-03 schema designs | Review; the owner's confirmation of the changes made after approval. Retargeted from `claude/gallant-knuth-pt23ag`; its diff is now its own 4 files. Its description still names an older head |
+| #26 | `claude/affectionate-noether-h53ah7`, base `main` | The concise PR template with a blast map, the CodeRabbit and CodeAnt configs, the test-suite upkeep rule and its log, and this re-ingest | The owner's merge go-ahead (no CircleCI status reports yet, so the interim gate applies) |
 | #16 | `claude/sleepy-dijkstra-2psf0y` (`1df66dd`) | Engine plan and the `packages/engine` E1 scaffold, ADR-0013 and ADR-0014, the no-patch-layer check; the design integration notes and the archive integration design; dated update notes on the 2026-12-03 designs | Merge conflicts with `main` since #20 merged (the 2026-12-03 designs and plans, `docs/adr/README.md`, `docs/plans/2026-11-18-workspace-port-design.md`, `Makefile`, `README.md`); the owner's answers to Q1 and Q4 to Q8 of its integration notes |
 | #18 | `claude/keen-cray-d18qgx` (`59a298e`) | Desk tasks D2 (case actions and resolve) and D3 (case view and label export); the review policy gains `lease` and `view` | Five design calls the PR lists for the owner to confirm |
 | #17 | `claude/review-gateway-mcp-design` (`d8c1840`) | A draft design for an MCP review gateway in front of the desk | The owner fleshing it out; marked not for merge yet |
@@ -46,7 +50,7 @@ table, which says which work thread owns which branch.
 
 | Branch (head) | What it holds | State |
 |:---|:---|:---|
-| `claude/project-thread-tujkjj` (`f5a6292`) | Gold gate G2: the v1 schema lineages (5 cores, 55 subclasses), `derive_schemas.py`, `mailroom_labels.extraction_schema`; the family layer for round 2 (`schema_families.py`, `schema_calibration.py`) | Unfinished checkpoint (issue #21: tests and lint failing). Built on #20's branch before its r4 re-import, so it needs #20's final head and `main` merged in before a pull request |
+| `claude/project-thread-tujkjj` (`f5a6292`) | Gold gate G2: the v1 schema lineages (5 cores, 55 subclasses), `derive_schemas.py`, `mailroom_labels.extraction_schema`; the family layer for round 2 (`schema_families.py`, `schema_calibration.py`) | Its gates pass at `f5a6292` (labels tests, ruff, mypy, codespell, `derive_schemas.py --check`); the tracker's "tests and lint failing" predates `3f77dd1`. Built on #20's branch before its r4 re-import, so it needs #20's final head and `main` merged in before a pull request |
 | `claude/project-thread-83eej0` (`1a3c55e`) | Core specialist prompts for insurance, correspondence and corporate (`config/prompts/core_v1/`), a manifest and the prompt-alignment check | Checkpoint; built on the G2 branch at `1d0e6fd`; candidate, unmeasured |
 | `claude/project-thread-x3dsfb-plan` (`f234237`) | The MAUD and CUAD build plan, tasks 1 to 11 | Written, in its last review; stacked on #22's branch (now current with it) |
 | `claude/project-thread-fhfulg` (`8886245`) | The silver gap catalog (`docs/label-roadmap/2026-12-04/`) behind issue #25 | Ready for a pull request; one commit on top of `main` before #20, so it needs `main` merged in |

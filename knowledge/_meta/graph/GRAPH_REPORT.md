@@ -44,11 +44,11 @@ _Entities joining source clusters that share no other entity. Remove one and par
 
 _Auto-detected clusters (greedy modularity). Each label is the title of the cluster's most-connected page, not an LLM summary._
 
-- **Workspace port: system design for the r…** — 46 pages (5 concept, 9 entity, 30 source, 2 synthesis): [[cfg-clients-mailroom-dataset]], [[labels-gold-review-2026-11-18-r2]], [[labels-hub-ccd040f6]], [[labels-interim-2026-11-01]], [[labels-near-gold-2026-11-17]], [[labels-near-gold-2026-11-30-r4]], [[labels-subclass-corrections-df4dfd1]], [[pkg-dojo]] … (+38)
-- **Lean Mailroom Rewrite Design** — 34 pages (32 concept, 2 source): [[req-r1]], [[req-r3]], [[src-glossary]], [[src-specs-2026-11-18-lean-rewrite-design]], [[term-backend]], [[term-blob]], [[term-client-profile]], [[term-closed-label]] … (+26)
-- **AGENTS.md: mailroom-dojo manual** — 30 pages (2 concept, 4 entity, 22 source, 2 synthesis): [[pkg-common]], [[pkg-dictionaries]], [[planned-engine]], [[planned-launcher]], [[req-r10]], [[req-r5]], [[src-adr-0007-shared-leaf-packages]], [[src-agents]] … (+22)
+- **Workspace port: system design for the r…** — 40 pages (6 concept, 9 entity, 23 source, 2 synthesis): [[cfg-clients-mailroom-dataset]], [[labels-gold-review-2026-11-18-r2]], [[labels-hub-ccd040f6]], [[labels-interim-2026-11-01]], [[labels-near-gold-2026-11-17]], [[labels-near-gold-2026-11-30-r4]], [[labels-subclass-corrections-df4dfd1]], [[pkg-dojo]] … (+32)
+- **Glossary** — 31 pages (30 concept, 1 source): [[src-glossary]], [[term-backend]], [[term-blob]], [[term-client-profile]], [[term-closed-label]], [[term-decision-slot]], [[term-dojo]], [[term-draw]] … (+23)
 - **Project 7: the human review desk** — 29 pages (9 concept, 3 entity, 15 source, 2 synthesis): [[cfg-review]], [[pkg-desk]], [[pkg-record]], [[req-r7]], [[src-adr-0001-event-log-is-the-only-truth]], [[src-adr-0002-per-document-hash-chains-and-chained-seals]], [[src-adr-0003-content-addressed-blobs-with-tombstones]], [[src-adr-0004-storage-formats]] … (+21)
-- **Core extraction schemas** — 4 pages (2 source, 2 synthesis): [[src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass]], [[src-reports-labels-field-evidence-2026-12-03]], [[syn-core-extraction-schemas]], [[syn-work-in-progress]]
+- **AGENTS.md: mailroom-dojo manual** — 27 pages (1 concept, 3 entity, 21 source, 2 synthesis): [[pkg-common]], [[pkg-dictionaries]], [[planned-launcher]], [[req-r10]], [[src-adr-0007-shared-leaf-packages]], [[src-agents]], [[src-claude]], [[src-claude-agents-adversarial-reviewer]] … (+19)
+- **Lean Mailroom Rewrite Design** — 16 pages (2 concept, 1 entity, 11 source, 2 synthesis): [[planned-engine]], [[req-r1]], [[req-r5]], [[src-adr-0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring]], [[src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass]], [[src-adr-0011-label-tiers-gold-ground-truth-silver]], [[src-adr-0012-the-gold-gate-and-the-labeling-benchmark]], [[src-plans-2026-12-03-gold-gate-and-subclass-schemas-design]] … (+8)
 
 ## Asserted relations
 
