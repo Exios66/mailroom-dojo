@@ -37,6 +37,12 @@ def _cutoff(value: Any) -> str:
     return "none (review all)" if value is None else repr(float(value))
 
 
+def _change(value: Any, noun: str) -> str:
+    """A signed difference as "N more" or "N fewer", never "-N more"."""
+    word = "fewer" if value < 0 else "more"
+    return f"{_number(abs(value))} {word} {noun}"
+
+
 def _ceiling(fit: Mapping[str, Any]) -> str:
     states = [
         name for name, key in (("binds", "ceiling_binds"), ("breached", "ceiling_breached")) if fit[key]
@@ -185,13 +191,14 @@ def render_report(fitted: Mapping[str, Any]) -> str:
     lines += [
         "## Review ceilings that bind",
         "",
-        "The ceiling moved these cutoffs off the cost-optimal one; on the fitting rows that "
-        "archived more wrong documents and cost more per document:",
+        "The ceiling moved these cutoffs off the cost-optimal one; on the fitting rows, each "
+        "class's change in wrong archives and in cost per document (a pooled class can come out "
+        "ahead when the move helped it):",
         "",
     ]
     lines += [
-        f"- `{item['id']}`, class {item['class']}: {item['extra_wrong']} more wrong archives, "
-        f"{_number(item['extra_mean_cost'])} more review units per document"
+        f"- `{item['id']}`, class {item['class']}: {_change(item['extra_wrong'], 'wrong archives')}, "
+        f"{_change(item['extra_mean_cost'], 'review units per document')}"
         for item in binding
     ] or ["None."]
     breaches = fitted.get("ceiling_breaches", [])

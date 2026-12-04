@@ -151,3 +151,14 @@ def test_sweep_rows_show_the_rates_denominators(fitted):
     step = next(iter(fitted["sweep"]["route.archive_cutoff"].values()))[0]
     name, fit = sorted(step["classes"].items())[0]
     assert {"n", "archived"} <= set(fit)
+
+
+def test_a_pooled_class_the_ceiling_helped_reads_fewer_not_negative_more(fitted):
+    """Regression (PR #67 cross-thread review): a pooled class's share of the ceiling's harm can be
+    negative when the move helped that class; the report says "fewer", never "-N more"."""
+    item = {"id": "route.archive_cutoff", "class": "letter", "extra_wrong": -2, "extra_mean_cost": -0.375}
+    report = render_report({**fitted, "ceiling_binding": [item]})
+    assert (
+        "- `route.archive_cutoff`, class letter: 2 fewer wrong archives, 0.3750 fewer review units" in report
+    )
+    assert "-0.3750" not in report and "-2 more" not in report
