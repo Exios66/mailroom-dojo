@@ -4,7 +4,8 @@ cost-minimising cutoffs.
 Pure, deterministic functions with explicit seeds; no global state, environment,
 clock or network. ``bootstrap`` and ``calibration`` are ported from llm-dojo-scoring
 0.30.1 with the same numbers; ``paired`` is new (the design's "Comparing runs"); ``cost`` holds the
-threshold method's cutoff, cross-fit and sweep (threshold method design, section 3).
+threshold method's cutoff, cross-fit and sweep (threshold method design, section 3), and
+``signal_check`` the AUROC check before a cutoff is fitted (predecessor lessons design, L3).
 """
 
 from __future__ import annotations
@@ -42,6 +43,7 @@ from .calibration import (
 )
 from .cost import ClassFit, Costs, FitRow, cross_fit_by_class, cutoff_at_min_cost, doc_cost
 from .paired import FlipTest, PairedDelta, outcome_flip_test, paired_bootstrap_delta
+from .signal_check import SignalCheck, has_signal, rank_auroc, signal_check
 
 __all__ = [
     "DEFAULT_ALPHA",
@@ -58,6 +60,7 @@ __all__ = [
     "PairedDelta",
     "PrecisionCutoff",
     "ReliabilityBin",
+    "SignalCheck",
     "WilsonInterval",
     "auroc",
     "bootstrap_ci",
@@ -72,12 +75,15 @@ __all__ = [
     "delta_significance",
     "doc_cost",
     "expected_calibration_error",
+    "has_signal",
     "outcome_flip_test",
     "paired_bootstrap_delta",
+    "rank_auroc",
     "reliability_bins",
     "required_samples",
     "round_down",
     "round_up",
+    "signal_check",
     "spearman",
     "wilson_bounds",
     "wilson_ci",

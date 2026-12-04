@@ -15,8 +15,15 @@ scorable rows are sorted by document id, shuffled with ``random.Random(seed)`` a
 rate and cost comes only from those held-out decisions, with exact (Clopper-Pearson) upper
 bounds at ``confidence``. The cutoff a class finally gets is fitted once on all its rows. A
 class with fewer than ``min_documents`` scorable rows takes the cutoff fitted on every class's
-rows (``pooled``); a class whose cutoff archives none of its correct documents, or that has
-no scorable document, reviews everything (``review_all``).
+rows (``pooled``); a class with no correct document to archive (or no scorable one), or whose
+cutoff archives none of its correct documents, reviews everything (``review_all``).
+
+Before a cutoff is fitted, the signal check (predecessor lessons design, L3) asks whether the
+score ranks "safe to archive" at all on the rows the cutoff would be fitted on (the class's
+own, or every class's when pooled): a scorable row is safe when it is not a wrong archive and
+misses no key field. When the AUROC's one-sided lower bound at ``confidence`` is not above
+``signal_min_auroc_lower``, or the AUROC is undefined, the class gets no cutoff and reviews
+everything (``no_signal``), and its rates are those of reviewing all.
 
 Pure and deterministic: no global state or clock, and the only randomness is the seeded
 shuffle.
@@ -34,6 +41,7 @@ from typing import Any, Literal
 
 from ._checks import validate_confidence, validate_count
 from .calibration import clopper_pearson_upper
+from .signal_check import SignalCheck, has_signal, signal_check
 
 __all__ = [
     "ClassFit",
@@ -164,7 +172,7 @@ def cutoff_at_min_cost(rows: Sequence[FitRow], costs: Costs) -> float | None:
     return _cheapest(_candidates(rows, costs)).cutoff
 
 
-Basis = Literal["fitted", "pooled", "review_all"]
+Basis = Literal["fitted", "pooled", "review_all", "no_signal"]
 
 
 @dataclass(frozen=True)
@@ -177,7 +185,8 @@ class ClassFit:
     ``missed_key_fields`` the archives missed. ``wrong_rate`` is per archive, ``review_rate``
     per document, each with its one-sided upper bound; ``mean_cost`` is in review units per
     document, spend included, and ``mean_spend_usd`` the mean model spend. A rate with no
-    denominator is ``None``.
+    denominator is ``None``. ``auroc``, ``auroc_lower``, ``positives`` and ``negatives`` are the
+    signal check on the rows the cutoff is fitted on.
     """
 
     doc_class: str
@@ -195,6 +204,20 @@ class ClassFit:
     wrong_rate_upper: float | None
     review_rate: float | None
     review_rate_upper: float | None
+    auroc: float | None
+    auroc_lower: float | None
+    positives: int
+    negatives: int
+
+
+def _safe_to_archive(row: FitRow) -> bool:
+    return not row.archive_wrong and row.missed_key_fields == 0
+
+
+def _signal(rows: Sequence[FitRow], confidence: float) -> SignalCheck:
+    return signal_check(
+        [row.score for row in rows], [_safe_to_archive(row) for row in rows], confidence=confidence
+    )
 
 
 def _archives_a_correct_row(rows: Sequence[FitRow], cutoff: float | None) -> bool:
@@ -209,6 +232,7 @@ def _class_fit(
     fold_of: dict[str, int],
     cutoff: float | None,
     basis: Basis,
+    signal: SignalCheck,
     costs: Costs,
     confidence: float,
 ) -> ClassFit:
@@ -242,6 +266,10 @@ def _class_fit(
         wrong_rate_upper=clopper_pearson_upper(wrong, archived, confidence=confidence),
         review_rate=reviewed / n if n else None,
         review_rate_upper=clopper_pearson_upper(reviewed, n, confidence=confidence),
+        auroc=signal.auroc,
+        auroc_lower=signal.auroc_lower,
+        positives=signal.positives,
+        negatives=signal.negatives,
     )
 
 
@@ -263,6 +291,7 @@ def cross_fit_by_class(
     seed: int,
     confidence: float,
     min_documents: int,
+    signal_min_auroc_lower: float,
 ) -> list[ClassFit]:
     """Fit a cutoff per class and report its outcome out of fold, sorted by class.
 
@@ -275,6 +304,7 @@ def cross_fit_by_class(
         raise ValueError(f"seed must be an integer; got {seed!r}")
     min_documents = validate_count(min_documents, "min_documents")
     confidence = validate_confidence(confidence)
+    signal_min = _finite_real(signal_min_auroc_lower, "signal_min_auroc_lower")
     _check_costs(costs)
     seen: set[str] = set()
     for row in rows:
@@ -286,22 +316,35 @@ def cross_fit_by_class(
     random.Random(seed).shuffle(shuffled)
     fold_of = {row.doc_id: index % folds for index, row in enumerate(shuffled)}
     classes = sorted({row.doc_class for row in rows})
-    pooled_cutoff = cutoff_at_min_cost(scorable, costs)
-    pooled_folds = _fold_cutoffs(scorable, fold_of, folds, costs)
+    pooled_signal = _signal(scorable, confidence)
+    pooled_signal_ok = has_signal(pooled_signal, signal_min)
+    pooled_cutoff = cutoff_at_min_cost(scorable, costs) if pooled_signal_ok else None
+    pooled_folds = _fold_cutoffs(scorable, fold_of, folds, costs) if pooled_signal_ok else None
     out: list[ClassFit] = []
     for doc_class in classes:
         own = [row for row in scorable if row.doc_class == doc_class]
         unscorable = sum(1 for row in rows if row.doc_class == doc_class and not row.scorable)
         basis: Basis
-        if len(own) >= min_documents:
-            basis, cutoff, decide = (
-                "fitted",
-                cutoff_at_min_cost(own, costs),
-                _fold_cutoffs(own, fold_of, folds, costs),
-            )
+        decide: list[float | None] | None
+        if not any(not row.archive_wrong for row in own):
+            # No correct archive at any cutoff (or no scorable row): nothing to rank.
+            signal, basis, cutoff, decide = _signal(own, confidence), "review_all", None, None
+        elif len(own) >= min_documents:
+            signal = _signal(own, confidence)
+            if has_signal(signal, signal_min):
+                basis, cutoff = "fitted", cutoff_at_min_cost(own, costs)
+                decide = _fold_cutoffs(own, fold_of, folds, costs)
+            else:
+                basis, cutoff, decide = "no_signal", None, None
         else:
-            basis, cutoff, decide = "pooled", pooled_cutoff, pooled_folds
-        if not _archives_a_correct_row(own, cutoff):
+            signal = pooled_signal
+            if pooled_signal_ok:
+                basis, cutoff, decide = "pooled", pooled_cutoff, pooled_folds
+            else:
+                basis, cutoff, decide = "no_signal", None, None
+        if basis in ("fitted", "pooled") and not _archives_a_correct_row(own, cutoff):
             basis, cutoff, decide = "review_all", None, None
-        out.append(_class_fit(doc_class, own, unscorable, decide, fold_of, cutoff, basis, costs, confidence))
+        out.append(
+            _class_fit(doc_class, own, unscorable, decide, fold_of, cutoff, basis, signal, costs, confidence)
+        )
     return out

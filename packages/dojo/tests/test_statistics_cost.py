@@ -178,7 +178,7 @@ def test_chosen_cutoff_is_optimal(raw, wrong_cost, missed_cost):
 
 # --- Task 3: cross-fit, pooling and bounds -------------------------------------------------------
 
-FIT = {"folds": 5, "seed": 42, "confidence": 0.95, "min_documents": 60}
+FIT = {"folds": 5, "seed": 42, "confidence": 0.95, "min_documents": 60, "signal_min_auroc_lower": 0.5}
 
 
 def by_class(fits: list[ClassFit]) -> dict[str, ClassFit]:
@@ -201,7 +201,9 @@ def test_small_class_uses_pooled_cutoff():
     big = [row(f"a{i:03d}", (0.5, 0.7, 0.9)[i % 3], doc_class="big") for i in range(120)]
     big += [row(f"b{i:03d}", 0.4, wrong=True, doc_class="big") for i in range(100)]
     for size, basis, cutoff in ((59, "pooled", 0.5), (60, "fitted", 0.3)):
-        small = [row(f"s{i:03d}", (0.6, 0.3)[i % 2], doc_class="small") for i in range(size)]
+        small = [
+            row(f"s{i:03d}", (0.6, 0.3, 0.1)[i % 3], wrong=i % 3 == 2, doc_class="small") for i in range(size)
+        ]
         fit = by_class(cross_fit_by_class(big + small, COSTS, **FIT))["small"]
         assert (fit.basis, fit.cutoff, fit.n) == (basis, cutoff, size)
 
@@ -282,3 +284,61 @@ def test_bad_method_values_are_refused(change):
     """Fewer than two folds, a negative minimum or a confidence outside (0, 1) is refused."""
     with pytest.raises(ValueError):
         cross_fit_by_class([row("d1", 0.5)], COSTS, **{**FIT, **change})
+
+
+# --- The signal check before any cutoff (predecessor lessons design, L3) -------------------------
+
+
+def test_flat_score_gets_no_cutoff_even_when_archiving_looks_cheap():
+    """All scores equal: archiving everything is cheaper on these rows, but the score ranks nothing."""
+    rows = [row(f"d{i:03d}", 0.7, wrong=i < 2) for i in range(100)]
+    assert cutoff_at_min_cost(rows, COSTS) == 0.7
+    fit = by_class(cross_fit_by_class(rows, COSTS, **FIT))["letter"]
+    assert (fit.basis, fit.cutoff, fit.archived, fit.reviewed, fit.review_rate) == (
+        "no_signal",
+        None,
+        0,
+        100,
+        1.0,
+    )
+    assert (fit.auroc, fit.positives, fit.negatives) == (0.5, 98, 2)
+    assert fit.auroc_lower is not None and fit.auroc_lower < 0.5
+
+
+def test_reversed_score_gets_no_cutoff():
+    """A score that ranks the wrong archives highest (the predecessor's sorter) is never fitted."""
+    rows = [row(f"r{i:03d}", 0.2 + i / 1000) for i in range(97)] + [
+        row(f"w{i}", 0.9, wrong=True) for i in range(3)
+    ]
+    assert cutoff_at_min_cost(rows, COSTS) is not None
+    fit = by_class(cross_fit_by_class(rows, COSTS, **FIT))["letter"]
+    assert (fit.basis, fit.cutoff, fit.archived, fit.auroc) == ("no_signal", None, 0, 0.0)
+
+
+def test_missed_key_field_is_not_safe_to_archive():
+    """The signal is for "safe to archive": a right class with a missed key field counts as negative."""
+    rows = [row(f"s{i:03d}", 0.9) for i in range(40)] + [row(f"m{i:03d}", 0.2, missed=1) for i in range(40)]
+    fit = by_class(cross_fit_by_class(rows, COSTS, **FIT))["letter"]
+    assert (fit.basis, fit.cutoff, fit.positives, fit.negatives, fit.auroc) == ("fitted", 0.9, 40, 40, 1.0)
+
+
+def test_all_safe_class_has_undefined_signal():
+    """With no negative the AUROC is undefined: the class reviews all rather than trust an untested score."""
+    rows = [row(f"s{i:03d}", 0.9) for i in range(70)]
+    fit = by_class(cross_fit_by_class(rows, COSTS, **FIT))["letter"]
+    assert (fit.basis, fit.cutoff, fit.auroc, fit.auroc_lower, fit.negatives) == (
+        "no_signal",
+        None,
+        None,
+        None,
+        0,
+    )
+
+
+def test_pooled_class_uses_the_pooled_signal():
+    """A small class is checked on the rows its pooled cutoff is fitted on, so it inherits their signal."""
+    flat = [row(f"a{i:03d}", 0.7, wrong=i < 3, doc_class="big") for i in range(100)]
+    small = [row(f"s{i:03d}", (0.9, 0.1)[i % 2], wrong=i % 2 == 1, doc_class="small") for i in range(20)]
+    fits = by_class(cross_fit_by_class(flat + small, COSTS, **FIT))
+    assert fits["big"].basis == "no_signal"
+    assert (fits["small"].positives, fits["small"].negatives) == (fits["big"].positives + 10, 13)
