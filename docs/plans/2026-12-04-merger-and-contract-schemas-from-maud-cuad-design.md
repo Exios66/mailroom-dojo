@@ -210,10 +210,10 @@ exactly as a presence flag gets `no`.
 
 **1c. The transformed snapshot.** A new labels importer, `import-transformed`, reads the committed
 Hub snapshot and the transform files and writes a new snapshot of kind `transformed`
-(`labels/transformed-<hub-snapshot>-t<hash, 8 chars>/`, the hash taken over both transform files'
-hashes in a fixed order, MAUD then CUAD; layer schema
-`mailroom-labels/transformed/v1`), with the Hub snapshot's manifest hash and both transform files'
-hashes in its manifest. Each row carries:
+(`labels/transformed-<hub-snapshot>-t<hash, 8 chars>/`, the hash taken over the hashes of every file that decides the bytes, in a fixed order: the MAUD
+and CUAD transform files, then the jurisdiction gazetteer; layer schema
+`mailroom-labels/transformed/v1`), with the Hub snapshot's manifest hash and those file hashes in
+its manifest. Each row carries:
 
 ```json
 {"doc_id": "DOC-…", "field": "agreement_date", "value": "2010-01-01", "presence": "populated",
@@ -239,7 +239,11 @@ tier per row: `transformed_exact` maps to `ground_truth` and `transformed_heuris
 (The names avoid the existing `interim:derived` rank and leave the existing `basis` meanings
 alone.) Every copy of the closed status, rank and layer lists changes with them, in one step,
 with an ADR, as the `staged` change did: `StatusWord`, `RANK_STATUS`, `Layer` and `SnapshotKind`
-in `mailroom_labels.models` (a new `transformed` kind); the lock-hashed `label_statuses`
+in `mailroom_labels.models` (a new `transformed` kind); the profile's `scorable_statuses`
+(`SCORABLE_STATUSES` in `build_profile.py`), without which the resolver never scores a
+transformed label; in `mailroom_labels.layers`, a
+`SNAPSHOT_SCHEMA` entry for the kind and its own branch in `read_layer` (today an unknown kind
+falls through to the review reader); the lock-hashed `label_statuses`
 dictionary and the glossary's label-status entry in `packages/dictionaries`; and the Dojo's
 `LABEL_STATUS_WORDS` (`measures/measure.py`), its labels-interface docstring and its README's
 list of layer kinds. Existing tests pin these copies to each other
@@ -319,7 +323,9 @@ The approved lineage design has a class core and subclass schemas, with at most 
   bars counts `yes` labels only; a `no` is still a label (it counts as labelled and in the
   dominant share). Without this every annotated contract would count as valued and the bars would
   mean nothing. Today's evidence code counts any populated value (`mailroom_labels.evidence`), so
-  the rule set gains a per-vocabulary setting for it, a build step.
+  the rule set gains a per-vocabulary setting for it and the evidence code reads that setting
+  when it counts `valued`; both change in one build step, with a test that a `no` is not
+  counted.
 
 **Calibrated to the number of subclasses** (owner, 2026-12-04). The aim is one core that unites
 every contract, families that carry what groups of subclasses share, and a subclass add only for
@@ -477,9 +483,12 @@ labels exist, and every measure states it.
   point or category, the span offsets and the rule. A `trace` command (labels package CLI) prints
   that chain for any (document, field), with hashes, not text.
 - A measure already states the status its labels rest on (`label_status`: one status word, or
-  `mixed`, `none` or `unverified`), so a measure on transformed labels says `transformed_exact`.
-  Headline rows may rest on `transformed_exact`; heuristic cells are reported in the silver
-  rows.
+  `mixed`, `none` or `unverified`). A field whose cells are all exact (a MAUD deal term) says
+  `transformed_exact`; a field with both exact and heuristic cells (`agreement_date`,
+  `governing_law`) says `mixed` until the measure is split by tier. That split is the gold gate
+  plan's `label_tier` (build step 5): then headline rows rest on the `transformed_exact` cells and
+  the heuristic cells are reported in the silver rows. Until it lands, no headline row rests on a
+  `mixed` field.
 - The Dojo already scores CUAD category presence against the spans for the old schema's clause
   list (`field_scoring/category_presence.py`). It stays as it is for runs on the old schema and for
   parity. A run on the new schema is scored on its `has_*` label fields instead, so nothing is
