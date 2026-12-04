@@ -43,11 +43,11 @@ list(iter_jsonl(Path("rows.jsonl")))                       # [{'n': 1}]
 
 ## The threshold registry
 
-`config/thresholds.yaml` lists every number the workspace decides with, once, under a dotted id
+`config/thresholds.yaml` lists every decision number held in config, once, under a dotted id
 `<section>.<key>` (design: `docs/plans/2026-12-03-threshold-method-design.md`, section 2).
 Owner-set entries (`costs`, `method`, `measures`, `policy`, `targets`) carry a `value`, a
 one-line `reason` and `provisional: true` until the owner chooses the value; fitted entries
-(`fitted`) name how `mailroom-dojo fit` (threshold method task 5; not built yet) produces them
+(`fitted`) name how the fit command (threshold method task 5, not built yet) will produce them
 and hold no value. A number that lives in
 another config file keeps living there: the entry names it with `source` and a dotted `key`, and
 `check_sources` reports any drift. A number a design sets with no file holding it yet names the
