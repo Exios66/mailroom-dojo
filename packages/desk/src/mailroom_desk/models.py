@@ -239,7 +239,9 @@ Json = Annotated[JsonValue, AfterValidator(_check_json)]
 
 
 class _Frozen(BaseModel):
-    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+    # hide_input_in_errors: a payload or correction may carry document or reviewer text,
+    # and a ValidationError would otherwise print the rejected input.
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True, hide_input_in_errors=True)
 
 
 class ReviewerRef(_Frozen):

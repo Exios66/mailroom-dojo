@@ -815,6 +815,24 @@ def test_correction_models_refuse_bad_shapes() -> None:
             bad()
 
 
+def test_a_correction_model_error_never_echoes_its_input() -> None:
+    """Regression (PR 18 review): pydantic prints the rejected input in a
+    ``ValidationError``, so a malformed evidence quote or note reached the error text,
+    bypassing the redacted ``InvalidCorrection`` path."""
+    for bad in (
+        lambda: FieldEntry(value=1, evidence=[MARKER]),  # type: ignore[arg-type]
+        lambda: FieldEntry(value=1, absent=[MARKER]),  # type: ignore[arg-type]
+        lambda: FieldVerdict(field="f", verdict="accept", entry=FieldEntry(value=1), note=[MARKER]),  # type: ignore[arg-type]
+        lambda: Correction(note=[MARKER]),  # type: ignore[arg-type]
+        lambda: Correction(
+            fields=[{"field": "f", "verdict": "accept", "entry": {"value": 1, "evidence": [MARKER]}}]
+        ),  # type: ignore[list-item]
+    ):
+        with pytest.raises(ValidationError) as info:
+            bad()
+        assert MARKER not in str(info.value) and MARKER not in repr(info.value)
+
+
 def test_resolve_argument_checks(env: SimpleNamespace) -> None:
     opened(env)
     before = segment_files(env.root)

@@ -64,6 +64,7 @@ one-off unit tests.
 | Reading cost grows with the cases | A counting wrapper on the desk's `EventLog` (`scan`, `iter_stored`, `doc_head_seqs`, `iter_located`) and an index that fails on any read | `queue()` over two runs is exactly one `scan` per run, `queue("r1")` one, `case()` one scan of its document; the index is applied to (13 events) and never read. Deterministic: counts, not wall-clock | `test_reading_scans_each_run_once_and_never_reads_the_index` |
 | Read error while appending | `LogWriter.append` raises `EIO` (it only reads the chain head and buffers) | `RecordDamaged` (not `RecordWriteFailed`) with the `OSError` as cause; nothing written; the lock is free | `test_read_error_while_appending_is_damage_not_a_write_failure` |
 | Free text in a payload | Sentinel text in a shown blob | The sentinel is absent from every segment; the blob hash is present (positive control) | `test_payload_holds_no_free_text` |
+| Free text in a model's validation error | A marker as a wrongly typed evidence quote, absent reason, field note and case note, directly and nested in a `Correction` | `ValidationError` whose `str` and `repr` hold no marker (`hide_input_in_errors` on the desk models) | `test_a_correction_model_error_never_echoes_its_input` |
 
 ## Fault and refusal matrix (D2: case actions and resolve)
 
