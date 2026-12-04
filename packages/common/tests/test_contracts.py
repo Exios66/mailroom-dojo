@@ -8,7 +8,13 @@ from typing import Any
 
 import pytest
 
-from mailroom_common.contracts import ContractError, StageContract, check_run, load_contract
+from mailroom_common.contracts import (
+    CHECKER_VERSION,
+    ContractError,
+    StageContract,
+    check_run,
+    load_contract,
+)
 
 RUN = {"run_id": "r1", "origin": "imported_sandbox"}
 DOC = "a" * 64
@@ -73,6 +79,7 @@ RANGE: dict[str, Any] = {
         (7, ["wrong_type"]),
         ([[{"p": 0.5}]], ["wrong_type"]),
         ([1, 2], ["wrong_type"]),  # one failure per event and reason
+        ([None, {"p": 0.5}], ["wrong_type"]),  # a null inside a list is a defect, not absent
     ],
     ids=[
         "mid",
@@ -93,6 +100,7 @@ RANGE: dict[str, Any] = {
         "decision-int",
         "nested-list",
         "list-of-ints",
+        "null-in-list",
     ],
 )
 def test_number_range_flags_each_defect(decision: Any, reasons: list[str]) -> None:
@@ -155,8 +163,38 @@ def test_one_event_failing_twice_counts_its_document_once() -> None:
     result = report.results[0]
     assert (dict(result.reasons), result.failed) == ({"out_of_range": 2}, 2)
     assert report.zeroed_documents() == {DOC}
-    with pytest.raises(TypeError):
-        result.reasons["out_of_range"] = 0  # type: ignore[index]
+
+
+def test_a_report_survives_pickle_and_deepcopy() -> None:
+    """A report can cross a process boundary (a gateway hands reports between workers)."""
+    import copy
+    import pickle
+
+    report = check_run(_contract(RANGE), RUN, [_event(decision=[{"p": 2}])])
+    for clone in (pickle.loads(pickle.dumps(report)), copy.deepcopy(report)):
+        assert clone.to_dict() == report.to_dict()
+
+
+def test_a_rule_scoped_to_some_runs_skips_the_others() -> None:
+    """match.run limits a rule by the run header: another run is not checked at all."""
+    rule = {**RANGE, "match": {"run": {"kind": ["full_pipeline"]}}}
+    bad = [_event(decision=[{"p": 2}])]
+    full = check_run(_contract(rule), {**RUN, "kind": "full_pipeline"}, bad)
+    other = check_run(_contract(rule), {**RUN, "kind": "specialist_only"}, bad)
+    assert (full.results[0].failed, other.results[0].checked, other.ok) == (1, 0, True)
+
+
+def test_reversed_range_bounds_are_refused() -> None:
+    """A rule with min above max would fail every value; checking with it is refused."""
+    rule = {**RANGE, "params": {**RANGE["params"], "min": 2, "max": 1}}
+    with pytest.raises(ContractError):
+        check_run(_contract(rule), RUN, [_event()])
+
+
+def test_the_report_names_its_checker_version() -> None:
+    """Two reports under one contract hash can be told apart by the checker that wrote them."""
+    report = check_run(_contract(RANGE), RUN, [_event()])
+    assert report.to_dict()["checker_version"] == CHECKER_VERSION == report.checker_version
 
 
 def test_required_field_missing_and_null() -> None:

@@ -10,6 +10,11 @@
 # "error" rules of class "integrity" (the record is broken) leave the document out of headline
 # scores; "error" rules of class "output" (a model's output is bad) keep it in and score the
 # affected fields 0. "warning" rules are counted and reported only. Node names here are the old stack's; the engine lineage will name its own.
+#
+# The S1, S3 and S4 ranges: the sandbox's node trace writes every decision probability through
+# a normalizer that turns a non-finite or out-of-range value into null, so on runs written by
+# the current sandbox these rules are expected to pass. They guard older runs and any other
+# writer of this format. A run-header condition (match.run) limits a rule to some runs.
 
 contract: stages
 lineage: legacy
@@ -42,16 +47,16 @@ rules:
     severity: error
     class: output
     check: number_range
-    match: {kind: [decision], node: [classify, review_classify]}
+    match: {kind: [decision], node: [classify, retry_classify, review_classify]}
     params: {path: "decision[].p", min: 0, max: 1, allow_null: true, optional: true}
-    description: A sorter or sorter-review probability, when given, is a finite number in 0 to 1.
+    description: A sorter, sorter-retry or sorter-review probability, when given, is a finite number in 0 to 1.
 
   - id: S3.extract_confidence_range
     stage: S3
     severity: error
     class: output
     check: number_range
-    match: {kind: [decision], node: [extract]}
+    match: {kind: [decision], node: [extract, retry_extract]}
     params: {path: "decision[].p", min: 0, max: 1, allow_null: true, optional: true}
     description: An extraction confidence, when given, is a finite number in 0 to 1.
 
@@ -60,31 +65,33 @@ rules:
     severity: error
     class: output
     check: number_range
-    match: {kind: [decision], node: [judge_verify, arbiter]}
+    match: {kind: [decision], node: [judge_verify, arbiter, classification_arbiter]}
     params: {path: "decision[].p", min: 0, max: 1, allow_null: true, optional: true}
-    description: A judge or arbiter probability, when given, is a finite number in 0 to 1.
+    description: A judge, arbiter or classification-arbiter probability, when given, is a finite number in 0 to 1.
 
   - id: S5.error_has_cause
     stage: S5
-    severity: error
+    severity: warning
     class: output
     check: required_field
     match: {kind: [error]}
     params: {path: cause}
     description: >-
-      Every error event names its cause token. Output class: a failure that does not say
-      why still counts against the run (zeroed), never drops out of it.
+      Every error event names its cause token. A warning: the sandbox records a reply that did
+      not parse as a failed item with no error text, so the importer has no cause to write;
+      the item already scores 0 as an error, and this rule counts how many failures say not why.
 
   - id: S5.item_stage
     stage: S5
     severity: error
     class: output
     check: required_field
-    match: {kind: [output, error], node: [item]}
+    match: {kind: [output, error], node: [item], run: {kind: [full_pipeline]}}
     params: {path: decision.stage}
     description: >-
-      Every item result names the stage the document ended at. Output class: an item that
-      does not say where it stopped scores 0 rather than leaving the headline.
+      Every item result of a full pipeline run names the stage the document ended at. Output
+      class: an item that does not say where it stopped scores 0 rather than leaving the
+      headline. A specialist-only (isolated agent) run has no stages, so it is not checked.
 
   - id: S5.item_class_confidence_range
     stage: S5
@@ -107,11 +114,14 @@ rules:
   - id: S6.review_has_cause
     stage: S6
     severity: error
-    class: integrity
+    class: output
     check: nonempty_when
-    match: {kind: [output], node: [item]}
+    match: {kind: [output, error], node: [item]}
     params: {when_path: decision.stage, when_equals: review, path: decision.review_causes}
-    description: A document that ended in review names at least one review cause.
+    description: >-
+      A document that ended in review, failed or not, names at least one review cause. Output
+      class, like the S5 pair: dropping these documents would lift the headline by leaving out
+      the hardest ones.
 
   - id: S9.document_terminal
     stage: S9

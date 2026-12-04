@@ -31,10 +31,9 @@ from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from types import MappingProxyType
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from mailroom_common.config import ConfigModel, config_hash, load_config
 from mailroom_common.errors import MailroomError
@@ -60,6 +59,10 @@ Scope = Literal["event", "document"]
 _MISSING: Any = object()
 _WRONG_TYPE: Any = object()  # a step into something that is neither an object nor a list
 
+CHECKER_VERSION = 2
+"""Bumped whenever the checker reads the same contract differently (version 2: ``wrong_type``,
+exact ints, run-header conditions), so two reports under one contract hash can be told apart."""
+
 
 class ContractError(MailroomError):
     """A contract is malformed, or does not apply to the run it was given."""
@@ -75,11 +78,17 @@ class Match(ConfigModel):
 
     kind: list[str] = Field(default_factory=list)
     node: list[str] = Field(default_factory=list)
+    run: dict[str, list[str]] = Field(default_factory=dict)
+    """Run-header conditions, such as ``{kind: [full_pipeline]}``: a run whose header field is
+    not listed is not checked by the rule at all (it reports ``checked 0``)."""
 
     def matches(self, event: Mapping[str, Any]) -> bool:
         return (not self.kind or event.get("kind") in self.kind) and (
             not self.node or event.get("node") in self.node
         )
+
+    def matches_run(self, run: Mapping[str, Any]) -> bool:
+        return all(run.get(key) in allowed for key, allowed in self.run.items())
 
 
 class Rule(ConfigModel):
@@ -142,6 +151,7 @@ class ContractReport:
     lineage: str
     version: int
     contract_hash: str
+    checker_version: int
     run_id: str
     documents: int
     results: tuple[RuleResult, ...]
@@ -194,6 +204,7 @@ class ContractReport:
             "lineage": self.lineage,
             "version": self.version,
             "contract_hash": self.contract_hash,
+            "checker_version": self.checker_version,
             "run_id": self.run_id,
             "documents": self.documents,
             "ok": self.ok,
@@ -246,7 +257,8 @@ def _resolve(event: Mapping[str, Any], path: str) -> list[Any]:
             got = v.get(key, _MISSING)
             if each:
                 if isinstance(got, list):
-                    nxt.extend(got)
+                    # a null inside a list is a defect, not an absent value
+                    nxt.extend(_WRONG_TYPE if item is None else item for item in got)
                 elif isinstance(got, Mapping):
                     nxt.append(got)  # a lone object where a list is allowed (``decision``)
                 elif got is _MISSING or got is None:
@@ -310,6 +322,12 @@ class _RangeParams(_PathParams):
     min: float
     max: float
     optional: bool = False
+
+    @model_validator(mode="after")
+    def _ordered(self) -> _RangeParams:
+        if not self.min <= self.max:  # also refuses a NaN bound
+            raise ValueError("min must not exceed max")
+        return self
 
 
 def _number_range(p: _RangeParams, event: Mapping[str, Any]) -> list[str]:
@@ -435,6 +453,7 @@ def check_run(
     failures: list[list[Failure]] = [[] for _ in bound]
     doc_matches: list[dict[str, list[Mapping[str, Any]]]] = [{} for _ in bound]
     documents: set[str] = set()
+    active = [rule.match.matches_run(run) for rule, _, _ in bound]
 
     for event in events:
         if not isinstance(event, Mapping):
@@ -444,7 +463,7 @@ def check_run(
             continue
         documents.add(doc_id)
         for i, (rule, check, params) in enumerate(bound):
-            if not rule.match.matches(event):
+            if not active[i] or not rule.match.matches(event):
                 continue
             if check.scope == "document":
                 doc_matches[i].setdefault(doc_id, []).append(event)
@@ -457,7 +476,7 @@ def check_run(
 
     results = []
     for i, (rule, check, params) in enumerate(bound):
-        if check.scope == "document":
+        if check.scope == "document" and active[i]:
             for doc_id in sorted(documents):
                 checked[i] += 1
                 reason = check.fn(params, doc_matches[i].get(doc_id, []))
@@ -475,13 +494,14 @@ def check_run(
                 failed=len(fails),
                 examples=tuple(fails[: contract.max_examples]),
                 failed_documents=frozenset(f.doc_id for f in fails),
-                reasons=MappingProxyType(dict(Counter(f.reason for f in fails))),
+                reasons=dict(Counter(f.reason for f in fails)),
             )
         )
     return ContractReport(
         lineage=contract.lineage,
         version=contract.version,
         contract_hash=config_hash(contract),
+        checker_version=CHECKER_VERSION,
         run_id=run_id,
         documents=len(documents),
         results=tuple(results),

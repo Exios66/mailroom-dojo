@@ -141,6 +141,61 @@ def test_each_rule_catches_its_break(imported: tuple[Event, list[Event]], rule_i
     assert len(report.zeroed_documents()) == (1 if blocking and result.rule_class == "output" else 0)
 
 
+# The class of each shipped rule, pinned here rather than read from the contract, so a rule
+# moved between integrity (the document leaves the headline) and output (it stays in and
+# scores 0) fails a test. Regression: the S5 and S6 "says not why or where" rules were
+# integrity, which dropped the hardest documents from the headline.
+SHIPPED_CLASSES = {
+    "S0.intake_original": ("integrity", "error"),
+    "S0.draw_split": ("integrity", "warning"),
+    "S1.sort_confidence_range": ("output", "error"),
+    "S3.extract_confidence_range": ("output", "error"),
+    "S4.verify_confidence_range": ("output", "error"),
+    "S5.error_has_cause": ("output", "warning"),
+    "S5.item_stage": ("output", "error"),
+    "S5.item_class_confidence_range": ("output", "error"),
+    "S5.item_extraction_confidence_range": ("output", "error"),
+    "S6.review_has_cause": ("output", "error"),
+    "S9.document_terminal": ("integrity", "warning"),
+}
+
+
+def test_each_shipped_rule_has_its_pinned_class_and_severity() -> None:
+    """A rule's class and severity change only with this table."""
+    assert {r.id: (r.rule_class, r.severity) for r in load_contract(CONTRACT).rules} == SHIPPED_CLASSES
+
+
+def test_an_isolated_agent_run_meets_the_contract(imported: tuple[Event, list[Event]]) -> None:
+    """regression: a specialist-only run (no stages on its items) failed every document on
+    S5.item_stage; the rule now checks full pipeline runs only."""
+    run, events = imported
+    isolated = {**run, "kind": "specialist_only"}
+    broken = copy.deepcopy(events)
+    for e in broken:
+        if e["node"] == "item" and isinstance(e.get("decision"), dict):
+            e["decision"]["stage"] = None
+    report = check_run(load_contract(CONTRACT), isolated, broken)
+    assert report.ok and not report.zeroed_documents(), report.to_dict()
+    stage = next(r for r in report.results if r.rule_id == "S5.item_stage")
+    assert stage.checked == 0
+    full = check_run(load_contract(CONTRACT), run, broken)
+    assert {r.rule_id for r in full.results if r.failed} == {"S5.item_stage"}
+
+
+def test_a_failed_review_item_without_causes_is_caught(imported: tuple[Event, list[Event]]) -> None:
+    """regression: S6.review_has_cause looked at successful items only, so a failed item that
+    ended in review with no cause passed."""
+    run, events = imported
+    broken = copy.deepcopy(events)
+    item = _first(broken, "output", "item", lambda e: e["decision"]["stage"] == "review")
+    item["kind"] = "error"
+    item["cause"] = "x"
+    item["decision"]["review_causes"] = []
+    report = check_run(load_contract(CONTRACT), run, broken)
+    assert {r.rule_id for r in report.results if r.failed} == {"S6.review_has_cause"}
+    assert report.zeroed_documents() == {item["doc_id"]}
+
+
 def test_dropping_the_intake_event_fails_s0(imported: tuple[Event, list[Event]]) -> None:
     """A document whose intake event is missing entirely is caught too, not only a missing blob."""
     run, events = imported
@@ -215,3 +270,18 @@ def test_the_command_exits_2_on_an_unknown_run(
     assert _cli().main(["--root", str(root), "--run", "no-such-run"]) == 2
     err = capsys.readouterr().err
     assert err.startswith("check_stage_contracts: ") and str(root) not in err
+
+
+def test_the_command_exits_2_on_a_pruned_run(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """regression: a pruned run escaped as a traceback with exit 1 (read as a contract
+    failure) and printed the archive's path."""
+    from mailroom_record.pack import pack_run, prune_run
+
+    root = tmp_path / "rec"
+    blobs = BlobStore(root)
+    run_id = import_sandbox_run(FIXTURE, EventLog(root, blobs), blobs).run_id
+    pack_run(root, run_id, tmp_path / "packed.tar.zst")
+    prune_run(root, run_id)
+    assert _cli().main(["--root", str(root), "--run", run_id]) == 2
+    err = capsys.readouterr().err
+    assert err.startswith("check_stage_contracts: ") and str(tmp_path) not in err

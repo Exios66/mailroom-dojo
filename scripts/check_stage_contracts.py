@@ -74,7 +74,8 @@ def main(argv: list[str] | None = None) -> int:
         run = log.read_run(args.run).model_dump(mode="json")
         events = [e.model_dump(mode="json") for e in log.iter_events(args.run)]
         report = check_run(contract, run, events)
-    except (MailroomError, OSError, ValueError, LookupError, ArithmeticError) as exc:
+    except (MailroomError, OSError, ValueError, LookupError, RuntimeError) as exc:
+        # RuntimeError: the record's unreadable-run errors (a pruned run, a forked chain).
         # The type and the error code only: a message can carry a path or a value.
         code = getattr(exc, "code", None)
         suffix = f" ({code})" if code else ""

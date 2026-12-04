@@ -171,9 +171,11 @@ Each rule has an id (`S3.value_type`), a severity, a class and a scope:
   writer refuses to write it either way.
 - **`warning`**: the data is usable but degraded (a missing optional timing, an absent field
   the importer named in `absent_fields`). Reported, counted, never blocking.
-- **class `integrity`**: the record itself is broken (a document with no intake blob, an
-  error with no cause token, an item with no stage). Nothing built on it can be trusted, so a
-  reader leaves the document out of headline rows and counts it in `contract_failures`.
+- **class `integrity`**: the record itself is broken (a document with no intake blob). Nothing
+  built on it can be trusted, so a reader leaves the document out of headline rows and counts
+  it in `contract_failures`. A failure that only fails to say why or where (an error with no
+  cause token, an item with no stage, a review with no cause) is class `output` in `legacy`
+  v1 (M1, #65): excluding it would drop the hardest documents from the headline.
 - **class `output`**: the record is sound but a model's output is defective (a value of the
   wrong type, evidence not in the document, a confidence out of range, a judge reply that did
   not parse). Leaving it out would reward the failure (the headline would rise when a model
