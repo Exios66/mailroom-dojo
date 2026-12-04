@@ -218,7 +218,8 @@ trailers or the body's footer:
   `Co-Authored-By` trailers. Nothing else.
 
 After the merge, name the merged commit (the squash sha on `main`) in anything that
-outlives the PR, and re-run the session-link sweep on `main`'s new HEAD
+outlives the PR, record a roadmap step on its tracker with its evidence
+(`.claude/rules/roadmap-trackers.md`), and re-run the session-link sweep on `main`'s new HEAD
 (`CIRCLE_BRANCH=main bash .circleci/check_no_session_links.sh` on an up-to-date `main`).
 If `main`'s HEAD carries a link, stop and tell the owner at once. Never force-push `main`
 to remove it; only the owner decides how to repair pushed history.

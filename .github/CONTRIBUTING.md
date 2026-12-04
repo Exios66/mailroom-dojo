@@ -22,10 +22,13 @@ This workspace replaces three older repositories with packages around one run re
    --import-mode=importlib -p no:cacheprovider` (no caches in the tree until a
    `.gitignore` lands), and `bash .circleci/check_no_session_links.sh`. Never skip, loosen or disable a test to get
    green; reproduce a CI failure locally before fixing it.
-5. **Keep the knowledge wiki current.** Run its regular check and update the page this
+5. **Check and update the roadmap trackers** (#21 schemas, #25 labels). Do not start a step
+   in a tracker's live-work table; when your step merges, record it there with its
+   evidence (`.claude/rules/roadmap-trackers.md`).
+6. **Keep the knowledge wiki current.** Run its regular check and update the page this
    change affects (`.claude/rules/wiki-upkeep.md`): a PR opened, merged or closed, a
    schema version finished, a doc moved.
-6. **Get one independent review.** A fresh-context Opus reviewer reads the final diff and
+7. **Get one independent review.** A fresh-context Opus reviewer reads the final diff and
    the draft PR description once, before the PR is pushed; that review also covers
    anything a cheaper model produced. Fixes are verified with red-then-green tests (docs fixes: the probe re-run) and
    the gates re-run, not re-reviewed (`.claude/rules/orchestration.md`).

@@ -24,6 +24,13 @@ reading widely: `knowledge/_meta/index.md`, the synthesis page for your area,
 The docs and code it points to win over it. Keeping it current is binding
 (`wiki-upkeep.md` below).
 
+**Roadmap trackers: #21 (core extraction schemas) and #25 (label repair).** Their issue
+bodies are the roadmap and the status of record. Before you start, read the tracker for
+your area and its "Live work: in progress, do not start" table; never start a step listed
+there. When a step ships, record it on the tracker in the same session, with the evidence
+of the merged work (PR, squash sha, pinned links, gates with exit codes). Work is not done
+until its tracker says so (`roadmap-trackers.md` below).
+
 **Binding on every task** (`.claude/rules/`; Claude Code loads these automatically, other
 tools must read them):
 
@@ -43,6 +50,9 @@ tools must read them):
 - `label-work.md`: tiers (only a signed gold gate round makes gold), never sample or decide
   on the held-out split, label values and document text stay out of git, progress goes to
   the tracking issues (#21 schemas, #25 labels).
+- `roadmap-trackers.md`: read #21 or #25 and its live-work table before you start; claim
+  your step's row by your first push; when it ships, tick it and add a dated entry with
+  the PR, squash sha, pinned links and gate evidence, and drop the row.
 - `parallel-work.md`: check open PRs (drafts too) and the tracker's live-work table before
   starting or pushing; never duplicate an owned step or push to another thread's branch;
   how to merge the files that conflict most.
@@ -181,7 +191,7 @@ Not hook-enforced but equally binding: a committed label snapshot is never edite
   `README.md` layout map, `knowledge/_meta/log.md` and the work-in-progress page conflict
   in almost every PR (`.claude/rules/parallel-work.md`).
 - **Progress goes on the tracking issues** (#21, #25), by editing the body, not by
-  comment.
+  comment, with the evidence of shipped work (`.claude/rules/roadmap-trackers.md`).
 
 ## Subagents and skills
 

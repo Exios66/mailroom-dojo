@@ -28,8 +28,9 @@ The full workflows are in `knowledge/_meta/SCHEMA.md`.
   "Keeping the wiki current").
 - **On events:** a pull request opened, merged or closed, a schema version or rollout step
   finished, or a cited doc moved: update the page the SCHEMA's table names for that event,
-  in the same pull request when it can be. A finished schema version also goes into the
-  tracking issue #21 (round log and pinned link), where the sandbox maintainers look.
+  in the same pull request when it can be. Shipped roadmap work also goes onto its tracker,
+  #21 or #25, with its evidence (`.claude/rules/roadmap-trackers.md`); #21's round log and
+  pinned links are where the sandbox maintainers look.
 - **Repairs:** never hand-edit generated pages or graph exports; fix the source or the
   generator and re-ingest (`git fetch origin main`, then `make wiki`). Synthesis pages are
   edited by hand, stay `status: draft` until a person reviews them, and label anything

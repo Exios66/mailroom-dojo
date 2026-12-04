@@ -90,10 +90,11 @@ plans say. What stays out of git:
 - **#25** tracks label repair and gold gate rounds. It carries a "live work" table naming
   which work thread owns which branch and step, and a list of pending owner rulings.
 - Update the tracker when a PR for its work opens, changes scope or merges, and when a round
-  finishes. Edit the issue body (its tables are the source of truth); do not post comments
-  from a cloud session (`.claude/rules/pr-flow.md`, step 0). Every body write in a cloud
-  session gets the tool footer appended: batch your tracker edits into one write near the
-  end of your session and follow step 0's fallback.
+  finishes, with the evidence of what shipped. How, and what an entry carries:
+  `.claude/rules/roadmap-trackers.md`. Edit the issue body (its tables are the source of
+  truth); do not post comments from a cloud session (`.claude/rules/pr-flow.md`, step 0).
+  Every body write in a cloud session gets the tool footer appended: batch your tracker
+  edits into one write near the end of your session and follow step 0's fallback.
 - A pending owner ruling blocks the work that depends on it. Ask once, keep working on the
   recommended option where it can be undone, and label results that depend on it.
 

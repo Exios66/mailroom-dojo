@@ -21,7 +21,8 @@ agent that starts work meant for a pull request.
    the named branch is newer than both.
 3. **If your step is owned**, coordinate with its owner: build on or stack over their
    branch, or wait. Do not open a parallel branch or PR for the same step, and never push
-   to another thread's branch.
+   to another thread's branch. If it is not, claim it: add its row to the tracker's
+   live-work table no later than your first push (`.claude/rules/roadmap-trackers.md`).
 4. **If your work touches the same files as an open PR**, list them:
 
    ```bash
@@ -56,6 +57,7 @@ gates the merged files need, and say in the PR which files you merged by hand.
 - When a PR you depend on merges, merge `origin/main` into your branch and re-run the gates;
   when it is a stacked base, retarget your PR to `main` first (`pr-flow.md`, step 4).
 - When you open, merge or close a PR, update its row in `syn-work-in-progress.md` and the
-  tracker's live-work table (`.claude/rules/wiki-upkeep.md`).
+  tracker's live-work table (`.claude/rules/wiki-upkeep.md`); when it merges, record the
+  shipped work with its evidence on the tracker (`.claude/rules/roadmap-trackers.md`).
 - A thread that stops before its work is done leaves a hand-off: the branch, the head sha,
   what is verified and how, and what comes next (`.claude/rules/orchestration.md`).

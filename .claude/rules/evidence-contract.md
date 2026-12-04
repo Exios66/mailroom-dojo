@@ -42,6 +42,7 @@ run), so a wrong number here becomes a wrong number in every report built on it.
 | No session links | `CIRCLE_PULL_REQUEST=<the PR's URL> bash .circleci/check_no_session_links.sh` on the final commit (exit 0; without the variable the PR text is not checked) and the PR title and body read back after the last edit. Once the wiring follow-up in `AGENTS.md` section 12 lands, also the CircleCI `no-session-links` job green on the head, re-run after the last body edit; until then that job runs the narrower `scripts/check_no_session_links.sh` (no PR text) and is not this evidence. |
 | Config or policy change | The run spec or policy hash before and after, and the tests or mock run that read it. |
 | Wiki current | `make wiki-check` exit 0; for an ingest, `make wiki` leaving `git status --short` empty; the work-in-progress rows checked against the open PRs' head shas from GitHub (`.claude/rules/wiki-upkeep.md`). |
+| Roadmap step shipped | The tracker (#21 or #25) ticks the step and carries a dated entry: the PR, the squash sha on `main`, pinned links to what shipped, the gates run on the merged head with exit codes and summary lines, and what was not verified; the step's live-work row is gone (`.claude/rules/roadmap-trackers.md`). |
 | Cross-repo impact | Which older repo or downstream user is affected and whether it needs a follow-up. "None" is a claim too: say why. |
 
 ## Where evidence goes
@@ -56,5 +57,7 @@ run), so a wrong number here becomes a wrong number in every report built on it.
   or sample data, never real documents, client names, people's names, tokens, credentials
   or local paths. If a surface cannot be shown that way, leave it out and say so under
   "Not verified".
+- **Shipped roadmap work** also goes on its tracker issue, #21 or #25, as a dated entry
+  with the same evidence (`.claude/rules/roadmap-trackers.md`).
 - **The final report to the owner** carries the same evidence, short, and leads with what
   was verified and what was not.
