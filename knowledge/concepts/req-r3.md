@@ -2,7 +2,7 @@
 title: 'R3: Cheap, correct, efficient classification that keeps the sorter-to-specialist hand-off, tuned to the mailroom dataset'
 type: concept
 created: '2026-11-18'
-updated: '2026-11-18'
+updated: '2026-12-04'
 status: draft
 author: llm
 generated: true

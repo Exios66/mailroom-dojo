@@ -2,7 +2,7 @@
 title: 'R6: All scoring built from the mailroom dataset and the interim and near_gold Claude labels, saved in this repo as versioned snapshots, for the highest data quality'
 type: concept
 created: '2026-11-18'
-updated: '2026-11-18'
+updated: '2026-12-04'
 status: draft
 author: llm
 generated: true

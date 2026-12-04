@@ -1,11 +1,11 @@
 {
   "stats": {
-    "nodes": 127,
-    "edges": 898,
-    "communities": 6,
+    "nodes": 143,
+    "edges": 1090,
+    "communities": 5,
     "dangling": 0,
-    "relations_total": 155,
-    "relations_inferred_or_ambiguous": 27
+    "relations_total": 174,
+    "relations_inferred_or_ambiguous": 39
   },
   "nodes": [
     {
@@ -22,7 +22,7 @@
       "subtype": null,
       "title": "config/review",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "labels-gold-review-2026-11-18-r2",
@@ -30,7 +30,7 @@
       "subtype": null,
       "title": "labels/gold-review-2026-11-18-r2",
       "status": "draft",
-      "community": 4
+      "community": 0
     },
     {
       "id": "labels-hub-ccd040f6",
@@ -38,7 +38,7 @@
       "subtype": null,
       "title": "labels/hub-ccd040f6",
       "status": "draft",
-      "community": 4
+      "community": 0
     },
     {
       "id": "labels-interim-2026-11-01",
@@ -46,7 +46,7 @@
       "subtype": null,
       "title": "labels/interim-2026-11-01",
       "status": "draft",
-      "community": 4
+      "community": 0
     },
     {
       "id": "labels-near-gold-2026-11-17",
@@ -54,7 +54,23 @@
       "subtype": null,
       "title": "labels/near-gold-2026-11-17",
       "status": "draft",
-      "community": 4
+      "community": 0
+    },
+    {
+      "id": "labels-near-gold-2026-11-30-r4",
+      "type": "entity",
+      "subtype": null,
+      "title": "labels/near-gold-2026-11-30-r4",
+      "status": "draft",
+      "community": 0
+    },
+    {
+      "id": "labels-subclass-corrections-df4dfd1",
+      "type": "entity",
+      "subtype": null,
+      "title": "labels/subclass-corrections-df4dfd1",
+      "status": "draft",
+      "community": 0
     },
     {
       "id": "pkg-common",
@@ -62,7 +78,7 @@
       "subtype": null,
       "title": "mailroom_common (packages/common)",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "pkg-desk",
@@ -70,7 +86,7 @@
       "subtype": null,
       "title": "mailroom_desk (packages/desk)",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "pkg-dictionaries",
@@ -78,7 +94,7 @@
       "subtype": null,
       "title": "mailroom_dictionaries (packages/dictionaries)",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "pkg-dojo",
@@ -102,7 +118,7 @@
       "subtype": null,
       "title": "mailroom_record (packages/record)",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "planned-engine",
@@ -110,7 +126,7 @@
       "subtype": null,
       "title": "mailroom_engine (the engine, planned)",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "planned-launcher",
@@ -118,7 +134,7 @@
       "subtype": null,
       "title": "mailroom_launcher (the launcher, planned)",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "req-r1",
@@ -126,7 +142,7 @@
       "subtype": null,
       "title": "R1: Fit American Family Insurance's problem better than the current pipeline, and be a document-intelligence mailroom ingress benchmark",
       "status": "draft",
-      "community": 0
+      "community": 1
     },
     {
       "id": "req-r10",
@@ -134,7 +150,7 @@
       "subtype": null,
       "title": "R10: Decision-model experiments are easy to set up, as in the current pipeline: the slot design from mailroom #309 carried over as policies and config, every decision recorded, scored by the Dojo",
       "status": "draft",
-      "community": 0
+      "community": 2
     },
     {
       "id": "req-r2",
@@ -150,7 +166,7 @@
       "subtype": null,
       "title": "R3: Cheap, correct, efficient classification that keeps the sorter-to-specialist hand-off, tuned to the mailroom dataset",
       "status": "draft",
-      "community": 0
+      "community": 1
     },
     {
       "id": "req-r4",
@@ -166,7 +182,7 @@
       "subtype": null,
       "title": "R5: Provider-agnostic, with every current launch path: HTTP API, Docker Compose, Modal with vLLM (plus OpenRouter and local)",
       "status": "draft",
-      "community": 0
+      "community": 2
     },
     {
       "id": "req-r6",
@@ -182,7 +198,7 @@
       "subtype": null,
       "title": "R7: The CLI, the TUI and all floor replay move into this repo; the TUI starts from `mailroom-reloaded` and adds every native sandbox CLI and TUI feature",
       "status": "draft",
-      "community": 0
+      "community": 3
     },
     {
       "id": "req-r8",
@@ -206,7 +222,7 @@
       "subtype": null,
       "title": "ADR-0001: The event log is the only source of truth",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-adr-0002-per-document-hash-chains-and-chained-seals",
@@ -214,7 +230,7 @@
       "subtype": null,
       "title": "ADR-0002: One hash chain per document, committed by chained seals",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-adr-0003-content-addressed-blobs-with-tombstones",
@@ -222,7 +238,7 @@
       "subtype": null,
       "title": "ADR-0003: Content-addressed blobs with tombstones",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-adr-0004-storage-formats",
@@ -230,7 +246,7 @@
       "subtype": null,
       "title": "ADR-0004: JSONL segments, Parquet at seal, SQLite index, DuckDB for analysis",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-adr-0005-schema-versions-and-read-time-upgrades",
@@ -238,7 +254,7 @@
       "subtype": null,
       "title": "ADR-0005: Schema versions and read-time upgrades",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-adr-0006-importing-sandbox-runs",
@@ -246,7 +262,7 @@
       "subtype": null,
       "title": "ADR-0006: Importing sandbox run folders",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-adr-0007-shared-leaf-packages",
@@ -254,7 +270,7 @@
       "subtype": null,
       "title": "ADR-0007: Shared leaf packages: `common` and `dictionaries`",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-adr-0008-review-desk-is-event-sourced-on-the-record",
@@ -262,7 +278,39 @@
       "subtype": null,
       "title": "ADR-0008: The review desk is event-sourced on the run record",
       "status": "draft",
-      "community": 2
+      "community": 3
+    },
+    {
+      "id": "src-adr-0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring",
+      "type": "source",
+      "subtype": null,
+      "title": "ADR-0009: This workspace is the source of truth for extraction schemas and scoring alignment",
+      "status": "draft",
+      "community": 0
+    },
+    {
+      "id": "src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass",
+      "type": "source",
+      "subtype": null,
+      "title": "ADR-0010: A core schema per class and a derived schema per subclass, each in its own lineage",
+      "status": "draft",
+      "community": 0
+    },
+    {
+      "id": "src-adr-0011-label-tiers-gold-ground-truth-silver",
+      "type": "source",
+      "subtype": null,
+      "title": "ADR-0011: Labels carry a tier: gold, ground truth or silver; rc.19 is a staged layer above the Hub",
+      "status": "draft",
+      "community": 0
+    },
+    {
+      "id": "src-adr-0012-the-gold-gate-and-the-labeling-benchmark",
+      "type": "source",
+      "subtype": null,
+      "title": "ADR-0012: The gold gate: model review, a person on every disagreement, a stratified blind audit, and a published benchmark",
+      "status": "draft",
+      "community": 0
     },
     {
       "id": "src-adr-readme",
@@ -270,7 +318,7 @@
       "subtype": null,
       "title": "Architecture decision records",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-agents",
@@ -278,7 +326,7 @@
       "subtype": null,
       "title": "AGENTS.md: mailroom-dojo manual",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-claude",
@@ -286,7 +334,7 @@
       "subtype": null,
       "title": "CLAUDE.md: mailroom-dojo",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-claude-agents-adversarial-reviewer",
@@ -294,7 +342,7 @@
       "subtype": null,
       "title": ".claude/agents/adversarial-reviewer.md",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-claude-agents-implementer",
@@ -302,7 +350,7 @@
       "subtype": null,
       "title": ".claude/agents/implementer.md",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-claude-agents-pre-pr-reviewer",
@@ -310,7 +358,7 @@
       "subtype": null,
       "title": ".claude/agents/pre-pr-reviewer.md",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-claude-agents-runner",
@@ -318,7 +366,7 @@
       "subtype": null,
       "title": ".claude/agents/runner.md",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-claude-agents-scoped-worker",
@@ -326,7 +374,7 @@
       "subtype": null,
       "title": ".claude/agents/scoped-worker.md",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-claude-rules-code-mode",
@@ -334,7 +382,7 @@
       "subtype": null,
       "title": "Code mode",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-claude-rules-evidence-contract",
@@ -342,7 +390,7 @@
       "subtype": null,
       "title": "Evidence contract",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-claude-rules-orchestration",
@@ -350,7 +398,7 @@
       "subtype": null,
       "title": "Subagent orchestration",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-claude-rules-pr-flow",
@@ -358,7 +406,15 @@
       "subtype": null,
       "title": "Pull request flow",
       "status": "draft",
-      "community": 3
+      "community": 2
+    },
+    {
+      "id": "src-claude-rules-wiki-upkeep",
+      "type": "source",
+      "subtype": null,
+      "title": "Knowledge wiki: the resource reference, kept current",
+      "status": "draft",
+      "community": 2
     },
     {
       "id": "src-github-contributing",
@@ -366,7 +422,7 @@
       "subtype": null,
       "title": "Contributing",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-github-pull-request-template",
@@ -374,7 +430,7 @@
       "subtype": null,
       "title": ".github/pull_request_template.md",
       "status": "draft",
-      "community": 0
+      "community": 2
     },
     {
       "id": "src-github-pull-request-template-docs",
@@ -382,7 +438,7 @@
       "subtype": null,
       "title": ".github/PULL_REQUEST_TEMPLATE/docs.md",
       "status": "draft",
-      "community": 0
+      "community": 2
     },
     {
       "id": "src-github-pull-request-template-stage-gate",
@@ -390,7 +446,7 @@
       "subtype": null,
       "title": ".github/PULL_REQUEST_TEMPLATE/stage-gate.md",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-glossary",
@@ -414,7 +470,7 @@
       "subtype": null,
       "title": "Handoff: project 2 (labels package and EDA move)",
       "status": "draft",
-      "community": 4
+      "community": 0
     },
     {
       "id": "src-handoff-2026-11-18-review-desk-d0-d1",
@@ -422,7 +478,7 @@
       "subtype": null,
       "title": "Handoff: human review desk, state after D0 and D1",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-handoff-2026-11-18-shared-libs-and-dictionaries",
@@ -430,7 +486,15 @@
       "subtype": null,
       "title": "Handoff: shared libraries, tooling and dictionaries",
       "status": "draft",
-      "community": 3
+      "community": 2
+    },
+    {
+      "id": "src-handoff-2026-12-03-core-schema-inputs",
+      "type": "source",
+      "subtype": null,
+      "title": "Hand-off: core extraction schema inputs (plan steps 0.1 to 2)",
+      "status": "draft",
+      "community": 0
     },
     {
       "id": "src-labels-readme",
@@ -438,7 +502,7 @@
       "subtype": null,
       "title": "labels",
       "status": "draft",
-      "community": 4
+      "community": 0
     },
     {
       "id": "src-packages-common-readme",
@@ -446,7 +510,7 @@
       "subtype": null,
       "title": "mailroom_common",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-packages-desk-readme",
@@ -454,7 +518,7 @@
       "subtype": null,
       "title": "mailroom-desk",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-packages-dictionaries-readme",
@@ -462,7 +526,7 @@
       "subtype": null,
       "title": "mailroom-dictionaries",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-packages-dojo-docs-golden-parity",
@@ -502,7 +566,7 @@
       "subtype": null,
       "title": "mailroom-record",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-plans-2026-11-18-dojo-d2-measures-plan",
@@ -550,7 +614,7 @@
       "subtype": null,
       "title": "Record and Store Implementation Plan (project 1 of 6)",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-plans-2026-11-18-review-desk-plan",
@@ -558,7 +622,7 @@
       "subtype": null,
       "title": "Project 7: the human review desk",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-plans-2026-11-18-workspace-port-design",
@@ -577,12 +641,68 @@
       "community": 0
     },
     {
+      "id": "src-plans-2026-12-03-core-extraction-schema-design",
+      "type": "source",
+      "subtype": null,
+      "title": "Core extraction schema and field admission: design",
+      "status": "draft",
+      "community": 0
+    },
+    {
+      "id": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "type": "source",
+      "subtype": null,
+      "title": "Plan: core extraction schema and field admission",
+      "status": "draft",
+      "community": 0
+    },
+    {
+      "id": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "type": "source",
+      "subtype": null,
+      "title": "Subclass schemas, gold and silver labels, the gold gate and the labeling benchmark: design",
+      "status": "draft",
+      "community": 0
+    },
+    {
+      "id": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan",
+      "type": "source",
+      "subtype": null,
+      "title": "Plan: subclass schema lineages, label tiers, the gold gate and the labeling benchmark",
+      "status": "draft",
+      "community": 0
+    },
+    {
+      "id": "src-plans-2026-12-03-threshold-method-design",
+      "type": "source",
+      "subtype": null,
+      "title": "Threshold method: design",
+      "status": "draft",
+      "community": 0
+    },
+    {
+      "id": "src-plans-2026-12-03-threshold-method-plan",
+      "type": "source",
+      "subtype": null,
+      "title": "Threshold Method Implementation Plan",
+      "status": "draft",
+      "community": 0
+    },
+    {
+      "id": "src-plans-readme",
+      "type": "source",
+      "subtype": null,
+      "title": "Designs and plans: what is current",
+      "status": "draft",
+      "community": 0
+    },
+    {
       "id": "src-readme",
       "type": "source",
       "subtype": null,
       "title": "mailroom-dojo",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-reports-labels-coverage-2026-11-18",
@@ -598,6 +718,14 @@
       "subtype": null,
       "title": "Label data quality: 2026-11-18",
       "status": "draft",
+      "community": 0
+    },
+    {
+      "id": "src-reports-labels-field-evidence-2026-12-03",
+      "type": "source",
+      "subtype": null,
+      "title": "Field evidence: mailroom-dataset",
+      "status": "draft",
       "community": 4
     },
     {
@@ -606,7 +734,7 @@
       "subtype": null,
       "title": "Lean Mailroom Rewrite Design",
       "status": "draft",
-      "community": 0
+      "community": 1
     },
     {
       "id": "src-test-strategy-desk",
@@ -614,7 +742,7 @@
       "subtype": null,
       "title": "Test strategy: `mailroom_desk` (project 7)",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-test-strategy-dojo-core",
@@ -638,7 +766,7 @@
       "subtype": null,
       "title": "Test strategy: `mailroom_record` (project 1)",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-tools-governance-readme",
@@ -646,7 +774,7 @@
       "subtype": null,
       "title": "tools/governance",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-tools-wiki-readme",
@@ -662,7 +790,7 @@
       "subtype": null,
       "title": "Core extraction schemas",
       "status": "draft",
-      "community": 5
+      "community": 1
     },
     {
       "id": "syn-dojo",
@@ -678,7 +806,7 @@
       "subtype": null,
       "title": "Package architecture and the one-way dependency rule",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "syn-requirements-map",
@@ -694,7 +822,7 @@
       "subtype": null,
       "title": "The human review desk",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "syn-run-record",
@@ -702,7 +830,7 @@
       "subtype": null,
       "title": "The run record and its guarantees",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "syn-work-in-progress",
@@ -710,7 +838,7 @@
       "subtype": null,
       "title": "Work in progress",
       "status": "draft",
-      "community": 5
+      "community": 1
     },
     {
       "id": "syn-workspace-overview",
@@ -718,7 +846,7 @@
       "subtype": null,
       "title": "Overview: the mailroom-dojo workspace",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "task-desk-d0",
@@ -726,7 +854,7 @@
       "subtype": null,
       "title": "Desk D0: This plan, ADR-0008, test strategy, README layout line",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "task-desk-d1",
@@ -734,7 +862,7 @@
       "subtype": null,
       "title": "Desk D1: Package skeleton; models; review policy and reviewer registry...",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "task-desk-d2",
@@ -742,7 +870,7 @@
       "subtype": null,
       "title": "Desk D2: assign, claim, release, lease expiry, escalate, defer, reopen...",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "task-desk-d3",
@@ -750,7 +878,7 @@
       "subtype": null,
       "title": "Desk D3: Case view (version chain by blob role, capped text, no server...",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "task-desk-d4",
@@ -758,7 +886,7 @@
       "subtype": null,
       "title": "Desk D4: `human_review` node, `Disposition`, entry-point registration, a...",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "task-desk-d5",
@@ -766,7 +894,7 @@
       "subtype": null,
       "title": "Desk D5: HTTP API with old-shape compatibility routes and token identity",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "task-desk-d6",
@@ -774,7 +902,7 @@
       "subtype": null,
       "title": "Desk D6: Web desk UI (rebuild of the sandbox desk on case data, evidence...",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "task-desk-d7",
@@ -782,7 +910,7 @@
       "subtype": null,
       "title": "Desk D7: Terminal TUI (Textual) and Compose wiring example",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-backend",
@@ -1063,7 +1191,7 @@
       "target": "pkg-record",
       "relation_type": "depends-on",
       "confidence": "extracted",
-      "because": "pyproject dependency 'mailroom-record' in packages/labels/pyproject.toml; imports mailroom_record in mailroom_labels/importers/review.py, mailroom_labels/labelset.py, mailroom_labels/quality.py (+2 more files)",
+      "because": "pyproject dependency 'mailroom-record' in packages/labels/pyproject.toml; imports mailroom_record in mailroom_labels/evidence.py, mailroom_labels/importers/review.py, mailroom_labels/labelset.py (+4 more files)",
       "weight": 1
     },
     {
@@ -1386,10 +1514,82 @@
     },
     {
       "source": "src-adr-0008-review-desk-is-event-sourced-on-the-record",
+      "target": "src-adr-0011-label-tiers-gold-ground-truth-silver",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0008-review-desk-is-event-sourced-on-the-record",
+      "target": "src-adr-0012-the-gold-gate-and-the-labeling-benchmark",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0008-review-desk-is-event-sourced-on-the-record",
       "target": "planned-engine",
       "relation_type": "mentions",
       "confidence": "inferred",
       "because": "phrase 'the engine' appears 3 time(s); no import name",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring",
+      "target": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring",
+      "target": "src-plans-readme",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring",
+      "target": "planned-engine",
+      "relation_type": "mentions",
+      "confidence": "inferred",
+      "because": "phrase 'the engine' appears 1 time(s); no import name",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass",
+      "target": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass",
+      "target": "planned-engine",
+      "relation_type": "mentions",
+      "confidence": "inferred",
+      "because": "phrase 'the engine' appears 1 time(s); no import name",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0011-label-tiers-gold-ground-truth-silver",
+      "target": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0012-the-gold-gate-and-the-labeling-benchmark",
+      "target": "src-adr-0011-label-tiers-gold-ground-truth-silver",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0012-the-gold-gate-and-the-labeling-benchmark",
+      "target": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
       "weight": 1
     },
     {
@@ -1457,7 +1657,35 @@
     },
     {
       "source": "src-adr-readme",
-      "target": "src-plans-2026-11-18-record-and-store-plan",
+      "target": "src-adr-0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-readme",
+      "target": "src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-readme",
+      "target": "src-adr-0011-label-tiers-gold-ground-truth-silver",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-readme",
+      "target": "src-adr-0012-the-gold-gate-and-the-labeling-benchmark",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-readme",
+      "target": "src-plans-readme",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -1626,6 +1854,13 @@
     },
     {
       "source": "src-agents",
+      "target": "src-claude-rules-wiki-upkeep",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-agents",
       "target": "src-github-contributing",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -1648,6 +1883,13 @@
     {
       "source": "src-agents",
       "target": "src-github-pull-request-template-stage-gate",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-agents",
+      "target": "src-plans-readme",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -1775,6 +2017,20 @@
     },
     {
       "source": "src-claude",
+      "target": "src-adr-0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude",
+      "target": "src-adr-0012-the-gold-gate-and-the-labeling-benchmark",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude",
       "target": "src-agents",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -1804,6 +2060,13 @@
     {
       "source": "src-claude",
       "target": "src-packages-record-readme",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude",
+      "target": "src-plans-readme",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -1873,6 +2136,13 @@
       "weight": 1
     },
     {
+      "source": "src-claude-agents-implementer",
+      "target": "src-claude-rules-wiki-upkeep",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
       "source": "src-claude-agents-pre-pr-reviewer",
       "target": "req-r8",
       "relation_type": "wikilink",
@@ -1901,6 +2171,13 @@
       "weight": 1
     },
     {
+      "source": "src-claude-agents-pre-pr-reviewer",
+      "target": "src-claude-rules-wiki-upkeep",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
       "source": "src-claude-agents-scoped-worker",
       "target": "src-agents",
       "relation_type": "wikilink",
@@ -1910,6 +2187,13 @@
     {
       "source": "src-claude-agents-scoped-worker",
       "target": "src-claude",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-agents-scoped-worker",
+      "target": "src-claude-rules-wiki-upkeep",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -1938,6 +2222,13 @@
     {
       "source": "src-claude-rules-evidence-contract",
       "target": "src-agents",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-rules-evidence-contract",
+      "target": "src-claude-rules-wiki-upkeep",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -2020,6 +2311,13 @@
       "weight": 1
     },
     {
+      "source": "src-claude-rules-orchestration",
+      "target": "src-claude-rules-wiki-upkeep",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
       "source": "src-claude-rules-pr-flow",
       "target": "pkg-record",
       "relation_type": "wikilink",
@@ -2063,6 +2361,13 @@
     },
     {
       "source": "src-claude-rules-pr-flow",
+      "target": "src-claude-rules-wiki-upkeep",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-rules-pr-flow",
       "target": "src-github-pull-request-template",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -2097,6 +2402,13 @@
       "weight": 1
     },
     {
+      "source": "src-github-contributing",
+      "target": "src-claude-rules-wiki-upkeep",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
       "source": "src-github-pull-request-template",
       "target": "req-r1",
       "relation_type": "wikilink",
@@ -2181,6 +2493,13 @@
       "weight": 1
     },
     {
+      "source": "src-github-pull-request-template",
+      "target": "src-claude-rules-wiki-upkeep",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
       "source": "src-github-pull-request-template-docs",
       "target": "req-r1",
       "relation_type": "wikilink",
@@ -2246,6 +2565,20 @@
     {
       "source": "src-github-pull-request-template-docs",
       "target": "req-r9",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-github-pull-request-template-docs",
+      "target": "src-claude-rules-wiki-upkeep",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-github-pull-request-template-stage-gate",
+      "target": "src-claude-rules-wiki-upkeep",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -2309,6 +2642,13 @@
     {
       "source": "src-glossary",
       "target": "req-r9",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-glossary",
+      "target": "src-adr-0011-label-tiers-gold-ground-truth-silver",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -2876,6 +3216,84 @@
       "weight": 1
     },
     {
+      "source": "src-handoff-2026-12-03-core-schema-inputs",
+      "target": "cfg-clients-mailroom-dataset",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-handoff-2026-12-03-core-schema-inputs",
+      "target": "labels-near-gold-2026-11-17",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-handoff-2026-12-03-core-schema-inputs",
+      "target": "labels-near-gold-2026-11-30-r4",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-handoff-2026-12-03-core-schema-inputs",
+      "target": "labels-subclass-corrections-df4dfd1",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-handoff-2026-12-03-core-schema-inputs",
+      "target": "pkg-dojo",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-handoff-2026-12-03-core-schema-inputs",
+      "target": "pkg-labels",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-handoff-2026-12-03-core-schema-inputs",
+      "target": "src-packages-dojo-docs-score-changelog",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-handoff-2026-12-03-core-schema-inputs",
+      "target": "src-packages-labels-readme",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-handoff-2026-12-03-core-schema-inputs",
+      "target": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-handoff-2026-12-03-core-schema-inputs",
+      "target": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-handoff-2026-12-03-core-schema-inputs",
+      "target": "pkg-dojo",
+      "relation_type": "documents",
+      "confidence": "inferred",
+      "because": "package named in the doc's first lines, not its title or first paragraph",
+      "weight": 1
+    },
+    {
       "source": "src-labels-readme",
       "target": "cfg-clients-mailroom-dataset",
       "relation_type": "wikilink",
@@ -2912,7 +3330,28 @@
     },
     {
       "source": "src-labels-readme",
+      "target": "labels-near-gold-2026-11-30-r4",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-labels-readme",
+      "target": "labels-subclass-corrections-df4dfd1",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-labels-readme",
       "target": "pkg-labels",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-labels-readme",
+      "target": "src-adr-0011-label-tiers-gold-ground-truth-silver",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -3100,7 +3539,21 @@
     },
     {
       "source": "src-packages-dojo-docs-score-changelog",
+      "target": "labels-near-gold-2026-11-30-r4",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-packages-dojo-docs-score-changelog",
       "target": "pkg-dojo",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-packages-dojo-docs-score-changelog",
+      "target": "src-plans-2026-12-03-core-extraction-schema-design",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -3214,6 +3667,13 @@
     },
     {
       "source": "src-packages-labels-readme",
+      "target": "src-adr-0011-label-tiers-gold-ground-truth-silver",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-packages-labels-readme",
       "target": "src-plans-2026-11-18-labels-plan",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -3251,7 +3711,56 @@
     },
     {
       "source": "src-plans-2026-11-18-dojo-d2-measures-plan",
+      "target": "req-r2",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-11-18-dojo-d2-measures-plan",
+      "target": "src-adr-0011-label-tiers-gold-ground-truth-silver",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-11-18-dojo-d2-measures-plan",
+      "target": "src-adr-0012-the-gold-gate-and-the-labeling-benchmark",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-11-18-dojo-d2-measures-plan",
       "target": "src-plans-2026-11-18-workspace-port-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-11-18-dojo-d2-measures-plan",
+      "target": "src-plans-2026-12-03-core-extraction-schema-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-11-18-dojo-d2-measures-plan",
+      "target": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-11-18-dojo-d2-measures-plan",
+      "target": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-11-18-dojo-d2-measures-plan",
+      "target": "src-plans-readme",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -3378,6 +3887,20 @@
     },
     {
       "source": "src-plans-2026-11-18-dojo-scoring-core-plan",
+      "target": "src-plans-2026-12-03-core-extraction-schema-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-11-18-dojo-scoring-core-plan",
+      "target": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-11-18-dojo-scoring-core-plan",
       "target": "src-test-strategy-dojo-core",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -3498,6 +4021,20 @@
     },
     {
       "source": "src-plans-2026-11-18-dojo-scoring-port-inventory",
+      "target": "src-plans-2026-12-03-core-extraction-schema-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-11-18-dojo-scoring-port-inventory",
+      "target": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-11-18-dojo-scoring-port-inventory",
       "target": "pkg-dojo",
       "relation_type": "documents",
       "confidence": "extracted",
@@ -3514,6 +4051,13 @@
     {
       "source": "src-plans-2026-11-18-labels-plan",
       "target": "labels-hub-ccd040f6",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-11-18-labels-plan",
+      "target": "labels-near-gold-2026-11-17",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -3576,6 +4120,13 @@
     },
     {
       "source": "src-plans-2026-11-18-labels-plan",
+      "target": "src-adr-0011-label-tiers-gold-ground-truth-silver",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-11-18-labels-plan",
       "target": "src-agents",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -3584,6 +4135,34 @@
     {
       "source": "src-plans-2026-11-18-labels-plan",
       "target": "src-handoff-2026-11-18-labels",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-11-18-labels-plan",
+      "target": "src-plans-2026-12-03-core-extraction-schema-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-11-18-labels-plan",
+      "target": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-11-18-labels-plan",
+      "target": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-11-18-labels-plan",
+      "target": "src-plans-readme",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -3752,7 +4331,7 @@
     },
     {
       "source": "src-plans-2026-11-18-launcher-inventory",
-      "target": "src-readme",
+      "target": "src-plans-readme",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -3850,7 +4429,7 @@
     },
     {
       "source": "src-plans-2026-11-18-record-and-store-plan",
-      "target": "src-readme",
+      "target": "src-plans-readme",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -3970,7 +4549,21 @@
     },
     {
       "source": "src-plans-2026-11-18-review-desk-plan",
-      "target": "src-readme",
+      "target": "src-adr-0012-the-gold-gate-and-the-labeling-benchmark",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-11-18-review-desk-plan",
+      "target": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-11-18-review-desk-plan",
+      "target": "src-plans-readme",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -4304,6 +4897,20 @@
     },
     {
       "source": "src-plans-2026-11-18-workspace-port-design",
+      "target": "src-plans-2026-12-03-core-extraction-schema-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-11-18-workspace-port-design",
+      "target": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-11-18-workspace-port-design",
       "target": "src-specs-2026-11-18-lean-rewrite-design",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -4551,6 +5158,834 @@
       "weight": 1
     },
     {
+      "source": "src-plans-2026-12-03-core-extraction-schema-design",
+      "target": "cfg-clients-mailroom-dataset",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-design",
+      "target": "pkg-dojo",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-design",
+      "target": "pkg-labels",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-design",
+      "target": "req-r2",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-design",
+      "target": "src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-design",
+      "target": "src-adr-0011-label-tiers-gold-ground-truth-silver",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-design",
+      "target": "src-agents",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-design",
+      "target": "src-claude",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-design",
+      "target": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-design",
+      "target": "src-plans-readme",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-design",
+      "target": "src-specs-2026-11-18-lean-rewrite-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-design",
+      "target": "planned-engine",
+      "relation_type": "mentions",
+      "confidence": "inferred",
+      "because": "phrase 'the engine' appears 6 time(s); no import name",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "target": "cfg-clients-mailroom-dataset",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "target": "labels-near-gold-2026-11-17",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "target": "pkg-dojo",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "target": "pkg-labels",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "target": "pkg-record",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "target": "req-r2",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "target": "req-r4",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "target": "req-r6",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "target": "req-r8",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "target": "req-r9",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "target": "src-claude-rules-evidence-contract",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "target": "src-claude-rules-orchestration",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "target": "src-packages-dojo-docs-score-changelog",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "target": "src-plans-2026-12-03-core-extraction-schema-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "target": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "target": "src-plans-readme",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "target": "src-specs-2026-11-18-lean-rewrite-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "target": "src-test-strategy-dojo-core",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "target": "src-test-strategy-labels",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "target": "pkg-dojo",
+      "relation_type": "documents",
+      "confidence": "extracted",
+      "because": "package named in the doc's title or first paragraph",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "target": "pkg-labels",
+      "relation_type": "documents",
+      "confidence": "extracted",
+      "because": "package named in the doc's title or first paragraph",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "target": "planned-engine",
+      "relation_type": "mentions",
+      "confidence": "inferred",
+      "because": "phrase 'the engine' appears 9 time(s); no import name",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "target": "planned-launcher",
+      "relation_type": "mentions",
+      "confidence": "inferred",
+      "because": "phrase 'the launcher' appears 2 time(s); no import name",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "target": "req-r2",
+      "relation_type": "serves",
+      "confidence": "extracted",
+      "because": "'Serves ...' line at the top of the doc",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "target": "req-r4",
+      "relation_type": "serves",
+      "confidence": "extracted",
+      "because": "'Serves ...' line at the top of the doc",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "target": "req-r6",
+      "relation_type": "serves",
+      "confidence": "extracted",
+      "because": "'Serves ...' line at the top of the doc",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "target": "req-r8",
+      "relation_type": "serves",
+      "confidence": "extracted",
+      "because": "'Serves ...' line at the top of the doc",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "target": "req-r9",
+      "relation_type": "serves",
+      "confidence": "extracted",
+      "because": "'Serves ...' line at the top of the doc",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "target": "pkg-dojo",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "target": "req-r6",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "target": "src-adr-0005-schema-versions-and-read-time-upgrades",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "target": "src-adr-0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "target": "src-adr-0012-the-gold-gate-and-the-labeling-benchmark",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "target": "src-agents",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "target": "src-claude",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "target": "src-labels-readme",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "target": "src-plans-2026-12-03-core-extraction-schema-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "target": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "target": "src-plans-2026-12-03-threshold-method-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "target": "src-plans-readme",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "target": "src-specs-2026-11-18-lean-rewrite-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "target": "planned-engine",
+      "relation_type": "mentions",
+      "confidence": "inferred",
+      "because": "phrase 'the engine' appears 3 time(s); no import name",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan",
+      "target": "cfg-clients-mailroom-dataset",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan",
+      "target": "pkg-dojo",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan",
+      "target": "pkg-labels",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan",
+      "target": "req-r8",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan",
+      "target": "src-adr-0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan",
+      "target": "src-adr-0012-the-gold-gate-and-the-labeling-benchmark",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan",
+      "target": "src-claude-rules-evidence-contract",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan",
+      "target": "src-labels-readme",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan",
+      "target": "src-plans-2026-12-03-core-extraction-schema-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan",
+      "target": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan",
+      "target": "src-plans-readme",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan",
+      "target": "pkg-dojo",
+      "relation_type": "documents",
+      "confidence": "inferred",
+      "because": "package named in the doc's first lines, not its title or first paragraph",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan",
+      "target": "pkg-labels",
+      "relation_type": "documents",
+      "confidence": "inferred",
+      "because": "package named in the doc's first lines, not its title or first paragraph",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-threshold-method-design",
+      "target": "pkg-dojo",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-threshold-method-design",
+      "target": "req-r1",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-threshold-method-design",
+      "target": "src-adr-0011-label-tiers-gold-ground-truth-silver",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-threshold-method-design",
+      "target": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-threshold-method-design",
+      "target": "src-plans-2026-12-03-threshold-method-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-threshold-method-design",
+      "target": "src-plans-readme",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-threshold-method-design",
+      "target": "src-specs-2026-11-18-lean-rewrite-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-threshold-method-design",
+      "target": "planned-engine",
+      "relation_type": "mentions",
+      "confidence": "inferred",
+      "because": "phrase 'the engine' appears 6 time(s); no import name",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-threshold-method-plan",
+      "target": "cfg-clients-mailroom-dataset",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-threshold-method-plan",
+      "target": "pkg-common",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-threshold-method-plan",
+      "target": "pkg-dojo",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-threshold-method-plan",
+      "target": "req-r8",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-threshold-method-plan",
+      "target": "src-adr-0011-label-tiers-gold-ground-truth-silver",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-threshold-method-plan",
+      "target": "src-agents",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-threshold-method-plan",
+      "target": "src-packages-dojo-readme",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-threshold-method-plan",
+      "target": "src-plans-2026-11-18-dojo-d2-measures-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-threshold-method-plan",
+      "target": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-threshold-method-plan",
+      "target": "src-plans-2026-12-03-threshold-method-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-threshold-method-plan",
+      "target": "src-plans-readme",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-threshold-method-plan",
+      "target": "pkg-common",
+      "relation_type": "documents",
+      "confidence": "inferred",
+      "because": "package named in the doc's first lines, not its title or first paragraph",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-threshold-method-plan",
+      "target": "planned-engine",
+      "relation_type": "mentions",
+      "confidence": "inferred",
+      "because": "phrase 'the engine' appears 2 time(s); no import name",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "req-r1",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "req-r10",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "req-r2",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "req-r3",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "req-r4",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "req-r5",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "req-r6",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "req-r7",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "req-r8",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "req-r9",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "src-adr-0001-event-log-is-the-only-truth",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "src-adr-0008-review-desk-is-event-sourced-on-the-record",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "src-adr-0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "src-adr-0012-the-gold-gate-and-the-labeling-benchmark",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "src-plans-2026-11-18-dojo-d2-measures-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "src-plans-2026-11-18-dojo-scoring-core-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "src-plans-2026-11-18-labels-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "src-plans-2026-11-18-record-and-store-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "src-plans-2026-11-18-review-desk-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "src-plans-2026-11-18-workspace-port-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "src-plans-2026-12-03-core-extraction-schema-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "src-plans-2026-12-03-threshold-method-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "src-plans-2026-12-03-threshold-method-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "src-specs-2026-11-18-lean-rewrite-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
       "source": "src-readme",
       "target": "pkg-common",
       "relation_type": "wikilink",
@@ -4685,6 +6120,13 @@
     },
     {
       "source": "src-readme",
+      "target": "src-claude-rules-wiki-upkeep",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-readme",
       "target": "src-packages-common-readme",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -4721,6 +6163,13 @@
     {
       "source": "src-readme",
       "target": "src-packages-record-readme",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-readme",
+      "target": "src-plans-readme",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -4847,6 +6296,41 @@
     {
       "source": "src-specs-2026-11-18-lean-rewrite-design",
       "target": "src-adr-0002-per-document-hash-chains-and-chained-seals",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-specs-2026-11-18-lean-rewrite-design",
+      "target": "src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-specs-2026-11-18-lean-rewrite-design",
+      "target": "src-adr-0011-label-tiers-gold-ground-truth-silver",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-specs-2026-11-18-lean-rewrite-design",
+      "target": "src-adr-0012-the-gold-gate-and-the-labeling-benchmark",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-specs-2026-11-18-lean-rewrite-design",
+      "target": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-specs-2026-11-18-lean-rewrite-design",
+      "target": "src-plans-2026-12-03-threshold-method-design",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -5086,6 +6570,13 @@
       "relation_type": "documents",
       "confidence": "extracted",
       "because": "package named in the doc's title or first paragraph",
+      "weight": 1
+    },
+    {
+      "source": "src-test-strategy-labels",
+      "target": "cfg-clients-mailroom-dataset",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
       "weight": 1
     },
     {
@@ -6867,14 +8358,7 @@
     },
     {
       "source": "term-gold",
-      "target": "req-r6",
-      "relation_type": "wikilink",
-      "confidence": "extracted",
-      "weight": 1
-    },
-    {
-      "source": "term-gold",
-      "target": "src-specs-2026-11-18-lean-rewrite-design",
+      "target": "src-adr-0011-label-tiers-gold-ground-truth-silver",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -7029,6 +8513,13 @@
     {
       "source": "term-label-status",
       "target": "req-r6",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "term-label-status",
+      "target": "src-adr-0011-label-tiers-gold-ground-truth-silver",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -7470,29 +8961,49 @@
   ],
   "god_nodes": [
     {
-      "id": "src-glossary",
-      "type": "source",
-      "degree": 74
-    },
-    {
       "id": "src-specs-2026-11-18-lean-rewrite-design",
       "type": "source",
-      "degree": 72
+      "degree": 81
+    },
+    {
+      "id": "src-glossary",
+      "type": "source",
+      "degree": 75
     },
     {
       "id": "src-plans-2026-11-18-review-desk-plan",
       "type": "source",
-      "degree": 49
+      "degree": 52
     },
     {
       "id": "src-agents",
       "type": "source",
-      "degree": 45
+      "degree": 50
     },
     {
       "id": "src-plans-2026-11-18-workspace-port-design",
       "type": "source",
-      "degree": 42
+      "degree": 45
+    },
+    {
+      "id": "src-plans-readme",
+      "type": "source",
+      "degree": 44
+    },
+    {
+      "id": "pkg-dojo",
+      "type": "entity",
+      "degree": 41
+    },
+    {
+      "id": "pkg-record",
+      "type": "entity",
+      "degree": 39
+    },
+    {
+      "id": "req-r4",
+      "type": "concept",
+      "degree": 39
     },
     {
       "id": "syn-workspace-overview",
@@ -7500,49 +9011,29 @@
       "degree": 39
     },
     {
-      "id": "pkg-record",
+      "id": "pkg-labels",
       "type": "entity",
       "degree": 38
     },
     {
-      "id": "req-r4",
-      "type": "concept",
+      "id": "src-claude",
+      "type": "source",
       "degree": 36
     },
     {
-      "id": "src-readme",
+      "id": "src-plans-2026-11-18-labels-plan",
       "type": "source",
       "degree": 35
     },
     {
-      "id": "syn-requirements-map",
-      "type": "synthesis",
-      "degree": 34
-    },
-    {
-      "id": "syn-review-desk",
-      "type": "synthesis",
-      "degree": 33
-    },
-    {
-      "id": "pkg-labels",
-      "type": "entity",
-      "degree": 32
-    },
-    {
-      "id": "pkg-dojo",
-      "type": "entity",
-      "degree": 31
-    },
-    {
-      "id": "req-r6",
-      "type": "concept",
-      "degree": 31
-    },
-    {
-      "id": "src-claude",
+      "id": "src-plans-2026-12-03-core-extraction-schema-plan",
       "type": "source",
-      "degree": 31
+      "degree": 35
+    },
+    {
+      "id": "planned-engine",
+      "type": "entity",
+      "degree": 34
     }
   ],
   "bridges": [
@@ -7569,6 +9060,7 @@
         "src-plans-2026-11-18-review-desk-plan",
         "src-plans-2026-11-18-workspace-port-design",
         "src-plans-2026-11-18-workspace-port-inventory",
+        "src-plans-2026-12-03-core-extraction-schema-plan",
         "src-readme",
         "src-specs-2026-11-18-lean-rewrite-design",
         "src-test-strategy-desk",
@@ -7577,59 +9069,15 @@
       ]
     },
     {
-      "id": "pkg-dojo",
-      "connects": 4,
-      "sources": [
-        "src-handoff-2026-11-18-dojo-scoring-core",
-        "src-packages-dojo-docs-golden-parity",
-        "src-packages-dojo-docs-score-changelog",
-        "src-packages-dojo-readme",
-        "src-plans-2026-11-18-dojo-d2-measures-plan",
-        "src-plans-2026-11-18-dojo-scoring-core-plan",
-        "src-plans-2026-11-18-dojo-scoring-port-inventory",
-        "src-plans-2026-11-18-launcher-inventory",
-        "src-plans-2026-11-18-record-and-store-plan",
-        "src-plans-2026-11-18-workspace-port-design",
-        "src-plans-2026-11-18-workspace-port-inventory",
-        "src-readme",
-        "src-specs-2026-11-18-lean-rewrite-design",
-        "src-test-strategy-dojo-core"
-      ]
-    },
-    {
-      "id": "pkg-labels",
-      "connects": 2,
-      "sources": [
-        "src-handoff-2026-11-18-dojo-scoring-core",
-        "src-handoff-2026-11-18-labels",
-        "src-handoff-2026-11-18-review-desk-d0-d1",
-        "src-labels-readme",
-        "src-packages-desk-readme",
-        "src-packages-dojo-readme",
-        "src-packages-labels-readme",
-        "src-plans-2026-11-18-dojo-scoring-core-plan",
-        "src-plans-2026-11-18-dojo-scoring-port-inventory",
-        "src-plans-2026-11-18-labels-plan",
-        "src-plans-2026-11-18-launcher-inventory",
-        "src-plans-2026-11-18-record-and-store-plan",
-        "src-plans-2026-11-18-review-desk-plan",
-        "src-plans-2026-11-18-workspace-port-design",
-        "src-plans-2026-11-18-workspace-port-inventory",
-        "src-readme",
-        "src-reports-labels-data-quality-2026-11-18",
-        "src-specs-2026-11-18-lean-rewrite-design",
-        "src-test-strategy-dojo-core",
-        "src-test-strategy-labels"
-      ]
-    },
-    {
       "id": "planned-engine",
-      "connects": 2,
+      "connects": 4,
       "sources": [
         "src-adr-0002-per-document-hash-chains-and-chained-seals",
         "src-adr-0006-importing-sandbox-runs",
         "src-adr-0007-shared-leaf-packages",
         "src-adr-0008-review-desk-is-event-sourced-on-the-record",
+        "src-adr-0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring",
+        "src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass",
         "src-agents",
         "src-claude",
         "src-glossary",
@@ -7643,39 +9091,107 @@
         "src-plans-2026-11-18-review-desk-plan",
         "src-plans-2026-11-18-workspace-port-design",
         "src-plans-2026-11-18-workspace-port-inventory",
+        "src-plans-2026-12-03-core-extraction-schema-design",
+        "src-plans-2026-12-03-core-extraction-schema-plan",
+        "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+        "src-plans-2026-12-03-threshold-method-design",
+        "src-plans-2026-12-03-threshold-method-plan",
         "src-readme",
         "src-specs-2026-11-18-lean-rewrite-design"
+      ]
+    },
+    {
+      "id": "pkg-dojo",
+      "connects": 3,
+      "sources": [
+        "src-handoff-2026-11-18-dojo-scoring-core",
+        "src-handoff-2026-12-03-core-schema-inputs",
+        "src-packages-dojo-docs-golden-parity",
+        "src-packages-dojo-docs-score-changelog",
+        "src-packages-dojo-readme",
+        "src-plans-2026-11-18-dojo-d2-measures-plan",
+        "src-plans-2026-11-18-dojo-scoring-core-plan",
+        "src-plans-2026-11-18-dojo-scoring-port-inventory",
+        "src-plans-2026-11-18-launcher-inventory",
+        "src-plans-2026-11-18-record-and-store-plan",
+        "src-plans-2026-11-18-workspace-port-design",
+        "src-plans-2026-11-18-workspace-port-inventory",
+        "src-plans-2026-12-03-core-extraction-schema-design",
+        "src-plans-2026-12-03-core-extraction-schema-plan",
+        "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+        "src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan",
+        "src-plans-2026-12-03-threshold-method-design",
+        "src-plans-2026-12-03-threshold-method-plan",
+        "src-readme",
+        "src-specs-2026-11-18-lean-rewrite-design",
+        "src-test-strategy-dojo-core"
+      ]
+    },
+    {
+      "id": "pkg-labels",
+      "connects": 2,
+      "sources": [
+        "src-handoff-2026-11-18-dojo-scoring-core",
+        "src-handoff-2026-11-18-labels",
+        "src-handoff-2026-11-18-review-desk-d0-d1",
+        "src-handoff-2026-12-03-core-schema-inputs",
+        "src-labels-readme",
+        "src-packages-desk-readme",
+        "src-packages-dojo-readme",
+        "src-packages-labels-readme",
+        "src-plans-2026-11-18-dojo-scoring-core-plan",
+        "src-plans-2026-11-18-dojo-scoring-port-inventory",
+        "src-plans-2026-11-18-labels-plan",
+        "src-plans-2026-11-18-launcher-inventory",
+        "src-plans-2026-11-18-record-and-store-plan",
+        "src-plans-2026-11-18-review-desk-plan",
+        "src-plans-2026-11-18-workspace-port-design",
+        "src-plans-2026-11-18-workspace-port-inventory",
+        "src-plans-2026-12-03-core-extraction-schema-design",
+        "src-plans-2026-12-03-core-extraction-schema-plan",
+        "src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan",
+        "src-readme",
+        "src-reports-labels-data-quality-2026-11-18",
+        "src-specs-2026-11-18-lean-rewrite-design",
+        "src-test-strategy-dojo-core",
+        "src-test-strategy-labels"
       ]
     }
   ],
   "communities": [
     {
       "community": 0,
-      "size": 34,
-      "label": "Lean Mailroom Rewrite Design",
+      "size": 47,
+      "label": "Workspace port: system design for the r…",
       "by_type": {
-        "entity": 3,
-        "concept": 10,
-        "source": 19,
+        "entity": 9,
+        "concept": 5,
+        "source": 31,
         "synthesis": 2
       },
       "members": [
         "cfg-clients-mailroom-dataset",
+        "labels-gold-review-2026-11-18-r2",
+        "labels-hub-ccd040f6",
+        "labels-interim-2026-11-01",
+        "labels-near-gold-2026-11-17",
+        "labels-near-gold-2026-11-30-r4",
+        "labels-subclass-corrections-df4dfd1",
         "pkg-dojo",
         "pkg-labels",
-        "req-r1",
-        "req-r10",
         "req-r2",
-        "req-r3",
         "req-r4",
-        "req-r5",
         "req-r6",
-        "req-r7",
         "req-r8",
         "req-r9",
-        "src-github-pull-request-template",
-        "src-github-pull-request-template-docs",
+        "src-adr-0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring",
+        "src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass",
+        "src-adr-0011-label-tiers-gold-ground-truth-silver",
+        "src-adr-0012-the-gold-gate-and-the-labeling-benchmark",
         "src-handoff-2026-11-18-dojo-scoring-core",
+        "src-handoff-2026-11-18-labels",
+        "src-handoff-2026-12-03-core-schema-inputs",
+        "src-labels-readme",
         "src-packages-dojo-docs-golden-parity",
         "src-packages-dojo-docs-score-changelog",
         "src-packages-dojo-readme",
@@ -7687,8 +9203,15 @@
         "src-plans-2026-11-18-launcher-inventory",
         "src-plans-2026-11-18-workspace-port-design",
         "src-plans-2026-11-18-workspace-port-inventory",
+        "src-plans-2026-12-03-core-extraction-schema-design",
+        "src-plans-2026-12-03-core-extraction-schema-plan",
+        "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+        "src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan",
+        "src-plans-2026-12-03-threshold-method-design",
+        "src-plans-2026-12-03-threshold-method-plan",
+        "src-plans-readme",
         "src-reports-labels-coverage-2026-11-18",
-        "src-specs-2026-11-18-lean-rewrite-design",
+        "src-reports-labels-data-quality-2026-11-18",
         "src-test-strategy-dojo-core",
         "src-test-strategy-labels",
         "src-tools-wiki-readme",
@@ -7698,14 +9221,20 @@
     },
     {
       "community": 1,
-      "size": 31,
-      "label": "Glossary",
+      "size": 36,
+      "label": "Lean Mailroom Rewrite Design",
       "by_type": {
-        "source": 1,
-        "concept": 30
+        "concept": 32,
+        "source": 2,
+        "synthesis": 2
       },
       "members": [
+        "req-r1",
+        "req-r3",
         "src-glossary",
+        "src-specs-2026-11-18-lean-rewrite-design",
+        "syn-core-extraction-schemas",
+        "syn-work-in-progress",
         "term-backend",
         "term-blob",
         "term-client-profile",
@@ -7740,18 +9269,62 @@
     },
     {
       "community": 2,
-      "size": 28,
+      "size": 30,
+      "label": "AGENTS.md: mailroom-dojo manual",
+      "by_type": {
+        "entity": 4,
+        "concept": 2,
+        "source": 22,
+        "synthesis": 2
+      },
+      "members": [
+        "pkg-common",
+        "pkg-dictionaries",
+        "planned-engine",
+        "planned-launcher",
+        "req-r10",
+        "req-r5",
+        "src-adr-0007-shared-leaf-packages",
+        "src-agents",
+        "src-claude",
+        "src-claude-agents-adversarial-reviewer",
+        "src-claude-agents-implementer",
+        "src-claude-agents-pre-pr-reviewer",
+        "src-claude-agents-runner",
+        "src-claude-agents-scoped-worker",
+        "src-claude-rules-code-mode",
+        "src-claude-rules-evidence-contract",
+        "src-claude-rules-orchestration",
+        "src-claude-rules-pr-flow",
+        "src-claude-rules-wiki-upkeep",
+        "src-github-contributing",
+        "src-github-pull-request-template",
+        "src-github-pull-request-template-docs",
+        "src-github-pull-request-template-stage-gate",
+        "src-handoff-2026-11-18-shared-libs-and-dictionaries",
+        "src-packages-common-readme",
+        "src-packages-dictionaries-readme",
+        "src-readme",
+        "src-tools-governance-readme",
+        "syn-package-architecture",
+        "syn-workspace-overview"
+      ]
+    },
+    {
+      "community": 3,
+      "size": 29,
       "label": "Project 7: the human review desk",
       "by_type": {
         "entity": 3,
+        "concept": 9,
         "source": 15,
-        "synthesis": 2,
-        "concept": 8
+        "synthesis": 2
       },
       "members": [
         "cfg-review",
         "pkg-desk",
         "pkg-record",
+        "req-r7",
         "src-adr-0001-event-log-is-the-only-truth",
         "src-adr-0002-per-document-hash-chains-and-chained-seals",
         "src-adr-0003-content-addressed-blobs-with-tombstones",
@@ -7780,70 +9353,14 @@
       ]
     },
     {
-      "community": 3,
-      "size": 25,
-      "label": "AGENTS.md: mailroom-dojo manual",
-      "by_type": {
-        "entity": 4,
-        "source": 19,
-        "synthesis": 2
-      },
-      "members": [
-        "pkg-common",
-        "pkg-dictionaries",
-        "planned-engine",
-        "planned-launcher",
-        "src-adr-0007-shared-leaf-packages",
-        "src-agents",
-        "src-claude",
-        "src-claude-agents-adversarial-reviewer",
-        "src-claude-agents-implementer",
-        "src-claude-agents-pre-pr-reviewer",
-        "src-claude-agents-runner",
-        "src-claude-agents-scoped-worker",
-        "src-claude-rules-code-mode",
-        "src-claude-rules-evidence-contract",
-        "src-claude-rules-orchestration",
-        "src-claude-rules-pr-flow",
-        "src-github-contributing",
-        "src-github-pull-request-template-stage-gate",
-        "src-handoff-2026-11-18-shared-libs-and-dictionaries",
-        "src-packages-common-readme",
-        "src-packages-dictionaries-readme",
-        "src-readme",
-        "src-tools-governance-readme",
-        "syn-package-architecture",
-        "syn-workspace-overview"
-      ]
-    },
-    {
       "community": 4,
-      "size": 7,
-      "label": "Handoff: project 2 (labels package and…",
+      "size": 1,
+      "label": "Field evidence: mailroom-dataset",
       "by_type": {
-        "entity": 4,
-        "source": 3
+        "source": 1
       },
       "members": [
-        "labels-gold-review-2026-11-18-r2",
-        "labels-hub-ccd040f6",
-        "labels-interim-2026-11-01",
-        "labels-near-gold-2026-11-17",
-        "src-handoff-2026-11-18-labels",
-        "src-labels-readme",
-        "src-reports-labels-data-quality-2026-11-18"
-      ]
-    },
-    {
-      "community": 5,
-      "size": 2,
-      "label": "Core extraction schemas",
-      "by_type": {
-        "synthesis": 2
-      },
-      "members": [
-        "syn-core-extraction-schemas",
-        "syn-work-in-progress"
+        "src-reports-labels-field-evidence-2026-12-03"
       ]
     }
   ]

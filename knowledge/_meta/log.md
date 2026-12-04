@@ -124,3 +124,24 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
 - [[syn-work-in-progress]]: the #19 row is gone; #23 has a row.
 - `tools/wiki/wiki.py lint`: `Total: 0 issue(s) found`. Graph: 127 nodes, 0 dangling.
 - Safety scan: none.
+
+## [2026-12-04] ingest | re-ingest after #20 merged; status pages checked against GitHub
+
+- #20 squash-merged as `8a54d80`; the last ingest was at `03fd30d`.
+- Ref `origin/main` at `8a54d80` (`git fetch origin main`, then `make wiki`).
+- 71 documents read; 135 pages written: 71 source, 16 entity, 48 concept. 691 wikilinks.
+  New: source pages for ADR-0009 to ADR-0012, the three 2026-12-03 designs and their plans,
+  `docs/plans/README.md`, the 2026-12-03 hand-off, the field evidence report and
+  `.claude/rules/wiki-upkeep.md`; entity pages for the near-gold r4 snapshot and the
+  subclass corrections at `df4dfd1`.
+- `tools/wiki/wiki.py lint`: `Total: 0 issue(s) found`. Graph: 143 nodes, 1090 edges, 0
+  dangling; 174 typed relations, inference rate 22%.
+- Safety scan: none.
+- Open PRs listed from GitHub: #16, #17, #18, #22, #24. #24 and #22 were retargeted to
+  `main` after their branches merged #20's final head and `main` (heads `1a9d088` and
+  `cd4b09b`; each diff against `main` is now only its own files).
+- [[syn-work-in-progress]]: the #20 and #23 rows are gone; #24 added; #16 marked as
+  conflicting with `main`; the branches with no PR refreshed (G2 at `f5a6292`, core prompts,
+  the MAUD and CUAD plan, the silver gap catalog).
+- [[syn-core-extraction-schemas]]: the designs, ADRs and evidence report point at `main`;
+  field contracts point at #24.

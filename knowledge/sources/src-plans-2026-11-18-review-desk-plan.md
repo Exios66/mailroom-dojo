@@ -2,7 +2,7 @@
 title: 'Project 7: the human review desk'
 type: source
 created: '2026-11-19'
-updated: '2026-11-19'
+updated: '2026-12-04'
 status: draft
 author: llm
 generated: true
@@ -92,7 +92,7 @@ relations:
 
 # Project 7: the human review desk
 
-Repository path: `docs/plans/2026-11-18-review-desk-plan.md` (at `03fd30d`).
+Repository path: `docs/plans/2026-11-18-review-desk-plan.md` (at `8a54d80`).
 
 First paragraph: Serves R1 (auditability, less human review), R4, R5, R6, R7, R8, R9 and R10 of `docs/specs/2026-11-18-lean-rewrite-design.md`. Package: `packages/desk/` (`mailroom_desk`). Decision record: `docs/adr/0008-review-desk-is-event-sourced-on-the-record.md`.
 
@@ -111,6 +111,8 @@ First paragraph: Serves R1 (auditability, less human review), R4, R5, R6, R7, R8
 - [[req-r8]] (requirement reference)
 - [[req-r9]] (requirement reference)
 - [[src-adr-0008-review-desk-is-event-sourced-on-the-record]] (backticked repo path, mentions ADR-0008)
-- [[src-readme]] (backticked repo path)
+- [[src-adr-0012-the-gold-gate-and-the-labeling-benchmark]] (mentions ADR-0012)
+- [[src-plans-2026-12-03-gold-gate-and-subclass-schemas-design]] (backticked repo path)
+- [[src-plans-readme]] (backticked repo path)
 - [[src-specs-2026-11-18-lean-rewrite-design]] (backticked repo path)
 - [[src-test-strategy-desk]] (backticked repo path)

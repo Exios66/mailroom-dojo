@@ -1,0 +1,51 @@
+---
+title: 'Designs and plans: what is current'
+type: source
+created: '2026-12-04'
+updated: '2026-12-04'
+status: draft
+author: llm
+generated: true
+tags:
+- repo-doc
+- docs
+bibkey: mailroomdojo-2026-plans-readme
+repo_path: docs/plans/README.md
+---
+
+# Designs and plans: what is current
+
+Repository path: `docs/plans/README.md` (at `8a54d80`).
+
+First paragraph: Read this before any design or plan in this folder. A document amended by a later one carries a note at its top; where the two differ, the later one wins. Decision records are in `docs/adr/`.
+
+## Links (evidence in the repository)
+
+- [[req-r1]] (requirement reference)
+- [[req-r10]] (requirement reference)
+- [[req-r2]] (requirement reference)
+- [[req-r3]] (requirement reference)
+- [[req-r4]] (requirement reference)
+- [[req-r5]] (requirement reference)
+- [[req-r6]] (requirement reference)
+- [[req-r7]] (requirement reference)
+- [[req-r8]] (requirement reference)
+- [[req-r9]] (requirement reference)
+- [[src-adr-0001-event-log-is-the-only-truth]] (mentions ADR-0001)
+- [[src-adr-0008-review-desk-is-event-sourced-on-the-record]] (mentions ADR-0008)
+- [[src-adr-0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring]] (mentions ADR-0009)
+- [[src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass]] (mentions ADR-0010)
+- [[src-adr-0012-the-gold-gate-and-the-labeling-benchmark]] (mentions ADR-0012)
+- [[src-plans-2026-11-18-dojo-d2-measures-plan]] (backticked repo path)
+- [[src-plans-2026-11-18-dojo-scoring-core-plan]] (backticked repo path)
+- [[src-plans-2026-11-18-labels-plan]] (backticked repo path)
+- [[src-plans-2026-11-18-record-and-store-plan]] (backticked repo path)
+- [[src-plans-2026-11-18-review-desk-plan]] (backticked repo path)
+- [[src-plans-2026-11-18-workspace-port-design]] (backticked repo path)
+- [[src-plans-2026-12-03-core-extraction-schema-design]] (backticked repo path)
+- [[src-plans-2026-12-03-core-extraction-schema-plan]] (backticked repo path)
+- [[src-plans-2026-12-03-gold-gate-and-subclass-schemas-design]] (backticked repo path)
+- [[src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan]] (backticked repo path)
+- [[src-plans-2026-12-03-threshold-method-design]] (backticked repo path)
+- [[src-plans-2026-12-03-threshold-method-plan]] (backticked repo path)
+- [[src-specs-2026-11-18-lean-rewrite-design]] (backticked repo path)

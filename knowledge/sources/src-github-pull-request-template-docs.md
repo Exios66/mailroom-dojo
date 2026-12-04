@@ -2,7 +2,7 @@
 title: .github/PULL_REQUEST_TEMPLATE/docs.md
 type: source
 created: '2026-11-18'
-updated: '2026-11-18'
+updated: '2026-12-04'
 status: draft
 author: llm
 generated: true
@@ -15,7 +15,7 @@ repo_path: .github/PULL_REQUEST_TEMPLATE/docs.md
 
 # .github/PULL_REQUEST_TEMPLATE/docs.md
 
-Repository path: `.github/PULL_REQUEST_TEMPLATE/docs.md` (at `03fd30d`).
+Repository path: `.github/PULL_REQUEST_TEMPLATE/docs.md` (at `8a54d80`).
 
 First paragraph: -
 
@@ -31,3 +31,4 @@ First paragraph: -
 - [[req-r7]] (requirement reference)
 - [[req-r8]] (requirement reference)
 - [[req-r9]] (requirement reference)
+- [[src-claude-rules-wiki-upkeep]] (backticked repo path)

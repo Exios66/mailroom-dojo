@@ -20,7 +20,7 @@ relations:
 
 # ADR-0007: Shared leaf packages: `common` and `dictionaries`
 
-Repository path: `docs/adr/0007-shared-leaf-packages.md` (at `03fd30d`).
+Repository path: `docs/adr/0007-shared-leaf-packages.md` (at `8a54d80`).
 
 Status line: Accepted
 

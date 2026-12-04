@@ -12,15 +12,20 @@ tags:
 - roadmap
 sources:
 - "[[src-specs-2026-11-18-lean-rewrite-design]]"
+- "[[src-plans-2026-12-03-core-extraction-schema-design]]"
+- "[[src-plans-2026-12-03-gold-gate-and-subclass-schemas-design]]"
+- "[[src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass]]"
+- "[[src-handoff-2026-12-03-core-schema-inputs]]"
 - "[[src-plans-2026-11-18-labels-plan]]"
 - "[[src-packages-labels-readme]]"
 ---
 
 # Core extraction schemas
 
-Drafted by an agent on 2026-12-04 from the branches named below; not reviewed by a person.
-None of this is on `main` yet, so no generated page covers it: the paths below exist on the
-named branch at the named head (as of 2026-12-04; branches move, so check the head first).
+Drafted by an agent on 2026-12-04 from `main` and the branches named below; not reviewed by
+a person. The groundwork (#20) is on `main` as `8a54d80` and has generated pages; the schema
+files themselves are not on `main` yet: those paths exist on the named branch at the named
+head (as of 2026-12-04; branches move, so check the head first).
 **Tracking issue #21** is the authoritative roadmap and holds a pinned link to each finished
 schema version for the sandbox maintainers; this page is the wiki's summary of it. When the work merges, the generated pages take over and
 this page points at them instead (see [[syn-work-in-progress]]).
@@ -33,7 +38,7 @@ on label evidence. Each subclass has a schema **derived** from its class core by
 passing evidence and a field contract). Every version is a file with its own hash, written
 by a script and recorded in a hash-chained admission log; no version is ever edited. The
 engine asks for exactly the fields of a document's effective schema, and the Dojo scores
-exactly those. The decisions are ADR-0009 to ADR-0012 (on #20's branch). Related terms on
+exactly those. The decisions are ADR-0009 to ADR-0012 ([[src-adr-0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring]], [[src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass]], [[src-adr-0011-label-tiers-gold-ground-truth-silver]], [[src-adr-0012-the-gold-gate-and-the-labeling-benchmark]]). Related terms on
 `main`: [[term-client-profile]], [[term-scorable-field]], [[term-label-snapshot]],
 [[term-gold]], [[term-near-gold]]; the client profile is under
 [[cfg-clients-mailroom-dataset]] and the label code is [[pkg-labels]].
@@ -42,14 +47,14 @@ exactly those. The decisions are ADR-0009 to ADR-0012 (on #20's branch). Related
 
 | What | Path | Branch (head) |
 |:---|:---|:---|
-| Designs and plans (read `docs/plans/README.md` first) | `docs/plans/2026-12-03-core-extraction-schema-design.md`, `...-gold-gate-and-subclass-schemas-design.md`, `...-threshold-method-design.md` and their `-plan.md` files | `claude/project-thread-zvxzqr` (`a5a813c`), PR #20 |
-| Evidence rules and the field evidence report | `config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml`, `docs/reports/labels/field-evidence-2026-12-03.md` | PR #20 |
-| **v1 schema files** (5 cores, 55 subclasses) | `config/clients/mailroom-dataset/extraction-schema/<class>/core.v1.yaml` and `<class>/<subclass>.v1.yaml` | `claude/project-thread-tujkjj` (`1d0e6fd`), no PR yet |
+| Designs and plans (read `docs/plans/README.md` first) | `docs/plans/2026-12-03-core-extraction-schema-design.md`, `...-gold-gate-and-subclass-schemas-design.md`, `...-threshold-method-design.md` and their `-plan.md` files | `main` (`8a54d80`, from #20); [[src-plans-readme]] |
+| Evidence rules and the field evidence report | `config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml`, `docs/reports/labels/field-evidence-2026-12-03.md` | `main` (`8a54d80`); [[src-reports-labels-field-evidence-2026-12-03]] |
+| **v1 schema files** (5 cores, 55 subclasses) | `config/clients/mailroom-dataset/extraction-schema/<class>/core.v1.yaml` and `<class>/<subclass>.v1.yaml` | `claude/project-thread-tujkjj` (`f5a6292`; schema files unchanged since `f806d8e`), no PR yet |
 | Selection, derivation rules, admission log | `schema-selection.yaml`, `derivation-rules.yaml`, `admission-log.jsonl` in the same folder | `claude/project-thread-tujkjj` |
 | Loader and derivation script | `packages/labels/src/mailroom_labels/extraction_schema.py`, `packages/labels/scripts/derive_schemas.py` (`--check` verifies the committed files) | `claude/project-thread-tujkjj` |
 | Hand-off with the v1 field lists | `docs/handoff/2026-12-04-schema-lineages.md` | `claude/project-thread-tujkjj` |
-| Merger and contract design from MAUD and CUAD | `docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md` | `claude/project-thread-x3dsfb` (`d55020a`), draft PR #22 |
-| Field contracts | `contracts.yaml` (46 provisional contracts) | not pushed yet |
+| Merger and contract design from MAUD and CUAD | `docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md` | `claude/project-thread-x3dsfb` (`cd4b09b`), PR #22, base `main` |
+| Field contracts | `config/clients/mailroom-dataset/extraction-schema/contracts.yaml` (45 provisional contracts), `packages/labels/src/mailroom_labels/contracts.py` | `claude/project-thread-ny2el5` (`1a9d088`), PR #24, base `main` |
 
 To try a schema on the full pipeline, read the files at the pinned head, for example
 `git show 1d0e6fd:config/clients/mailroom-dataset/extraction-schema/insurance_claim/core.v1.yaml`
@@ -71,11 +76,12 @@ owner ruling of 2026-12-04); the gold gate later confirms or evicts it. No subcl
 
 ## Rollout: done and ahead
 
-Done (on the branches above): the three designs approved on 2026-12-03; core plan steps 0.1
-to 2 (the near-gold import, as r4 on #20, split sets, merger `agreement_date`, the field
-evidence report, the provisional evidence rules); gold gate G1 (label tiers and the `staged`
-rank); G2 (the v1 lineages); G5 part 1 (field contracts, not pushed); the MAUD and CUAD design
-(approved; five later changes await the owner's confirmation, draft PR #22).
+Done on `main` (#20, `8a54d80`): the three designs approved on 2026-12-03 and ADR-0009 to
+ADR-0012; core plan steps 0.1 to 2 (the near-gold import as r4, split sets, merger
+`agreement_date`, the field evidence report, the provisional evidence rules); gold gate G1
+(label tiers and the `staged` rank). Done on branches: G2 (the v1 lineages, no PR yet); G5
+part 1 (field contracts, PR #24); the MAUD and CUAD design (approved; later changes await the
+owner's confirmation, PR #22).
 
 Ahead, in the plans' order: the evidence rules counting only `pool`, `calibration` and `dev`;
 G3 (the Dojo enforces subclass schemas and reports tiers); G4 (the rc.19 staged import); G5
@@ -83,7 +89,7 @@ part 2 (generated labeler and reviewer prompts); G6 to G9 (gate rounds, the labe
 benchmark, admission on gold, round one); threshold method tasks 1 to 6
 (`config/thresholds.yaml`); core plan steps 4 to 7; the MAUD and CUAD build plan and build,
 which replace the merger and contract placeholders. The full checklist is in tracking issue
-#21 and PR #20's description.
+#21.
 
 PR #20 also lists the sandbox's own steps (S1 to S6); they are tracked in
 `local-mailroom-sandbox` and are not verified from here.

@@ -24,7 +24,7 @@ relations:
 
 # mailroom_common
 
-Repository path: `packages/common/README.md` (at `03fd30d`).
+Repository path: `packages/common/README.md` (at `8a54d80`).
 
 First paragraph: The shared foundation every other package may import: errors, strict YAML, config, hashing, JSONL IO, ids, logging and test helpers. It is domain-free (no document classes, node names or clients) and imports nothing else from this workspace, so any package can depend on it. Why it is a separate leaf package: `docs/adr/0007-shared-leaf-packages.md`.
 

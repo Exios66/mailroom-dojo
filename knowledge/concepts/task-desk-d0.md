@@ -2,7 +2,7 @@
 title: 'Desk D0: This plan, ADR-0008, test strategy, README layout line'
 type: concept
 created: '2026-11-19'
-updated: '2026-11-19'
+updated: '2026-12-04'
 status: draft
 author: llm
 generated: true

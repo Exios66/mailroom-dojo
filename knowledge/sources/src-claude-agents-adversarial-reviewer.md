@@ -2,7 +2,7 @@
 title: .claude/agents/adversarial-reviewer.md
 type: source
 created: '2026-11-18'
-updated: '2026-11-18'
+updated: '2026-12-04'
 status: draft
 author: llm
 generated: true
@@ -15,7 +15,7 @@ repo_path: .claude/agents/adversarial-reviewer.md
 
 # .claude/agents/adversarial-reviewer.md
 
-Repository path: `.claude/agents/adversarial-reviewer.md` (at `03fd30d`).
+Repository path: `.claude/agents/adversarial-reviewer.md` (at `8a54d80`).
 
 First paragraph: --- name: adversarial-reviewer description: Optional adversarial review of a change in mailroom-dojo. Used only when the owner asks for it, or for a record schema, security or governance-guard change, where it replaces the pre-PR review rather than adding to it. Given a summary of the request, the diff range and the claimed evidence, it re-runs the evidence and tries to break the change in one pass. Read-only. Always dispatch a NEW instance. model: opus effort: high tools: Read, Grep, Glob...
 

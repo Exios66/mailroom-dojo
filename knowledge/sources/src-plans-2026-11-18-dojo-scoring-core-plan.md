@@ -2,7 +2,7 @@
 title: 'Plan: Dojo scoring core (project 3, chunk 1)'
 type: source
 created: '2026-11-18'
-updated: '2026-11-18'
+updated: '2026-12-04'
 status: draft
 author: llm
 generated: true
@@ -48,7 +48,7 @@ relations:
 
 # Plan: Dojo scoring core (project 3, chunk 1)
 
-Repository path: `docs/plans/2026-11-18-dojo-scoring-core-plan.md` (at `03fd30d`).
+Repository path: `docs/plans/2026-11-18-dojo-scoring-core-plan.md` (at `8a54d80`).
 
 First paragraph: Date: 2026-11-18. Package: `packages/dojo` (`mailroom_dojo`). Branch: `claude/project-thread-fmjkqn`, built on the run-record branch (`claude/project-thread-h3rj4z`); the labels package is built on `claude/project-thread-pbvxf9` and lands separately.
 
@@ -69,4 +69,6 @@ First paragraph: Date: 2026-11-18. Package: `packages/dojo` (`mailroom_dojo`). B
 - [[req-r9]] (requirement reference)
 - [[src-packages-dojo-docs-score-changelog]] (backticked repo path)
 - [[src-plans-2026-11-18-dojo-scoring-port-inventory]] (backticked repo path)
+- [[src-plans-2026-12-03-core-extraction-schema-design]] (backticked repo path)
+- [[src-plans-2026-12-03-core-extraction-schema-plan]] (backticked repo path)
 - [[src-test-strategy-dojo-core]] (backticked repo path)

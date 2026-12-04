@@ -2,7 +2,7 @@
 title: Glossary
 type: source
 created: '2026-11-18'
-updated: '2026-11-18'
+updated: '2026-12-04'
 status: draft
 author: llm
 generated: true
@@ -144,7 +144,7 @@ relations:
 
 # Glossary
 
-Repository path: `docs/glossary.md` (at `03fd30d`).
+Repository path: `docs/glossary.md` (at `8a54d80`).
 
 First paragraph: Terms used across the Mailroom workspace. Each entry names the source it is taken from.
 
@@ -159,3 +159,4 @@ First paragraph: Terms used across the Mailroom workspace. Each entry names the 
 - [[req-r5]] (requirement reference)
 - [[req-r6]] (requirement reference)
 - [[req-r9]] (requirement reference)
+- [[src-adr-0011-label-tiers-gold-ground-truth-silver]] (mentions ADR-0011)

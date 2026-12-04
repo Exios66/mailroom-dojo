@@ -2,7 +2,7 @@
 title: 'R1: Fit American Family Insurance''s problem better than the current pipeline, and be a document-intelligence mailroom ingress benchmark'
 type: concept
 created: '2026-11-18'
-updated: '2026-11-18'
+updated: '2026-12-04'
 status: draft
 author: llm
 generated: true
