@@ -77,8 +77,16 @@ working file: never commit it (`.gitignore` lists it as a backstop). Only
   `config/`. The next rebuild should read `evidence-rules.yaml` and assert its `version`.
 - **Field contracts not applied.** `gap_status` ignores the evidence rules' `needs_contract`
   requirement. `correspondence/*/urgency` is `promote_ready` in four subclasses (email,
-  meeting_request, memo, notice), but its labels cannot be truth until its field contract is on
-  `main` (#24). Do not target it in a gate round before then.
+  meeting_request, memo, notice). Its field contract reached `main` after this catalog was built
+  (#24, `558c8b0`, in `extraction-schema/contracts.yaml`), but the rc.19 silver values predate it,
+  so check them against the contract's four-level scale before a gate round targets them.
+- **Input pins not checked.** The script does not compare its inputs' sha256 with the pins in the
+  inputs table above, so a rebuild on changed files would run without warning. The next rebuild
+  should check each pin and stop on a mismatch.
+- **Unverified documents not filtered (unchecked).** The script takes every document in the label
+  table, whatever its verification status, so values from unverified documents may count toward
+  corroboration. The rc.19 table is not in this repository, so whether any such documents exist
+  was not checked; the next rebuild should filter on the table's verification status if it has one.
 - **Rounding before the threshold.** `dominant_share` is rounded to three places before the
   `>= 0.90` test, so a true share in [0.8995, 0.90) would count as `near_constant`. No row in this
   catalog is affected (the rows at 0.9 are exactly 18/20 and 9/10).
