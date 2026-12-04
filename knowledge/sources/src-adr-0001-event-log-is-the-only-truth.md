@@ -15,7 +15,7 @@ repo_path: docs/adr/0001-event-log-is-the-only-truth.md
 
 # ADR-0001: The event log is the only source of truth
 
-Repository path: `docs/adr/0001-event-log-is-the-only-truth.md` (at `551bcad`).
+Repository path: `docs/adr/0001-event-log-is-the-only-truth.md` (at `90651bc`).
 
 Status line: Accepted
 

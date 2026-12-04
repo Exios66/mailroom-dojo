@@ -35,6 +35,7 @@ EXPECTED = {
     "merger_agreement_intent",
     "merger_consideration",
     "outcomes",
+    "review_cause_families",
     "review_causes",
     "urgency",
 }

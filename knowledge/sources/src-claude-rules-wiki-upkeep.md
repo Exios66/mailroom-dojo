@@ -15,6 +15,10 @@ repo_path: .claude/rules/wiki-upkeep.md
 
 # Knowledge wiki: the resource reference, kept current
 
-Repository path: `.claude/rules/wiki-upkeep.md` (at `551bcad`).
+Repository path: `.claude/rules/wiki-upkeep.md` (at `90651bc`).
 
 First paragraph: `knowledge/` is the map of this repository: which document, package, config area, label snapshot, requirement, term and open branch relates to which. Every agent uses it as its first resource reference, and every agent that changes what it describes keeps it current. The full workflows are in `knowledge/_meta/SCHEMA.md`.
+
+## Links (evidence in the repository)
+
+- [[src-claude-rules-roadmap-trackers]] (backticked repo path)
