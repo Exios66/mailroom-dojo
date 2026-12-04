@@ -476,7 +476,7 @@ job after opening the PR and after every body edit.
 One exception (ADR-0021, the owner's ruling of 2026-12-04): a PR-description line that is
 exactly the footer the cloud GitHub tools append (after trimming trailing spaces and a
 carriage return) is skipped. The same footer in a title, commit or file still fails, as do
-other footer forms and any link on that line or another.
+other footer forms, anything added to that line, and any other link anywhere in the text.
 
 A grep or `git grep` that errors, or reports read errors, is a failed scan, never a clean
 one. A link needs a host boundary after the domain, so a longer host name that merely

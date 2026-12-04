@@ -156,6 +156,12 @@ def test_a_remote_that_cannot_be_listed_is_a_failed_check_not_a_pass() -> None:
     assert run_circleci({"CIRCLE_PULL_REQUEST": PR_URL}, lambda url: {}, broken)[0] == 2
 
 
+def test_a_promotion_with_no_repository_names_is_refused_not_trusted() -> None:
+    # Regression: empty base and head repositories compared equal, so a fork's staging passed.
+    assert problems(PullRequest("main", "staging"), active=True) != []
+    assert main(["--base", "main", "--head", "staging", "--pipeline-active"]) == 1
+
+
 def test_command_line_exit_codes() -> None:
     repos = ["--base-repo", REPO, "--head-repo", REPO]
     assert main(["--base", "main", "--head", "staging", *repos, "--pipeline-active"]) == 0

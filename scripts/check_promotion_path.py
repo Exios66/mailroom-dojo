@@ -18,7 +18,7 @@ so this check can merge before the owner creates the branches.
 Run it two ways:
 
     python scripts/check_promotion_path.py --base main --head staging [--label hotfix] \
-        [--head-repo Exios66/mailroom-dojo --base-repo Exios66/mailroom-dojo] [--pipeline-active]
+        --base-repo <owner>/<repo> --head-repo <owner>/<repo> [--pipeline-active]
     python scripts/check_promotion_path.py --from-circleci
 
 ``--from-circleci`` reads every pull request in ``CIRCLE_PULL_REQUESTS`` (or
@@ -84,7 +84,7 @@ def problems(pr: PullRequest, *, active: bool) -> list[str]:
         names = " or ".join(sorted(allowed))
         hint = f", or carry the '{HOTFIX_LABEL}' label (owner only)" if pr.base == MAIN else ""
         return [f"a pull request into '{pr.base}' must come from {names}{hint}; this one is from '{pr.head}'"]
-    if pr.head_repo != pr.base_repo:
+    if not pr.base_repo or pr.head_repo != pr.base_repo:  # unknown repositories are not trusted
         return [f"only this repository's '{pr.head}', not a fork's, may be promoted into '{pr.base}'"]
     return []
 
