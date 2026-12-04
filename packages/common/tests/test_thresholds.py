@@ -414,8 +414,10 @@ def test_source_that_cannot_be_resolved_is_reported_not_raised(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Regression (bot review of #61): resolving a path can raise ValueError (an embedded NUL
-    byte); check_sources reports it as an unreadable source and goes on to the next entry."""
-    (tmp_path / "good.yaml").write_text("k: 0.6\n", encoding="utf-8")
+    byte); check_sources reports it as an unreadable source and goes on to the next entry, whose
+    differing value is still reported (bot review of #61: a matching second entry could not tell
+    an early return from a recovery)."""
+    (tmp_path / "good.yaml").write_text("k: 0.7\n", encoding="utf-8")
     registry = _load(
         tmp_path,
         measures={
@@ -431,15 +433,18 @@ def test_source_that_cannot_be_resolved_is_reported_not_raised(
         return real_resolve(self, strict=strict)
 
     monkeypatch.setattr(Path, "resolve", resolve)
-    assert check_sources(registry, tmp_path) == ["measures.a: cannot read bad.yaml"]
+    assert check_sources(registry, tmp_path) == [
+        "measures.a: cannot read bad.yaml",
+        "measures.b: registry value 0.6 differs from good.yaml k = 0.7",
+    ]
 
 
 def test_source_with_an_oversized_integer_does_not_stop_the_check(tmp_path: Path) -> None:
     """Regression (bot review of #61): an integer of 5000 digits makes the YAML loader raise
     ValueError (Python's int conversion limit); that entry is reported as unreadable and the
-    next one is still checked (here it matches, so it adds nothing)."""
+    next one is still checked (here it differs, so it adds its own message)."""
     (tmp_path / "huge.yaml").write_text("k: " + "9" * 5000 + "\n", encoding="utf-8")
-    (tmp_path / "good.yaml").write_text("k: 0.6\n", encoding="utf-8")
+    (tmp_path / "good.yaml").write_text("k: 0.7\n", encoding="utf-8")
     registry = _load(
         tmp_path,
         measures={
@@ -447,4 +452,47 @@ def test_source_with_an_oversized_integer_does_not_stop_the_check(tmp_path: Path
             "b": {"value": 0.6, "reason": "r", "source": "good.yaml", "key": "k"},
         },
     )
-    assert check_sources(registry, tmp_path) == ["measures.a: cannot read huge.yaml"]
+    assert check_sources(registry, tmp_path) == [
+        "measures.a: cannot read huge.yaml",
+        "measures.b: registry value 0.6 differs from good.yaml k = 0.7",
+    ]
+
+
+def test_a_registry_with_an_oversized_integer_is_a_config_error(tmp_path: Path) -> None:
+    """Regression (bot review of #61): an integer past Python's int conversion limit in the
+    registry itself raised ValueError, not the ConfigError load_registry documents."""
+    path = tmp_path / "thresholds.yaml"
+    text = "schema: mailroom.thresholds/v1\nmethod:\n  folds: {value: " + "9" * 5000 + "}\n"
+    path.write_text(text, encoding="utf-8")
+    with pytest.raises(ConfigError):
+        load_registry(path)
+
+
+def test_a_key_too_deep_to_look_up_is_reported_not_raised(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression (bot review of #61): a key with about 1000 dotted segments can exhaust the
+    recursion of the dotted-key lookup; check_sources reports that entry and checks the next one.
+    The recursion limit is injected as a fault on the first entry's key."""
+    import mailroom_common.thresholds as thresholds
+
+    (tmp_path / "good.yaml").write_text("k: 0.7\ndeep: 0.6\n", encoding="utf-8")
+    registry = _load(
+        tmp_path,
+        measures={
+            "a": {"value": 0.6, "reason": "r", "source": "good.yaml", "key": "deep"},
+            "b": {"value": 0.6, "reason": "r", "source": "good.yaml", "key": "k"},
+        },
+    )
+    real_lookup = thresholds._lookup
+
+    def lookup(data: Any, key: str) -> tuple[bool, Any]:
+        if key == "deep":
+            raise RecursionError("maximum recursion depth exceeded")
+        return real_lookup(data, key)
+
+    monkeypatch.setattr(thresholds, "_lookup", lookup)
+    assert check_sources(registry, tmp_path) == [
+        "measures.a: good.yaml deep is nested too deeply to look up",
+        "measures.b: registry value 0.6 differs from good.yaml k = 0.7",
+    ]
