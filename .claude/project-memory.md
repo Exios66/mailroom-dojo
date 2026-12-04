@@ -59,7 +59,9 @@ schema design (#21; `knowledge/synthesis/syn-core-extraction-schemas.md`).
   needs the owner's go-ahead. The promotion pipeline work adds a guard exemption for that
   exact footer line (ADR-0021, in flight); until it lands, the PR-text check of
   `.circleci/check_no_session_links.sh` fails on the footer, so note that in the PR's
-  evidence instead of asking for removal.
+  evidence instead of asking for removal. The owner chose this on 2026-12-04, after the
+  footer steps in `CLAUDE.md` and `.claude/rules/pr-flow.md` step 0 were written; PR #63
+  (ADR-0021) brings those files in line.
 - **CircleCI does not report yet**, so the interim merge gate applies (`AGENTS.md`,
   section 12).
 - **Inputs outside this project's GitHub access**: the rc.19 label cut lives in a repository
