@@ -23,7 +23,7 @@ subclass borrowing its own class's band, review-all where the score has no signa
 ceiling that is reported only (PRs #67 and #68, open; `docs/plans/2026-12-04-judge-band-per-class-design.md`
 after PR #68 merges); a document an `integrity` contract rule excludes yields no fit row, and an
 `output` failure stays in as a row. Decided 2026-12-04: the fit reads `calibration`, as the update above
-says; PR #67's `dev` fit changes before it merges (integration, section 11).
+says. PR #67 reads `calibration` since `346c3ce`; PR #68, stacked on it, still reads `dev` at `a65fb79` and changes before it merges (integration, section 11).
 
 ## Intent and why
 

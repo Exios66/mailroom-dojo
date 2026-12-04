@@ -19,23 +19,23 @@ sources:
 
 # Requirements map: which plans and ADRs serve R1 to R10
 
-Drafted by an agent from the generated pages at `bbe0d05`; not reviewed by a person. A
+Drafted by an agent from the generated pages at `bbe0d05`; the table re-read from the generated pages at `2b94334` (2026-12-04), adding the engine, launcher operator tools, core extraction schema and MCP gateway plans. Not reviewed by a person. A
 `serves` edge exists only where a doc says "Serves ..." near its top, or has a table whose
 rows start with `R<N>` under a heading that contains the whole words "requirement served",
 "requirements served", "traceability" or "serves".
 
 | Requirement | Plans with a `serves` edge |
 |:---|:---|
-| [[req-r1]] | [[src-plans-2026-11-18-workspace-port-design]], [[src-plans-2026-11-18-review-desk-plan]] |
-| [[req-r2]] | workspace port design, [[src-plans-2026-11-18-dojo-scoring-core-plan]]; [[src-plans-2026-11-18-labels-plan]] inferred (see note) |
-| [[req-r3]] | workspace port design, Dojo scoring core; labels plan inferred (see note) |
-| [[req-r4]] | workspace port design, Dojo scoring core, labels plan, review desk |
-| [[req-r5]] | workspace port design, review desk |
-| [[req-r6]] | workspace port design, Dojo scoring core, labels plan, review desk |
-| [[req-r7]] | workspace port design, review desk |
-| [[req-r8]] | workspace port design, Dojo scoring core, labels plan, review desk |
-| [[req-r9]] | workspace port design, Dojo scoring core, labels plan, review desk |
-| [[req-r10]] | workspace port design, review desk |
+| [[req-r1]] | [[src-plans-2026-11-18-workspace-port-design]], [[src-plans-2026-11-18-review-desk-plan]], [[src-plans-2026-12-02-engine-plan]], [[src-plans-2026-12-04-mailroom-mcp-gateway-design]] |
+| [[req-r2]] | workspace port design, [[src-plans-2026-11-18-dojo-scoring-core-plan]], engine plan, [[src-plans-2026-12-03-core-extraction-schema-plan]], MCP gateway design; [[src-plans-2026-11-18-labels-plan]] inferred (see note) |
+| [[req-r3]] | workspace port design, Dojo scoring core, engine plan; labels plan inferred (see note) |
+| [[req-r4]] | workspace port design, Dojo scoring core, labels plan, review desk, engine plan, core extraction schema plan, MCP gateway design |
+| [[req-r5]] | workspace port design, review desk, engine plan, MCP gateway design |
+| [[req-r6]] | workspace port design, Dojo scoring core, labels plan, review desk, core extraction schema plan |
+| [[req-r7]] | workspace port design, review desk, [[src-plans-2026-12-02-launcher-operator-tools-plan]] |
+| [[req-r8]] | workspace port design, Dojo scoring core, labels plan, review desk, engine plan, launcher operator tools plan, core extraction schema plan |
+| [[req-r9]] | workspace port design, Dojo scoring core, labels plan, review desk, engine plan, launcher operator tools plan, core extraction schema plan, MCP gateway design |
+| [[req-r10]] | workspace port design, review desk, engine plan, MCP gateway design |
 
 Every requirement has at least one plan. The workspace port design states "R1 to R10" as
 a whole; the others name requirements one by one.
@@ -46,8 +46,8 @@ parenthetical `serves` with confidence `inferred`, so these two edges are inferr
 
 **Docs that state no requirement in a form the generator reads:**
 
-- All eight ADRs ([[src-adr-0001-event-log-is-the-only-truth]] to
-  [[src-adr-0008-review-desk-is-event-sourced-on-the-record]]) have no "Serves" line.
+- All fourteen ADRs ([[src-adr-0001-event-log-is-the-only-truth]] to
+  [[src-adr-0014-no-patch-layer]]) have no "Serves" line.
   [[src-adr-0007-shared-leaf-packages]] cites R4 and R9 in its context; the others name no
   requirement. The record ADRs (0001 to 0006) are inferred to serve R4, R7 and R8 on
   [[syn-run-record]], through the record plan; ADR-0008 is the review desk's design, and the

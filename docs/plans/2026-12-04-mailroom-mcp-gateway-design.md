@@ -97,7 +97,7 @@ and this design wins on everything else listed above.
 
 ## 1. The pipeline as stages
 
-The engine plan (`docs/plans/2026-12-02-engine-plan.md`, after PR #16 merges) and the
+The engine plan (`docs/plans/2026-12-02-engine-plan.md`, on `main` since #16) and the
 importer (`packages/record/src/mailroom_record/importer/sandbox_run.py`) give the stages a
 document passes through. Each arrow is a boundary with a contract (section 3).
 
@@ -130,7 +130,7 @@ one `output` per item with `doc_type`, `stage`, both confidences and review caus
 contracts are the `legacy` set (section 3.3), so an imported run is checked too. They have no
 S2 event and so name no schema version: `score_run` takes the schema version as an explicit
 argument for them, and it must be the pinned `legacy` schema the old stack asked for (the
-engine plan's D3a pin, after PR #16 merges), never `core.v1`, which would score fields the old
+engine plan's D3a pin, on `main` since #16), never `core.v1`, which would score fields the old
 stack was never asked for as 0. Engine runs name theirs in S2 (the `legacy` policy on the new
 engine also runs schema version `legacy`, per the engine plan).
 

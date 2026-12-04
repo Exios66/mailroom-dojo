@@ -90,7 +90,7 @@ ADR-0012; core plan steps 0.1 to 2 (the near-gold import as r4, split sets, merg
 (#22, `35e744a`), and G2 (the v1 lineages, the family layer and the calibration, #29,
 `5b481c0`), and G3 (the Dojo scores on the effective subclass schemas and reports label
 tiers, #53, `abc20b2`), and the MAUD and CUAD build plan (#35, `2b94334`; no task started). The G9 round-one review packet is drafted on `main` (#28, `b56b57e`,
-`docs/gold-gate/2026-12-04-round-1/`), not run. In review: threshold method task 1, the registry (#61, `b40caee`).
+`docs/gold-gate/2026-12-04-round-1/`), not run. In review: threshold method task 1, the registry (#61, `837c664`).
 
 Ahead, in the plans' order: the evidence rules counting only `pool`, `calibration` and `dev`
 (the MAUD and CUAD plan's Task 0);

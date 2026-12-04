@@ -2,7 +2,7 @@
 title: Package architecture and the one-way dependency rule
 type: synthesis
 created: '2026-12-03'
-updated: '2026-12-03'
+updated: '2026-12-04'
 status: draft
 author: llm
 summary: Which package may import which, why the rule exists, and how it is enforced.
@@ -49,9 +49,9 @@ workspace test run it ([[src-readme]], [[src-agents]]).
 
 **What the graph adds.** The generator found the actual import edges in `packages/*/src`
 and pyproject dependencies (the `depends-on` relations on the package pages), and reported
-no package that imports another without declaring it. Checked against the table: all four
-`depends-on` edges (desk to labels and record, dictionaries to common, labels to record) are
-ones it allows; the Dojo has none.
+no package that imports another without declaring it. Checked against the table at `2b94334`:
+all seven `depends-on` edges (desk to labels and record, dictionaries to common, labels to
+record, engine to common, dictionaries and record) are ones it allows; the Dojo has none.
 
 The remaining packages' port design is [[src-plans-2026-11-18-workspace-port-design]]; the
 system overview is [[syn-workspace-overview]].

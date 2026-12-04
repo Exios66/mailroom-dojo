@@ -4,7 +4,7 @@
 
 > **Amended 2026-12-03.** `2026-12-03-gold-gate-and-subclass-schemas-design.md` adds policy entries to the registry and restricts fitting to gold and ground truth labels (ADR-0011). See `docs/plans/README.md` for what is current.
 
-> **Update 2026-12-04.** The integration's section 11 (`docs/plans/2026-12-03-design-integration.md`) lists the later scoring requirements. Task 1 is built in PR #61 (open: the registry, schema `mailroom.thresholds/v1`, with the `gold_gate.*` entries; #68 moves it to v2), the fit tasks in PR #67 (open) and the judge band per class and subclass in PR #68 (open). As built, PR #67 fits on `dev`; the owner decided on 2026-12-04 that the fit reads `calibration` (Q3 stands), so #67 and #68 change it before they merge.
+> **Update 2026-12-04.** The integration's section 11 (`docs/plans/2026-12-03-design-integration.md`) lists the later scoring requirements. Task 1 is built in PR #61 (open: the registry, schema `mailroom.thresholds/v1`, with the `gold_gate.*` entries; #68 moves it to v2), the fit tasks in PR #67 (open) and the judge band per class and subclass in PR #68 (open). The owner decided on 2026-12-04 that the fit reads `calibration` (Q3 stands): PR #67 reads it since `346c3ce`, and PR #68 (still `dev` at `a65fb79`) changes before it merges.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
