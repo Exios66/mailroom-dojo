@@ -258,6 +258,6 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   [[syn-requirements-map]]: the table re-read from the generated `serves` edges, adding the
   engine, launcher operator tools, core extraction schema and MCP gateway plans; fourteen ADRs.
 - [[syn-work-in-progress]]: the #16, #35 and #66 rows gone (merged); heads refreshed from GitHub
-  at about 22:10 UTC (#67 at `fef0c2a` reads `calibration`; #68 still `dev`). `git merge-tree`
+  at about 21:30 UTC (#67 at `fef0c2a` reads `calibration`; #68 still `dev`). `git merge-tree`
   against `2b94334`: #61, #67 and #68 conflict in this page; #62 in `CLAUDE.md`; #63 in
   `docs/adr/README.md`; #32 in six files; #17 and #69 merge cleanly.
