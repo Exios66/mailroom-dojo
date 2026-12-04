@@ -77,9 +77,9 @@ def _claim(**changes: Any) -> FakeDocumentLabels:
         document_id="claim-001",
         doc_class="insurance_claim",
         fields={
-            "claim_number": FakeFieldLabel("CLM-2024-0042", status="gold", tier="gold", reviewer="JJB"),
+            "claim_number": FakeFieldLabel("CLM-2024-0042", status="gold", tier="gold", reviewer="XX"),
             "claimed_amount": FakeFieldLabel("$12,500.00", status="near_gold"),
-            "adjuster": FakeFieldLabel("Dana Smith", status="hub", tier="ground_truth"),
+            "adjuster": FakeFieldLabel("Adjuster One", status="hub", tier="ground_truth"),
         },
         scorable_fields=frozenset({"claim_number", "claimed_amount"}),
     )

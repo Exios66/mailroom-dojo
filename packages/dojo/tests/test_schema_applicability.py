@@ -69,7 +69,7 @@ EXPECTED = {
     "insured_party": "Acme Corp",
     "date_of_loss": "2024-03-01",
     "claimed_amount": "$1,000.00",
-    "adjuster": "Dana Smith",
+    "adjuster": "Adjuster One",
     "damages_description": "water damage in the kitchen",
 }
 
@@ -121,8 +121,8 @@ def test_a_misrouted_document_is_scored_on_its_true_schema_as_zeros(mailroom_pro
 
 def test_the_audit_skips_fields_outside_the_schema(mailroom_profile):
     """A prediction outside the schema is not audited either: nothing about it is reported."""
-    predicted = dict(EXPECTED, adjuster="Dana Smith")
-    text = "Claim CLM-1 on policy POL-9 for Acme Corp, adjuster Dana Smith."
+    predicted = dict(EXPECTED, adjuster="Adjuster One")
+    text = "Claim CLM-1 on policy POL-9 for Acme Corp, adjuster Adjuster One."
     result = score_extraction(
         mailroom_profile,
         "insurance_claim",
