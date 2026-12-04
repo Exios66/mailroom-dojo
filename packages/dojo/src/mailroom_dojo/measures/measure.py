@@ -148,8 +148,14 @@ class SilverInHeadlineError(MeasureError):
 
 
 def combined_label_tier(tiers: Iterable[str]) -> str:
-    """One tier when ``tiers`` holds exactly one, ``mixed`` for several, ``none`` for none."""
+    """One tier when ``tiers`` holds exactly one, ``mixed`` for several, ``none`` for none.
+
+    Raises ``ValueError`` for a word outside :data:`LABEL_TIERS`.
+    """
     distinct = set(tiers)
+    unknown = sorted(distinct - set(LABEL_TIERS))
+    if unknown:
+        raise ValueError(f"label tier {unknown!r} is not one of {LABEL_TIERS}")
     if not distinct:
         return "none"
     if len(distinct) == 1:

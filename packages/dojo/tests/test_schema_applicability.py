@@ -392,3 +392,18 @@ def test_a_result_states_the_tiers_a_measure_built_on_it_rests_on(mailroom_profi
     assert (
         score_extraction(mailroom_profile, "insurance_claim", expected, expected).label_tiers == frozenset()
     )
+
+
+def test_an_explicit_field_type_must_agree_with_the_schema(mailroom_profile):
+    """Regression (#53 review): field_types cannot retype a requested field against the schema."""
+    types = dict(mailroom_profile.field_types("insurance_claim"), claimed_amount="name")
+    with pytest.raises(SchemaMismatchError, match="claimed_amount"):
+        score_extraction(
+            mailroom_profile,
+            "insurance_claim",
+            EXPECTED,
+            EXPECTED,
+            schema=INSURANCE_CORE,
+            subclass="property",
+            field_types=types,
+        )

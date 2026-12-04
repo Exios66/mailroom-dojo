@@ -35,6 +35,7 @@ from mailroom_dojo.measures import (
     Subject,
     assert_comparable,
     combined_label_status,
+    combined_label_tier,
     comparability_problems,
 )
 
@@ -591,3 +592,10 @@ def test_status_tiers_are_the_client_profiles_tiers() -> None:
     profile = labels_profile.load_profile(root / "config/clients/mailroom-dataset/profile.yaml")
     from_profile = {status: tier for tier, statuses in profile.tiers.items() for status in statuses}
     assert from_profile == dict(STATUS_TIER)
+
+
+@pytest.mark.parametrize("tiers", [("near_gold",), ("gold", "hub"), ("",)])
+def test_combined_label_tier_refuses_a_word_outside_the_tier_vocabulary(tiers):
+    """Regression (#53 review): a status word or a typo is never reported as a tier."""
+    with pytest.raises(ValueError, match="label tier"):
+        combined_label_tier(tiers)

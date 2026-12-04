@@ -19,7 +19,7 @@ from ..normalization.dates import expected_date_is_null, parse_date_parts
 from ..profile.field_types import element_type, is_entity_list
 from ..values.emptiness import is_empty_value, parse_json_container
 from ..values.summation import compensated_sum
-from .applicability import ScoringSchema, check_scoring_schema
+from .applicability import SchemaMismatchError, ScoringSchema, check_scoring_schema
 from .audits import audit_list_field, audit_scalar_field, field_audit_support
 from .entity_lists import EntityListScore, element_scorer, score_entity_list
 from .row_variants import (
@@ -367,6 +367,14 @@ def score_extraction(
         if schema is not None
         else None
     )
+    if schema is not None and field_types is not None:
+        for schema_field in schema.fields:
+            given = type_map.get(schema_field.name)
+            if given is not None and given != schema_field.type:
+                raise SchemaMismatchError(
+                    f"field_types types {schema_field.name!r} as {given!r}; schema {schema.id!r} "
+                    f"types it {schema_field.type!r}"
+                )
     not_requested: list[str] = []
     tiers_in = dict(expected_tiers) if expected_tiers is not None else None
     if tiers_in is not None:
