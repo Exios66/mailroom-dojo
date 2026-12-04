@@ -273,6 +273,24 @@ def test_pooled_cutoff_that_archives_nothing_correct_is_review_all():
     assert (fit.basis, fit.cutoff, fit.archived) == ("review_all", None, 0)
 
 
+def test_a_class_with_nothing_safe_to_archive_is_review_all():
+    """Regression (PR #67 adversarial review): "nothing correct to archive" counted a row that
+    misses a key field as correct, though the signal check calls it unsafe. A small class whose
+    rows are never wrong archives but each miss a key field took the pooled cutoff (0.9) and
+    archived all ten; a large one was called ``no_signal``; a small one whose one safe row sits
+    below the pooled cutoff archived its unsafe rows. All three review all, as ``review_all``."""
+    big = [row(f"a{i:03d}", 0.9, doc_class="big") for i in range(100)]
+    big += [row(f"b{i:03d}", 0.4, wrong=True, doc_class="big") for i in range(100)]
+    small = [row(f"s{i:03d}", 0.95, missed=1, doc_class="small") for i in range(10)]
+    large = [row(f"l{i:03d}", 0.95 - i / 1000, missed=1, doc_class="large") for i in range(80)]
+    mixed = [row(f"m{i:03d}", 0.95, missed=1, doc_class="mixed") for i in range(10)]
+    mixed.append(row("m999", 0.3, doc_class="mixed"))
+    fits = by_class(cross_fit_by_class(big + small + large + mixed, COSTS, **FIT))
+    assert fits["big"].cutoff == 0.9
+    for name in ("small", "large", "mixed"):
+        assert (fits[name].basis, fits[name].cutoff, fits[name].archived) == ("review_all", None, 0)
+
+
 def test_rates_carry_clopper_pearson_bounds():
     """Wrong rate is per archive and review rate per document, each with its exact upper bound."""
     rows = [row(f"r{i:03d}", 0.9) for i in range(100)] + [

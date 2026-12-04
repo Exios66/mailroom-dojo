@@ -16,8 +16,10 @@ scorable rows are sorted by document id, shuffled with ``random.Random(seed)`` a
 rate and cost comes only from those held-out decisions, with exact (Clopper-Pearson) upper
 bounds at ``confidence``. The cutoff a class finally gets is fitted once on all its rows. A
 class with fewer than ``min_documents`` scorable rows takes the cutoff fitted on every class's
-rows (``pooled``); a class with no correct document to archive (or no scorable one), or whose
-cutoff archives none of its correct documents, reviews everything (``review_all``).
+rows (``pooled``); a class with no document safe to archive (or no scorable one), or whose
+cutoff archives none of its safe documents, reviews everything (``review_all``). Safe to archive
+has one meaning throughout, the signal check's below: not a wrong archive and no missed key
+field.
 
 Before a cutoff is fitted, the signal check (predecessor lessons design, L3) asks whether the
 score ranks "safe to archive" at all on the rows the cutoff would be fitted on (the class's
@@ -346,8 +348,9 @@ def _signal(rows: Sequence[FitRow], confidence: float) -> SignalCheck:
     )
 
 
-def _archives_a_correct_row(rows: Sequence[FitRow], cutoff: float | None) -> bool:
-    return cutoff is not None and any(not row.archive_wrong and row.score >= cutoff for row in rows)
+def _archives_a_safe_row(rows: Sequence[FitRow], cutoff: float | None) -> bool:
+    """Whether the cutoff archives a row that is safe to archive (the signal check's definition)."""
+    return cutoff is not None and any(_safe_to_archive(row) and row.score >= cutoff for row in rows)
 
 
 def _class_fit(
@@ -475,8 +478,8 @@ def cross_fit_by_class(
         basis: Basis
         decide: list[float | None] | None
         choice = _CeilingChoice(None, False, 0, 0.0)
-        if not any(not row.archive_wrong for row in own):
-            # No correct archive at any cutoff (or no scorable row): nothing to rank.
+        if not any(_safe_to_archive(row) for row in own):
+            # Nothing safe to archive at any cutoff (or no scorable row): nothing to rank.
             signal, basis, cutoff, decide = _signal(own, confidence), "review_all", None, None
         elif len(own) >= min_documents:
             signal = _signal(own, confidence)
@@ -494,7 +497,7 @@ def cross_fit_by_class(
                 choice = _share_of(pooled_choice, own, costs)
             else:
                 basis, cutoff, decide = "no_signal", None, None
-        if basis in ("fitted", "pooled") and not _archives_a_correct_row(own, cutoff):
+        if basis in ("fitted", "pooled") and not _archives_a_safe_row(own, cutoff):
             basis, cutoff, decide = "review_all", None, None
             choice = _CeilingChoice(None, False, 0, 0.0)
         fit = _class_fit(
