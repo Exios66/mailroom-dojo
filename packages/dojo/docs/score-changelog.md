@@ -575,18 +575,24 @@ and reliability functions keep the old lenient reading (`bool(correct)`, and onl
 Not a score change: no measure, scorer or reported rate of a run moves. `mailroom-dojo fit`
 (`mailroom_dojo.fit`, `statistics/cost.py`, `statistics/signal_check.py`) is new, so it is
 not a difference from the old Dojo either. It reads gold and ground-truth dev rows only
-(silver and every other split are refused; the test split never feeds it) and writes
-fitted routing cutoffs, which nothing reads until the engine does. What the fit decides,
-and where its method lives:
+(rows labelled silver and every other split are refused, and each row's document must be a
+dev document in the committed split assignments, so no test or held-out row is fitted; the
+tier is taken from the rows file) and writes fitted routing cutoffs, which nothing reads until
+the engine does. What the fit decides, and where its method lives:
 
 - A document is safe to archive when it is not a wrong archive and missed no key field;
-  this is the threshold method design's definition of a correct archive, not a tunable.
+  this is the threshold method design's definition of a correct archive, not a tunable. The
+  signal check and the `review_all` decision use it alike.
 - Each class's cutoff minimises expected cost (the registry's `costs.*`), cross-fitted by
   class with out-of-fold rates and Clopper-Pearson upper bounds (each with its sample size).
 - A class gets no cutoff unless its score ranks safe documents above unsafe ones: the
   AUROC's one-sided lower bound must be above `method.signal_min_auroc_lower`.
 - An owner-set review ceiling (`policy.review_ceiling_share`) can lower a cutoff; the
   fitted file flags when it binds and the extra wrong archives it forces.
+- Each class also reports the out-of-fold missed-field rate (archives that missed a key field,
+  per archive) with its bound; the projections per million add QA spot checks
+  (`policy.desk.sample.rate` of the archives) and human reviews (flagged plus spot checks),
+  except at `route.judge_band`, whose documents below the cutoff go to the judge.
 
 ## Intended additions (G3: effective schemas and label tiers)
 
