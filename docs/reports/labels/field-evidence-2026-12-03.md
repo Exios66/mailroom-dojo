@@ -2,7 +2,7 @@
 
 **Evidence rules: evidence-rules.yaml version 2026-12-03.2, status provisional.** Every threshold is provisional until the threshold method sets it (docs/plans/2026-12-03-threshold-method-design.md). The rules gate; they do not pick.
 
-- evidence_rules: `{"contracts": {"name": "contracts.yaml", "sha256": null}, "name": "evidence-rules.yaml", "sha256": "2d7e2f21996dea2b00156b80171265fb86c09ad980fe7ac9f02c0e9ec7d3d635", "source": "docs/plans/2026-12-03-core-extraction-schema-design.md (section 2)", "status": "provisional", "threshold_method": "docs/plans/2026-12-03-threshold-method-design.md", "version": "2026-12-03.2"}`
+- evidence_rules: `{"contracts": {"name": "contracts.yaml", "sha256": "811ea24e2668b73f7e4b6ae412c5fe2952e05bc1760c7d3ecbce727d467c914d"}, "name": "evidence-rules.yaml", "sha256": "2d7e2f21996dea2b00156b80171265fb86c09ad980fe7ac9f02c0e9ec7d3d635", "source": "docs/plans/2026-12-03-core-extraction-schema-design.md (section 2)", "status": "provisional", "threshold_method": "docs/plans/2026-12-03-threshold-method-design.md", "version": "2026-12-03.2"}`
 - label_set: `{"manifest_hash": "14a6b55a0bce594ecd5adc23b19a9554fe92ca7058936e58acd32b11d8c1a802", "name": "current", "snapshots": [{"kind": "review", "manifest_hash": "4e8266d64f0d95259bfe42d4134937bbdb90e510331474657ff7ccdfd8be52f2", "snapshot_id": "gold-review-2026-11-18-r2"}, {"kind": "hub", "manifest_hash": "9b4eec64675844620d223ea5765b80174364366fffc131df9f8d5d2aa188795e", "snapshot_id": "hub-ccd040f6"}, {"kind": "interim", "manifest_hash": "1ddc940d6320eeda66cbbdbf62465e7656cc4488a8e55a92fd0c97048f7457bb", "snapshot_id": "interim-2026-11-01"}, {"kind": "near_gold", "manifest_hash": "ef6271c8aa680e2dacd4a74b4d477683de7fe64b10acf856a5d50bd8b35ff8a8", "snapshot_id": "near-gold-2026-11-30-r3"}, {"kind": "subclass_correction", "manifest_hash": "842e432b6d1c8305563710ff04b06793f6e804bf55462e2de2f175d65d1ed01e", "snapshot_id": "subclass-corrections-df4dfd1"}]}`
 - profile: `{"name": "profile.yaml", "sha256": "5d1f895089c6c436f46126deb8d512b4ec47b4a0ee848598478b0a7b6689bd51"}`
 - scoring_profile: `{"name": "scoring.yaml", "sha256": "9d5900e1fdbe1cf8b8941e795e1541c3a0719b600dc96a14c765b50a4ecc939a"}`
@@ -140,7 +140,7 @@ Verified documents: 1000 (calibration 356, dev 201, heldout 249, heldout-retired
 
 Fields that pass the evidence rules: none.
 
-Fields failing only `unconfirmed_by_truth` (enough tier-weighted truth, too little gold or ground truth; gold gate candidates): communication_date, recipient, sender.
+Fields failing only `unconfirmed_by_truth` (enough tier-weighted truth, too little gold or ground truth; gold gate candidates): communication_date, recipient, sender, urgency.
 
 Class-scope bars, scaled to the class's documents: valued_min 30, dev_min 10, confirming_min 20.
 
@@ -158,7 +158,7 @@ Class-scope bars, scaled to the class's documents: valued_min 30, dev_min 10, co
 | sender | name | class | 1000 | 872 | 309 | 171 | 223 | 0 | 169 | 0/0/872 | 0.128 | 0.132 | (empty) | fail: unconfirmed_by_truth |
 | sentiment_label | label | class | 1000 | 1000 | 356 | 201 | 249 | 0 | 194 | 0/1000/0 | 0.566 | 0.589 | string of 7 chars, sha256:9d3b02424c51 | fail: free_text |
 | subject_matter | free_text | class | 1000 | 1000 | 356 | 201 | 249 | 0 | 194 | 0/1000/0 | 0.143 | 0.155 | string of 43 chars, sha256:381c0a049338 | fail: free_text, descriptive |
-| urgency | label | class | 1000 | 1000 | 356 | 201 | 249 | 0 | 194 | 0/0/1000 | 0.876 | 0.876 | string of 7 chars, sha256:82f552a6a429 | fail: needs_contract, unconfirmed_by_truth |
+| urgency | label | class | 1000 | 1000 | 356 | 201 | 249 | 0 | 194 | 0/0/1000 | 0.876 | 0.876 | string of 7 chars, sha256:82f552a6a429 | fail: unconfirmed_by_truth |
 
 ## insurance_claim
 
