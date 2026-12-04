@@ -28,7 +28,8 @@ REPORT_JSON = ROOT / "docs/reports/labels/field-evidence-2026-12-03.json"
 
 #: The fields the approved designs propose for each class core, and the add-on candidates they
 #: name (core extraction schema design, section 3; gold gate design, section 6), less
-#: rights_instrument `instrument_kind`, which the owner removed on 2026-12-04.
+#: rights_instrument `instrument_kind`, which the owner removed on 2026-12-04 (both 2026-12-03
+#: designs carry the amendment).
 PROPOSED = {
     "insurance_claim": {
         "claim_number", "policy_number", "insured_party", "date_of_loss", "claimed_amount",

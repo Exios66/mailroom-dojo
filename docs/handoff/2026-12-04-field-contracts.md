@@ -50,12 +50,10 @@ patterns become lessons when it lands.
    (dev 17, calibration 9, held-out 1), and no gold, Hub or interim label. It already fails the evidence rules (`too_little_truth`:
    13.5 weighted against a bar of 15; `unconfirmed_by_truth`). Of its 29 values, 12 hold a full
    title rather than the kind alone, and in the sandbox's repair rounds the label and check
-   passes agreed exactly on 34 of 60 documents (a count from this thread, not re-checked by
+   passes agreed exactly on 34 of 60 documents (counted for this hand-off, not re-checked by
    review). It can return through an admission once it has verified coverage and a kind-only
-   relabel. **Pending:** the owner leaned towards removal and the removal is implemented, but a
-   final yes is still awaited. Once given, the core extraction schema design's approved
-   add-on list (its section 3) gets an amendment note; if the owner keeps the field instead, restore its contract from
-   commit `d59dd37` and the `PROPOSED` entry in `test_contracts.py`.
+   relabel. The owner confirmed the removal on 2026-12-04, and both 2026-12-03 designs carry an
+   amendment note at their add-on lists.
 
 ## Next
 
@@ -64,3 +62,5 @@ patterns become lessons when it lands.
   has a contract.
 - The Dojo's ordinal scorer for urgency (a scoring change, with a score-changelog entry).
 - The owner approves the contract wording; `status` then moves to `approved`.
+- The Dojo's `scoring.yaml` still lists rights_instrument `instrument_kind` among the fields it
+  scores; dropping it there is a scoring change with its own score-changelog entry.
