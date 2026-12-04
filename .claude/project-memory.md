@@ -30,7 +30,7 @@ schema design (#21; `knowledge/synthesis/syn-core-extraction-schemas.md`).
   which issue carries one, but do not ask for its removal.
 - **Hand-write every squash message** (title ending in `(#N)`, a short body); never take
   GitHub's default. Squash is the rule today; merge commits come only with the promotion
-  pipeline, once ADR-0020 is accepted (see "In flight").
+  pipeline, once ADR-0021 is accepted (see "In flight").
 - **Ask before pushing or opening a PR** unless the owner's request already says to.
 - **Fallback work** when every open step is owned by another thread: align the generator in
   the separate `Exios66/ideal-claims-machine` repository (outside this workspace) to fill the insurance label gaps, or the MCP review
@@ -57,7 +57,7 @@ schema design (#21; `knowledge/synthesis/syn-core-extraction-schemas.md`).
   files. The owner accepts the footer on the PR page (2026-12-04): **do not ask the owner to
   delete it**, on a PR or an issue. It must never reach a squash message, and the merge still
   needs the owner's go-ahead. The promotion pipeline work adds a guard exemption for that
-  exact footer line (ADR-0020, in flight); until it lands, the PR-text check of
+  exact footer line (ADR-0021, in flight); until it lands, the PR-text check of
   `.circleci/check_no_session_links.sh` fails on the footer, so note that in the PR's
   evidence instead of asking for removal.
 - **CircleCI does not report yet**, so the interim merge gate applies (`AGENTS.md`,
@@ -71,10 +71,10 @@ schema design (#21; `knowledge/synthesis/syn-core-extraction-schemas.md`).
 The live list is GitHub's open PRs and `knowledge/synthesis/syn-work-in-progress.md`; this
 section only notes what a newcomer would otherwise ask about.
 
-- **Promotion pipeline (ADR-0020, planned; not pushed or reserved in `docs/adr/README.md`
+- **Promotion pipeline (ADR-0021, planned; not pushed or reserved in `docs/adr/README.md`
   yet):** feature PRs land on `develop`, then `develop` to `staging` to `main` by merge
   commit; hotfixes into `main` only with the owner's `hotfix` label. None of this applies
-  until the ADR is accepted and `git ls-remote --heads origin develop` prints a line; until
+  until the ADR is accepted and `git ls-remote origin refs/heads/develop` prints a line; until
   then base work on `origin/main` and squash-merge.
 - **PR #32:** generated `core_v1` specialist prompts (ADR-0018, ADR-0019).
 - **PR #34:** points every agent at the roadmap trackers. **PR #35:** plan for the MAUD and
