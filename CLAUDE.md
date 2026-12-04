@@ -15,6 +15,14 @@ gold gate round makes gold).
 on demand ("Package boundaries", "Configuration, not code", "Testing", "Commits",
 "Hosted, paid and real-model work", "Governance files") instead of guessing.
 
+**Resource reference: the knowledge wiki.** `knowledge/` maps every document, package,
+config area, label snapshot, requirement and open branch to the others. Start there before
+reading widely: `knowledge/_meta/index.md`, the synthesis page for your area,
+`knowledge/synthesis/syn-work-in-progress.md` for work not on `main` yet, and
+`knowledge/synthesis/syn-core-extraction-schemas.md` for where each schema version lives.
+The docs and code it points to win over it. Keeping it current is binding
+(`wiki-upkeep.md` below).
+
 **Binding on every task** (`.claude/rules/`; Claude Code loads these automatically, other
 tools must read them):
 
@@ -25,6 +33,9 @@ tools must read them):
 - `pr-flow.md`: no session links, local gate, one fresh pre-PR review, draft PR, merge gate,
   hand-written squash message.
 - `code-mode.md`: bulk work runs as one script that prints a digest.
+- `wiki-upkeep.md`: the wiki is the first resource reference; a regular check (last ingest
+  against `origin/main`, `make wiki-check`, the work-in-progress page against the open PRs)
+  and repairs, and the page each event updates.
 
 ## Layout
 
@@ -63,6 +74,7 @@ output for the PR (`.claude/rules/evidence-contract.md`).
 | `.claude/`, `.circleci/`, `tools/governance/` | the governance tests above, `bash -n .circleci/check_no_session_links.sh` |
 | Docs, README, prose with paths or commands | every path and command named exists or is marked "(after PR #N merges)" |
 | A stage gate | the gate script on the stored runs; numbers with method and sample size |
+| `knowledge/` | `make wiki-check`; after an ingest, `make wiki` leaves `git status --short` empty |
 | Anything going to a PR | `bash .circleci/check_no_session_links.sh` |
 
 **Lint, type and spelling gates** (owner decision, 2026-11-18): `make lint` (ruff check and

@@ -349,6 +349,8 @@ def _manifest_problems(manifest: Any) -> list[str]:
     sets = manifest["sets"]
     if not (isinstance(sets, dict) and sets and all(isinstance(v, int) and v >= 0 for v in sets.values())):
         problems.append("sets must map each set name to its size")
+    elif unsafe := sorted(repr(n) for n in sets if not _SET_NAME.match(n)):
+        problems.append(f"sets names {', '.join(unsafe)}: not a set name")
     retired = manifest["retired"]
     if not (
         isinstance(retired, dict)

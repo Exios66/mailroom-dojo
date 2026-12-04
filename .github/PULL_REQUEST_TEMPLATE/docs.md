@@ -59,5 +59,6 @@ Commit: `<short sha>`
 - [ ] Every path, count and command named exists, was run, or is marked unverified or "(after PR #N merges)"
 - [ ] Facts repeated on other pages were updated there too
 - [ ] Links and anchors resolve
+- [ ] Knowledge wiki: the page `.claude/rules/wiki-upkeep.md` names for this change is updated, or no wiki page is affected
 - [ ] No session links or Claude Code footers in commits or this description
 - [ ] Squash-merge message drafted above
