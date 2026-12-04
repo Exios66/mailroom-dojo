@@ -1,7 +1,7 @@
 # Hand-off: specialist prompts from the core schemas, and draft contracts for contract and merger fields
 
-Branch `claude/project-thread-cnejpb`, stacked on the v1 schema lineage branch (pull request #29,
-`claude/project-thread-rlxgeh`). It reads that branch's lineage files and changes none of them.
+Branch `claude/project-thread-cnejpb`, on `main` after the v1 schema lineages merged (#29,
+`5b481c0`). It reads those lineage files and changes none of them.
 
 ## What the owner asked (2026-12-04, summarised)
 
@@ -36,7 +36,7 @@ designs.
 | corporate_record | entity_name, jurisdiction, effective_date | subsidiary_list asks for entity_name only (jurisdiction and effective_date excluded) |
 
 No subclass add has passed yet. Auto `adjuster` passes the evidence checks and waits only for the
-owner's sign-off (PR #29); once signed off and re-derived, `make prompts` fails until the prompts
+owner's sign-off (#29, now on `main`); once signed off and re-derived, `make prompts` fails until the prompts
 are rebuilt, and the auto prompt gains the field.
 
 ## How it was checked
@@ -55,8 +55,9 @@ are rebuilt, and the auto prompt gains the field.
 `load_contracts` checks every field and type against the client profile. The clause features,
 the three merger deal terms and `exchange_ratio` as a `ratio` are not in the profile yet (they
 arrive with the MAUD and CUAD build, steps 1 and 2: vocabularies, profile fields, scorers). And
-`contracts.yaml` is pinned by sha256 in every v1 lineage file, so any edit before #29 merges
-forces a re-derivation of that pull request's files. `contract.governing_law` and
+`contracts.yaml` is pinned by sha256 in every v1 lineage file, so any edit to it writes a new version
+of every lineage (a re-derivation and new admission-log entries), which belongs with the change
+that adds the fields. `contract.governing_law` and
 `contract.effective_date` are in the profile already, so they can move in first, in the same
 change that re-derives the contract placeholders.
 
@@ -187,7 +188,7 @@ to be added to `contracts.yaml`'s `sources` when the drafts move in.
 
 1. Owner: review ADR-0018 and ADR-0019, and the subclass descriptions in `prompt-set.yaml`
    (written from names and contracts, not documents).
-2. After #29 merges: retarget this branch to `main`, merge `origin/main`, re-run the gates.
+2. Before pushing: merge `origin/main` again if it moved, and re-run the gates.
 3. With the MAUD and CUAD build steps 1 to 3: move the drafts into `contracts.yaml`, re-derive,
    add `contract` and `merger_agreement` to `prompt-set.yaml`, run the builder.
 4. A paired run, `core_v1` against the current default, per class, with a person's initials.
