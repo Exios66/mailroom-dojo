@@ -196,7 +196,7 @@ def test_without_a_policy_the_import_copies_excerpts_unchanged(tmp_path: Path) -
 
 
 def test_the_committed_near_gold_r3_excerpts_are_capped() -> None:
-    snap = ROOT / "labels/near-gold-2026-11-30-r3"
+    snap = ROOT / "labels/near-gold-2026-11-30-r4"
     longest = 0
     for path in snap.glob("*.jsonl"):
         for line in path.read_text(encoding="utf-8").splitlines():
@@ -209,7 +209,7 @@ def test_the_committed_near_gold_r3_excerpts_are_capped() -> None:
 
 
 def test_every_shortened_r3_excerpt_carries_a_pointer_and_the_counts_add_up() -> None:
-    snap = ROOT / "labels/near-gold-2026-11-30-r3"
+    snap = ROOT / "labels/near-gold-2026-11-30-r4"
     statuses: dict[str, int] = {}
     unpointed_long = 0
     for path in snap.glob("*.jsonl"):
@@ -229,4 +229,6 @@ def test_every_shortened_r3_excerpt_carries_a_pointer_and_the_counts_add_up() ->
     assert {f"value_{k}": v for k, v in statuses.items()} == {
         k: v for k, v in recorded["shortened_by_value"].items() if v
     }
-    assert recorded["full_excerpts_also_at"]["commit"].startswith("5529a2a")
+    # The sandbox at the source commit holds the full excerpts (each full_span names it); no
+    # pointer into this repository's branch history, which a squash merge would drop.
+    assert "full_excerpts_also_at" not in recorded

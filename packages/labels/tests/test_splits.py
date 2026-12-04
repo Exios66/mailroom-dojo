@@ -245,6 +245,26 @@ def test_load_against_an_index_refuses_a_document_with_no_set(tmp_path: Path) ->
     assert info.value.problems == ["N1: in the corpus index but has no set"]
 
 
+def test_load_refuses_a_retired_list_outside_the_split_folder(tmp_path: Path) -> None:
+    """A re-hashed manifest whose set name climbs out of the folder is refused before any read."""
+    out = _loaded_copy(tmp_path)
+    outside = tmp_path / "splits" / "evil-retired.ids"
+    outside.write_text("D1\n")
+    manifest = json.loads((out / "manifest.json").read_text())
+    manifest["sets"]["../evil"] = 0
+    manifest["retired"]["../evil"] = {
+        "path": "../evil-retired.ids",
+        "sha256": sha256(outside.read_bytes()).hexdigest(),
+        "count": 1,
+    }
+    from mailroom_labels.splits import _manifest_hash
+
+    manifest["manifest_hash"] = _manifest_hash(manifest)
+    (out / "manifest.json").write_text(json.dumps(manifest))
+    with pytest.raises(ConfigError, match="not a set name"):
+        load_splits(out)
+
+
 def test_load_refuses_a_duplicate_even_when_the_manifest_matches(tmp_path: Path) -> None:
     """A split written by hand with a valid manifest is still checked row by row."""
     out = _loaded_copy(tmp_path)
