@@ -48,7 +48,7 @@ relations:
 
 # Project 2: the labels package and the EDA move
 
-Repository path: `docs/plans/2026-11-18-labels-plan.md` (at `bbe0d05`).
+Repository path: `docs/plans/2026-11-18-labels-plan.md` (at `03fd30d`).
 
 First paragraph: Serves requirements R4, R6, R8 and R9 of `docs/specs/2026-11-18-lean-rewrite-design.md` (R2 and R3 indirectly: every extraction and classification score is only as good as these labels). Package: `packages/labels/` (`mailroom_labels`). Committed data: `labels/<snapshot>/` and `config/clients/<client>/profile.yaml`.
 

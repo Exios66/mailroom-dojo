@@ -83,3 +83,44 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
 - `tools/wiki/wiki.py graph`: 124 nodes, 855 edges (was 858: the three synthesis wikilinks
   above), 0 dangling, 5 communities.
 - Safety scan: none.
+
+## [2026-12-04] synthesis | work in progress and the core extraction schemas
+
+- Two draft pages written by an agent from the open pull requests (#16, #17, #18, #19, #20)
+  and the unmerged branches at their head shas: [[syn-work-in-progress]] and
+  [[syn-core-extraction-schemas]]. Neither branch content is on `main`, so both name
+  branch paths in backticks, not wikilinks.
+- `SCHEMA.md` gains "Keeping the wiki current" (events, the regular check, repairs);
+  `.claude/rules/wiki-upkeep.md` makes the wiki every agent's first resource reference.
+
+## [2026-12-04] ingest | re-ingest of origin/main for the new synthesis pages
+
+- Ref `origin/main` at `bbe0d05` (`git fetch origin main`, then `make wiki`); `main` has not
+  moved since the last ingest, so only the index changed (two synthesis rows).
+- 56 documents read; 118 pages written: 56 source, 14 entity, 48 concept. 499 wikilinks.
+- `tools/wiki/wiki.py lint`: 129 pages, `Total: 0 issue(s) found`.
+- `tools/wiki/wiki.py graph`: 126 nodes (8 synthesis), 0 dangling; 155 typed relations,
+  inference rate 17%.
+- Safety scan: none.
+
+## [2026-12-04] lint | status pages checked against GitHub after the pre-PR review
+
+- Fetched every branch and listed the open PRs from GitHub: #16, #17, #18, #19, #20, #22.
+- [[syn-work-in-progress]]: #20 at `a5a813c` (near-gold r4), #22 added (MAUD and CUAD
+  design, draft, stacked on `claude/gallant-knuth-pt23ag`), #16 waits on its archive design
+  and review, G2 branch at `1d0e6fd`, tracking issue #21 named.
+- [[syn-core-extraction-schemas]]: heads updated, #21 named as the authoritative roadmap,
+  #22 path added, r3 follow-ups removed. [[syn-workspace-overview]] names the status pages.
+- `make wiki` from `origin/main` at `bbe0d05`: lint `Total: 0 issue(s) found` (129 pages);
+  graph 126 nodes, 879 edges, 0 dangling.
+
+## [2026-12-04] ingest | re-ingest after #19 merged
+
+- #19 squash-merged as `03fd30d`; this branch merged `origin/main`.
+- Ref `origin/main` at `03fd30d` (`git fetch origin main`, then `make wiki`).
+- 57 documents read; 119 pages written: 57 source, 14 entity, 48 concept. 518 wikilinks.
+  New: `src-tools-wiki-readme` (`tools/wiki/README.md` is on `main` now). The other
+  generated pages change only in the commit they name.
+- [[syn-work-in-progress]]: the #19 row is gone; #23 has a row.
+- `tools/wiki/wiki.py lint`: `Total: 0 issue(s) found`. Graph: 127 nodes, 0 dangling.
+- Safety scan: none.

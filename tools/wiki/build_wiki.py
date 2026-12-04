@@ -575,16 +575,21 @@ def build(repo: Path, ref: str, out: Path) -> dict[str, Any]:  # noqa: C901 - on
             )
 
     # ---------------- doc edges -------------------------------------------------
+    def area_of(path: str) -> str | None:
+        # the longest area wins: config/clients/<name> owns its paths, not config/clients
+        best = None
+        for area, s in area_slug.items():
+            if (path == area or path.startswith(area + "/")) and (best is None or len(area) > len(best[0])):
+                best = (area, s)
+        return best[1] if best else None
+
     def owner_of_path(path: str) -> str | None:
         if path in path_to_slug:
             return path_to_slug[path]
         parts = path.split("/")
         if parts[0] == "packages" and len(parts) >= 2 and parts[1] in pkg_info:
             return str(pkg_info[parts[1]]["slug"])
-        for area, s in area_slug.items():
-            if path == area or path.startswith(area + "/"):
-                return s
-        return None
+        return area_of(path)
 
     def resolve(raw: str, base_dir: str) -> str | None:
         t = raw.split("#", 1)[0].split("?", 1)[0]
@@ -611,7 +616,7 @@ def build(repo: Path, ref: str, out: Path) -> dict[str, Any]:  # noqa: C901 - on
                 o = owner_of_path(r)
                 if o:
                     w.link(s, o, "markdown link")
-            elif "://" not in raw and not raw.startswith("#"):
+            elif "://" not in raw and not raw.startswith(("#", "mailto:")):
                 unresolved_links[d] += 1
         for raw in TICK_RE.findall(txt):
             if "/" not in raw and not raw.endswith(".md"):
@@ -626,7 +631,9 @@ def build(repo: Path, ref: str, out: Path) -> dict[str, Any]:  # noqa: C901 - on
             for p2, s2 in path_to_slug.items():
                 if p2.startswith(pre):
                     w.link(s, s2, f"mentions ADR-{int(n):04d}")
-        for r in req_numbers(txt):
+        # a requirement id inside a file name or path (`R8-checklist.md`) is not a reference
+        prose = re.sub(r"`[^`\s]*[/.][^`\s]*`|\S*/\S*|\S+\.(?:md|py|toml|ya?ml|json|txt)\b", " ", txt)
+        for r in req_numbers(prose):
             if f"R{r}" in req_slugs:
                 w.link(s, req_slugs[f"R{r}"], "requirement reference")
         for p, info in pkg_info.items():
@@ -671,7 +678,13 @@ def build(repo: Path, ref: str, out: Path) -> dict[str, Any]:  # noqa: C901 - on
                     w.rel(s, req_slugs[f"R{r}"], "serves", "'Serves ...' line at the top of the doc")
         # serves: requirement tables under a requirements-served, traceability or serves heading
         section = ""
+        in_code = False
         for line in txt.splitlines():
+            if line.strip().startswith("```"):
+                in_code = not in_code
+                continue
+            if in_code:
+                continue
             hm = re.match(r"#+\s+(.*)", line)
             if hm:
                 section = hm.group(1)
@@ -752,10 +765,12 @@ def build(repo: Path, ref: str, out: Path) -> dict[str, Any]:  # noqa: C901 - on
                     top_name = nm.split(".")[0]
                     if top_name in imp_to_pkg and imp_to_pkg[top_name] != p:
                         imports[imp_to_pkg[top_name]].add(f.split("/src/", 1)[1])
-            for area, s2 in area_slug.items():
-                # the area's own path, not a longer name that starts with it (config/x-old)
-                if re.search(rf"(?<![\w.-]){re.escape(area)}(?![\w.-])", src):
-                    cfg_refs[s2].add(f.split("/src/", 1)[1])
+            # each config or label path string goes to the longest area that owns it; a longer
+            # name that only starts with an area (config/x-old) is not that area's path
+            for m in re.finditer(r"(?<![\w.-])(?:config|labels)/[\w./-]*", src):
+                owner = area_of(m.group(0).rstrip("./"))
+                if owner:
+                    cfg_refs[owner].add(f.split("/src/", 1)[1])
         for q, files in sorted(imports.items()):
             w.rel(s, pkg_info[q]["slug"], "depends-on", f"imports {pkg_info[q]['imp']} in {file_list(files)}")
             if q not in declared:

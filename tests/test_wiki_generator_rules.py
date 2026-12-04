@@ -411,3 +411,67 @@ def test_invalid_utf8_exits_1_with_one_line_naming_the_file(tmp_path: Path) -> N
         "error: docs/bad.md at HEAD is not valid UTF-8; nothing written"
     ]
     assert not out.exists()
+
+
+FENCE = "`" * 3
+
+
+def test_a_heading_or_row_inside_a_code_fence_is_not_a_serves_table(tmp_path: Path) -> None:
+    spec = "# Design\n\n| Req | What | Where |\n|:---|:---|:---|\n| R5 | Five | Dojo |\n| R6 | Six | Dojo |\n"
+    doc = (
+        "# Fence plan\n\nPlain text.\n\n"
+        "## Traceability\n\n"
+        f"{FENCE}bash\n# a shell comment, not a heading\n{FENCE}\n\n"
+        "| R5 | the real row |\n\n"
+        "## Example\n\n"
+        f"{FENCE}text\n## Serves\n| R6 | an example row |\n{FENCE}\n"
+    )
+    repo, env = make_repo(tmp_path, {SPEC: spec, "docs/plans/2026-11-18-fence-plan.md": doc})
+    out = tmp_path / "knowledge"
+
+    result = run_generator(repo, out, env)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    serves = {k[2] for k in relations(out) if k[0] == "src-plans-2026-11-18-fence-plan" and k[1] == "serves"}
+    assert serves == {"req-r5"}
+
+
+def test_a_nested_config_area_owns_its_own_paths(tmp_path: Path) -> None:
+    files = {
+        "config/clients/defaults.yaml": "a: 1\n",
+        "config/clients/acme/profile.yaml": "b: 2\n",
+        "packages/dojo/pyproject.toml": '[project]\nname = "mailroom-dojo"\n',
+        "packages/dojo/src/mailroom_dojo/load.py": 'PROFILE = "config/clients/acme/profile.yaml"\n',
+        "docs/guide.md": "# Guide\n\nSee [the profile](../config/clients/acme/profile.yaml).\n",
+    }
+    repo, env = make_repo(tmp_path, files)
+    out = tmp_path / "knowledge"
+
+    result = run_generator(repo, out, env)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    refs = {k[2] for k in relations(out) if k[0] == "pkg-dojo" and k[1] == "references"}
+    assert refs == {"cfg-clients-acme"}
+    guide = (out / "sources" / "src-guide.md").read_text(encoding="utf-8")
+    assert "[[cfg-clients-acme]]" in guide
+    assert "[[cfg-clients]]" not in guide
+
+
+def test_a_mailto_link_is_not_an_unresolved_relative_link(tmp_path: Path) -> None:
+    doc = "# Contact\n\nWrite to [the team](mailto:team@example.invalid).\n"
+    repo, env = make_repo(tmp_path, {"docs/contact.md": doc})
+    out = tmp_path / "knowledge"
+
+    result = run_generator(repo, out, env)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "docs with unresolved relative links: none" in result.stdout
+
+
+def test_a_requirement_id_inside_a_file_name_is_not_a_requirement_link(
+    built: tuple[subprocess.CompletedProcess[str], Path],
+) -> None:
+    _, out = built
+    plan = (out / "sources" / "src-plans-2026-11-18-dojo-plan.md").read_text(encoding="utf-8")
+    assert "[[req-r1]]" in plan  # the positive control: a requirement the prose names
+    assert "[[req-r8]]" not in plan  # only inside `R8-checklist.md`

@@ -15,7 +15,7 @@ repo_path: labels/README.md
 
 # labels
 
-Repository path: `labels/README.md` (at `bbe0d05`).
+Repository path: `labels/README.md` (at `03fd30d`).
 
 First paragraph: Committed label snapshots for the `mailroom-dataset` client. Each subdirectory is one snapshot: `.jsonl` data files plus `manifest.json` (sha256, row count and size of every file, the source, the builder, accepted warnings and `manifest_hash`). Loading verifies the manifest before reading a row, so an edited file is refused. Never edit a snapshot by hand; rebuild it with its importer (`packages/labels/README.md`, "Rebuild the committed snapshots") and check it with `--check`.
 

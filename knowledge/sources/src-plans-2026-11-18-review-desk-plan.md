@@ -92,7 +92,7 @@ relations:
 
 # Project 7: the human review desk
 
-Repository path: `docs/plans/2026-11-18-review-desk-plan.md` (at `bbe0d05`).
+Repository path: `docs/plans/2026-11-18-review-desk-plan.md` (at `03fd30d`).
 
 First paragraph: Serves R1 (auditability, less human review), R4, R5, R6, R7, R8, R9 and R10 of `docs/specs/2026-11-18-lean-rewrite-design.md`. Package: `packages/desk/` (`mailroom_desk`). Decision record: `docs/adr/0008-review-desk-is-event-sourced-on-the-record.md`.
 

@@ -20,7 +20,7 @@ relations:
 
 # Plan: Dojo D2, `Measure` and the metric table
 
-Repository path: `docs/plans/2026-11-18-dojo-d2-measures-plan.md` (at `bbe0d05`).
+Repository path: `docs/plans/2026-11-18-dojo-d2-measures-plan.md` (at `03fd30d`).
 
 First paragraph: Date: 2026-11-18. Package: `packages/dojo` (`mailroom_dojo.measures`). Branch: `port/d2-measures`. Chunk 2 of the workspace port design (`docs/plans/2026-11-18-workspace-port-design.md`, section 6): "D2 headline registry metrics in one flat table, and `Measure`". Gate: every old registry id and every metric the old `scores.json` emits is in the table with the same meaning (or an intended change), and every live agent has a `default_view` or a null with a reason.
 

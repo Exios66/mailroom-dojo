@@ -2,7 +2,7 @@
 title: "Overview: the mailroom-dojo workspace"
 type: synthesis
 created: '2026-12-03'
-updated: '2026-12-03'
+updated: '2026-12-04'
 status: draft
 author: llm
 summary: What the workspace is, what is built, what is planned, and where to start reading.
@@ -42,11 +42,14 @@ the review rules [[cfg-review]], and four committed label snapshots
 **How work is done.** [[src-agents]] is the long-form manual; the binding rules are the
 evidence contract ([[src-claude-rules-evidence-contract]]), the PR flow
 ([[src-claude-rules-pr-flow]]), orchestration ([[src-claude-rules-orchestration]]) and code
-mode ([[src-claude-rules-code-mode]]). The package dependency rule is in
+mode ([[src-claude-rules-code-mode]]), and, once the PR that adds it merges, wiki upkeep
+(`.claude/rules/wiki-upkeep.md`), which makes this wiki the first resource reference. The
+package dependency rule is in
 [[syn-package-architecture]]; how plans and decisions trace to requirements is in
 [[syn-requirements-map]].
 
 **Where to start.** Read [[src-readme]], then the design spec, then the plan and test
 strategy of the package you work on (for example [[src-test-strategy-record]]). The
 [[src-glossary]] defines the shared words ([[term-run-record]], [[term-seal]],
-[[term-blob]], [[term-dojo]]).
+[[term-blob]], [[term-dojo]]). For work not on `main` yet, read [[syn-work-in-progress]];
+for the extraction schemas and where each version lives, [[syn-core-extraction-schemas]].

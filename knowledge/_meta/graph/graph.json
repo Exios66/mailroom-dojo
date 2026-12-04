@@ -1,8 +1,8 @@
 {
   "stats": {
-    "nodes": 124,
-    "edges": 855,
-    "communities": 5,
+    "nodes": 127,
+    "edges": 898,
+    "communities": 6,
     "dangling": 0,
     "relations_total": 155,
     "relations_inferred_or_ambiguous": 27
@@ -649,6 +649,22 @@
       "community": 3
     },
     {
+      "id": "src-tools-wiki-readme",
+      "type": "source",
+      "subtype": null,
+      "title": "tools/wiki: the knowledge-wiki tooling",
+      "status": "draft",
+      "community": 0
+    },
+    {
+      "id": "syn-core-extraction-schemas",
+      "type": "synthesis",
+      "subtype": null,
+      "title": "Core extraction schemas",
+      "status": "draft",
+      "community": 5
+    },
+    {
       "id": "syn-dojo",
       "type": "synthesis",
       "subtype": null,
@@ -687,6 +703,14 @@
       "title": "The run record and its guarantees",
       "status": "draft",
       "community": 2
+    },
+    {
+      "id": "syn-work-in-progress",
+      "type": "synthesis",
+      "subtype": null,
+      "title": "Work in progress",
+      "status": "draft",
+      "community": 5
     },
     {
       "id": "syn-workspace-overview",
@@ -4584,6 +4608,69 @@
     },
     {
       "source": "src-readme",
+      "target": "req-r1",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-readme",
+      "target": "req-r10",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-readme",
+      "target": "req-r2",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-readme",
+      "target": "req-r3",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-readme",
+      "target": "req-r4",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-readme",
+      "target": "req-r5",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-readme",
+      "target": "req-r6",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-readme",
+      "target": "req-r7",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-readme",
+      "target": "req-r8",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-readme",
       "target": "req-r9",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -5076,6 +5163,153 @@
     {
       "source": "src-tools-governance-readme",
       "target": "src-agents",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-tools-wiki-readme",
+      "target": "req-r1",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-tools-wiki-readme",
+      "target": "req-r10",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-tools-wiki-readme",
+      "target": "req-r2",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-tools-wiki-readme",
+      "target": "req-r3",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-tools-wiki-readme",
+      "target": "req-r4",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-tools-wiki-readme",
+      "target": "req-r5",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-tools-wiki-readme",
+      "target": "req-r6",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-tools-wiki-readme",
+      "target": "req-r7",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-tools-wiki-readme",
+      "target": "req-r8",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-tools-wiki-readme",
+      "target": "req-r9",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-core-extraction-schemas",
+      "target": "syn-work-in-progress",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-core-extraction-schemas",
+      "target": "term-client-profile",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-core-extraction-schemas",
+      "target": "term-scorable-field",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-core-extraction-schemas",
+      "target": "term-label-snapshot",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-core-extraction-schemas",
+      "target": "term-gold",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-core-extraction-schemas",
+      "target": "term-near-gold",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-core-extraction-schemas",
+      "target": "cfg-clients-mailroom-dataset",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-core-extraction-schemas",
+      "target": "pkg-labels",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-core-extraction-schemas",
+      "target": "src-specs-2026-11-18-lean-rewrite-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-core-extraction-schemas",
+      "target": "src-plans-2026-11-18-labels-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-core-extraction-schemas",
+      "target": "src-packages-labels-readme",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -5924,6 +6158,83 @@
       "weight": 1
     },
     {
+      "source": "syn-work-in-progress",
+      "target": "syn-core-extraction-schemas",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 6
+    },
+    {
+      "source": "syn-work-in-progress",
+      "target": "planned-engine",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-work-in-progress",
+      "target": "syn-package-architecture",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-work-in-progress",
+      "target": "syn-requirements-map",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-work-in-progress",
+      "target": "syn-review-desk",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-work-in-progress",
+      "target": "cfg-review",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-work-in-progress",
+      "target": "cfg-clients-mailroom-dataset",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-work-in-progress",
+      "target": "src-specs-2026-11-18-lean-rewrite-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-work-in-progress",
+      "target": "src-plans-2026-11-18-review-desk-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-work-in-progress",
+      "target": "src-plans-2026-11-18-labels-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-work-in-progress",
+      "target": "src-adr-readme",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
       "source": "syn-workspace-overview",
       "target": "src-readme",
       "relation_type": "wikilink",
@@ -6171,6 +6482,20 @@
     {
       "source": "syn-workspace-overview",
       "target": "term-dojo",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-workspace-overview",
+      "target": "syn-work-in-progress",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-workspace-overview",
+      "target": "syn-core-extraction-schemas",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -7152,12 +7477,12 @@
     {
       "id": "src-specs-2026-11-18-lean-rewrite-design",
       "type": "source",
-      "degree": 70
+      "degree": 72
     },
     {
       "id": "src-plans-2026-11-18-review-desk-plan",
       "type": "source",
-      "degree": 48
+      "degree": 49
     },
     {
       "id": "src-agents",
@@ -7170,28 +7495,38 @@
       "degree": 42
     },
     {
+      "id": "syn-workspace-overview",
+      "type": "synthesis",
+      "degree": 39
+    },
+    {
       "id": "pkg-record",
       "type": "entity",
       "degree": 38
     },
     {
-      "id": "syn-workspace-overview",
-      "type": "synthesis",
-      "degree": 37
-    },
-    {
       "id": "req-r4",
       "type": "concept",
-      "degree": 34
+      "degree": 36
+    },
+    {
+      "id": "src-readme",
+      "type": "source",
+      "degree": 35
     },
     {
       "id": "syn-requirements-map",
       "type": "synthesis",
-      "degree": 33
+      "degree": 34
     },
     {
       "id": "syn-review-desk",
       "type": "synthesis",
+      "degree": 33
+    },
+    {
+      "id": "pkg-labels",
+      "type": "entity",
       "degree": 32
     },
     {
@@ -7200,24 +7535,14 @@
       "degree": 31
     },
     {
-      "id": "pkg-labels",
-      "type": "entity",
+      "id": "req-r6",
+      "type": "concept",
       "degree": 31
     },
     {
       "id": "src-claude",
       "type": "source",
       "degree": 31
-    },
-    {
-      "id": "req-r6",
-      "type": "concept",
-      "degree": 29
-    },
-    {
-      "id": "req-r9",
-      "type": "concept",
-      "degree": 28
     }
   ],
   "bridges": [
@@ -7326,12 +7651,12 @@
   "communities": [
     {
       "community": 0,
-      "size": 33,
+      "size": 34,
       "label": "Lean Mailroom Rewrite Design",
       "by_type": {
         "entity": 3,
         "concept": 10,
-        "source": 18,
+        "source": 19,
         "synthesis": 2
       },
       "members": [
@@ -7366,6 +7691,7 @@
         "src-specs-2026-11-18-lean-rewrite-design",
         "src-test-strategy-dojo-core",
         "src-test-strategy-labels",
+        "src-tools-wiki-readme",
         "syn-dojo",
         "syn-requirements-map"
       ]
@@ -7506,6 +7832,18 @@
         "src-handoff-2026-11-18-labels",
         "src-labels-readme",
         "src-reports-labels-data-quality-2026-11-18"
+      ]
+    },
+    {
+      "community": 5,
+      "size": 2,
+      "label": "Core extraction schemas",
+      "by_type": {
+        "synthesis": 2
+      },
+      "members": [
+        "syn-core-extraction-schemas",
+        "syn-work-in-progress"
       ]
     }
   ]
