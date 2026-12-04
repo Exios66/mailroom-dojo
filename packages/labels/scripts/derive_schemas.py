@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from hashlib import sha256
 from pathlib import Path
@@ -46,6 +47,15 @@ from mailroom_labels.profile import load_profile
 from mailroom_labels.schema_calibration import calibrate, to_json, to_markdown
 
 CLIENT = Path("config/clients/mailroom-dataset")
+_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")  # ASCII digits only
+
+
+def _date(value: str) -> str:
+    """A ``--date`` names the log entries and, with ``--calibrate``, the report's file: only
+    YYYY-MM-DD, so it can never reach outside ``--reports``."""
+    if not _DATE.fullmatch(value):
+        raise argparse.ArgumentTypeError("must be YYYY-MM-DD")
+    return value
 
 
 def parser() -> argparse.ArgumentParser:
@@ -53,7 +63,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--schema-dir", type=Path, default=CLIENT / "extraction-schema")
     p.add_argument("--profile", type=Path, default=CLIENT / "profile.yaml")
     p.add_argument("--report", type=Path, default=Path("docs/reports/labels/field-evidence-2026-12-03.json"))
-    p.add_argument("--date", help="the date of the log entries (YYYY-MM-DD); required unless --check")
+    p.add_argument("--date", type=_date, help="the date of the log entries (YYYY-MM-DD); required unless --check")
     p.add_argument("--check", action="store_true", help="compare with the committed lineages; write nothing")
     p.add_argument("--calibrate", action="store_true", help="sweep the family policy and write its report")
     p.add_argument(

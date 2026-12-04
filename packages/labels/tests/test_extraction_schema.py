@@ -299,15 +299,20 @@ def test_derivation_is_byte_identical_across_runs(tmp_path: Path) -> None:
     assert tree(tmp_path / "a") == a
 
 
-def test_committed_lineages_are_current(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
+def _script() -> Any:
     import importlib.util
 
     spec = importlib.util.spec_from_file_location("derive_schemas_script", SCRIPT)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    return module
+
+
+def test_committed_lineages_are_current(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    module = _script()
     monkeypatch.chdir(ROOT)
     assert module.main(["--check"]) == 0, capsys.readouterr().out
     lineages = load_lineages(SCHEMA_DIR)
@@ -850,9 +855,17 @@ def test_subclasses_sharing_a_file_name_are_refused(tmp_path: Path) -> None:
         plan_lineages(DerivationInputs(**{**inp.__dict__, "profile": clashing}), tmp_path)
 
 
-def test_a_bad_date_is_refused(tmp_path: Path) -> None:
+@pytest.mark.parametrize("bad", ["4 Dec 2026", "2026-12-04\n", "../../2026-12-04"])
+def test_a_bad_date_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, bad: str) -> None:
+    """Regression (G2 review, finding 9): a date with a trailing newline passed the ``$`` match,
+    and ``--calibrate --date`` went unchecked into the report's file name."""
     with pytest.raises(ValueError, match="YYYY-MM-DD"):
-        write_lineages(plan_lineages(inputs(), tmp_path), tmp_path, date="4 Dec 2026")
+        write_lineages(plan_lineages(inputs(), tmp_path), tmp_path, date=bad)
+    module = _script()
+    monkeypatch.setattr(module, "run_calibration", lambda _args: 0)  # never reached
+    with pytest.raises(SystemExit) as exit_info:
+        module.main(["--calibrate", "--date", bad, "--reports", str(tmp_path)])
+    assert exit_info.value.code == 2
 
 
 def test_a_logged_but_missing_file_and_a_double_entry_fail_the_check(tmp_path: Path) -> None:

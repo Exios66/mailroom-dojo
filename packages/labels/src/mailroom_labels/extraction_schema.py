@@ -128,7 +128,7 @@ GENERATED_HEADER = (
 )
 _FILE_RE = re.compile(r"^(?P<slug>[a-z0-9_]+)\.v(?P<version>[1-9][0-9]*)\.yaml$")
 _NAME_RE = re.compile(r"^[a-z][a-z0-9_]*$")
-_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_DATE_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")  # ASCII digits only
 _STATUSES = ("provisional", "approved")
 
 
@@ -455,7 +455,7 @@ def _picks(
         signed = item.get("signed_off")
         if isinstance(signed, date):
             signed = signed.isoformat()
-        if signed is not None and not (isinstance(signed, str) and _DATE_RE.match(signed)):
+        if signed is not None and not (isinstance(signed, str) and _DATE_RE.fullmatch(signed)):
             problems.append(f"{where}[{i}]: signed_off must be the sign-off date, YYYY-MM-DD")
             continue
         if signed is not None and rationale is None:
@@ -518,7 +518,7 @@ def _families(
                 problems.append(f"{fwhere}.rulings[{i}]: must be exactly {{field, date, ruling}}")
                 continue
             when = r["date"].isoformat() if isinstance(r["date"], date) else r["date"]
-            if not isinstance(when, str) or not _DATE_RE.match(when):
+            if not isinstance(when, str) or not _DATE_RE.fullmatch(when):
                 problems.append(f"{fwhere}.rulings[{i}]: date must be the ruling's date, YYYY-MM-DD")
             elif not isinstance(r["field"], str) or not _NAME_RE.fullmatch(r["field"]):
                 problems.append(f"{fwhere}.rulings[{i}]: field must be a field name")
@@ -1857,7 +1857,7 @@ def _plan(inputs: DerivationInputs, schema_dir: Path) -> list[PlannedFile]:
 def write_lineages(planned: Sequence[PlannedFile], schema_dir: Path | str, *, date: str) -> list[PlannedFile]:
     """Write every changed lineage file as a new version and append its log entry. Never
     overwrites a committed file. Returns what was written."""
-    if not _DATE_RE.match(date):
+    if not _DATE_RE.fullmatch(date):
         raise ValueError("date must be YYYY-MM-DD")
     schema_dir = Path(schema_dir)
     log = schema_dir / LOG_NAME
