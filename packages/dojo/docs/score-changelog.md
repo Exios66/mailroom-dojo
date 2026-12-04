@@ -572,8 +572,8 @@ and reliability functions keep the old lenient reading (`bool(correct)`, and onl
 
 ## Intended additions (G3: effective schemas and label tiers)
 
-Nothing here changes a score for a caller that passes neither a schema nor tiers (the one
-tightened contract is listed below): the
+Nothing here changes a score for a caller that passes neither a schema nor tiers (two
+contracts are tightened, both listed below): the
 differential and golden corpora pass unchanged, and `ExtractionScoreResult.to_dict()` keeps
 its old keys.
 
@@ -588,6 +588,15 @@ its old keys.
   field the class does not declare, or a field typed differently. A placeholder schema
   (`contract`, `merger_agreement` until the MAUD and CUAD build) raises
   `PlaceholderSchemaError`: no score is built on it.
+- **The schema must be the labelled subclass's.** `score_extraction(schema=...)` needs
+  `subclass=` (the document's labelled subclass, or None), and a schema resolved for another
+  subclass is refused: scored on a sibling subclass's schema, a document's own fields would
+  be not requested and a miss would read as 1.0. Subclasses are compared stripped and
+  lowercased; give the subclass the schema was resolved from. An empty schema, a field named
+  twice, or a class not written as the profile key is refused too. A subclass with no lineage
+  of its own is scored on the class core and the result carries the schema's warning
+  (`schema_warnings`). `not_requested_fields` lists labelled fields only, and a prediction
+  outside the schema does not count as a prediction for documented-absent fields.
 - **Row variants apply inside the schema only.** A documented-absent or variant-added field
   the schema does not request is not requested either; `check_scoring_schema` accepts a
   variant-added field (`cms_source_table`) as declared. No v1 `insurance_claim` schema
@@ -602,6 +611,12 @@ its old keys.
   reports `field_tiers` and `overall_by_tier`, and refuses a scored field with no tier
   (`MissingTierError`). A marker derived from the subclass takes the lowest tier of the
   document's scored labels.
+- **A labelled headline measure must state its tiers (the second tightened contract).**
+  `MetricTable.check` refuses a headline that needs labels (required, or optional or unstated
+  and the measure claims labels) when its measure has a value and empty `label_tiers`; such a
+  measure passed before. Tiers are stated by the caller: `ExtractionScoreResult.label_tiers`
+  gives the tiers behind `overall_score`, which pools every scored field, so a headline must
+  be built from gold and ground-truth fields only (the per-tier means, `overall_by_tier`).
 - **A measure's tiers agree with its status.** When every label behind it carries one status
   word, `label_tiers` may only be that word's tier (`STATUS_TIER`: `gold` to gold, `hub` to
   ground truth, `interim`, `near_gold` and `staged` to silver); tiers are otherwise stated by

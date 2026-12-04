@@ -77,6 +77,14 @@ class ScoringSchema(Protocol):
         """The class the schema belongs to."""
 
     @property
+    def subclass(self) -> str | None:
+        """The subclass the schema was resolved for (None for the class core)."""
+
+    @property
+    def warnings(self) -> Iterable[str]:
+        """Why the schema is not the subclass's own (it fell back to the class core), if so."""
+
+    @property
     def selection_status(self) -> str:
         """``selected``, or ``placeholder`` while the class's core waits for another design."""
 
@@ -94,18 +102,34 @@ class PlaceholderSchemaError(SchemaMismatchError):
     """A placeholder schema: no score is built on it until its class's core is selected."""
 
 
-def check_scoring_schema(profile: ScoringProfile, class_key: str, schema: ScoringSchema) -> frozenset[str]:
-    """Return the field names ``schema`` requests for ``class_key``, after checking it against the profile.
+def _subclass_token(value: object) -> str | None:
+    """A subclass as compared: stripped and lowercased, None for none or blank."""
+    text = str(value).strip().lower() if value is not None else ""
+    return text or None
 
-    Raises :class:`SchemaMismatchError` when the schema names another class, names a field
-    the profile's class does not declare, or types a field differently from the profile;
+
+def check_scoring_schema(
+    profile: ScoringProfile, class_key: str, schema: ScoringSchema, *, subclass: str | None
+) -> frozenset[str]:
+    """Return the field names ``schema`` requests for ``class_key``, after checking it against the profile
+    and against the document's labelled ``subclass``.
+
+    Raises :class:`SchemaMismatchError` when the schema names another class (compared
+    exactly with the profile's class key), was resolved for another subclass than the
+    labelled one (compared stripped and lowercased; give the subclass the schema was
+    resolved from), requests no field, names a field the profile's class does not declare,
+    names a field twice, or types a field differently from the profile;
     :class:`PlaceholderSchemaError` when its selection status is not ``selected``; and
     ``KeyError`` for a class the profile lacks.
     """
     spec = profile.require_class(class_key)
-    schema_class = str(getattr(schema, "doc_class", "") or "").strip().lower()
-    if schema_class != spec.key:
+    if schema.doc_class != spec.key:
         raise SchemaMismatchError(f"schema {schema.id!r} is for class {schema.doc_class!r}, not {spec.key!r}")
+    if _subclass_token(schema.subclass) != _subclass_token(subclass):
+        raise SchemaMismatchError(
+            f"schema {schema.id!r} was resolved for another subclass than the document's labelled one: "
+            "score a document on its true subclass's schema"
+        )
     if schema.selection_status != SELECTED:
         raise PlaceholderSchemaError(
             f"schema {schema.id!r} is {schema.selection_status!r}: no score is built on it until "
@@ -117,6 +141,8 @@ def check_scoring_schema(profile: ScoringProfile, class_key: str, schema: Scorin
     profile_types.update(spec.field_types())
     names: list[str] = []
     for schema_field in schema.fields:
+        if schema_field.name in names:
+            raise SchemaMismatchError(f"schema {schema.id!r} names {schema_field.name!r} twice")
         profile_type = profile_types.get(schema_field.name)
         if profile_type is None:
             raise SchemaMismatchError(
@@ -129,4 +155,6 @@ def check_scoring_schema(profile: ScoringProfile, class_key: str, schema: Scorin
                 f"the profile types it {profile_type!r}"
             )
         names.append(schema_field.name)
+    if not names:
+        raise SchemaMismatchError(f"schema {schema.id!r} requests no field, so nothing would be scored")
     return frozenset(names)

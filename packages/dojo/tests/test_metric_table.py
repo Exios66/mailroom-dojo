@@ -1349,3 +1349,15 @@ def test_an_optional_labels_headline_measured_without_labels_is_not_refused() ->
     assert table.check(_measure("accuracy", label_status="none")).headline
     with pytest.raises(SilverInHeadlineError):
         table.check(_measure("accuracy", label_status="near_gold", label_tiers=frozenset({"silver"})))
+
+
+def test_a_headline_with_unstated_ground_truth_still_refuses_silver() -> None:
+    """Regression (bot review): a headline whose ground truth is unset (null) took a silver measure."""
+    raw = _raw()
+    _set("accuracy", "ground_truth", None)(raw)
+    table = load_metric_table(raw)
+    with pytest.raises(SilverInHeadlineError):
+        table.check(_measure("accuracy", label_status="near_gold", label_tiers=frozenset({"silver"})))
+    assert table.check(
+        _measure("accuracy", label_status="hub", label_tiers=frozenset({"ground_truth"}))
+    ).headline

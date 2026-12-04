@@ -13,6 +13,7 @@ import fractions
 import math
 import sys
 from collections.abc import Iterator
+from pathlib import Path
 
 import numpy
 import pytest
@@ -580,3 +581,13 @@ def test_one_status_word_states_only_its_own_tier(status: str, tiers: set[str]) 
     with pytest.raises(MeasureError, match=f"all {status!r} are"):
         _measure(label_status=status, label_tiers=frozenset(tiers))
     assert _measure(label_status=status, label_tiers=frozenset({STATUS_TIER[status]})).label_tiers
+
+
+def test_status_tiers_are_the_client_profiles_tiers() -> None:
+    """STATUS_TIER repeats the mailroom-dataset client profile's tiers (ADR-0011); a change there
+    without a change here fails, so the Dojo's status-and-tier check cannot drift."""
+    labels_profile = pytest.importorskip("mailroom_labels.profile")
+    root = Path(__file__).resolve().parents[3]
+    profile = labels_profile.load_profile(root / "config/clients/mailroom-dataset/profile.yaml")
+    from_profile = {status: tier for tier, statuses in profile.tiers.items() for status in statuses}
+    assert from_profile == dict(STATUS_TIER)

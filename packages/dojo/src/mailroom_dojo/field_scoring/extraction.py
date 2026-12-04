@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from types import EllipsisType
 from typing import TYPE_CHECKING, Any, Literal
 
 from ..measures.measure import LABEL_TIERS
@@ -75,7 +76,9 @@ class ExtractionScoreResult:
     per-field factuality audits; ``trace`` is the captured confidence and reasoning.
 
     With a schema (``score_extraction(schema=...)``): ``schema_id`` and ``schema_hash``
-    name the effective schema scored against, and ``not_requested_fields`` lists the
+    name the effective schema scored against, ``schema_warnings`` carries its warnings
+    (a subclass with no lineage of its own scored on the class core), and
+    ``not_requested_fields`` lists the
     expected fields outside it (never scored). With ``expected_tiers``: ``field_tiers``
     gives each scored field's label tier, and :attr:`overall_by_tier` the mean per tier.
     :meth:`to_dict` adds these keys only when they were asked for, so a call without them
@@ -98,7 +101,14 @@ class ExtractionScoreResult:
     schema_id: str | None = None
     schema_hash: str | None = None
     not_requested_fields: tuple[str, ...] = ()
+    schema_warnings: tuple[str, ...] = ()
     field_tiers: dict[str, str] | None = None
+
+    @property
+    def label_tiers(self) -> frozenset[str]:
+        """The tiers of the scored fields (empty without ``expected_tiers``): the ``label_tiers`` of a
+        ``Measure`` built from this result's ``overall_score``, which pools every scored field."""
+        return frozenset(self.field_tiers.values()) if self.field_tiers is not None else frozenset()
 
     @property
     def overall_by_tier(self) -> dict[str, float] | None:
@@ -161,6 +171,7 @@ class ExtractionScoreResult:
         if self.schema_id is not None:
             out["schema"] = {"id": self.schema_id, "hash": self.schema_hash}
             out["not_requested_fields"] = list(self.not_requested_fields)
+            out["schema_warnings"] = list(self.schema_warnings)
         if self.field_tiers is not None:
             out["field_tiers"] = dict(self.field_tiers)
             out["overall_by_tier"] = self.overall_by_tier
@@ -275,6 +286,7 @@ def score_extraction(
     unknown_field_types: UnknownFieldTypePolicy = "error",
     fallback_matcher: Literal["greedy"] | None = None,
     schema: ScoringSchema | None = None,
+    subclass: str | None | EllipsisType = ...,
     expected_tiers: Mapping[str, str] | None = None,
 ) -> ExtractionScoreResult:
     """Score one document's predicted fields against its expected fields.
@@ -316,8 +328,10 @@ def score_extraction(
     unavailable, reported per list.
 
     **Schema** (gold gate design, section 1; see :mod:`.applicability`). ``schema`` is the
-    effective extraction schema of the document's *true* class and subclass. It is checked
-    against the profile first (:func:`~.applicability.check_scoring_schema`: same class,
+    effective extraction schema of the document's *true* class and subclass, and
+    ``subclass`` (required with a schema) is that labelled subclass (``ExpectedValues.subclass``;
+    None for none). It is checked first (:func:`~.applicability.check_scoring_schema`: same
+    class, resolved for that subclass, at least one field,
     selected, every field declared with the same type). An expected field outside it is
     not requested: listed in ``not_requested_fields``, never scored or audited, and no
     part of ``overall_score``. A field inside it is scored as usual, so a prediction that
@@ -344,7 +358,15 @@ def score_extraction(
         type_map, field_type_fallbacks = _checked_field_types(field_types, registry, unknown_field_types)
     unknown_type_as = _NAME_TYPE if unknown_field_types == "score_as_name" else None
     rescue = EmbeddingRescue.from_profile(profile, similarity)
-    requested = check_scoring_schema(profile, class_key, schema) if schema is not None else None
+    if schema is not None and subclass is ...:
+        raise TypeError(
+            "score_extraction(schema=...) needs subclass=: the document's labelled subclass, or None"
+        )
+    requested = (
+        check_scoring_schema(profile, class_key, schema, subclass=subclass)  # type: ignore[arg-type]
+        if schema is not None
+        else None
+    )
     not_requested: list[str] = []
     tiers_in = dict(expected_tiers) if expected_tiers is not None else None
     if tiers_in is not None:
@@ -354,7 +376,10 @@ def score_extraction(
                 f"expected_tiers holds tiers outside {', '.join(LABEL_TIERS)}: {unknown_tiers!r}"
             )
 
-    had_prediction = bool(predicted)
+    # With a schema, a predicted field outside it says nothing about the requested fields.
+    had_prediction = (
+        bool(predicted) if requested is None else any(key in requested for key in predicted or {})
+    )
     predicted = _mapping_or_empty(predicted, "predicted")
     expected = _mapping_or_empty(expected, "expected")
     audit_source = (
@@ -375,7 +400,8 @@ def score_extraction(
         if is_never_scored_field(profile, key):
             continue
         if requested is not None and key not in requested:
-            if key not in not_requested:
+            # Only labelled fields are listed; a variant addition exists only because of the prediction.
+            if key in expected and key not in not_requested:
                 not_requested.append(key)
             continue
         if key in profile.retired_fields and key not in type_map:
@@ -534,5 +560,8 @@ def score_extraction(
         schema_id=schema.id if schema is not None else None,
         schema_hash=schema.hash if schema is not None else None,
         not_requested_fields=tuple(sorted(not_requested)),
+        schema_warnings=tuple(str(w) for w in (getattr(schema, "warnings", ()) or ()))
+        if schema is not None
+        else (),
         field_tiers=field_tiers,
     )

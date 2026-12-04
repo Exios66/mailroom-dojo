@@ -441,8 +441,8 @@ class MetricTable:
         ``label_status="none"``; or the cost basis does not
         match the row (a cost needs a basis; any other metric has ``none``).
 
-        A headline row that needs labels (``ground_truth`` required, or optional and the
-        measure claims labels) takes a
+        A headline row that needs labels (``ground_truth`` required, or optional or unstated
+        and the measure claims labels) takes a
         measure with a value only when its ``label_tiers`` are non-empty and hold gold and
         ground truth only; anything else raises :class:`SilverInHeadlineError` (ADR-0011).
         """
@@ -488,8 +488,10 @@ class MetricTable:
             raise MeasureError(
                 f"{row.id}: not a cost, so cost_basis must be 'none' (got {measure.cost_basis!r})"
             )
+        # Required labels always; optional or unstated (null) ground truth whenever the measure
+        # claims labels (an unstated row already refuses label_status "none" above).
         needs_labels = row.ground_truth == "required" or (
-            row.ground_truth == "optional" and measure.label_status != "none"
+            row.ground_truth in ("optional", None) and measure.label_status != "none"
         )
         if row.headline and needs_labels and value is not None:
             if not measure.label_tiers:
