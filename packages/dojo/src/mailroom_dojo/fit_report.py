@@ -40,6 +40,17 @@ def _cutoff(value: Any) -> str:
     return "none (review all)" if value is None else repr(float(value))
 
 
+def _band_cutoffs(band: Mapping[str, Any]) -> list[str]:
+    """The band's low and high, saying what a missing one does (a band is not a cutoff)."""
+    low, high = band["low"], band["high"]
+    if low is None and high is None:
+        return [_cutoff(None), _cutoff(None)]
+    return [
+        "none (judges nothing)" if low is None else repr(float(low)),
+        "none (archives nothing on the score)" if high is None else repr(float(high)),
+    ]
+
+
 def _ceiling(fit: Mapping[str, Any]) -> str:
     states = [
         name for name, key in (("binds", "ceiling_binds"), ("breached", "ceiling_breached")) if fit[key]
@@ -95,8 +106,7 @@ def _band(point: str, fitted: Mapping[str, Any]) -> list[str]:
             name,
             subclass,
             band["basis"],
-            _cutoff(band["low"]),
-            _cutoff(band["high"]),
+            *_band_cutoffs(band),
             _number(band["n"]),
             _bounded(band["judge_share"], band["judge_share_upper"]),
             _bounded(band["review_rate"], band["review_rate_upper"]),
@@ -186,8 +196,7 @@ def _band(point: str, fitted: Mapping[str, Any]) -> list[str]:
                 name,
                 subclass,
                 band["basis"],
-                _cutoff(band["low"]),
-                _cutoff(band["high"]),
+                *_band_cutoffs(band),
                 _number(band["judge_share"]),
                 _bounded(band["review_rate"], band["review_rate_upper"]),
                 _number(band["judge_miss_rate_upper"]),

@@ -190,3 +190,27 @@ def test_sweep_rows_show_the_rates_denominators(fitted):
     step = next(iter(fitted["sweep"]["route.archive_cutoff"].values()))[0]
     name, fit = sorted(step["classes"].items())[0]
     assert {"n", "archived"} <= set(fit)
+
+
+@pytest.mark.parametrize(
+    ("low", "high", "expected"),
+    [
+        (0.5, None, "| 0.5 | none (archives nothing on the score) |"),
+        (None, 0.7, "| none (judges nothing) | 0.7 |"),
+        (None, None, "| none (review all) | none (review all) |"),
+    ],
+    ids=["judge-above-low", "no-judge-step", "review-all"],
+)
+def test_band_cutoffs_say_what_a_missing_cutoff_does(band_fitted, low, high, expected):
+    """Regression (PR #68 bot review): a missing `high` with `low` set sends every score at or
+    above `low` to the judge, so it must not read as review-all, in the band table or the sweep."""
+    name, subclasses = sorted(band_fitted["fitted"]["route.judge_band"].items())[0]
+    subclass = sorted(subclasses)[0]
+    subclasses[subclass] = {**subclasses[subclass], "low": low, "high": high}
+    for steps in band_fitted["sweep"].get("route.judge_band", {}).values():
+        for step in steps:
+            band = step["classes"][name][subclass]
+            step["classes"][name][subclass] = {**band, "low": low, "high": high}
+    report = render_report(band_fitted)
+    rows = [line for line in report.splitlines() if f"| {name} | {subclass} | " in line]
+    assert rows and all(expected in line for line in rows)
