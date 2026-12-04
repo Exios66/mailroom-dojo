@@ -1,0 +1,172 @@
+"""The cost-minimising cutoff, its cross-fit by class and the cost sweep (threshold method
+plan, tasks 2 to 4; the review ceiling and the signal check of the predecessor lessons, L3).
+
+Every row here is synthetic. A row is archived when its score is at or above the cutoff; a
+cutoff of ``None`` means review every document.
+"""
+
+from __future__ import annotations
+
+import random
+from fractions import Fraction
+
+import pytest
+from hypothesis import given
+from hypothesis import strategies as st
+
+from mailroom_dojo.statistics.cost import (
+    Costs,
+    FitRow,
+    cutoff_at_min_cost,
+    doc_cost,
+)
+
+COSTS = Costs(wrong_archive=20, missed_key_field=2, dollars_per_review=1.5)
+
+
+def row(
+    doc_id: str,
+    score: float,
+    *,
+    wrong: bool = False,
+    missed: int = 0,
+    spend: float = 0.0,
+    doc_class: str = "letter",
+    scorable: bool = True,
+) -> FitRow:
+    """A synthetic gold dev row for the archive cutoff."""
+    return FitRow(
+        doc_id=doc_id,
+        doc_class=doc_class,
+        score=score,
+        archive_wrong=wrong,
+        missed_key_fields=missed,
+        spend_usd=spend,
+        scorable=scorable,
+        label_tier="gold",
+        split="dev",
+        decision_point="route.archive_cutoff",
+    )
+
+
+def mean_cost(rows: list[FitRow], cutoff: float | None, costs: Costs = COSTS) -> Fraction:
+    """Exact mean cost of a cutoff, the slow way (one pass per candidate)."""
+    total = sum(
+        (Fraction(doc_cost(r, cutoff is not None and r.score >= cutoff, costs)) for r in rows), Fraction(0)
+    )
+    return total / len(rows)
+
+
+# --- Task 2: the cost-minimising cutoff ---------------------------------------------------------
+
+
+def test_doc_cost_charges_archives_reviews_and_spend():
+    """An archive costs its wrong archive and missed fields, a review costs 1; spend is added either way."""
+    wrong = row("a", 0.9, wrong=True, missed=3, spend=0.75)
+    assert doc_cost(wrong, True, COSTS) == 20 + 2 * 3 + 0.5
+    assert doc_cost(wrong, False, COSTS) == 1 + 0.5
+
+
+def test_known_answer():
+    """Five rows with one right answer: archiving the top two (cutoff 0.8) is cheapest."""
+    rows = [
+        row("a", 0.9),
+        row("b", 0.8),
+        row("c", 0.7, wrong=True),
+        row("d", 0.6),
+        row("e", 0.5, wrong=True),
+    ]
+    assert cutoff_at_min_cost(rows, COSTS) == 0.8
+
+
+def test_tie_goes_to_higher_cutoff():
+    """Two cutoffs with the same mean cost: the higher one (more review) wins."""
+    # Archiving the 0.8 row saves 1 review but costs one missed field at 1: the same cost.
+    costs = Costs(wrong_archive=20, missed_key_field=1, dollars_per_review=1.5)
+    rows =[row("a", 0.9), row("b", 0.8, missed=1), row("c", 0.7, wrong=True)]
+    assert mean_cost(rows, 0.9, costs) == mean_cost(rows, 0.8, costs)
+    assert cutoff_at_min_cost(rows, costs) == 0.9
+
+
+def test_tie_with_review_all_goes_to_review_all():
+    """Archiving a row whose cost equals a review ties with reviewing everything: review all."""
+    costs = Costs(wrong_archive=20, missed_key_field=1, dollars_per_review=1.5)
+    rows = [row("a", 0.9, missed=1), row("b", 0.5, wrong=True)]
+    assert cutoff_at_min_cost(rows, costs) is None
+
+
+def test_no_correct_archive_returns_none():
+    """When every row would be a wrong archive, no cutoff beats reviewing everything."""
+    rows = [row("a", 0.9, wrong=True), row("b", 0.6, wrong=True)]
+    assert cutoff_at_min_cost(rows, COSTS) is None
+    assert cutoff_at_min_cost([], COSTS) is None
+
+
+def test_all_equal_scores_is_deterministic():
+    """One distinct score gives one archiving candidate; the answer does not depend on row order."""
+    rows = [row(f"d{index}", 0.7, wrong=index == 0) for index in range(10)]
+    first = cutoff_at_min_cost(rows, COSTS)
+    assert first is None  # 9 right archives save 9 reviews; 1 wrong costs 20
+    rows = [row(f"d{index}", 0.7, wrong=index == 0) for index in range(30)]
+    assert cutoff_at_min_cost(rows, COSTS) == 0.7
+    assert all(cutoff_at_min_cost(list(reversed(rows)), COSTS) == 0.7 for _ in range(2))
+
+
+def test_spend_adds_the_same_to_every_cutoff():
+    """Model spend is paid whether a document is archived or reviewed, so it never moves the cutoff."""
+    generator = random.Random(7)
+    rows = [row(f"d{i}", round(generator.random(), 2), wrong=generator.random() < 0.2) for i in range(80)]
+    spent = [row(r.doc_id, r.score, wrong=r.archive_wrong, spend=generator.random() * 3) for r in rows]
+    assert cutoff_at_min_cost(spent, COSTS) == cutoff_at_min_cost(rows, COSTS)
+
+
+def test_unscorable_rows_do_not_move_the_cutoff():
+    """An unscorable row has no outcome to charge, so it is left out of the cost."""
+    rows = [row("a", 0.9), row("b", 0.8), row("c", 0.7, wrong=True)]
+    assert cutoff_at_min_cost([*rows, row("z", 0.75, wrong=True, scorable=False)], COSTS) == 0.8
+
+
+@pytest.mark.parametrize(
+    "costs",
+    [
+        Costs(wrong_archive=-1, missed_key_field=2, dollars_per_review=1.5),
+        Costs(wrong_archive=20, missed_key_field=float("nan"), dollars_per_review=1.5),
+        Costs(wrong_archive=20, missed_key_field=2, dollars_per_review=0),
+    ],
+    ids=["negative-cost", "nan-cost", "zero-dollars-per-review"],
+)
+def test_bad_costs_are_refused(costs):
+    """A negative or non-finite cost, or a non-positive dollars per review, is refused."""
+    with pytest.raises(ValueError):
+        cutoff_at_min_cost([row("a", 0.9)], costs)
+
+
+def test_non_finite_score_is_refused():
+    """A NaN score would sort anywhere: refused rather than archived by accident."""
+    with pytest.raises(ValueError, match="score"):
+        cutoff_at_min_cost([row("a", float("nan"))], COSTS)
+
+
+fit_rows = st.lists(
+    st.tuples(
+        st.sampled_from([0.1, 0.3, 0.5, 0.7, 0.9, 0.95]),
+        st.booleans(),
+        st.integers(min_value=0, max_value=3),
+    ),
+    min_size=1,
+    max_size=40,
+)
+cost_values = st.sampled_from([0, 0.5, 1, 2, 5, 20, 100])
+
+
+@given(fit_rows, cost_values, cost_values)
+def test_chosen_cutoff_is_optimal(raw, wrong_cost, missed_cost):
+    """The chosen cutoff's mean cost is no greater than any candidate's, and no higher candidate ties it."""
+    costs = Costs(wrong_archive=wrong_cost, missed_key_field=missed_cost, dollars_per_review=1.5)
+    rows = [row(f"d{i}", score, wrong=wrong, missed=missed) for i, (score, wrong, missed) in enumerate(raw)]
+    chosen = cutoff_at_min_cost(rows, costs)
+    candidates: list[float | None] = [None, *sorted({r.score for r in rows})]
+    best = mean_cost(rows, chosen, costs)
+    assert all(best <= mean_cost(rows, candidate, costs) for candidate in candidates)
+    higher = [c for c in candidates if c is None or (chosen is not None and c > chosen)]
+    assert all(mean_cost(rows, c, costs) > best for c in higher if c != chosen)
