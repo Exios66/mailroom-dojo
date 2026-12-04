@@ -319,7 +319,11 @@ def check_sources(registry: Registry, root: Path) -> list[str]:
     for entry_id, entry in registry.owner_entries().items():
         if entry.source is None or entry.key is None:
             continue
-        path = (root / entry.source).resolve()
+        try:
+            path = (root / entry.source).resolve()
+        except (OSError, RuntimeError):  # a link loop: RuntimeError before Python 3.13
+            messages.append(f"{entry_id}: cannot read {entry.source}")
+            continue
         if not path.is_relative_to(top):
             messages.append(f"{entry_id}: {entry.source} resolves outside the root")
             continue

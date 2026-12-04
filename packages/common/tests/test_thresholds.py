@@ -334,3 +334,25 @@ def test_source_resolving_outside_root_is_reported_not_read(tmp_path: Path) -> N
         )
     )
     assert check_sources(registry, root) == ["measures.a: linked.yaml resolves outside the root"]
+
+
+@pytest.mark.parametrize("python_311_resolve", [False, True], ids=["real-loop", "resolve-raises-as-on-3.11"])
+def test_source_in_a_symlink_loop_is_reported_not_raised(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, python_311_resolve: bool
+) -> None:
+    """Regression (bot review of #61): on Python 3.11 resolving a looping link raises
+    RuntimeError, which escaped check_sources."""
+    (tmp_path / "loop.yaml").symlink_to(tmp_path / "loop.yaml")
+    registry = _load(
+        tmp_path, measures={"a": {"value": 0.6, "reason": "r", "source": "loop.yaml", "key": "k"}}
+    )
+    if python_311_resolve:
+        real_resolve = Path.resolve
+
+        def resolve(self: Path, strict: bool = False) -> Path:
+            if self.name == "loop.yaml":
+                raise RuntimeError("Symlink loop")
+            return real_resolve(self, strict=strict)
+
+        monkeypatch.setattr(Path, "resolve", resolve)
+    assert check_sources(registry, tmp_path) == ["measures.a: cannot read loop.yaml"]
