@@ -41,7 +41,7 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| (PR to open) | `claude/project-thread-t8m8q2` | A draft design for the agent development loop (plan, build, review, learn) for the agents that build this repository, separate from the production loop: `docs/plans/2026-12-04-agent-development-loop-design.md` and its row in `docs/plans/README.md`; tracker #70 | The owner's decisions D1 to D5 (its section 12) and iteration; not for merge until approved |
+| #72 | `claude/project-thread-t8m8q2` (`3545965`) | A draft design for the agent development loop (plan, build, review, learn) for the agents that build this repository, separate from the production loop: `docs/plans/2026-12-04-agent-development-loop-design.md` and its row in `docs/plans/README.md`; tracker #70 | The owner's decisions D1 to D5 (its section 12) and iteration; not for merge until approved |
 | #68 | `claude/project-thread-36za03-judge-band` (`4d7aeae`) | The judge band fitted per class and subclass with a judge quality bar, instead of one cutoff per class | Stacked on #67; retarget to `main` after #61 and #67 merge; then conflicts with `main` in `docs/plans/README.md`, `docs/test-strategy-dojo-core.md`, `packages/dojo/README.md`, `packages/dojo/docs/score-changelog.md` and this page |
 | #67 | `claude/project-thread-36za03-fit` (`6487a74`) | Threshold method tasks 2 to 6 and the L3 signal check (#57): cost-minimising cutoffs with a review ceiling (`mailroom_dojo/fit.py`, `statistics/cost.py`, `statistics/signal_check.py`) | Stacked on #61; retarget to `main` after #61 merges; then conflicts with `main` in `docs/test-strategy-dojo-core.md`, `packages/dojo/README.md`, `packages/dojo/docs/score-changelog.md` and this page |
 | #63 | `claude/project-thread-ehh6rp` (`1fedfaf`) | ADR-0021: a develop, staging and main promotion pipeline, the `promotion-flow` rule and template, a `promotion-path` CI check, CI wired to the full session-link guard and the governance tests | Its reviews and the owner's merge go-ahead; merges with `main` cleanly (`git merge-tree`) |
@@ -55,8 +55,7 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 | #17 | `claude/review-gateway-mcp-design` (`d8c1840`) | A draft design for an MCP review gateway in front of the desk | The owner fleshing it out; marked not for merge yet; the MCP gateway design on `main` (#44) widens it |
 
 Open PRs that add a row to `docs/adr/README.md` or `docs/plans/README.md`, which #33 reorganised:
-#63 (ADRs), #32 (both), #68, #71 and the agent development loop design's PR on
-`claude/project-thread-t8m8q2` (plans); #16 and #35 have merged. Whichever lands later merges by hand
+#63 (ADRs), #32 (both), #68, #71 and #72 (plans); #16 and #35 have merged. Whichever lands later merges by hand
 (`.claude/rules/parallel-work.md`). ADR numbers: #16 uses 0013 and 0014, #32 uses 0018 and
 0019, #63 uses 0021.
 
@@ -70,7 +69,7 @@ Open PRs that add a row to `docs/adr/README.md` or `docs/plans/README.md`, which
 
 ## What changes in the wiki when each merges
 
-- **The agent development loop design** (`claude/project-thread-t8m8q2`, PR to open): a new
+- **The agent development loop design** (#72): a new
   source page for the design; tracker #70 joins the tracker list in
   [[src-claude-rules-roadmap-trackers]].
 - **#35:** a new source page for the build plan; [[syn-core-extraction-schemas]] names it
