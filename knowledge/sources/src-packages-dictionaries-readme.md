@@ -20,7 +20,7 @@ relations:
 
 # mailroom-dictionaries
 
-Repository path: `packages/dictionaries/README.md` (at `5b481c0`).
+Repository path: `packages/dictionaries/README.md` (at `551bcad`).
 
 First paragraph: The `mailroom_dictionaries` package holds the workspace's controlled vocabularies (document classes, field types, closed label values, label statuses, review causes, outcomes, decision slots) as versioned YAML data files with a validating loader, plus the glossary. It imports only `mailroom_common`, so every other package can read its vocabularies from here.
 
