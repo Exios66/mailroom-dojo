@@ -40,6 +40,13 @@ def workspace(tmp_path: Path) -> dict[str, Path]:
     }
 
 
+def varied_spend(rows: list[dict]) -> list[dict]:
+    """The rows with a spend that differs from row to row (0 to 0.006 USD)."""
+    for index, item in enumerate(rows):
+        item["spend_usd"] = 0.0001 * (index * 37 % 61)
+    return rows
+
+
 def run(workspace: dict[str, Path], *extra: str) -> int:
     return cli.main(
         [
@@ -58,11 +65,15 @@ def run(workspace: dict[str, Path], *extra: str) -> int:
 
 
 def test_same_inputs_give_identical_bytes(workspace, tmp_path):
-    """Two fits of the same inputs, and a fit of the same rows in another order, write the same bytes."""
+    """Two fits of the same inputs, and a fit of the same rows in another order, write the same bytes.
+
+    Spend varies by row, so the seeded spend bootstrap must take the rows in a fixed order too.
+    """
     first, second, shuffled = tmp_path / "a.yaml", tmp_path / "b.yaml", tmp_path / "c.yaml"
+    rows = varied_spend(synthetic_rows())
+    write_rows(workspace["rows"], rows)
     write_fitted(fit(workspace["registry"], workspace["rows"], inputs={"labels_manifest": "x"}), first)
     write_fitted(fit(workspace["registry"], workspace["rows"], inputs={"labels_manifest": "x"}), second)
-    rows = synthetic_rows()
     random.Random(9).shuffle(rows)
     reordered = write_rows(tmp_path / "shuffled.jsonl", rows)
     write_fitted(fit(workspace["registry"], reordered, inputs={"labels_manifest": "x"}), shuffled)
@@ -94,15 +105,29 @@ def test_projections_count_unscorable_documents(workspace):
 
     Each is reviewed when its score is below its class's final cutoff (or the class has none),
     else archived; projected reviews are the scorable out-of-fold reviews plus those, over every
-    row, with a Clopper-Pearson bound on that combined count; spend is over every row.
+    row, with a Clopper-Pearson bound on that combined count; spend is over every row. One
+    unscorable row per class sits exactly at the cutoff, and is archived (review 2, finding 8).
     """
     rows = synthetic_rows()
     for index, item in enumerate(rows):
-        item["scorable"] = index % 4 != 0
+        item["scorable"] = index % 5 != 0
         item["spend_usd"] = (0.004, 0.006)[index % 2]
+    write_rows(workspace["rows"], rows)
+    cutoffs = {
+        name: item["cutoff"]
+        for name, item in fit(workspace["registry"], workspace["rows"], inputs={})["fitted"][
+            "route.archive_cutoff"
+        ].items()
+    }
+    assert None not in cutoffs.values()
+    for name, cutoff in cutoffs.items():
+        next(item for item in rows if item["doc_class"] == name and not item["scorable"])["score"] = cutoff
     write_rows(workspace["rows"], rows)
     doc = fit(workspace["registry"], workspace["rows"], inputs={})
     classes = doc["fitted"]["route.archive_cutoff"]
+    assert {
+        name: item["cutoff"] for name, item in classes.items()
+    } == cutoffs  # unscorable rows move no cutoff
     projected = doc["projections"]["route.archive_cutoff"]
     totals = {"documents": 0, "reviews": 0, "spend": 0.0}
     for name, fitted in classes.items():
@@ -133,9 +158,7 @@ def test_spend_per_million_carries_a_seeded_bootstrap_upper_bound(workspace):
     """Spend per million has a percentile-bootstrap upper bound on the mean spend per document,
     seeded from ``method.seed``: at or above the mean, equal to it when spend never varies, and
     moved by the seed."""
-    rows = synthetic_rows()
-    for index, item in enumerate(rows):
-        item["spend_usd"] = 0.0001 * (index * 37 % 61)
+    rows = varied_spend(synthetic_rows())
     write_rows(workspace["rows"], rows)
     doc = fit(workspace["registry"], workspace["rows"], inputs={})
     assert doc["method"]["spend_bootstrap_resamples"]["value"] > 0
@@ -433,11 +456,12 @@ def test_fitted_file_and_report_are_synced_before_the_rename(workspace, tmp_path
     """Crash safety (fit review, finding 7): each file's bytes reach the disk before it replaces the old one.
 
     The fitted file and the ``--report`` file both go through the atomic write: a temporary file,
-    flushed and fsynced, then ``os.replace``; a replace that fails leaves the old file and no
-    temporary file behind.
+    flushed and fsynced, then ``os.replace``, then the folder fsynced (review 2, finding 8); a
+    replace that fails leaves the old file and no temporary file behind.
     """
     events: list[tuple[str, int]] = []
     real_fsync, real_replace = os.fsync, os.replace
+    folder = tmp_path.stat().st_ino
 
     def fsync(descriptor):
         events.append(("fsync", os.fstat(descriptor).st_ino))
@@ -454,6 +478,7 @@ def test_fitted_file_and_report_are_synced_before_the_rename(workspace, tmp_path
     for name in (workspace["out"].name, report.name):
         [(index, inode)] = [(i, ino) for i, (event, ino) in enumerate(events) if event == f"replace {name}"]
         assert ("fsync", inode) in events[:index], f"{name} was renamed before its bytes were synced"
+        assert ("fsync", folder) in events[index + 1 :], f"the folder was not synced after renaming {name}"
 
     report.write_text("old report\n", encoding="utf-8")
     fitted_before = workspace["out"].read_bytes()

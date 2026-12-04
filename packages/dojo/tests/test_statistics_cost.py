@@ -282,14 +282,19 @@ def test_row_order_does_not_change_the_result():
 
 
 def test_unscorable_rows_are_counted_not_scored():
-    """Unscorable rows are counted per class and change no count, rate or cutoff."""
+    """Unscorable rows are counted per class and change no count, rate, cutoff or mean spend;
+    ``mean_spend_usd`` is the scorable rows' mean spend (review 2, finding 8)."""
     generator = random.Random(5)
-    rows = [row(f"d{i:03d}", round(generator.random(), 2), wrong=generator.random() < 0.2) for i in range(90)]
-    extra = [row(f"u{i}", 0.95, wrong=True, scorable=False) for i in range(7)]
+    rows = [
+        row(f"d{i:03d}", round(generator.random(), 2), wrong=generator.random() < 0.2, spend=0.001 * (i % 7))
+        for i in range(90)
+    ]
+    extra = [row(f"u{i}", 0.95, wrong=True, spend=0.5, scorable=False) for i in range(7)]
     plain = by_class(cross_fit_by_class(rows, COSTS, **FIT))["letter"]
     mixed = by_class(cross_fit_by_class(rows + extra, COSTS, **FIT))["letter"]
     assert mixed.unscorable == 7
     assert mixed == dataclasses.replace(plain, unscorable=7)
+    assert mixed.mean_spend_usd == pytest.approx(math.fsum(item.spend_usd for item in rows) / 90)
 
 
 def test_duplicate_document_ids_are_refused():
