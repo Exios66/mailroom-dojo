@@ -1,7 +1,5 @@
 # Launcher inventory: the sandbox and mailroom-reloaded against the design
 
-> **Archived 2026-12-04.** A read-only investigation from before the workspace port design. That design (`docs/plans/2026-11-18-workspace-port-design.md`, sections 7 and 10) took over its verdicts, chunk order and open rows, and wins where the two differ. Kept for its module-by-module detail. See `docs/plans/README.md` for what is current.
-
 Date: 2026-11-18. Read-only investigation; nothing in any repository was changed.
 Companion to `2026-11-18-workspace-port-inventory.md`, which covers the old Dojo, llm-mailroom and
 The-Mailroom. Chunk names follow it: launcher L1 to L5 keep their meaning there, L6 to L9 are added

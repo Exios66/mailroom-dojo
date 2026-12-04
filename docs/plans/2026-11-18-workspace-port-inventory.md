@@ -1,7 +1,5 @@
 # Port inventory: what still has to move into mailroom-dojo
 
-> **Archived 2026-12-04.** A read-only investigation from before the workspace port design. That design (`docs/plans/2026-11-18-workspace-port-design.md`) took over its verdicts, build order and open rows, and wins where the two differ. Kept for its module-by-module detail. See `docs/plans/README.md` for what is current.
-
 Date: 2026-11-18. Read-only investigation for the orchestrator. Nothing in any repository was changed.
 
 **Superseded where it differs.** `2026-11-18-workspace-port-design.md` wins over this inventory's verdicts,

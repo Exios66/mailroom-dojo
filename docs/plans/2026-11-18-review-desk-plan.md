@@ -1,6 +1,6 @@
 # Project 7: the human review desk
 
-**Decision records:** [ADR-0008](../adr/0008-review-desk-is-event-sourced-on-the-record.md), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md) (amends it), [ADR-0012](../adr/0012-the-gold-gate-and-the-labeling-benchmark.md) (amends it).
+**Decision records:** [ADR-0008](../adr/0008-review-desk-is-event-sourced-on-the-record.md), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md) (amends this plan), [ADR-0012](../adr/0012-the-gold-gate-and-the-labeling-benchmark.md) (amends this plan).
 
 > **Amended 2026-12-03.** `2026-12-03-gold-gate-and-subclass-schemas-design.md` (ADR-0012): a desk decision is gold only inside a signed gate round, and a field-level label-review run with a stratified sampler is a new follow-up. See `docs/plans/README.md` for what is current.
 

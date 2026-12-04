@@ -4,7 +4,7 @@
 **Date:** 2026-12-03
 **Deciders:** JJB (owner decisions of 2026-12-03)
 **Design:** `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md`
-**Related:** [`2026-12-03-core-extraction-schema-design.md`](../plans/2026-12-03-core-extraction-schema-design.md), [`2026-12-03-threshold-method-design.md`](../plans/2026-12-03-threshold-method-design.md), [`2026-11-18-labels-plan.md`](../plans/2026-11-18-labels-plan.md), [`2026-11-18-dojo-d2-measures-plan.md`](../plans/2026-11-18-dojo-d2-measures-plan.md), [`2026-11-18-review-desk-plan.md`](../plans/2026-11-18-review-desk-plan.md)
+**Related:** [the master design](../specs/2026-11-18-lean-rewrite-design.md) (amends R6, "precedence does not change"), [`2026-12-03-core-extraction-schema-design.md`](../plans/2026-12-03-core-extraction-schema-design.md), [`2026-12-03-threshold-method-design.md`](../plans/2026-12-03-threshold-method-design.md), [`2026-11-18-labels-plan.md`](../plans/2026-11-18-labels-plan.md), [`2026-11-18-dojo-d2-measures-plan.md`](../plans/2026-11-18-dojo-d2-measures-plan.md), [`2026-11-18-review-desk-plan.md`](../plans/2026-11-18-review-desk-plan.md), [`2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md`](../plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md) (adds status words for the transformed snapshot)
 
 ## Context
 

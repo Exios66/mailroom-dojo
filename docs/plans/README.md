@@ -14,10 +14,10 @@ Last updated: 2026-12-04.
 |:--|:--|:--|:--|
 | `2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md` | Approved 2026-12-04; the owner answered the post-approval changes the same day (listed under its status); build plan to follow | Merger and contract cores, subclass families, the MAUD/CUAD transform layer and its trace; amends the two 2026-12-03 designs for these classes | [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md); ADR-0017 (to write) |
 | `2026-12-03-gold-gate-and-subclass-schemas-design.md` | Approved 2026-12-03, **amended** 2026-12-04 for contract and merger by the MAUD and CUAD design; plan `2026-12-03-gold-gate-and-subclass-schemas-plan.md` (the sandbox's half is `docs/design/plans/2026-12-03-gold-gate-sandbox-alignment.md` in `local-mailroom-sandbox`) | Schema lineages per class and subclass, label tiers, the rc.19 staged import, the gold gate, the labeling benchmark, labeler prompts, the labeling workflow repair, silver in admissions | [ADR-0009](../adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md), [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md), [ADR-0012](../adr/0012-the-gold-gate-and-the-labeling-benchmark.md) |
-| `2026-12-03-threshold-method-design.md` | Approved 2026-12-03; plan `2026-12-03-threshold-method-plan.md` | One registry for every decision number and the fit method. The gold gate design adds policy entries to it | [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md) (fitting reads gold and ground truth only); no record of its own yet |
+| `2026-12-03-threshold-method-design.md` | Approved 2026-12-03; plan `2026-12-03-threshold-method-plan.md` | One registry for every decision number and the fit method. The gold gate design adds policy entries to it | [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md) (fitting reads gold and ground truth only), [ADR-0012](../adr/0012-the-gold-gate-and-the-labeling-benchmark.md) (the gate's numbers); no record of its own yet |
 | `2026-12-03-core-extraction-schema-design.md` | Approved 2026-12-03, **amended** by the gold gate design and, for contract and merger, by the MAUD and CUAD design; plan `2026-12-03-core-extraction-schema-plan.md` | Core fields per class, evidence rules, field contracts, the admission gate and log | [ADR-0009](../adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md), [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md) |
 | `2026-11-18-workspace-port-design.md` | Current | What is ported from the older repositories and in what order | [ADR-0006](../adr/0006-importing-sandbox-runs.md), [ADR-0007](../adr/0007-shared-leaf-packages.md) |
-| `docs/specs/2026-11-18-lean-rewrite-design.md` | The master design, amended 2026-12-03 | Requirements R1 to R10 and the package layout | ADR-0001 to ADR-0008 |
+| `docs/specs/2026-11-18-lean-rewrite-design.md` | The master design, amended 2026-12-03 | Requirements R1 to R10 and the package layout | ADR-0001 to ADR-0008; amended by [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md) and [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md) |
 
 ## What the 2026-12-03 gold gate design changed in older documents
 
@@ -37,13 +37,15 @@ overrides one:
 
 | Plan | Package | Records |
 |:--|:--|:--|
-| `2026-11-18-labels-plan.md` | `labels` | [ADR-0007](../adr/0007-shared-leaf-packages.md), [ADR-0009](../adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md) |
-| `2026-11-18-dojo-scoring-core-plan.md` | `dojo` (chunk 1, built in PR #7; its 2026-12-03 update still applies) | [ADR-0007](../adr/0007-shared-leaf-packages.md), [ADR-0009](../adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md) |
-| `2026-11-18-dojo-d2-measures-plan.md` | `dojo` (D2, built in PR #8; amended for label tiers) | [ADR-0009](../adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md), [ADR-0012](../adr/0012-the-gold-gate-and-the-labeling-benchmark.md) |
+| `2026-11-18-labels-plan.md` | `labels` | [ADR-0009](../adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md) |
+| `2026-11-18-dojo-scoring-core-plan.md` | `dojo` (chunk 1, built in PR #7; its 2026-12-03 update still applies) | [ADR-0009](../adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md) |
+| `2026-11-18-dojo-d2-measures-plan.md` | `dojo` (D2, built in PR #8; amended for label tiers) | [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md), [ADR-0012](../adr/0012-the-gold-gate-and-the-labeling-benchmark.md) |
 | `2026-11-18-review-desk-plan.md` | `desk` (D2 onward open) | [ADR-0008](../adr/0008-review-desk-is-event-sourced-on-the-record.md), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md), [ADR-0012](../adr/0012-the-gold-gate-and-the-labeling-benchmark.md) |
 | `2026-12-03-core-extraction-schema-plan.md` | `labels`, `dojo` | [ADR-0009](../adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md), [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md) |
 | `2026-12-03-gold-gate-and-subclass-schemas-plan.md` | `labels`, `dojo` | [ADR-0009](../adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md), [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md), [ADR-0012](../adr/0012-the-gold-gate-and-the-labeling-benchmark.md) |
-| `2026-12-03-threshold-method-plan.md` | `common`, `dojo` | [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md) |
+| `2026-12-03-threshold-method-plan.md` | `common`, `dojo` | [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md), [ADR-0012](../adr/0012-the-gold-gate-and-the-labeling-benchmark.md) |
+| `2026-11-18-workspace-port-inventory.md` | reference inventory for the engine and launcher chunks (the workspace port design wins where they differ) | none |
+| `2026-11-18-launcher-inventory.md` | reference inventory for the launcher chunks (the workspace port design wins where they differ) | none |
 
 ## Archived
 
@@ -55,11 +57,9 @@ instructions, and never edit their content (only the notes at the top, and a pat
 | Document | Archived because | Read instead |
 |:--|:--|:--|
 | `archive/2026-11-18-record-and-store-plan.md` | Project 1 is built (PRs #2 and #13) | `packages/record/README.md`, `docs/test-strategy-record.md`, ADR-0001 to ADR-0006 |
-| `archive/2026-11-18-workspace-port-inventory.md` | A read-only investigation; the workspace port design took over its verdicts and open rows | `2026-11-18-workspace-port-design.md` |
-| `archive/2026-11-18-launcher-inventory.md` | A read-only investigation; the workspace port design took over its verdicts and open rows | `2026-11-18-workspace-port-design.md`, sections 7 and 10 |
 | `archive/2026-11-18-dojo-scoring-port-inventory.md` | The investigation behind the Dojo scoring core, which is built (PR #7) | `2026-11-18-dojo-scoring-core-plan.md`, `2026-12-03-core-extraction-schema-design.md` |
 
-**When to archive.** Move a design or plan here, in its own pull request, when its project is
+**When to archive.** Move a design or plan here, in a commit of its own (a `git mv` only), when its project is
 built and nothing current relies on its text, or when later designs took over everything it
 decided. Use `git mv` into `archive/` with the same file name, add the **Archived** note under
 its title, move its row from the tables above to this one, update every path that named it
