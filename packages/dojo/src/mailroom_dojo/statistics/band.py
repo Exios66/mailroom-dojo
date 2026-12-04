@@ -24,7 +24,10 @@ A subclass with ``min_documents`` scorable rows or more is fitted on its own row
 A smaller one takes the band fitted on every scorable row of its own class (``class_pooled``)
 when ``class_pool`` is true and that pool has ``min_documents`` rows, and never a band fitted on
 another class's rows; otherwise it reviews everything (``too_few``). Before a band is fitted,
-the score's signal is checked on the fitting rows (L3): none gives ``no_signal`` and review-all.
+the score's signal is checked on all the fitting rows (L3): none gives ``no_signal`` and
+review-all in every fold (a cautious direction, so those figures are not strictly out of fold).
+When it passes, each fold is also gated on its own training rows: a fold whose training rows
+fail it gets no band and reviews its held-out rows.
 A subclass with no correct document to archive is ``review_all``.
 
 The judge's quality bar: on the fitting rows, out of fold, the share of the judge's passes
@@ -264,13 +267,15 @@ class _Settings:
 
 
 def _fold_bands(rows: Sequence[FitRow], settings: _Settings, *, judge: bool) -> list[Band]:
-    """Each fold's band, fitted on the rows of every other fold."""
-    return [
-        band_at_min_cost(
-            [row for row in rows if settings.fold_of[row.doc_id] != fold], settings.costs, judge=judge
-        )
-        for fold in range(settings.folds)
-    ]
+    """Each fold's band, fitted on the rows of every other fold. A fold whose training rows fail
+    the signal check gets no band (its rows are reviewed), so a held-out row's own label never
+    passes the gate for its fold."""
+    out: list[Band] = []
+    for fold in range(settings.folds):
+        train = [row for row in rows if settings.fold_of[row.doc_id] != fold]
+        gated = has_signal(_signal(train, settings.confidence), settings.signal_min)
+        out.append(band_at_min_cost(train, settings.costs, judge=judge) if gated else Band(None, None))
+    return out
 
 
 def _fit_on(rows: Sequence[FitRow], basis: Basis, settings: _Settings) -> _Fitting:

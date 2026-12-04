@@ -81,7 +81,11 @@ read as the exact decimal it is written as and compared as a fraction, so a tie 
 5. **Signal first** (predecessor lessons, L3). Before a band is fitted, the score's AUROC for
    "safe to archive" (not a wrong archive, no missed key field) is checked on the rows the band
    would be fitted on (the subclass's own or its class pool). No signal gives `no_signal` and
-   review-all. A (sub)class with no correct document to archive is `review_all`.
+   review-all. A (sub)class with no correct document to archive is `review_all`. As built
+   (PR #67 review): when that check fails every row is reviewed in every fold (a cautious
+   direction, so those figures are not strictly out of fold); when it passes each fold is also
+   gated on its own training rows, and a fold whose training rows fail it reviews its held-out
+   rows.
 6. **The judge's quality bar.** Out of fold, on the fitting rows the fold bands send to the
    judge, the judge's **miss rate** is the share of its passes that are unsafe, with its
    Clopper-Pearson upper bound. A band keeps its judge step only when that bound exists and is

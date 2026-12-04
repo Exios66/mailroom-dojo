@@ -289,6 +289,16 @@ def test_a_clean_judge_needs_enough_passes_to_keep_its_step(bar, basis):
         assert (fit.judged, fit.low) == (0, fit.high)
 
 
+def test_a_fold_whose_training_rows_lack_a_signal_reviews_its_rows():
+    """Regression (PR #67 review, carried to the band): the signal check ran on every row, so a
+    held-out row's own label could pass the gate for its fold. The one wrong row's fold trains on
+    safe rows only (no signal there), so that fold reviews all its rows; the others do not."""
+    rows = [row(f"r{i:03d}", 0.9) for i in range(100)] + [row("w", 0.1, wrong=True)]
+    [fit] = cross_fit_band(rows, COSTS, **FIT)
+    assert (fit.basis, fit.low, fit.high, fit.wrong) == ("fitted", 0.9, None, 0)
+    assert fit.reviewed in (20, 21) and fit.archived + fit.judged == 101 - fit.reviewed
+
+
 def test_no_signal_gives_no_band():
     """Scores that rank nothing (the wrong rows score highest) get no band, though judging looks cheap."""
     rows = [row(f"d{i:03d}", 0.9 if i % 2 else 0.1, wrong=bool(i % 2)) for i in range(80)]
