@@ -1,0 +1,59 @@
+name: review_cause_families
+version: 1
+description: >-
+  What kind of reason a review cause is, so a review rate counts only the documents a person
+  really has to look at, and an outage or a label-reading check never inflates or hides it. Every
+  review_causes entry names one family in its `family` attribute. `counts_as_review` says whether
+  a document parked for a cause of this family counts in the review rate (otherwise it is an error
+  or dead-letter row, counted apart and still visible). `production_route` says whether a
+  production routing policy may park on the cause at all. Grounded in the predecessor's evidence:
+  a local outage parked 60 of 78 documents as reviews (local-mailroom-sandbox PR 585), and four
+  causes read the ground-truth labels (llm-mailroom src/pipeline/reconsideration.py,
+  collect_review_causes). See docs/plans/2026-12-04-predecessor-lessons-design.md.
+ordered: false
+entries:
+  - key: uncertainty
+    label: Uncertainty
+    description: >-
+      The pipeline produced an answer but cannot vouch for it (a low or disputed confidence, a
+      judge or arbiter verdict short of complete, a conflict nobody cleared). The real review rate.
+    attributes:
+      counts_as_review: true
+      production_route: true
+  - key: defective_output
+    label: Defective output
+    description: >-
+      A model's output was unusable after its retries: the extraction fails its schema, holds no
+      fields, has a closed field off its vocabulary, could not be parsed, tripped the extraction
+      guard or lost a window; the judge or the sorter reviewer failed; the report failed. A person
+      handles the document.
+    attributes:
+      counts_as_review: true
+      production_route: true
+  - key: out_of_scope
+    label: Out of scope
+    description: >-
+      The pipeline does not handle this document (unknown or ineligible class, no specialist, no
+      readable text). A person handles it; reported apart as a coverage gap, not as uncertainty.
+    attributes:
+      counts_as_review: true
+      production_route: true
+  - key: operational
+    label: Operational
+    description: >-
+      A provider fault that outlasted its retries, not anything about the document. The document
+      waits and is retried (master design, "Failure handling"); one that still fails moves to the
+      dead-letter state with its cause and is counted as an error, never as a review. The review
+      desk refuses these causes (config/review/default.yaml).
+    attributes:
+      counts_as_review: false
+      production_route: true
+  - key: oracle
+    label: Oracle
+    description: >-
+      The cause reads the ground-truth labels or a score computed from them. Allowed only in an
+      evaluation run with oracle routing switched on; a production policy may not park on it, and
+      no review rate counts it.
+    attributes:
+      counts_as_review: false
+      production_route: false
