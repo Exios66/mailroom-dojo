@@ -4,6 +4,7 @@
 **Date:** 2026-12-03
 **Deciders:** JJB (owner decisions of 2026-12-03)
 **Design:** `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md`
+**Related:** [`2026-12-03-core-extraction-schema-design.md`](../plans/2026-12-03-core-extraction-schema-design.md) (its section 3 is replaced), [`2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md`](../plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md) (adds a family layer between core and subclass for contract and merger; its own record, ADR-0017, is still to be written)
 
 ## Context
 

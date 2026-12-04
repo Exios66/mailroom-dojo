@@ -1,5 +1,7 @@
 # Port inventory: what still has to move into mailroom-dojo
 
+> **Archived 2026-12-04.** A read-only investigation from before the workspace port design. That design (`docs/plans/2026-11-18-workspace-port-design.md`) took over its verdicts, build order and open rows, and wins where the two differ. Kept for its module-by-module detail. See `docs/plans/README.md` for what is current.
+
 Date: 2026-11-18. Read-only investigation for the orchestrator. Nothing in any repository was changed.
 
 **Superseded where it differs.** `2026-11-18-workspace-port-design.md` wins over this inventory's verdicts,
@@ -98,7 +100,7 @@ shared leaves PR #6 are merged to `main`.
 
 ### 1a. llm-dojo-scoring
 
-Chunk ids refer to section 2. "done" = already in `packages/dojo` (see `docs/plans/2026-11-18-dojo-scoring-port-inventory.md`, not redone here).
+Chunk ids refer to section 2. "done" = already in `packages/dojo` (see `docs/plans/archive/2026-11-18-dojo-scoring-port-inventory.md`, not redone here).
 
 
 #### `llm_dojo_scoring/` top level (3 modules, 1,423 lines)

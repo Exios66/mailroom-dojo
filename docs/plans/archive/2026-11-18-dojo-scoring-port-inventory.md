@@ -1,5 +1,7 @@
 # Dojo port inventory: field scoring, classification, goldens
 
+> **Archived 2026-12-04.** The read-only investigation behind the Dojo scoring core (`docs/plans/2026-11-18-dojo-scoring-core-plan.md`), which was built (PR #7). Later Dojo chunks follow `docs/plans/2026-11-18-workspace-port-design.md`; the class and field decisions now live in `docs/plans/2026-12-03-core-extraction-schema-design.md` and the designs that amend it. Kept as the technical reference for what the old Dojo did. See `docs/plans/README.md` for what is current.
+
 Read-only investigation, 2026-11-18. Old Dojo: `<old-dojo-checkout>` at
 `23f8234c3c548bdc203033388bb316e52e588a2c` (version 0.30.1). New target:
 `<repo>/packages/dojo/src/mailroom_dojo/`. Nothing in either repo was

@@ -129,7 +129,8 @@ mailroom-dojo/
 ├── labels/                    README.md, and one committed label snapshot per <snapshot>/ with its manifest (project 2)
 ├── docs/
 │   ├── specs/                 the design (the master plan)
-│   ├── plans/                 one build plan per project, dated
+│   ├── plans/                 designs and build plans, dated; README.md says which are current
+│   │   └── archive/           designs and plans that no longer guide work (built or taken over), kept as history
 │   ├── adr/                   architecture decision records
 │   ├── test-strategy-*.md     a package's test strategy, where it has one
 │   ├── *-log.md               upkeep logs: test-suite-log.md (suite reviews), file-organization-log.md (tidy reviews)

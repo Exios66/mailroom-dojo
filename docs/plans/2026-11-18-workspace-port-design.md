@@ -1,13 +1,15 @@
 # Workspace port: system design for the remaining packages
 
+**Decision records:** [ADR-0006](../adr/0006-importing-sandbox-runs.md), [ADR-0007](../adr/0007-shared-leaf-packages.md).
+
 Date: 2026-11-18. Status: proposed, for the owner's review. Serves the master design
 `docs/specs/2026-11-18-lean-rewrite-design.md` (R1 to R10, "Build order and proof gates",
 "Systems review"). Where this document and the master design disagree, the master design wins
 and this document is wrong, except where section 10 records an owner decision that changes it.
 
 The module-by-module inventories behind every number here are
-`docs/plans/2026-11-18-workspace-port-inventory.md` (old Dojo, llm-mailroom, The-Mailroom) and
-`docs/plans/2026-11-18-launcher-inventory.md` (the sandbox and mailroom-reloaded). Where an
+`docs/plans/archive/2026-11-18-workspace-port-inventory.md` (old Dojo, llm-mailroom, The-Mailroom) and
+`docs/plans/archive/2026-11-18-launcher-inventory.md` (the sandbox and mailroom-reloaded). Where an
 inventory's verdict or module name differs from this document, this document wins.
 
 ## Update 2026-12-03: core extraction schema
@@ -679,7 +681,7 @@ confirms it (section 10). Sources are the two inventories' OPEN and DROP rows.
 
 The launcher is the sandbox, rebuilt as `packages/launcher` (owner, 2026-11-18). The module-by-module
 inventory of the sandbox (`93f298c`) and of mailroom-reloaded (`2b79c28`, the TUI base) is
-`docs/plans/2026-11-18-launcher-inventory.md`. Of the sandbox's 207 modules (79,218 lines), 81
+`docs/plans/archive/2026-11-18-launcher-inventory.md`. Of the sandbox's 207 modules (79,218 lines), 81
 (34,807) become launcher code, 27 (9,030) move to the Dojo, 11 become configuration, 9 go to labels,
 7 to the record and 5 to the engine; 2 (3,485) are split between packages and 1 (295) goes to the
 review station; 64 (18,677), mostly study-specific reports and vendor plumbing, retire, and their

@@ -4,6 +4,7 @@
 **Date:** 2026-12-03
 **Deciders:** JJB (owner decisions of 2026-12-03)
 **Design:** `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md`
+**Related:** [`2026-11-18-review-desk-plan.md`](../plans/2026-11-18-review-desk-plan.md), [`2026-11-18-dojo-d2-measures-plan.md`](../plans/2026-11-18-dojo-d2-measures-plan.md); gate rounds in `docs/gold-gate/`
 
 ## Context
 
