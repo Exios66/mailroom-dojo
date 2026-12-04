@@ -1445,6 +1445,31 @@ def test_a_resample_counts_labelled_documents_per_set_when_the_report_does(
     assert a["valued"] <= a["labelled"]
 
 
+def test_a_resample_draws_values_from_the_counted_tiers_only() -> None:
+    """A value in an uncounted tier is in ``valued_by_set_by_tier`` but not in
+    ``valued_by_set``: the resample must not draw it as a valued cell as well as count its
+    document among the set's not-valued ones (weighting it twice)."""
+    from mailroom_labels.schema_families import resamples
+
+    # 20 dev documents: 10 valued in ground truth (counted), 10 valued in silver (not counted).
+    row = {
+        "documents": 20,
+        "documents_by_set": {"calibration": 0, "dev": 20, "heldout": 0},
+        "labelled": 10,
+        "valued": 10,
+        "labelled_by_set": {"calibration": 0, "dev": 10, "heldout": 0},
+        "valued_by_tier": tiers(10, 10),
+        "valued_by_set": {"calibration": 0, "dev": 10, "heldout": 0},
+        "valued_by_set_by_tier": {"calibration": tiers(0), "dev": tiers(10, 10), "heldout": tiers(0)},
+        "dominant_share": 0.2,
+    }
+    draws = [d["s"] for d in resamples("c", "f", {"s": row}, 400, 7, ("ground_truth",))]
+    assert all(d["valued_by_tier"]["silver"] == 0 for d in draws)
+    assert all(d["valued"] == sum(d["valued_by_set"].values()) <= d["labelled"] for d in draws)
+    mean = sum(d["valued"] for d in draws) / len(draws)
+    assert 9.0 < mean < 11.0  # 10 of 20 valued, not 20 of 30 weights (about 13.3)
+
+
 def test_a_report_counted_by_other_subclass_names_is_refused(tmp_path: Path) -> None:
     from mailroom_labels.subclass_names import SubclassNames
 

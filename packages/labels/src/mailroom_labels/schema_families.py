@@ -427,13 +427,21 @@ def rng_for(seed: int, *parts: str) -> random.Random:
     return random.Random(int(digest[:16], 16))
 
 
-def resample_row(row: Mapping[str, Any], rng: random.Random) -> dict[str, Any]:
+def resample_row(
+    row: Mapping[str, Any], rng: random.Random, counted_tiers: Iterable[str] | None = None
+) -> dict[str, Any]:
     """One bootstrap resample of a subclass row: its documents drawn with replacement, each
     document being one of: valued in a set and tier, labelled but not valued in a set, or
     unlabelled in a set. The labelled but unvalued documents of a set are read from the row's
     ``labelled_by_set`` when the report has it (and the resample then counts its own); an older
     report without it has them spread over the sets in proportion to the documents not valued
-    there. The dominant share is kept: the report holds no values to redraw it from."""
+    there. The dominant share is kept: the report holds no values to redraw it from.
+
+    ``valued_by_set_by_tier`` counts every tier, counted or not, while ``valued_by_set`` counts
+    only the report's counted tiers; pass the report's ``counted_tiers`` so the valued cells are
+    drawn from counted tiers only (``None`` takes every tier the row lists). A document valued
+    in an uncounted tier is then one of the set's not-valued documents, as the report counts it,
+    and is not weighted twice."""
     documents = row["documents"]
     cells: list[tuple[str, str]] = []
     weights: list[float] = []
@@ -442,9 +450,10 @@ def resample_row(row: Mapping[str, Any], rng: random.Random) -> dict[str, Any]:
     rest_total = documents - row["valued"]
     lab_rest = row["labelled"] - row["valued"]
     p_lab = lab_rest / rest_total if rest_total > 0 else 0.0
+    counted = None if counted_tiers is None else frozenset(counted_tiers)
     for set_name, n in sorted(row["documents_by_set"].items()):
         for tier, v in sorted(row["valued_by_set_by_tier"].get(set_name, {}).items()):
-            if v:
+            if v and (counted is None or tier in counted):
                 cells.append((set_name, f"valued:{tier}"))
                 weights.append(float(v))
         valued_here = row["valued_by_set"].get(set_name, 0)
@@ -490,8 +499,18 @@ def resample_row(row: Mapping[str, Any], rng: random.Random) -> dict[str, Any]:
 
 
 def resamples(
-    doc_class: str, field: str, by_subclass: Mapping[str, Any], n: int, seed: int
+    doc_class: str,
+    field: str,
+    by_subclass: Mapping[str, Any],
+    n: int,
+    seed: int,
+    counted_tiers: Iterable[str] | None = None,
 ) -> list[dict[str, Any]]:
-    """``n`` resamples of a field's per-subclass rows, each subclass drawn within itself."""
+    """``n`` resamples of a field's per-subclass rows, each subclass drawn within itself, from
+    the report's ``counted_tiers`` (see ``resample_row``)."""
+    tiers = None if counted_tiers is None else tuple(counted_tiers)
     gens = {sub: rng_for(seed, doc_class, field, sub) for sub in sorted(by_subclass)}
-    return [{sub: resample_row(by_subclass[sub], gens[sub]) for sub in sorted(by_subclass)} for _ in range(n)]
+    return [
+        {sub: resample_row(by_subclass[sub], gens[sub], tiers) for sub in sorted(by_subclass)}
+        for _ in range(n)
+    ]

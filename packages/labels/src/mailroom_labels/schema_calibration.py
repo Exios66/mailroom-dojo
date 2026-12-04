@@ -97,7 +97,12 @@ def _model(inputs: DerivationInputs, cls: str) -> _Class:
     core_names = {f["name"] for f in core.fields}
     metas = {name: field_meta(cls, name, row) for name, row in fields.items()}
     views: dict[str, list[Mapping[str, Any]]] = {
-        name: [row["by_subclass"], *resamples(cls, name, row["by_subclass"], cal.resamples, cal.seed)]
+        name: [
+            row["by_subclass"],
+            *resamples(
+                cls, name, row["by_subclass"], cal.resamples, cal.seed, inputs.report["counted_tiers"]
+            ),
+        ]
         for name, row in sorted(fields.items())
     }
     families: dict[str, _Family] = {}
