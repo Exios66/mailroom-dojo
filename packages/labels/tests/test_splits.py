@@ -191,6 +191,14 @@ def test_the_import_refuses_set_sizes_that_differ_from_the_source_manifest(tmp_p
         _build(tmp_path, _lines(), sizes={"dev": 4, "heldout": 2, "pool": 1})
 
 
+@pytest.mark.parametrize("bad", ["../evil", "a/b", ".hidden", "a\\b", ""])
+def test_the_import_refuses_a_set_name_that_is_not_a_safe_file_name(tmp_path: Path, bad: str) -> None:
+    sizes = {"dev": 3, "heldout": 2, "pool": 1, bad: 0}
+    with pytest.raises(ImportRefused, match="not a set name"):
+        _build(tmp_path, _lines(), sizes=sizes)
+    assert not (tmp_path / "splits").exists()
+
+
 # --- refusals at load time: the manifest, as for snapshots ---------------------------------------
 
 
@@ -235,6 +243,26 @@ def test_load_against_an_index_refuses_a_document_with_no_set(tmp_path: Path) ->
     with pytest.raises(ConfigError) as info:
         load_splits(out, _index({**DOCS, "N1": "letter"}))
     assert info.value.problems == ["N1: in the corpus index but has no set"]
+
+
+def test_load_refuses_a_retired_list_outside_the_split_folder(tmp_path: Path) -> None:
+    """A re-hashed manifest whose set name climbs out of the folder is refused before any read."""
+    out = _loaded_copy(tmp_path)
+    outside = tmp_path / "splits" / "evil-retired.ids"
+    outside.write_text("D1\n")
+    manifest = json.loads((out / "manifest.json").read_text())
+    manifest["sets"]["../evil"] = 0
+    manifest["retired"]["../evil"] = {
+        "path": "../evil-retired.ids",
+        "sha256": sha256(outside.read_bytes()).hexdigest(),
+        "count": 1,
+    }
+    from mailroom_labels.splits import _manifest_hash
+
+    manifest["manifest_hash"] = _manifest_hash(manifest)
+    (out / "manifest.json").write_text(json.dumps(manifest))
+    with pytest.raises(ConfigError, match="not a set name"):
+        load_splits(out)
 
 
 def test_load_refuses_a_duplicate_even_when_the_manifest_matches(tmp_path: Path) -> None:
