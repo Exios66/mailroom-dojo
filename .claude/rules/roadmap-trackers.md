@@ -45,7 +45,11 @@ catch a lost claim, they do not make it impossible.
    that is not yours, remove your row and coordinate with its owner ("Before you start",
    item 2). If your row is missing, another write erased it: claim again from step 1.
 3. Check that your row is still there before your first commit and again at your first
-   push; claim again if it is gone.
+   push; claim again if it is gone. At the push check, apply step 2's rule again: if
+   another row now claims the same step with an earlier UTC time, do not push; coordinate
+   with its owner. A write from a stale read can still erase a row after its owner's last
+   check; that residual race is accepted, and the open-PR check in
+   `.claude/rules/parallel-work.md` is what catches it before a second PR opens.
 4. Keep the row's branch, head, PR and state current when you first push or open the PR,
    and when the scope changes.
 5. A claim does not expire on its own. A row that looks stale (no commits on its branch for
@@ -83,8 +87,9 @@ or a hand-off (`.claude/rules/orchestration.md`).
   for the orchestrator to record.
 - Edit the issue body; never post a comment from a cloud session. Every body write from a
   cloud session gets a tool footer appended, so write a tracker only at these points, each
-  batching everything due then: the claim, the first push or PR opening, a scope change and
-  the merge. After each write, name the issue in your reply as carrying a footer, so the
+  batching everything due then: the claim, the first push or PR opening, a scope change,
+  the merge, and the end of work that does not merge (a PR closed unmerged, work stopped
+  halfway, or a gate round finished). After each write, name the issue in your reply as carrying a footer, so the
   owner can keep their list of footers to remove by hand; then follow `.claude/rules/pr-flow.md`, step 0, fallback: ask the owner to delete
   the footer by hand, or, when the write is refused, give the owner the new text to paste.
 - When a tracker's own "How this issue is kept current" section and this rule differ on

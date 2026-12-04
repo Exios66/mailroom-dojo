@@ -6,7 +6,7 @@ This workspace replaces three older repositories with packages around one run re
 
 ## Before you open a PR
 
-1. **Check the roadmap trackers first** (#21 schemas, #25 labels), before you start. Do not
+1. **Check the roadmap trackers first** (#21 schemas, #25 labels, #52 scoring, #37 MCP gateway), before you start. Do not
    start a step in a tracker's live-work table; claim yours there before you start work and
    read the table back, and when it merges, record it there with its evidence
    (`.claude/rules/roadmap-trackers.md`).

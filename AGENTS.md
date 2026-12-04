@@ -32,8 +32,8 @@ need it.
    `knowledge/synthesis/syn-work-in-progress.md` for open pull requests and unmerged
    branches. Run its regular check before a task that will open a PR
    (`.claude/rules/wiki-upkeep.md`).
-3. Read the roadmap tracker for your area, issue #21 (core extraction schemas) or #25
-   (label repair), and its "Live work: in progress, do not start" table. Never start a
+3. Read the roadmap tracker for your area, issue #21 (core extraction schemas), #25
+   (label repair), #52 (scoring refactor) or #37 (MCP gateway), and its "Live work: in progress, do not start" table. Never start a
    step listed there; claim yours, and record it with its evidence when it ships
    (`.claude/rules/roadmap-trackers.md`).
 4. Read the design, `docs/specs/2026-11-18-lean-rewrite-design.md` (the master plan),

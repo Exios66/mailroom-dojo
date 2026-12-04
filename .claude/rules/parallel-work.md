@@ -16,8 +16,8 @@ agent that starts work meant for a pull request.
 
    Draft PRs count: a draft is someone's live work.
 2. **Check who owns the step.** Read `knowledge/synthesis/syn-work-in-progress.md` and the
-   live-work table on the tracker issue for your area (#25 for labels, #21 for schemas;
-   `.claude/rules/label-work.md`). The table can be newer than the wiki; the newest commit on
+   live-work table on the tracker issue for your area (#25 for labels, #21 for schemas,
+   #52 for scoring, #37 for the MCP gateway; `.claude/rules/roadmap-trackers.md`). The table can be newer than the wiki; the newest commit on
    the named branch is newer than both.
 3. **If your step is owned**, coordinate with its owner: build on or stack over their
    branch, or wait. Do not open a parallel branch or PR for the same step, and never push
