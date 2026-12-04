@@ -85,5 +85,6 @@ Commit: `<short sha>`
 - [ ] Every behaviour change has a test, and one was shown to fail (R8); no test skipped or loosened to get green, and any deleted test names what still covers its behaviour
 - [ ] Package boundaries hold; tuning lives in `config/` or `labels/`, not in code
 - [ ] Docs, READMEs and the wiki page for this change match; every path and command named exists
+- [ ] New files sit where `.claude/rules/file-organization.md` puts them; a new folder has a map line; a move updates every reference
 - [ ] No real model call, paid run or hosted write without the owner's go-ahead
 - [ ] No session links or tool footers in commits, title or this description

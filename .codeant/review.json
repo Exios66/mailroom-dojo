@@ -61,6 +61,12 @@
             "scope": ["pr"]
         },
         {
+            "id": "files-live-where-a-newcomer-would-look",
+            "description": "Each new file sits where .claude/rules/file-organization.md puts it: importable code in packages/<name>/src, tests beside their package, tuning in config/ or labels/, docs under docs/, no scratch files or new root files. Names are full words (no utils, helpers, misc, tmp or _v2 copies). A new folder has a line in the README layout map, and a README when that line does not explain it. A move or rename is its own commit and leaves no stale reference.",
+            "files": ["**"],
+            "scope": ["pr"]
+        },
+        {
             "id": "circleci-is-the-only-ci",
             "description": "CircleCI is the only CI. Flag any GitHub Actions workflow file, and any change to a governance file (.claude/, .circleci/, tools/governance/) that loosens a guard or weakens a test.",
             "files": [".github/**", ".circleci/**", ".claude/**", "tools/governance/**"],

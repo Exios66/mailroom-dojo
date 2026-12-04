@@ -59,6 +59,15 @@ Rules from R9: names say what a thing is, in full words; nesting goes from gener
 specific; **a new folder needs a line in the map**. Folders for later projects do not
 exist yet; do not create empty ones.
 
+**Keep the tree tidy** (`.claude/rules/file-organization.md`, binding). A newcomer should
+reach any file from the layout map and folder READMEs alone, and a regular should guess
+where it is. The rule has a table of where each kind of file goes: code in packages,
+tuning in `config/`, scratch outside the repository. It also covers grouping by purpose
+and one concept per module, with size signals for splitting. Names are full words, with
+no `utils` or `_v2` copies. A folder whose contents its map line does not explain gets
+a README. Moves are their own commits, with every reference updated. A regular tidy
+review appends to `docs/file-organization-log.md`.
+
 **Knowledge wiki.** `knowledge/` is an LLM-maintained wiki of this repository and its
 knowledge graph: a quick way to find which doc, package, requirement or term relates to
 which. Read `knowledge/_meta/SCHEMA.md` before you change anything there; start reading
@@ -476,6 +485,7 @@ and hooks), `.github/` (PR templates and contributing guide) and `tools/governan
 | `.claude/rules/pr-flow.md` | No session links, local gate, the one pre-PR review, merge gate, squash messages. |
 | `.claude/rules/code-mode.md` | One script with a digest for bulk work. |
 | `.claude/rules/test-suite-upkeep.md` | The bar a test must meet, and the regular suite review for speed, effectiveness and bloat. |
+| `.claude/rules/file-organization.md` | Where each kind of file goes, names, READMEs, moves, and the regular tidy review. |
 | `.claude/rules/wiki-upkeep.md` | The knowledge wiki as the first resource reference; its regular check and repairs. |
 | `.claude/agents/implementer.md` | Opus subagent for heavy lifting. |
 | `.claude/agents/scoped-worker.md` | Sonnet subagent (effort high) for tightly scoped tasks. |

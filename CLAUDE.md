@@ -36,6 +36,9 @@ tools must read them):
 - `test-suite-upkeep.md`: every test names the behaviour or regression it guards and was
   shown to fail; no one-off or duplicate tests; a regular per-package review of speed,
   effectiveness (mutations caught) and bloat, logged in `docs/test-suite-log.md`.
+- `file-organization.md`: a tidy, logically nested, documented tree that a newcomer and a
+  regular can both navigate: where each kind of file goes, names, READMEs, how to move
+  things, and a regular tidy review logged in `docs/file-organization-log.md`.
 - `wiki-upkeep.md`: the wiki is the first resource reference; a regular check (last ingest
   against `origin/main`, `make wiki-check`, the work-in-progress page against the open PRs)
   and repairs, and the page each event updates.
@@ -45,7 +48,8 @@ tools must read them):
 The layout map is in `README.md` (and the design, R9). Packages live under `packages/`
 (`record`, then `labels`, `dojo`, `engine`, `launcher`), tuning lives in `config/` and
 `labels/`, and docs in `docs/`. Folders for later projects do not exist yet. A new folder
-needs a line in the map. Governance files (`.claude/`, `.github/`, `.circleci/`,
+needs a line in the map. Where each kind of file goes, and how to name, document and move
+files, is in `.claude/rules/file-organization.md`. Governance files (`.claude/`, `.github/`, `.circleci/`,
 `tools/governance/`) are listed in `AGENTS.md`, "Governance files".
 
 ## Setup and tests
