@@ -49,6 +49,7 @@ import dataclasses
 import math
 import numbers
 import random
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
@@ -404,14 +405,18 @@ def cross_fit_by_class(
     random.Random(seed).shuffle(shuffled)
     fold_of = {row.doc_id: index % folds for index, row in enumerate(shuffled)}
     classes = sorted({row.doc_class for row in rows})
+    own_rows: dict[str, list[FitRow]] = {doc_class: [] for doc_class in classes}
+    for row in scorable:
+        own_rows[row.doc_class].append(row)
+    unscorable_rows = Counter(row.doc_class for row in rows if not row.scorable)
     pooled_signal = _signal(scorable, confidence)
     pooled_signal_ok = has_signal(pooled_signal, signal_min)
     pooled_choice = _within_ceiling(scorable, costs, ceiling)
     pooled_folds = _fold_cutoffs(scorable, fold_of, folds, costs, ceiling) if pooled_signal_ok else None
     out: list[ClassFit] = []
     for doc_class in classes:
-        own = [row for row in scorable if row.doc_class == doc_class]
-        unscorable = sum(1 for row in rows if row.doc_class == doc_class and not row.scorable)
+        own = own_rows[doc_class]
+        unscorable = unscorable_rows[doc_class]
         basis: Basis
         decide: list[float | None] | None
         choice = _CeilingChoice(None, False, 0, 0.0)

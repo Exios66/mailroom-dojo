@@ -408,17 +408,13 @@ def _fit_point(
     """One decision point's fitted classes, projections, ceiling lists and sweep."""
     fits = cross_fit_by_class(point_rows, costs, **arguments)
     swept = sweep(point_rows, costs, sweeps, **arguments)
+    class_rows: dict[str, list[FitRow]] = {}
+    for row in point_rows:
+        class_rows.setdefault(row.doc_class, []).append(row)
     return {
         "fitted": {fit.doc_class: _fit_dict(fit) for fit in fits},
         "projections": {
-            "classes": {
-                fit.doc_class: _projection(
-                    [fit],
-                    [row for row in point_rows if row.doc_class == fit.doc_class],
-                    bound,
-                )
-                for fit in fits
-            },
+            "classes": {fit.doc_class: _projection([fit], class_rows[fit.doc_class], bound) for fit in fits},
             "total": _projection(fits, point_rows, bound),
         },
         "breaches": [{"id": point, "class": fit.doc_class} for fit in fits if fit.ceiling_breached],
@@ -507,8 +503,11 @@ def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str
     sweep_out: dict[str, Any] = {}
     breaches: list[dict[str, str]] = []
     binding: list[dict[str, Any]] = []
+    rows_by_point: dict[str, list[FitRow]] = {}
+    for row in rows:
+        rows_by_point.setdefault(row.decision_point, []).append(row)
     for point in registered:
-        point_rows = [row for row in rows if row.decision_point == point]
+        point_rows = rows_by_point.get(point, [])
         if not point_rows:
             continue
         try:
