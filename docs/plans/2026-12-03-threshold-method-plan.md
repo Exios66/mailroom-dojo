@@ -248,9 +248,11 @@ build differs from the tasks above:
   wrong archives and extra mean cost on the fitting rows. A `no_signal` class is never fitted
   through it, and `ceiling_breached` flags any class whose out-of-fold review rate is above it.
   The report lists every binding ceiling (with what it cost) and every breach.
-- **Projections per million documents**, per class and in total: reviews (out-of-fold review rate
-  times a million, with its Clopper-Pearson upper bound) and model spend (mean `spend_usd` times a
-  million), labelled as projections from the fitted rows.
+- **Projections per million documents**, per class and in total, over every row (unscorable
+  documents still pass the decision point and cost spend): documents, scorable share, reviews
+  (the scorable rows' out-of-fold reviews plus the unscorable rows the final cutoff reviews, over
+  every row, times a million, with a Clopper-Pearson upper bound on that count) and model spend
+  (mean `spend_usd` times a million), labelled as projections from the fitted rows.
 - **Inputs**: the rows hash is over the rows sorted by decision point and document id, so a
   reordered file gives the same bytes (review focus 4); the fit code's own hash is an input, so
   `--check` also names a code change. `check` takes the caller's input hashes (`labels_manifest`)

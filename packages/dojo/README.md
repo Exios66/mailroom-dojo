@@ -177,8 +177,8 @@ mailroom-dojo fit --check --rows <rows.jsonl> [--labels-manifest <manifest>]   #
   the pooled cutoff; a class with nothing correct to archive is `review_all`.
 - **Out.** Out-of-fold counts and rates with bounds, the signal check, every binding review
   ceiling (with the extra wrong archives and cost it forced) and every breach,
-  projected reviews and model spend per million documents (labelled as projections from the
-  fitted rows), the sweep over every provisional cost, and the sha256 of the registry, the rows
+  projected reviews and model spend per million documents over every row, unscorable ones
+  included (labelled as projections from the fitted rows), the sweep over every provisional cost, and the sha256 of the registry, the rows
   (order-independent), the fit code and the labels manifest. The same inputs give the same bytes.
 
 The fitted file is written only by the command, never by hand; none is committed until there are

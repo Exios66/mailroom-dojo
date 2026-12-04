@@ -13,10 +13,12 @@ Lines file, and returns the fitted document:
   and ``provisional``, the ids of every provisional entry the fit used;
 - ``fitted``: per fitted id and class, the :class:`~mailroom_dojo.statistics.cost.ClassFit`;
   ``unfitted``: the fitted ids the rows hold nothing for;
-- ``projections``: per fitted id, per class and in total, the reviews and model spend per
-  million documents projected from the fitted rows (out-of-fold review rate times a million,
-  with its upper bound; mean spend times a million). They are projections, not measurements:
-  one document mix, one set of prices, no queueing;
+- ``projections``: per fitted id, per class and in total, over every row (unscorable ones
+  included, since they still pass the decision point and cost spend): ``documents``,
+  ``scorable_share``, projected reviews per million (the scorable rows' out-of-fold reviews
+  plus the unscorable rows the final cutoff reviews, over every row, with a Clopper-Pearson
+  upper bound on that count) and model spend per million (mean spend times a million). They
+  are projections, not measurements: one document mix, one set of prices, no queueing;
 - ``ceiling_binding``: every fitted id and class whose cutoff the review ceiling moved, with
   the extra wrong archives and extra mean cost (review units per document) it caused on the
   fitting rows; ``ceiling_breaches``: every fitted id and class whose out-of-fold review rate
@@ -195,16 +197,31 @@ def _fit_dict(fit: ClassFit) -> dict[str, Any]:
     return {key: value for key, value in dataclasses.asdict(fit).items() if key != "doc_class"}
 
 
-def _projection(fits: Sequence[ClassFit], confidence: float) -> dict[str, Any]:
-    n = sum(fit.n for fit in fits)
-    reviewed = sum(fit.reviewed for fit in fits)
-    spend = math.fsum(fit.mean_spend_usd * fit.n for fit in fits if fit.mean_spend_usd is not None)
-    upper = clopper_pearson_upper(reviewed, n, confidence=confidence)
+def _projection(fits: Sequence[ClassFit], rows: Sequence[FitRow], confidence: float) -> dict[str, Any]:
+    """Reviews and spend per million documents over ``rows`` (every row of ``fits``' classes).
+
+    An unscorable row still passes the decision point and still costs spend: it is reviewed when
+    its score is below its class's final cutoff (or the class has none), else archived. Reviews
+    are the scorable rows' out-of-fold reviews plus those, over every row, with a
+    Clopper-Pearson upper bound on that combined count.
+    """
+    cutoffs = {fit.doc_class: fit.cutoff for fit in fits}
+    documents = len(rows)
+    scorable = sum(fit.n for fit in fits)
+    unscorable_reviewed = sum(
+        1
+        for row in rows
+        if not row.scorable and (cutoffs[row.doc_class] is None or row.score < cutoffs[row.doc_class])
+    )
+    reviewed = sum(fit.reviewed for fit in fits) + unscorable_reviewed
+    spend = math.fsum(row.spend_usd for row in rows)
+    upper = clopper_pearson_upper(reviewed, documents, confidence=confidence)
     return {
-        "n": n,
-        "reviews_per_million": reviewed / n * PER_MILLION if n else None,
+        "documents": documents,
+        "scorable_share": scorable / documents if documents else None,
+        "reviews_per_million": reviewed / documents * PER_MILLION if documents else None,
         "reviews_per_million_upper": upper * PER_MILLION if upper is not None else None,
-        "spend_per_million_usd": spend / n * PER_MILLION if n else None,
+        "spend_per_million_usd": spend / documents * PER_MILLION if documents else None,
     }
 
 
@@ -259,8 +276,15 @@ def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str
         fits = cross_fit_by_class(point_rows, costs, **arguments)
         fitted[point] = {fit.doc_class: _fit_dict(fit) for fit in fits}
         projections[point] = {
-            "classes": {fit.doc_class: _projection([fit], arguments["confidence"]) for fit in fits},
-            "total": _projection(fits, arguments["confidence"]),
+            "classes": {
+                fit.doc_class: _projection(
+                    [fit],
+                    [row for row in point_rows if row.doc_class == fit.doc_class],
+                    arguments["confidence"],
+                )
+                for fit in fits
+            },
+            "total": _projection(fits, point_rows, arguments["confidence"]),
         }
         breaches += [{"id": point, "class": fit.doc_class} for fit in fits if fit.ceiling_breached]
         binding += [

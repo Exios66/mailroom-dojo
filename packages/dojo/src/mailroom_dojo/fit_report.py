@@ -108,7 +108,8 @@ def render_report(fitted: Mapping[str, Any]) -> str:
         projected = [
             [
                 name,
-                _number(item["n"]),
+                _number(item["documents"]),
+                _number(item["scorable_share"]),
                 _bounded(item["reviews_per_million"], item["reviews_per_million_upper"]),
                 _number(item["spend_per_million_usd"], 2),
             ]
@@ -116,10 +117,18 @@ def render_report(fitted: Mapping[str, Any]) -> str:
         ]
         lines += [
             "Per million documents: projections from the fitted rows (their document mix and "
-            "prices), not measurements.",
+            "prices), not measurements. Unscorable documents are included: each is reviewed below "
+            "its class's final cutoff and archived at or above it.",
             "",
             *_table(
-                ["Class", "Fitted rows", "Reviews per million", "Model spend per million (USD)"], projected
+                [
+                    "Class",
+                    "Documents",
+                    "Scorable share",
+                    "Reviews per million",
+                    "Model spend per million (USD)",
+                ],
+                projected,
             ),
             "",
         ]

@@ -14,6 +14,7 @@ from dojo_testkit import REPOSITORY_ROOT, synthetic_rows, write_rows
 from mailroom_common.errors import ConfigError
 from mailroom_dojo import cli
 from mailroom_dojo.fit import check, fit, read_fit_rows, write_fitted
+from mailroom_dojo.statistics.calibration import clopper_pearson_upper
 
 REGISTRY = REPOSITORY_ROOT / "config" / "thresholds.yaml"
 
@@ -82,21 +83,44 @@ def test_fitted_document_carries_each_class_and_its_signal(workspace):
     ]
 
 
-def test_projections_per_million_documents(workspace):
-    """Projected reviews are the out-of-fold review rate times a million, with its bound; spend likewise."""
+def test_projections_count_unscorable_documents(workspace):
+    """Regression (fit review, finding 1): unscorable rows still pass the decision point and cost spend.
+
+    Each is reviewed when its score is below its class's final cutoff (or the class has none),
+    else archived; projected reviews are the scorable out-of-fold reviews plus those, over every
+    row, with a Clopper-Pearson bound on that combined count; spend is over every row.
+    """
+    rows = synthetic_rows()
+    for index, item in enumerate(rows):
+        item["scorable"] = index % 4 != 0
+        item["spend_usd"] = (0.004, 0.006)[index % 2]
+    write_rows(workspace["rows"], rows)
     doc = fit(workspace["registry"], workspace["rows"], inputs={})
     classes = doc["fitted"]["route.archive_cutoff"]
     projected = doc["projections"]["route.archive_cutoff"]
+    totals = {"documents": 0, "reviews": 0, "spend": 0.0}
     for name, fitted in classes.items():
-        mine = projected["classes"][name]
-        assert mine["reviews_per_million"] == pytest.approx(fitted["review_rate"] * 1_000_000)
-        assert mine["reviews_per_million_upper"] == pytest.approx(fitted["review_rate_upper"] * 1_000_000)
-        assert mine["spend_per_million_usd"] == pytest.approx(5_000)
+        mine = [item for item in rows if item["doc_class"] == name]
+        cutoff = fitted["cutoff"]
+        unscorable_reviews = sum(
+            1 for item in mine if not item["scorable"] and (cutoff is None or item["score"] < cutoff)
+        )
+        reviews = fitted["reviewed"] + unscorable_reviews
+        spend = sum(item["spend_usd"] for item in mine)
+        out = projected["classes"][name]
+        assert out["documents"] == len(mine) == fitted["n"] + fitted["unscorable"]
+        assert out["scorable_share"] == pytest.approx(fitted["n"] / len(mine))
+        assert out["reviews_per_million"] == pytest.approx(reviews / len(mine) * 1_000_000)
+        upper = clopper_pearson_upper(reviews, len(mine), confidence=0.95)
+        assert out["reviews_per_million_upper"] == pytest.approx(upper * 1_000_000)
+        assert out["spend_per_million_usd"] == pytest.approx(spend / len(mine) * 1_000_000)
+        totals["documents"] += len(mine)
+        totals["reviews"] += reviews
+        totals["spend"] += spend
     total = projected["total"]
-    n = sum(fitted["n"] for fitted in classes.values())
-    reviewed = sum(fitted["reviewed"] for fitted in classes.values())
-    assert total["n"] == n
-    assert total["reviews_per_million"] == pytest.approx(reviewed / n * 1_000_000)
+    assert total["documents"] == len(rows) == 160
+    assert total["reviews_per_million"] == pytest.approx(totals["reviews"] / 160 * 1_000_000)
+    assert total["spend_per_million_usd"] == pytest.approx(totals["spend"] / 160 * 1_000_000)
 
 
 def test_a_binding_ceiling_is_listed_with_what_it_cost(workspace):
