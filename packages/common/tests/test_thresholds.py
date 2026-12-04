@@ -24,7 +24,7 @@ from mailroom_common.thresholds import CostEntry, Registry, check_sources, load_
 def _registry(**sections: Any) -> dict[str, Any]:
     """A minimal valid registry document with ``sections`` laid over it."""
     doc: dict[str, Any] = {
-        "schema": "mailroom.thresholds/v1",
+        "schema": "mailroom.thresholds/v2",
         "costs": {
             "units": "review",
             "wrong_archive": {"value": 20, "provisional": True, "sweep": [5, 20], "reason": "placeholder"},
@@ -96,6 +96,13 @@ def test_provisional_ids_lists_marked_entries(tmp_path: Path) -> None:
 def test_registry_sha256_is_the_hash_of_the_file_bytes(tmp_path: Path) -> None:
     path = _write(tmp_path / "thresholds.yaml", _registry())
     assert registry_sha256(path) == hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+@pytest.mark.parametrize("schema", ["mailroom.thresholds/v1", "mailroom.thresholds/v3"])
+def test_a_registry_not_written_for_v2_is_refused(tmp_path: Path, schema: str) -> None:
+    """v2 added the per-subclass band fit; a v1 registry predates it and is not read as v2."""
+    with pytest.raises(ConfigError):
+        load_registry(_write(tmp_path / "thresholds.yaml", {**_registry(), "schema": schema}))
 
 
 def test_unknown_section_is_refused(tmp_path: Path) -> None:

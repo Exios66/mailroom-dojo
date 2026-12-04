@@ -125,10 +125,13 @@ read as the exact decimal it is written as and compared as a fraction, so a tie 
 
 - `fitted.route.judge_band`: `per: subclass`, `fit: cost_min_band` (the loader accepts these two
   values beside `class` and `cost_min`; the fit refuses any other pairing).
-- `policy.judge_max_miss_rate_upper`: 0.10, provisional.
+- `policy.judge_max_miss_rate_upper`: 0.10, the owner's choice (2026-12-04).
 - `policy.judge_band_class_pool`: 1, the owner's choice (2026-12-04).
 - No new cost: a judge miss costs what its archive costs, and judge spend is measured per row.
 - No grid: the search is exact over the distinct scores.
+- The registry's schema moves to `mailroom.thresholds/v2` (the owner's choice, 2026-12-04): the
+  loader refuses a `v1` file, so a registry written for the one-cutoff fit is never read as one
+  that fits bands. The fitted file keeps `mailroom.thresholds_fitted/v1`.
 
 ## Testing
 

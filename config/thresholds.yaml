@@ -16,7 +16,8 @@
 #   fit") writes them to config/thresholds-fitted.yaml, never by hand.
 #
 # Change a value here (or in its source file, keeping both equal) with a new reason; never in code.
-schema: mailroom.thresholds/v1
+# v2 (judge band design, section 5): a fitted entry may be `per: subclass`, `fit: cost_min_band`.
+schema: mailroom.thresholds/v2
 
 costs:
   units: review   # one human review = 1
