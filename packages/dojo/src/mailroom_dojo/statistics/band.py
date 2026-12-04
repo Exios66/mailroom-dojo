@@ -203,12 +203,14 @@ class BandFit:
     ``class``: every row of its class; ``None`` when no band was fitted). Every count, rate and
     cost is out of fold over the subclass's own ``n`` scorable rows: ``archived`` on the score
     alone, ``judged``, ``judge_passed`` (archived by the judge), ``reviewed`` (below ``low`` or
-    flagged), ``wrong`` and ``missed_key_fields`` over every archive. ``judge_misses`` are unsafe
-    passes; ``judge_false_alarms`` are flagged safe documents out of ``judged_safe``. Rates carry
-    one-sided upper bounds; one with no denominator is ``None``. ``gate_passes``,
-    ``gate_misses`` and ``gate_miss_rate_upper`` are the quality bar's own figures on the fitting
-    rows, before any collapse. ``mean_cost`` (review units per document) and ``mean_spend_usd``
-    include the pipeline spend and the judge's spend on the documents it saw.
+    flagged), ``wrong`` and ``missed_key_fields`` over every archive. ``judge_misses`` are
+    unsafe passes; ``judge_false_alarms`` are flagged safe documents out of ``judged_safe``.
+    Rates carry one-sided upper bounds; one with no denominator is ``None``. ``gate_passes``,
+    ``gate_misses`` and ``gate_miss_rate_upper`` are the quality bar's own figures on the
+    fitting rows, before any collapse. ``unscorable_reviewed`` counts the unscorable documents
+    the final band reviews (below ``low``, or judged and flagged), as the projections do.
+    ``mean_cost`` (review units per document) and ``mean_spend_usd`` include the pipeline spend
+    and the judge's spend on the documents it saw.
     """
 
     doc_class: str
@@ -219,6 +221,7 @@ class BandFit:
     fitted_on: Literal["subclass", "class"] | None
     n: int
     unscorable: int
+    unscorable_reviewed: int
     archived: int
     judged: int
     judge_passed: int
@@ -360,6 +363,12 @@ def _fit_on(rows: Sequence[FitRow], basis: Basis, settings: _Settings) -> _Fitti
     return _Fitting(basis, band, folds, signal, passes, misses, upper)
 
 
+def _reviewed(row: FitRow, band: Band) -> bool:
+    """Whether a person reviews ``row`` under ``band``: below ``low``, or judged and flagged."""
+    where = action(row, band)
+    return where == "review" or (where == "judge" and not row.judge_pass)
+
+
 def _rate(count: int, total: int, confidence: float) -> tuple[float | None, float | None]:
     return (count / total if total else None), clopper_pearson_upper(count, total, confidence=confidence)
 
@@ -367,7 +376,7 @@ def _rate(count: int, total: int, confidence: float) -> tuple[float | None, floa
 def _band_fit(
     key: tuple[str, str],
     own: Sequence[FitRow],
-    unscorable: int,
+    unscorable: Sequence[FitRow],
     fitting: _Fitting,
     fitted_on: Literal["subclass", "class"] | None,
     settings: _Settings,
@@ -422,7 +431,8 @@ def _band_fit(
         basis=fitting.basis,
         fitted_on=fitted_on,
         n=n,
-        unscorable=unscorable,
+        unscorable=len(unscorable),
+        unscorable_reviewed=sum(_reviewed(item, fitting.band) for item in unscorable),
         archived=archived,
         judged=judged,
         judge_passed=passed,
@@ -573,7 +583,7 @@ def cross_fit_band_with_actions(
             else:
                 fitting, fitted_on = pooled, "class"
         unscorable = unscorable_rows.get(key, [])
-        out.append(_band_fit(key, own, len(unscorable), fitting, fitted_on, settings, ceiling, actions))
+        out.append(_band_fit(key, own, unscorable, fitting, fitted_on, settings, ceiling, actions))
         for item in unscorable:
             actions[item.doc_id] = action(item, fitting.band)
     return out, actions

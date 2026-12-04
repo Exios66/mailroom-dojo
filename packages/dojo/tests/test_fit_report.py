@@ -236,7 +236,10 @@ def test_band_cutoffs_say_what_a_missing_cutoff_does(band_fitted, low, high, exp
 def test_report_shows_the_review_load_of_subclasses_with_no_band(band_fitted):
     """Owner rule (2026-12-04): a subclass with no signal goes to human review, but its load on the
     review queue must be visible so it can be kept small: each review-all subclass is listed with
-    its reviews and its share of every review at the decision point, largest first."""
+    its reviews and its share of every review at the decision point, largest first. Regression
+    (PR #68 adversarial review): a review-all subclass reviews its unscorable documents too, so its
+    reviews are its out-of-fold reviews plus its unscorable count (40 + 2), and the total counts
+    every unscorable review at the decision point."""
     bands = band_fitted["fitted"]["route.judge_band"]
     name, subclasses = sorted(bands.items())[0]
     subclass = sorted(subclasses)[0]
@@ -247,18 +250,34 @@ def test_report_shows_the_review_load_of_subclasses_with_no_band(band_fitted):
         "high": None,
         "reviewed": 40,
         "unscorable": 2,
+        "unscorable_reviewed": 2,
     }
-    total = sum(band["reviewed"] for subs in bands.values() for band in subs.values())
+    total = sum(
+        band["reviewed"] + band["unscorable_reviewed"] for subs in bands.values() for band in subs.values()
+    )
     report = render_report(band_fitted)
     assert "## `route.judge_band`: review load from subclasses with no band" in report
-    share = f"{40 / total:.4f}"
-    assert f"| {name} | {subclass} | no_signal | " in report
+    share = f"{42 / total:.4f}"
     section = report.split("review load from subclasses with no band", 1)[1].split("\n## ", 1)[0]
     row = next(
         line for line in section.splitlines() if line.startswith(f"| {name} | {subclass} | no_signal | ")
     )
-    assert row.endswith(f"| 2 | 40 | {share} |")
-    assert f"40 of {total} out-of-fold reviews ({share})" in report
+    assert row.endswith(f"| 2 | 42 | {share} |")
+    assert f"Together: 42 of {total} reviews ({share})" in report
+
+
+def test_the_no_band_total_is_the_projections_review_count(band_fitted):
+    """Regression (PR #68 adversarial review): the table's total left out the unscorable documents
+    the final bands review, so it disagreed with the projected reviews it sits beside."""
+    bands = band_fitted["fitted"]["route.judge_band"]
+    name, subclasses = sorted(bands.items())[0]
+    subclass = sorted(subclasses)[0]
+    subclasses[subclass] = {**subclasses[subclass], "low": None, "high": None}  # so the table has a row
+    total = band_fitted["projections"]["route.judge_band"]["total"]
+    projected = round(total["reviews_per_million"] * total["documents"] / 1_000_000)
+    assert any(band["unscorable_reviewed"] for subs in bands.values() for band in subs.values())
+    line = next(item for item in render_report(band_fitted).splitlines() if item.startswith("Together: "))
+    assert line.split(" of ", 1)[1].startswith(f"{projected} reviews")
 
 
 def test_the_no_band_table_lists_every_review_all_band_whatever_its_basis(band_fitted):

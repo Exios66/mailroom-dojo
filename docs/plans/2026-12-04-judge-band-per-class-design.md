@@ -109,7 +109,8 @@ read as the exact decimal it is written as and compared as a fraction, so a tie 
 ## 4. Output and report
 
 - `fitted.route.judge_band` holds, per class and subclass: `low`, `high`, `basis`, the signal
-  check, `n`, `unscorable`, the out-of-fold counts (archived on score, judged, judge passes,
+  check, `n`, `unscorable` and `unscorable_reviewed` (the unscorable documents its final band
+  reviews), the out-of-fold counts (archived on score, judged, judge passes,
   reviewed, wrong archives, missed key fields), the judge share and review share, the wrong rate
   per archive, the judge's miss and false-alarm rates, each with its upper bound, the mean cost
   and mean spend, and the quality bar's own figures on the fitting rows.
@@ -123,7 +124,10 @@ read as the exact decimal it is written as and compared as a fraction, so a tie 
   constrain a band in this version (it is 1.0 today); see the open questions.
 - The report gets a band table per class and subclass, the judge quality table, the
   projections with judge calls per million, and the review load of the subclasses with no band
-  (each with its reviews and share of all reviews, largest first).
+  (each with its reviews and share of all reviews, largest first). As built (PR #68 review): a
+  listed subclass's reviews are its out-of-fold reviews plus its unscorable documents, and the
+  total counts every review at the decision point, unscorable ones included, as the projections
+  do.
 - The fitted YAML stays canonical: the same inputs give the same bytes. An archive-only fit
   differs from one made before the band only in its schema line (`v2`, section 5) and its code
   and registry hashes: the band's registry entries are read, and listed, only when a band

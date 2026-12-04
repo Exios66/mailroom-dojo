@@ -114,10 +114,14 @@ def _no_band(band: Mapping[str, Any]) -> bool:
 def _no_band_load(point: str, bands: Mapping[str, Mapping[str, Mapping[str, Any]]]) -> list[str]:
     """How much of the review queue the subclasses with no band carry (owner rule, 2026-12-04:
     they go to human review, and their load is kept visible so it can be kept small)."""
-    total = sum(band["reviewed"] for subclasses in bands.values() for band in subclasses.values())
+    total = sum(
+        band["reviewed"] + band["unscorable_reviewed"]
+        for subclasses in bands.values()
+        for band in subclasses.values()
+    )
     load = sorted(
         (
-            (-band["reviewed"], name, subclass, band)
+            (-(band["reviewed"] + band["unscorable"]), name, subclass, band)
             for name, subclasses in bands.items()
             for subclass, band in subclasses.items()
             if _no_band(band)
@@ -130,9 +134,10 @@ def _no_band_load(point: str, bands: Mapping[str, Mapping[str, Mapping[str, Any]
         "Subclasses whose final band reviews everything (no Low, no High), whatever the basis: no "
         "signal in the score (`no_signal`), too small even for their class pool (`too_few`), no "
         "correct document to archive (`review_all`), or a cost-optimal band that archives nothing "
-        "and judges nothing. Each sends every document to human review. Reviews are out of fold "
-        "over scorable rows; unscorable rows are reviewed too. Largest first, so the biggest load "
-        "is fixed first.",
+        "and judges nothing. Each sends every document to human review: its reviews are its "
+        "out-of-fold reviews of scorable rows plus every unscorable row. The total counts every "
+        "review at the decision point, as the projections do (out of fold for scorable rows, by "
+        "the final band for unscorable ones). Largest first, so the biggest load is fixed first.",
         "",
     ]
     if not load:
@@ -144,18 +149,18 @@ def _no_band_load(point: str, bands: Mapping[str, Mapping[str, Mapping[str, Any]
             band["basis"],
             _number(band["n"]),
             _number(band["unscorable"]),
-            _number(band["reviewed"]),
-            _number(band["reviewed"] / total if total else None),
+            _number(band["reviewed"] + band["unscorable"]),
+            _number((band["reviewed"] + band["unscorable"]) / total if total else None),
         ]
         for _, name, subclass, band in load
     ]
-    carried = sum(band["reviewed"] for *_, band in load)
+    carried = sum(band["reviewed"] + band["unscorable"] for *_, band in load)
     share = _number(carried / total if total else None)
     return [
         *lines,
         *_table(["Class", "Subclass", "Basis", "n", "Unscorable", "Reviews", "Share of all reviews"], rows),
         "",
-        f"Together: {carried} of {total} out-of-fold reviews ({share}).",
+        f"Together: {carried} of {total} reviews ({share}).",
         "",
     ]
 
