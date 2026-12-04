@@ -28,7 +28,7 @@ method:
   folds: {value: 5, reason: "each held-out fold is cut on the other four fifths of dev (threshold method design, section 3)"}
   seed: {value: 42, reason: "fixed so the same inputs give the same folds and byte-identical fitted output"}
   confidence: {value: 0.95, reason: "the level of the Clopper-Pearson bounds on every out-of-fold rate (design, section 3)"}
-  min_documents: {value: 60, provisional: true, reason: "below this a class is not fitted on its own and takes the pooled cutoff"}
+  min_documents: {value: 60, provisional: true, reason: "below this a class is not fitted on its own and takes the pooled cutoff; at a judge band point, below this a subclass takes its own class's band (or too_few when that pool is also below it or class pooling is off)"}
   spend_bootstrap_resamples: {value: 2000, reason: "bootstrap draws behind the upper bound on projected model spend per document; fixed so the fitted bytes repeat"}
   signal_min_auroc_lower: {value: 0.5, reason: "no cutoff on a score whose AUROC lower bound is not above chance: the old sorter's confidence ranked nothing (#57, L3)"}
 
@@ -86,7 +86,8 @@ policy:
 
   # The judge band (docs/plans/2026-12-04-judge-band-per-class-design.md). A subclass below
   # method.min_documents is pooled within its own class (1) or reviewed in full (0), never pooled
-  # across classes; a band whose judge misses too often out of fold loses its judge step.
+  # across classes; a band whose judge misses too often out of fold, or has too few passes to
+  # prove the bar, loses its judge step.
   judge_band_class_pool:
     {value: 1, provisional: true, reason: "1 gives a small subclass the band fitted on its own class's rows, 0 reviews it all; the owner's choice is pending", source_doc: docs/plans/2026-12-04-judge-band-per-class-design.md}
   judge_max_miss_rate_upper:
