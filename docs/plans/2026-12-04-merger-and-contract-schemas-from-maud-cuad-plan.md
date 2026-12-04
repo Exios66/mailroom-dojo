@@ -100,7 +100,9 @@ plan and the design differ, the design wins, except for the deviations listed be
   `derive_schemas.py --calibrate --date <today>` (its report records the evidence report's hash) and
   checks that `test_the_committed_policy_matches_the_committed_calibration` passes; if the chosen
   values moved, stop and tell the owner (a person copies them). Tasks 1, 3, 6, 7 and 9 carry this
-  step.
+  step. While the owner's question on held-out in the pooled counts is open (condition A, "The
+  held-out replication test"), a step that moves a lineage or the calibrated policy also stops the
+  task's merge until the answer.
 
 ## Approval conditions (owner, 2026-12-04)
 
@@ -148,10 +150,15 @@ State of `main` at `208f8b1` (2026-12-04), and what each piece means for this pl
   `derivation-rules.yaml`); the owner's 2026-12-04 ruling makes it the one sanctioned held-out use,
   and #69 (open) writes that into `.claude/rules/label-work.md`. #69 also records the pooled
   held-out evidence counts (which Tasks 7 and 10 read through the evidence report) as an open owner
-  question, not an exception. Task 10 does not merge until the owner answers it; if the answer
-  removes held-out from the pooled counts, that is a code change first (`evidence.py` counts every
-  set into the pooled numbers on `main`; a new evidence-rules key would leave the held-out set out
-  of them, with its test, in its own pull request), and then Task 7's report step is re-run.
+  question, not an exception. Until the owner answers it, no task may decide anything new from
+  those pooled counts: a task whose report step moves a derived lineage (`derive_schemas.py
+  --date` writes one) or the calibrated policy (`--calibrate` changes a value) stops there and does
+  not merge until the answer; a task whose report step leaves both unchanged (it only regenerates
+  the dated report, as `main` already does) goes ahead. Task 10 does not merge before the answer in
+  any case. If the answer removes held-out from the pooled counts, that is a code change first
+  (`evidence.py` counts every set into the pooled numbers on `main`; a new evidence-rules key would
+  leave the held-out set out of them, with its test, in its own pull request), and then the report
+  step is re-run from the current task on.
 - **Specialist prompts and draft field contracts (#32, open; ADR-0018 and ADR-0019 proposed).** #32
   carries draft field contracts for this plan's merger and contract fields and generates the
   specialist prompts from the schemas and contracts. Task 9 starts from those drafts when #32 is on
@@ -906,9 +913,15 @@ what the gold gate plan names today, this task follows `main` and Task 6's reade
 ### Task 9: Field contracts for the new fields
 
 **Files:** `config/clients/mailroom-dataset/extraction-schema/contracts.yaml` (G5's format, on
-`main` since #24, read by `mailroom_labels.contracts.load_contracts`): a contract for each of the
-three deal terms, `exchange_ratio` (a plain decimal; a range or collar is left empty), and every
-`has_*` field a family or subclass may add (`per_share_cash_amount` has one already).
+`main` since #24, read by `mailroom_labels.contracts.load_contracts`): a contract for every field
+the transform rule files write that has none on `main`, since the ledger's contract check below
+refuses a written row without one. That is the three deal terms, `exchange_ratio` (a plain
+decimal; a range or collar is left empty), the four merger candidates (`superior_offer_threshold`,
+`antitrust_efforts_standard`, `knowledge_standard`, `ordinary_course_efforts`; a contract does not
+put a field in a schema, Task 10's selection and the owner do), `contract.governing_law`, and the
+21 `has_*` fields (`per_share_cash_amount` and the other fields with a contract on `main` keep
+theirs). `test_every_transformed_field_has_a_contract` in `test_contracts.py` reads both rule
+files by path and fails on any field without a contract.
 `matching_right_period` carries a `scale` (the four business-day keys, lowest first), `exact_terms:
 [continuous, none]` and an ordinal `scoring` whose `credit_by_steps` is `[1.0, 0.667, 0.333, 0.0]`,
 as urgency's does. G5's loader requires a scale to be the field's whole vocabulary, so this task
@@ -942,7 +955,8 @@ field's contract, and a row whose `exchange_ratio` is a range, each -> exit 1; t
   and the labels suite -> PASS; the report step; `transform_ledger.py` -> exit 0. Mutations: swap
   two scale keys in a `tmp_path` copy -> the scale-order test red; set the contract's second credit
   to 0.6667 in a `tmp_path` copy -> the tie test red; skip the contract check in the ledger ->
-  `test_ledger_refuses_a_row_outside_its_field_contract` red; restore each.
+  `test_ledger_refuses_a_row_outside_its_field_contract` red; drop one candidate's contract in a
+  `tmp_path` copy -> `test_every_transformed_field_has_a_contract` red; restore each.
 - [ ] **Step 3: Commit** (`docs(labels): field contracts for the MAUD and CUAD fields`).
 
 ### Task 10: The merger and contract selections (after Task 9)
