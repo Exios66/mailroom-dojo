@@ -5,9 +5,8 @@
 (`2026-12-03-threshold-method-design.md`) and the engine plan
 (`docs/plans/2026-12-02-engine-plan.md`, after PR #16 merges), and amends none of them.
 
-Status: **proposed, for the owner** (2026-12-04). Section 3, L1 is built in the same pull request.
-Everything else here is a proposal, with an issue per step (tracker below), and changes nothing
-until the owner agrees.
+Status: **approved by the owner (2026-12-04)**, the three questions at the end answered the same
+day. Section 3, L1 is built in the same pull request; L2 to L5 each have an issue on tracker #54.
 
 ## Intent and why
 
@@ -163,9 +162,9 @@ ranking power (the sorter's confidence, the extraction gate's AUROC of 0.41) tha
 Proposed: `dojo fit` reports each score's ranking power (AUROC with its 95% bound) per decision
 point and class, and marks a point `no_signal` when the lower bound is not above 0.5. A
 `no_signal` point gets no fitted cutoff and is reported, so a policy must route that point by a
-different signal (a decision model's probability, say) or review it. This belongs to the
-threshold method work (its branch has stalled); the issue offers it there rather than building it
-in parallel.
+different signal (a decision model's probability, say) or review it. It belongs with the
+threshold method work, whose branch had stalled; by the owner's decision this track finishes the
+registry on a branch stacked on it, then adds this check.
 
 ### L4. Park quality as standing Dojo rows
 
@@ -192,9 +191,9 @@ except by the declared repair rule. These go on the engine plan when PR #16 merg
 - Choosing costs, targets or cutoffs. The threshold method does that from a baseline.
 - Any paid or live run. Every proof above uses stored or imported runs, mocks or router replay.
 
-## Questions for the owner
+## Owner decisions (2026-12-04)
 
-1. Agree the L1 families, including the two calls in L1.
-2. Agree the `lean` arm's five changes (L2) as the first experiment policy after `legacy`.
-3. Who finishes the threshold registry (stalled branch) so L3 can land: its owner, or this
-   track (stacked on that branch, not in parallel)?
+1. The L1 families are agreed as built, including the two calls in L1.
+2. The `lean` arm's five changes (L2) are the first experiment policy after `legacy`.
+3. This track finishes the threshold registry, on a new branch stacked on its stalled branch
+   (never pushing to that branch), and then adds the L3 signal check.
