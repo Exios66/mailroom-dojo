@@ -730,6 +730,23 @@ def test_band_projections_count_reviews_and_judge_calls_of_every_row(band_worksp
     assert total["spend_per_million_usd"] == pytest.approx(spend)
 
 
+def test_a_band_ceiling_breach_is_listed_with_its_class_and_subclass(band_workspace):
+    """The ceiling does not constrain a band, but a band whose out-of-fold review rate is above it
+    is listed in ``ceiling_breaches`` by id, class and subclass."""
+    set_registry_value(band_workspace["registry"], "review_ceiling_share", "0.05")
+    doc = fit(band_workspace["registry"], band_workspace["rows"], inputs={})
+    bands = doc["fitted"]["route.judge_band"]
+    expected = [
+        {"id": "route.judge_band", "class": name, "subclass": subclass}
+        for name, subclasses in sorted(bands.items())
+        for subclass, band in sorted(subclasses.items())
+        if band["reviewed"] > 0.05 * band["n"]
+    ]
+    assert expected
+    assert all(bands[item["class"]][item["subclass"]]["ceiling_breached"] for item in expected)
+    assert [item for item in doc["ceiling_breaches"] if item["id"] == "route.judge_band"] == expected
+
+
 def test_a_cutoff_only_fit_reads_no_band_policy(workspace):
     """Without judge band rows the fit neither reads nor lists the band's policy, and carries no
     judge_quality: a cutoff-only fit is what it was before the band existed."""

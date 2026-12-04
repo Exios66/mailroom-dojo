@@ -69,8 +69,16 @@ def test_report_labels_projections_and_lists_breaches(fitted):
     spend = f"{total['spend_per_million_usd']:.2f} (upper {total['spend_per_million_usd_upper']:.2f})"
     assert "| all classes | 160 | " in report and spend in report
     assert "## Review ceiling breaches (out-of-fold review rate above the ceiling)\n\nNone." in report
-    breached = {**fitted, "ceiling_breaches": [{"id": "route.archive_cutoff", "class": "letter"}]}
-    assert "- `route.archive_cutoff`, class letter" in render_report(breached)
+    breached = {
+        **fitted,
+        "ceiling_breaches": [
+            {"id": "route.archive_cutoff", "class": "letter"},
+            {"id": "route.judge_band", "class": "letter", "subclass": "notice"},
+        ],
+    }
+    lines = render_report(breached).splitlines()
+    assert "- `route.archive_cutoff`, class letter" in lines  # a cutoff has no subclass
+    assert "- `route.judge_band`, class letter, subclass notice" in lines
     assert "- `route.judge_band`" in report
 
 

@@ -149,6 +149,55 @@ def test_band_rates_and_the_judge_bar_are_out_of_fold():
     assert (fit.judged, fit.archived, fit.reviewed, fit.n) == (0, 0, 81, 81)  # its fold never saw it
 
 
+def known_answer_rows() -> list[FitRow]:
+    """Three score tiers whose band, (0.5, 0.9), every fold also picks, so the out-of-fold counts
+    are the hand counts below. Each judge call costs 0.3 USD = 0.2 review units.
+
+    - 0.9: 40 safe, 1 wrong the judge passes, 1 with a missed key field it flags. Archive 20 + 2
+      = 22 beats judging 42 * 0.2 + 20 + 1 = 29.4 and review 42.
+    - 0.5: 9 safe passed, 1 safe flagged (a false alarm), 2 wrong flagged, 1 missed key field
+      passed (a miss). Judging 13 * 0.2 + 2 + 3 = 7.6 beats review 13 and archive 42.
+    - 0.1: 10 wrong, all flagged. Review 10 beats judging 10 * 0.2 + 10 = 12.
+
+    Plus one unscorable row, and a second subclass with nothing correct to archive."""
+    spend = {"judge_spend": 0.3}
+    rows = [row(f"h{i:02d}", 0.9, **spend) for i in range(40)]
+    rows += [row("h-wrong", 0.9, wrong=True, judge_pass=True, **spend)]
+    rows += [row("h-missed", 0.9, missed=1, **spend)]
+    rows += [row(f"m{i:02d}", 0.5, **spend) for i in range(9)]
+    rows += [row("m-alarm", 0.5, judge_pass=False, **spend)]
+    rows += [row(f"m-wrong{i}", 0.5, wrong=True, **spend) for i in range(2)]
+    rows += [row("m-miss", 0.5, missed=1, judge_pass=True, **spend)]
+    rows += [row(f"l{i:02d}", 0.1, wrong=True, **spend) for i in range(10)]
+    rows += [row("unscorable", 0.5, scorable=False, **spend)]
+    rows += [row(f"x{i}", 0.3, wrong=True, doc_subclass="dead", **spend) for i in range(5)]
+    return rows
+
+
+def test_band_counts_rates_and_costs_match_a_hand_count():
+    """Known answer, exact: archives on the score and judge passes both count toward the wrong
+    rate; a miss is an unsafe pass; a false alarm is a flagged safe document out of the judged safe
+    ones; the mean cost includes the judge's spend; the unscorable row is counted on its own; a
+    subclass with nothing correct to archive is review_all."""
+    fits = keyed(cross_fit_band(known_answer_rows(), COSTS, **{**FIT, "min_documents": 10}))
+    fit = fits[("letter", "notice")]
+    assert (fit.low, fit.high, fit.basis, fit.fitted_on) == (0.5, 0.9, "fitted", "subclass")
+    assert (fit.n, fit.unscorable) == (65, 1)
+    assert (fit.archived, fit.judged, fit.judge_passed, fit.reviewed) == (42, 13, 10, 13)
+    assert (fit.wrong, fit.missed_key_fields) == (1, 2)
+    assert (fit.judge_misses, fit.judge_false_alarms, fit.judged_safe) == (1, 1, 10)
+    assert fit.wrong_rate == 1 / 52  # 1 wrong over 42 score archives + 10 judge passes
+    assert fit.judge_miss_rate == 1 / 10
+    assert fit.judge_false_alarm_rate == 1 / 10
+    assert (fit.review_rate, fit.judge_share) == (13 / 65, 13 / 65)
+    # 22 (archives) + 13 * 0.2 (judge spend) + 2 (the miss) + 3 (flags) + 10 (reviews) = 39.6
+    assert fit.mean_cost == float(Fraction("39.6") / 65)
+    assert fit.mean_spend_usd == pytest.approx(13 * 0.3 / 65, rel=1e-12)
+    assert (fit.gate_passes, fit.gate_misses) == (10, 1)
+    dead = fits[("letter", "dead")]
+    assert (dead.basis, dead.low, dead.high, dead.reviewed, dead.n) == ("review_all", None, None, 5, 5)
+
+
 def test_small_subclass_pools_within_its_own_class_only():
     """Below min_documents a subclass takes the band of its own class's rows, never one fitted on
     another class's; a class whose pool is also too small reviews all, however big the others."""
@@ -262,10 +311,11 @@ def test_judge_quality_counts_misses_per_pass_and_false_alarms_per_safe_document
     assert quality.miss_rate == quality.false_alarm_rate == 0.5
 
 
-def test_a_row_without_its_judge_fields_is_refused():
-    """A band needs the subclass and the judge's verdict on every row."""
-    bare = dataclasses.replace(row("d1", 0.5), judge_pass=None)
-    with pytest.raises(ValueError, match="judge_pass"):
+@pytest.mark.parametrize("field", ["judge_pass", "judge_spend_usd", "doc_subclass"])
+def test_a_row_without_its_judge_fields_is_refused(field):
+    """A band needs the subclass, the judge's verdict and the judge's spend on every row."""
+    bare = dataclasses.replace(row("d1", 0.5), **{field: None})
+    with pytest.raises(ValueError, match=field):
         cross_fit_band([bare], COSTS, **FIT)
 
 
