@@ -6,25 +6,26 @@ This workspace replaces three older repositories with packages around one run re
 
 ## Before you open a PR
 
-1. **One concern per PR.** A package feature, a fix, a docs change or a stage gate, not a
+1. **Check the roadmap trackers first** (#21 schemas, #25 labels), before you start. Do not
+   start a step in a tracker's live-work table; claim yours there no later than your first
+   push, and when it merges, record it there with its evidence
+   (`.claude/rules/roadmap-trackers.md`).
+2. **One concern per PR.** A package feature, a fix, a docs change or a stage gate, not a
    mix.
-2. **Commit in the `.gitmessage` shape** (at the repository root): `type(scope): imperative
+3. **Commit in the `.gitmessage` shape** (at the repository root): `type(scope): imperative
    summary`, a blank line, then `Why:`, `What changed:`, `Testing: <command> -> <summary
    line>` and `Refs:`. A `Co-Authored-By` trailer is fine.
-3. **Vet it for bugs.** Every behaviour change has a test; every bug fix has a test that
+4. **Vet it for bugs.** Every behaviour change has a test; every bug fix has a test that
    fails before the fix and passes after. Tests must be able to detect failure: injected
    faults, property and stateful tests where code touches disk, processes or concurrency,
    and one deliberate mutation shown to turn a test red. Tests use `tmp_path`, never a
    shared `/tmp` path, and must pass in any order and under `pytest-xdist` (`-n auto`).
    CI currently runs them serially; a follow-up adds `-n auto`.
-4. **Run the local gate on the final commit, on a clean tree**: each touched package's
+5. **Run the local gate on the final commit, on a clean tree**: each touched package's
    suite, `PYTHONDONTWRITEBYTECODE=1 python -m pytest tools/governance/tests -q
    --import-mode=importlib -p no:cacheprovider` (no caches in the tree until a
    `.gitignore` lands), and `bash .circleci/check_no_session_links.sh`. Never skip, loosen or disable a test to get
    green; reproduce a CI failure locally before fixing it.
-5. **Check and update the roadmap trackers** (#21 schemas, #25 labels). Do not start a step
-   in a tracker's live-work table; when your step merges, record it there with its
-   evidence (`.claude/rules/roadmap-trackers.md`).
 6. **Keep the knowledge wiki current.** Run its regular check and update the page this
    change affects (`.claude/rules/wiki-upkeep.md`): a PR opened, merged or closed, a
    schema version finished, a doc moved.

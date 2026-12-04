@@ -142,6 +142,8 @@ the owner. Never review an unchanged commit.
 
 ## 4. Push and open a draft PR (only when asked)
 
+- For a roadmap step, claim its row in the tracker's live-work table no later than this
+  first push (`.claude/rules/roadmap-trackers.md`).
 - Push the designated branch only: `git push -u origin <branch>`. Never force-push and
   never rewrite pushed history. Deleting a PR's branch or emptying it closes the PR, and a
   closed PR whose head was force-pushed has not been reopenable here; open a replacement.

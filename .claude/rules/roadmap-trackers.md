@@ -34,16 +34,20 @@ current when the PR opens or changes scope.
 Work on a roadmap step is not done until its tracker says so. When its PR merges into
 `main`, in the same session, update the tracker body:
 
-1. Tick the roadmap item, or move it from "ahead" to "done".
-2. Add a dated entry to the round log (or the tracker's shipped list) that carries the
-   evidence of the shipped work:
+1. Tick the roadmap item if it is not ticked yet, and make its note say it is on `main`,
+   with the squash sha (#21's legend ticks an item once it is built and reviewed).
+2. Add a dated entry that carries the evidence of the shipped work. On #21 it is a row in
+   the **Round log**, and the links in **Where the schemas are** move to the merged
+   commit; on #25 it is a line in the log table under **How this issue is kept current**.
+   The entry carries:
    - the PR number and the squash commit on `main` (short sha);
    - pinned links to what shipped (`blob/<12-char sha>/<path>`, each URL under about 145
      characters, so the server does not break it);
    - the gates run on the merged head, each with its command, exit code and summary line
      (`.claude/rules/evidence-contract.md`), and what was not verified;
    - for a schema version or contract, its id and hash, and what replaces what.
-3. Remove the step's live-work row, and update the "Last updated" line.
+3. Remove the step's live-work row, and update the dated status line at the top (#21's
+   **Last updated**, #25's **Status**).
 4. Re-read the body and check every link and sha against `main`.
 
 A PR that closes unmerged, or work that stops halfway, updates the row instead: its state,
@@ -55,9 +59,12 @@ or a hand-off (`.claude/rules/orchestration.md`).
   (`.claude/rules/orchestration.md`, rule 6); a subagent returns the evidence in its report
   for the orchestrator to record.
 - Edit the issue body; never post a comment from a cloud session. Every body write from a
-  cloud session gets a tool footer appended, so batch the session's tracker edits into one
-  write, then follow `.claude/rules/pr-flow.md`, step 0, fallback: ask the owner to delete
+  cloud session gets a tool footer appended, so batch the session's tracker edits into as
+  few writes as you can (the live-work claim still goes in no later than your first push),
+  then follow `.claude/rules/pr-flow.md`, step 0, fallback: ask the owner to delete
   the footer by hand, or, when the write is refused, give the owner the new text to paste.
+- When a tracker's own "How this issue is kept current" section and this rule differ, this
+  rule wins; bring that section in line at your next write.
 - Keep the tracker public-safe: counts, ids, hashes, paths and commands only; no document
   text, names, tokens, local paths or session links.
 - The wiki follows the tracker: update `knowledge/synthesis/syn-core-extraction-schemas.md`
