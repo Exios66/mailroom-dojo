@@ -17,9 +17,9 @@ and types only, never values or document text.
 | Field types | this repository's client profile, `config/clients/mailroom-dataset/profile.yaml` | none recorded |
 | Bars and thresholds | `config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml`, version `2026-12-03.2` | copied into the script, see below |
 
-The field types came from the profile on #20's branch at build time (the profile is on `main`
-since #20); no hash was recorded and the commit is not known. A rebuild should pin the profile's
-sha256 here. The bars, the simple types, the descriptive fields and the 0.90 near-constant
+The field types came from the profile on #20's branch at build time; no hash was recorded then.
+All 942 field types recompute exactly from the profile on `main` at `8a54d80` (sha256 first 12
+`5d1f895089c6`), so that is the pinned profile for this catalog. The bars, the simple types, the descriptive fields and the 0.90 near-constant
 threshold are copied into the script from `evidence-rules.yaml` version `2026-12-03.2`, not read
 from it: a rebuild after that file changes must update them in the script first.
 
@@ -63,6 +63,25 @@ working file: never commit it (`.gitignore` lists it as a backstop). Only
   bars); `silver_thin` (some candidates, under the bars); `silver_unvetted` (silver values, none
   corroborated); `no_values`.
 - `core_role`: `core`, `subclass_add`, `core_excluded_here` or `not_in_schema`, from core fields v1.
+
+- `labelled` counts every cell present in the overlay except `unlabeled`, including
+  `disputed_unresolved`, and `dominant_share` compares values as lowercased strings. Both differ
+  from the measures of the same names in `mailroom_labels.evidence` (scorable labels in counted
+  tiers; canonical JSON with lists as multisets), so this catalog's counts will not match the
+  field-evidence report exactly.
+
+## Known limits (fix in the next dated rebuild)
+
+- **Tuning copied into code.** The bars, simple types, descriptive fields, the 0.90 threshold and
+  the source-to-tier map are copied into `silver_catalog.py`, against the rule that tuning lives in
+  `config/`. The next rebuild should read `evidence-rules.yaml` and assert its `version`.
+- **Field contracts not applied.** `gap_status` ignores the evidence rules' `needs_contract`
+  requirement. `correspondence/*/urgency` is `promote_ready` in four subclasses (email,
+  meeting_request, memo, notice), but its labels cannot be truth until its field contract is on
+  `main` (#24). Do not target it in a gate round before then.
+- **Rounding before the threshold.** `dominant_share` is rounded to three places before the
+  `>= 0.90` test, so a true share in [0.8995, 0.90) would count as `near_constant`. No row in this
+  catalog is affected (the rows at 0.9 are exactly 18/20 and 9/10).
 
 The rules and bars are provisional (threshold method design). The owner removed
 `instrument_kind` from the rights_instrument add-ons on 2026-12-04; PR #603 still lists it. The
