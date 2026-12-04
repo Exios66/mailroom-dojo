@@ -11,9 +11,20 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from labels_testkit import hub_row, interim_row, make_snapshot, near_gold_row, profile, review_row, text_hash
-from mailroom_labels.layers import corpus_index, read_layers
+from labels_testkit import (
+    hub_row,
+    interim_row,
+    make_snapshot,
+    near_gold_row,
+    profile,
+    review_row,
+    review_row_v2,
+    staged_row,
+    text_hash,
+)
+from mailroom_labels.layers import CURRENT_LAYER_SCHEMA, corpus_index, read_layers
 from mailroom_labels.models import PRESENCES, CorpusEntry, LayerRecord
+from mailroom_labels.quality import check_dirs
 from mailroom_labels.resolve import resolve
 from mailroom_labels.snapshot import load_snapshot_set
 
@@ -27,12 +38,13 @@ PROFILE = profile()
 ORACLE_RANK = {
     "review:gold": 0,
     "interim:correction": 1,
-    "hub": 2,
-    "review:near_gold": 3,
-    "interim:gap_fill": 4,
-    "interim:derived": 5,
-    "hub:absent": 6,
-    "near_gold": 7,
+    "staged": 2,
+    "hub": 3,
+    "review:near_gold": 4,
+    "interim:gap_fill": 5,
+    "interim:derived": 6,
+    "hub:absent": 7,
+    "near_gold": 8,
 }
 ORACLE_STATUS = {
     "review:gold": "gold",
@@ -43,6 +55,14 @@ ORACLE_STATUS = {
     "review:near_gold": "near_gold",
     "hub:absent": "hub",
     "near_gold": "near_gold",
+    "staged": "staged",
+}
+ORACLE_TIER = {
+    "gold": "gold",
+    "hub": "ground_truth",
+    "interim": "silver",
+    "near_gold": "silver",
+    "staged": "silver",
 }
 ORACLE_FIELDS = {
     "letter": {"sender", "recipient", "sent_on", "urgency", "action_items", "amount"},
@@ -58,6 +78,8 @@ def oracle_stale(r: LayerRecord, entry: CorpusEntry | None) -> bool:
         return True
     if r.doc_class is not None and r.doc_class != entry.doc_class:
         return True
+    if r.layer == "staged":  # a staged subclass is a reviewed correction
+        return False
     return r.subclass is not None and r.subclass != entry.subclass
 
 
@@ -67,7 +89,11 @@ def oracle(records: list[LayerRecord], index: dict[str, CorpusEntry]) -> dict:
         mine = [r for r in records if r.document_id == doc]
         entry = index.get(doc)
 
-        def stale(r: LayerRecord, entry: CorpusEntry | None = entry) -> bool:
+        subs = {r.subclass for r in mine if r.layer == "staged" and r.subclass and not oracle_stale(r, entry)}
+
+        def stale(r: LayerRecord, entry: CorpusEntry | None = entry, subs: set = subs) -> bool:
+            if r.layer == "staged" and r.subclass and len(subs) > 1:
+                return True  # staged cuts that disagree on the subclass
             return oracle_stale(r, entry)
 
         verified = entry is not None and entry.text_verified and not any(stale(r) for r in mine)
@@ -99,10 +125,21 @@ def oracle(records: list[LayerRecord], index: dict[str, CorpusEntry]) -> dict:
                     json.dumps(r.value, sort_keys=True),
                 ),
             )[0]
-            fields[fld] = (win.value, ORACLE_STATUS[win.rank], win.rank, win.presence)
+            if win.rank in ("review:gold", "staged"):  # equal to a Hub label: the Hub label stays
+                same = [
+                    r
+                    for r in truth
+                    if r.rank in ("hub", "hub:absent")
+                    and r.presence == win.presence
+                    and json.dumps(r.value, sort_keys=True) == json.dumps(win.value, sort_keys=True)
+                ]
+                if same:
+                    win = sorted(same, key=lambda r: (ORACLE_RANK[r.rank], r.snapshot_id, r.file, r.line))[0]
+            status = ORACLE_STATUS[win.rank]
+            fields[fld] = (win.value, status, ORACLE_TIER[status], win.rank, win.presence)
         scorable = {
             f
-            for f, (_, _, _, presence) in fields.items()
+            for f, (_, _, _, _, presence) in fields.items()
             if verified and f in ORACLE_FIELDS.get(doc_class, set()) and presence != "not_applicable"
         }
         out[doc] = (verified, fields, untrusted, scorable)
@@ -113,7 +150,7 @@ def as_oracle_shape(docs) -> dict:
     return {
         d.document_id: (
             d.verified,
-            {f: (lab.value, lab.status, lab.rank, lab.presence) for f, lab in d.fields.items()},
+            {f: (lab.value, lab.status, lab.tier, lab.rank, lab.presence) for f, lab in d.fields.items()},
             set(d.untrusted),
             set(d.scorable_fields),
         )
@@ -150,7 +187,7 @@ def layer_sets(draw):
                 source=f"src-{rank}",
                 content_sha256=None if sha is None else (text_hash(doc)[:16] if sha == "good" else "0" * 16),
                 doc_class=draw(st.sampled_from([None, "letter", "letter", "filing"])),
-                subclass=draw(st.sampled_from([None, "email"])),
+                subclass=draw(st.sampled_from([None, "email", "memo"])),
                 snapshot_id=f"s{draw(st.integers(0, 2))}",
                 file="rows.jsonl",
                 line=i + 1,
@@ -197,14 +234,23 @@ def test_resolver_invariants(data, rnd) -> None:
                 r.rank for r in mine if r.field == name and not oracle_stale(r, index.get(doc.document_id))
             }
             if "review:gold" in fresh:
-                assert label.rank == "review:gold", "a gold decision always wins"
+                confirms_hub = label.rank in ("hub", "hub:absent") and any(
+                    r.rank == "review:gold" and r.value == label.value and r.presence == label.presence
+                    for r in mine
+                    if r.field == name and not oracle_stale(r, index.get(doc.document_id))
+                )
+                assert label.rank == "review:gold" or confirms_hub, (
+                    "a gold decision always wins, unless it confirms the Hub label"
+                )
             if "hub" in fresh:
-                assert label.rank in {"hub", "review:gold", "interim:correction"}, (
+                assert label.rank in {"hub", "review:gold", "interim:correction", "staged"}, (
                     "Hub is never replaced by a fill"
                 )
             if "hub:absent" in fresh:
                 assert label.rank != "near_gold", "a Hub absence is never replaced by a near_gold label"
             assert len(label.layers_seen) == len([r for r in mine if r.field == name])
+            assert label.tier == PROFILE.tier_of(label.status)
+            assert name in doc.fields_by_tier[label.tier]
         for name, facts in doc.untrusted.items():
             assert name not in doc.fields
             assert all(f.stale or f.rank == "interim:disputed" for f in facts)
@@ -454,3 +500,262 @@ def test_an_audit_decision_never_beats_a_hub_value_or_a_correction(tmp_path: Pat
         "Audit R",
         "review:near_gold",
     )
+
+
+# --- G1: the staged rank and tiers ----------------------------------------------------------
+
+
+def _one_field(tmp_path: Path, *, staged: bool = True, extra: list[Path] = ()) -> object:
+    hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Hub"})])
+    dirs = [hub, *extra]
+    if staged:
+        dirs.append(make_snapshot(tmp_path, "staged", [staged_row("D1", {"sender": "Staged"})]))
+    return resolve_dirs(dirs)["D1"]
+
+
+def test_a_staged_value_outranks_hub_and_is_silver(tmp_path: Path) -> None:
+    doc = _one_field(tmp_path)
+    label = doc.fields["sender"]
+    assert (label.value, label.rank, label.status, label.tier) == ("Staged", "staged", "staged", "silver")
+    assert [f.rank for f in label.layers_seen] == ["staged", "hub"]
+    assert "sender" in doc.scorable_fields  # silver is still scorable
+    assert doc.fields_by_tier == {
+        "gold": frozenset(),
+        "ground_truth": frozenset(),
+        "silver": frozenset({"sender"}),
+    }
+
+
+def test_a_staged_value_loses_to_review_gold(tmp_path: Path) -> None:
+    review = make_snapshot(
+        tmp_path,
+        "review",
+        [review_row_v2("D1", "sender", "Gold")],
+        layer_schema=CURRENT_LAYER_SCHEMA["review"],
+    )
+    label = _one_field(tmp_path, extra=[review]).fields["sender"]
+    assert (label.value, label.rank, label.tier) == ("Gold", "review:gold", "gold")
+
+
+def test_a_staged_value_loses_to_an_interim_correction(tmp_path: Path) -> None:
+    interim = make_snapshot(tmp_path, "interim", [interim_row("D1", {"sender": ("correction", "Fixed")})])
+    label = _one_field(tmp_path, extra=[interim]).fields["sender"]
+    assert (label.value, label.rank, label.tier) == ("Fixed", "interim:correction", "silver")
+
+
+def test_a_staged_value_beats_a_near_gold_review(tmp_path: Path) -> None:
+    review = make_snapshot(tmp_path, "review", [review_row("D1", "sender", "Audit")])
+    label = _one_field(tmp_path, extra=[review]).fields["sender"]
+    assert label.rank == "staged"
+
+
+def test_a_hub_value_is_ground_truth(tmp_path: Path) -> None:
+    doc = _one_field(tmp_path, staged=False)
+    assert doc.fields["sender"].tier == "ground_truth"
+    assert doc.fields_by_tier["ground_truth"] == frozenset({"sender"})
+
+
+def test_an_unsigned_duplicate_of_a_gold_decision_changes_nothing(tmp_path: Path) -> None:
+    """Review focus 4 (the G1 half): an unsigned gate row over a gold cell is near_gold, so the
+    gold value still wins and the unsigned row is only seen."""
+    signed = make_snapshot(
+        tmp_path,
+        "review",
+        [review_row_v2("D1", "sender", "Gold")],
+        layer_schema=CURRENT_LAYER_SCHEMA["review"],
+    )
+    unsigned_gate = {"round_id": "round-synthetic-2", "basis": "human_decision", "signed_by": None}
+    unsigned = make_snapshot(
+        tmp_path,
+        "review",
+        [review_row_v2("D1", "sender", "Other", gate=unsigned_gate)],
+        snapshot_id="review-unsigned",
+        layer_schema=CURRENT_LAYER_SCHEMA["review"],
+    )
+    label = _one_field(tmp_path, staged=False, extra=[signed, unsigned]).fields["sender"]
+    assert (label.value, label.rank, label.tier) == ("Gold", "review:gold", "gold")
+    assert ("review:near_gold", "Other") in {(f.rank, f.value) for f in label.layers_seen}
+
+
+# --- a gate round that confirms a Hub label leaves it ground truth (ADR-0011) ---------------
+
+_V2 = CURRENT_LAYER_SCHEMA["review"]
+_GATES = {
+    "human_decision": True,
+    "human_audit": True,
+    "model_accept_in_passed_round": False,
+}
+
+
+def _gated(tmp_path: Path, basis: str, value: object, hub_fields: dict, *, staged: bool = False):
+    human = _GATES[basis]
+    gate = {"round_id": "round-synthetic-1", "basis": basis, "signed_by": "XY"}
+    row = review_row_v2("D1", "sender", value, human=human, gate=gate, verdict="accept")
+    dirs = [
+        make_snapshot(tmp_path, "hub", [hub_row("D1", fields=hub_fields)]),
+        make_snapshot(tmp_path, "review", [row], layer_schema=_V2),
+    ]
+    if staged:
+        dirs.append(make_snapshot(tmp_path, "staged", [staged_row("D1", {"sender": "Staged"})]))
+    return resolve_dirs(dirs)["D1"].fields["sender"]
+
+
+@pytest.mark.parametrize("basis", sorted(_GATES))
+def test_a_signed_gate_row_equal_to_the_hub_value_resolves_as_hub_ground_truth(
+    tmp_path: Path, basis: str
+) -> None:
+    label = _gated(tmp_path, basis, "Hub", {"sender": "Hub"})
+    assert (label.value, label.rank, label.status, label.tier) == ("Hub", "hub", "hub", "ground_truth")
+    assert "review:gold" in [f.rank for f in label.layers_seen]  # the confirmation stays visible
+
+
+@pytest.mark.parametrize("basis", sorted(_GATES))
+def test_a_confirmed_hub_value_stays_ground_truth_over_a_staged_value(tmp_path: Path, basis: str) -> None:
+    label = _gated(tmp_path, basis, "Hub", {"sender": "Hub"}, staged=True)
+    assert (label.value, label.rank, label.tier) == ("Hub", "hub", "ground_truth")
+
+
+def test_a_confirmed_hub_documented_absence_stays_ground_truth(tmp_path: Path) -> None:
+    label = _gated(tmp_path, "human_audit", None, {"sender": None})
+    assert (label.value, label.rank, label.tier) == (None, "hub:absent", "ground_truth")
+
+
+@pytest.mark.parametrize("basis", sorted(_GATES))
+def test_a_signed_gate_row_that_differs_from_the_hub_or_has_no_hub_value_is_gold(
+    tmp_path: Path, basis: str
+) -> None:
+    differs = _gated(tmp_path / "a", basis, "Gate", {"sender": "Hub"})
+    assert (differs.value, differs.rank, differs.tier) == ("Gate", "review:gold", "gold")
+    no_hub = _gated(tmp_path / "b", basis, "Gate", {})
+    assert (no_hub.value, no_hub.rank, no_hub.tier) == ("Gate", "review:gold", "gold")
+
+
+# --- a staged row's subclass is the sandbox's reviewed subclass, not staleness ---------------
+
+
+def test_a_staged_subclass_correction_keeps_the_document_scorable(tmp_path: Path) -> None:
+    hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Hub", "recipient": "R"})])
+    staged = make_snapshot(tmp_path, "staged", [staged_row("D1", {"sender": "Staged"}, subclass="memo")])
+    doc = resolve_dirs([hub, staged])["D1"]
+    assert (doc.verified, doc.unverified_reasons) == (True, ())
+    assert doc.subclass == "memo"  # the staged (reviewed) subclass is the document's subclass
+    assert doc.scorable_fields == frozenset({"sender", "recipient"})
+    assert doc.fields["sender"].rank == "staged"
+    report, _ = check_dirs([hub, staged], profile())
+    assert [f.kind for f in report.findings] == []
+
+
+def test_a_staged_row_with_another_class_is_still_stale(tmp_path: Path) -> None:
+    hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Hub"})])
+    staged = make_snapshot(
+        tmp_path, "staged", [staged_row("D1", {"sender": "Staged"}, doc_class="filing", subclass="annual")]
+    )
+    doc = resolve_dirs([hub, staged])["D1"]
+    assert (doc.verified, doc.unverified_reasons) == (False, ("stale_label",))
+
+
+def test_two_staged_rows_that_disagree_on_the_subclass_make_the_document_unverified(tmp_path: Path) -> None:
+    hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Hub"})])
+    a = make_snapshot(
+        tmp_path, "staged", [staged_row("D1", {"sender": "A"}, subclass="memo")], snapshot_id="st-a"
+    )
+    b = make_snapshot(
+        tmp_path, "staged", [staged_row("D1", {"recipient": "B"}, subclass="email")], snapshot_id="st-b"
+    )
+    doc = resolve_dirs([hub, a, b])["D1"]
+    assert (doc.verified, doc.unverified_reasons) == (False, ("stale_label",))
+
+
+def test_a_staged_subclass_the_profile_does_not_know_is_an_unknown_subclass(tmp_path: Path) -> None:
+    hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Hub"})])
+    staged = make_snapshot(tmp_path, "staged", [staged_row("D1", {"sender": "Staged"}, subclass="fax")])
+    report, _ = check_dirs([hub, staged], profile())
+    assert [(f.kind, f.doc) for f in report.findings] == [("unknown_subclass", "D1")]
+
+
+# --- a staged value equal to the Hub label leaves it ground truth (design section 2) ---------
+
+
+def _staged_over_hub(tmp_path: Path, staged: dict, hub_fields: dict):
+    dirs = [
+        make_snapshot(tmp_path, "hub", [hub_row("D1", fields=hub_fields)]),
+        make_snapshot(tmp_path, "staged", [staged_row("D1", staged)]),
+    ]
+    return resolve_dirs(dirs)["D1"]
+
+
+def test_a_staged_value_equal_to_the_hub_value_resolves_as_hub_ground_truth(tmp_path: Path) -> None:
+    label = _staged_over_hub(tmp_path, {"sender": "Hub"}, {"sender": "Hub"}).fields["sender"]
+    assert (label.value, label.rank, label.status, label.tier) == ("Hub", "hub", "hub", "ground_truth")
+    assert [f.rank for f in label.layers_seen] == ["staged", "hub"]  # the staged row stays visible
+
+
+def test_a_staged_absence_equal_to_a_hub_absence_resolves_as_hub_ground_truth(tmp_path: Path) -> None:
+    label = _staged_over_hub(tmp_path, {"sender": None}, {"sender": None}).fields["sender"]
+    assert (label.value, label.presence, label.rank, label.tier) == (
+        None,
+        "schema_documented_absence",
+        "hub:absent",
+        "ground_truth",
+    )
+
+
+def test_a_staged_value_whose_presence_differs_from_the_hub_stays_staged(tmp_path: Path) -> None:
+    staged = {"sender": (None, "not_applicable")}
+    label = _staged_over_hub(tmp_path, staged, {"sender": None}).fields["sender"]
+    assert (label.rank, label.tier) == ("staged", "silver")
+
+
+def test_a_staged_value_that_differs_from_the_hub_stays_staged_silver(tmp_path: Path) -> None:
+    label = _staged_over_hub(tmp_path, {"sender": "rc19"}, {"sender": "Hub"}).fields["sender"]
+    assert (label.value, label.rank, label.tier) == ("rc19", "staged", "silver")
+
+
+def test_a_staged_value_equal_to_a_stale_hub_label_is_not_a_confirmation(tmp_path: Path) -> None:
+    """A Hub row whose hash disagrees with the index (a second Hub snapshot of the document) is
+    stale and never truth, so the staged value cannot borrow its tier."""
+    hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"recipient": "R"})], snapshot_id="hub-a")
+    stale = make_snapshot(
+        tmp_path, "hub", [hub_row("D1", fields={"sender": "Hub"}, sha="0" * 64)], snapshot_id="hub-b"
+    )
+    staged = make_snapshot(tmp_path, "staged", [staged_row("D1", {"sender": "Hub"})])
+    doc = resolve_dirs([hub, stale, staged])["D1"]
+    assert [(f.rank, f.stale) for f in doc.fields["sender"].layers_seen] == [("staged", False), ("hub", True)]
+    assert (doc.fields["sender"].rank, doc.fields["sender"].tier) == ("staged", "silver")
+
+
+# --- where the document's subclass came from ----------------------------------------------
+
+
+def test_the_subclass_source_is_the_hub_index_or_the_staged_correction(tmp_path: Path) -> None:
+    hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Hub"})])
+    assert (resolve_dirs([hub])["D1"].subclass, resolve_dirs([hub])["D1"].subclass_source) == ("email", "hub")
+    memo = make_snapshot(tmp_path, "staged", [staged_row("D1", {"sender": "S"}, subclass="memo")])
+    doc = resolve_dirs([hub, memo])["D1"]
+    assert (doc.subclass, doc.subclass_source) == ("memo", "staged")
+
+
+def test_a_staged_row_naming_the_hub_subclass_is_still_a_staged_source(tmp_path: Path) -> None:
+    hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Hub"})])
+    same = make_snapshot(tmp_path, "staged", [staged_row("D1", {"sender": "S"}, subclass="email")])
+    doc = resolve_dirs([hub, same])["D1"]
+    assert (doc.subclass, doc.subclass_source) == ("email", "staged")
+
+
+def test_conflicting_staged_subclasses_leave_the_hub_subclass(tmp_path: Path) -> None:
+    hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Hub"})])
+    a = make_snapshot(
+        tmp_path, "staged", [staged_row("D1", {"sender": "A"}, subclass="memo")], snapshot_id="st-a"
+    )
+    b = make_snapshot(
+        tmp_path, "staged", [staged_row("D1", {"recipient": "B"}, subclass="email")], snapshot_id="st-b"
+    )
+    doc = resolve_dirs([hub, a, b])["D1"]
+    assert (doc.subclass, doc.subclass_source, doc.verified) == ("email", "hub", False)
+
+
+def test_a_document_missing_from_the_index_takes_its_subclass_from_a_layer(tmp_path: Path) -> None:
+    hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Hub"})])
+    ng = make_snapshot(tmp_path, "near_gold", [near_gold_row("D9", {"sender": "X"}, "letter", "memo")])
+    doc = resolve_dirs([hub, ng])["D9"]
+    assert (doc.subclass, doc.subclass_source) == ("memo", "layer")

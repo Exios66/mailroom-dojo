@@ -1,4 +1,9 @@
-"""Import review decisions into a ``review`` snapshot (``mailroom-labels/review/v1``).
+"""Import review decisions into a ``review`` snapshot (``mailroom-labels/review/v2``).
+
+Every imported decision is written with ``reviewer.id`` and ``reviewer.initials`` null and a
+null ``gate``: a review made outside a signed gold gate round is silver
+(``review:near_gold``), a person's included (ADR-0011). A decision line that carries its own
+``gate`` key is a rejected line: gate blocks come only from a gate round's import.
 
 Two native shapes come in:
 
@@ -13,7 +18,8 @@ Two native shapes come in:
   ``replaced``: whether a later dated human decision on the same label settled it). Any
   other decision word cannot be imported and is listed under ``source.not_imported`` (which
   refuses the import, see ``common.refuse_dropped``). The reviewer is ``{model: human,
-  role: <source>}``: a human desk decision is ``gold``. No initials are invented.
+  role: <source>}``: a human desk decision outside a gate round is ``near_gold`` (silver).
+  No initials are invented.
 
 Rules, applied per (document, field):
 
@@ -158,7 +164,18 @@ def _from_decision(line: SourceLine, rejected: list) -> dict[str, Any] | None:
             {"file": line.file, "line": line.line, "reason": "reviewer or entry has the wrong shape"}
         )
         return None
+    if "gate" in d:
+        rejected.append(
+            {
+                "file": line.file,
+                "line": line.line,
+                "reason": "a gate block is written only by a gate round's import, never by import-review",
+            }
+        )
+        return None
     row = dict(d)
+    row["reviewer"] = _v2_reviewer(reviewer)
+    row["gate"] = None
     row["origin"] = [line.origin]
     row.setdefault("reviewed_at", None)
     try:
@@ -231,12 +248,18 @@ def _from_desk(
         "doc_id": d["doc_id"],
         "field": d["field"],
         "verdict": DESK_VERDICTS[decision],
-        "reviewer": {"model": HUMAN_MODEL, "role": d["source"]},
+        "reviewer": _v2_reviewer({"model": HUMAN_MODEL, "role": d["source"]}),
+        "gate": None,
         "note": note,
         "entry": {"value": d["value"]},
         "origin": [line.origin],
         "reviewed_at": d["reviewed_at"],
     }
+
+
+def _v2_reviewer(reviewer: Mapping[str, Any]) -> dict[str, Any]:
+    """The review v2 reviewer: the source's model and role, no id or initials (none invented)."""
+    return {"model": reviewer["model"], "role": reviewer["role"], "id": None, "initials": None}
 
 
 def _label(row: Mapping[str, Any]) -> tuple[str, str]:
@@ -469,7 +492,7 @@ def build_review(
         sort_key=review_row_order,
         snapshot_id=snapshot_id or out_dir.name,
         kind="review",
-        layer_schema=CURRENT_LAYER_SCHEMA["review"],
+        layer_schema=CURRENT_LAYER_SCHEMA["review"],  # v2, every gate null: silver until a gate round
         source=source,
         known_warnings=known_warnings,
         builder=builder_name("import-review"),

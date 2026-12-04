@@ -6,7 +6,8 @@
 ``coverage`` verify, then resolve and write the coverage report (JSON and Markdown).
              Exit 1, writing nothing, when verification finds an error.
 
-``import-hub``, ``import-interim``, ``import-near-gold``, ``import-review``
+``import-hub``, ``import-interim``, ``import-near-gold``, ``import-review``,
+``import-subclass-corrections``
              build a snapshot from local source files (never the network). With
              ``--check`` they build into a temporary directory and compare it byte for
              byte with the committed snapshot instead of writing: exit 0 identical,
@@ -16,6 +17,17 @@
              it cannot order against a decision) unless ``--allow-rejected`` is given;
              then it is listed in the manifest and ``verify`` reports it as an error.
              An ``unsure`` desk mark on its own is a normal outcome, never refused.
+``evidence`` write the field evidence report (JSON and Markdown) for a named label set of
+             ``label-sets.yaml``, a split and the scoring profile; exit 1 when the set
+             fails its gate or an input is invalid.
+``check-full-spans``
+             re-derive every concise evidence excerpt of an overlay snapshot from its
+             ``full_span`` pointer against a source checkout at the pinned commit; exit 0 when
+             all agree, 1 otherwise.
+``import-splits``
+             copy a split assignments file into ``config/clients/<client>/splits/<id>/`` with
+             its manifest, after checking it against its source manifest and the corpus index
+             (``--index``, the Hub snapshot). ``--check`` compares a fresh build with ``--out``.
 
 Usage errors (a missing option, a profile that does not validate) exit 2.
 """
@@ -24,6 +36,9 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
+import tempfile
+from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated, Any
@@ -33,24 +48,30 @@ import yaml
 
 from mailroom_labels.coverage import coverage as build_coverage
 from mailroom_labels.coverage import render_markdown
-from mailroom_labels.errors import ProfileError
+from mailroom_labels.errors import ConfigError, LabelsError, ProfileError
+from mailroom_labels.evidence import render_evidence_markdown, report_json
+from mailroom_labels.evidence_rules import judged_evidence_from_files
 from mailroom_labels.importers import (
     ImportRefused,
     build_hub,
     build_interim,
     build_near_gold,
     build_review,
+    build_subclass_corrections,
     check_snapshot,
 )
 from mailroom_labels.importers.common import file_sha256, known_warnings_for
+from mailroom_labels.importers.excerpts import check_full_spans
 from mailroom_labels.importers.hub import load_hub_pins
+from mailroom_labels.importers.overlay import load_excerpt_policy
 from mailroom_labels.layers import corpus_index, read_layers
 from mailroom_labels.models import SNAPSHOT_ID_PATTERN
 from mailroom_labels.profile import ClientProfile, load_profile
 from mailroom_labels.quality import QualityReport, check_dirs
 from mailroom_labels.quality import verify as quality_verify
 from mailroom_labels.resolve import resolve
-from mailroom_labels.snapshot import snapshot_refs
+from mailroom_labels.snapshot import load_snapshot, snapshot_refs
+from mailroom_labels.splits import build_splits
 
 __all__ = ["app"]
 
@@ -112,8 +133,8 @@ def coverage(
         _print_report(report)
         typer.echo("coverage not written: fix the errors first", err=True)
         raise typer.Exit(1)
-    read = read_layers(loaded)
-    docs = resolve(read.records, prof, corpus_index(read.corpus))
+    read = read_layers(loaded, legacy_gold_reviews=prof.legacy_gold_reviews)
+    docs = resolve(read.records, prof, corpus_index(read.corpus), read.subclass_corrections)
     result = build_coverage(docs, prof, snapshot_refs(loaded))
     json_out.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     md_out.write_text(render_markdown(result), encoding="utf-8")
@@ -248,9 +269,33 @@ def _overlay_command(name: str, build: Callable[..., Any], what: str) -> None:
         snapshot_id: IdOpt = None,
         known_warnings: KnownOpt = None,
         allow_rejected: AllowOpt = False,
+        excerpt_policy: Annotated[
+            Path | None,
+            typer.Option(
+                "--excerpt-policy",
+                help="overlay-import.yaml: cap evidence excerpts (never values); none copies them as given.",
+            ),
+        ] = None,
+        full_excerpts_also_at: Annotated[
+            str | None,
+            typer.Option(
+                "--full-excerpts-also-at",
+                help="<commit>:<path> of an earlier snapshot here that also holds the full excerpts.",
+            ),
+        ] = None,
         check: CheckOpt = False,
     ) -> None:
         sid = snapshot_id or out.name
+        try:
+            policy = None if excerpt_policy is None else load_excerpt_policy(excerpt_policy)
+        except ConfigError as exc:
+            raise _usage_error(str(exc)) from exc
+        also_at = None
+        if full_excerpts_also_at is not None:
+            at_commit, _, at_path = full_excerpts_also_at.partition(":")
+            if not re.fullmatch(r"[0-9a-f]{40}", at_commit) or not at_path or at_path.startswith("/"):
+                raise _usage_error("--full-excerpts-also-at: <40-hex commit>:<repository-relative path>")
+            also_at = {"repository": "this repository", "commit": at_commit, "path": at_path}
         _run_import(
             out,
             check,
@@ -263,6 +308,8 @@ def _overlay_command(name: str, build: Callable[..., Any], what: str) -> None:
                 snapshot_id=sid,
                 known_warnings=known_warnings_for(known_warnings, sid),
                 allow_rejected=allow_rejected,
+                excerpt_policy=policy,
+                full_excerpts_also_at=also_at,
             ),
             sid,
         )
@@ -273,6 +320,26 @@ def _overlay_command(name: str, build: Callable[..., Any], what: str) -> None:
 
 _overlay_command("import-interim", build_interim, "interim")
 _overlay_command("import-near-gold", build_near_gold, "near-gold")
+
+
+@app.command("check-full-spans")
+def check_full_spans_command(
+    snapshot: Annotated[Path, typer.Option("--snapshot", help="An overlay snapshot with capped excerpts.")],
+    source_root: Annotated[
+        Path, typer.Option("--source-root", help="A checkout of the source repository at the pinned commit.")
+    ],
+) -> None:
+    """Re-derive every concise excerpt from its full_span pointer; exit 0 when all agree, 1 not."""
+    try:
+        result = check_full_spans(snapshot, source_root)
+    except LabelsError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    problems = result["problems"]
+    typer.echo(f"pointers {result['pointers']}, agree {result['agree']}, problems {len(problems)}")
+    for kind, count in sorted(Counter(p["kind"] for p in problems).items()):
+        typer.echo(f"  {kind}: {count}")
+    raise typer.Exit(1 if problems else 0)
 
 
 def _named(items: list[str], root: Path | None) -> list[tuple[Path, str]]:
@@ -326,6 +393,155 @@ def import_review(
             allow_rejected=allow_rejected,
         ),
         sid,
+    )
+
+
+@app.command("import-subclass-corrections")
+def import_subclass_corrections(
+    out: OutOpt,
+    source_file: Annotated[
+        Path, typer.Option("--source-file", help="The sandbox's subclass_corrections.jsonl.")
+    ],
+    source_path: Annotated[str, typer.Option("--source-path", help="Its path inside the repository.")],
+    repository: Annotated[str, typer.Option("--repository")],
+    commit: Annotated[str, typer.Option("--commit", help="The repository commit the file is from (40 hex).")],
+    snapshot_id: IdOpt = None,
+    known_warnings: KnownOpt = None,
+    check: CheckOpt = False,
+) -> None:
+    """Import reviewed subclass corrections (decisions only; no evidence text or notes)."""
+    sid = snapshot_id or out.name
+    _run_import(
+        out,
+        check,
+        lambda d: build_subclass_corrections(
+            d,
+            source_file=source_file,
+            source_path=source_path,
+            repository=repository,
+            commit=commit,
+            snapshot_id=sid,
+            known_warnings=known_warnings_for(known_warnings, sid),
+        ),
+        sid,
+    )
+
+
+@app.command("evidence")
+def evidence(
+    profile: ProfileOpt,
+    label_sets: Annotated[Path, typer.Option("--label-sets", help="label-sets.yaml of the client.")],
+    splits: Annotated[Path, typer.Option("--splits", help="The split directory (assignments and manifest).")],
+    scoring: Annotated[Path, typer.Option("--scoring", help="The Dojo scoring profile (scoring.yaml).")],
+    rules: Annotated[Path, typer.Option("--rules", help="The evidence rules (evidence-rules.yaml).")],
+    json_out: Annotated[Path, typer.Option("--json-out", help="Where to write the JSON report.")],
+    md_out: Annotated[Path, typer.Option("--md-out", help="Where to write the Markdown report.")],
+    label_set: Annotated[str, typer.Option("--label-set", help="The named set to read.")] = "current",
+    labels_root: Annotated[Path, typer.Option("--labels-root", help="Where the snapshots are.")] = Path(
+        "labels"
+    ),
+    subclass_names: Annotated[
+        Path | None,
+        typer.Option("--subclass-names", help="Count by schema subclass name (subclass-names.yaml)."),
+    ] = None,
+) -> None:
+    """Write the field evidence report, judged by the evidence rules; exit 1 (writing nothing)
+    when an input fails."""
+    try:
+        report = judged_evidence_from_files(
+            rules=rules,
+            profile=profile,
+            label_sets=label_sets,
+            label_set=label_set,
+            labels_root=labels_root,
+            splits=splits,
+            scoring=scoring,
+            subclass_names=subclass_names,
+        )
+    except (LabelsError, OSError, ValueError) as exc:
+        typer.echo(f"field evidence not written: {exc.__class__.__name__}: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    json_out.write_text(report_json(report), encoding="utf-8")
+    md_out.write_text(render_evidence_markdown(report), encoding="utf-8")
+    fields = sum(len(c["fields"]) for c in report["classes"].values())
+    passing = sum(len(c["passing_fields"]) for c in report["classes"].values())
+    status = report["evidence_rules"]["status"]
+    summary = f"{len(report['classes'])} classes, {fields} fields ({passing} pass the {status} rules)"
+    typer.echo(f"{summary}, label set {label_set}")
+
+
+@app.command("import-splits")
+def import_splits(
+    out: OutOpt,
+    source_file: Annotated[Path, typer.Option("--source-file", help="The source assignments.jsonl.")],
+    source_manifest: Annotated[
+        Path, typer.Option("--source-manifest", help="The source split's manifest.json (file hashes, sizes).")
+    ],
+    source_path: Annotated[
+        str, typer.Option("--source-path", help="The source directory inside the repository.")
+    ],
+    repository: Annotated[str, typer.Option("--repository")],
+    commit: Annotated[
+        str, typer.Option("--commit", help="The repository commit the files are from (40 hex).")
+    ],
+    index: Annotated[
+        Path, typer.Option("--index", help="The Hub snapshot whose corpus index the split must cover.")
+    ],
+    check: CheckOpt = False,
+) -> None:
+    """Import split assignments (checked against their source manifest and the corpus index)."""
+    try:
+        hub = load_snapshot(index)
+        read = read_layers([hub])
+    except (OSError, ValueError, LabelsError) as exc:
+        raise _usage_error(f"--index {index}: {exc.__class__.__name__}: {exc}") from exc
+    if hub.kind != "hub" or not read.corpus:
+        raise _usage_error(f"--index {index} is not a Hub snapshot with a corpus index")
+    revision = hub.manifest.source.get("revision")
+    ref = {"snapshot_id": hub.snapshot_id, "manifest_hash": hub.manifest_hash, "revision": str(revision)}
+
+    def build(directory: Path) -> dict[str, Any]:
+        return build_splits(
+            directory,
+            source_file=source_file,
+            source_manifest=source_manifest,
+            source_path=source_path,
+            repository=repository,
+            commit=commit,
+            index=corpus_index(read.corpus),
+            index_ref=ref,
+            split_id=out.name,
+        )
+
+    try:
+        if check:
+            tmp = Path(tempfile.mkdtemp(prefix="splits-check-"))
+            try:
+                build(tmp / out.name)
+                names = sorted({p.name for p in (tmp / out.name).iterdir()} | {p.name for p in out.glob("*")})
+                diffs = [
+                    n
+                    for n in names
+                    if not ((out / n).is_file() and (tmp / out.name / n).is_file())
+                    or (out / n).read_bytes() != (tmp / out.name / n).read_bytes()
+                ]
+            finally:
+                shutil.rmtree(tmp, ignore_errors=True)
+            for name in diffs:
+                typer.echo(f"differs from a fresh build: {name}")
+            typer.echo(
+                f"{out.name}: " + ("DIFFERS from a fresh build" if diffs else "identical to a fresh build")
+            )
+            raise typer.Exit(1 if diffs else 0)
+        manifest = build(out)
+    except ImportRefused as exc:
+        typer.echo(f"import refused: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    except (ValueError, OSError) as exc:
+        raise _usage_error(f"{exc.__class__.__name__}: {exc}") from exc
+    sizes = ", ".join(f"{k} {v}" for k, v in manifest["sets"].items())
+    typer.echo(
+        f"wrote {out} ({manifest['file']['rows']} row(s): {sizes}; manifest_hash {manifest['manifest_hash']})"
     )
 
 

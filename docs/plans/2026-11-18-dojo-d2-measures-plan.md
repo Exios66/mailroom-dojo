@@ -1,10 +1,33 @@
 # Plan: Dojo D2, `Measure` and the metric table
 
+**Decision records:** [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md) (amends this plan), [ADR-0012](../adr/0012-the-gold-gate-and-the-labeling-benchmark.md) (amends this plan).
+
+> **Amended 2026-12-03.** `2026-12-03-gold-gate-and-subclass-schemas-design.md` (ADR-0011, ADR-0012): every measure carries a label tier, `*_vs_gold` rows are computed per tier, and the labeling benchmark adds `labeling_*` rows. See `docs/plans/README.md` for what is current.
+
 Date: 2026-11-18. Package: `packages/dojo` (`mailroom_dojo.measures`). Branch: `port/d2-measures`.
 Chunk 2 of the workspace port design (`docs/plans/2026-11-18-workspace-port-design.md`, section 6):
 "D2 headline registry metrics in one flat table, and `Measure`". Gate: every old registry id and
 every metric the old `scores.json` emits is in the table with the same meaning (or an intended
 change), and every live agent has a `default_view` or a null with a reason.
+
+## Update 2026-12-03: core extraction schema
+
+The owner approved `docs/plans/2026-12-03-core-extraction-schema-design.md` (every threshold
+in it provisional); its build plan is `docs/plans/2026-12-03-core-extraction-schema-plan.md`.
+
+What changes for D2 (nothing above is rewritten):
+
+- Once the owner signs off the design's amendment to R2, the specialists' default views
+  (`extraction_overall_score`, and `per_field_scores` as guard) are computed over the fields of
+  the run's schema version (the core plus each admitted field); a field the schema did not
+  request is "not requested", never a miss. Row ids and meanings do not change; the scope of
+  fields is a run fact.
+- The Dojo admission report (plan step 4) builds every effect as a `Measure`, and an effect
+  whose producing chunk has not landed is `Measure.missing` with that chunk as its reason. If it
+  needs a metric id that no row has, it adds a planned `design` row under this plan's rules,
+  never a second table.
+- The gaps list (plan step 5) is a labels report over profile fields; it is not the planned row
+  `fields_without_gold`, which stays as described above.
 
 ## Scope
 

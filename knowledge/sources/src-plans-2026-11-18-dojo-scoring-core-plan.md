@@ -1,0 +1,75 @@
+---
+title: 'Plan: Dojo scoring core (project 3, chunk 1)'
+type: source
+created: '2026-11-18'
+updated: '2026-12-04'
+status: draft
+author: llm
+generated: true
+tags:
+- repo-doc
+- docs
+bibkey: mailroomdojo-2026-plans-2026-11-18-dojo-scoring-core-plan
+repo_path: docs/plans/2026-11-18-dojo-scoring-core-plan.md
+relations:
+- target: pkg-dojo
+  type: documents
+  confidence: inferred
+  because: package named in the doc's first lines, not its title or first paragraph
+- target: planned-engine
+  type: mentions
+  confidence: inferred
+  because: phrase 'the engine' appears 1 time(s); no import name
+- target: req-r2
+  type: serves
+  confidence: extracted
+  because: row of the table under heading 'Requirements served (spec R1-R10)'
+- target: req-r3
+  type: serves
+  confidence: extracted
+  because: row of the table under heading 'Requirements served (spec R1-R10)'
+- target: req-r4
+  type: serves
+  confidence: extracted
+  because: row of the table under heading 'Requirements served (spec R1-R10)'
+- target: req-r6
+  type: serves
+  confidence: extracted
+  because: row of the table under heading 'Requirements served (spec R1-R10)'
+- target: req-r8
+  type: serves
+  confidence: extracted
+  because: row of the table under heading 'Requirements served (spec R1-R10)'
+- target: req-r9
+  type: serves
+  confidence: extracted
+  because: row of the table under heading 'Requirements served (spec R1-R10)'
+---
+
+# Plan: Dojo scoring core (project 3, chunk 1)
+
+Repository path: `docs/plans/2026-11-18-dojo-scoring-core-plan.md` (at `551bcad`).
+
+First paragraph: **Decision records:** ADR-0009.
+
+## Links (evidence in the repository)
+
+- [[cfg-clients-mailroom-dataset]] (backticked repo path)
+- [[pkg-dojo]] (backticked repo path, names the package)
+- [[pkg-labels]] (names the package)
+- [[req-r1]] (requirement reference)
+- [[req-r10]] (requirement reference)
+- [[req-r2]] (requirement reference)
+- [[req-r3]] (requirement reference)
+- [[req-r4]] (requirement reference)
+- [[req-r5]] (requirement reference)
+- [[req-r6]] (requirement reference)
+- [[req-r7]] (requirement reference)
+- [[req-r8]] (requirement reference)
+- [[req-r9]] (requirement reference)
+- [[src-adr-0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring]] (markdown link, mentions ADR-0009)
+- [[src-packages-dojo-docs-score-changelog]] (backticked repo path)
+- [[src-plans-2026-11-18-dojo-scoring-port-inventory]] (backticked repo path)
+- [[src-plans-2026-12-03-core-extraction-schema-design]] (backticked repo path)
+- [[src-plans-2026-12-03-core-extraction-schema-plan]] (backticked repo path)
+- [[src-test-strategy-dojo-core]] (backticked repo path)

@@ -466,7 +466,7 @@ def review(
     return manifest, rows
 
 
-def test_desk_decisions_are_gold_and_map_their_verdicts(tmp_path: Path) -> None:
+def test_desk_decisions_are_near_gold_and_map_their_verdicts(tmp_path: Path) -> None:
     manifest, rows = review(
         tmp_path,
         [],
@@ -476,9 +476,10 @@ def test_desk_decisions_are_gold_and_map_their_verdicts(tmp_path: Path) -> None:
             desk("D3", "sender", "Cy", "unsure"),
         ],
     )
-    assert [(r["doc_id"], r["verdict"], r["reviewer"]) for r in rows] == [
-        ("D1", "accept", {"model": "human", "role": "review_desk"}),
-        ("D2", "correct", {"model": "human", "role": "review_desk"}),
+    desk_reviewer = {"model": "human", "role": "review_desk", "id": None, "initials": None}
+    assert [(r["doc_id"], r["verdict"], r["reviewer"], r["gate"]) for r in rows] == [
+        ("D1", "accept", desk_reviewer, None),
+        ("D2", "correct", desk_reviewer, None),
     ]
     assert (
         rows[0]["origin"] == ["sandbox/human_reviews.jsonl:1"]
@@ -487,7 +488,7 @@ def test_desk_decisions_are_gold_and_map_their_verdicts(tmp_path: Path) -> None:
     assert [(n["doc_id"], n["decision"]) for n in manifest.source["undecided"]] == [("D3", "unsure")]
     assert manifest.source["not_imported"] == []
     recs = read_layer(load_snapshot(tmp_path / "gold-review-x")).records
-    assert {r.rank for r in recs} == {"review:gold"}
+    assert {r.rank for r in recs} == {"review:near_gold"}  # a person outside a gate round: silver
 
 
 def test_later_reviewed_at_wins_and_the_earlier_is_listed(tmp_path: Path) -> None:
@@ -1149,7 +1150,7 @@ def test_a_later_unsure_mark_withdraws_the_earlier_desk_decisions(tmp_path: Path
     assert (u["doc_id"], u["reviewed_at"], u["replaced"]) == ("D1", "2026-11-17T11:00:00Z", False)
     assert "unordered_undecided" not in manifest.source
     recs = read_layer(load_snapshot(tmp_path / "gold-review-x")).records
-    assert {(r.document_id, r.rank) for r in recs} == {("D1", "review:near_gold"), ("D2", "review:gold")}
+    assert {(r.document_id, r.rank) for r in recs} == {("D1", "review:near_gold"), ("D2", "review:near_gold")}
     assert _gate_kinds(tmp_path, tmp_path / "gold-review-x") == set()
 
 
@@ -1979,3 +1980,39 @@ def test_hub_entity_list_string_too_deep_for_the_decoder_is_refused_per_row(tmp_
         {"document_id": "D9", "reason": "JSON nested too deeply (more than 64 levels)"}
     ]
     assert "D9" not in hub_rows(tmp_path / "hub-x")
+
+
+# --- G1 fix: a desk log imported today is silver, never gold (ADR-0011) ---------------------
+
+
+def test_a_desk_log_imported_today_is_review_v2_with_no_gate_and_resolves_near_gold(
+    tmp_path: Path,
+) -> None:
+    from labels_testkit import hub_row, make_snapshot
+    from mailroom_labels.layers import CURRENT_LAYER_SCHEMA
+
+    manifest, rows = review(tmp_path, [], [desk("D1", "sender", "Desk", "correct")])
+    assert manifest.layer_schema == CURRENT_LAYER_SCHEMA["review"]
+    (row,) = rows
+    assert row["gate"] is None
+    assert row["reviewer"] == {"model": "human", "role": "review_desk", "id": None, "initials": None}
+    hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={})])
+    read = read_layers([load_snapshot(hub), load_snapshot(tmp_path / "gold-review-x")])
+    assert read.findings == []
+    (doc,) = resolve(read.records, profile(), corpus_index(read.corpus))
+    label = doc.fields["sender"]
+    assert (label.value, label.rank, label.status, label.tier) == (
+        "Desk",
+        "review:near_gold",
+        "near_gold",
+        "silver",
+    )
+
+
+def test_a_decision_line_that_carries_a_gate_block_is_rejected(tmp_path: Path) -> None:
+    gated = {
+        **decision("D1", "sender", "Ann", human=True),
+        "gate": {"round_id": "round-synthetic-1", "basis": "human_decision", "signed_by": "XY"},
+    }
+    with pytest.raises(ImportRefused):
+        review(tmp_path, [gated], [])

@@ -13,6 +13,7 @@ from pathlib import Path
 
 __all__ = [
     "MISMATCH_KINDS",
+    "ConfigError",
     "CorruptLine",
     "DuplicateSnapshot",
     "LabelsError",
@@ -90,6 +91,18 @@ class DuplicateSnapshot(LabelsError):
 
 class ProfileError(LabelsError):
     """A client profile is unreadable or invalid; ``problems`` lists every problem found."""
+
+    def __init__(self, path: Path | None, problems: list[str]) -> None:
+        self.path = Path(path) if path is not None else None
+        self.problems = list(problems)
+        where = f"{self.path}: " if self.path else ""
+        super().__init__(where + "; ".join(self.problems))
+
+
+class ConfigError(LabelsError):
+    """A client configuration file other than the profile (the label sets, the split
+    assignments, the evidence rules) is unreadable or invalid; ``problems`` lists every problem
+    found, each naming the item (a set, a document id, a rule) it is about."""
 
     def __init__(self, path: Path | None, problems: list[str]) -> None:
         self.path = Path(path) if path is not None else None

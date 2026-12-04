@@ -1,0 +1,130 @@
+# Schema selection of the mailroom-dataset client: the fields proposed for each class core, the
+# families of subclasses, and each subclass add, each with a one-line reason (gold gate design,
+# section 1; core extraction schema design, section 3; the family layer is section 2 of the
+# merger and contract design of 2026-12-04). This file is the hand-written input; the
+# lineage files beside it (<class>/core.v<N>.yaml, <class>/families/<family>.v<N>.yaml and
+# <class>/<subclass>.v<N>.yaml) are written from it by packages/labels/scripts/derive_schemas.py
+# and are never edited by hand.
+#
+# The evidence rules gate; this file picks. derive_schemas.py reads every proposed field's
+# verdict from the committed field evidence report and never overrides one:
+#   - a core field that passes every rule enters as `confirmed`;
+#   - one that fails only the rules named in derivation-rules.yaml `provisional_rules`
+#     (today: unconfirmed_by_truth, silver labels only) enters as `provisional` (owner ruling,
+#     2026-12-04) until the gold gate confirms or evicts it;
+#   - any other failing core field is dropped and listed with its failing rules.
+#   - `families` group subclasses that share fields (a subclass is in at most one). Each names
+#     its `members` and a one-line `reason`; the script, not this file, picks a family's adds
+#     (fields that unite the members, pass every evidence rule over their pooled documents and
+#     have a field contract) and excludes (core fields every member lacks). A family's
+#     `rulings` ({field, date, ruling}) record owner rulings that let a field enter the family
+#     as `provisional`; no other family add may be provisional.
+#   - a subclass `add` is the exception (owner ruling, 2026-12-04): it enters only when it
+#     passes every subclass evidence rule, replicates on the held-out set, fails its family's
+#     rules, is stable in the calibration, has a field contract and carries a `rationale` the
+#     owner signed off (`signed_off: YYYY-MM-DD`); until then it is `proposed`, listed in the
+#     subclass file's candidates with what blocks it. At most `subclass_max_adds` per subclass.
+#   - `candidates` (class or subclass) are recorded with their verdicts and what blocks them;
+#     they are not in any schema. Competing candidates are decided by admission.
+#   - `status: placeholder` (with a `note`) marks a class whose selection is held until another
+#     design replaces it; every lineage file of the class carries `selection_status` and the note.
+#   - subclasses (under `subclasses` and in a family's `members`) are named by their schema name
+#     (subclass-names.yaml), not by the dataset's folder name: `license`, not `License_Agreements`.
+schema: mailroom-labels/schema-selection/v1
+version: "2026-12-04.1"
+source: docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md (sections 1 and 6)
+classes:
+  insurance_claim:
+    core:
+      - {field: claim_number, reason: "The claim's own identifier; ground truth on every claim."}
+      - {field: policy_number, reason: "Ties the claim to its policy; ground truth on every claim."}
+      - {field: insured_party, reason: "Who is covered; ground truth on every claim."}
+      - {field: date_of_loss, reason: "When the loss happened, the date coverage turns on; ground truth on every claim."}
+      - {field: claimed_amount, reason: "What is asked for, a plain money value; ground truth on every claim."}
+    candidates:
+      - {field: insurer, reason: "Passes the class rules; first admission candidate (core design, section 3)."}
+      - {field: date_filed, reason: "Passes the class rules; first admission candidate (core design, section 3)."}
+    families:
+      property_casualty:
+        members: [auto, property]
+        reason: "Property and casualty claims on a loss event; adjuster is valued only here (150 of 300 auto claims)."
+      medicare:
+        members: [carrier, inpatient, outpatient, pde]
+        reason: "CMS Medicare claim records; cms_source_table is valued on every labelled claim of these four and on no other."
+    subclasses:
+      auto:
+        candidates:
+          - {field: adjuster, reason: "Valued only on auto claims (150 of 300); add-on candidate (gold gate design, section 6)."}
+  correspondence:
+    # No families: no field separates any group of subclasses (field evidence report, by
+    # subclass); every candidate is valued across all of them at similar shares.
+    core:
+      - {field: sender, reason: "Who wrote it; the most often valued entity of the class."}
+      - {field: recipient, reason: "Who it is addressed to; valued on most documents."}
+      - {field: communication_date, reason: "When it was sent; a plain date."}
+    subclasses:
+      demand:
+        candidates:
+          - {field: action_items, reason: "Valued on 34 of 66 demand letters; a list of free text that needs a contract and a simple-type decision (gold gate design, section 6)."}
+      meeting_request:
+        candidates:
+          - {field: action_items, reason: "Valued on 34 of 53 meeting requests; a list of free text that needs a contract and a simple-type decision (gold gate design, section 6)."}
+  contract:
+    status: placeholder
+    note: >-
+      Held until the CUAD-grounded contract design replaces it (owner direction, 2026-12-04): a
+      bare-bones core shared by every contract subclass and per-subclass entities derived from
+      the expert CUAD annotations, scored and traced back to them without the CUAD question and
+      answer format. Do not build prompts, gates or scores on this selection before then.
+    core:
+      - {field: parties, reason: "Who the agreement binds; the entity list every contract has."}
+      - {field: document_name, reason: "The agreement's title as printed (proposed core, core design, section 3)."}
+      - {field: agreement_date, reason: "When the agreement was made; a plain date."}
+      - {field: signatories, reason: "Who signed; valued on most labelled contracts."}
+    candidates:
+      - {field: contract_value, reason: "A money value valued on 93 contracts; admission candidate (core design, section 3)."}
+      - {field: effective_date, reason: "Admission candidate (core design, section 3); 42 valued."}
+      - {field: dispute_forum, reason: "Valued on 206 contracts; passes every rule but unconfirmed_by_truth."}
+  corporate_record:
+    core:
+      - {field: entity_name, reason: "The entity the record is about; ground truth on the Hub."}
+      - {field: jurisdiction, reason: "Where the entity is organised; a plain name."}
+      - {field: effective_date, reason: "When the record takes effect; a plain date."}
+    families:
+      certified_records:
+        members: [bylaws, officer_certificate]
+        reason: "Records certified by an officer; certifying_officer is offered only for these two and valued on 33 of 59 labelled."
+    subclasses:
+      subsidiary_list:
+        candidates:
+          - {field: subsidiaries, reason: "Approved add-on (core design, section 3); competes with subsidiary_jurisdictions under the one-add cap."}
+          - {field: subsidiary_jurisdictions, reason: "Valued on 39 of 41 labelled lists; competes with subsidiaries under the one-add cap (gold gate design, section 6)."}
+      indenture:
+        candidates:
+          - {field: trustee, reason: "Approved add-on (core design, section 3); competes with securities_series under the one-add cap."}
+          - {field: securities_series, reason: "Valued on 29 of 37 labelled indentures; competes with trustee (gold gate design, section 6)."}
+      officer_certificate:
+        candidates:
+          - {field: certifying_officer, reason: "Approved add-on (core design, section 3)."}
+      rights_instrument:
+        candidates:
+          - {field: instrument_kind, reason: "Approved add-on (core design, section 3)."}
+      articles_of_incorporation:
+        candidates:
+          - {field: registered_agent, reason: "Approved add-on (core design, section 3)."}
+      powers_of_attorney:
+        candidates:
+          - {field: principal, reason: "Approved add-on (core design, section 3)."}
+  merger_agreement:
+    status: placeholder
+    note: >-
+      Held until the MAUD-grounded merger design replaces it (owner direction, 2026-12-04): a new
+      core and subclass schemas built from the MAUD answers as core gold labels, scored and
+      traced back to them without the MAUD question format. Do not build prompts, gates or
+      scores on this selection before then.
+    core:
+      - {field: parties, reason: "Who the merger binds; the entity list every agreement has."}
+      - {field: agreement_date, reason: "When the agreement was signed; a plain date."}
+      - {field: per_share_cash_amount, reason: "The cash paid per share; a money value where the deal pays cash."}
+      - {field: target_termination_fee, reason: "The fee the target pays on termination; a money value."}
+      - {field: outside_date, reason: "The date after which either side may walk away; a plain date."}
