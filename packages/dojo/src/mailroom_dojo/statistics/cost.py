@@ -35,7 +35,8 @@ cutoff always meets it (archiving every row reviews none), so a tight ceiling ne
 lowers the cutoff and archives more, wrong documents included. When the cutoff within the
 ceiling differs from the unconstrained cost-optimal one, the class is flagged
 ``ceiling_binds``, with the extra wrong archives and the extra mean cost the ceiling caused on
-the class's own rows (a pooled class reports its share of the pooled move).
+the class's own rows (a pooled class reports its share of the pooled move, and is flagged only when
+the move changed one of its own rows).
 ``ceiling_breached`` flags only what can really happen: a class whose
 out-of-fold review rate is above the ceiling, such as a ``no_signal`` or ``review_all`` class
 (the ceiling never gives one a cutoff; it stays review-all).
@@ -250,15 +251,16 @@ def _share_of(choice: _CeilingChoice, rows: Sequence[FitRow], costs: Costs) -> _
     The pooled choice's extra wrong archives and extra cost are totals over every class's
     rows; each pooled class reports only what the move from the free cutoff to the chosen one
     did to its own rows, so the classes' figures add up to the pooled total. A class's share of
-    the cost can be below 0 when the move happened to help it.
+    the cost can be below 0 when the move happened to help it. A class none of whose rows the
+    move changed is not flagged: the ceiling did not bind for it.
     """
-    if not choice.binds or not rows:
-        return _CeilingChoice(choice.cutoff, choice.binds, 0, 0.0, choice.free_cutoff)
 
     def archived(row: FitRow, cutoff: float | None) -> bool:
         return cutoff is not None and row.score >= cutoff
 
     moved = [row for row in rows if archived(row, choice.cutoff) != archived(row, choice.free_cutoff)]
+    if not choice.binds or not moved:
+        return _CeilingChoice(choice.cutoff, False, 0, 0.0, choice.free_cutoff)
     extra_wrong = sum(int(row.archive_wrong) * (1 if archived(row, choice.cutoff) else -1) for row in moved)
     extra_cost = sum(
         (
@@ -303,7 +305,8 @@ class ClassFit:
     unconstrained cost-optimal one; ``ceiling_extra_wrong`` and ``ceiling_extra_mean_cost``
     (review units per document) are what that move cost on the class's own scorable rows (for a
     ``pooled`` class, its share of the pooled move, so the pooled classes' figures add up to the
-    pooled total), and are 0 when it does not bind. ``ceiling_breached`` is
+    pooled total; a pooled class none of whose rows the move changed is not flagged), and are 0
+    when it does not bind. ``ceiling_breached`` is
     true when the out-of-fold review rate is above the ceiling (a ``no_signal`` or
     ``review_all`` class reviews all).
     """

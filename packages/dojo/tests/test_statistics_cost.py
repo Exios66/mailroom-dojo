@@ -482,6 +482,19 @@ def test_a_pooled_class_reports_only_its_own_share_of_the_ceiling_harm():
     assert fits["b"].ceiling_extra_mean_cost == pytest.approx(5.4)
 
 
+def test_a_pooled_class_the_ceiling_did_not_move_is_not_flagged():
+    """Regression (PR #67 adversarial review): every pooled class was flagged ``ceiling_binds``
+    when the pooled ceiling bound, even one whose rows sit above both cutoffs. Class c0 (100 rows)
+    is fitted on its own; c1 (10 safe rows at 0.99) pools. Pooled, the free cutoff 0.9 reviews
+    40 of 110 rows, so at most 30% forces 0.5; c1's rows are archived at both, so it is not moved."""
+    c0 = [dataclasses.replace(item, doc_class="c0") for item in ceiling_rows()]
+    c1 = [row(f"t{i:03d}", 0.99, doc_class="c1") for i in range(10)]
+    fits = by_class(cross_fit_by_class(c0 + c1, COSTS, **{**FIT, "review_ceiling_share": 0.3}))
+    assert (fits["c1"].basis, fits["c1"].cutoff) == ("pooled", 0.5)
+    assert (fits["c1"].ceiling_binds, fits["c1"].ceiling_extra_wrong) == (False, 0)
+    assert fits["c1"].ceiling_extra_mean_cost == 0.0
+
+
 def test_a_zero_ceiling_archives_everything_and_says_so():
     """A ceiling of 0 is always met by archiving every row; the fit flags it as binding."""
     rows = ceiling_rows()
