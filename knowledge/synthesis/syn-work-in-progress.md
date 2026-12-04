@@ -50,7 +50,7 @@ table, which says which work thread owns which branch.
 | Branch (head) | What it holds | State |
 |:---|:---|:---|
 | `claude/affectionate-noether-h53ah7-thresholds` (`8d52d05`) | Threshold method task 1: `mailroom_common.thresholds` and `config/thresholds.yaml` (49 entries, 44 provisional) | Fixing its final review's MAJOR findings, then a draft PR; G6 waits on it |
-| `claude/project-thread-cnejpb` (local, on `main` at `5b481c0`) | Generated specialist prompts `config/prompts/core_v1/` (27: a core prompt and one per subclass for insurance, correspondence and corporate), `build_specialist_prompts.py` and `make prompts`, ADR-0018 and ADR-0019 (proposed), draft contracts for the MAUD and CUAD fields in `docs/handoff/2026-12-04-specialist-prompts.md` | Waits on the owner's review and push go-ahead |
+| `claude/project-thread-cnejpb` (draft #32, on `main` at `5b481c0`) | Generated specialist prompts `config/prompts/core_v1/` (27: a core prompt and one per subclass for insurance, correspondence and corporate), `build_specialist_prompts.py` and `make prompts`, ADR-0018 and ADR-0019 (proposed), draft contracts for the MAUD and CUAD fields in `docs/handoff/2026-12-04-specialist-prompts.md` | Draft PR #32; waits on the owner's review of ADR-0018 and ADR-0019 |
 | `claude/project-thread-83eej0` (`1a3c55e`) | Hand-written core specialist prompts (`config/prompts/core_v1/`) and the prompt-alignment check | Would be superseded by the generated set on `claude/project-thread-cnejpb` if ADR-0018 is accepted |
 | `claude/project-thread-x3dsfb-plan` (`f234237`) | The MAUD and CUAD build plan, tasks 1 to 11 | Written, in its last review; its base design is on `main` now (#22), so it needs `main` merged in before a pull request |
 
