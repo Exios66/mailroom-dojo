@@ -54,7 +54,7 @@ _SLUG = re.compile(r"(?:[a-z0-9][a-z0-9-]{0,59})?")
 # author's to keep out; no pattern tells them from ordinary words.
 _FORBIDDEN_NOTE = re.compile(
     r"(?i)[a-z][a-z0-9+.-]*://"
-    r"|\b(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|io|ai|dev|app|co)/"
+    r"|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|io|ai|dev|app|co)/"
     r"|\bsession_[0-9a-z]{20,}"
     r"|[\w.+-]+@[a-z0-9-]+\.[a-z]{2,}"
 )
