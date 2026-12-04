@@ -101,7 +101,10 @@ These need repository admin rights and the CircleCI account, so the owner does t
 1. CircleCI: set up the project for this repository so jobs report on commits, and add a
    read-only `GITHUB_TOKEN` to its environment variables.
 2. Create `develop` and `staging` from `main`'s head once the open PRs meant for `main`
-   have landed, and retarget the rest to `develop`.
+   have landed. Then retarget every other open PR to `develop` (all of them target `main`
+   today), either in the GitHub editor or, with the owner's go-ahead, by an agent with
+   `gh api -X PATCH repos/<owner>/<repo>/pulls/<n> -f base=develop`. Each PR's thread then
+   merges `origin/develop` into its branch and re-runs its gates.
 3. Make `develop` the default branch.
 4. Protect `main`, `staging` and `develop` (a branch ruleset): require a pull request,
    block force pushes and deletion, and, once CircleCI reports, require the job contexts
