@@ -147,9 +147,12 @@ def _model(inputs: DerivationInputs, cls: str) -> _Class:
                 out.add(name)
                 continue
             r = fields[name]["by_subclass"].get(sub)
-            if r is not None and r["labelled"] >= rules.min_docs:
-                if Fraction(r["valued"], r["labelled"]) < rules.exclude_valued_share:
-                    out.add(name)
+            if (
+                r is not None
+                and r["labelled"] >= rules.min_docs
+                and Fraction(r["valued"], r["labelled"]) < rules.exclude_valued_share
+            ):
+                out.add(name)
         sub_excluded[sub] = frozenset(out)
     adds = {sub: tuple(p.field for p in sel.subclasses[sub].add) for sub in subs if sub in sel.subclasses}
     return _Class(cls, subs, core, families, family_of, metas, views, sub_excluded, adds)
@@ -165,7 +168,7 @@ def _subclass_adds(
     rules = inputs.derivation_rules
     fam = model.family_of.get(sub)
     members = model.families[fam].members if fam else None
-    out = []
+    out: list[str] = []
     for name in model.adds.get(sub, ()):
         if len(out) >= policy.subclass_max_adds:
             break
@@ -257,7 +260,7 @@ def calibrate(inputs: DerivationInputs, *, date: str) -> dict[str, Any]:
     cal = rules.calibration
     current = rules.policy.values()
     models = [_model(inputs, cls) for cls in sorted(inputs.selection.classes)]
-    rows = []
+    rows: list[dict[str, Any]] = []
     for values in settings(cal.grid):
         policy = rules.policy.with_values(values)
         by_class: dict[str, int] = {}

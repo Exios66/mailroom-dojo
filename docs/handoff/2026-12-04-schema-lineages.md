@@ -76,22 +76,36 @@ contract `contract_value`, `dispute_forum` (unconfirmed only), `effective_date`.
   writes v2 of those lineages.
 - G3 reads the effective schemas in the Dojo.
 
-## Work in progress: the family layer (checkpoint, 2026-12-04)
+## The family layer (2026-12-04)
 
-This checkpoint commit is unfinished and does not pass the gates. State:
+Built on the approved family layer (merger and contract design, section 2, after PR #22 merges),
+with the shape agreed with that design's thread.
 
-- New modules `packages/labels/src/mailroom_labels/schema_families.py` (family rules, subclass-add
-  checks, bootstrap resamples) and `schema_calibration.py` (the policy sweep); the derivation in
-  `extraction_schema.py` writes `<class>/families/<family>.v<N>.yaml` and bases member subclasses
-  on their family. `derive_schemas.py --calibrate --date D` writes the calibration report.
-- Selection gains families: insurance `property_casualty` (auto, property) and `medicare`
-  (carrier, inpatient, outpatient, pde); corporate `certified_records` (bylaws,
-  officer_certificate); correspondence none; merger and contract are left to the merger and
-  contract thread (PR #22), which agreed this shape.
-- Subclass adds stay `proposed` until stable, replicated on the held-out set, failing their
-  family's rules, contracted and signed off (owner ruling, 2026-12-04).
-- Not done: the lineage files and log are not regenerated (the committed v1 files are stale
-  against this code; plan: regenerate v1 before the first PR), the tests in
-  `packages/labels/tests/test_extraction_schema.py` are not updated (they fail on the new rule
-  keys), no tests yet for the two new modules, ruff reports 22 findings, the calibration report is
-  not committed, docs and READMEs not updated, no review run.
+- `schema_families.py` holds the family rules and the subclass-add checks over the report's
+  per-subclass counts, and the bootstrap resamples; `schema_calibration.py` sweeps the policy.
+  `derive_schemas.py` writes `<class>/families/<family>.v<N>.yaml`; a member subclass's base is
+  its family. `derive_schemas.py --calibrate --date D` writes
+  `docs/reports/labels/schema-calibration-D.json` and `.md`.
+- Families: insurance `property_casualty` (auto, property) and `medicare` (carrier, inpatient,
+  outpatient, pde); corporate `certified_records` (bylaws, officer_certificate); correspondence
+  none (no field separates its subclasses); merger and contract are left to the PR #22 thread.
+- No family add today: every field that unites a family lacks a field contract on this branch.
+  With one, `adjuster` would join `property_casualty` (stability 1.0 in the calibration) and
+  `property` would exclude it, so auto would carry it. The G5 contracts are in draft PR #24; once
+  it merges, rewrite the evidence report and re-derive.
+- Subclass adds stay `proposed` until they replicate on the held-out set, keep 0.80 stability,
+  fail their family's rules, have a contract and carry a rationale the owner signed off (owner
+  ruling, 2026-12-04). Family adds are picked by the script; only a selection `rulings` entry
+  lets one enter `provisional`, failing only `family_ruling_rules`.
+- Calibration: 972 settings, 200 resamples. On today's report every setting gives the same 7
+  distinct effective schemas, so the current policy is kept; the sweep cannot tell settings
+  apart until contracts unblock adds.
+- The v1 lineage files and the log were regenerated before the first pull request (nothing had
+  merged): the core files now record their class's slice of the selection, not the whole file.
+
+Calls made without the owner (correct if wrong): the families above; members are eligible for
+the quorum by documents, a member the field is not offered for counting at share zero; a family
+exclude needs every member with enough labelled documents to lack the field; subclass excludes
+apply to family adds too; held-out shares use documents as the denominator (the report counts
+labelled documents per set only for a class); with two members, "at least half" is met by one
+member, which a quorum of 0.67 would close.

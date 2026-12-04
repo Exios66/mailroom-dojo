@@ -74,7 +74,7 @@ from typing import Any
 import yaml
 
 from mailroom_labels.errors import ConfigError
-from mailroom_labels.evidence_rules import RULE_NAMES, EvidenceRules, failing_rules, scope_measures
+from mailroom_labels.evidence_rules import RULE_NAMES, EvidenceRules
 from mailroom_labels.profile import ClientProfile, load_unique_yaml
 from mailroom_labels.schema_families import (
     COUNT_KEYS,
@@ -85,7 +85,6 @@ from mailroom_labels.schema_families import (
     FamilyEntry,
     FamilyNumbers,
     FamilyPolicy,
-    FieldMeta,
     choose_family_adds,
     family_evidence,
     family_excludes,
@@ -1082,24 +1081,24 @@ def derive_subclass(
             blocked.append(NO_RATIONALE)
         if pick.signed_off is None:
             blocked.append(NOT_SIGNED_OFF)
-        entry: dict[str, Any] = {
+        pick_entry: dict[str, Any] = {
             "name" if not blocked else "field": pick.field,
             "type": row["type"],
         }
         if blocked:
-            entry["status"] = PROPOSED
-            entry["blocked_by"] = blocked
+            pick_entry["status"] = PROPOSED
+            pick_entry["blocked_by"] = blocked
         else:
-            entry["status"] = CONFIRMED
-            entry["contract"] = f"{cls}.{pick.field}"
-        entry["reason"] = pick.reason
+            pick_entry["status"] = CONFIRMED
+            pick_entry["contract"] = f"{cls}.{pick.field}"
+        pick_entry["reason"] = pick.reason
         if pick.rationale is not None:
-            entry["rationale"] = pick.rationale
+            pick_entry["rationale"] = pick.rationale
         if pick.signed_off is not None:
-            entry["signed_off"] = pick.signed_off
-        entry["stability"] = _num(stability)
-        entry["evidence"] = summary
-        (candidates if blocked else adds).append(entry)
+            pick_entry["signed_off"] = pick.signed_off
+        pick_entry["stability"] = _num(stability)
+        pick_entry["evidence"] = summary
+        (candidates if blocked else adds).append(pick_entry)
     for pick in sel.candidates:
         row, blocked, summary = checks(pick, f"{cls}/{sub} candidates")
         candidates.append(
