@@ -1371,13 +1371,14 @@ def test_unlabelled_documents_do_not_dilute_a_heldout_share() -> None:
     from mailroom_labels.schema_families import heldout_failing
 
     policy = derivation_rules().policy
-    # 10 of 40 documents labelled, all valued, 5 of them in the 20 held-out documents: valued on
-    # every labelled held-out document, never on the 40 labelled ones elsewhere
+    # 10 of 100 documents labelled, all valued, 5 of them in the 50 held-out documents: valued on
+    # every labelled held-out document, never on the 40 labelled ones elsewhere. Over held-out
+    # documents instead (5 of 50) the share would miss the 0.15 gap.
     row = field_row(
         "name",
         [],
         {
-            "sparse": sub_row(10, 10, documents=40, heldout=(20, 5)),
+            "sparse": sub_row(10, 10, documents=100, heldout=(50, 5)),
             "rest": sub_row(0, 40, documents=40, heldout=(20, 0)),
         },
     )
