@@ -242,9 +242,12 @@ build differs from the tasks above:
   `method.signal_min_auroc_lower` (0.5), or an undefined AUROC, gives `basis: no_signal`, no
   cutoff and review-all rates. A class with nothing correct to archive stays `review_all`.
 - **The review ceiling** (`policy.review_ceiling_share`, 1.0, provisional): the cheapest cutoff
-  whose review share on the fitting rows is within it; if none is, the least-review cutoff and
-  `ceiling_breached`. A `no_signal` class is never fitted through it, and any class whose
-  out-of-fold review rate is above it is flagged. The report lists every breach.
+  whose review share on the fitting rows is within it. Some cutoff always is (archiving every
+  row reviews none), so a tight ceiling never fails; it archives more. When the cutoff it picks
+  differs from the unconstrained cost-optimal one, the class gets `ceiling_binds` with the extra
+  wrong archives and extra mean cost on the fitting rows. A `no_signal` class is never fitted
+  through it, and `ceiling_breached` flags any class whose out-of-fold review rate is above it.
+  The report lists every binding ceiling (with what it cost) and every breach.
 - **Projections per million documents**, per class and in total: reviews (out-of-fold review rate
   times a million, with its Clopper-Pearson upper bound) and model spend (mean `spend_usd` times a
   million), labelled as projections from the fitted rows.

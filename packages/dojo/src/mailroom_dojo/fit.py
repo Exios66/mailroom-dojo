@@ -17,7 +17,10 @@ Lines file, and returns the fitted document:
   million documents projected from the fitted rows (out-of-fold review rate times a million,
   with its upper bound; mean spend times a million). They are projections, not measurements:
   one document mix, one set of prices, no queueing;
-- ``ceiling_breaches``: every fitted id and class whose review ceiling was not held;
+- ``ceiling_binding``: every fitted id and class whose cutoff the review ceiling moved, with
+  the extra wrong archives and extra mean cost (review units per document) it caused on the
+  fitting rows; ``ceiling_breaches``: every fitted id and class whose out-of-fold review rate
+  is above the ceiling;
 - ``sweep``: per fitted id and provisional cost, each sweep value's per-class cutoff, basis,
   rates and cost.
 
@@ -248,6 +251,7 @@ def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str
     projections: dict[str, Any] = {}
     sweep_out: dict[str, Any] = {}
     breaches: list[dict[str, str]] = []
+    binding: list[dict[str, Any]] = []
     for point in registered:
         point_rows = [row for row in rows if row.decision_point == point]
         if not point_rows:
@@ -259,6 +263,16 @@ def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str
             "total": _projection(fits, arguments["confidence"]),
         }
         breaches += [{"id": point, "class": fit.doc_class} for fit in fits if fit.ceiling_breached]
+        binding += [
+            {
+                "id": point,
+                "class": fit.doc_class,
+                "extra_wrong": fit.ceiling_extra_wrong,
+                "extra_mean_cost": fit.ceiling_extra_mean_cost,
+            }
+            for fit in fits
+            if fit.ceiling_binds
+        ]
         swept = sweep(point_rows, costs, sweeps, **arguments)
         sweep_out[point] = {
             name: [
@@ -292,6 +306,7 @@ def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str
         "fitted": fitted,
         "unfitted": [point for point in registered if point not in fitted],
         "projections": projections,
+        "ceiling_binding": binding,
         "ceiling_breaches": breaches,
         "sweep": sweep_out,
     }

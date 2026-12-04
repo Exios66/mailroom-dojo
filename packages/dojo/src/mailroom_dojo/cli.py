@@ -65,7 +65,8 @@ def _fit(arguments: argparse.Namespace) -> int:
     provisional = ", ".join(doc["provisional"]) or "none"
     print(
         f"wrote {arguments.out}: {len(doc['fitted'])} fitted ids, "
-        f"{len(doc['ceiling_breaches'])} ceiling breaches, provisional: {provisional}"
+        f"{len(doc['ceiling_binding'])} binding ceilings, {len(doc['ceiling_breaches'])} ceiling breaches, "
+        f"provisional: {provisional}"
     )
     return 0
 

@@ -191,7 +191,7 @@ row in these tests is synthetic.
 | The cutoff minimises mean cost, ties to the higher cutoff | `test_statistics_cost.py`: a five-row known answer (0.8), an exact tie between two cutoffs and one with review-all, no correct archive gives `None`, constant scores, spend never moves the cutoff, and a hypothesis property against a brute-force exact search over every candidate |
 | Rates are out of fold; small classes pool; no cutoff archives nothing correct | `test_statistics_cost.py`: a planted row that alone moves the in-sample cutoff is reviewed in its own fold; 59 rows pool and 60 fit; a class with no correct archive or no scorable row is `review_all`, as is a pooled cutoff that archives none of a class's correct rows; Clopper-Pearson bounds by hand; shuffled input and unscorable rows change nothing |
 | No cutoff on a score with no signal | `test_statistics_signal_check.py`: AUROC known answers (perfect 1, reversed 0, ties 0.5), agreement with the ported `auroc`, the Hanley-McNeil error at 0.5, the bound below the estimate and narrowing with n, strictly above the minimum; `test_statistics_cost.py`: flat and reversed scores get `no_signal` though archiving looks cheap, a missed key field is not safe, an all-safe class has no AUROC |
-| The review ceiling binds or is flagged | `test_statistics_cost.py`: a ceiling of 1 equals the unconstrained fit (property); 0.2 lowers the review share; a `no_signal` class under a ceiling is flagged, never fitted |
+| The review ceiling binds and says what it cost | `test_statistics_cost.py`: a ceiling of 1 equals the unconstrained fit and never binds (property); 0.2 lowers the review share, binds and reports the 20 wrong archives and 3.6 review units it forced; 0 archives everything and binds; a `no_signal` class above a ceiling is breached, never fitted; `test_fit.py` and `test_fit_report.py`: each binding ceiling is listed with its cost |
 | The sweep changes one cost at a time | `test_statistics_cost.py`: the row at the current value equals the main fit; the other costs are held; a zero cost is allowed; a dearer wrong archive never lowers a cutoff |
 | The fitted file is honest and stable | `test_fit.py`: identical bytes for the same inputs and for a reordered rows file; `--check` names exactly the moved input (registry, rows, labels manifest); silver rows and rows outside dev refused with counts; unknown or missing keys and wrong types refused with the row number; provisional entries marked; projections per million equal the rates; the CLI's exit codes 0, 1 and 2 |
 | The report hides nothing and leaks nothing | `test_fit_report.py`: the provisional banner names each provisional entry; no document id; deterministic, also after a round trip through the file; projections labelled; breaches and unfitted ids listed |
@@ -200,7 +200,8 @@ Mutations (2026-12-04, each on a scratch copy, then restored): the tie rule `<` 
 `test_tie_goes_to_higher_cutoff` red; fitting each fold on all rows turns
 `test_rates_are_out_of_fold` red; `has_signal`'s `>` to `<` turns
 `test_reversed_score_gets_no_cutoff` (and nine others) red; dropping the ceiling filter turns
-`test_a_tight_ceiling_lowers_the_review_share` red; sweeping with unchanged costs turns
+`test_a_tight_ceiling_lowers_the_review_share` red; never setting `ceiling_binds` turns
+`test_a_binding_ceiling_is_flagged_with_the_wrong_archives_it_forced` red; sweeping with unchanged costs turns
 `test_higher_wrong_archive_cost_never_lowers_the_cutoff` red; hashing rows in file order turns
 `test_same_inputs_give_identical_bytes` red; skipping the silver refusal turns
 `test_silver_rows_are_refused` red; dropping the provisional banner turns

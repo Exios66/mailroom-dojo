@@ -51,10 +51,25 @@ def test_report_labels_projections_and_lists_breaches(fitted):
     """Per-million figures are called projections, and each ceiling breach and unfitted id is listed."""
     report = render_report(fitted)
     assert "projections from the fitted rows" in report
-    assert "## Review ceiling breaches\n\nNone." in report
+    assert "## Review ceiling breaches (out-of-fold review rate above the ceiling)\n\nNone." in report
     breached = {**fitted, "ceiling_breaches": [{"id": "route.archive_cutoff", "class": "letter"}]}
     assert "- `route.archive_cutoff`, class letter" in render_report(breached)
     assert "- `route.judge_band`" in report
+
+
+def test_report_lists_each_binding_ceiling_with_its_cost(fitted):
+    """A ceiling that moved a cutoff is listed with the wrong archives and cost it forced, and marked."""
+    item = {"id": "route.archive_cutoff", "class": "letter", "extra_wrong": 20, "extra_mean_cost": 3.6}
+    point = fitted["fitted"]["route.archive_cutoff"]
+    point["letter"] = {**point["letter"], "ceiling_binds": True, "ceiling_breached": False}
+    report = render_report({**fitted, "ceiling_binding": [item]})
+    assert (
+        "- `route.archive_cutoff`, class letter: 20 more wrong archives, 3.6000 more review units" in report
+    )
+    assert report.splitlines()[
+        [line.startswith("| letter |") for line in report.splitlines()].index(True)
+    ].endswith("| binds |")
+    assert "## Review ceilings that bind" in render_report(fitted)
 
 
 def test_report_shows_a_no_signal_class_as_review_all(fitted):

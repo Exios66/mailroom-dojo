@@ -99,6 +99,30 @@ def test_projections_per_million_documents(workspace):
     assert total["reviews_per_million"] == pytest.approx(reviewed / n * 1_000_000)
 
 
+def test_a_binding_ceiling_is_listed_with_what_it_cost(workspace):
+    """A tight ceiling that moves a cutoff is listed in ``ceiling_binding`` with its extra wrong archives."""
+    text = workspace["registry"].read_text(encoding="utf-8")
+    tight = text.replace(
+        "review_ceiling_share:\n    {value: 1.0,", "review_ceiling_share:\n    {value: 0.05,"
+    )
+    assert tight != text
+    workspace["registry"].write_text(tight, encoding="utf-8")
+    doc = fit(workspace["registry"], workspace["rows"], inputs={})
+    classes = doc["fitted"]["route.archive_cutoff"]
+    expected = [
+        {
+            "id": "route.archive_cutoff",
+            "class": name,
+            "extra_wrong": fitted["ceiling_extra_wrong"],
+            "extra_mean_cost": fitted["ceiling_extra_mean_cost"],
+        }
+        for name, fitted in sorted(classes.items())
+        if fitted["ceiling_binds"]
+    ]
+    assert expected and doc["ceiling_binding"] == expected
+    assert all(item["extra_mean_cost"] > 0 for item in expected)
+
+
 @pytest.mark.parametrize("moved", ["registry", "rows", "labels_manifest"])
 def test_check_names_the_moved_input(workspace, moved):
     """After a fit, changing one input makes --check name exactly that input."""

@@ -4,8 +4,9 @@ What the owner reads to choose the costs and set targets (threshold method desig
 and 5): a banner listing every provisional value the fit used; the inputs' hashes; per fitted
 id, a table of each class's basis, cutoff, out-of-fold rates with their upper bounds, mean cost
 and signal check; reviews and model spend per million documents, labelled as projections; the
-review ceiling's breaches; and one sweep table per provisional cost. It carries counts, rates,
-hashes and class names only, never a document id or text. ``mailroom-dojo fit --report <path>``
+review ceilings that bind (with the wrong archives and cost they forced) and those breached;
+and one sweep table per provisional cost. It carries counts, rates, hashes and class names
+only, never a document id or text. ``mailroom-dojo fit --report <path>``
 writes it; the owner points it under ``docs/reports/``.
 """
 
@@ -33,6 +34,13 @@ def _bounded(value: Any, upper: Any) -> str:
 
 def _cutoff(value: Any) -> str:
     return "none (review all)" if value is None else repr(float(value))
+
+
+def _ceiling(fit: Mapping[str, Any]) -> str:
+    states = [
+        name for name, key in (("binds", "ceiling_binds"), ("breached", "ceiling_breached")) if fit[key]
+    ]
+    return ", ".join(states) or "held"
 
 
 def _table(header: list[str], rows: list[list[str]]) -> list[str]:
@@ -78,7 +86,7 @@ def render_report(fitted: Mapping[str, Any]) -> str:
                 _number(fit["mean_cost"]),
                 _bounded(fit["auroc"], fit["auroc_lower"]).replace("upper", "lower"),
                 f"{fit['positives']} / {fit['negatives']}",
-                "breached" if fit["ceiling_breached"] else "held",
+                _ceiling(fit),
             ]
             for name, fit in sorted(classes.items())
         ]
@@ -132,8 +140,21 @@ def render_report(fitted: Mapping[str, Any]) -> str:
             ]
             header = ["Value", "Class", "Basis", "Cutoff", "Wrong rate", "Review rate", "Mean cost"]
             lines += [*_table(header, rows), ""]
+    binding = fitted.get("ceiling_binding", [])
+    lines += [
+        "## Review ceilings that bind",
+        "",
+        "The ceiling moved these cutoffs off the cost-optimal one; on the fitting rows that "
+        "archived more wrong documents and cost more per document:",
+        "",
+    ]
+    lines += [
+        f"- `{item['id']}`, class {item['class']}: {item['extra_wrong']} more wrong archives, "
+        f"{_number(item['extra_mean_cost'])} more review units per document"
+        for item in binding
+    ] or ["None."]
     breaches = fitted.get("ceiling_breaches", [])
-    lines += ["## Review ceiling breaches", ""]
+    lines += ["", "## Review ceiling breaches (out-of-fold review rate above the ceiling)", ""]
     lines += [f"- `{item['id']}`, class {item['class']}" for item in breaches] or ["None."]
     unfitted = fitted.get("unfitted", [])
     lines += ["", "## Not fitted (no rows)", ""]
