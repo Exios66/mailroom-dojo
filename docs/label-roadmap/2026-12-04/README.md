@@ -46,6 +46,8 @@ working file: never commit it (`.gitignore` lists it as a backstop). Only
 - A silver value is a **promotion candidate** when it has no conflict, is not flagged for a
   person, and either two or more sources agree on it unanimously or it is a near-gold label
   (reviewed, or two independent passes that agreed). Candidates still need the gold gate.
+  This rule is pending an owner ruling (#25), so every candidate count here rests on a
+  provisional rule (`.claude/rules/label-work.md`: promotion rules are owner decisions).
 
 ## Columns that decide the gap
 
