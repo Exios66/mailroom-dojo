@@ -1,5 +1,7 @@
 # Subclass schemas, gold and silver labels, the gold gate and the labeling benchmark: design
 
+> **Amended 2026-12-04 for `contract` and `merger_agreement`.** `2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md` builds both classes' cores and subclass families from labels transformed from MAUD and CUAD, adds a family layer between core and subclass schemas, and adds two status words and ranks for transformed labels. Where this document differs for those two classes, that one wins.
+
 Status: approved by the owner (2026-12-03), after a builder check and the owner's answers to it.
 Decision records: ADR-0009 to ADR-0012 (`docs/adr/`). The build plan is
 `2026-12-03-gold-gate-and-subclass-schemas-plan.md`. The sandbox's
