@@ -566,8 +566,12 @@ def committed_ids(set_name: str) -> list[str]:
     return sorted(item["id"] for item in rows if item["set"] == set_name)
 
 
-@pytest.mark.parametrize("case", ["heldout-in-committed-splits", "dev-in-committed-splits", "absent", "retired"])
-def test_a_document_the_split_assignments_do_not_put_in_calibration_is_refused(workspace, capsys, monkeypatch, case):
+@pytest.mark.parametrize(
+    "case", ["heldout-in-committed-splits", "dev-in-committed-splits", "absent", "retired"]
+)
+def test_a_document_the_split_assignments_do_not_put_in_calibration_is_refused(
+    workspace, capsys, monkeypatch, case
+):
     """Regression (PR #67 adversarial review, finding 3): a row's own ``split`` was trusted, so a
     held-out document labelled with the fit split was fitted. Each row's document is checked against the split
     assignments: one they put in another set, leave out or list as retired is refused, exit 2,

@@ -47,7 +47,9 @@ def _parser() -> argparse.ArgumentParser:
     command.add_argument("--registry", default=DEFAULT_REGISTRY, help="the threshold registry")
     command.add_argument("--labels-manifest", help="the label snapshot manifest, hashed into the inputs")
     command.add_argument(
-        "--splits", default=DEFAULT_SPLITS, help="the split assignments every row's document must be calibration in"
+        "--splits",
+        default=DEFAULT_SPLITS,
+        help="the split assignments every row's document must be calibration in",
     )
     command.add_argument("--out", default=DEFAULT_FITTED, help="the fitted file to write or check")
     command.add_argument("--check", action="store_true", help="name moved inputs; write nothing")

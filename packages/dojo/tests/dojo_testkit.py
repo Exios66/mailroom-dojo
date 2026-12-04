@@ -116,7 +116,8 @@ def minimal_profile_mapping(**overrides: Any) -> dict[str, Any]:
 
 
 def synthetic_rows(count: int = 160, seed: int = 4) -> list[dict[str, Any]]:
-    """Two classes of calibration gold rows at the archive cutoff; wrong archives thin out as the score rises."""
+    """Two classes of calibration gold rows at the archive cutoff; wrong archives thin out as the
+    score rises."""
     generator = random.Random(seed)
     rows: list[dict[str, Any]] = []
     for index in range(count):
@@ -145,7 +146,8 @@ def write_rows(path: Path, rows: list[dict[str, Any]]) -> Path:
 
 
 def write_fit_splits(path: Path, rows: list[dict[str, Any]]) -> Path:
-    """Write split assignments that put every row's document in the fit split (calibration), and return the path."""
+    """Write split assignments that put every row's document in the fit split (calibration), and
+    return the path."""
     ids = sorted({row["doc_id"] for row in rows})
     path.write_text(
         "".join(json.dumps({"id": doc_id, "set": "calibration"}) + "\n" for doc_id in ids), encoding="utf-8"
