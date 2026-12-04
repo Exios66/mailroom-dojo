@@ -32,8 +32,8 @@ REGISTRY = REPOSITORY_ROOT / "config" / "thresholds.yaml"
 @pytest.fixture
 def workspace(tmp_path: Path) -> dict[str, Path]:
     """A copy of the committed registry, a synthetic rows file, split assignments putting every
-    synthetic document (cutoff and judge band rows alike) in the fit split (calibration) and a labels manifest, all
-    under tmp_path."""
+    synthetic document (cutoff and judge band rows alike) in the fit split (calibration) and a
+    labels manifest, all under tmp_path."""
     registry = tmp_path / "thresholds.yaml"
     shutil.copyfile(REGISTRY, registry)
     labels = tmp_path / "manifest.json"
