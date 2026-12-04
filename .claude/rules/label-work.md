@@ -60,7 +60,7 @@ The runbook-v2 split assignments (`pool`, `calibration`, `dev`, `heldout`, plus 
   `config/clients/mailroom-dataset/gate-rounds/<round_id>/` (written by
   `packages/dojo/scripts/gate_round.py` once it is built).
 - A one-off build (a gap catalog, a working packet) lives in a dated folder such as
-  `docs/label-roadmap/<date>/` (arrives with #27), with a README that names its pinned
+  `docs/label-roadmap/<date>/`, with a README that names its pinned
   inputs (commit shas, snapshot ids) and the command that ran it
   (`.claude/rules/file-organization.md`).
 - Inputs from another repository are pinned by commit sha and repository name. If an input
@@ -90,10 +90,12 @@ plans say. What stays out of git:
 - **#25** tracks label repair and gold gate rounds. It carries a "live work" table naming
   which work thread owns which branch and step, and a list of pending owner rulings.
 - Update the tracker when a PR for its work opens, changes scope or merges, and when a round
-  finishes. Edit the issue body (its tables are the source of truth); do not post comments
-  from a cloud session (`.claude/rules/pr-flow.md`, step 0). Every body write in a cloud
-  session gets the tool footer appended: batch your tracker edits into one write near the
-  end of your session and follow step 0's fallback.
+  finishes, with the evidence of what shipped. How, and what an entry carries:
+  `.claude/rules/roadmap-trackers.md`. Edit the issue body (its tables are the source of
+  truth); do not post comments from a cloud session (`.claude/rules/pr-flow.md`, step 0).
+  Every body write in a cloud session gets the tool footer appended: write only at the
+  points `.claude/rules/roadmap-trackers.md` names (the claim before you start, the first
+  push or PR opening, a scope change, the merge), and follow step 0's fallback.
 - A pending owner ruling blocks the work that depends on it. Ask once, keep working on the
   recommended option where it can be undone, and label results that depend on it.
 

@@ -6,26 +6,30 @@ This workspace replaces three older repositories with packages around one run re
 
 ## Before you open a PR
 
-1. **One concern per PR.** A package feature, a fix, a docs change or a stage gate, not a
+1. **Check the roadmap trackers first** (#21 schemas, #25 labels, #52 scoring, #37 MCP gateway), before you start. Do not
+   start a step in a tracker's live-work table; claim yours there before you start work and
+   read the table back, and when it merges, record it there with its evidence
+   (`.claude/rules/roadmap-trackers.md`).
+2. **One concern per PR.** A package feature, a fix, a docs change or a stage gate, not a
    mix.
-2. **Commit in the `.gitmessage` shape** (at the repository root): `type(scope): imperative
+3. **Commit in the `.gitmessage` shape** (at the repository root): `type(scope): imperative
    summary`, a blank line, then `Why:`, `What changed:`, `Testing: <command> -> <summary
    line>` and `Refs:`. A `Co-Authored-By` trailer is fine.
-3. **Vet it for bugs.** Every behaviour change has a test; every bug fix has a test that
+4. **Vet it for bugs.** Every behaviour change has a test; every bug fix has a test that
    fails before the fix and passes after. Tests must be able to detect failure: injected
    faults, property and stateful tests where code touches disk, processes or concurrency,
    and one deliberate mutation shown to turn a test red. Tests use `tmp_path`, never a
    shared `/tmp` path, and must pass in any order and under `pytest-xdist` (`-n auto`).
    CI currently runs them serially; a follow-up adds `-n auto`.
-4. **Run the local gate on the final commit, on a clean tree**: each touched package's
+5. **Run the local gate on the final commit, on a clean tree**: each touched package's
    suite, `PYTHONDONTWRITEBYTECODE=1 python -m pytest tools/governance/tests -q
    --import-mode=importlib -p no:cacheprovider` (no caches in the tree until a
    `.gitignore` lands), and `bash .circleci/check_no_session_links.sh`. Never skip, loosen or disable a test to get
    green; reproduce a CI failure locally before fixing it.
-5. **Keep the knowledge wiki current.** Run its regular check and update the page this
+6. **Keep the knowledge wiki current.** Run its regular check and update the page this
    change affects (`.claude/rules/wiki-upkeep.md`): a PR opened, merged or closed, a
    schema version finished, a doc moved.
-6. **Get one independent review.** A fresh-context Opus reviewer reads the final diff and
+7. **Get one independent review.** A fresh-context Opus reviewer reads the final diff and
    the draft PR description once, before the PR is pushed; that review also covers
    anything a cheaper model produced. Fixes are verified with red-then-green tests (docs fixes: the probe re-run) and
    the gates re-run, not re-reviewed (`.claude/rules/orchestration.md`).
