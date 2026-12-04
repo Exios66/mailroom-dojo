@@ -10,9 +10,10 @@ to 2 and G1). Plan: `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-plan.m
 - `derivation-rules.yaml` beside it: `subclass_exclude_valued_share` 0.10,
   `subclass_min_docs` 10, `subclass_max_adds` 1 and `provisional_rules: [unconfirmed_by_truth]`,
   all provisional until the threshold method moves them into `config/thresholds.yaml`.
-- 60 lineage files, version 1 (5 cores, 55 subclasses), and `admission-log.jsonl` with one
-  `derive` entry each, written by `python packages/labels/scripts/derive_schemas.py --date
-  2026-12-04` from the committed `field-evidence-2026-12-03` report.
+- 62 lineage files, version 1 (5 cores, 3 families, 54 subclasses), and `admission-log.jsonl`
+  with one `derive` entry each, written by `python packages/labels/scripts/derive_schemas.py
+  --date 2026-12-04` from the committed `field-evidence-2026-12-04` report (see "Second pass"
+  below for why they were derived afresh).
 - `mailroom_labels.extraction_schema`: `load_lineages`, `Lineages.effective_schema`,
   `applicability`, `plan_lineages`, `write_lineages`, `check_lineages`.
 
@@ -46,8 +47,8 @@ contract `contract_value`, `dispute_forum` (unconfirmed only), `effective_date`.
 
 - The exclude share counts every tier, silver included, over labelled documents of the subclass
   (the design's examples, 0 of 12 and 2 of 53, are counted that way).
-- A subclass's file and id use a slug of its name (`Joint Venture _ Filing` is
-  `joint_venture_filing`); the file keeps the exact name.
+- A subclass's file and id use a slug of its schema name (`subclass-names.yaml`; see "Second
+  pass" below); the file keeps the exact name.
 - Per-subclass applicability is read through `Lineages.applicability()`, not written into
   `profile.yaml`: the profile's sha256 is in the evidence report's header and the report's
   sha256 is in every core file, so writing the schemas into the profile would make the three
@@ -106,8 +107,67 @@ with the shape agreed with that design's thread.
 Calls made without the owner (correct if wrong): the families above; members are eligible for
 the quorum by documents, a member the field is not offered for counting at share zero; a family
 exclude needs every member with enough labelled documents to lack the field; subclass excludes
-apply to family adds too; held-out shares are valued over labelled documents of the set, estimated by
-spreading a subclass's labelled documents over its sets by their documents (the report counts
-labelled documents per set only for a class; a `labelled_by_set` on a subclass row is used when
-present); with two members, "at least half" is met by one
+apply to family adds too; held-out shares are valued over labelled documents of the set, read from
+the subclass row's `labelled_by_set` (counted since the second pass); with two members, "at least half" is met by one
 member, which a quorum of 0.67 would close.
+
+## Second pass (2026-12-04): main merged, the subclass-add bar re-checked, contract names
+
+Branch `claude/project-thread-rlxgeh`, which continues this branch with `origin/main` merged in
+(PR #20 had squash-merged the G1 groundwork; main's review fixes and the r4 near-gold snapshot
+replace this branch's copies, and r3 is gone).
+
+- **Held-out dilution (bug).** The evidence report gave no labelled count per set in a subclass
+  row, so the held-out check spread a subclass's labelled documents over its sets by document
+  count. The held-out set is mostly unlabelled, so every corporate add-on failed
+  `heldout_share_gap` on that alone (indenture `trustee`: 1 labelled held-out document, read as
+  about 13). Each `by_subclass` row now counts `labelled_by_set`, and resamples draw from it.
+- **Held-out minimum (new provisional rule).** `derivation-rules.yaml` `heldout_min_labelled: 10`
+  (equal to `subclass_min_docs`): an add with fewer labelled held-out documents is
+  `heldout_too_few`, not judged on one or two documents.
+- **Candidates show the whole bar.** A subclass candidate now lists every check it fails, as an
+  add does (evidence rules, held-out, family, contract, stability, rationale, sign-off), with its
+  stability and held-out counts.
+- **Schema subclass names.** `extraction-schema/subclass-names.yaml` maps each dataset subclass
+  name to its schema name. Contracts map the 26 CUAD folder spellings onto the scoring profile's
+  25 catalog keys (`Joint Venture _ Filing` folds into `joint_venture`), as the merger and
+  contract design (PR #22, section 4b) names them. The evidence report counts by schema name, the
+  lineages are filed by schema name, and `Lineages.effective_schema` accepts either spelling. The
+  profile and the label snapshots keep the dataset's names.
+- **Fresh v1.** The report was rewritten under a new date (`field-evidence-2026-12-04`; the
+  2026-12-03 report is left as it was) and every lineage was derived afresh as v1 with a new log.
+  The earlier v1 files never reached main and named the dropped r3 snapshot and the folder
+  spellings.
+
+The four-check re-check of the corporate add-ons (merger and contract design, section 2, "What
+each level must show"), on the fresh files:
+
+| Subclass | Candidate | Labelled / valued held-out | Fails besides contract, stability and sign-off |
+| --- | --- | --- | --- |
+| subsidiary_list | subsidiaries, subsidiary_jurisdictions | 8 / 8 | unconfirmed_by_truth, heldout_too_few |
+| articles_of_incorporation | registered_agent | 3 / 2 | unconfirmed_by_truth, heldout_too_few |
+| indenture | trustee | 1 / 1 | unconfirmed_by_truth, heldout_too_few |
+| indenture | securities_series | 1 / 1 | too_little_truth, unconfirmed_by_truth, heldout_too_few |
+| rights_instrument | instrument_kind | 1 / 1 | too_little_truth, unconfirmed_by_truth, heldout_too_few |
+| powers_of_attorney | principal | 0 / 0 | unconfirmed_by_truth, heldout_too_few |
+| officer_certificate | certifying_officer | 0 / 0 | too_little_truth, unconfirmed_by_truth, heldout_too_few, unites_family |
+
+None passes check 2 (held-out replication), because the held-out set holds almost no labels for
+these subclasses: a labeling pass on held-out corporate records (at least 10 labelled per subclass)
+is what would let the check run. `certifying_officer` also fails check 3: it unites its family
+(`certified_records`), so it belongs there, not in `officer_certificate`. No candidate has a
+rationale or sign-off (check 4), and stability (check 1) is 0 for all of them because each fails
+`unconfirmed_by_truth` in every resample.
+
+Next, in order:
+
+- When PR #24 (`contracts.yaml`) merges: rewrite the current evidence report
+  (`field_evidence_report.py --date <date>`) and re-derive (v2). Whichever of the two lands second
+  does it; the derivation refuses a report that read another contracts file.
+- Label held-out documents for the corporate subclasses above, and for the contract subclasses
+  once the CUAD transform lands, before any subclass add can be signed off.
+- Sign-off format: the build plan for PR #22 asks for the owner's initials and the date in
+  `signed_off`; the code takes a date only. Left for the owner to settle.
+- The knowledge wiki pages for the schemas (`syn-core-extraction-schemas.md`,
+  `syn-work-in-progress.md`) were not touched: PR #26 is rewriting them now. Update them after it
+  merges.
