@@ -292,7 +292,7 @@ STAGE_ONE_OF: dict[str, Any] = {
     [
         ({"stage": "archived"}, []),
         ({"stage": "review"}, []),
-        ({"stage": "reviw"}, ["not_allowed"]),  # regression: a misspelt stage passed as present
+        ({"stage": "Review"}, ["not_allowed"]),  # regression: a wrong-case stage passed as present
         ({"stage": ""}, ["not_allowed"]),
         ({"stage": 5}, ["not_allowed"]),
         ({"stage": True}, ["not_allowed"]),
@@ -301,12 +301,35 @@ STAGE_ONE_OF: dict[str, Any] = {
         ({}, ["missing"]),
         ("review", ["wrong_type"]),
     ],
-    ids=["archived", "review", "misspelt", "empty", "int", "bool", "list", "null", "absent", "wrong-parent"],
+    ids=[
+        "archived",
+        "review",
+        "wrong-case",
+        "empty",
+        "int",
+        "bool",
+        "list",
+        "null",
+        "absent",
+        "wrong-parent",
+    ],
 )
 def test_one_of_accepts_only_its_listed_values(decision: Any, reasons: list[str]) -> None:
     """one_of: a value outside the closed list fails, as does an absent or null one."""
     report = check_run(_contract(STAGE_ONE_OF), RUN, [_event(kind="output", decision=decision)])
     assert [f.reason for f in report.results[0].examples] == reasons
+
+
+def test_one_of_is_type_strict() -> None:
+    """A bool is not the int 1 and the string "1" is not 1: equality alone would let both pass."""
+    rule = {**STAGE_ONE_OF, "params": {"path": "decision.stage", "values": [1]}}
+    events = [_event(i, kind="output", decision={"stage": v}) for i, v in enumerate([1, True, "1", 1.0])]
+    report = check_run(_contract(rule), RUN, events)
+    assert [(f.seq, f.reason) for f in report.results[0].examples] == [
+        (1, "not_allowed"),
+        (2, "not_allowed"),
+        (3, "not_allowed"),
+    ]
 
 
 @pytest.mark.parametrize(

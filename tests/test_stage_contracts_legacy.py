@@ -168,13 +168,13 @@ def test_each_shipped_rule_has_its_pinned_class_and_severity() -> None:
 @pytest.mark.parametrize(
     ("stage", "causes", "failed_rule"),
     [
-        ("reviw", [], "S5.item_stage"),
+        ("in_review", [], "S5.item_stage"),
         ("", [], "S5.item_stage"),
         (5, [], "S5.item_stage"),
         ("review", [""], "S6.review_has_cause"),
         ("review", [1, {}], "S6.review_has_cause"),
     ],
-    ids=["misspelt-stage", "empty-stage", "int-stage", "empty-string-cause", "non-string-causes"],
+    ids=["unknown-stage", "empty-stage", "int-stage", "empty-string-cause", "non-string-causes"],
 )
 def test_a_bad_stage_or_cause_is_zeroed_not_passed(
     imported: tuple[Event, list[Event]], stage: Any, causes: list[Any], failed_rule: str
