@@ -40,8 +40,8 @@ departs from an approved design, or from an accepted record, gets a record of it
 Take the next number free across every branch, not only `main` (as of 2026-12-04): 0013 and
 0014 are the engine records in pull request #16, 0015 and 0016 are reserved for that branch's
 archive design, 0017 is reserved for the MAUD and CUAD transform layer
-(`docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md`), and 0018 and
-0019 are reserved for the specialist prompt work (not pushed yet). Check the open pull requests before you
+(`docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md`; no pull request yet, it comes with that design's first build step), and 0018 and
+0019 are claimed by the specialist prompt work in pull request #32 (not in its diff yet). Check the open pull requests before you
 take a number.
 
 ## Status values

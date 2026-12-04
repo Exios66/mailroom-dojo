@@ -1,6 +1,6 @@
 # Merger and contract schemas built from MAUD and CUAD: design
 
-**Decision records:** [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md) (this design adds a family layer to it for contract and merger), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md). ADR-0017 (the transform layer) is still to be written, with the first build step.
+**Decision records:** [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md) (this design adds a family layer to it for contract and merger), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md). ADR-0017 (the transform layer) is still to be written, with the first build step (no pull request yet).
 
 Status: **approved by the owner (2026-12-04)**, after a builder check. The owner chose the
 approach (section 1, a transformed label snapshot) first, then approved the design as written,
