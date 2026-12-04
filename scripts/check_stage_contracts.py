@@ -12,12 +12,15 @@ class, stage and reason. ``--json`` prints ``ContractReport.to_dict()`` instead.
 carries rule ids, document ids, sequence numbers and reason tokens, never a value read
 from an event or a blob. Offline: no network and no model call.
 
-This lives in the workspace ``scripts/`` because it joins two packages that do not import
-each other (``common`` is a leaf, and the record imports nothing of ours); the gateway and
-the launcher will call ``check_run`` themselves.
+This lives in the workspace ``scripts/`` because it joins packages that do not import each
+other: the record (it imports nothing of ours), ``common`` (a leaf, so it reads no
+dictionary) and ``mailroom_dictionaries``, whose ``review_causes`` keys (deprecated ones
+included) it passes to ``check_run``; the text header names each vocabulary's hash. The
+gateway and the launcher will call ``check_run`` themselves.
 
 Exit status: 0 when no error-severity rule failed, 1 when one did, 2 when the record, the
-run or the contract cannot be read, or the contract does not cover the run's origin. The
+run, the contract or a dictionary cannot be read, the contract does not cover the run's
+origin, or it names a vocabulary this command does not load. The
 text report shows reason counts only; ``--json`` adds the failing document ids.
 """
 
@@ -45,6 +48,8 @@ def render(report: ContractReport) -> str:
         f"run {report.run_id}: {report.documents} documents, ok={report.ok}, "
         f"excluded={len(report.excluded_documents())}, zeroed={len(report.zeroed_documents())}"
     ]
+    for name, digest in sorted(report.vocabularies.items()):
+        lines.append(f"  vocabulary {name} ({digest[:12]})")
     for r in report.results:
         reasons = ", ".join(f"{k} {v}" for k, v in sorted(r.reasons.items())) or "-"
         lines.append(
@@ -74,8 +79,9 @@ def main(argv: list[str] | None = None) -> int:
         log = EventLog(args.root, BlobStore(args.root))
         run = log.read_run(args.run).model_dump(mode="json")
         events = (e.model_dump(mode="json") for e in log.iter_events(args.run))  # streamed
-        # The shipped dictionaries a contract's in_vocabulary rules may name.
-        vocabularies = {"review_causes": load_dictionary("review_causes").keys()}
+        # The shipped dictionaries a contract's in_vocabulary rules may name, deprecated keys
+        # included: an old run carries the tokens of its day.
+        vocabularies = {"review_causes": [e.key for e in load_dictionary("review_causes").entries]}
         report = check_run(contract, run, events, vocabularies=vocabularies)
     except (MailroomError, OSError, ValueError, TypeError, LookupError, RuntimeError) as exc:
         # TypeError: a damaged run header; RuntimeError: the record's unreadable-run errors

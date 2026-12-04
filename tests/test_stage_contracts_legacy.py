@@ -35,13 +35,21 @@ RAW_CAUSE = '"review_causes": ["low_class_confidence"]'
 CLEAN_CAUSE = '"review_causes": ["sorter_low_confidence"]'
 
 
-def _clean_fixture(dest: Path) -> Path:
+def _clean_fixture(dest: Path, causes: str = CLEAN_CAUSE) -> Path:
     shutil.copytree(FIXTURE, dest)
     items = dest / "items.jsonl"
     text = items.read_text()
     assert text.count(RAW_CAUSE) == 1
-    items.write_text(text.replace(RAW_CAUSE, CLEAN_CAUSE))
+    items.write_text(text.replace(RAW_CAUSE, causes))
     return dest
+
+
+def _import_checked(dest: Path, causes: str = RAW_CAUSE) -> tuple[ContractReport, list[Event]]:
+    blobs = BlobStore(dest / "rec")
+    log = EventLog(dest / "rec", blobs)
+    run_id = import_sandbox_run(_clean_fixture(dest / "src", causes), log, blobs).run_id
+    events = [e.model_dump(mode="json") for e in log.iter_events(run_id)]
+    return _check(log.read_run(run_id).model_dump(mode="json"), events), events
 
 
 def _check(run: Event, events: list[Event]) -> ContractReport:
@@ -199,8 +207,8 @@ def test_each_shipped_rule_has_its_pinned_class_and_severity() -> None:
         ("in_review", [], {"S5.item_stage"}),
         ("", [], {"S5.item_stage"}),
         (5, [], {"S5.item_stage"}),
-        ("review", [""], {"S6.review_has_cause", "S6.review_cause_known"}),
-        ("review", [1, {}], {"S6.review_has_cause", "S6.review_cause_known"}),
+        ("review", [""], {"S6.review_cause_known"}),
+        ("review", [1, {}], {"S6.review_cause_known"}),
     ],
     ids=["unknown-stage", "empty-stage", "int-stage", "empty-string-cause", "non-string-causes"],
 )
@@ -215,7 +223,7 @@ def test_a_bad_stage_or_cause_is_zeroed_not_passed(
     item["decision"]["review_causes"] = causes
     report = _check(run, broken)
     assert {r.rule_id for r in report.results if r.failed} == failed_rules
-    assert len(report.zeroed_documents()) == 1
+    assert report.zeroed_documents() == {item["doc_id"]}
     assert not report.excluded_documents()
 
 
@@ -247,7 +255,7 @@ def test_a_failed_review_item_without_causes_is_caught(imported: tuple[Event, li
     item["decision"]["review_causes"] = []
     report = _check(run, broken)
     assert {r.rule_id for r in report.results if r.failed} == {"S6.review_has_cause"}
-    assert len(report.zeroed_documents()) == 1
+    assert report.zeroed_documents() == {item["doc_id"]}
 
 
 def test_dropping_the_intake_event_fails_s0(imported: tuple[Event, list[Event]]) -> None:
@@ -359,15 +367,31 @@ def test_the_command_exits_2_on_a_pruned_run(tmp_path: Path, capsys: pytest.Capt
 def test_a_cause_outside_the_dictionary_is_zeroed(tmp_path: Path) -> None:
     """Regression: any well-formed token passed as a review cause. The raw fixture's
     `low_class_confidence` is not in the review_causes dictionary, so its document is zeroed."""
-    blobs = BlobStore(tmp_path)
-    log = EventLog(tmp_path, blobs)
-    run_id = import_sandbox_run(FIXTURE, log, blobs).run_id
-    run = log.read_run(run_id).model_dump(mode="json")
-    report = _check(run, [e.model_dump(mode="json") for e in log.iter_events(run_id)])
+    report, events = _import_checked(tmp_path)
     assert {r.rule_id: dict(r.reasons) for r in report.results if r.failed} == {
         "S6.review_cause_known": {"unknown_token": 1}
     }
-    assert len(report.zeroed_documents()) == 1 and not report.excluded_documents()
+    review = _first(events, "output", "item", lambda e: e["decision"]["stage"] == "review")
+    assert report.zeroed_documents() == {review["doc_id"]} and not report.excluded_documents()
+
+
+@pytest.mark.parametrize(
+    "cause",
+    [
+        "below_archive_floor",  # the sandbox's HF-036 cause
+        "near_empty",  # the sandbox governor's near-empty park
+        "decision_point:extract.post:" + "c" * 64,  # 92 characters: the importer stores a digest
+    ],
+    ids=["archive-floor", "near-empty", "long-composite"],
+)
+def test_the_sandbox_s_own_causes_pass_through_the_importer(tmp_path: Path, cause: str) -> None:
+    """Regression (review of 8b3e60a): causes the old sandbox writes but the shared dictionary
+    lacks, and a valid composite too long for the importer to keep, zeroed correct parks."""
+    report, events = _import_checked(tmp_path, json.dumps({"review_causes": [cause]})[1:-1])
+    review = _first(events, "output", "item", lambda e: e["decision"]["stage"] == "review")
+    stored = review["decision"]["review_causes"][0]
+    assert isinstance(stored, str) is (len(cause) <= 80)  # the long one really is a digest
+    assert report.ok and not report.zeroed_documents(), report.to_dict()
 
 
 @pytest.mark.parametrize(

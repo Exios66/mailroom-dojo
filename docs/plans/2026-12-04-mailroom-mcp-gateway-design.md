@@ -202,7 +202,7 @@ dicts, as `mailroom_record` reads them), it returns a report of rule results wit
 references (run id, document hash, sequence number) and no values. Every failure carries
 its rule's class, its stage and a reason token from a closed list per check kind (for
 example `missing`, `null`, `out_of_range`, `not_finite`, `not_a_number`, `empty`, `absent`,
-`not_allowed`, `bad_token`, `unknown_token`),
+`not_allowed`, `unknown_token`),
 and the report counts failures by class, stage and reason, so a reader can tell a broken
 import from a model that misreads dates. It reads blob content only
 for rules that declare `reads_content: true`, and then only through a caller-supplied reader.

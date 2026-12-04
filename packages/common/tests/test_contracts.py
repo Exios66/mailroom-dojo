@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import math
 from pathlib import Path
 from typing import Any
@@ -332,38 +334,6 @@ def test_one_of_is_type_strict() -> None:
     ]
 
 
-@pytest.mark.parametrize(
-    ("causes", "reasons"),
-    [
-        (["sorter_low_confidence"], []),
-        (["decision_point:sorter:low_margin"], []),
-        ([""], ["bad_token"]),  # regression: a list holding an empty string counted as a cause
-        ([1, {}], ["bad_token"]),  # regression: non-strings counted as causes
-        (["ok", "Not A Token"], ["bad_token"]),
-        ([None], ["bad_token"]),
-    ],
-    ids=["token", "composite", "empty-string", "non-strings", "spaces", "null-item"],
-)
-def test_nonempty_when_with_a_token_pattern_checks_each_item(causes: list[Any], reasons: list[str]) -> None:
-    """nonempty_when with item_pattern: every listed cause must be a token, not just present."""
-    rule = {
-        "id": "S6.cause",
-        "stage": "S6",
-        "severity": "error",
-        "class": "output",
-        "check": "nonempty_when",
-        "params": {
-            "when_path": "decision.stage",
-            "when_equals": "review",
-            "path": "decision.causes",
-            "item_pattern": "^[a-z][a-z0-9_]*(:[a-z0-9_]+)*$",
-        },
-    }
-    decision = {"stage": "review", "causes": causes}
-    report = check_run(_contract(rule), RUN, [_event(kind="output", decision=decision)])
-    assert [f.reason for f in report.results[0].examples] == reasons
-
-
 CAUSE_KNOWN: dict[str, Any] = {
     "id": "S6.known",
     "stage": "S6",
@@ -374,6 +344,8 @@ CAUSE_KNOWN: dict[str, Any] = {
         "path": "decision.causes[]",
         "vocabulary": "causes",
         "allow_patterns": ["^dp:[a-z.]+:[a-z_]+$"],
+        "extra_values": ["local_only"],
+        "opaque_keys": ["sha256", "chars"],
     },
 }
 CAUSES = {"causes": ("low", "judge_miss")}
@@ -391,8 +363,28 @@ CAUSES = {"causes": ("low", "judge_miss")}
         ({"causes": ["dp::margin"]}, ["unknown_token"]),
         ({"causes": [1]}, ["unknown_token"]),
         ({"causes": "low"}, ["wrong_type"]),
+        ({"causes": ["local_only"]}, []),  # a contract's own extra value
+        ({"causes": [{"sha256": "0" * 64, "chars": 90}]}, []),  # a writer's digest of a long token
+        ({"causes": [{"sha256": "0" * 64}]}, ["unknown_token"]),  # not exactly the digest's keys
+        ({"causes": ["dp:extract.post:margin\n"]}, ["unknown_token"]),  # the pattern must match whole
+        ({"causes": [True]}, ["unknown_token"]),
     ],
-    ids=["known", "composite", "empty", "absent", "unknown", "wrong-case", "bad-composite", "int", "string"],
+    ids=[
+        "known",
+        "composite",
+        "empty",
+        "absent",
+        "unknown",
+        "wrong-case",
+        "bad-composite",
+        "int",
+        "string",
+        "extra-value",
+        "digest",
+        "partial-digest",
+        "trailing-newline",
+        "bool",
+    ],
 )
 def test_in_vocabulary_accepts_only_known_tokens(decision: dict[str, Any], reasons: list[str]) -> None:
     """in_vocabulary: every item is a key of the named vocabulary or matches an allowed pattern."""
@@ -411,13 +403,36 @@ def test_a_vocabulary_rule_without_its_vocabulary_is_refused() -> None:
 
 
 def test_the_report_names_each_vocabulary_by_hash() -> None:
-    """A changed vocabulary changes the report's provenance, like a changed contract does."""
+    """A changed vocabulary changes the report's provenance, like a changed contract does.
+
+    The hash is pinned to the sorted keys as a JSON list, so it does not depend on set order.
+    """
     first = check_run(_contract(CAUSE_KNOWN), RUN, [], vocabularies=CAUSES).to_dict()["vocabularies"]
     again = check_run(_contract(CAUSE_KNOWN), RUN, [], vocabularies={"causes": ["judge_miss", "low"]})
     other = check_run(_contract(CAUSE_KNOWN), RUN, [], vocabularies={"causes": ("low",)})
-    assert set(first) == {"causes"} and len(first["causes"]) == 64
+    assert first == {"causes": hashlib.sha256(json.dumps(["judge_miss", "low"]).encode()).hexdigest()}
     assert again.to_dict()["vocabularies"] == first  # order does not matter
     assert other.to_dict()["vocabularies"] != first
+
+
+@pytest.mark.parametrize(
+    "vocabularies",
+    [
+        {"causes": "low"},  # a string is not a collection of keys
+        {"causes": None},
+        {"causes": {"low": 1}},
+        {"causes": ["low", 1]},
+        {"causes": ["low", ""]},
+        {"causes": ["a\nb"]},
+        {"causes": ["low\ud800"]},
+        [("causes", ["low"])],  # not a mapping
+    ],
+    ids=["string", "none", "mapping", "int-key", "empty-key", "newline-key", "surrogate-key", "pairs"],
+)
+def test_a_malformed_vocabulary_is_refused(vocabularies: Any) -> None:
+    """A caller's mistake stops the check with ContractError, never a silent pass or a crash."""
+    with pytest.raises(ContractError, match="vocabular"):
+        check_run(_contract(CAUSE_KNOWN), RUN, [], vocabularies=vocabularies)
 
 
 def test_required_event_per_document_and_output_role() -> None:
@@ -511,16 +526,6 @@ def test_wrong_origin_is_refused() -> None:
         ([{**RANGE, "stage": "S2"}], "must start with its stage"),
         ([{**STAGE_ONE_OF, "params": {"path": "decision.stage", "values": []}}], "invalid rule params"),
         (
-            [
-                {
-                    **RANGE,
-                    "check": "nonempty_when",
-                    "params": {"when_path": "a", "when_equals": "b", "path": "c", "item_pattern": "(["},
-                }
-            ],
-            "invalid rule params",
-        ),
-        (
             [{**CAUSE_KNOWN, "params": {**CAUSE_KNOWN["params"], "allow_patterns": ["(["]}}],
             "invalid rule params",
         ),
@@ -534,7 +539,6 @@ def test_wrong_origin_is_refused() -> None:
         "duplicate-id",
         "stage-mismatch",
         "one-of-no-values",
-        "bad-item-pattern",
         "vocabulary-bad-pattern",
         "vocabulary-members-in-file",
     ],

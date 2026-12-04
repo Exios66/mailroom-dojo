@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import functools
 import hashlib
+import json
 import math
 import re
 from collections import Counter
@@ -390,17 +391,6 @@ class _WhenParams(_Params):
     when_path: str = Field(pattern=_PATH)
     when_equals: str | int | bool
     path: str = Field(pattern=_PATH)
-    item_pattern: str | None = None
-    """When set, every item of the list must be a string matching it (``bad_token`` otherwise)."""
-
-    @model_validator(mode="after")
-    def _compiles(self) -> _WhenParams:
-        if self.item_pattern is not None:
-            try:
-                re.compile(self.item_pattern)
-            except re.error as exc:  # a bad pattern refuses the contract at load
-                raise ValueError("item_pattern is not a valid regular expression") from exc
-        return self
 
 
 def _nonempty_when(p: _WhenParams, event: Mapping[str, Any]) -> list[str]:
@@ -418,10 +408,6 @@ def _nonempty_when(p: _WhenParams, event: Mapping[str, Any]) -> list[str]:
             reasons.append("wrong_type")
         elif len(v) == 0:
             reasons.append("empty")
-        elif p.item_pattern is not None and not all(
-            isinstance(item, str) and re.fullmatch(p.item_pattern, item) for item in v
-        ):
-            reasons.append("bad_token")
     return reasons
 
 
@@ -434,6 +420,12 @@ class _VocabParams(_Params):
     allow_patterns: list[str] = Field(default_factory=list)
     """Items matching one of these pass on their shape alone (composite tokens whose parts
     vary, such as a decision point's ``decision_point:<slot>:<cause>``)."""
+    extra_values: list[str] = Field(default_factory=list)
+    """Values this contract accepts beside the vocabulary's keys (a lineage's own tokens that
+    the shared dictionary does not hold), each named in the contract file."""
+    opaque_keys: list[str] = Field(default_factory=list)
+    """An item that is a mapping with exactly these keys passes: a writer stored a digest in
+    place of a value too long to keep (the record importer's ``{sha256, chars}``)."""
 
     @model_validator(mode="after")
     def _compiles(self) -> _VocabParams:
@@ -452,9 +444,15 @@ def _in_vocabulary(p: _VocabParams, event: Mapping[str, Any], *, members: frozen
             continue  # absent: a nonempty rule says whether the list is required
         if v is _WRONG_TYPE:
             reasons.append("wrong_type")
+        elif p.opaque_keys and isinstance(v, Mapping) and set(v) == set(p.opaque_keys):
+            continue
         elif not (
             isinstance(v, str)
-            and (v in members or any(re.fullmatch(pattern, v) for pattern in p.allow_patterns))
+            and (
+                v in members
+                or v in p.extra_values
+                or any(re.fullmatch(pattern, v) for pattern in p.allow_patterns)
+            )
         ):
             reasons.append("unknown_token")
     return reasons
@@ -515,7 +513,20 @@ def load_contract(path: Path) -> StageContract:
 
 
 def _vocabulary_hash(members: frozenset[str]) -> str:
-    return hashlib.sha256("\n".join(sorted(members)).encode()).hexdigest()
+    """sha256 of the sorted keys as a JSON list: the same keys give the same hash."""
+    return hashlib.sha256(json.dumps(sorted(members)).encode()).hexdigest()
+
+
+def _vocabulary_members(rule_id: str, name: str, keys: Any) -> frozenset[str]:
+    """A supplied vocabulary's keys, refused unless it is a collection of non-empty strings."""
+    if isinstance(keys, (str, bytes, Mapping)) or not isinstance(keys, Iterable):
+        raise ContractError("a vocabulary must be a collection of keys", rule=rule_id, vocabulary=name)
+    members = list(keys)
+    if not all(isinstance(m, str) and m and m.isprintable() and m.isascii() for m in members):
+        raise ContractError(
+            "a vocabulary key must be a printable ASCII string", rule=rule_id, vocabulary=name
+        )
+    return frozenset(members)
 
 
 def check_run(
@@ -542,6 +553,8 @@ def check_run(
     run_id = str(run.get("run_id"))
     bound = _bind(contract)
     run_docs = set(contract.run_doc_ids)
+    if vocabularies is not None and not isinstance(vocabularies, Mapping):
+        raise ContractError("vocabularies must map a name to its keys")
     supplied = vocabularies or {}
     used: dict[str, frozenset[str]] = {}
     fns: list[Callable[..., Any]] = []
@@ -554,7 +567,9 @@ def check_run(
         name = params.vocabulary
         if name not in supplied:
             raise ContractError("vocabulary not supplied", rule=rule.id, vocabulary=name)
-        members = used.setdefault(name, frozenset(m for m in supplied[name] if isinstance(m, str)))
+        if name not in used:
+            used[name] = _vocabulary_members(rule.id, name, supplied[name])
+        members = used[name]
         fns.append(functools.partial(check.fn, members=members))
 
     checked = [0] * len(bound)

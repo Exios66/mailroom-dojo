@@ -129,14 +129,10 @@ rules:
       when_path: decision.stage
       when_equals: review
       path: decision.review_causes
-      # A cause token (sorter_low_confidence) or a composite decision-point token
-      # (decision_point:<slot>:<cause>, a legacy slot being <node>.post); an empty string
-      # or a non-string is not a cause. S6.review_cause_known checks the token is known.
-      item_pattern: "^[a-z][a-z0-9_]*$|^decision_point:[A-Za-z0-9_.-]+:[A-Za-z0-9_.:-]{1,64}$"
     description: >-
-      A document that ended in review, failed or not, names at least one review cause, and
-      every cause is a token. Output class, like the S5 pair: dropping these documents would
-      lift the headline by leaving out the hardest ones.
+      A document that ended in review, failed or not, names at least one review cause
+      (S6.review_cause_known checks that each is a real one). Output class, like the S5 pair:
+      dropping these documents would lift the headline by leaving out the hardest ones.
 
   - id: S6.review_cause_known
     stage: S6
@@ -150,11 +146,23 @@ rules:
       # A decision point's composite token names its slot and its own cause, which vary
       # (the review_causes dictionary's description says so); it passes on its shape.
       allow_patterns: ["^decision_point:[A-Za-z0-9_.-]+:[A-Za-z0-9_.:-]{1,64}$"]
+      # Causes the old sandbox adds itself, which the shared dictionary (upstream's
+      # collect_review_causes) does not hold: below_archive_floor (HF-036, for a document
+      # HF-035's archive floor parked; local-mailroom-sandbox src/mailroom_sandbox/
+      # vendor_hotfixes.py) and near_empty (the governor's near-empty park; src/mailroom_sandbox/
+      # eval/runners.py). Both are known causes in the sandbox's own job/gate_causes.py.
+      extra_values: [below_archive_floor, near_empty]
+      # The record importer keeps a token of up to 80 characters and stores a longer one as
+      # its digest ({sha256, chars}); a decision point's composite cause can be that long.
+      # A digest passes: its value cannot be looked up, and it was a string when written.
+      opaque_keys: [sha256, chars]
     description: >-
       Every review cause an item names, on any stage, is a key of the review_causes
-      dictionary (mailroom_dictionaries, supplied by the caller and hashed into the report)
-      or a decision point's composite token. Output class: an unknown cause scores 0, and a
-      misspelt or invented cause can no longer stand in for a real one.
+      dictionary (mailroom_dictionaries, supplied by the caller and hashed into the report,
+      deprecated keys included), one of the sandbox's own causes above, or a decision point's
+      composite token, which is checked on its shape only (its inner cause is not looked up).
+      Output class: an unknown cause scores 0, and a misspelt, empty or invented cause can
+      no longer stand in for a real one.
 
   - id: S9.document_terminal
     stage: S9
