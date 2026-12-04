@@ -15,7 +15,7 @@ repo_path: .claude/rules/orchestration.md
 
 # Subagent orchestration
 
-Repository path: `.claude/rules/orchestration.md` (at `35e744a`).
+Repository path: `.claude/rules/orchestration.md` (at `551bcad`).
 
 First paragraph: These rules govern how the main session delegates work. They bind every task in this repository. Other agent tools read them through `AGENTS.md`; map the tiers to the closest models your tool offers.
 

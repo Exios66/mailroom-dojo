@@ -13,8 +13,26 @@ import pytest
 from hypothesis import example, given
 from hypothesis import strategies as st
 
-from desk_testkit import T0, engine_append, log_of, make_run, policy, request
-from mailroom_desk import AlreadyInReview, Desk, RunChainNotReviewable, fold_case
+from desk_testkit import (
+    T0,
+    correction,
+    engine_append,
+    log_of,
+    make_run,
+    open_registry,
+    policy,
+    profile,
+    request,
+)
+from mailroom_desk import (
+    AlreadyInReview,
+    AlreadyResolved,
+    AssignedToOther,
+    Desk,
+    NoCase,
+    RunChainNotReviewable,
+    fold_case,
+)
 from mailroom_desk.fold import episode
 from mailroom_desk.models import (
     END_OF_TIME,
@@ -390,6 +408,8 @@ RUN_CHAIN = "_run"  # the run-level chain: the desk never enqueues it, but shows
 RUNS = ("r1", "r2")
 NON_REVIEW = ("handoff", "model_call", "decision", "output", "error", "serving")
 FOREIGN = ("garbage", "empty", "assign", "claim_lapsed", "claim_live", "defer", "release")
+DESK_ACTIONS = ("assign", "claim", "release", "escalate", "defer", "reopen", "resolve", "reject")
+REVIEWERS = ("rv-a", "rv-b")
 HOUR = timedelta(hours=1)
 
 _op = st.one_of(
@@ -410,6 +430,12 @@ _op = st.one_of(
         st.sampled_from(RUNS),
         st.sampled_from((*DOCS, RUN_CHAIN)),
         st.sampled_from(("flag_low", "flag_high", "slot:a:b")),
+    ),
+    st.tuples(
+        st.just("act"),
+        st.sampled_from(RUNS),
+        st.sampled_from((*DOCS, RUN_CHAIN)),
+        st.tuples(st.sampled_from(DESK_ACTIONS), st.sampled_from(REVIEWERS)),
     ),
 )
 
@@ -433,39 +459,104 @@ def _payload(kind: str) -> dict[str, Any]:
 
 class _Model:
     """The expected case of one document, kept by the test from the operations alone (an
-    oracle independent of ``fold_case``): ``None`` when not in review."""
+    oracle independent of ``fold_case``): ``None`` when not in review. The clock stands at
+    ``T0``: a ``claim_lapsed`` lease has run out, every other lease and deferral holds."""
 
     def __init__(self) -> None:
         self.cases: dict[tuple[str, str], dict[str, Any] | None] = {}
+        self.ever: set[tuple[str, str]] = set()  # documents with a review event
 
     def in_review(self, key: tuple[str, str]) -> bool:
         return self.cases.get(key) is not None
 
-    def open(self, key: tuple[str, str]) -> dict[str, Any]:
+    def open(self, key: tuple[str, str], *, reset: bool = False) -> dict[str, Any]:
+        self.ever.add(key)
         case = self.cases.get(key)
-        if case is None:
-            case = self.cases[key] = {"assignee": False, "claimed": False, "deferred": False}
+        if case is None or reset:
+            case = self.cases[key] = {"assignee": None, "claimant": None, "deferred": False}
         return case
 
     def foreign(self, key: tuple[str, str], kind: str) -> None:
         case = self.open(key)  # any review event on a resolved document opens an episode
         if kind == "assign":
-            case.update(assignee=True, claimed=False)
+            case.update(assignee="rv-b", claimant=None)
         elif kind in ("claim_lapsed", "claim_live"):
-            case.update(claimed=kind == "claim_live", deferred=False)
+            case.update(claimant=ACTOR.id if kind == "claim_live" else None, deferred=False)
         elif kind == "defer":
-            case.update(deferred=True, claimed=False)
+            case.update(deferred=True, claimant=None)
         elif kind == "release":
-            case.update(assignee=False, claimed=False)
+            case.update(assignee=None, claimant=None)
+
+    def act(self, key: tuple[str, str], action: str, who: str) -> type[Exception] | None:
+        """The refusal ``action`` by ``who`` must raise (``None``: it succeeds), applied."""
+        if key[1] == RUN_CHAIN:
+            return RunChainNotReviewable
+        if key not in self.ever:
+            return NoCase
+        case = self.cases.get(key)
+        if case is None:
+            if action != "reopen":
+                return AlreadyResolved
+            self.open(key, reset=True)
+            return None
+        claimed_by_other = case["claimant"] not in (None, who)
+        if action == "assign":
+            if claimed_by_other:
+                return AssignedToOther
+            case.update(assignee=who, claimant=None)
+            return None
+        if claimed_by_other or case["assignee"] not in (None, who):
+            return AssignedToOther
+        if action == "claim":
+            case.update(claimant=who, deferred=False)
+        elif action in ("release", "escalate"):
+            case.update(assignee=None, claimant=None)
+        elif action == "defer":
+            case.update(deferred=True, claimant=None)
+        elif action == "reopen":
+            self.open(key, reset=True)
+        else:  # resolve, reject
+            self.cases[key] = None
+        return None
 
     def status(self, key: tuple[str, str]) -> str:
         case = self.cases[key]
         assert case is not None
         if case["deferred"]:
             return "deferred"
-        if case["claimed"]:
+        if case["claimant"] is not None:
             return "claimed"
         return "assigned" if case["assignee"] else "open"
+
+
+def _act(desk: Desk, run_id: str, doc_id: str, action: str, who: str, pol: Any, version: int) -> Any:
+    """One desk action through the desk's API, as ``who``."""
+    if action == "assign":
+        return desk.assign(run_id, doc_id, who, reviewer=who)
+    if action == "claim":
+        return desk.claim(run_id, doc_id, pol, reviewer=who)
+    if action == "release":
+        return desk.release(run_id, doc_id, reviewer=who)
+    if action == "escalate":
+        return desk.escalate(run_id, doc_id, priority="high", reviewer=who)
+    if action == "defer":
+        return desk.defer(run_id, doc_id, T0 + HOUR, reviewer=who)
+    if action == "reopen":
+        return desk.reopen(run_id, doc_id, ["flag_normal"], pol, reviewer=who)
+    if action == "resolve":
+        return desk.resolve(
+            run_id, doc_id, "approve_as_is", correction(None), profile(), reviewer=who, version=version
+        )
+    return desk.resolve(
+        run_id,
+        doc_id,
+        "reject",
+        correction(None),
+        profile(),
+        reviewer=who,
+        version=version,
+        reject_reason="spam",
+    )
 
 
 @given(ops=st.lists(_op, max_size=24))
@@ -488,6 +579,18 @@ class _Model:
         ("foreign_review", "r1", "_run", "assign"),  # another writer parks it: queued, as in the index
         ("desk", "r1", "_run", "flag_high"),  # still refused while in review
         ("engine", "r2", "d2", "handoff"),
+        ("act", "r2", "d2", ("claim", "rv-a")),  # resolved by the handoff: AlreadyResolved
+        ("act", "r2", "d2", ("reopen", "rv-b")),  # a new episode
+        ("act", "r2", "d2", ("assign", "rv-a")),
+        ("act", "r2", "d2", ("claim", "rv-b")),  # assigned to rv-a: AssignedToOther
+        ("act", "r2", "d2", ("claim", "rv-a")),
+        ("act", "r2", "d2", ("assign", "rv-b")),  # claimed by rv-a: AssignedToOther
+        ("act", "r2", "d3", ("defer", "rv-b")),
+        ("act", "r2", "d1", ("escalate", "rv-a")),  # rv-a's lapsed claim, no opening event
+        ("act", "r1", "d1", ("resolve", "rv-a")),  # never reviewed: NoCase
+        ("act", "r1", "_run", ("reject", "rv-a")),  # the run-level chain
+        ("act", "r2", "d2", ("resolve", "rv-a")),
+        ("act", "r2", "d3", ("reject", "rv-b")),
     ]
 )
 def test_fold_agrees_with_the_index_on_random_histories(
@@ -497,9 +600,11 @@ def test_fold_agrees_with_the_index_on_random_histories(
     events to an index are the same list (same cases, statuses and order; both read the
     log); their membership is ``Index.review_queue()`` of an applied and of a rebuilt
     index, which the record keeps independently of the desk's fold; each status is the one
-    the test's own model expects; the queue is in ``sort_key`` order; the desk refuses
-    exactly when the model says the document is in review (or is ``_run``), and never writes
-    a review event on a review head."""
+    the test's own model expects; the queue is in ``sort_key`` order; the desk refuses an
+    enqueue exactly when the model says the document is in review (or is ``_run``), and a
+    case action (assign, claim, release, escalate, defer, reopen, resolve, reject, by one of
+    two reviewers) exactly with the refusal the model predicts, appending one event when it
+    succeeds and none when it refuses; and no enqueue lands on a review head."""
     root = tmp_path_factory.mktemp("history")
     for run_id in RUNS:
         make_run(root, run_id)
@@ -507,7 +612,7 @@ def test_fold_agrees_with_the_index_on_random_histories(
     applied = Index(root / "applied.sqlite")
     applied.reindex(log)  # registers both (empty) runs; every later event is applied
     plain = Desk(root, clock=lambda: T0)
-    indexed = Desk(root, index=applied, clock=lambda: T0)
+    indexed = Desk(root, index=applied, clock=lambda: T0, registry=open_registry())
     pol = policy(sample={"rate": 0.0, "seed": ""})
     model = _Model()
 
@@ -519,6 +624,17 @@ def test_fold_agrees_with_the_index_on_random_histories(
         elif op == "foreign_review":
             applied.apply(engine_append(root, run_id, doc_id, "review", payload=_payload(arg)))
             model.foreign(key, arg)
+        elif op == "act":
+            action, who = arg
+            before = len(list(log.iter_events(run_id, doc_id)))
+            refusal = model.act(key, action, who)
+            if refusal is not None:
+                with pytest.raises(refusal):
+                    _act(indexed, run_id, doc_id, action, who, pol, max(before - 1, 0))
+            else:
+                done = _act(indexed, run_id, doc_id, action, who, pol, max(before - 1, 0))
+                assert done.index_error is None
+            assert len(list(log.iter_events(run_id, doc_id))) - before == (0 if refusal else 1)
         else:
             before = len(list(log.iter_events(run_id, doc_id)))
             refusal = (
@@ -555,6 +671,7 @@ def test_fold_agrees_with_the_index_on_random_histories(
                 case = fold_case(run_id, row.doc_id, events, T0)
                 in_review = case is not None and case.in_review
                 assert in_review == row.in_review == (events[-1].kind == "review")
-                for prev, ev in itertools.pairwise(events):  # the desk never stacks on a review head
-                    assert not (ev.node == NODE and prev.kind == "review"), (run_id, row.doc_id, ev.seq)
+                for prev, ev in itertools.pairwise(events):  # no enqueue lands on a review head
+                    enqueued = ev.node == NODE and ev.payload.get("action") == "enqueue"
+                    assert not (enqueued and prev.kind == "review"), (run_id, row.doc_id, ev.seq)
         assert applied.drift(log) == []

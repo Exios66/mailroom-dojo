@@ -155,6 +155,9 @@ def gh_anchor(heading: str) -> str:
     return re.sub(r"[^\w\- ]", "", heading.strip().lower()).replace(" ", "-")
 
 
+RELATIVE_LINK_RE = re.compile(r"\[([^\]\n]+)\]\((?![a-zA-Z][a-zA-Z0-9+.-]*:|#)[^)\s]+\)")
+
+
 def clean(text: str) -> str:
     """Make quoted repo prose safe for a page: no wikilink syntax, no machine paths, no links.
 
@@ -162,6 +165,9 @@ def clean(text: str) -> str:
     the URL is left), then any remaining match (a footer spanning words) is replaced.
     """
     text = text.replace("[[", "[ [").replace("]]", "] ]")
+    # A relative Markdown link points from the quoted doc's folder, so it breaks on a wiki page:
+    # keep its text. Links with a scheme and in-page anchors are left as they are.
+    text = RELATIVE_LINK_RE.sub(r"\1", text)
     text = ABS_PATH_RE.sub("<abs-path>", text)
     text = re.sub(
         r"\S+", lambda m: "<link removed>" if SESSION_LINK_RE.search(m.group()) else m.group(), text

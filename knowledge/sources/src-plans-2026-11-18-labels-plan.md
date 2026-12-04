@@ -14,8 +14,8 @@ repo_path: docs/plans/2026-11-18-labels-plan.md
 relations:
 - target: pkg-labels
   type: documents
-  confidence: extracted
-  because: package named in the doc's title or first paragraph
+  confidence: inferred
+  because: package named in the doc's first lines, not its title or first paragraph
 - target: planned-launcher
   type: mentions
   confidence: inferred
@@ -48,9 +48,9 @@ relations:
 
 # Project 2: the labels package and the EDA move
 
-Repository path: `docs/plans/2026-11-18-labels-plan.md` (at `35e744a`).
+Repository path: `docs/plans/2026-11-18-labels-plan.md` (at `551bcad`).
 
-First paragraph: Serves requirements R4, R6, R8 and R9 of `docs/specs/2026-11-18-lean-rewrite-design.md` (R2 and R3 indirectly: every extraction and classification score is only as good as these labels). Package: `packages/labels/` (`mailroom_labels`). Committed data: `labels/<snapshot>/` and `config/clients/<client>/profile.yaml`.
+First paragraph: **Decision records:** ADR-0009, ADR-0011 (amends this plan).
 
 ## Links (evidence in the repository)
 
@@ -65,7 +65,8 @@ First paragraph: Serves requirements R4, R6, R8 and R9 of `docs/specs/2026-11-18
 - [[req-r6]] (requirement reference)
 - [[req-r8]] (requirement reference)
 - [[req-r9]] (requirement reference)
-- [[src-adr-0011-label-tiers-gold-ground-truth-silver]] (mentions ADR-0011)
+- [[src-adr-0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring]] (markdown link, mentions ADR-0009)
+- [[src-adr-0011-label-tiers-gold-ground-truth-silver]] (markdown link, mentions ADR-0011)
 - [[src-agents]] (backticked repo path)
 - [[src-handoff-2026-11-18-labels]] (backticked repo path)
 - [[src-plans-2026-12-03-core-extraction-schema-design]] (backticked repo path)
