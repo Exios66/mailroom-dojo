@@ -107,7 +107,7 @@ mailroom-dojo/
 │   ├── review/                review-desk rules (default.yaml) and the reviewer roster (reviewers.yaml)
 │   ├── policies/              routing policies (one file each; its hash is stored on every run)
 │   ├── prices/                the price sheet, read by the Dojo's cost layers and the launcher's spend gate; Dojo D5 creates it (project 3)
-│   └── prompts/<prompt_set>/  prompt sets; variants are overlays on the default set
+│   └── prompts/<prompt_set>/  prompt sets; variants are overlays on the default set (core_v1/: the core-schema specialist prompts and their manifest, checked by scripts/check_prompt_alignment.py)
 ├── labels/                    README.md, and one committed label snapshot per <snapshot>/ with its manifest (project 2)
 ├── docs/
 │   ├── specs/                 the design (the master plan)
@@ -118,7 +118,7 @@ mailroom-dojo/
 │   ├── handoff/               dated notes handing a chunk of work to the next session
 │   └── reports/               gate reports, written by scripts
 │       └── labels/            label data-quality, coverage, field evidence and sandbox cross-check reports
-├── scripts/                   workspace checks: dependency boundaries, this layout map, session links, dictionary sources
+├── scripts/                   workspace checks: dependency boundaries, this layout map, prompt alignment, session links, dictionary sources
 ├── tests/                     workspace-level tests (the dependency rule, hashing parity, the checks in scripts/)
 ├── tools/                     governance: the session-link guard and agent-hook tests (`tools/governance/`)
 ├── .circleci/                 CI (CircleCI only) and the full session-link guard script
@@ -127,8 +127,9 @@ mailroom-dojo/
 ```
 
 `scripts/check_layout.py` (`make layout`) checks this map against the real folders.
-Folders of projects not built yet (the `engine` and `launcher` packages,
-`config/policies/` and `config/prompts/`) do not exist yet. The requirements behind this layout
+Folders of projects not built yet (the `engine` and `launcher` packages and
+`config/policies/`) do not exist yet; `config/prompts/` holds only the `core_v1` candidate set
+until the engine brings the default `deploy_v1` set. The requirements behind this layout
 are R9 in `docs/specs/2026-11-18-lean-rewrite-design.md`.
 
 Layout rules:

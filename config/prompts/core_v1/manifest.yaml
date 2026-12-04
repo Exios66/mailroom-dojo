@@ -1,0 +1,35 @@
+schema: mailroom-prompts/prompt-set/v1
+prompt_set: core_v1
+status: candidate
+note: Specialist prompts that ask for the v1 core extraction schema only, one per class whose core is
+  selected. Written against the field contracts (contracts.yaml 2026-12-04.6, draft PR 24). A candidate
+  until a paired run on the same documents shows it holds its score; it is not the default set. The contract
+  and merger cores are placeholders, so their specialists have no prompt here yet. Pins are rewritten
+  by scripts/check_prompt_alignment.py --write.
+client: mailroom-dataset
+schema_version: 1
+trace_keys:
+- confidence
+- reasoning
+agents:
+  corporate_records_specialist:
+    class: corporate_record
+    file: corporate_records_specialist.txt
+    sha256: df1b740f97ca530ebfa77fffa256e69193783881ce1e479c786adaa09cb542ed
+    schema:
+      id: corporate_record/core@v1
+      sha256: 559d50efa5e8ab863e47a239f31cc2693c54535f18ab5d577d39be6ed4536a22
+  correspondence_specialist:
+    class: correspondence
+    file: correspondence_specialist.txt
+    sha256: 7714d038179c05d3be71477b31a2841443da7cf8fabe414f2a466e50cc3a1fb8
+    schema:
+      id: correspondence/core@v1
+      sha256: 20a62939f2e1761461e0eda10dcc708b784b88f614bd38cc738f0d8b0d16fca8
+  insurance_claims_specialist:
+    class: insurance_claim
+    file: insurance_claims_specialist.txt
+    sha256: 1838e458ade9a404d65812a8f8fa2ab3ae15a7a48eab51d2bdfb621ed445a9f1
+    schema:
+      id: insurance_claim/core@v1
+      sha256: f1b35396e1f15f0738815175f18e6d430abdb8035bc000c3de7fff8c970bd9af
