@@ -24,7 +24,7 @@ relations:
 
 # Threshold Method Implementation Plan
 
-Repository path: `docs/plans/2026-12-03-threshold-method-plan.md` (at `35e744a`).
+Repository path: `docs/plans/2026-12-03-threshold-method-plan.md` (at `5b481c0`).
 
 First paragraph: **Goal:** One registry of every number the workspace decides with, and one fit command that picks the fitted ones by minimising expected cost, cross-fitted on dev, writing a hashed file that runs pin.
 

@@ -15,7 +15,7 @@ repo_path: docs/plans/2026-11-18-launcher-inventory.md
 
 # Launcher inventory: the sandbox and mailroom-reloaded against the design
 
-Repository path: `docs/plans/2026-11-18-launcher-inventory.md` (at `35e744a`).
+Repository path: `docs/plans/2026-11-18-launcher-inventory.md` (at `5b481c0`).
 
 First paragraph: Date: 2026-11-18. Read-only investigation; nothing in any repository was changed. Companion to `2026-11-18-workspace-port-inventory.md`, which covers the old Dojo, llm-mailroom and The-Mailroom. Chunk names follow it: launcher L1 to L5 keep their meaning there, L6 to L9 are added here; Dojo rows map onto D3b, D4, D5, D6 and D7.
 
