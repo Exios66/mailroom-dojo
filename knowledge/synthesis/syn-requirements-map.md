@@ -52,7 +52,7 @@ parenthetical `serves` with confidence `inferred`, so these two edges are inferr
   requirement. The record ADRs (0001 to 0006) are inferred to serve R4, R7 and R8 on
   [[syn-run-record]], through the record plan; ADR-0008 is the review desk's design, and the
   desk plan's own Serves line is in the table above ([[syn-review-desk]]).
-- [[src-plans-2026-11-18-record-and-store-plan]] says R1 to R8 "bind this plan" rather than
+- [[src-plans-archive-2026-11-18-record-and-store-plan]] says R1 to R8 "bind this plan" rather than
   "Serves".
 - [[src-plans-2026-11-18-dojo-d2-measures-plan]] names no requirement.
 - The three inventories ([[src-plans-2026-11-18-dojo-scoring-port-inventory]],

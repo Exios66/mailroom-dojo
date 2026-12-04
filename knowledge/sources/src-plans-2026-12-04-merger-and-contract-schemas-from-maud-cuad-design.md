@@ -20,11 +20,11 @@ relations:
 
 # Merger and contract schemas built from MAUD and CUAD: design
 
-Repository path: `docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md` (at `5b481c0`).
+Repository path: `docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md` (at `551bcad`).
 
 Status line: approved by the owner (2026-12-04)**, after a builder check
 
-First paragraph: Status: **approved by the owner (2026-12-04)**, after a builder check. The owner chose the approach (section 1, a transformed label snapshot) first, then approved the design as written, including the calls then listed in its last section.
+First paragraph: **Decision records:** [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md) (this design adds a family layer to it for contract and merger), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md). ADR-0017 (the transform layer) is still to be written, with the first build step (no pull request yet).
 
 ## Links (evidence in the repository)
 
@@ -33,7 +33,8 @@ First paragraph: Status: **approved by the owner (2026-12-04)**, after a builder
 - [[pkg-dojo]] (backticked repo path, names the package)
 - [[pkg-labels]] (backticked repo path, names the package)
 - [[req-r6]] (requirement reference)
-- [[src-adr-0011-label-tiers-gold-ground-truth-silver]] (mentions ADR-0011)
+- [[src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass]] (markdown link, mentions ADR-0010)
+- [[src-adr-0011-label-tiers-gold-ground-truth-silver]] (markdown link, mentions ADR-0011)
 - [[src-claude]] (backticked repo path)
 - [[src-plans-2026-12-03-core-extraction-schema-design]] (backticked repo path)
 - [[src-plans-2026-12-03-gold-gate-and-subclass-schemas-design]] (backticked repo path)
