@@ -2,9 +2,9 @@
 
 **Decision records:** [ADR-0013](../adr/0013-the-policy-file-is-the-graph.md) (its 2026-12-03 update: policies name registry ids), [ADR-0014](../adr/0014-no-patch-layer.md).
 
-Date: 2026-12-03. Status: proposed, for the owner's review, except Q2, Q3, Q9 and Q10 of
-section 7, which the owner decided on 2026-12-03. Nothing else here is decided until the owner
-confirms it.
+Date: 2026-12-03. Status: every call of section 7 is decided by the owner (Q2, Q3, Q9 and Q10 on
+2026-12-03; Q1 and Q4 to Q8 on 2026-12-04, each as recommended). The rest of this document is the
+reasoning behind them; a change to a decided call needs the owner again.
 F13 to F21 (section 10) come from the review of these drafts.
 
 Three owner decisions landed in two days, on two branches, each written without the others:
@@ -237,19 +237,20 @@ target or cost change needs the same refit before the next run.
 
 ## 7. Calls for the owner
 
-Each has a recommendation. Q2, Q3, Q9 and Q10 are decided (owner, 2026-12-03); the rest wait for
-the owner.
+Each had a recommendation. Q2, Q3, Q9 and Q10 were decided on 2026-12-03, and Q1 and Q4 to Q8
+on 2026-12-04, each as recommended (owner). Q7's answer moves the three pins only together with
+engine open question 1, as its row says.
 
 | Q | Question | Recommended | Why |
 |:--|:--|:--|:--|
-| Q1 | Policies name registry ids and hold no numeric literal; `legacy` reads a `reproduced` section (2.1, 2.2) | yes | keeps ADR-0013's "one file is the graph" and the threshold method's "one list of numbers" both true; old cutoffs cannot leak into new arms |
+| Q1 | **Decided 2026-12-04: yes.** Policies name registry ids and hold no numeric literal; `legacy` reads a `reproduced` section (2.1, 2.2) | yes | keeps ADR-0013's "one file is the graph" and the threshold method's "one list of numbers" both true; old cutoffs cannot leak into new arms |
 | Q2 | **Decided 2026-12-03: yes.** The baseline run (step 7) calls every optional verifier (judge on every document, sorter reviewer on every classification) and archives nothing | yes | without it, the judge and sorter bands have no counterfactual and cannot be fitted; the extra cost is bounded by the documents drawn and goes through the spend gate. The alternative is to fit only `route.archive_cutoff` and `route.judge_archive_min` and keep the bands owner-set and provisional |
 | Q3 | **Decided 2026-12-03: (c).** What the `calibration` set (1,000 documents) is for: (a) unused, as both designs read today; (b) pooled with `dev` for `mailroom-dojo fit` only; (c) fits read `calibration`, admissions read `dev` | (c) | thresholds and fields are then tuned on different documents, so an admission's paired run is not measured on the documents that set its cutoffs; it also gives the fit 1,000 documents instead of 900. It changes the approved decision 4 of the threshold design ("cross-fitting on dev"), so only the owner can choose it. `heldout` is the threshold design's "test" in every case |
-| Q4 | A "key field" (the `missed_key_field` cost) is a field of the run's schema version whose gold is valued; a miss is an empty or wrong archived value | yes | ties the cost to the core design, so admitting a field raises the stakes of missing it, and an unvalued field never costs a miss |
-| Q5 | Widen R-H with the three threshold fields (5.1) | yes | one tier-3 header change instead of two |
-| Q6 | Engine open question 4 is answered by the fitted file's `agent_models` and preflight (section 3), not by a run-spec calibration block | yes | a fit is already bound to its runs; binding it to their model map adds one field and no model name in a policy |
-| Q7 | If engine open question 1 is accepted, move D3a's `legacy` pin, X2 and row 17 with it (4.1) | yes, together with open question 1 | otherwise `legacy` and D3a disagree on the field list |
-| Q8 | Record the 2026-12-02 go as port design decision 8 (section 8) | yes | the port design still shows row 16 waiting for the stage-2 gate |
+| Q4 | **Decided 2026-12-04: yes.** A "key field" (the `missed_key_field` cost) is a field of the run's schema version whose gold is valued; a miss is an empty or wrong archived value | yes | ties the cost to the core design, so admitting a field raises the stakes of missing it, and an unvalued field never costs a miss |
+| Q5 | **Decided 2026-12-04: yes.** Widen R-H with the three threshold fields (5.1) | yes | one tier-3 header change instead of two |
+| Q6 | **Decided 2026-12-04: yes.** Engine open question 4 is answered by the fitted file's `agent_models` and preflight (section 3), not by a run-spec calibration block | yes | a fit is already bound to its runs; binding it to their model map adds one field and no model name in a policy |
+| Q7 | **Decided 2026-12-04: yes.** If engine open question 1 is accepted, move D3a's `legacy` pin, X2 and row 17 with it (4.1) | yes, together with open question 1 | otherwise `legacy` and D3a disagree on the field list |
+| Q8 | **Decided 2026-12-04: yes.** Record the 2026-12-02 go as port design decision 8 (section 8) | yes | the port design still shows row 16 waiting for the stage-2 gate |
 | Q9 | **Decided 2026-12-03: yes.** The evidence rules count only `pool`, `calibration` and `dev`; `heldout` counts are reported in their own column and decide nothing (F15) | yes | which fields enter the schema is a selection, and a held-out label must not decide it, or the milestone check on `heldout` is no longer independent of that selection. The cost: fields with thin truth may drop (the merger core fields have 31 to 50 values across all splits); the evidence report shows which |
 | Q10 | **Decided 2026-12-03: yes.** The core meets the candidate-accuracy bar on the baseline run (F16) | yes | it keeps approach B's "same bar" for the bar that applies to one arm; the other bars compare two arms and have no arm A for v1. The alternative is to amend approach B to "same evidence rules" for the core |
 
