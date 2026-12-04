@@ -236,6 +236,21 @@ and a report line without the subclass; the refusal tests catch each dropped jud
 and the AUROC floor range check; the projection test catches unscorable rows always reviewed or
 their judge spend dropped; the pooling and judge quality tests catch their own mutations.
 
+Judge band adversarial review fixes (2026-12-04, one scratch script over the same three files,
+each mutation in a fresh copy, 28 of 28 red): the reviewer's mutations M1 to M24 (M3, M4, M7,
+M8, M18, M21, M23 and M24 adapted to the code they moved to) each turn a test red, now
+including M15 (the asymmetric judge quality known answer), M17 (judge call bounds pinned to
+their own count on 300 rows) and M7, M23 and M24 (one no-band table test with a `too_few`, a
+`review_all` and a `no_signal` subclass whose loads order them). Six more: an inner judge gate
+that always proves turns `test_a_held_out_rows_own_label_never_grants_its_fold_the_judge_step`
+red; the bar applied to a band with no judge zone turns
+`test_a_band_with_no_judge_zone_is_not_relabelled_by_the_judge_bar` red; unscorable reviews
+left out of the no-band total turn `test_the_no_band_total_is_the_projections_review_count`
+red; a pooled subclass that never contradicts its pool turns
+`test_a_pooled_subclass_keeps_the_judge_step_only_if_its_own_passes_agree` red; rates without
+their denominators turn `test_band_rates_show_their_numerators_and_denominators` red; and the
+fitted schema back at `v1` turns `test_fitted_document_carries_each_class_and_its_signal` red.
+
 ## G3: effective schemas and label tiers
 
 Plan: `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-plan.md`, step G3 (ADR-0010, ADR-0011).
