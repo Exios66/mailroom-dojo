@@ -172,8 +172,8 @@ mailroom-dojo fit --check --rows <rows.jsonl> [--labels-manifest <manifest>]   #
   document given twice at one decision point, and a decision point the registry does not hold,
   each with its count or row number.
 - **Per class.** The signal check first: the AUROC of the score for "safe to archive" (not a
-  wrong archive, no missed key field) and its one-sided lower bound (Hanley-McNeil, at
-  `method.confidence`); a bound not above `method.signal_min_auroc_lower`, or no AUROC at all,
+  wrong archive, no missed key field) and its one-sided lower bound (from the larger of the Hanley-McNeil
+  error and the no-signal (null) error, at `method.confidence`); a bound not above `method.signal_min_auroc_lower`, or no AUROC at all,
   gives `no_signal` and no cutoff. Then the cheapest cutoff within `policy.review_ceiling_share`,
   cross-fitted over `method.folds` with `method.seed`; below `method.min_documents` a class takes
   the pooled cutoff; a class with nothing correct to archive is `review_all`.

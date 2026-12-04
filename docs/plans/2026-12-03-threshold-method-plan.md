@@ -238,7 +238,8 @@ build differs from the tasks above:
 - **The signal check** (predecessor lessons design, L3; `statistics/signal_check.py`). Before a
   class's cutoff is fitted, the AUROC of its score for "safe to archive" (not a wrong archive and
   no missed key field) is measured on the rows the cutoff would be fitted on, with a one-sided
-  Hanley-McNeil lower bound at `method.confidence`. A bound not above
+  lower bound at `method.confidence` from the larger of the Hanley-McNeil error and the
+  no-signal (null) error. A bound not above
   `method.signal_min_auroc_lower` (0.5), or an undefined AUROC, gives `basis: no_signal`, no
   cutoff and review-all rates. A class with nothing correct to archive stays `review_all`.
 - **The review ceiling** (`policy.review_ceiling_share`, 1.0, provisional): the cheapest cutoff
