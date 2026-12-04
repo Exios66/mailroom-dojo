@@ -3,6 +3,8 @@ plan, task 5, with the predecessor lessons' L3 additions). Every row here is syn
 
 from __future__ import annotations
 
+import ast
+import importlib.util
 import os
 import random
 import re
@@ -197,14 +199,58 @@ def test_check_names_the_moved_input(workspace, moved):
     assert check(workspace["out"], workspace["registry"], workspace["rows"], inputs=inputs) == [moved]
 
 
+CODE_PACKAGES = ("mailroom_dojo", "mailroom_common")
+
+
+def module_path(module: str) -> Path | None:
+    """The source file of a workspace module, or None for a package, a name inside a module, or
+    anything outside the workspace packages (package ``__init__`` files only re-export)."""
+    if module.split(".")[0] not in CODE_PACKAGES:
+        return None
+    try:
+        spec = importlib.util.find_spec(module)
+    except ModuleNotFoundError:  # ``module.name``: a function or class, not a module
+        return None
+    if spec is None or spec.origin is None or spec.origin.endswith("__init__.py"):
+        return None
+    return Path(spec.origin)
+
+
+def modules_the_fit_imports() -> set[str]:
+    """Every workspace module reachable from ``mailroom_dojo.fit`` through its imports, as
+    ``<package>/<path>`` (the form ``CODE_FILES`` uses), read from the source with ``ast``."""
+    found: set[str] = set()
+    todo = ["mailroom_dojo.fit"]
+    while todo:
+        module = todo.pop()
+        path = module_path(module)
+        top = module.split(".")[0]
+        name = f"{top}/{path.relative_to(fit_module.CODE_ROOTS[top]).as_posix()}"
+        if name in found:
+            continue
+        found.add(name)
+        package = module.rpartition(".")[0]
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.ImportFrom):
+                base = importlib.util.resolve_name("." * node.level + (node.module or ""), package)
+                candidates = [base, *(f"{base}.{alias.name}" for alias in node.names)]
+            elif isinstance(node, ast.Import):
+                candidates = [alias.name for alias in node.names]
+            else:
+                continue
+            todo += [candidate for candidate in candidates if module_path(candidate) is not None]
+    return found
+
+
 def test_code_hash_covers_the_modules_that_decide_the_fit():
-    """Shrinking CODE_FILES would let a change to the cost search or a bound leave a fitted file "current"."""
-    assert set(fit_module.CODE_FILES) >= {
-        "fit.py",
-        "statistics/cost.py",
-        "statistics/signal_check.py",
-        "statistics/calibration.py",
-    }
+    """Regression (fit review 2, finding 2): CODE_FILES left out bootstrap.py (the spend bound),
+    _checks.py and the mailroom_common modules, so a change there left a fitted file "current".
+
+    Every workspace module the fit reaches through its imports must be hashed.
+    """
+    reached = modules_the_fit_imports()
+    assert {"mailroom_dojo/statistics/bootstrap.py", "mailroom_common/hashing.py"} <= reached
+    assert sorted(reached - set(fit_module.CODE_FILES)) == []
 
 
 @pytest.mark.parametrize("changed", fit_module.CODE_FILES)
@@ -218,10 +264,13 @@ def test_a_change_to_any_fit_module_makes_check_name_the_code(workspace, tmp_pat
     }
     copy = tmp_path / "code"
     for name in fit_module.CODE_FILES:
+        package, relative = name.split("/", 1)
         (copy / name).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(fit_module.CODE_ROOT / name, copy / name)
+        shutil.copyfile(fit_module.CODE_ROOTS[package] / relative, copy / name)
     original = fit_module.code_sha256()
-    monkeypatch.setattr(fit_module, "CODE_ROOT", copy)
+    monkeypatch.setattr(
+        fit_module, "CODE_ROOTS", {package: copy / package for package in fit_module.CODE_ROOTS}
+    )
     assert fit_module.code_sha256() == original
     assert check(workspace["out"], workspace["registry"], workspace["rows"], inputs=labels) == []
     with (copy / changed).open("a", encoding="utf-8") as stream:

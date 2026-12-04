@@ -55,6 +55,7 @@ from typing import Any
 
 import yaml
 
+import mailroom_common
 from mailroom_common.errors import ConfigError, IntegrityError
 from mailroom_common.hashing import hash_obj, sha256_hex
 from mailroom_common.jsonl import iter_jsonl
@@ -95,10 +96,31 @@ METHOD_IDS = (
     "spend_bootstrap_resamples",
 )
 POLICY_IDS = ("review_ceiling_share",)
-#: The modules whose code decides the fitted values; their bytes are hashed into ``inputs``.
-CODE_FILES = ("fit.py", "statistics/cost.py", "statistics/signal_check.py", "statistics/calibration.py")
-#: Where ``CODE_FILES`` are read from (this package's folder), looked up at call time.
-CODE_ROOT = Path(__file__).resolve().parent
+#: The modules whose code decides the fitted values, as ``<package>/<path>``; their bytes are
+#: hashed into ``inputs``. Every workspace module the fit reaches through its imports is listed
+#: (a test walks the imports and fails on one left out); package ``__init__`` files only
+#: re-export and are left out.
+CODE_FILES = (
+    "mailroom_common/config.py",
+    "mailroom_common/errors.py",
+    "mailroom_common/hashing.py",
+    "mailroom_common/jsonl.py",
+    "mailroom_common/logging.py",
+    "mailroom_common/thresholds.py",
+    "mailroom_common/yamlio.py",
+    "mailroom_dojo/fit.py",
+    "mailroom_dojo/statistics/_checks.py",
+    "mailroom_dojo/statistics/bootstrap.py",
+    "mailroom_dojo/statistics/calibration.py",
+    "mailroom_dojo/statistics/cost.py",
+    "mailroom_dojo/statistics/signal_check.py",
+    "mailroom_dojo/values/summation.py",
+)
+#: Where each package in ``CODE_FILES`` is read from, looked up at call time.
+CODE_ROOTS: dict[str, Path] = {
+    "mailroom_dojo": Path(__file__).resolve().parent,
+    "mailroom_common": Path(mailroom_common.__file__).resolve().parent,
+}
 #: The shape of a class id, split name or decision point: the ids ``config/`` uses all match it,
 #: and it keeps free text (a pipe, a newline) out of the report's tables and error messages.
 TOKEN = re.compile(r"[a-z0-9][a-z0-9_.-]*")
@@ -226,8 +248,12 @@ def rows_sha256(rows: Sequence[FitRow]) -> str:
 
 
 def code_sha256() -> str:
-    """The hash of the modules that decide the fitted values (``CODE_FILES`` under ``CODE_ROOT``)."""
-    return hash_obj({name: sha256_hex((CODE_ROOT / name).read_bytes()) for name in CODE_FILES})
+    """The hash of the modules that decide the fitted values (``CODE_FILES`` under ``CODE_ROOTS``)."""
+    files = {}
+    for name in CODE_FILES:
+        package, relative = name.split("/", 1)
+        files[name] = sha256_hex((CODE_ROOTS[package] / relative).read_bytes())
+    return hash_obj(files)
 
 
 def _admit(rows: Sequence[FitRow]) -> None:

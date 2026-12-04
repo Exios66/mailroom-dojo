@@ -257,7 +257,9 @@ build differs from the tasks above:
   fitted rows.
 - **Inputs**: the rows hash is over the rows sorted by decision point and document id, so a
   reordered file gives the same bytes (review focus 4); the fit code's own hash is an input, so
-  `--check` also names a code change. `check` takes the caller's input hashes (`labels_manifest`)
+  `--check` also names a code change. It covers every workspace module the fit reaches through
+  its imports (`CODE_FILES` in `fit.py`, `mailroom_common` modules included; a test walks the
+  imports and fails on one left out). `check` takes the caller's input hashes (`labels_manifest`)
   like `fit`.
 - **The sweep** is per fitted id and covers every provisional cost; each step keeps a class's
   basis, cutoff, rates and mean cost, not the whole `ClassFit`.
