@@ -48,7 +48,7 @@ relations:
 
 # Plan: Dojo scoring core (project 3, chunk 1)
 
-Repository path: `docs/plans/2026-11-18-dojo-scoring-core-plan.md` (at `03fd30d`).
+Repository path: `docs/plans/2026-11-18-dojo-scoring-core-plan.md` (at `68f1673`).
 
 First paragraph: Date: 2026-11-18. Package: `packages/dojo` (`mailroom_dojo`). Branch: `claude/project-thread-fmjkqn`, built on the run-record branch (`claude/project-thread-h3rj4z`); the labels package is built on `claude/project-thread-pbvxf9` and lands separately.
 

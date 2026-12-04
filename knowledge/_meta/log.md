@@ -124,3 +124,12 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
 - [[syn-work-in-progress]]: the #19 row is gone; #23 has a row.
 - `tools/wiki/wiki.py lint`: `Total: 0 issue(s) found`. Graph: 127 nodes, 0 dangling.
 - Safety scan: none.
+
+## [2026-12-04] ingest | re-ingest after #23 merged, status pages refreshed
+
+- #23 squash-merged as `68f1673`. Ref `origin/main` at `68f1673` (`git fetch origin`, then
+  `make wiki`); new source page for `.claude/rules/wiki-upkeep.md`.
+- Open PRs from GitHub after a full fetch: #16, #17, #18, #20, #22, #24.
+- [[syn-work-in-progress]]: #23 row removed; #22 at `9176c76` (owner's answers applied, no
+  longer draft); #24 added (field contracts, draft, stacked on #20); the unpushed
+  contracts row removed. [[syn-core-extraction-schemas]]: contracts and #22 rows updated.

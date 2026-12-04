@@ -20,7 +20,7 @@ relations:
 
 # ADR-0008: The review desk is event-sourced on the run record
 
-Repository path: `docs/adr/0008-review-desk-is-event-sourced-on-the-record.md` (at `03fd30d`).
+Repository path: `docs/adr/0008-review-desk-is-event-sourced-on-the-record.md` (at `68f1673`).
 
 Status line: Accepted
 

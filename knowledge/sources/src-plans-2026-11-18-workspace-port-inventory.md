@@ -15,7 +15,7 @@ repo_path: docs/plans/2026-11-18-workspace-port-inventory.md
 
 # Port inventory: what still has to move into mailroom-dojo
 
-Repository path: `docs/plans/2026-11-18-workspace-port-inventory.md` (at `03fd30d`).
+Repository path: `docs/plans/2026-11-18-workspace-port-inventory.md` (at `68f1673`).
 
 First paragraph: Date: 2026-11-18. Read-only investigation for the orchestrator. Nothing in any repository was changed.
 

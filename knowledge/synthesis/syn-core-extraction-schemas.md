@@ -48,8 +48,8 @@ exactly those. The decisions are ADR-0009 to ADR-0012 (on #20's branch). Related
 | Selection, derivation rules, admission log | `schema-selection.yaml`, `derivation-rules.yaml`, `admission-log.jsonl` in the same folder | `claude/project-thread-tujkjj` |
 | Loader and derivation script | `packages/labels/src/mailroom_labels/extraction_schema.py`, `packages/labels/scripts/derive_schemas.py` (`--check` verifies the committed files) | `claude/project-thread-tujkjj` |
 | Hand-off with the v1 field lists | `docs/handoff/2026-12-04-schema-lineages.md` | `claude/project-thread-tujkjj` |
-| Merger and contract design from MAUD and CUAD | `docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md` | `claude/project-thread-x3dsfb` (`d55020a`), draft PR #22 |
-| Field contracts | `contracts.yaml` (46 provisional contracts) | not pushed yet |
+| Merger and contract design from MAUD and CUAD | `docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md` | `claude/project-thread-x3dsfb` (`9176c76`), PR #22 |
+| Field contracts and their loader | `config/clients/mailroom-dataset/extraction-schema/contracts.yaml` (45 provisional contracts), `packages/labels/src/mailroom_labels/contracts.py`, `docs/handoff/2026-12-04-field-contracts.md` | `claude/project-thread-ny2el5` (`5eb6f67`), draft PR #24 |
 
 To try a schema on the full pipeline, read the files at the pinned head, for example
 `git show 1d0e6fd:config/clients/mailroom-dataset/extraction-schema/insurance_claim/core.v1.yaml`
@@ -74,8 +74,8 @@ owner ruling of 2026-12-04); the gold gate later confirms or evicts it. No subcl
 Done (on the branches above): the three designs approved on 2026-12-03; core plan steps 0.1
 to 2 (the near-gold import, as r4 on #20, split sets, merger `agreement_date`, the field
 evidence report, the provisional evidence rules); gold gate G1 (label tiers and the `staged`
-rank); G2 (the v1 lineages); G5 part 1 (field contracts, not pushed); the MAUD and CUAD design
-(approved; five later changes await the owner's confirmation, draft PR #22).
+rank); G2 (the v1 lineages); G5 part 1 (45 field contracts, draft PR #24); the MAUD and CUAD design
+(approved, with the owner's answers on the later changes, PR #22).
 
 Ahead, in the plans' order: the evidence rules counting only `pool`, `calibration` and `dev`;
 G3 (the Dojo enforces subclass schemas and reports tiers); G4 (the rc.19 staged import); G5

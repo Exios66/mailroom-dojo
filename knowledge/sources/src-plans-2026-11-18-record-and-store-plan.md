@@ -20,7 +20,7 @@ relations:
 
 # Record and Store Implementation Plan (project 1 of 6)
 
-Repository path: `docs/plans/2026-11-18-record-and-store-plan.md` (at `03fd30d`).
+Repository path: `docs/plans/2026-11-18-record-and-store-plan.md` (at `68f1673`).
 
 First paragraph: **Goal:** Build the `mailroom_record` package: one append-only, hash-chained run record with a content-addressed blob store, a rebuildable index, seal, verify, trace, pack and prune, plus an importer that turns today's sandbox run folders into records.
 

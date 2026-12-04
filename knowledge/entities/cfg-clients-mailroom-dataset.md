@@ -14,7 +14,7 @@ lifecycle: built
 
 # config/clients/mailroom-dataset
 
-Repository path: `config/clients/mailroom-dataset/` at `03fd30d`.
+Repository path: `config/clients/mailroom-dataset/` at `68f1673`.
 
 Files (4):
 - `config/clients/mailroom-dataset/hub-revisions.yaml`

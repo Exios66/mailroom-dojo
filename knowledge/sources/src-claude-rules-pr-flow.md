@@ -2,7 +2,7 @@
 title: Pull request flow
 type: source
 created: '2026-11-18'
-updated: '2026-11-18'
+updated: '2026-12-04'
 status: draft
 author: llm
 generated: true
@@ -15,7 +15,7 @@ repo_path: .claude/rules/pr-flow.md
 
 # Pull request flow
 
-Repository path: `.claude/rules/pr-flow.md` (at `03fd30d`).
+Repository path: `.claude/rules/pr-flow.md` (at `68f1673`).
 
 First paragraph: Nothing is pushed for review until it has been vetted locally and by a fresh-context reviewer, and nothing is merged until it is proven safe. Run these steps in order. Steps 4 to 6 happen only when the owner asked for a push or a pull request; otherwise stop after step 3 and report the result with its evidence. Step 7 happens only when the owner asked for the merge. Local commits need no request.
 
@@ -27,4 +27,5 @@ First paragraph: Nothing is pushed for review until it has been vetted locally a
 - [[src-claude]] (backticked repo path)
 - [[src-claude-agents-pre-pr-reviewer]] (backticked repo path)
 - [[src-claude-rules-orchestration]] (backticked repo path)
+- [[src-claude-rules-wiki-upkeep]] (backticked repo path)
 - [[src-github-pull-request-template]] (backticked repo path)

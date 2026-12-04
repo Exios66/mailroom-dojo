@@ -20,7 +20,7 @@ relations:
 
 # Architecture decision records
 
-Repository path: `docs/adr/README.md` (at `03fd30d`).
+Repository path: `docs/adr/README.md` (at `68f1673`).
 
 First paragraph: Each record (ADR) explains one decision behind the `mailroom_record` package (project 1 of the lean rewrite) or, in 0007, the shared leaf packages. It states the context, the options weighed, the decision and its consequences.
 

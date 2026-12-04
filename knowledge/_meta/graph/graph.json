@@ -1,7 +1,7 @@
 {
   "stats": {
-    "nodes": 127,
-    "edges": 898,
+    "nodes": 128,
+    "edges": 910,
     "communities": 6,
     "dangling": 0,
     "relations_total": 155,
@@ -357,6 +357,14 @@
       "type": "source",
       "subtype": null,
       "title": "Pull request flow",
+      "status": "draft",
+      "community": 3
+    },
+    {
+      "id": "src-claude-rules-wiki-upkeep",
+      "type": "source",
+      "subtype": null,
+      "title": "Knowledge wiki: the resource reference, kept current",
       "status": "draft",
       "community": 3
     },
@@ -1626,6 +1634,13 @@
     },
     {
       "source": "src-agents",
+      "target": "src-claude-rules-wiki-upkeep",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-agents",
       "target": "src-github-contributing",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -1873,6 +1888,13 @@
       "weight": 1
     },
     {
+      "source": "src-claude-agents-implementer",
+      "target": "src-claude-rules-wiki-upkeep",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
       "source": "src-claude-agents-pre-pr-reviewer",
       "target": "req-r8",
       "relation_type": "wikilink",
@@ -1901,6 +1923,13 @@
       "weight": 1
     },
     {
+      "source": "src-claude-agents-pre-pr-reviewer",
+      "target": "src-claude-rules-wiki-upkeep",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
       "source": "src-claude-agents-scoped-worker",
       "target": "src-agents",
       "relation_type": "wikilink",
@@ -1910,6 +1939,13 @@
     {
       "source": "src-claude-agents-scoped-worker",
       "target": "src-claude",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-agents-scoped-worker",
+      "target": "src-claude-rules-wiki-upkeep",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -1938,6 +1974,13 @@
     {
       "source": "src-claude-rules-evidence-contract",
       "target": "src-agents",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-rules-evidence-contract",
+      "target": "src-claude-rules-wiki-upkeep",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -2020,6 +2063,13 @@
       "weight": 1
     },
     {
+      "source": "src-claude-rules-orchestration",
+      "target": "src-claude-rules-wiki-upkeep",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
       "source": "src-claude-rules-pr-flow",
       "target": "pkg-record",
       "relation_type": "wikilink",
@@ -2063,6 +2113,13 @@
     },
     {
       "source": "src-claude-rules-pr-flow",
+      "target": "src-claude-rules-wiki-upkeep",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-rules-pr-flow",
       "target": "src-github-pull-request-template",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -2097,6 +2154,13 @@
       "weight": 1
     },
     {
+      "source": "src-github-contributing",
+      "target": "src-claude-rules-wiki-upkeep",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
       "source": "src-github-pull-request-template",
       "target": "req-r1",
       "relation_type": "wikilink",
@@ -2181,6 +2245,13 @@
       "weight": 1
     },
     {
+      "source": "src-github-pull-request-template",
+      "target": "src-claude-rules-wiki-upkeep",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
       "source": "src-github-pull-request-template-docs",
       "target": "req-r1",
       "relation_type": "wikilink",
@@ -2246,6 +2317,20 @@
     {
       "source": "src-github-pull-request-template-docs",
       "target": "req-r9",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-github-pull-request-template-docs",
+      "target": "src-claude-rules-wiki-upkeep",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-github-pull-request-template-stage-gate",
+      "target": "src-claude-rules-wiki-upkeep",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -4685,6 +4770,13 @@
     },
     {
       "source": "src-readme",
+      "target": "src-claude-rules-wiki-upkeep",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-readme",
       "target": "src-packages-common-readme",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -6162,7 +6254,7 @@
       "target": "syn-core-extraction-schemas",
       "relation_type": "wikilink",
       "confidence": "extracted",
-      "weight": 6
+      "weight": 5
     },
     {
       "source": "syn-work-in-progress",
@@ -6204,7 +6296,7 @@
       "target": "cfg-clients-mailroom-dataset",
       "relation_type": "wikilink",
       "confidence": "extracted",
-      "weight": 1
+      "weight": 2
     },
     {
       "source": "syn-work-in-progress",
@@ -7487,7 +7579,7 @@
     {
       "id": "src-agents",
       "type": "source",
-      "degree": 45
+      "degree": 46
     },
     {
       "id": "src-plans-2026-11-18-workspace-port-design",
@@ -7512,7 +7604,7 @@
     {
       "id": "src-readme",
       "type": "source",
-      "degree": 35
+      "degree": 36
     },
     {
       "id": "syn-requirements-map",
@@ -7781,11 +7873,11 @@
     },
     {
       "community": 3,
-      "size": 25,
+      "size": 26,
       "label": "AGENTS.md: mailroom-dojo manual",
       "by_type": {
         "entity": 4,
-        "source": 19,
+        "source": 20,
         "synthesis": 2
       },
       "members": [
@@ -7805,6 +7897,7 @@
         "src-claude-rules-evidence-contract",
         "src-claude-rules-orchestration",
         "src-claude-rules-pr-flow",
+        "src-claude-rules-wiki-upkeep",
         "src-github-contributing",
         "src-github-pull-request-template-stage-gate",
         "src-handoff-2026-11-18-shared-libs-and-dictionaries",
@@ -7837,7 +7930,7 @@
     {
       "community": 5,
       "size": 2,
-      "label": "Core extraction schemas",
+      "label": "Work in progress",
       "by_type": {
         "synthesis": 2
       },
