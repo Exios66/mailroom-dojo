@@ -427,6 +427,33 @@ def test_a_binding_ceiling_is_flagged_with_the_wrong_archives_it_forced():
     assert (free.ceiling_binds, free.ceiling_extra_wrong, free.ceiling_extra_mean_cost) == (False, 0, 0.0)
 
 
+def test_a_pooled_class_reports_only_its_own_share_of_the_ceiling_harm():
+    """Regression (PR #67 bot review): two small classes share the pooled cutoff, and each
+    reports the extra wrong archives and mean cost the binding ceiling caused on its own rows,
+    so the per-class figures add up to the pooled total instead of repeating it.
+
+    Pooled, the free cutoff is 0.9 and at most 20% review forces 0.5 (20 extra wrong archives).
+    Class a holds 5 of them over 50 rows: (5 x 20 - 10 reviews saved) / 50 = 1.8 units per
+    document. Class b holds 15: (15 x 20 - 30) / 50 = 5.4.
+    """
+    rows = ceiling_rows()
+    rows = [
+        dataclasses.replace(
+            item, doc_class="a" if item.doc_id < "h040" or "m000" <= item.doc_id < "m010" else "b"
+        )
+        for item in rows
+    ]
+    fits = by_class(cross_fit_by_class(rows, COSTS, **{**FIT, "review_ceiling_share": 0.2}))
+    assert {name: (fit.basis, fit.n) for name, fit in fits.items()} == {
+        "a": ("pooled", 50),
+        "b": ("pooled", 50),
+    }
+    assert (fits["a"].ceiling_binds, fits["a"].ceiling_extra_wrong) == (True, 5)
+    assert (fits["b"].ceiling_binds, fits["b"].ceiling_extra_wrong) == (True, 15)
+    assert fits["a"].ceiling_extra_mean_cost == pytest.approx(1.8)
+    assert fits["b"].ceiling_extra_mean_cost == pytest.approx(5.4)
+
+
 def test_a_zero_ceiling_archives_everything_and_says_so():
     """A ceiling of 0 is always met by archiving every row; the fit flags it as binding."""
     rows = ceiling_rows()
