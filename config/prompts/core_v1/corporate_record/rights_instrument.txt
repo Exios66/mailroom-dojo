@@ -20,7 +20,7 @@ Value forms:
 - date: An ISO date, YYYY-MM-DD, written in the document as one complete calendar date. Never computed from a relative term, never a time of day.
 
 Output:
-- One JSON object with the keys `entity_name`, `jurisdiction`, `effective_date`.
+- One JSON object with the keys `entity_name`, `jurisdiction`, `effective_date`, plus any trace keys your JSON schema adds.
 - Read only the visible text of this document. Never invent, compute or guess a value.
 - Answer null for a field the document does not state. "N/A", "[OMITTED]" and a redaction mark are not values.
 - Fill confidence and reasoning when your JSON schema has them. Confidence is the share of the requested fields you found, lowered by any doubt about a value; never a fixed default. Reasoning names, per field, the line you took the value from, in a few words.

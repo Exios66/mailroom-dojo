@@ -26,7 +26,12 @@ variant (ADR-0018).
 ``ConfigError``: an unknown key, a class the profile lacks, an agent that is not the profile's
 specialist, a selected class left out, a placeholder class listed, a subclass with a lineage
 but no description or a description with no lineage, an effective field with no contract, a
-field name or backticked token in the hand-written text, and any provider or model name.
+trace key that is a profile field, a ``prompt_set`` that is not its folder's name, and in the
+hand-written text any field name of its class (a whole word, with or without underscores), a
+backtick or a listed provider or model family name (``PROVIDER_WORDS``). After rendering, a
+prompt may not name a snake_case field of its class outside its schema, backtick anything but
+its fields and trace keys, or name a listed provider (contract prose may use plain words that
+happen to be field names, such as "the adjuster").
 ``check_prompt_set`` lists every file that is missing, differs or does not belong.
 """
 
@@ -58,21 +63,33 @@ STATUSES = ("candidate", "default", "retired")
 #: ignoring case.
 PROVIDER_WORDS = (
     "anthropic",
+    "azure",
+    "bedrock",
+    "chatgpt",
     "claude",
     "cohere",
     "deepseek",
     "gemini",
-    "gpt",
+    "gemma",
+    "google",
+    "gpt[a-z0-9.-]*",
     "grok",
+    "haiku",
+    "hugging ?face",
     "llama",
     "mistral",
+    "modal",
     "ollama",
     "openai",
     "openrouter",
+    "opus",
+    "phi-?[0-9]+",
     "qwen",
+    "sonnet",
     "vllm",
 )
 _PROVIDER_RE = re.compile(r"\b(" + "|".join(PROVIDER_WORDS) + r")\b", re.IGNORECASE)
+_WORD_RE = re.compile(r"\b[a-z][a-z0-9_]*\b")
 _TOKEN_RE = re.compile(r"\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b")
 
 _TOP_KEYS = {"schema", "prompt_set", "status", "client", "output", "classes"}
@@ -141,6 +158,11 @@ class PromptSet:
 def _text(value: Any, where: str, problems: list[str]) -> str:
     if not isinstance(value, str) or not value.strip() or "\n" in value:
         problems.append(f"{where}: must be one non-blank line of text")
+        return ""
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        problems.append(f"{where}: is not valid Unicode text")
         return ""
     return value.strip()
 
@@ -229,7 +251,12 @@ def load_spec(path: Path | str) -> PromptSetSpec:
         raw = load_unique_yaml(data.decode("utf-8"))
     except (yaml.YAMLError, UnicodeDecodeError) as exc:
         raise ConfigError(path, [f"not valid YAML: {exc.__class__.__name__}"]) from exc
-    return parse_spec(raw, digest=sha256(data).hexdigest(), path=path)
+    spec = parse_spec(raw, digest=sha256(data).hexdigest(), path=path)
+    if spec.prompt_set != path.parent.name:
+        raise ConfigError(
+            path, [f"prompt_set {spec.prompt_set!r} is not its folder's name {path.parent.name!r}"]
+        )
+    return spec
 
 
 def _hand_written(spec: PromptSetSpec) -> list[tuple[str, str]]:
@@ -301,7 +328,7 @@ def render_prompt(
     lines.append("")
     lines.append("Output:")
     keys = ", ".join(f"`{f.name}`" for f in schema.fields)
-    lines.append(f"- One JSON object with the keys {keys}.")
+    lines.append(f"- One JSON object with the keys {keys}, plus any trace keys your JSON schema adds.")
     lines.extend(f"- {r}" for r in spec.rules)
     return "\n".join(lines) + "\n"
 
@@ -378,6 +405,10 @@ def build_prompt_set(
         m = _PROVIDER_RE.search(text)
         if m:
             problems.append(f"{where}: names a provider or model ({m.group(0)!r})")
+    all_fields = {f for spec_cls in profile.classes.values() for f in spec_cls.fields}
+    bad_keys = sorted(set(spec.trace_keys) & all_fields)
+    if bad_keys:
+        problems.append(f"output.trace_keys: {bad_keys} are profile fields, not trace keys")
     applicability = lineages.applicability()
     prompts: list[Prompt] = []
     waiting: list[tuple[str, str]] = []
@@ -402,7 +433,7 @@ def build_prompt_set(
         field_names = set(profile.classes[cls].fields)
         for where, text in _hand_written(spec):
             if where.startswith(f"classes.{cls}.") or where.startswith("output."):
-                stray = sorted(set(_TOKEN_RE.findall(text)) & field_names - set(spec.trace_keys))
+                stray = sorted(set(_WORD_RE.findall(text.lower())) & field_names)
                 if stray:
                     problems.append(f"{where}: names fields {stray}")
         subs = set(applicability.get(cls, {}))

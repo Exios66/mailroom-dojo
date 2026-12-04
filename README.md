@@ -62,7 +62,8 @@ lists every target.
 | `make install` | Create `.venv` with every package (dependency order, dev extras) and the dev tools |
 | `make test` | Run every package's tests and the workspace tests |
 | `make test-fast` | The same tests with `pytest -x -q -n auto`: stop at the first failure, run in parallel |
-| `make check` | Every gate, in CI order: lint, typecheck, spell, boundaries, layout, session-links, test |
+| `make check` | Every gate, in CI order: lint, typecheck, spell, boundaries, layout, prompts, session-links, test |
+| `make prompts` | The generated specialist prompt sets against their schemas and contracts (CI checks the same through the test suite) |
 | `make lint` | `ruff check` and `ruff format --check` (no changes made) |
 | `make format` | Apply ruff's safe fixes and formatting |
 | `make typecheck` | `mypy --strict` over `common`, `dictionaries`, `scripts/` and `tests/` (`[tool.mypy]` in `pyproject.toml`) |

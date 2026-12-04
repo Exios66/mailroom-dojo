@@ -26,7 +26,7 @@ output:
 classes:
   insurance_claim:
     agent: insurance_claims_specialist
-    role: You are the insurance-claims specialist. This document is claim documentation printed from a fixed template, not a contract, merger agreement, letter or corporate record. Identify the template from its heading; each value comes from one printed line of it.
+    role: You are the insurance-claims specialist. This document is claim documentation printed from a fixed template, not a contract, merger agreement, correspondence or corporate record. Identify the template from its heading; each value comes from one printed line of it.
     subclasses:
       auto:
         label: automobile claims
@@ -55,7 +55,7 @@ classes:
         looks_like: a demand letter written by a lawyer or law firm on behalf of a client.
       demand:
         label: demands
-        looks_like: a letter or message that demands payment or an action from the recipient.
+        looks_like: a letter or message that demands payment or an action from the reader.
       email:
         label: emails
         looks_like: an email message, possibly with replies or forwards quoted below it.
@@ -82,8 +82,8 @@ classes:
         label: articles of incorporation
         looks_like: articles or a certificate of incorporation or formation.
       board_resolution:
-        label: board resolutions
-        looks_like: resolutions or minutes of a board of directors or one of its committees.
+        label: board decisions and minutes
+        looks_like: decisions or minutes of a board of directors or one of its committees.
       bylaws:
         label: bylaws
         looks_like: the bylaws of a corporation, or an amendment to them.
@@ -107,4 +107,4 @@ classes:
         looks_like: a rights agreement, warrant or stock instrument.
       subsidiary_list:
         label: subsidiary lists
-        looks_like: a list of a company's subsidiaries, usually a filing exhibit.
+        looks_like: a list of the companies a parent company owns, usually a filing exhibit.

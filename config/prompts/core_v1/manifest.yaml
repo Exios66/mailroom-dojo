@@ -6,7 +6,7 @@ status: candidate
 client: mailroom-dataset
 spec:
   name: prompt-set.yaml
-  sha256: 10f0899a70d267c65dd502b62f07aab47e143cf45adcf296cb31a31356e4d2b8
+  sha256: bcafb922298be3a69a61f94f5b1a3d60e0f8c1948155648bf3d11f071f8d5233
 contracts:
   version: 2026-12-04.7
   status: provisional
@@ -20,7 +20,7 @@ prompts:
   class: corporate_record
   subclass: null
   file: corporate_record/core.txt
-  sha256: f0fcb50e2958ea1d62398028e6d27bc9790918f210ce210a41ad4a7275de16fe
+  sha256: 0ef59dd138e4dc1d1b06e1545302bde476deba1793a5f003d2a9af1f18f2b16a
   schema:
     id: corporate_record/core@v1
     hash: de1a8f4631f47eec9d54798526cffde7fde47495efbb647ee325edd6a97954b5
@@ -33,7 +33,7 @@ prompts:
   class: corporate_record
   subclass: articles_of_incorporation
   file: corporate_record/articles_of_incorporation.txt
-  sha256: ae65d6e10001af1bc2f9341fcc6c6a3852e2ef539caf95235be80099f2bb65dd
+  sha256: 65de5705feb462a5d06ce14a77819894b976a72e5dec02b971f5637a683e7213
   schema:
     id: corporate_record/articles_of_incorporation@v1
     hash: de1a8f4631f47eec9d54798526cffde7fde47495efbb647ee325edd6a97954b5
@@ -46,7 +46,7 @@ prompts:
   class: corporate_record
   subclass: board_resolution
   file: corporate_record/board_resolution.txt
-  sha256: 9a521c4686f1ef61644418388fbc5db12a849246bcc8ac5d2e32c8ff5c436200
+  sha256: 9b0cad87d4e6d8fa2ec78b22b4f10c5d28f8dd37e9e531ae346a15eadaab516e
   schema:
     id: corporate_record/board_resolution@v1
     hash: de1a8f4631f47eec9d54798526cffde7fde47495efbb647ee325edd6a97954b5
@@ -59,7 +59,7 @@ prompts:
   class: corporate_record
   subclass: bylaws
   file: corporate_record/bylaws.txt
-  sha256: 47786e0a6f8f7116c5bf12ff287324385b886a4f24fb886c29bdb6bad084f0cf
+  sha256: a6e202822574f11b99e8d726e99aeda412e11fc3aa022839ba3a9e452cbd4c86
   schema:
     id: corporate_record/bylaws@v1
     hash: de1a8f4631f47eec9d54798526cffde7fde47495efbb647ee325edd6a97954b5
@@ -72,7 +72,7 @@ prompts:
   class: corporate_record
   subclass: charter_amendment
   file: corporate_record/charter_amendment.txt
-  sha256: cb874e66b945754564a6bd09b288d18f26dd9346855046c042fad5ef0e28acd7
+  sha256: 5b6d4dedffb64b4b962324ae35f4169f78822d37fccfd485d2aa39686a921cdd
   schema:
     id: corporate_record/charter_amendment@v1
     hash: de1a8f4631f47eec9d54798526cffde7fde47495efbb647ee325edd6a97954b5
@@ -85,7 +85,7 @@ prompts:
   class: corporate_record
   subclass: indenture
   file: corporate_record/indenture.txt
-  sha256: 47d0988164cb9abdd24ebaa70c5cfa743ca04602a733af65cb8292540db546a4
+  sha256: f0d0bd673597bf15b29b5c1acc9aefd5ec380bebceb8fadc10f22d90a3dafdac
   schema:
     id: corporate_record/indenture@v1
     hash: de1a8f4631f47eec9d54798526cffde7fde47495efbb647ee325edd6a97954b5
@@ -98,7 +98,7 @@ prompts:
   class: corporate_record
   subclass: officer_certificate
   file: corporate_record/officer_certificate.txt
-  sha256: 4fd039165572421f83f1441f3df4790cb3071fe03678b6cb85f3e64de0b1b592
+  sha256: 7bc777b91b59605e43320afebb3f05d402bbe7b5c6e25143f40edc19c5ab4909
   schema:
     id: corporate_record/officer_certificate@v1
     hash: de1a8f4631f47eec9d54798526cffde7fde47495efbb647ee325edd6a97954b5
@@ -111,7 +111,7 @@ prompts:
   class: corporate_record
   subclass: other
   file: corporate_record/other.txt
-  sha256: 1adde41c971de2dcf3576aaf14a34312f143131f535ab775afe8cb3467b328ec
+  sha256: c0ee01593a449c9c116e92dc442be11227535d1bf5751d65b170f623b8b7ff6a
   schema:
     id: corporate_record/other@v1
     hash: de1a8f4631f47eec9d54798526cffde7fde47495efbb647ee325edd6a97954b5
@@ -124,7 +124,7 @@ prompts:
   class: corporate_record
   subclass: powers_of_attorney
   file: corporate_record/powers_of_attorney.txt
-  sha256: e1d426b4ec1d13ac76efee43af396e89a636fdb16b277aba60ba166edef3528c
+  sha256: 9437bd5abe89e7985f4b4f3a8a7e23a20d66cb10fcc03258d35a248d252dc9f7
   schema:
     id: corporate_record/powers_of_attorney@v1
     hash: de1a8f4631f47eec9d54798526cffde7fde47495efbb647ee325edd6a97954b5
@@ -137,7 +137,7 @@ prompts:
   class: corporate_record
   subclass: rights_instrument
   file: corporate_record/rights_instrument.txt
-  sha256: fdee09bf760fdc9bf3375a31c563217a66151312bef7f5822ece47468a806e7d
+  sha256: 5fa30bad50874971736fa50e3025dceff6a9a9f67a21cf33887f5d3331444afd
   schema:
     id: corporate_record/rights_instrument@v1
     hash: de1a8f4631f47eec9d54798526cffde7fde47495efbb647ee325edd6a97954b5
@@ -150,7 +150,7 @@ prompts:
   class: corporate_record
   subclass: subsidiary_list
   file: corporate_record/subsidiary_list.txt
-  sha256: 8f82fd635766f9c90f28a520c5008b68c69c4c738ff79c12a354d0fe0486ea2a
+  sha256: 6529258c46e1806e214f067f7e2d305b3844c5cdbc12a6114f5796f4c0240c6f
   schema:
     id: corporate_record/subsidiary_list@v1
     hash: 511afb416d2d7a203358db2c971b2f13a768b28e94d1e6139041690113ad3a5e
@@ -161,7 +161,7 @@ prompts:
   class: correspondence
   subclass: null
   file: correspondence/core.txt
-  sha256: b6fcddeed82398e1c942b5cac9d8f1f927fcfc07863bd975301deb7dae03b00b
+  sha256: 19a1ffc238bf6fe5ea5516e12a104c67d5258ef95110ef91dac86afc3c5f75f5
   schema:
     id: correspondence/core@v1
     hash: c6bbed868eadb1d4450ef73cf0a70997f32b556d5caf2e7efed8696bf3d2dabd
@@ -174,7 +174,7 @@ prompts:
   class: correspondence
   subclass: attorney_demand
   file: correspondence/attorney_demand.txt
-  sha256: b5afdc62742116428168a74c51a3852c99361b435e3bab4b223fdf77e98e0cbc
+  sha256: 3301c757dfbf67b0586e60e5fdc69c1af878299c58004cef790a554626570865
   schema:
     id: correspondence/attorney_demand@v1
     hash: c6bbed868eadb1d4450ef73cf0a70997f32b556d5caf2e7efed8696bf3d2dabd
@@ -187,7 +187,7 @@ prompts:
   class: correspondence
   subclass: demand
   file: correspondence/demand.txt
-  sha256: 02f35383ba7fa873576e3304fbe5dbf6cb16c382ea5183bae0fb00bb5c8da199
+  sha256: adee5ed840fafb576370bb5635a1c93d21c20ca988b670a6f294794dca5ab749
   schema:
     id: correspondence/demand@v1
     hash: c6bbed868eadb1d4450ef73cf0a70997f32b556d5caf2e7efed8696bf3d2dabd
@@ -200,7 +200,7 @@ prompts:
   class: correspondence
   subclass: email
   file: correspondence/email.txt
-  sha256: bf2b8dfdeb5aa50d184a0c1ba6e9d1684926595c19b9ba9d19f1573ed16aaa16
+  sha256: 5bd3e03136e6c7dba62c7ed4ae722fa70b9bf2ac3b57facdf2fcbd4ac81b5f9b
   schema:
     id: correspondence/email@v1
     hash: c6bbed868eadb1d4450ef73cf0a70997f32b556d5caf2e7efed8696bf3d2dabd
@@ -213,7 +213,7 @@ prompts:
   class: correspondence
   subclass: letter
   file: correspondence/letter.txt
-  sha256: 4dbffb3835fb88178ad75d3435ec77d5fd5d6d5adf29c4051d71f8aa327def3b
+  sha256: a6293cc8d8bea2463ec146466e2c3e78d9e29fe14618d54e4cd257d349a51867
   schema:
     id: correspondence/letter@v1
     hash: c6bbed868eadb1d4450ef73cf0a70997f32b556d5caf2e7efed8696bf3d2dabd
@@ -226,7 +226,7 @@ prompts:
   class: correspondence
   subclass: meeting_request
   file: correspondence/meeting_request.txt
-  sha256: 91bfd361ed2890944c2b7d4b46cba785dc86703f15dc53f48e7d98bbefcd7175
+  sha256: ecb0bf56d786f3809981907f2ecfdadfa712bcc668d2399e49dd97979add3790
   schema:
     id: correspondence/meeting_request@v1
     hash: c6bbed868eadb1d4450ef73cf0a70997f32b556d5caf2e7efed8696bf3d2dabd
@@ -239,7 +239,7 @@ prompts:
   class: correspondence
   subclass: memo
   file: correspondence/memo.txt
-  sha256: ff1c2e3c5d8ab62e21f5553da41b717cc3868d2f05352586ffca0d31b0d9b48d
+  sha256: 1d6a6820765d065168458039b9e23546567981f4455ef29b8adacb885d1c75dd
   schema:
     id: correspondence/memo@v1
     hash: c6bbed868eadb1d4450ef73cf0a70997f32b556d5caf2e7efed8696bf3d2dabd
@@ -252,7 +252,7 @@ prompts:
   class: correspondence
   subclass: notice
   file: correspondence/notice.txt
-  sha256: d46973f8c23bfa6bc79f6b2fa21551e71c05e0e6e90fadeebfcfcb5bfbe9c8ed
+  sha256: b454e1f3f8fc0fb8dcecd02cd0b99b5f167da6a25b20bc9342ea6bfe8ad8f800
   schema:
     id: correspondence/notice@v1
     hash: c6bbed868eadb1d4450ef73cf0a70997f32b556d5caf2e7efed8696bf3d2dabd
@@ -265,7 +265,7 @@ prompts:
   class: correspondence
   subclass: press_release
   file: correspondence/press_release.txt
-  sha256: d0e4a8439c6af0ec91a5c96d68bfa97880e10ff9dc5732cff8312419027c436e
+  sha256: a45a6fd56322973c53ee17ae0f0d269bcedd748f327a024bfd9430c8eee8e81b
   schema:
     id: correspondence/press_release@v1
     hash: c6bbed868eadb1d4450ef73cf0a70997f32b556d5caf2e7efed8696bf3d2dabd
@@ -278,7 +278,7 @@ prompts:
   class: insurance_claim
   subclass: null
   file: insurance_claim/core.txt
-  sha256: 0798f722c6a1c6e2456dbc6d004a824dcb4252c1ef8aa2fa28e47e8ed2284a8b
+  sha256: b70efc0a9e36af0b628831afa345a17134d938ba5b07894e481235b156c9cc59
   schema:
     id: insurance_claim/core@v1
     hash: fd0d9a8b3f03045213e0cbbe859b99303c2206a71f7d7937055456f9c26cae67
@@ -293,7 +293,7 @@ prompts:
   class: insurance_claim
   subclass: auto
   file: insurance_claim/auto.txt
-  sha256: 0f3960cf0ee1713acd3eb560cb327622b44a27fc43ea38110a17c9e8e7c5ba53
+  sha256: 78e575c6d1117ba1ae58aabc7710132bcbaef404ff5a13a0056a9ac4162b692d
   schema:
     id: insurance_claim/auto@v1
     hash: fd0d9a8b3f03045213e0cbbe859b99303c2206a71f7d7937055456f9c26cae67
@@ -308,7 +308,7 @@ prompts:
   class: insurance_claim
   subclass: carrier
   file: insurance_claim/carrier.txt
-  sha256: b2836c11c1e42e0a78cb0850cc79ec30e4828daa4019fc3a636becf3b71f93b6
+  sha256: cd2e485673ebdc97d200c0c5732f4681772f1dbd0dfdb7c46eca44565cfb99de
   schema:
     id: insurance_claim/carrier@v1
     hash: fd0d9a8b3f03045213e0cbbe859b99303c2206a71f7d7937055456f9c26cae67
@@ -323,7 +323,7 @@ prompts:
   class: insurance_claim
   subclass: inpatient
   file: insurance_claim/inpatient.txt
-  sha256: b1ff4d4f30827136606bbd3c1258c3feda7eb80143908d8c34095c2eb2282dcf
+  sha256: 63cf1e6146ebc0ff9429131b3bed5c8f254cbf3c4a2ee153fe6a47d8764247a6
   schema:
     id: insurance_claim/inpatient@v1
     hash: fd0d9a8b3f03045213e0cbbe859b99303c2206a71f7d7937055456f9c26cae67
@@ -338,7 +338,7 @@ prompts:
   class: insurance_claim
   subclass: outpatient
   file: insurance_claim/outpatient.txt
-  sha256: 177404f26b2f48bc11a4b4ce674d376480651d7c761bfb2ee551e7731b72ceb8
+  sha256: 490f734bdb56bac44ad8055b09eaa21b888be457a91f6989a5a810705671b7ee
   schema:
     id: insurance_claim/outpatient@v1
     hash: fd0d9a8b3f03045213e0cbbe859b99303c2206a71f7d7937055456f9c26cae67
@@ -353,7 +353,7 @@ prompts:
   class: insurance_claim
   subclass: pde
   file: insurance_claim/pde.txt
-  sha256: a03bea9917ef97c384fa676d44c3363910ce2d4cc78c127ab472b337b1d87e2b
+  sha256: a5e225ddf054d7df8b53ec2dfcb0205729ee96fbc4c178d173c85630ef9255e5
   schema:
     id: insurance_claim/pde@v1
     hash: fd0d9a8b3f03045213e0cbbe859b99303c2206a71f7d7937055456f9c26cae67
@@ -368,7 +368,7 @@ prompts:
   class: insurance_claim
   subclass: property
   file: insurance_claim/property.txt
-  sha256: 1e61c80a9ecb060edcfdde6eaeb86c62a93388160df4a9d6f4a02d6bb89c610c
+  sha256: 34a27210abe391a88ae1aa9efb0122a424ed2acfb1e0719b0f6cba29d6892047
   schema:
     id: insurance_claim/property@v1
     hash: fd0d9a8b3f03045213e0cbbe859b99303c2206a71f7d7937055456f9c26cae67

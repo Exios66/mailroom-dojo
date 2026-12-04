@@ -4,7 +4,7 @@ Each record (ADR) explains one decision behind this workspace. It states the con
 weighed, the decision and its consequences. 0001 to 0006 cover the `mailroom_record` package,
 0007 the shared leaf packages, 0008 the review desk, and 0009 to 0012 the design pivots of
 2026-12-03 (source of truth, schema lineages, label tiers and the gold gate), and 0018 and 0019
-the specialist prompts built from the core schemas (0013 to 0017 are taken on open branches).
+the specialist prompts built from the core schemas (0013 to 0017 are reserved or taken by other work).
 
 The decisions come from the master design, `docs/specs/2026-11-18-lean-rewrite-design.md`, and
 the designs in `docs/plans/`. `docs/plans/README.md` says which design is current.

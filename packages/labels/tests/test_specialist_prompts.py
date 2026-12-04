@@ -157,6 +157,20 @@ def _set(raw: dict[str, Any], path: tuple[str, ...], value: Any) -> None:
         (("classes", "correspondence"), None, "has no text for it"),
         (("classes", "insurance_claim", "colour"), "blue", "unknown keys"),
         (("status",), "shipped", "status must be"),
+        (("classes", "correspondence", "role"), "Return the sender first.", "names fields ['sender']"),
+        (("output", "rules"), ["Answer as Sonnet would."], "provider or model"),
+        (("output", "trace_keys"), ["confidence", "claim_checklist"], "are profile fields"),
+        (("client",), "another-client", "is not the profile's"),
+        (
+            ("classes", "boat_claim"),
+            {
+                "agent": "boats",
+                "role": "You read boats.",
+                "subclasses": {"x": {"label": "x", "looks_like": "x."}},
+            },
+            "not a class of the profile",
+        ),
+        (("classes", "insurance_claim", "role"), "Bad \ud800 text.", "not valid Unicode"),
     ],
     ids=[
         "field-name-in-role",
@@ -168,6 +182,12 @@ def _set(raw: dict[str, Any], path: tuple[str, ...], value: Any) -> None:
         "selected-class-left-out",
         "unknown-key",
         "bad-status",
+        "single-word-field-in-role",
+        "unlisted-model-family",
+        "field-as-trace-key",
+        "client-mismatch",
+        "unknown-class",
+        "lone-surrogate",
     ],
 )
 def test_spec_refusals(
@@ -247,3 +267,45 @@ def test_script_check_exit_codes(tmp_path: Path) -> None:
     )
     assert bad.returncode == 1
     assert "differs: manifest.yaml" in bad.stdout
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        ("Read the claim_checklist first.", "names fields outside its schema ['claim_checklist']"),
+        ("Also fill `adjuster`.", "backticks names that are not its fields"),
+        ("As openrouter models do.", "provider or model"),
+    ],
+    ids=["dropped-field", "stray-backtick", "provider"],
+)
+def test_rendered_prompt_guard(
+    text: str, message: str, inputs: tuple[ClientProfile, Lineages, FieldContracts]
+) -> None:
+    """Contract text that would make a rendered prompt ask for a field outside its schema, or
+    name a provider, is refused after rendering (ADR-0018, decision 2)."""
+    profile, lineages, contracts = inputs
+    key = "insurance_claim.claim_number"
+    changed = dataclasses.replace(contracts.contracts[key], what=text)
+    edited = dataclasses.replace(contracts, contracts=MappingProxyType({**contracts.contracts, key: changed}))
+    with pytest.raises(ConfigError, match=re.escape(message)):
+        build_prompt_set(load_spec(SET_DIR / SPEC_FILE), lineages, edited, profile)
+
+
+def test_class_without_core_lineage_is_refused(
+    tmp_path: Path, inputs: tuple[ClientProfile, Lineages, FieldContracts]
+) -> None:
+    """A class the spec describes but whose core lineage is missing is refused, not skipped."""
+    profile, _, contracts = inputs
+    schema_dir = tmp_path / "extraction-schema"
+    shutil.copytree(SCHEMA_DIR, schema_dir)
+    shutil.rmtree(schema_dir / "corporate_record")
+    with pytest.raises(ConfigError, match="classes.corporate_record: has no core schema lineage"):
+        build_prompt_set(load_spec(SET_DIR / SPEC_FILE), load_lineages(schema_dir), contracts, profile)
+
+
+def test_prompt_set_name_must_match_its_folder(tmp_path: Path) -> None:
+    """A set copied to a new folder without renaming would record the old set's prompt ids."""
+    copy = tmp_path / "core_v2"
+    shutil.copytree(SET_DIR, copy)
+    with pytest.raises(ConfigError, match="is not its folder's name 'core_v2'"):
+        load_spec(copy / SPEC_FILE)

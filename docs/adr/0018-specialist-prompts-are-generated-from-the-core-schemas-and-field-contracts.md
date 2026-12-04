@@ -11,7 +11,8 @@ The core extraction schemas cut each class to the few fields with the strongest 
 and a written business reason: 5 for insurance claims, 3 for correspondence and corporate
 records, 1 to 5 per subclass (ADR-0010, the v1 lineages). The specialist prompts in use came from
 the sandbox's prompt lineage (`deploy_v1` and the condensed prompts promoted after it). They ask
-for 12 to 15 fields each, including fields with weak signal in the documents, and several of
+for a dozen or more fields each (11 to 17 of the profile's field names in the insurance and
+correspondence prompts, by an approximate word count), including fields with weak signal in the documents, and several of
 their rules contradict the field contracts (for example, the inpatient date of loss). The owner
 asked on 2026-12-04 that the specialists for production deployment experiments be built from the
 core schemas only, on the strongest-signal and most business-relevant fields, and not from the
