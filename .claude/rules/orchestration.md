@@ -112,7 +112,9 @@ Subagent reports are claims, not evidence. Before telling the owner anything is 
 - read the full diff yourself;
 - re-run the verification gates from `CLAUDE.md` on the final commit, on a clean tree
   (a `runner` may run them; reading its raw output is not optional);
-- check each item of `.claude/rules/evidence-contract.md` against what you hold.
+- check each item of `.claude/rules/evidence-contract.md` against what you hold;
+- for a roadmap step, record it on its tracker (#21, #25, #52 or #37; `.claude/rules/roadmap-trackers.md`) with that evidence once it
+  ships; until the tracker says so, the step is not done (`.claude/rules/roadmap-trackers.md`).
 
 If the owner asked for a push or a PR, follow `.claude/rules/pr-flow.md`. Otherwise leave
 the change local and report it.

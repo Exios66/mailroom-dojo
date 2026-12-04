@@ -19,6 +19,7 @@ from mailroom_dictionaries.dictionary import (
 )
 from mailroom_dictionaries.field_types import FieldType, parse_field_type
 from mailroom_dictionaries.glossary import Glossary, Term, load_glossary, render_glossary
+from mailroom_dictionaries.review_disposition import Disposition, park_disposition
 
 __version__ = "0.1.0"
 
@@ -26,6 +27,7 @@ __all__ = [
     "DATA_DIR",
     "Dictionary",
     "DictionarySet",
+    "Disposition",
     "Entry",
     "FieldType",
     "Glossary",
@@ -38,6 +40,7 @@ __all__ = [
     "load_dictionary_file",
     "load_glossary",
     "parse_field_type",
+    "park_disposition",
     "render_glossary",
     "shipped_dictionaries",
 ]

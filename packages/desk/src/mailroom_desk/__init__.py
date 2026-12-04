@@ -2,20 +2,30 @@
 
 Documents enter review by configured rules (``config/review/<name>.yaml``), and the queue
 is a fold over each document's ``review`` events: the desk stores nothing beside the
-record. This package imports ``mailroom_record`` and ``mailroom_labels`` and nothing else
-of the workspace (a test enforces it), and names no document class, field or pipeline node.
+record. Reviewers assign, claim (with a lease), release, escalate, defer and reopen cases,
+see a case through its view (``Desk.view``), and resolve them with a correction blob checked
+against the client profile; ``Desk.export_labels`` turns resolutions into a review label
+snapshot. This package
+imports ``mailroom_record`` and ``mailroom_labels`` and nothing else of the workspace (a
+test enforces it), and names no document class, field or pipeline node.
 """
 
 from __future__ import annotations
 
-from mailroom_desk.desk import WRITER_ID, Desk, Enqueued
+from mailroom_desk.corrections import check_correction, profile_hash
+from mailroom_desk.desk import WRITER_ID, Acted, Desk, Enqueued
 from mailroom_desk.errors import (
     AlreadyInReview,
+    AlreadyResolved,
+    AssignedToOther,
     BlobNotPresent,
     ConfigError,
     DeskError,
     DeskLockTimeout,
+    ExportTargetExists,
+    InvalidCorrection,
     NoCase,
+    NoRegistry,
     OutageNotReviewable,
     PolicyError,
     RecordBusy,
@@ -26,43 +36,78 @@ from mailroom_desk.errors import (
     RunArchived,
     RunChainNotReviewable,
     RunClosed,
+    StaleCase,
     TokenRejected,
     UnknownCause,
     UnknownReviewer,
     UnknownRun,
 )
+from mailroom_desk.export import EXPORT_SCHEMA, NOT_EXPORTED_REASONS, LabelExport, NotExported
 from mailroom_desk.fold import fold_case
 from mailroom_desk.lock import desk_lock, seal_guard
 from mailroom_desk.models import (
     ACTIONS,
+    CORRECTION_SCHEMA,
+    RESOLUTIONS,
+    ROUTE_OF,
     AssignPayload,
     CaseState,
     ClaimPayload,
+    ClassDecision,
+    Correction,
     DeferPayload,
     EnqueuePayload,
     EscalatePayload,
+    FieldEntry,
+    FieldVerdict,
     ReleasePayload,
     ReopenPayload,
+    ResolutionPayload,
     ReviewerRef,
     ReviewRequest,
     parse_payload,
+    parse_resolution,
 )
-from mailroom_desk.policy import OUTAGE_TOKENS, SPOT_CHECK, Policy, load_policy, parse_policy
+from mailroom_desk.policy import OUTAGE_TOKENS, SPOT_CHECK, Lease, Policy, View, load_policy, parse_policy
 from mailroom_desk.reviewers import ReviewerRegistry, load_registry, parse_registry
+from mailroom_desk.view import (
+    PREFILL_STATUSES,
+    BlobVersion,
+    CaseView,
+    Prefill,
+    PrefillLookup,
+    ResolutionSummary,
+    RoleChain,
+    ShownBlob,
+    resolve_prefill,
+)
 
 __version__ = "0.1.0"
 
 __all__ = [
     "ACTIONS",
+    "CORRECTION_SCHEMA",
+    "EXPORT_SCHEMA",
+    "NOT_EXPORTED_REASONS",
     "OUTAGE_TOKENS",
+    "PREFILL_STATUSES",
+    "RESOLUTIONS",
+    "ROUTE_OF",
     "SPOT_CHECK",
     "WRITER_ID",
+    "Acted",
     "AlreadyInReview",
+    "AlreadyResolved",
     "AssignPayload",
+    "AssignedToOther",
     "BlobNotPresent",
+    "BlobVersion",
     "CaseState",
+    "CaseView",
     "ClaimPayload",
+    "ClassDecision",
     "ConfigError",
+    "Correction",
     "DeferPayload",
     "Desk",
     "DeskError",
@@ -70,27 +115,44 @@ __all__ = [
     "EnqueuePayload",
     "Enqueued",
     "EscalatePayload",
+    "ExportTargetExists",
+    "FieldEntry",
+    "FieldVerdict",
+    "InvalidCorrection",
+    "LabelExport",
+    "Lease",
     "NoCase",
+    "NoRegistry",
+    "NotExported",
     "OutageNotReviewable",
     "Policy",
     "PolicyError",
+    "Prefill",
+    "PrefillLookup",
     "RecordBusy",
     "RecordDamaged",
     "RecordWriteFailed",
     "RegistryError",
     "ReleasePayload",
     "ReopenPayload",
+    "ResolutionPayload",
+    "ResolutionSummary",
     "ReviewRequest",
     "ReviewerRef",
     "ReviewerRegistry",
+    "RoleChain",
     "RoleNotHeld",
     "RunArchived",
     "RunChainNotReviewable",
     "RunClosed",
+    "ShownBlob",
+    "StaleCase",
     "TokenRejected",
     "UnknownCause",
     "UnknownReviewer",
     "UnknownRun",
+    "View",
+    "check_correction",
     "desk_lock",
     "fold_case",
     "load_policy",
@@ -98,5 +160,8 @@ __all__ = [
     "parse_payload",
     "parse_policy",
     "parse_registry",
+    "parse_resolution",
+    "profile_hash",
+    "resolve_prefill",
     "seal_guard",
 ]

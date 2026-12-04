@@ -43,6 +43,9 @@ NOT_REGISTERED = {
     ("config/review/default.yaml", "causes[].sla_hours"): (
         "per-cause SLA hours sit in a list keyed by token, with no clean dotted key; an open question"
     ),
+    ("config/review/default.yaml", "view.max_text_chars"): (
+        "a display cap on blob text in the case view, not a decision"
+    ),
     ("config/clients/mailroom-dataset/overlay-import.yaml", "evidence_excerpt_max_chars"): (
         "a public-safety cap on quoted document text, not a decision"
     ),
