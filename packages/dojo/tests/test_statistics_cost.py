@@ -102,6 +102,17 @@ def test_tie_with_review_all_goes_to_review_all():
     assert cutoff_at_min_cost(rows, costs) is None
 
 
+def test_tie_on_decimal_costs_is_exact():
+    """Regression (fit review, finding 6): 0.1 + 3 x 0.3 is exactly one review, a tie, so review all.
+
+    Float arithmetic made that archive cost 0.9999999999999999 and archived the wrong row.
+    """
+    costs = Costs(wrong_archive=0.1, missed_key_field=0.3, dollars_per_review=1.0)
+    wrong = row("a", 0.9, wrong=True, missed=3)
+    assert doc_cost(wrong, True, costs) == 1
+    assert cutoff_at_min_cost([wrong], costs) is None
+
+
 def test_no_correct_archive_returns_none():
     """When every row would be a wrong archive, no cutoff beats reviewing everything."""
     rows = [row("a", 0.9, wrong=True), row("b", 0.6, wrong=True)]

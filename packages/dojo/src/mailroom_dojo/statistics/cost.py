@@ -6,8 +6,9 @@ archive costs ``wrong_archive`` when it archived a wrong document plus ``missed_
 per key field it missed, and the model spend is added either way at ``spend_usd /
 dollars_per_review``. :func:`cutoff_at_min_cost` picks the cutoff with the lowest mean cost
 among the distinct scores and "above every score" (``None``: review all). Ties go to the
-higher cutoff, the side with more review. The search compares exact fractions, so a tie is a
-tie and never a rounding accident.
+higher cutoff, the side with more review. Costs, spend and counts are read as the exact
+decimals they are written as (``0.1`` is 1/10) and the search compares exact fractions, so a
+tie is a tie and never a rounding accident.
 
 :func:`cross_fit_by_class` fits a cutoff per class and reports its rates out of fold: the
 scorable rows are sorted by document id, shuffled with ``random.Random(seed)`` and dealt into
@@ -121,14 +122,28 @@ def _check_row(row: FitRow) -> None:
         raise ValueError(f"missed_key_fields of {row.doc_id} must be a non-negative integer")
 
 
-def _archive_cost(row: FitRow, costs: Costs) -> float:
-    return costs.wrong_archive * row.archive_wrong + costs.missed_key_field * row.missed_key_fields
+def _exact(value: float) -> Fraction:
+    """A number as the exact fraction its decimal text names: ``0.1`` is 1/10, not the binary
+    float nearest it. Integers and fractions are already exact."""
+    if isinstance(value, numbers.Rational):
+        return Fraction(value)
+    return Fraction(repr(float(value)))
 
 
-def doc_cost(row: FitRow, archived: bool, costs: Costs) -> float:
-    """One document's cost in review units: its archive or review cost, plus its spend."""
-    decision = _archive_cost(row, costs) if archived else 1.0
-    return decision + row.spend_usd / costs.dollars_per_review
+def _archive_cost(row: FitRow, costs: Costs) -> Fraction:
+    return _exact(costs.wrong_archive) * row.archive_wrong + _exact(costs.missed_key_field) * int(
+        row.missed_key_fields
+    )
+
+
+def doc_cost(row: FitRow, archived: bool, costs: Costs) -> Fraction:
+    """One document's cost in review units, exact: its archive or review cost, plus its spend.
+
+    Every cost and the spend count as the decimals they are written as (``0.1`` is 1/10), so
+    ``0.1 + 3 x 0.3`` is exactly one review and a tie stays a tie.
+    """
+    decision = _archive_cost(row, costs) if archived else Fraction(1)
+    return decision + _exact(row.spend_usd) / _exact(costs.dollars_per_review)
 
 
 @dataclass(frozen=True)
@@ -159,7 +174,7 @@ def _candidates(rows: Sequence[FitRow], costs: Costs) -> list[_Candidate]:
     while index < len(ordered):
         score = ordered[index].score
         while index < len(ordered) and ordered[index].score == score:
-            delta += Fraction(_archive_cost(ordered[index], costs)) - 1
+            delta += _archive_cost(ordered[index], costs) - 1
             index += 1
         out.append(_Candidate(float(score), delta, index))
     return out
@@ -279,7 +294,7 @@ def _class_fit(
     """Count one class's out-of-fold decisions. ``decide`` holds each fold's cutoff, or is
     ``None`` when every row is reviewed."""
     archived = wrong = missed = 0
-    cost_terms: list[float] = []
+    cost_terms: list[Fraction] = []
     for row in rows:
         fold_cutoff = None if decide is None else decide[fold_of[row.doc_id]]
         is_archived = fold_cutoff is not None and row.score >= fold_cutoff
@@ -300,7 +315,7 @@ def _class_fit(
         wrong=wrong,
         reviewed=reviewed,
         missed_key_fields=missed,
-        mean_cost=math.fsum(cost_terms) / n if n else None,
+        mean_cost=float(sum(cost_terms, Fraction(0)) / n) if n else None,
         mean_spend_usd=math.fsum(row.spend_usd for row in rows) / n if n else None,
         wrong_rate=wrong / archived if archived else None,
         wrong_rate_upper=clopper_pearson_upper(wrong, archived, confidence=confidence),
