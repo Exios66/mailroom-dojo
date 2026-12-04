@@ -148,3 +148,66 @@ def test_dropping_the_intake_event_fails_s0(imported: tuple[Event, list[Event]])
     assert [e.reason for r in report.results if r.rule_id == "S0.intake_original" for e in r.examples] == [
         "absent"
     ]
+
+
+# --- the command: scripts/check_stage_contracts.py ----------------------------------
+
+import importlib.util  # noqa: E402
+import json  # noqa: E402
+
+
+def _cli() -> Any:
+    spec = importlib.util.spec_from_file_location(
+        "check_stage_contracts", ROOT / "scripts/check_stage_contracts.py"
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.fixture(scope="module")
+def record_root(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, str]:
+    base = tmp_path_factory.mktemp("cli-record")
+    blobs = BlobStore(base)
+    result = import_sandbox_run(FIXTURE, EventLog(base, blobs), blobs)
+    return base, result.run_id
+
+
+def test_the_command_reports_every_rule_of_a_clean_import(
+    record_root: tuple[Path, str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    root, run_id = record_root
+    assert _cli().main(["--root", str(root), "--run", run_id, "--json"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    contract = load_contract(CONTRACT)
+    assert [r["rule_id"] for r in report["rules"]] == [r.id for r in contract.rules]
+    assert (report["ok"], report["run_id"], report["excluded_documents"]) == (True, run_id, 0)
+
+
+def test_the_command_exits_1_on_an_error_rule_and_prints_no_value(
+    record_root: tuple[Path, str], capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A sort confidence out of range (1.7): exit 1, the rule and its reason printed, and
+    the value itself never printed."""
+    root, run_id = record_root
+    module = _cli()
+    real_check = module.check_run
+
+    def check_broken(contract: Any, run: Event, events: list[Event]) -> Any:
+        events = copy.deepcopy(list(events))
+        _sort_p(events)
+        return real_check(contract, run, events)
+
+    monkeypatch.setattr(module, "check_run", check_broken)
+    assert module.main(["--root", str(root), "--run", run_id]) == 1
+    out = capsys.readouterr().out
+    assert "S1.sort_confidence_range" in out and "out_of_range 1" in out and "1.7" not in out
+
+
+def test_the_command_exits_2_on_an_unknown_run(
+    record_root: tuple[Path, str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    root, _ = record_root
+    assert _cli().main(["--root", str(root), "--run", "no-such-run"]) == 2
+    assert "check_stage_contracts:" in capsys.readouterr().err
