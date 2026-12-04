@@ -9,7 +9,7 @@ threshold registry, strict YAML and JSON Lines, hashing), may import `mailroom_r
 imports nothing from any engine or from `llm_dojo_scoring`.
 
 ```bash
-.venv/bin/pip install -e "packages/dojo[dev]"
+.venv/bin/pip install -e packages/common -e "packages/dojo[dev]"
 .venv/bin/python -m pytest packages/dojo/tests -q -n 4
 ```
 
