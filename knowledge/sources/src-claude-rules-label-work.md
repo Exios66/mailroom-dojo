@@ -15,7 +15,7 @@ repo_path: .claude/rules/label-work.md
 
 # Label work: tiers, the gold gate, splits and trackers
 
-Repository path: `.claude/rules/label-work.md` (at `551bcad`).
+Repository path: `.claude/rules/label-work.md` (at `90651bc`).
 
 First paragraph: Most open work in this repository feeds the core and subclass extraction schemas: label repair, gold gate rounds, field contracts and admission evidence. A wrong tier or a leaked split here becomes a wrong number in every score built on it, so this rule binds every agent that reads, builds, reviews or reports on labels. It restates decisions recorded elsewhere so an agent finds them in one place; where it and a source differ, the source wins and this file gets fixed.
 
@@ -28,6 +28,7 @@ First paragraph: Most open work in this repository feeds the core and subclass e
 - [[src-claude-rules-file-organization]] (backticked repo path)
 - [[src-claude-rules-parallel-work]] (backticked repo path)
 - [[src-claude-rules-pr-flow]] (backticked repo path)
+- [[src-claude-rules-roadmap-trackers]] (backticked repo path)
 - [[src-claude-rules-wiki-upkeep]] (backticked repo path)
 - [[src-labels-readme]] (backticked repo path)
 - [[src-plans-2026-12-03-core-extraction-schema-design]] (backticked repo path)

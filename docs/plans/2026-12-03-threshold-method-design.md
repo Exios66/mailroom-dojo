@@ -16,6 +16,21 @@ owner's decision; they are chosen after the first baseline run (section 4). The 
 amendment to the master design (`docs/specs/2026-11-18-lean-rewrite-design.md`); see "Amendment to
 the master design".
 
+**Update 2026-12-03 (owner decision, after approval):** `mailroom-dojo fit` reads the `calibration`
+set of the runbook-v2 split, cross-fitted as below, instead of `dev`; field admissions keep reading
+`dev`, and `heldout` is this design's "test". The baseline run calls every optional verifier so the
+internal bands can be fitted. See `docs/plans/2026-12-03-design-integration.md`, Q2 and Q3.
+
+**Update 2026-12-04:** `docs/plans/2026-12-03-design-integration.md`, section 11, lists what
+the scoring side added after approval. For this design: the registry file and loader arrive with
+PR #61 (open), including the gold gate's `gold_gate.*` entries; `route.judge_band` becomes a band
+(`low`, `high`) fitted per class and subclass, with a judge quality bar per subclass, a small
+subclass borrowing its own class's band, review-all where the score has no signal, and a review
+ceiling that is reported only (PRs #67 and #68, open; `docs/plans/2026-12-04-judge-band-per-class-design.md`
+after PR #68 merges); a document an `integrity` contract rule excludes yields no fit row, and an
+`output` failure stays in as a row. Open: PR #67's fit reads `dev`, against the update above that
+moves the fit to `calibration`; the owner decides which changes (integration, section 11).
+
 ## Intent and why
 
 Every number the system decides with must be easy to explain, easy to reproduce and refreshed as
