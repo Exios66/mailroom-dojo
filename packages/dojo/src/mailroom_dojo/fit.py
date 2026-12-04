@@ -111,8 +111,15 @@ def _text(value: Any, name: str, where: dict[str, Any]) -> str:
     return value
 
 
+def _fits_a_float(value: int | float) -> bool:
+    try:
+        return math.isfinite(float(value))
+    except OverflowError:  # a JSON integer past the float range
+        return False
+
+
 def _number(value: Any, name: str, where: dict[str, Any]) -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not _fits_a_float(value):
         raise ConfigError(f"{name} must be a finite number", **where)
     return value
 
@@ -133,6 +140,8 @@ def _row(data: Any, where: dict[str, Any]) -> FitRow:
     missed = data["missed_key_fields"]
     if isinstance(missed, bool) or not isinstance(missed, int) or missed < 0:
         raise ConfigError("missed_key_fields must be a non-negative integer", **where)
+    if not _fits_a_float(missed):
+        raise ConfigError("missed_key_fields must be a finite number", **where)
     spend = _number(data["spend_usd"], "spend_usd", where)
     if spend < 0:
         raise ConfigError("spend_usd must not be negative", **where)
@@ -155,11 +164,23 @@ def _row(data: Any, where: dict[str, Any]) -> FitRow:
 
 def read_fit_rows(path: str | Path) -> list[FitRow]:
     """Every row of a fit rows file (JSON Lines, one object per row). A row with an unknown or
-    missing key, or a value of the wrong type, is a :class:`ConfigError` naming its row number."""
+    missing key, a value of the wrong type, a number past the float range, or a document already
+    given at its decision point is a :class:`ConfigError` naming its row number."""
     rows: list[FitRow] = []
+    first_row: dict[tuple[str, str], int] = {}
     try:
         for number, data in enumerate(iter_jsonl(path), start=1):
-            rows.append(_row(data, {"path": str(path), "row": number}))
+            where = {"path": str(path), "row": number}
+            row = _row(data, where)
+            key = (row.decision_point, row.doc_id)
+            if key in first_row:
+                raise ConfigError(
+                    "a document has more than one row at this decision point",
+                    first_row=first_row[key],
+                    **where,
+                )
+            first_row[key] = number
+            rows.append(row)
     except IntegrityError as error:
         raise ConfigError("the fit rows file is not valid JSON Lines", **error.context) from error
     return rows

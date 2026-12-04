@@ -230,6 +230,27 @@ def test_unknown_key_in_rows_is_refused(tmp_path, change, message):
     assert raised.value.context["row"] == 3
 
 
+@pytest.mark.parametrize("field", ["score", "spend_usd", "missed_key_fields"])
+def test_cli_refuses_an_integer_too_large_for_a_float(workspace, capsys, field):
+    """Regression (fit review, finding 3): a JSON integer past the float range was a raw OverflowError."""
+    rows = synthetic_rows()
+    rows[4][field] = 10**400
+    write_rows(workspace["rows"], rows)
+    assert run(workspace) == 2
+    err = capsys.readouterr().err
+    assert f"{field} must be a finite number" in err and "row=5" in err
+
+
+def test_cli_refuses_a_document_twice_at_one_decision_point(workspace, capsys):
+    """Regression (fit review, finding 3): a repeated doc_id at one decision point was a raw ValueError."""
+    rows = synthetic_rows()
+    rows[7]["doc_id"] = rows[2]["doc_id"]
+    write_rows(workspace["rows"], rows)
+    assert run(workspace) == 2
+    err = capsys.readouterr().err
+    assert "more than one row" in err and "row=8" in err and "first_row=3" in err
+
+
 def test_missing_key_in_rows_is_refused(tmp_path):
     """A row without its label tier is refused, never read as gold."""
     rows = synthetic_rows(2)
