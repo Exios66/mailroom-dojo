@@ -235,3 +235,14 @@ def test_report_shows_the_review_load_of_subclasses_with_no_band(band_fitted):
     )
     assert row.endswith(f"| 2 | 40 | {share} |")
     assert f"40 of {total} out-of-fold reviews ({share})" in report
+
+
+def test_a_pooled_class_the_ceiling_helped_reads_fewer_not_negative_more(fitted):
+    """Regression (PR #67 cross-thread review): a pooled class's share of the ceiling's harm can be
+    negative when the move helped that class; the report says "fewer", never "-N more"."""
+    item = {"id": "route.archive_cutoff", "class": "letter", "extra_wrong": -2, "extra_mean_cost": -0.375}
+    report = render_report({**fitted, "ceiling_binding": [item]})
+    assert (
+        "- `route.archive_cutoff`, class letter: 2 fewer wrong archives, 0.3750 fewer review units" in report
+    )
+    assert "-0.3750" not in report and "-2 more" not in report
