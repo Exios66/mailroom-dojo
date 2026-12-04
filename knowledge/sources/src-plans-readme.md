@@ -15,7 +15,7 @@ repo_path: docs/plans/README.md
 
 # Designs and plans: what is current
 
-Repository path: `docs/plans/README.md` (at `35e744a`).
+Repository path: `docs/plans/README.md` (at `5b481c0`).
 
 First paragraph: Read this before any design or plan in this folder. A document amended by a later one carries a note at its top; where the two differ, the later one wins. Decision records are in `docs/adr/`.
 
