@@ -119,12 +119,22 @@ read as the exact decimal it is written as and compared as a fraction, so a tie 
   per archive, the judge's miss and false-alarm rates, each with its upper bound, the mean cost
   and mean spend, and the quality bar's own figures on the fitting rows (the class pool's for a
   pooled subclass, which the report marks `pool:`, as it does the pooled AUROC) with the
-  subclass's own share of them (`own_gate_passes`, `own_gate_misses`).
+  subclass's own share of them (`own_gate_passes`, `own_gate_misses`). As built (PR #67's review
+  fixes merged in): also `missed_archives` and the missed-field rate per archive
+  (`missed_rate`, on the score or passed by the judge) with its bound, as a cutoff class has;
+  the band table and the band sweep show it.
 - `rows_by_tier` counts gold and ground-truth rows per class and subclass.
 - `judge_quality` gives the judge's miss and false-alarm rates per class over every scorable row.
 - Projections per class and in total: reviews and judge calls per million documents (out of
   fold for scorable rows, the final band for unscorable ones), each with a Clopper-Pearson upper
   bound, and model spend per million (pipeline plus judge spend) with the seeded bootstrap bound.
+  As built (PR #67's review fixes merged in): a band's reviews (below `low`, or flagged by the
+  judge) go to a person, so the projection is `human_review: true`, `reviews_per_million` is the
+  flagged reviews, and its archives (on the score, plus the judge's passes) add QA spot checks at
+  `policy.desk.sample.rate`, giving human reviews per million with the flagged reviews' bound.
+  Judge calls are not reviews. Each point counts its own rows, so with two or more fitted points
+  the file carries `projection_overlap` and the report says the points' figures are not added up.
+  The split cross-check and the body hash cover band rows and band points as they do cutoffs.
 - The sweep reruns the band fit for each provisional cost; `ceiling_breaches` names each band
   whose out-of-fold review rate is above `policy.review_ceiling_share`. The ceiling does not
   constrain a band in this version (it is 1.0 today); see the open questions.
@@ -135,8 +145,9 @@ read as the exact decimal it is written as and compared as a fraction, so a tie 
   total counts every review at the decision point, unscorable ones included, as the projections
   do.
 - The fitted YAML stays canonical: the same inputs give the same bytes. An archive-only fit
-  differs from one made before the band only in its schema line (`v2`, section 5) and its code
-  and registry hashes: the band's registry entries are read, and listed, only when a band
+  differs from one made before the band only in its schema line (`v2`, section 5), its code
+  and registry hashes and, since PR #67's `body_sha256`, its body hash (checked against #67's head
+  `dd01d5f` on the testkit's synthetic rows): the band's registry entries are read, and listed, only when a band
   decision point has rows, and the rows hash leaves out absent judge keys.
 
 ## 5. Registry changes

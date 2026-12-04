@@ -273,10 +273,11 @@ build differs from the tasks above:
   fitted rows. As built (PR #67 adversarial review): `reviews_per_million` is the flagged
   reviews only; each projection adds QA spot checks (archived documents times
   `policy.desk.sample.rate`, now read and recorded by the fit) and human reviews (flagged plus
-  spot checks, with the upper bound the flagged reviews' bound gives). At a decision point whose
-  documents below the cutoff go to the judge rather than a person (`route.judge_band`;
-  `HUMAN_REVIEW_POINTS` in `fit.py` lists the ones that go to a person) the spot-check and
-  human-review figures are null and the report calls the column documents below the cutoff.
+  spot checks, with the upper bound the flagged reviews' bound gives). At a cutoff point whose
+  documents below the cutoff go on to a next step rather than a person (`HUMAN_REVIEW_POINTS` in
+  `fit.py` lists the ones that go to a person; `route.judge_band` was such a point while it was
+  one cutoff) the spot-check and human-review figures are null and the report calls the column
+  documents below the cutoff. A band point (below) always projects human reviews.
 - **The missed-field rate** (PR #67 adversarial review): each class reports `missed_archives`
   (out-of-fold archives that missed at least one key field), `missed_rate` (that count per
   archive) and its Clopper-Pearson upper bound, in the class tables and the sweep. It is a share
@@ -322,8 +323,16 @@ the proposed `2026-12-04-judge-band-per-class-design.md`. It replaces the note a
 - Rows at a band point carry `doc_subclass`, `judge_pass` and `judge_spend_usd`; cutoff rows do
   not need them, and an absent one is left out of the rows hash. The band's policy entries and
   `judge_quality` appear in the fitted file only when a band point has rows, so a cutoff-only
-  fit on the testkit's synthetic rows is byte-identical to the fit branch's apart from the code
-  and registry hashes.
+  fit on the testkit's synthetic rows is byte-identical to the fit branch's (#67's head
+  `dd01d5f`) apart from the schema line, the code and registry hashes and the body hash.
+- PR #67's review fixes hold for the band too (merged into the band branch 2026-12-04): the split
+  cross-check refuses a band row as it does a cutoff row, `--check` notices a hand edit of a band
+  point, the band reports the missed-field rate per archive with its bound, and its projections
+  carry QA spot checks and human reviews (`human_review: true`: below `low` and the judge's flags
+  go to a person). `HUMAN_REVIEW_POINTS` stays `("route.archive_cutoff",)` and now speaks of
+  cutoff points only. Each point's projections count its own rows; with two or more fitted
+  points the file carries `projection_overlap` and the report says the points' figures are not
+  added up.
 
 ## Not in this plan (owned elsewhere)
 

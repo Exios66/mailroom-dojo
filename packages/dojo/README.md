@@ -233,8 +233,10 @@ mailroom-dojo fit --check --rows <rows.jsonl> [--labels-manifest <manifest>]   #
   direction: when it fails no fold judges), and when it passes each fold keeps its judge step
   only when its own training rows prove the bar in an inner cross-fit, so a held-out row's
   label never grants its own fold the judge step. Out: the band's rates with the judge's miss and
-  false-alarm rates, `judge_quality` per class, and judge calls per million beside reviews and
-  spend, and the review load of every subclass whose final band reviews everything (`no_signal`,
+  false-alarm rates and the missed-field rate per archive (on the score or passed by the judge),
+  `judge_quality` per class, and judge calls per million beside the flagged reviews, QA spot
+  checks, human reviews and spend (a band's reviews, below `low` or flagged by the judge, go to a
+  person, and its archives draw spot checks), and the review load of every subclass whose final band reviews everything (`no_signal`,
   `too_few`, `review_all`, or a band with neither cutoff whatever its basis), largest first.
   The bar is applied only to a band that judges (`low != high`). The band's policy is read, and listed, only when a band point has rows.
 - **Out.** Out-of-fold counts and rates with bounds (the wrong rate and the missed-field rate,
@@ -244,9 +246,13 @@ mailroom-dojo fit --check --rows <rows.jsonl> [--labels-manifest <manifest>]   #
   breach, and projections per million documents over every row, unscorable ones included,
   labelled as projections from the fitted rows: flagged reviews (no spot checks), QA spot checks
   (archived documents times `policy.desk.sample.rate`), human reviews (flagged plus spot checks)
-  and model spend, with upper bounds. At a decision point whose documents below the cutoff do
-  not go to a person (`route.judge_band`, `HUMAN_REVIEW_POINTS` in `fit.py`) the first counts
-  documents below the cutoff and the spot-check and human-review figures are null. Also the
+  and model spend, with upper bounds. At a cutoff point whose documents below the cutoff do not
+  go to a person (one not in `HUMAN_REVIEW_POINTS` in `fit.py`, which lists
+  `route.archive_cutoff`; `route.judge_band` was one while it was fitted as one cutoff) the first
+  counts documents below the cutoff and the spot-check and human-review figures are null; a band
+  point always projects human reviews. Each decision point's projections count its own rows, so
+  two points' figures are never added up: with two or more fitted points the file carries
+  `projection_overlap` (the documents with rows at more than one) and the report says so. Also the
   sweep over every provisional cost, the sha256 of the registry, the rows (order-independent),
   the split files, the fit code and the labels manifest, per fitted id and class the gold and
   ground-truth row counts every number rests on (`rows_by_tier`), and `body_sha256`, the hash of
