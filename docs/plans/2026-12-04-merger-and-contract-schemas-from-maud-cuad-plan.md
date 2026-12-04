@@ -619,13 +619,15 @@ pin them.
   leaves the core); one family, `cash_paying` [all_cash, mixed_cash_stock,
   mixed_cash_stock_election], carrying the `per_share_cash_amount` ruling (2026-12-04; the owner
   ruled it for the cash and mixed families, and a one-member `cash` family is refused, so the two
-  join: the same three subclasses ask it); `all_stock` and `other` belong to no family and take the
-  core alone; `exchange_ratio` a candidate (for `all_stock` it can come only as a signed subclass
+  join: the same three subclasses ask it; a ruling must name a non-core field, which is why it
+  leaves the core); `all_stock` and `other` belong to no family: each takes the core less its own
+  excludes (a core field the profile does not offer it, or one valued under the exclude share) plus
+  its own subclass adds, which stay proposed until signed off; `exchange_ratio` a candidate (for `all_stock` it can come only as a signed subclass
   add). `contract`: core `document_name`, `parties`, `agreement_date`, `governing_law`
   (`signatories` a candidate); six of the seven families of design 4b by schema name (`partnership`
   is collaboration, strategic_alliance, joint_venture, development); `restrictive_covenant` is
-  dropped because its one member is refused, so `non_compete_no_solicit` takes the core alone (it
-  had no add in the design either); the six proposed subclass adds of design 4c, each with a
+  dropped because its one member is refused, so `non_compete_no_solicit` takes the core less its
+  own excludes (it had no add in the design either); the six proposed subclass adds of design 4c, each with a
   `rationale` and no `signed_off`. Both classes
   lose `status: placeholder` and its note.
 - Modify by hand only if the sweep's choice moves: `derivation-rules.yaml` (version bump)
@@ -646,7 +648,8 @@ so the report records the new rules hash and `current_matches_chosen` is true.
   is in at most one family, and only `non_compete_no_solicit` is in none);
   `test_cash_and_mixed_ask_the_provisional_cash_price`
   (`per_share_cash_amount` with `owner_ruling` in `all_cash`, `mixed_cash_stock` and
-  `mixed_cash_stock_election` only; `all_stock` and `other` get the core alone);
+  `mixed_cash_stock_election` only; `all_stock` and `other` have no family key and the core as
+  their base);
   `test_profile_spellings_resolve_to_schema_names` (`License_Agreements` and `license` give the same
   schema, the core plus the licensing_ip adds; `Joint Venture` and `Joint Venture _ Filing` both
   give `joint_venture`'s); `test_unsigned_subclass_adds_stay_candidates` (each of the six is a
