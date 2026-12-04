@@ -492,3 +492,17 @@ def test_cli_turns_an_unexpected_input_error_into_exit_2(workspace, capsys, monk
     assert run(workspace) == 2
     err = capsys.readouterr().err
     assert err.startswith("error: ") and "raw input text" not in err
+
+
+@pytest.mark.parametrize("rows_at_max", [1, 160], ids=["one-row", "every-row"])
+def test_spend_too_large_for_the_projections_is_refused(workspace, rows_at_max):
+    """Regression (fit review 2, finding 6): spend near the float maximum gave ``.inf`` projections
+    (one row) or a raw OverflowError from the total (every row); both are a ConfigError naming
+    the decision point, so no fitted file carries a non-finite number."""
+    rows = synthetic_rows()
+    for item in rows[:rows_at_max]:
+        item["spend_usd"] = 1e308
+    write_rows(workspace["rows"], rows)
+    with pytest.raises(ConfigError, match="not finite") as raised:
+        fit(workspace["registry"], workspace["rows"], inputs={})
+    assert raised.value.context["decision_point"] == "route.archive_cutoff"

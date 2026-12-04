@@ -351,6 +351,70 @@ COST_DOMAINS: dict[str, dict[str, float]] = {
 }
 
 
+_NOT_FINITE = "a fitted value is not finite: spend_usd or a cost is too large to compute with"
+
+
+def _all_finite(value: Any) -> bool:
+    """Whether every number in a nested structure of dicts and lists is finite."""
+    if isinstance(value, float):
+        return math.isfinite(value)
+    if isinstance(value, Mapping):
+        return all(_all_finite(item) for item in value.values())
+    if isinstance(value, list):
+        return all(_all_finite(item) for item in value)
+    return True
+
+
+def _fit_point(
+    point: str,
+    point_rows: Sequence[FitRow],
+    costs: Costs,
+    arguments: Mapping[str, Any],
+    bound: _SpendBound,
+    sweeps: Mapping[str, Sequence[float]],
+) -> dict[str, Any]:
+    """One decision point's fitted classes, projections, ceiling lists and sweep."""
+    fits = cross_fit_by_class(point_rows, costs, **arguments)
+    swept = sweep(point_rows, costs, sweeps, **arguments)
+    return {
+        "fitted": {fit.doc_class: _fit_dict(fit) for fit in fits},
+        "projections": {
+            "classes": {
+                fit.doc_class: _projection(
+                    [fit],
+                    [row for row in point_rows if row.doc_class == fit.doc_class],
+                    bound,
+                )
+                for fit in fits
+            },
+            "total": _projection(fits, point_rows, bound),
+        },
+        "breaches": [{"id": point, "class": fit.doc_class} for fit in fits if fit.ceiling_breached],
+        "binding": [
+            {
+                "id": point,
+                "class": fit.doc_class,
+                "extra_wrong": fit.ceiling_extra_wrong,
+                "extra_mean_cost": fit.ceiling_extra_mean_cost,
+            }
+            for fit in fits
+            if fit.ceiling_binds
+        ],
+        "sweep": {
+            name: [
+                {
+                    "value": value,
+                    "classes": {
+                        fit.doc_class: {key: getattr(fit, key) for key in SWEEP_FIELDS} for fit in fits_at
+                    },
+                }
+                for value, fits_at in values
+            ]
+            for name, values in swept.items()
+        },
+    }
+
+
 def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str, str]) -> dict[str, Any]:
     """Fit every registered decision point the rows hold, and return the fitted document.
 
@@ -415,43 +479,17 @@ def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str
         point_rows = [row for row in rows if row.decision_point == point]
         if not point_rows:
             continue
-        fits = cross_fit_by_class(point_rows, costs, **arguments)
-        fitted[point] = {fit.doc_class: _fit_dict(fit) for fit in fits}
-        projections[point] = {
-            "classes": {
-                fit.doc_class: _projection(
-                    [fit],
-                    [row for row in point_rows if row.doc_class == fit.doc_class],
-                    bound,
-                )
-                for fit in fits
-            },
-            "total": _projection(fits, point_rows, bound),
-        }
-        breaches += [{"id": point, "class": fit.doc_class} for fit in fits if fit.ceiling_breached]
-        binding += [
-            {
-                "id": point,
-                "class": fit.doc_class,
-                "extra_wrong": fit.ceiling_extra_wrong,
-                "extra_mean_cost": fit.ceiling_extra_mean_cost,
-            }
-            for fit in fits
-            if fit.ceiling_binds
-        ]
-        swept = sweep(point_rows, costs, sweeps, **arguments)
-        sweep_out[point] = {
-            name: [
-                {
-                    "value": value,
-                    "classes": {
-                        fit.doc_class: {key: getattr(fit, key) for key in SWEEP_FIELDS} for fit in fits_at
-                    },
-                }
-                for value, fits_at in values
-            ]
-            for name, values in swept.items()
-        }
+        try:
+            part = _fit_point(point, point_rows, costs, arguments, bound, sweeps)
+        except OverflowError:  # a total past the float range, such as spend near the float maximum
+            raise ConfigError(_NOT_FINITE, decision_point=point) from None
+        if not _all_finite(part):
+            raise ConfigError(_NOT_FINITE, decision_point=point)
+        fitted[point] = part["fitted"]
+        projections[point] = part["projections"]
+        sweep_out[point] = part["sweep"]
+        breaches += part["breaches"]
+        binding += part["binding"]
     used = (
         {f"costs.{name}" for name in COST_IDS}
         | {f"method.{name}" for name in METHOD_IDS}
