@@ -32,7 +32,8 @@ cutoff always meets it (archiving every row reviews none), so a tight ceiling ne
 lowers the cutoff and archives more, wrong documents included. When the cutoff within the
 ceiling differs from the unconstrained cost-optimal one, the class is flagged
 ``ceiling_binds``, with the extra wrong archives and the extra mean cost the ceiling caused on
-the class's own rows (a pooled class reports its share of the pooled move). ``ceiling_breached`` flags only what can really happen: a class whose
+the class's own rows (a pooled class reports its share of the pooled move).
+``ceiling_breached`` flags only what can really happen: a class whose
 out-of-fold review rate is above the ceiling, such as a ``no_signal`` or ``review_all`` class
 (the ceiling never gives one a cutoff; it stays review-all).
 
