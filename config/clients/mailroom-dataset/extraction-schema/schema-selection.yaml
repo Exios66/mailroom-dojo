@@ -13,7 +13,7 @@
 #     (today: unconfirmed_by_truth, silver labels only) enters as `provisional` (owner ruling,
 #     2026-12-04) until the gold gate confirms or evicts it;
 #   - any other failing core field is dropped and listed with its failing rules.
-#   - `families` group subclasses that share fields (a subclass is in at most one). Each names
+#   - `families` group two or more subclasses that share fields (a subclass is in at most one). Each names
 #     its `members` and a one-line `reason`; the script, not this file, picks a family's adds
 #     (fields that unite the members, pass every evidence rule over their pooled documents and
 #     have a field contract) and excludes (core fields every member lacks). A family's
@@ -42,10 +42,9 @@ classes:
     candidates:
       - {field: insurer, reason: "Passes the class rules; first admission candidate (core design, section 3)."}
       - {field: date_filed, reason: "Passes the class rules; first admission candidate (core design, section 3)."}
+    # No property and casualty family: auto and property share no field the rest of the class
+    # lacks (adjuster is valued on auto alone, so it is a subclass add for the owner to sign off).
     families:
-      property_casualty:
-        members: [auto, property]
-        reason: "Property and casualty claims on a loss event; adjuster is valued only here (150 of 300 auto claims)."
       medicare:
         members: [carrier, inpatient, outpatient, pde]
         reason: "CMS Medicare claim records; cms_source_table is valued on every labelled claim of these four and on no other."

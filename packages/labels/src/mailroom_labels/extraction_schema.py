@@ -60,6 +60,7 @@ and a lineage whose derivation is stale.
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -86,6 +87,7 @@ from mailroom_labels.schema_families import (
     FamilyNumbers,
     FamilyPolicy,
     choose_family_adds,
+    family_add_stability,
     family_evidence,
     family_excludes,
     family_numbers,
@@ -239,6 +241,8 @@ _RULE_KEYS = frozenset(
 
 
 def _policy_value_problem(key: str, value: Any) -> str | None:
+    if isinstance(value, float) and not math.isfinite(value):
+        return f"{key} must be a finite number"
     if key in SHARE_KEYS and not _is_share(value):
         return f"{key} must be a share in (0, 1]"
     if key in LIFT_KEYS and not (
@@ -247,7 +251,7 @@ def _policy_value_problem(key: str, value: Any) -> str | None:
         return f"{key} must be a number of at least 1"
     if key in COUNT_KEYS and not _is_count(value):
         return f"{key} must be a whole number of at least 0"
-    if key == "family_member_min_docs" and _is_count(value) and value < 1:
+    if key in ("family_member_min_docs", "family_min_members_reaching") and _is_count(value) and value < 1:
         return f"{key} must be a whole number of at least 1"
     return None
 
@@ -275,6 +279,7 @@ def _parse_calibration(raw: Any, current: Mapping[str, Any], problems: list[str]
             bad = [v for v in values if _policy_value_problem(key, v) is not None]
             if bad:
                 problems.append(f"calibration.grid.{key}: invalid values {bad}")
+                continue
             if len(set(values)) != len(values):
                 problems.append(f"calibration.grid.{key} lists a value twice")
             if key in current and current[key] not in values:
@@ -335,6 +340,7 @@ def parse_derivation_rules(raw: Any, *, name: str, digest: str, path: Path | Non
         member_min_share=Fraction(0),
         member_quorum=Fraction(0),
         member_min_docs=1,
+        min_members_reaching=1,
         max_adds=0,
         subclass_max_adds=0,
     ).with_values(current)
@@ -488,8 +494,12 @@ def _families(
             problems.append(f"{fwhere}: must hold members and reason (and optional rulings)")
             continue
         members = body["members"]
-        if not isinstance(members, list) or not members or not all(isinstance(m, str) for m in members):
-            problems.append(f"{fwhere}.members: must be a non-empty list of subclasses")
+        if not isinstance(members, list) or not all(isinstance(m, str) for m in members):
+            problems.append(f"{fwhere}.members: must be a list of subclasses")
+            continue
+        if len(members) < 2:
+            # a one-member family would let a subclass take adds without the owner-ruled bar
+            problems.append(f"{fwhere}.members: a family needs at least two members")
             continue
         for m in members:
             if m not in known:
@@ -526,8 +536,18 @@ def _families(
     return out
 
 
+def _plain(value: Any) -> Any:
+    """Mapping keys as strings, so any parsed YAML block hashes (mixed key types included)."""
+    if isinstance(value, Mapping):
+        return {str(k): _plain(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_plain(v) for v in value]
+    return value
+
+
 def _slice_sha256(body: Any) -> str:
-    return sha256(json.dumps(body, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()
+    text = json.dumps(_plain(body), sort_keys=True, separators=(",", ":"), default=str)
+    return sha256(text.encode()).hexdigest()
 
 
 def parse_selection(
@@ -841,6 +861,11 @@ def _family_measures(numbers: FamilyNumbers, inputs: DerivationInputs) -> dict[s
     }
 
 
+def _counted_tiers(inputs: DerivationInputs) -> tuple[str, ...] | None:
+    tiers = inputs.report.get("counted_tiers")
+    return tuple(tiers) if isinstance(tiers, list) else None
+
+
 def _subclasses(inputs: DerivationInputs, cls: str) -> list[str]:
     return list(inputs.profile.classes[cls].subclasses)
 
@@ -883,26 +908,44 @@ def derive_family(inputs: DerivationInputs, core: DerivedCore, family: str) -> D
     in_core = sorted(set(fsel.rulings) & core_names)
     if in_core:
         raise ConfigError(None, [f"{cls}/families/{family}: rulings name core fields {in_core}"])
-    entries = []
-    for name in sorted(fields):
-        if name in core_names:
-            continue
-        row = fields[name]
-        meta = field_meta(cls, name, row)
-        entries.append(
+    names = [n for n in sorted(fields) if n not in core_names]
+    metas = {n: field_meta(cls, n, fields[n]) for n in names}
+
+    def entries_for(views: Mapping[str, Mapping[str, Any]]) -> list[FamilyEntry]:
+        return [
             FamilyEntry(
-                meta=meta,
-                numbers=family_numbers(meta, row["by_subclass"], members, others),
+                meta=metas[n],
+                numbers=family_numbers(metas[n], views[n], members, others),
                 evidence_failing=tuple(
-                    family_evidence(
-                        meta, row["by_subclass"], members, inputs.evidence_rules, inputs.contracts
-                    )
+                    family_evidence(metas[n], views[n], members, inputs.evidence_rules, inputs.contracts)
                 ),
-                has_contract=f"{cls}.{name}" in inputs.contracts,
-                ruled=name in fsel.rulings,
+                has_contract=f"{cls}.{n}" in inputs.contracts,
+                ruled=n in fsel.rulings,
             )
+            for n in names
+        ]
+
+    choice = choose_family_adds(
+        entries_for({n: fields[n]["by_subclass"] for n in names}), rules.policy, rules.family_ruling_rules
+    )
+    # An add must also hold up in the bootstrap (design, section 2): below min_stability it stays
+    # a candidate. Its slot is not refilled, so the family never takes a weaker field instead.
+    stability: dict[str, Fraction] = {}
+    if choice.adds:
+        cal = rules.calibration
+        tiers = _counted_tiers(inputs)
+        draws = {
+            n: resamples(cls, n, fields[n]["by_subclass"], cal.resamples, cal.seed, tiers) for n in names
+        }
+        views = [entries_for({n: draws[n][k] for n in names}) for k in range(cal.resamples)]
+        stability = family_add_stability(
+            views, [e.meta.name for e, _ in choice.adds], rules.policy, rules.family_ruling_rules
         )
-    choice = choose_family_adds(entries, rules.policy, rules.family_ruling_rules)
+    unstable = [
+        (e, (UNSTABLE,)) for e, _ in choice.adds if stability[e.meta.name] < rules.calibration.min_stability
+    ]
+    kept = [(e, st) for e, st in choice.adds if stability[e.meta.name] >= rules.calibration.min_stability]
+    choice_candidates = sorted([*choice.candidates, *unstable], key=lambda pair: pair[0].meta.name)
 
     def ruling(name: str) -> dict[str, str]:
         when, text = fsel.rulings[name]
@@ -915,7 +958,7 @@ def derive_family(inputs: DerivationInputs, core: DerivedCore, family: str) -> D
         return {**summary, "failing": list(e.evidence_failing)}
 
     adds = []
-    for e, status in choice.adds:
+    for e, status in kept:
         m = _family_measures(e.numbers, inputs)
         entry: dict[str, Any] = {
             "name": e.meta.name,
@@ -923,18 +966,19 @@ def derive_family(inputs: DerivationInputs, core: DerivedCore, family: str) -> D
             "status": status,
             "reason": (
                 f"unites the family: valued share {m['share']} against {m['share_outside']} in the rest "
-                f"of the class, reaching {rules.policy.member_min_share} in {m['members_reaching']} of "
-                f"{m['members_eligible']} members"
+                f"of the class, reaching {float(rules.policy.member_min_share):g} in "
+                f"{m['members_reaching']} of {m['members_eligible']} members"
             ),
             "contract": f"{cls}.{e.meta.name}",
             "family_measures": m,
+            "stability": _num(stability[e.meta.name]),
             "evidence": evidence(e),
         }
         if e.ruled:
             entry["owner_ruling"] = ruling(e.meta.name)
         adds.append(entry)
     candidates = []
-    for e, blocked in choice.candidates:
+    for e, blocked in choice_candidates:
         c: dict[str, Any] = {
             "field": e.meta.name,
             "type": e.meta.type,
@@ -944,6 +988,8 @@ def derive_family(inputs: DerivationInputs, core: DerivedCore, family: str) -> D
         }
         if e.ruled:
             c["owner_ruling"] = ruling(e.meta.name)
+        if e.meta.name in stability:
+            c["stability"] = _num(stability[e.meta.name])
         candidates.append(c)
     excluded = {e["field"] for e in excludes}
     effective = _effective([f for f in core.fields if f["name"] not in excluded], CORE) + _effective(
@@ -993,7 +1039,8 @@ def subclass_add_stability(
     subs = _subclasses(inputs, cls)
     fam = inputs.selection.classes[cls].family_of(sub)
     members = inputs.selection.classes[cls].families[fam].members if fam else None
-    draws = resamples(cls, name, row["by_subclass"], rules.calibration.resamples, rules.calibration.seed)
+    cal = rules.calibration
+    draws = resamples(cls, name, row["by_subclass"], cal.resamples, cal.seed, _counted_tiers(inputs))
     passed = sum(
         1
         for by_sub in draws

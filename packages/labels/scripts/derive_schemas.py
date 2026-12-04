@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from hashlib import sha256
 from pathlib import Path
@@ -111,6 +112,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     if (args.calibrate or not args.check) and not args.date:
         parser().error("--date is required unless --check (and always with --calibrate)")
+    if args.date is not None and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", args.date):
+        parser().error("--date must be YYYY-MM-DD")
     try:
         if args.calibrate:
             return run_calibration(args)

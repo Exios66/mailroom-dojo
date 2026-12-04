@@ -86,13 +86,17 @@ with the shape agreed with that design's thread.
   `derive_schemas.py` writes `<class>/families/<family>.v<N>.yaml`; a member subclass's base is
   its family. `derive_schemas.py --calibrate --date D` writes
   `docs/reports/labels/schema-calibration-D.json` and `.md`.
-- Families: insurance `property_casualty` (auto, property) and `medicare` (carrier, inpatient,
-  outpatient, pde); corporate `certified_records` (bylaws, officer_certificate); correspondence
-  none (no field separates its subclasses); merger and contract are left to the PR #22 thread.
+- Families: insurance `medicare` (carrier, inpatient, outpatient, pde); corporate
+  `certified_records` (bylaws, officer_certificate); correspondence none (no field separates its
+  subclasses); merger and contract are left to the PR #22 thread. A family needs at least two
+  members, and a family add must reach the member share in at least two members
+  (`family_min_members_reaching: 2`), so a one-member family cannot bypass the subclass-add bar.
+  The earlier `property_casualty` family (auto, property) was dropped: `adjuster` is valued only
+  for auto, so it is a subclass add of auto and needs the owner's sign-off.
 - No family add today: every field that unites a family lacks a field contract on this branch.
-  With one, `adjuster` would join `property_casualty` (stability 1.0 in the calibration) and
-  `property` would exclude it, so auto would carry it. The G5 contracts are in draft PR #24; once
-  it merges, rewrite the evidence report and re-derive.
+  The G5 contracts are in draft PR #24; once it merges, rewrite the evidence report and re-derive.
+- A family add must also keep `min_stability` (0.80) over the bootstrap resamples; an unstable
+  one is blocked `unstable` and nothing backfills its slot.
 - Subclass adds stay `proposed` until they replicate on the held-out set, keep 0.80 stability,
   fail their family's rules, have a contract and carry a rationale the owner signed off (owner
   ruling, 2026-12-04). Family adds are picked by the script; only a selection `rulings` entry
@@ -109,5 +113,5 @@ exclude needs every member with enough labelled documents to lack the field; sub
 apply to family adds too; held-out shares are valued over labelled documents of the set, estimated by
 spreading a subclass's labelled documents over its sets by their documents (the report counts
 labelled documents per set only for a class; a `labelled_by_set` on a subclass row is used when
-present); with two members, "at least half" is met by one
-member, which a quorum of 0.67 would close.
+present), so the held-out check is an estimate until the evidence report carries that count; with two
+members the two-member floor, not the quorum, is what binds.

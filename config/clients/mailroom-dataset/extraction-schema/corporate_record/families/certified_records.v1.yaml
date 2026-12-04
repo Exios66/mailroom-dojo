@@ -8,7 +8,7 @@ family: certified_records
 version: 1
 base:
   id: corporate_record/core@v1
-  sha256: ab51014cb50eb9a22668eb0f3c7a3ca65f351e9efad575c498d86c33013aaf58
+  sha256: beaaa77494aed395965794f66dad4aed63a2069a13862344336c1732e1617340
 hash: de1a8f4631f47eec9d54798526cffde7fde47495efbb647ee325edd6a97954b5
 selection_status: selected
 derived_from:
@@ -17,7 +17,7 @@ derived_from:
     class_sha256: 7f0f7f2698ce66deaa03dfddd6be0ce1f87cfd0b42f86a674c75fbc15390af69
   derivation_rules:
     name: derivation-rules.yaml
-    sha256: 24841bf58a2697744305975375b816a1a4c6611df246322d6e871fb5d7dc7c6c
+    sha256: a277affde848c01d8865b3d803e1c685726c8cdfbd3f9d0971119a86677aea21
     version: 2026-12-04.1
     status: provisional
 members:
@@ -41,29 +41,6 @@ effective:
   status: provisional
   origin: core
 candidates:
-- field: certified_matter
-  type: free_text
-  blocked_by:
-  - free_text
-  - unconfirmed_by_truth
-  - no_contract
-  family_measures:
-    share: 0.948718
-    share_outside: 0.0
-    lift: null
-    members_reaching: 1
-    members_eligible: 2
-  evidence:
-    labelled: 39
-    valued: 37
-    valued_by_tier:
-      gold: 0
-      ground_truth: 0
-      silver: 37
-    valued_dev: 17
-    failing:
-    - free_text
-    - unconfirmed_by_truth
 - field: certifying_officer
   type: name
   blocked_by:
@@ -84,50 +61,4 @@ candidates:
       silver: 33
     valued_dev: 22
     failing:
-    - unconfirmed_by_truth
-- field: last_amended_date
-  type: date
-  blocked_by:
-  - too_little_truth
-  - unconfirmed_by_truth
-  - no_contract
-  family_measures:
-    share: 0.6
-    share_outside: 0.0
-    lift: null
-    members_reaching: 1
-    members_eligible: 2
-  evidence:
-    labelled: 20
-    valued: 12
-    valued_by_tier:
-      gold: 0
-      ground_truth: 0
-      silver: 12
-    valued_dev: 11
-    failing:
-    - too_little_truth
-    - unconfirmed_by_truth
-- field: officer_title
-  type: name
-  blocked_by:
-  - too_little_truth
-  - unconfirmed_by_truth
-  - no_contract
-  family_measures:
-    share: 0.615385
-    share_outside: 0.0
-    lift: null
-    members_reaching: 1
-    members_eligible: 2
-  evidence:
-    labelled: 39
-    valued: 24
-    valued_by_tier:
-      gold: 0
-      ground_truth: 0
-      silver: 24
-    valued_dev: 12
-    failing:
-    - too_little_truth
     - unconfirmed_by_truth

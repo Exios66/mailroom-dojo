@@ -30,8 +30,10 @@ from mailroom_labels.evidence_rules import EvidenceRules, failing_rules, scope_m
 FAMILY_SHARE_GAP = "family_share_gap"
 FAMILY_LIFT = "family_lift"
 FAMILY_MEMBER_QUORUM = "family_member_quorum"
+FAMILY_MEMBERS_REACHING = "family_members_reaching"
 FAMILY_MAX_ADDS = "family_max_adds"
 UNITES_FAMILY = "unites_family"
+UNSTABLE = "unstable"
 HELDOUT_SHARE_GAP = "heldout_share_gap"
 HELDOUT_LIFT = "heldout_lift"
 NOT_OFFERED = "not_offered"
@@ -44,11 +46,14 @@ POLICY_KEYS: dict[str, str] = {
     "family_member_min_share": "member_min_share",
     "family_member_quorum": "member_quorum",
     "family_member_min_docs": "member_min_docs",
+    "family_min_members_reaching": "min_members_reaching",
     "family_max_adds": "max_adds",
     "subclass_max_adds": "subclass_max_adds",
 }
 SHARE_KEYS = frozenset({"family_min_share_gap", "family_member_min_share", "family_member_quorum"})
-COUNT_KEYS = frozenset({"family_member_min_docs", "family_max_adds", "subclass_max_adds"})
+COUNT_KEYS = frozenset(
+    {"family_member_min_docs", "family_min_members_reaching", "family_max_adds", "subclass_max_adds"}
+)
 LIFT_KEYS = frozenset({"family_min_lift"})
 
 
@@ -61,6 +66,9 @@ class FamilyPolicy:
     member_min_share: Fraction
     member_quorum: Fraction
     member_min_docs: int
+    #: A family field must reach ``member_min_share`` in at least this many members, whatever
+    #: the quorum: one member alone is a subclass add, which needs the owner's sign-off.
+    min_members_reaching: int
     max_adds: int
     subclass_max_adds: int
 
@@ -214,6 +222,8 @@ def uniting_failing(numbers: FamilyNumbers, policy: FamilyPolicy) -> list[str]:
     hit, eligible = reaching(numbers, policy)
     if eligible == 0 or hit < policy.member_quorum * eligible:
         failing.append(FAMILY_MEMBER_QUORUM)
+    if hit < policy.min_members_reaching:
+        failing.append(FAMILY_MEMBERS_REACHING)
     return failing
 
 
@@ -412,24 +422,38 @@ def rng_for(seed: int, *parts: str) -> random.Random:
     return random.Random(int(digest[:16], 16))
 
 
-def resample_row(row: Mapping[str, Any], rng: random.Random) -> dict[str, Any]:
+def resample_row(
+    row: Mapping[str, Any], rng: random.Random, tiers: Iterable[str] | None = None
+) -> dict[str, Any]:
     """One bootstrap resample of a subclass row: its documents drawn with replacement, each
     document being one of: valued in a set and tier, labelled but not valued in a set, or
     unlabelled in a set. Labelled but unvalued documents are spread over the sets in proportion
     to the documents not valued there, since the report does not count them per set. The
-    dominant share is kept: the report holds no values to redraw it from."""
+    dominant share is kept: the report holds no values to redraw it from. ``tiers`` are the
+    report's counted tiers (all when None): values in any other tier are never drawn, since
+    ``valued`` does not count them."""
     documents = row["documents"]
+    counted = None if tiers is None else frozenset(tiers)
+    by_set_tier = {
+        set_name: {
+            t: v
+            for t, v in row["valued_by_set_by_tier"].get(set_name, {}).items()
+            if counted is None or t in counted
+        }
+        for set_name in row["documents_by_set"]
+    }
+    valued_total = sum(sum(v.values()) for v in by_set_tier.values())
     cells: list[tuple[str, str]] = []
     weights: list[float] = []
-    rest_total = documents - row["valued"]
-    lab_rest = row["labelled"] - row["valued"]
-    p_lab = lab_rest / rest_total if rest_total > 0 else 0.0
+    rest_total = documents - valued_total
+    lab_rest = row["labelled"] - valued_total
+    p_lab = min(max(lab_rest / rest_total, 0.0), 1.0) if rest_total > 0 else 0.0
     for set_name, n in sorted(row["documents_by_set"].items()):
-        for tier, v in sorted(row["valued_by_set_by_tier"].get(set_name, {}).items()):
+        for tier, v in sorted(by_set_tier[set_name].items()):
             if v:
                 cells.append((set_name, f"valued:{tier}"))
                 weights.append(float(v))
-        rest = n - row["valued_by_set"].get(set_name, 0)
+        rest = n - sum(by_set_tier[set_name].values())
         if rest > 0:
             cells.append((set_name, "labelled"))
             weights.append(rest * p_lab)
@@ -463,8 +487,33 @@ def resample_row(row: Mapping[str, Any], rng: random.Random) -> dict[str, Any]:
 
 
 def resamples(
-    doc_class: str, field: str, by_subclass: Mapping[str, Any], n: int, seed: int
+    doc_class: str,
+    field: str,
+    by_subclass: Mapping[str, Any],
+    n: int,
+    seed: int,
+    tiers: Iterable[str] | None = None,
 ) -> list[dict[str, Any]]:
     """``n`` resamples of a field's per-subclass rows, each subclass drawn within itself."""
+    counted = None if tiers is None else tuple(tiers)
     gens = {sub: rng_for(seed, doc_class, field, sub) for sub in sorted(by_subclass)}
-    return [{sub: resample_row(by_subclass[sub], gens[sub]) for sub in sorted(by_subclass)} for _ in range(n)]
+    return [
+        {sub: resample_row(by_subclass[sub], gens[sub], counted) for sub in sorted(by_subclass)}
+        for _ in range(n)
+    ]
+
+
+def family_add_stability(
+    views: Sequence[Sequence[FamilyEntry]],
+    names: Sequence[str],
+    policy: FamilyPolicy,
+    ruling_rules: frozenset[str],
+) -> dict[str, Fraction]:
+    """For each family add, the share of resampled views (each a family's candidate entries) in
+    which ``choose_family_adds`` still selects it."""
+    hits = dict.fromkeys(names, 0)
+    for entries in views:
+        chosen = {e.meta.name for e, _ in choose_family_adds(entries, policy, ruling_rules).adds}
+        for name in names:
+            hits[name] += name in chosen
+    return {name: Fraction(h, len(views)) if views else Fraction(0) for name, h in hits.items()}

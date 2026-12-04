@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import itertools
 import json
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
@@ -96,8 +97,10 @@ def _model(inputs: DerivationInputs, cls: str) -> _Class:
     core = derive_core(inputs, cls)
     core_names = {f["name"] for f in core.fields}
     metas = {name: field_meta(cls, name, row) for name, row in fields.items()}
+    counted = inputs.report.get("counted_tiers")
+    tiers = tuple(counted) if isinstance(counted, list) else None
     views: dict[str, list[Mapping[str, Any]]] = {
-        name: [row["by_subclass"], *resamples(cls, name, row["by_subclass"], cal.resamples, cal.seed)]
+        name: [row["by_subclass"], *resamples(cls, name, row["by_subclass"], cal.resamples, cal.seed, tiers)]
         for name, row in sorted(fields.items())
     }
     families: dict[str, _Family] = {}
@@ -255,6 +258,8 @@ def _distance(
 
 def calibrate(inputs: DerivationInputs, *, date: str) -> dict[str, Any]:
     """Run the sweep and return the calibration report (counts, shares and field names only)."""
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+        raise ValueError("date must be YYYY-MM-DD")
     check_inputs_agree(inputs)
     rules = inputs.derivation_rules
     cal = rules.calibration

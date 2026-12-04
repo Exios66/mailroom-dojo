@@ -13,7 +13,7 @@ derived_from:
     class_sha256: 0dc71b8616d55f0996235b8445a4e18b308782479c274f69206c231ababf8bf6
   derivation_rules:
     name: derivation-rules.yaml
-    sha256: 24841bf58a2697744305975375b816a1a4c6611df246322d6e871fb5d7dc7c6c
+    sha256: a277affde848c01d8865b3d803e1c685726c8cdfbd3f9d0971119a86677aea21
     version: 2026-12-04.1
     status: provisional
   evidence_rules:

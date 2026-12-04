@@ -30,7 +30,9 @@
 # at least family_min_share_gap, with a lift of at least family_min_lift, and reaches
 # family_member_min_share in at least family_member_quorum of the members that have at least
 # family_member_min_docs documents (a member the profile does not offer the field for counts, at
-# share zero). At most family_max_adds per family.
+# share zero), and in at least family_min_members_reaching members whatever the quorum (a field
+# only one member has is a subclass add, which needs the owner's sign-off). At most
+# family_max_adds per family; an add must also keep calibration.min_stability in the resamples.
 #
 #   heldout_set                    the split set a subclass add must replicate on, alone.
 #   calibration                    `derive_schemas.py --calibrate` sweeps every policy key over
@@ -55,6 +57,7 @@ family_min_lift: 1.5
 family_member_min_share: 0.30
 family_member_quorum: 0.5
 family_member_min_docs: 3
+family_min_members_reaching: 2
 family_max_adds: 3
 heldout_set: heldout
 calibration:
@@ -67,5 +70,6 @@ calibration:
     family_member_min_share: [0.20, 0.30, 0.40]
     family_member_quorum: [0.34, 0.5, 0.67]
     family_member_min_docs: [3, 5]
+    family_min_members_reaching: [2]
     family_max_adds: [2, 3, 4]
     subclass_max_adds: [0, 1]

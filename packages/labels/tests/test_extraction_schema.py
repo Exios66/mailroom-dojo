@@ -1,6 +1,8 @@
 """Extraction schema lineages (gold gate plan, step G2): the derivation is deterministic and
-byte-identical; a core change without re-derived subclass files fails the check; an exclude or add
-without evidence or a contract fails; a second add fails under the cap; planted evidence just under
+byte-identical; a core change without re-derived subclass files fails the check; an exclude
+without evidence fails; a subclass add without every owner-ruled check stays proposed; a second add
+fails under the cap; families, their rules, the bootstrap and the calibration sweep behave as the
+merger and contract design, section 2, says; planted evidence just under
 and just over the exclude share gives exclude and keep; a subclass with no lineage file gets the
 class core with a warning (review focus 1); the log's chain verifies and an edited, dropped or
 reordered line fails; a refreshed report re-derives to a logged next version, never an edit; the
@@ -62,6 +64,7 @@ DERIVATION_RAW: dict[str, Any] = {
     "family_member_min_share": 0.30,
     "family_member_quorum": 0.5,
     "family_member_min_docs": 3,
+    "family_min_members_reaching": 2,
     "family_max_adds": 3,
     "heldout_set": "heldout",
     "calibration": {
@@ -74,6 +77,7 @@ DERIVATION_RAW: dict[str, Any] = {
             "family_member_min_share": [0.30],
             "family_member_quorum": [0.5],
             "family_member_min_docs": [3],
+            "family_min_members_reaching": [2],
             "family_max_adds": [3],
             "subclass_max_adds": [1],
         },
@@ -233,9 +237,10 @@ def inputs(
     rep: dict[str, Any] | None = None,
     contracts: frozenset[str] = frozenset(),
     contracts_sha: str | None = None,
+    prof: Any = None,
     **rules_over: Any,
 ) -> DerivationInputs:
-    prof = synthetic_profile()
+    prof = prof or synthetic_profile()
     sel = parse_selection(
         copy.deepcopy(selection or SELECTION_RAW), name="schema-selection.yaml", digest="s" * 64, profile=prof
     )
@@ -975,46 +980,102 @@ def test_an_interrupted_write_resumes_after_its_inputs_change(
 
 
 # --- the family layer ----------------------------------------------------------------------
+#
+# The family cases run on a three-subclass filing class (annual, amendment, restated): a family
+# needs two members and a family field must reach two of them.
+
+
+def family_profile() -> Any:
+    prof = synthetic_profile()
+    filing = prof.classes["filing"].model_copy(update={"subclasses": ("annual", "amendment", "restated")})
+    return prof.model_copy(update={"classes": {**prof.classes, "filing": filing}})
+
+
+def family_report() -> dict[str, Any]:
+    """filing on three subclasses: entity everywhere; fee (a core field) only on annual filings;
+    signers offered by amendment and restated and valued on both; filing_id valued on both and
+    no annual filing, silver only; notes_ref likewise on ground truth."""
+    rep = report()
+    gt = {
+        "annual": sub_row(50, 50, gt=50),
+        "amendment": sub_row(50, 50, gt=50),
+        "restated": sub_row(50, 50, gt=50),
+    }
+    both = {"heldout": (20, 20)}
+    rep["classes"]["filing"]["fields"] = {
+        "entity": field_row("name", [], gt),
+        "fee": field_row(
+            "money",
+            [],
+            {"annual": sub_row(40, 40, gt=40), "amendment": sub_row(0, 40), "restated": sub_row(0, 40)},
+        ),
+        "kind": field_row(
+            "label", [], {s: sub_row(40, 40, gt=40) for s in ("annual", "amendment", "restated")}
+        ),
+        "signers": field_row(
+            "entity_list:name",
+            [],
+            {"amendment": sub_row(40, 40, gt=40, **both), "restated": sub_row(40, 40, gt=40, **both)},
+            scope="subclass",
+            offered_by=["amendment", "restated"],
+        ),
+        "filing_id": field_row(
+            "id",
+            ["unconfirmed_by_truth"],
+            {
+                "annual": sub_row(0, 40),
+                "amendment": sub_row(40, 40, **both),
+                "restated": sub_row(40, 40, **both),
+            },
+        ),
+        "notes_ref": field_row(
+            "id",
+            [],
+            {
+                "annual": sub_row(0, 40),
+                "amendment": sub_row(40, 40, gt=40, **both),
+                "restated": sub_row(30, 40, gt=30, heldout=(20, 15)),
+            },
+        ),
+    }
+    return rep
 
 
 def with_family(
-    cls: str = "filing", name: str = "amended", members: tuple[str, ...] = ("amendment",), **extra: Any
+    members: tuple[str, ...] = ("amendment", "restated"), name: str = "amended", **extra: Any
 ) -> dict[str, Any]:
     sel = copy.deepcopy(SELECTION_RAW)
-    sel["classes"][cls]["families"] = {name: {"members": list(members), "reason": "r", **extra}}
+    sel["classes"]["filing"]["core"] = [{"field": "entity", "reason": "r"}, {"field": "fee", "reason": "r"}]
+    sel["classes"]["filing"]["subclasses"] = {}
+    sel["classes"]["filing"]["families"] = {name: {"members": list(members), "reason": "r", **extra}}
     return sel
 
 
-def family_file(directory: Path, cls: str, name: str) -> dict[str, Any]:
-    out: dict[str, Any] = yaml.safe_load((directory / f"{cls}/families/{name}.v1.yaml").read_text())
+def family_inputs(selection: dict[str, Any] | None = None, **kw: Any) -> DerivationInputs:
+    return inputs(
+        selection=selection or with_family(),
+        rep=kw.pop("rep", None) or family_report(),
+        prof=family_profile(),
+        **kw,
+    )
+
+
+def family_file(directory: Path, name: str = "amended") -> dict[str, Any]:
+    out: dict[str, Any] = yaml.safe_load((directory / f"filing/families/{name}.v1.yaml").read_text())
     return out
-
-
-def uniting_report() -> dict[str, Any]:
-    """filing_id valued on every amendment and no annual filing, silver only; notes likewise
-    but on ground truth."""
-    rep = report()
-    fields = rep["classes"]["filing"]["fields"]
-    fields["filing_id"] = field_row(
-        "id",
-        ["unconfirmed_by_truth"],
-        {"annual": sub_row(0, 40), "amendment": sub_row(40, 40, heldout=(20, 20))},
-    )
-    fields["notes_ref"] = field_row(
-        "id", [], {"annual": sub_row(0, 40), "amendment": sub_row(40, 40, gt=40, heldout=(20, 20))}
-    )
-    return rep
 
 
 def test_the_script_picks_a_family_add_and_members_derive_from_the_family(tmp_path: Path) -> None:
     contracts = frozenset({"filing.signers"})
-    derive_into(tmp_path, inputs(selection=with_family(), contracts=contracts))
-    fam = family_file(tmp_path, "filing", "amended")
-    assert fam["base"]["id"] == "filing/core@v1" and fam["members"] == ["amendment"]
+    derive_into(tmp_path, family_inputs(contracts=contracts))
+    fam = family_file(tmp_path)
+    assert fam["base"]["id"] == "filing/core@v1" and fam["members"] == ["amendment", "restated"]
     assert [(a["name"], a["status"], a["contract"]) for a in fam["add"]] == [
         ("signers", "confirmed", "filing.signers")
     ]
     assert fam["add"][0]["family_measures"]["lift"] is None  # nothing outside is valued
+    assert fam["add"][0]["stability"] == 1.0
+    assert "reaching 0.3 in 2 of 2 members" in fam["add"][0]["reason"]
     lineages = load_lineages(tmp_path)
     eff = lineages.effective_schema("filing", "amendment")
     assert eff.family == "amended"
@@ -1022,38 +1083,30 @@ def test_the_script_picks_a_family_add_and_members_derive_from_the_family(tmp_pa
     sub = yaml.safe_load((tmp_path / "filing/amendment.v1.yaml").read_text())
     assert sub["base"]["id"] == "filing/families/amended@v1" and sub["family"] == "amended"
     # a subclass outside every family still derives from the core
-    assert lineages.effective_schema("filing", "annual").field_names == ("entity",)
-    assert (
-        check_lineages(
-            plan_lineages(inputs(selection=with_family(), contracts=contracts), tmp_path), tmp_path
-        )
-        == []
-    )
+    assert lineages.effective_schema("filing", "annual").field_names == ("entity", "fee")
+    assert check_lineages(plan_lineages(family_inputs(contracts=contracts), tmp_path), tmp_path) == []
     entries, _ = read_log(tmp_path / LOG_NAME)
     assert [e["added"] for e in entries if e["lineage"] == "filing/families/amended"] == [["signers"]]
 
 
 def test_a_uniting_field_without_a_contract_is_a_family_candidate(tmp_path: Path) -> None:
-    derive_into(tmp_path, inputs(selection=with_family()))
-    fam = family_file(tmp_path, "filing", "amended")
+    derive_into(tmp_path, family_inputs())
+    fam = family_file(tmp_path)
     assert fam["add"] == []
-    assert [(c["field"], c["blocked_by"]) for c in fam["candidates"]] == [("signers", ["no_contract"])]
+    assert ("signers", ["no_contract"]) in [(c["field"], c["blocked_by"]) for c in fam["candidates"]]
 
 
 def test_a_family_add_must_pass_every_evidence_rule_unless_the_owner_ruled_it_in(tmp_path: Path) -> None:
     contracts = frozenset({"filing.filing_id"})
-    derive_into(
-        tmp_path / "plain", inputs(rep=uniting_report(), selection=with_family(), contracts=contracts)
-    )
-    fam = family_file(tmp_path / "plain", "filing", "amended")
-    assert [a["name"] for a in fam["add"]] == []
+    derive_into(tmp_path / "plain", family_inputs(contracts=contracts))
+    fam = family_file(tmp_path / "plain")
+    assert fam["add"] == []
     assert ("filing_id", ["unconfirmed_by_truth"]) in [
         (c["field"], c["blocked_by"]) for c in fam["candidates"]
     ]
     ruling = {"field": "filing_id", "date": "2026-12-04", "ruling": "provisional until a gold gate round"}
-    sel = with_family(rulings=[ruling])
-    derive_into(tmp_path / "ruled", inputs(rep=uniting_report(), selection=sel, contracts=contracts))
-    fam = family_file(tmp_path / "ruled", "filing", "amended")
+    derive_into(tmp_path / "ruled", family_inputs(with_family(rulings=[ruling]), contracts=contracts))
+    fam = family_file(tmp_path / "ruled")
     assert [(a["name"], a["status"]) for a in fam["add"]] == [("filing_id", "provisional")]
     assert fam["add"][0]["owner_ruling"] == {
         "date": "2026-12-04",
@@ -1065,53 +1118,87 @@ def test_a_family_add_must_pass_every_evidence_rule_unless_the_owner_ruled_it_in
 
 def test_family_adds_are_capped_in_rank_order(tmp_path: Path) -> None:
     contracts = frozenset({"filing.signers", "filing.notes_ref"})
-    derive_into(
-        tmp_path,
-        inputs(rep=uniting_report(), selection=with_family(), contracts=contracts, family_max_adds=1),
-    )
-    fam = family_file(tmp_path, "filing", "amended")
-    # both unite one member fully; notes_ref ranks first (unbounded lift, then by name)
-    assert [a["name"] for a in fam["add"]] == ["notes_ref"]
-    assert ("signers", ["family_max_adds"]) in [(c["field"], c["blocked_by"]) for c in fam["candidates"]]
+    derive_into(tmp_path, family_inputs(contracts=contracts, family_max_adds=1))
+    fam = family_file(tmp_path)
+    # both reach both members with nothing valued outside; signers has the higher share
+    assert [a["name"] for a in fam["add"]] == ["signers"]
+    assert ("notes_ref", ["family_max_adds"]) in [(c["field"], c["blocked_by"]) for c in fam["candidates"]]
+
+
+def test_a_field_one_member_has_does_not_unite_the_family(tmp_path: Path) -> None:
+    rep = family_report()
+    rep["classes"]["filing"]["fields"]["notes_ref"]["by_subclass"]["restated"] = sub_row(0, 40)
+    derive_into(tmp_path, family_inputs(rep=rep, contracts=frozenset({"filing.notes_ref"})))
+    blocked = {c["field"]: c["blocked_by"] for c in family_file(tmp_path)["candidates"]}
+    assert "notes_ref" not in [a["name"] for a in family_file(tmp_path)["add"]]
+    assert "notes_ref" not in blocked  # it does not unite, so it is not even a candidate
+
+
+def test_an_unstable_family_add_stays_a_candidate(tmp_path: Path) -> None:
+    rep = family_report()
+    # at the very edge of the gap: 16 of 40 per member (0.4) against 10 of 40 outside (0.25)
+    by_sub = rep["classes"]["filing"]["fields"]["notes_ref"]["by_subclass"]
+    by_sub["annual"] = sub_row(10, 40, gt=10)
+    for sub in ("amendment", "restated"):
+        by_sub[sub] = sub_row(16, 40, gt=16, heldout=(20, 8))
+    derive_into(tmp_path, family_inputs(rep=rep, contracts=frozenset({"filing.notes_ref"})))
+    fam = family_file(tmp_path)
+    cand = {c["field"]: c for c in fam["candidates"]}
+    assert fam["add"] == [] and cand["notes_ref"]["blocked_by"] == ["unstable"]
+    assert cand["notes_ref"]["stability"] < 0.8
 
 
 def test_a_family_excludes_a_core_field_every_member_lacks(tmp_path: Path) -> None:
-    derive_into(tmp_path, inputs(selection=with_family("letter", "internal", ("memo",))))
-    fam = family_file(tmp_path, "letter", "internal")
-    assert [e["field"] for e in fam["exclude"]] == ["sent_on"]
-    memo = yaml.safe_load((tmp_path / "letter/memo.v1.yaml").read_text())
-    assert memo["exclude"] == []  # excluded once, at the family
-    assert load_lineages(tmp_path).effective_schema("letter", "memo").field_names == ("sender", "recipient")
+    derive_into(tmp_path, family_inputs())
+    fam = family_file(tmp_path)
+    assert [e["field"] for e in fam["exclude"]] == ["fee"]
+    sub = yaml.safe_load((tmp_path / "filing/amendment.v1.yaml").read_text())
+    assert sub["exclude"] == []  # excluded once, at the family
+    lineages = load_lineages(tmp_path)
+    assert lineages.effective_schema("filing", "amendment").field_names == ("entity",)
+    assert lineages.effective_schema("filing", "annual").field_names == ("entity", "fee")
+
+
+def test_a_member_that_is_not_offered_a_family_field_excludes_it(tmp_path: Path) -> None:
+    sel = with_family(("annual", "amendment", "restated"), "all")
+    derive_into(tmp_path, family_inputs(sel, contracts=frozenset({"filing.signers"})))
+    assert [a["name"] for a in family_file(tmp_path, "all")["add"]] == ["signers"]
+    annual = yaml.safe_load((tmp_path / "filing/annual.v1.yaml").read_text())
+    assert [(e["field"], e["rule"]) for e in annual["exclude"]] == [("signers", "not_offered")]
+    assert "signers" not in load_lineages(tmp_path).effective_schema("filing", "annual").field_names
 
 
 def test_a_subclass_add_that_unites_its_family_is_proposed(tmp_path: Path) -> None:
-    sel = with_family("filing", "all", ("annual", "amendment"))
-    sel["classes"]["filing"]["subclasses"]["amendment"] = {
-        "add": [{"field": "kind", "reason": "r", **SIGNED}]
+    sel = with_family()
+    sel["classes"]["filing"]["subclasses"] = {
+        "amendment": {"add": [{"field": "signers", "reason": "r", **SIGNED}]}
     }
-    contracts = frozenset({"filing.kind"})
-    # with a contract the script makes kind a family add, so the subclass add is refused
+    contracts = frozenset({"filing.signers"})
+    # with a contract the script makes signers a family add, so the subclass add is refused
     with pytest.raises(ConfigError, match="its base already has"):
-        plan_lineages(inputs(selection=sel, contracts=contracts), tmp_path)
+        plan_lineages(family_inputs(sel, contracts=contracts), tmp_path)
     # held out of the family by the cap, the subclass add still belongs in the family
-    derive_into(tmp_path, inputs(selection=sel, contracts=contracts, family_max_adds=0))
-    assert "unites_family" in proposed(tmp_path, "filing", "amendment")["kind"]
+    derive_into(tmp_path, family_inputs(sel, contracts=contracts, family_max_adds=0))
+    assert "unites_family" in proposed(tmp_path, "filing", "amendment")["signers"]
 
 
 @pytest.mark.parametrize(
     ("families", "message"),
     [
         (
-            {"a": {"members": ["amendment"], "reason": "r"}, "b": {"members": ["amendment"], "reason": "r"}},
+            {
+                "a": {"members": ["amendment", "annual"], "reason": "r"},
+                "b": {"members": ["amendment", "x"], "reason": "r"},
+            },
             "already a member",
         ),
-        ({"a": {"members": ["memo"], "reason": "r"}}, "not a subclass"),
-        ({"core": {"members": ["annual"], "reason": "r"}}, "not core"),
-        ({"a": {"members": [], "reason": "r"}}, "non-empty list"),
+        ({"a": {"members": ["memo", "annual"], "reason": "r"}}, "not a subclass"),
+        ({"core": {"members": ["annual", "amendment"], "reason": "r"}}, "not core"),
+        ({"a": {"members": ["annual"], "reason": "r"}}, "at least two members"),
         (
             {
                 "a": {
-                    "members": ["annual"],
+                    "members": ["annual", "amendment"],
                     "reason": "r",
                     "rulings": [{"field": "entity", "date": "2026-12-04", "ruling": "x"}],
                 }
@@ -1121,7 +1208,7 @@ def test_a_subclass_add_that_unites_its_family_is_proposed(tmp_path: Path) -> No
         (
             {
                 "a": {
-                    "members": ["annual"],
+                    "members": ["annual", "amendment"],
                     "reason": "r",
                     "rulings": [{"field": "kind", "date": "soon", "ruling": "x"}],
                 }
@@ -1138,10 +1225,10 @@ def test_bad_families_are_refused(families: dict[str, Any], message: str) -> Non
 
 
 def test_a_member_that_bypasses_its_family_fails_the_load(tmp_path: Path) -> None:
-    derive_into(tmp_path, inputs(selection=with_family(), contracts=frozenset({"filing.signers"})))
-    core = yaml.safe_load((tmp_path / "filing/core.v1.yaml").read_text())
-    core_sha = __import__("hashlib").sha256((tmp_path / "filing/core.v1.yaml").read_bytes()).hexdigest()
-    assert core["id"] == "filing/core@v1"
+    import hashlib
+
+    derive_into(tmp_path, family_inputs(contracts=frozenset({"filing.signers"})))
+    core_sha = hashlib.sha256((tmp_path / "filing/core.v1.yaml").read_bytes()).hexdigest()
     _rewrite(
         tmp_path / "filing/amendment.v1.yaml",
         lambda r: r["base"].update(id="filing/core@v1", sha256=core_sha),
@@ -1150,8 +1237,21 @@ def test_a_member_that_bypasses_its_family_fails_the_load(tmp_path: Path) -> Non
         load_lineages(tmp_path)
 
 
+def test_a_subclass_naming_a_family_it_is_not_in_fails_the_load(tmp_path: Path) -> None:
+    import hashlib
+
+    derive_into(tmp_path, family_inputs())
+    fam_path = tmp_path / "filing/families/amended.v1.yaml"
+    _rewrite(fam_path, lambda r: r.update(members=["restated", "annual"]))
+    fam_sha = hashlib.sha256(fam_path.read_bytes()).hexdigest()
+    _rewrite(tmp_path / "filing/amendment.v1.yaml", lambda r: r["base"].update(sha256=fam_sha))
+    with pytest.raises(ConfigError, match="is not a member of family"):
+        load_lineages(tmp_path)
+
+
 def test_a_hand_edited_family_file_fails_the_load(tmp_path: Path) -> None:
-    derive_into(tmp_path, inputs(selection=with_family(), contracts=frozenset({"filing.signers"})))
+    contracts = frozenset({"filing.signers"})
+    derive_into(tmp_path, family_inputs(contracts=contracts))
     path = tmp_path / "filing/families/amended.v1.yaml"
 
     def edit(raw: dict[str, Any]) -> None:
@@ -1161,15 +1261,12 @@ def test_a_hand_edited_family_file_fails_the_load(tmp_path: Path) -> None:
     _rewrite(path, edit)
     with pytest.raises(ConfigError, match="base minus exclude plus add"):
         load_lineages(tmp_path)
-    problems = check_lineages(
-        plan_lineages(inputs(selection=with_family(), contracts=frozenset({"filing.signers"})), tmp_path),
-        tmp_path,
-    )
+    problems = check_lineages(plan_lineages(family_inputs(contracts=contracts), tmp_path), tmp_path)
     assert any("families/amended.v1.yaml" in p for p in problems)
 
 
 def test_a_family_with_a_stray_file_name_fails_the_load(tmp_path: Path) -> None:
-    derive_into(tmp_path, inputs(selection=with_family()))
+    derive_into(tmp_path, family_inputs())
     (tmp_path / "filing/families/notes.txt").write_text("x\n")
     with pytest.raises(ConfigError, match="not a family lineage file name"):
         load_lineages(tmp_path)
@@ -1189,7 +1286,7 @@ def _numbers(share: str, outside: str, members: list[tuple[int, str | None]]) ->
 def test_uniting_rules_at_and_around_each_threshold() -> None:
     from mailroom_labels.schema_families import uniting_failing
 
-    policy = derivation_rules().policy
+    policy = derivation_rules(family_min_members_reaching=1).policy
     assert uniting_failing(_numbers("0.40", "0.25", [(10, "0.40")]), policy) == []  # gap exactly 0.15
     assert "family_share_gap" in uniting_failing(_numbers("0.39", "0.25", [(10, "0.39")]), policy)
     assert "family_lift" in uniting_failing(_numbers("0.60", "0.41", [(10, "0.60")]), policy)
@@ -1205,6 +1302,12 @@ def test_uniting_rules_at_and_around_each_threshold() -> None:
     assert "family_member_quorum" in uniting_failing(
         _numbers("0.5", "0", [(10, "0.29"), (10, "0.29")]), policy
     )
+    # whatever the quorum, a family field must reach two members by default
+    floor = derivation_rules().policy
+    assert uniting_failing(_numbers("0.5", "0", [(10, "0.5"), (10, None)]), floor) == [
+        "family_members_reaching"
+    ]
+    assert uniting_failing(_numbers("0.5", "0", [(10, "0.5"), (10, "0.4")]), floor) == []
 
 
 def test_a_family_exclude_needs_every_member_to_lack_the_field() -> None:
@@ -1271,7 +1374,7 @@ def test_the_calibration_sweeps_every_setting_and_keeps_a_policy_it_cannot_impro
         "family_max_adds": [1, 3],
     }
     cal = {**DERIVATION_RAW["calibration"], "grid": grid}
-    inp = inputs(selection=with_family(), contracts=frozenset({"filing.signers"}), calibration=cal)
+    inp = family_inputs(contracts=frozenset({"filing.signers"}), calibration=cal)
     out = calibrate(inp, date="2026-12-04")
     assert len(out["settings"]) == 4
     assert out["chosen"]["values"] == inp.derivation_rules.policy.values()
@@ -1286,15 +1389,18 @@ def test_the_calibration_sweeps_every_setting_and_keeps_a_policy_it_cannot_impro
 def test_the_calibration_prefers_fewer_schemas_with_stable_adds() -> None:
     from mailroom_labels.schema_calibration import calibrate
 
-    # with a gap of 0.15 signers is a family add (two schemas in filing); a grid value of 1.0
-    # for the member share is unreachable, so that setting has one schema fewer and wins
+    # with a member share of 0.30 signers is a family add (two schemas in filing); 1.0 is out of
+    # reach at 39 of 40, so that setting has one schema fewer and wins
     grid = {**DERIVATION_RAW["calibration"]["grid"], "family_member_min_share": [0.30, 1.0]}
-    rep = report()
-    rep["classes"]["filing"]["fields"]["signers"]["by_subclass"]["amendment"] = sub_row(
-        39, 40, gt=39, heldout=(20, 19)
-    )
+    rep = family_report()
+    for sub in ("amendment", "restated"):
+        rep["classes"]["filing"]["fields"]["signers"]["by_subclass"][sub] = sub_row(
+            39, 40, gt=39, heldout=(20, 19)
+        )
+    sel = with_family()
+    sel["classes"]["filing"]["core"] = [{"field": "entity", "reason": "r"}]
     cal = {**DERIVATION_RAW["calibration"], "grid": grid}
-    inp = inputs(rep=rep, selection=with_family(), contracts=frozenset({"filing.signers"}), calibration=cal)
+    inp = family_inputs(sel, rep=rep, contracts=frozenset({"filing.signers"}), calibration=cal)
     out = calibrate(inp, date="2026-12-04")
     by_value = {r["values"]["family_member_min_share"]: r for r in out["settings"]}
     assert by_value[0.30]["by_class"]["filing"] == 2 and by_value[1.0]["by_class"]["filing"] == 1
@@ -1336,21 +1442,110 @@ def test_unlabelled_documents_do_not_dilute_a_family_share() -> None:
 
 
 def test_unlabelled_documents_do_not_dilute_a_heldout_share() -> None:
-    from mailroom_labels.schema_families import heldout_failing
+    from mailroom_labels.schema_families import field_meta, heldout_failing
 
     policy = derivation_rules().policy
-    # 10 of 40 documents labelled, all valued, 5 of them in the 20 held-out documents: valued on
-    # every labelled held-out document, never on the 40 labelled ones elsewhere
+    # 10 of 40 documents labelled; 2 valued among the 20 held-out documents, none elsewhere in
+    # the class: over the estimated 5 labelled held-out documents the share is 0.4 (passes),
+    # over all 20 held-out documents it would be 0.1 (fails the 0.15 gap)
     row = field_row(
         "name",
         [],
         {
-            "sparse": sub_row(10, 10, documents=40, heldout=(20, 5)),
+            "sparse": sub_row(10, 10, documents=40, heldout=(20, 2)),
             "rest": sub_row(0, 40, documents=40, heldout=(20, 0)),
         },
     )
-    meta = __import__("mailroom_labels.schema_families", fromlist=["field_meta"]).field_meta("c", "f", row)
+    meta = field_meta("c", "f", row)
     assert heldout_failing(meta, row["by_subclass"], "sparse", ["rest"], "heldout", policy) == []
+    # a report that counts labelled documents per set for a subclass row is used as it is: 4
+    # valued, 2 of them held out, over 18 labelled held-out documents is 0.11 (fails)
     exact = copy.deepcopy(row["by_subclass"])
-    exact["sparse"]["labelled_by_set"] = {"heldout": 50}  # a report that counts them per set wins
+    exact["sparse"] = sub_row(4, 20, documents=40, heldout=(20, 2))
+    assert heldout_failing(meta, exact, "sparse", ["rest"], "heldout", policy) == []  # estimate: 2 of 10
+    exact["sparse"]["labelled_by_set"] = {"calibration": 0, "dev": 2, "heldout": 18}
     assert "heldout_share_gap" in heldout_failing(meta, exact, "sparse", ["rest"], "heldout", policy)
+
+
+def test_a_family_exclude_keeps_a_field_one_member_has() -> None:
+    from mailroom_labels.schema_families import family_excludes, field_meta
+
+    # pooled 2 of 110 is under 0.1, but b alone has it on 2 of 10 (at the 10-document minimum)
+    row = field_row("date", [], {"a": sub_row(0, 100, documents=100), "b": sub_row(2, 10)})
+    assert (
+        family_excludes(field_meta("x", "d", row), row["by_subclass"], ["a", "b"], Fraction("0.1"), 10)
+        is None
+    )
+
+
+def test_family_adds_rank_by_members_reached_first() -> None:
+    from mailroom_labels.schema_families import FamilyEntry, choose_family_adds, field_meta
+
+    policy = derivation_rules(family_max_adds=1).policy
+    row = field_row("name", [], {"a": sub_row(1, 1)})
+    wide = FamilyEntry(
+        field_meta("c", "wide", row), _numbers("0.5", "0", [(10, "0.4"), (10, "0.4"), (10, "0.4")]), (), True
+    )
+    high = FamilyEntry(
+        field_meta("c", "high", row), _numbers("0.9", "0", [(10, "0.9"), (10, "0.9"), (10, "0")]), (), True
+    )
+    chosen = choose_family_adds([high, wide], policy, frozenset())
+    assert [e.meta.name for e, _ in chosen.adds] == ["wide"]  # three members beat two, share aside
+
+
+def test_different_seeds_draw_different_resamples() -> None:
+    from mailroom_labels.schema_families import resamples
+
+    by_sub = {"s": sub_row(30, 60, documents=60)}
+    assert resamples("c", "f", by_sub, 20, 1) != resamples("c", "f", by_sub, 20, 2)
+    assert resamples("c", "f", by_sub, 20, 1) == resamples("c", "f", by_sub, 20, 1)
+
+
+def test_a_resample_never_draws_an_uncounted_tier() -> None:
+    from mailroom_labels.schema_families import resample_row, rng_for
+
+    row = sub_row(0, 1, documents=40)
+    row["valued_by_tier"]["silver"] = 10  # counted elsewhere as not counted: valued stays 0
+    row["valued_by_set_by_tier"]["dev"]["silver"] = 10
+    out = resample_row(row, rng_for(1, "c", "f", "s"), ["gold", "ground_truth"])
+    assert out["valued"] == 0 and out["labelled"] <= 40
+
+
+@pytest.mark.parametrize(
+    ("over", "message"),
+    [
+        ({"family_min_lift": float("inf")}, "finite"),
+        ({"family_member_min_share": float("nan")}, "finite"),
+    ],
+)
+def test_non_finite_policy_numbers_are_config_errors(over: dict[str, Any], message: str) -> None:
+    with pytest.raises(ConfigError, match=message):
+        derivation_rules(**over)
+
+
+def test_a_grid_with_unhashable_or_infinite_values_is_a_config_error() -> None:
+    for bad in ([1.5, [2]], [1.5, float("inf")]):
+        cal = copy.deepcopy(DERIVATION_RAW["calibration"])
+        cal["grid"]["family_min_lift"] = bad
+        with pytest.raises(ConfigError, match="invalid values"):
+            parse_derivation_rules({**DERIVATION_RAW, "calibration": cal}, name="d", digest="d")
+
+
+def test_a_selection_with_mixed_key_types_is_a_config_error() -> None:
+    sel = copy.deepcopy(SELECTION_RAW)
+    sel["classes"]["filing"]["subclasses"][5] = {"add": []}
+    sel["classes"]["filing"][7] = "x"
+    with pytest.raises(ConfigError):
+        parse_selection(sel, name="s", digest="s", profile=synthetic_profile())
+
+
+def test_calibrate_refuses_a_date_that_is_not_a_date(tmp_path: Path) -> None:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("derive_schemas_script_date", SCRIPT)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    with pytest.raises(SystemExit):
+        module.main(["--calibrate", "--date", "x/../../esc", "--reports", str(tmp_path / "r")])
+    assert not list(tmp_path.rglob("*.json"))
