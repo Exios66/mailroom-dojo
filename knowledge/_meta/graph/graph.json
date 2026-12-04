@@ -1,7 +1,7 @@
 {
   "stats": {
     "nodes": 161,
-    "edges": 1354,
+    "edges": 1353,
     "communities": 6,
     "dangling": 0,
     "relations_total": 187,
@@ -9635,13 +9635,6 @@
     {
       "source": "syn-work-in-progress",
       "target": "pkg-common",
-      "relation_type": "wikilink",
-      "confidence": "extracted",
-      "weight": 2
-    },
-    {
-      "source": "syn-work-in-progress",
-      "target": "src-plans-2026-12-04-mailroom-mcp-gateway-design",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
