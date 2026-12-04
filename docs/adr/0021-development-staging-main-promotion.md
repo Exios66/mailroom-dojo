@@ -32,9 +32,10 @@ until a person deleted the footer by hand.
    read.
 2. **Promotion by pull request.** `develop` is promoted to `staging`, and `staging` to
    `main`, each by a pull request from the promotion template
-   (`.github/PULL_REQUEST_TEMPLATE/promotion.md`). Promotion PRs, and only they, are merged
-   with a **merge commit** (owner's choice of 2026-12-04), so the three branches keep one
-   history. Feature PRs stay squash-only.
+   (`.github/PULL_REQUEST_TEMPLATE/promotion.md`). Promotion PRs and hotfix back-merges (decision 4),
+   and only they, are merged with a **merge commit** (owner's choice of 2026-12-04), so the
+   three branches keep one history. Feature PRs, and the hotfix PR into `main` itself, stay
+   squash-only.
 3. **What each promotion checks.** Into `staging`: CI green on the head, the combined diff
    since the last promotion read once, and the whole local gate (`make check`, the governance
    tests, `make wiki-check`, the full session-link guard) on the merged result. Into `main`:
