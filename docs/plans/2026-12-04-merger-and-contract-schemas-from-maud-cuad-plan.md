@@ -248,9 +248,8 @@ On top of that:
     on `dev`. An `unresolved_*` or `unlabelled_source` outcome writes
     no row and is not in the packet; the ledger (Task 8) lists their `dev` ids and counts as
     candidates for a later gold gate round on those fields, which needs its own go-ahead.
-  - *Two kinds of exact cell, two kinds of review* (proposed 2026-12-04 after the owner asked
-    for a more efficient option than sampling every exact cell; the owner confirms it, and until
-    then the per-class sample below is the fallback). An exact cell from a `map`, `presence` or
+  - *Two kinds of exact cell, two kinds of review* (the owner chose it on 2026-12-04, after
+    asking for a more efficient option than sampling every exact cell). An exact cell from a `map`, `presence` or
     `absence_by_answer` rule is a pure function of one source answer, so a cell-level sample only
     re-checks the same mapping many times. These cells are reviewed as a **rule census**: the
     packet lists every distinct (field, source answer, written value) triple the rule files
@@ -321,8 +320,8 @@ On top of that:
    stock-paying ones (Task 10).
 3. The audit round gates selection as well as fits and headlines.
 4. G6's Clopper-Pearson bar stays the pass test; the rule census for mapped cells and the extended
-   sample for parsed cells (condition C) are the more efficient option, pending the owner's
-   confirmation.
+   sample for parsed cells (condition C) are the more efficient option, chosen by the owner on
+   2026-12-04.
 5. `transform_audit.min_audited_per_field` is 5.
 6. This build writes Task 8a, after G6 merges.
 7. The ordinal credits stay `[1.0, 0.667, 0.333, 0.0]`: exact thirds differ by at most 0.0003 and
