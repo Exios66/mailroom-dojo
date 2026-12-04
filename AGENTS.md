@@ -484,7 +484,7 @@ and hooks), `.github/` (PR templates and contributing guide) and `tools/governan
 | `.github/PULL_REQUEST_TEMPLATE/stage-gate.md` | PR template for a project stage gate. |
 | `.github/CONTRIBUTING.md` | One-page PR guidance. |
 | `.coderabbit.yaml` | CodeRabbit settings: path rules from this file, generated files filtered out, summary kept out of the PR description, no commits or chat replies from the bot. |
-| `.codeant/review.json` | CodeAnt custom review rules, one per hard rule here. |
+| `.codeant/review.json` | CodeAnt custom review rules drawn from CLAUDE.md's hard rules and this manual (boundaries, configuration, record, scoring, tests, public-repository hygiene). |
 | `.circleci/check_no_session_links.sh` | The session-link guard (section 12). |
 | `tools/governance/README.md` | What the governance tests cover and how to run them. |
 | `tools/governance/tests/` | Tests for the guard and both hooks, on real temporary git repositories. |

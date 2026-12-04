@@ -23,7 +23,7 @@ scoring, labels, governance guard, anything a run or score reads).
 
 | Area | Touched | Risk | What a reviewer should check |
 |:--|:--|:--|:--|
-| Packages (`record`, `labels`, `dojo`, `desk`, `common`, `dictionaries`, `engine`) | | | |
+| Packages (`record`, `labels`, `dojo`, `desk`, `common`, `dictionaries`) | | | |
 | Config and labels (`config/`, `labels/`: hashed into runs) | | | |
 | Record schema or stored runs | | | |
 | Scores and gate numbers (Dojo output, reports) | | | |

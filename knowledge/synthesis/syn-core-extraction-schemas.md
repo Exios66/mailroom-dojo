@@ -49,7 +49,7 @@ exactly those. The decisions are ADR-0009 to ADR-0012 ([[src-adr-0009-this-works
 |:---|:---|:---|
 | Designs and plans (read `docs/plans/README.md` first) | `docs/plans/2026-12-03-core-extraction-schema-design.md`, `...-gold-gate-and-subclass-schemas-design.md`, `...-threshold-method-design.md` and their `-plan.md` files | `main` (`8a54d80`, from #20); [[src-plans-readme]] |
 | Evidence rules and the field evidence report | `config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml`, `docs/reports/labels/field-evidence-2026-12-03.md` | `main` (`8a54d80`); [[src-reports-labels-field-evidence-2026-12-03]] |
-| **v1 schema files** (5 cores, 55 subclasses) | `config/clients/mailroom-dataset/extraction-schema/<class>/core.v1.yaml` and `<class>/<subclass>.v1.yaml` | `claude/project-thread-tujkjj` (`f5a6292`; schema files unchanged since `f806d8e`), no PR yet |
+| **v1 schema files** (5 cores, 55 subclasses) | `config/clients/mailroom-dataset/extraction-schema/<class>/core.v1.yaml` and `<class>/<subclass>.v1.yaml` | `claude/project-thread-tujkjj` (`f5a6292`), no PR yet. The v1 files were rewritten in place on this unmerged branch at `af91808` and `3f77dd1` (provenance `class_sha256`, `family:` keys) and three family files added; older pins such as `f806d8e` show the earlier content |
 | Selection, derivation rules, admission log | `schema-selection.yaml`, `derivation-rules.yaml`, `admission-log.jsonl` in the same folder | `claude/project-thread-tujkjj` |
 | Loader and derivation script | `packages/labels/src/mailroom_labels/extraction_schema.py`, `packages/labels/scripts/derive_schemas.py` (`--check` verifies the committed files) | `claude/project-thread-tujkjj` |
 | Hand-off with the v1 field lists | `docs/handoff/2026-12-04-schema-lineages.md` | `claude/project-thread-tujkjj` |
@@ -57,7 +57,7 @@ exactly those. The decisions are ADR-0009 to ADR-0012 ([[src-adr-0009-this-works
 | Field contracts | `config/clients/mailroom-dataset/extraction-schema/contracts.yaml` (45 provisional contracts), `packages/labels/src/mailroom_labels/contracts.py` | `claude/project-thread-ny2el5` (`1a9d088`), PR #24, base `main` |
 
 To try a schema on the full pipeline, read the files at the pinned head, for example
-`git show 1d0e6fd:config/clients/mailroom-dataset/extraction-schema/insurance_claim/core.v1.yaml`
+`git show f5a6292:config/clients/mailroom-dataset/extraction-schema/insurance_claim/core.v1.yaml`
 after fetching that branch; `Lineages.effective_schema` gives a subclass its fields.
 
 ## The v1 field lists (from the G2 hand-off)

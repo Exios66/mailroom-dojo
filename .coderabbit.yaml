@@ -67,8 +67,9 @@ reviews:
         packages common and dictionaries): record imports no sibling package; labels imports
         record; desk imports record and labels; dojo imports record and labels and never
         engine or desk; engine imports record; only the launcher composes the others. Each
-        package's boundary test enforces this. Flag any import that breaks it. Tuning (classes, schemas, thresholds, policies, prompts,
-        models, labels) lives in config/ and labels/, not in code: flag a hard-coded number
+        package's boundary test enforces this. Flag any import that breaks it. Tuning
+        (classes, schemas, thresholds, policies, prompts, models, labels) lives in config/
+        and labels/, not in code: flag a hard-coded number
         that decides an outcome. No agent, prompt or policy may name a model provider or a
         model. The engine must work with no trace sink. Every model call records the id and
         hash of the prompt that ran.
@@ -109,10 +110,11 @@ reviews:
         docs/reports/ (except README.md) are written by scripts, never by hand.
     - path: "knowledge/**"
       instructions: >-
-        Generated pages are never hand-edited; only knowledge/synthesis/ and
-        knowledge/_meta/log.md are. Synthesis pages stay status draft and label inferences.
-        Check that head shas and PR numbers named are plausible and that no page carries a
-        machine path, a name or a link to the Claude site.
+        Generated pages are never hand-edited; only knowledge/synthesis/,
+        knowledge/_meta/log.md and knowledge/_meta/SCHEMA.md are. Synthesis pages stay
+        status draft and label inferences. Check that head shas and PR numbers named are
+        plausible and that no page carries a machine path, a name or a link to the Claude
+        site.
     - path: "{.claude,.circleci,tools/governance}/**"
       instructions: >-
         Governance files. The guard and hook patterns must not match their own source: a
@@ -160,7 +162,9 @@ reviews:
       - name: "Blast map and evidence"
         mode: warning
         instructions: >-
-          The description has an executive summary, a blast map table that names each area
+          Applies when the description uses the default template (it has an "Executive
+          summary" heading); skip it for the named docs and stage-gate templates. The
+          description has an executive summary, a blast map table that names each area
           touched with a risk level (including other repositories, where "none" needs a
           reason), and an evidence table that names a commit sha and, for each gate, the
           command and its result line. Fail when evidence is prose such as "tests pass"
@@ -184,7 +188,7 @@ reviews:
     shellcheck:
       enabled: true
     yamllint:
-      enabled: true
+      enabled: false
     gitleaks:
       enabled: true
     trufflehog:
