@@ -154,6 +154,10 @@ each one. The orchestrator adds a line when a new one gets through
 - A fault or leak test with no positive control, so it would pass even if the fault was
   never injected or the scan saw nothing.
 - Model or plug-in text written into logs, events or reports. Carry only our own tokens.
+- A text scan over Markdown or source that treats every line and token alike: lines in a
+  code fence, a name inside a backticked file name or path, a `mailto:` link, or a path
+  claimed by a shorter prefix (`config/clients` for `config/clients/<name>/...`) become
+  false matches. Probe each scan with one input of each kind.
 - A shell pipeline under `set -o pipefail` that ends in `grep -q`: the writer can die of
   SIGPIPE and turn a match into a failure that reads as "no match". Capture the text
   first, or use `grep` without `-q` and discard its output.
