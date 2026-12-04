@@ -196,6 +196,27 @@ def test_projections_count_unscorable_documents(workspace):
     assert total["spend_per_million_usd"] == pytest.approx(totals["spend"] / 160 * 1_000_000)
 
 
+def test_projections_add_qa_spot_checks_to_human_reviews(workspace):
+    """PR #67 adversarial review, finding 5: the desk spot-checks a share of the archives
+    (``policy.desk.sample.rate``), so the human reviews a cutoff causes are the flagged reviews
+    plus those spot checks. Each projection carries the spot checks per million (archived
+    documents times the rate) and the human reviews per million, with an upper bound from the
+    flagged reviews' bound (human reviews rise with flagged ones). The rate is read from the
+    registry (0.1 here) and recorded under ``policy``."""
+    set_registry_value(workspace["registry"], "desk.sample.rate", "0.1")
+    doc = fit(workspace["registry"], workspace["rows"], splits_path=workspace["splits"], inputs={})
+    assert doc["policy"]["desk.sample.rate"] == {"value": 0.1, "provisional": True}
+    assert "policy.desk.sample.rate" in doc["provisional"]
+    items = doc["projections"]["route.archive_cutoff"]
+    for item in [*items["classes"].values(), items["total"]]:
+        flagged = item["reviews_per_million"]
+        assert 0 < flagged < 1_000_000
+        assert item["spot_checks_per_million"] == pytest.approx((1_000_000 - flagged) * 0.1)
+        assert item["human_reviews_per_million"] == pytest.approx(flagged + (1_000_000 - flagged) * 0.1)
+        upper = item["reviews_per_million_upper"]
+        assert item["human_reviews_per_million_upper"] == pytest.approx(upper + (1_000_000 - upper) * 0.1)
+
+
 def test_spend_per_million_carries_a_seeded_bootstrap_upper_bound(workspace):
     """Spend per million has a percentile-bootstrap upper bound on the mean spend per document,
     seeded from ``method.seed``: at or above the mean, equal to it when spend never varies, and
@@ -735,7 +756,8 @@ def test_a_registry_edited_while_it_is_read_is_refused(workspace, monkeypatch):
 def set_registry_value(registry: Path, key: str, value: str) -> None:
     """Set one registry entry's ``value`` in the copied registry's text (inline or wrapped form)."""
     text = registry.read_text(encoding="utf-8")
-    changed, count = re.subn(rf"(\b{re.escape(key)}:\s*\{{value: )[^,]+", rf"\g<1>{value}", text, count=1)
+    pattern = rf"(\b{re.escape(key)}:\s*(?:\{{value: |\n\s*value: ))[^,\n]+"
+    changed, count = re.subn(pattern, rf"\g<1>{value}", text, count=1)
     assert count == 1, key
     registry.write_text(changed, encoding="utf-8")
 
@@ -753,6 +775,8 @@ def set_registry_value(registry: Path, key: str, value: str) -> None:
         ("costs.wrong_archive", "-1"),
         ("costs.missed_key_field", "-0.5"),
         ("costs.dollars_per_review", "0"),
+        ("policy.desk.sample.rate", "1.5"),
+        ("policy.desk.sample.rate", "-0.1"),
     ],
     ids=lambda item: str(item),
 )

@@ -19,8 +19,11 @@ Lines file, and returns the fitted document:
   ``scorable_share``, projected reviews per million (the scorable rows' out-of-fold reviews
   plus the unscorable rows the final cutoff reviews, over every row, with a Clopper-Pearson
   upper bound on that count) and model spend per million (mean spend times a million, with a
-  seeded percentile-bootstrap upper bound, ``method.spend_bootstrap_resamples`` draws). They
-  are projections, not measurements: one document mix, one set of prices, no queueing;
+  seeded percentile-bootstrap upper bound, ``method.spend_bootstrap_resamples`` draws), and QA
+  spot checks per million (archived documents times ``policy.desk.sample.rate``) with human
+  reviews per million (flagged reviews plus spot checks, bounded). ``reviews_per_million``
+  counts flagged reviews only, never spot checks. They are projections, not measurements: one
+  document mix, one set of prices, no queueing;
 - ``ceiling_binding``: every fitted id and class whose cutoff the review ceiling moved, with
   the extra wrong archives and extra mean cost (review units per document) it caused on the
   fitting rows; ``ceiling_breaches``: every fitted id and class whose out-of-fold review rate
@@ -117,7 +120,7 @@ METHOD_IDS = (
     "signal_min_auroc_lower",
     "spend_bootstrap_resamples",
 )
-POLICY_IDS = ("review_ceiling_share",)
+POLICY_IDS = ("review_ceiling_share", "desk.sample.rate")
 #: The modules whose code decides the fitted values, as ``<package>/<path>``; their bytes are
 #: hashed into ``inputs``. Every workspace module the fit reaches through its imports is listed
 #: (a test walks the imports and fails on one left out); package ``__init__`` files only
@@ -415,14 +418,19 @@ def _spend_upper(rows: Sequence[FitRow], bound: _SpendBound) -> float | None:
     return means[percentile_indices(bound.resamples, 2 * (1 - bound.confidence))[1]]
 
 
-def _projection(fits: Sequence[ClassFit], rows: Sequence[FitRow], bound: _SpendBound) -> dict[str, Any]:
+def _projection(
+    fits: Sequence[ClassFit], rows: Sequence[FitRow], bound: _SpendBound, sample_rate: float
+) -> dict[str, Any]:
     """Reviews and spend per million documents over ``rows`` (every row of ``fits``' classes).
 
     An unscorable row still passes the decision point and still costs spend: it is reviewed when
-    its score is below its class's final cutoff (or the class has none), else archived. Reviews
-    are the scorable rows' out-of-fold reviews plus those, over every row, with a
-    Clopper-Pearson upper bound on that combined count. Spend per million carries a seeded
-    percentile-bootstrap upper bound on the mean spend per document.
+    its score is below its class's final cutoff (or the class has none), else archived. Flagged
+    reviews (``reviews_per_million``, no spot checks) are the scorable rows' out-of-fold reviews
+    plus those, over every row, with a Clopper-Pearson upper bound on that combined count. QA
+    spot checks are the archived documents times ``sample_rate`` (``policy.desk.sample.rate``),
+    and human reviews are flagged reviews plus spot checks; since they rise with flagged reviews,
+    their upper bound is the one the flagged reviews' bound gives. Spend per million carries a
+    seeded percentile-bootstrap upper bound on the mean spend per document.
     """
     cutoffs = {fit.doc_class: fit.cutoff for fit in fits}
     documents = len(rows)
@@ -436,11 +444,19 @@ def _projection(fits: Sequence[ClassFit], rows: Sequence[FitRow], bound: _SpendB
     spend = math.fsum(row.spend_usd for row in rows)
     upper = clopper_pearson_upper(reviewed, documents, confidence=bound.confidence)
     spend_upper = _spend_upper(rows, bound)
+    spot_checks = (documents - reviewed) * sample_rate
     return {
         "documents": documents,
         "scorable_share": scorable / documents if documents else None,
         "reviews_per_million": reviewed / documents * PER_MILLION if documents else None,
         "reviews_per_million_upper": upper * PER_MILLION if upper is not None else None,
+        "spot_checks_per_million": spot_checks / documents * PER_MILLION if documents else None,
+        "human_reviews_per_million": (reviewed + spot_checks) / documents * PER_MILLION
+        if documents
+        else None,
+        "human_reviews_per_million_upper": (
+            (upper + (1 - upper) * sample_rate) * PER_MILLION if upper is not None else None
+        ),
         "spend_per_million_usd": spend / documents * PER_MILLION if documents else None,
         "spend_per_million_usd_upper": spend_upper * PER_MILLION if spend_upper is not None else None,
     }
@@ -523,6 +539,7 @@ def _fit_point(
     costs: Costs,
     arguments: Mapping[str, Any],
     bound: _SpendBound,
+    sample_rate: float,
     sweeps: Mapping[str, Sequence[float]],
 ) -> dict[str, Any]:
     """One decision point's fitted classes, projections, ceiling lists and sweep."""
@@ -538,8 +555,11 @@ def _fit_point(
         },
         "fitted": {fit.doc_class: _fit_dict(fit) for fit in fits},
         "projections": {
-            "classes": {fit.doc_class: _projection([fit], class_rows[fit.doc_class], bound) for fit in fits},
-            "total": _projection(fits, point_rows, bound),
+            "classes": {
+                fit.doc_class: _projection([fit], class_rows[fit.doc_class], bound, sample_rate)
+                for fit in fits
+            },
+            "total": _projection(fits, point_rows, bound, sample_rate),
         },
         "breaches": [{"id": point, "class": fit.doc_class} for fit in fits if fit.ceiling_breached],
         "binding": [
@@ -627,6 +647,9 @@ def fit(
         ),
         confidence=arguments["confidence"],
     )
+    sample_rate = _real(
+        policy["desk.sample.rate"]["value"], "policy.desk.sample.rate", at_least=0.0, at_most=1.0
+    )
     registered = [entry_id.removeprefix("fitted.") for entry_id in registry.fitted_ids()]
     unknown = sorted({row.decision_point for row in rows} - set(registered))
     if unknown:
@@ -653,7 +676,7 @@ def fit(
         if not point_rows:
             continue
         try:
-            part = _fit_point(point, point_rows, costs, arguments, bound, sweeps)
+            part = _fit_point(point, point_rows, costs, arguments, bound, sample_rate, sweeps)
         except OverflowError:  # a total past the float range, such as spend near the float maximum
             raise ConfigError(_NOT_FINITE, decision_point=point) from None
         if not _all_finite(part):

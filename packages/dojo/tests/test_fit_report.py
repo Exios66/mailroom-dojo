@@ -70,6 +70,19 @@ def test_report_labels_projections_and_lists_breaches(fitted):
     total = fitted["projections"]["route.archive_cutoff"]["total"]
     spend = f"{total['spend_per_million_usd']:.2f} (upper {total['spend_per_million_usd_upper']:.2f})"
     assert "| all classes | 160 | " in report and spend in report
+    # PR #67 adversarial review, finding 5: spot checks and human reviews have their own columns,
+    # and the column without spot checks says so.
+    header = (
+        "| Class | Documents | Scorable share | Flagged reviews per million (no spot checks) "
+        "| QA spot checks per million | Human reviews per million (flagged plus spot checks) "
+        "| Model spend per million (USD) |"
+    )
+    assert header in report
+    row = next(line for line in report.splitlines() if line.startswith("| all classes |"))
+    assert row.split(" | ")[4:6] == [
+        f"{total['spot_checks_per_million']:.4f}",
+        f"{total['human_reviews_per_million']:.4f} (upper {total['human_reviews_per_million_upper']:.4f})",
+    ]
     assert "## Review ceiling breaches (out-of-fold review rate above the ceiling)\n\nNone." in report
     breached = {**fitted, "ceiling_breaches": [{"id": "route.archive_cutoff", "class": "letter"}]}
     assert "- `route.archive_cutoff`, class letter" in render_report(breached)
