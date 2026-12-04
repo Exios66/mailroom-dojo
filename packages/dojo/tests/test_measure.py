@@ -13,6 +13,7 @@ import fractions
 import math
 import sys
 from collections.abc import Iterator
+from pathlib import Path
 
 import numpy
 import pytest
@@ -23,7 +24,9 @@ from mailroom_dojo.measures import (
     COST_BASES,
     LABEL_STATUS_WORDS,
     LABEL_STATUSES,
+    LABEL_TIERS,
     PROVENANCE_KEYS,
+    STATUS_TIER,
     ConfidenceInterval,
     IncomparableMeasuresError,
     Measure,
@@ -32,6 +35,7 @@ from mailroom_dojo.measures import (
     Subject,
     assert_comparable,
     combined_label_status,
+    combined_label_tier,
     comparability_problems,
 )
 
@@ -81,15 +85,23 @@ def subjects(draw: st.DrawFn) -> Subject:
 
 @st.composite
 def valid_measures(draw: st.DrawFn) -> Measure:
+    label_status = draw(verified_statuses)
+    if label_status == "none":
+        tiers: frozenset[str] = frozenset()
+    elif label_status in STATUS_TIER:
+        tiers = draw(st.sampled_from([frozenset(), frozenset({STATUS_TIER[label_status]})]))
+    else:
+        tiers = draw(st.frozensets(st.sampled_from(LABEL_TIERS)))
     return Measure(
         value=draw(finite | st.integers(min_value=-(10**6), max_value=10**6)),
         n=draw(counts),
         cost_basis=draw(cost_bases),
-        label_status=draw(verified_statuses),
+        label_status=label_status,
         method=draw(methods),
         ci=draw(st.none() | intervals()),
         subject=draw(subjects()),
         provenance=draw(provenances()),
+        label_tiers=tiers,
     )
 
 
@@ -115,6 +127,8 @@ def test_a_measure_that_keeps_every_rule_builds_and_round_trips(measure: Measure
         "ci",
         "cost_basis",
         "label_status",
+        "label_tier",
+        "label_tiers",
         "method",
         "reason",
         "subject",
@@ -240,6 +254,12 @@ def test_label_status_words_are_the_labels_package_status_words() -> None:
     labels_models = pytest.importorskip("mailroom_labels.models")
     assert labels_models.STATUS_WORDS == LABEL_STATUS_WORDS
     assert set(LABEL_STATUSES) == {*LABEL_STATUS_WORDS, "mixed", "none", "unverified"}
+
+
+def test_label_tiers_are_the_labels_package_tiers() -> None:
+    """The Dojo's copy of the tier vocabulary (ADR-0011) names exactly the labels package's tiers."""
+    labels_models = pytest.importorskip("mailroom_labels.models")
+    assert labels_models.TIERS == LABEL_TIERS
 
 
 @given(finite, finite)
@@ -507,3 +527,75 @@ def test_provenance_keys_are_the_old_keys_less_metric_id() -> None:
     }
     assert set(PROVENANCE_KEYS) == old - {"metric_id"}
     assert tuple(field.name for field in dataclasses.fields(Provenance)) == PROVENANCE_KEYS
+
+
+# Label tiers (ADR-0011; gold gate design, section 2)
+
+
+@pytest.mark.parametrize(
+    ("tiers", "word"),
+    [
+        (set(), "none"),
+        ({"gold"}, "gold"),
+        ({"ground_truth"}, "ground_truth"),
+        ({"silver"}, "silver"),
+        ({"gold", "ground_truth"}, "mixed"),
+        ({"gold", "silver"}, "mixed"),
+    ],
+)
+def test_label_tier_reads_the_tiers_as_one_word(tiers: set[str], word: str) -> None:
+    """One tier is named; several are mixed; none is none. The set travels in to_dict, sorted."""
+    measure = _measure(label_status="mixed", label_tiers=frozenset(tiers))
+    assert measure.label_tier == word
+    assert measure.to_dict()["label_tier"] == word
+    assert measure.to_dict()["label_tiers"] == sorted(tiers)
+
+
+@pytest.mark.parametrize("tiers", [frozenset({"near_gold"}), frozenset({"gold", "hub"}), "gold", 3])
+def test_a_tier_outside_the_vocabulary_is_refused(tiers: object) -> None:
+    """A status word, a bare string (not its letters) or a non-collection is never a tier set."""
+    with pytest.raises(MeasureError, match="label_tiers"):
+        _measure(label_tiers=tiers)
+
+
+def test_a_measure_on_no_labels_has_no_tiers() -> None:
+    """label_status 'none' says no label is behind the number, so it cannot also name a tier."""
+    with pytest.raises(MeasureError, match="rests on no labels"):
+        _measure(method="ttft_seconds", label_status="none", label_tiers=frozenset({"gold"}))
+
+
+def test_measures_on_different_tiers_are_not_comparable() -> None:
+    """A gold number and a silver number of the same metric are never compared."""
+    gold = _measure(label_tiers=frozenset({"gold"}))
+    silver = _measure(label_status="near_gold", label_tiers=frozenset({"silver"}))
+    assert any(problem.startswith("label_tier_mismatch") for problem in comparability_problems(gold, silver))
+    assert comparability_problems(gold, _measure(label_tiers=frozenset({"gold"}))) == ()
+
+
+@pytest.mark.parametrize(
+    ("status", "tiers"),
+    [("hub", {"gold"}), ("near_gold", {"gold"}), ("gold", {"gold", "silver"}), ("staged", {"ground_truth"})],
+)
+def test_one_status_word_states_only_its_own_tier(status: str, tiers: set[str]) -> None:
+    """Labels that all carry one status word cannot claim another tier, so silver cannot be passed
+    off as gold or ground truth in a headline."""
+    with pytest.raises(MeasureError, match=f"all {status!r} are"):
+        _measure(label_status=status, label_tiers=frozenset(tiers))
+    assert _measure(label_status=status, label_tiers=frozenset({STATUS_TIER[status]})).label_tiers
+
+
+def test_status_tiers_are_the_client_profiles_tiers() -> None:
+    """STATUS_TIER repeats the mailroom-dataset client profile's tiers (ADR-0011); a change there
+    without a change here fails, so the Dojo's status-and-tier check cannot drift."""
+    labels_profile = pytest.importorskip("mailroom_labels.profile")
+    root = Path(__file__).resolve().parents[3]
+    profile = labels_profile.load_profile(root / "config/clients/mailroom-dataset/profile.yaml")
+    from_profile = {status: tier for tier, statuses in profile.tiers.items() for status in statuses}
+    assert from_profile == dict(STATUS_TIER)
+
+
+@pytest.mark.parametrize("tiers", [("near_gold",), ("gold", "hub"), ("",)])
+def test_combined_label_tier_refuses_a_word_outside_the_tier_vocabulary(tiers):
+    """Regression (#53 review): a status word or a typo is never reported as a tier."""
+    with pytest.raises(ValueError, match="label tier"):
+        combined_label_tier(tiers)

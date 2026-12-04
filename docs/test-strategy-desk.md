@@ -64,6 +64,55 @@ one-off unit tests.
 | Reading cost grows with the cases | A counting wrapper on the desk's `EventLog` (`scan`, `iter_stored`, `doc_head_seqs`, `iter_located`) and an index that fails on any read | `queue()` over two runs is exactly one `scan` per run, `queue("r1")` one, `case()` one scan of its document; the index is applied to (13 events) and never read. Deterministic: counts, not wall-clock | `test_reading_scans_each_run_once_and_never_reads_the_index` |
 | Read error while appending | `LogWriter.append` raises `EIO` (it only reads the chain head and buffers) | `RecordDamaged` (not `RecordWriteFailed`) with the `OSError` as cause; nothing written; the lock is free | `test_read_error_while_appending_is_damage_not_a_write_failure` |
 | Free text in a payload | Sentinel text in a shown blob | The sentinel is absent from every segment; the blob hash is present (positive control) | `test_payload_holds_no_free_text` |
+| Free text in a model's validation error | A marker as a wrongly typed evidence quote, absent reason, field note and case note, directly and nested in a `Correction` | `ValidationError` whose `str` and `repr` hold no marker (`hide_input_in_errors` on the desk models) | `test_a_correction_model_error_never_echoes_its_input` |
+
+## Fault and refusal matrix (D2: case actions and resolve)
+
+| Fault or refusal | How injected | Expected | Test |
+|---|---|---|---|
+| Two processes claim one case | Two spawned children (reviewers `rv-a`, `rv-b`) behind a barrier, three cases, slow clock read between the re-read and the append; on an experiment run (desk and seal lock) and a `service_period` run (desk lock only) | Exactly one `claimed` and one `AssignedToOther` per case; one claim event each; the claimant is the winner; no seq twice; `verify_run` ok (dropping only the desk lock turns the `service_period` case red: the loser gets `RecordBusy` instead of its refusal) | `test_action_processes.py::test_two_processes_claiming_one_case_one_wins` |
+| Two processes resolve one case | The same (both run kinds), both resolving on the version the parent read | Exactly one resolution per case and one `AlreadyResolved` (checked before the version); `review`, `output` and nothing else; queue empty; `verify_run` ok | `test_two_processes_resolving_one_case_one_wins` |
+| The case moved since it was read | An `assign` lands after the caller read version 0 | `StaleCase(expected 0, actual 1)` for every action, segments unchanged; the right version succeeds | `test_actions.py::test_every_action_refuses_a_stale_version` |
+| Acting on a resolved case | The engine's `output` event after the enqueue | `AlreadyResolved` (head seq 1) for assign, claim, release, escalate, defer and resolve; segments unchanged | `test_every_action_on_a_resolved_case_is_already_resolved` |
+| Acting on a document never in review | A document with only an engine event, and one with none | `NoCase`, segments unchanged; `reopen` too | `test_every_action_on_a_document_never_reviewed_is_no_case`, `test_reopen_refuses_bad_causes_and_documents_never_reviewed` |
+| Another reviewer holds the case | Live claims, assignments, lapsed leases (injected clock one microsecond before and exactly at the lease end) | `AssignedToOther` (`holder`, `how`) for claim, release, escalate, defer, reopen and resolve; `assign` only against a live claim of someone other than the assignee; free exactly at the lease end; the claimant renews | `test_lease_expiry_frees_the_case_exactly_at_the_lease`, `test_assign_then_only_the_assignee_may_claim`, `test_release_by_the_holder_opens_the_case`, `test_escalate_sets_priority_sla_queue_and_role`, `test_defer_sets_the_case_aside_until_a_time`, `test_reopen_of_a_case_in_review_resets_it_unless_another_holds_it`, `test_the_claimant_renews_and_may_ask_for_another_length` |
+| Identity and roles | Strict registry: unknown reviewer, wrong token, a role not held, an assignee without the required role | `UnknownReviewer`, `TokenRejected`, `RoleNotHeld`; nothing appended; a token gives `authenticated`; every desk event carries `{id, role, identity}` | `test_a_token_makes_the_identity_authenticated`, `test_assign_in_a_strict_registry_checks_the_assignee`, `test_claim_and_resolve_act_in_the_required_role`, `test_a_reviewer_outside_the_required_role_cannot_reroute_the_case`, `test_every_desk_event_carries_the_reviewer` |
+| No registry, closed or unknown run, run chain | A desk made without a registry; a sealed experiment run; an unknown run; `_run` | `NoRegistry`, `RunClosed`, `UnknownRun`, `RunChainNotReviewable`; nothing appended | `test_every_action_needs_a_registry`, `test_every_action_refuses_closed_unknown_and_run_chain` |
+| Bad arguments | A lease outside the policy (0, negative, above `max_minutes`, NaN, infinity, a bool, text, an integer too large for a float, either sign), a deferral not in the future or naive, a non-seq version, a bad resolution, client reference, correction or profile type | `ValueError` or `TypeError`, nothing appended | `test_a_lease_outside_the_policy_is_refused`, `test_defer_sets_the_case_aside_until_a_time`, `test_a_version_that_is_not_a_seq_is_refused`, `test_resolve_argument_checks` |
+| A correction that does not fit | 24 cases: each resolution rule, a class or field the profile lacks, a field twice, list and scalar types, a value outside a vocabulary, an absent reason with a value, and a lone surrogate in a case note, a field note, evidence, an absent reason and a value built without validation | `InvalidCorrection` naming the problem by position (never a raw `UnicodeEncodeError` under the lock); the message holds no surrogate; no segment or blob written | `test_a_correction_that_does_not_fit_is_refused_before_anything_is_written` |
+| The caller changes its correction during the call | The desk clock (read under the lock, after the check) appends to the caller's list value | The blob holds the value that was checked; the caller's list did change (control) | `test_resolve_stores_the_correction_it_checked` |
+| A profile name the desk cannot hold | A profile whose class and field names are 201 characters long (the profile parser sets no length limit) | `resolve` records the verdict; the blob names the class and the field | `test_every_name_the_profile_accepts_can_be_decided` |
+| The correction blob cannot be stored | `BlobStore.put` raises `BlobTombstoned`, then `OSError(ENOSPC)` | `BlobNotPresent` (tombstoned), `RecordWriteFailed`; segments unchanged; the next resolve succeeds and verifies | `test_a_tombstoned_or_unwritable_correction_blob_is_a_typed_refusal` |
+| Free text in a payload | A marker string in a note, a value, a list value, evidence, an absent reason, a case note and a field name | Absent from every segment and from the `InvalidCorrection` message; present in the blobs (positive control) | `test_free_text_is_only_in_the_blob_never_in_a_payload_or_an_error` |
+| A gateway resolve and a direct one differ | The same history on two roots, with `client_ref="client:claude-code"`; a third without | Byte-identical events and blobs; without the reference only `client_ref` differs | `test_a_gateway_resolve_and_a_direct_resolve_write_the_same_event` |
+
+## Fault and refusal matrix (D3: case view and label export)
+
+| Fault or refusal | How injected | Expected | Test |
+|:---|:---|:---|:---|
+| Text larger than the cap | Shown blobs of exactly the cap (two-byte characters), one code point over (an emoji at the cut), shorter, and binary; a policy `view.max_text_chars` of 10, then 14 | Exactly the cap is not cut; over it is cut to the cap and `truncated`, `chars` the whole length; binary has no text; a larger cap shows it whole | `test_view.py::test_text_is_capped_at_the_configured_limit_exactly` |
+| A server path in the view | A case in review (with a prefill and a tombstoned shown blob) and resolved, serialised with `model_dump_json` | The record root (as given and resolved), `blobs/`, `/runs/`, `segments` and home or temp prefixes are absent; positive controls: the document id and a marker in the blob text are present | `test_the_view_holds_no_server_path` |
+| A corrupt or erased shown blob | `BlobStore.get` raising `BlobCorrupt` with the root in its message; a tombstone after the enqueue | `content="unavailable"` with the state, and for the corrupt one only the error type; the root never reaches the view | `test_a_corrupt_shown_blob_is_unavailable_with_its_error_type`, `test_a_shown_blob_that_is_gone_is_unavailable_not_an_error` |
+| A store error checking a shown blob | `BlobStore.exists` raising `PermissionError` (with the root in its message) for one of two shown blobs | That blob `state="missing"`, `content="unavailable"`, `problem="PermissionError"`; the other blob, the version chain (the same blob `missing`) and the case fields render; the root never reaches the view | `test_a_storage_error_checking_one_shown_blob_marks_only_that_blob_unavailable` |
+| A reopened case shows no document | Enqueue with two shown blobs, resolve, reopen, view, resolve again; then reopen twice while in review; and a shown blob tombstoned before the reopen | The reopen event carries the episode's shown blobs in order, the view shows them, both correction blobs list them as shown; a reopen in review carries none; a tombstoned blob is not carried (the record refuses it) but stays in `versions` with its state | `test_a_reopened_case_shows_the_documents_of_the_episode_it_reopens`, `test_a_reopen_carries_only_the_shown_blobs_still_present` |
+| `prefill_ref` used as a path | Sentinel files in the working directory, the record root, the run directory and `a/`; refs `<sentinel>`, `a/<sentinel>`, `a/../../<sentinel>`, `runs/r1/<sentinel>`, `a/../<sentinel>` routed by a policy; `../x`, `/etc/passwd`, `../<sentinel>`, `/<sentinel>`, an empty string and a NUL given to `resolve_prefill` | A lookup spy receives exactly the stored string; the status is `unknown` (or `no_lookup`); a Python audit hook plus wrapped `os.stat`/`os.lstat` record no open, listing or existence check naming the sentinel; positive control: the watch sees a real open and a `Path.exists` of the sentinel | `test_a_path_like_prefill_ref_is_never_opened`, `test_hostile_refs_reaching_the_lookup_are_names_only` |
+| A prefill lookup that fails | A raising lookup, an unknown name, a non-JSON value (an object, NaN), no lookup, no prefill on the case | `lookup_failed` (error type), `unknown`, `not_json`, `no_lookup`, `None` (lookup never asked); the found content is a copy | `test_the_prefill_is_looked_up_by_name` |
+| A prefill nested too deep | A list nested 300 and 5,000 deep, through `resolve_prefill` and `Desk.view`; positive control 50 deep | `not_json`, never a raw `ValidationError`; 50 deep is `found` as given | `test_a_prefill_nested_too_deep_is_not_json_never_an_error` |
+| A foreign review event with a path in `prefill_ref` | Another writer's enqueue-shaped payload with `prefill_ref="../<sentinel>"` | An anomaly naming `prefill_ref`; no prefill; nothing opened | `test_a_foreign_review_event_with_a_path_in_prefill_is_an_anomaly` |
+| Round trip to silver | enqueue, claim, resolve `correct` (one corrected and one accepted field), export, then `load_snapshot`, `read_layer` and `mailroom_labels.resolve` | Both fields `near_gold` (silver, ADR-0011), rank `review:near_gold`, reviewer `human:desk:rv-a`, `gate` null; unlisted fields absent; the class decision listed and counted, not exported | `test_export.py::test_round_trip_correct_is_silver_with_the_reviewer` |
+| Confirmation by omission | `approve_as_is` listing one field; one listing none | Only the listed field is a candidate; the empty one gives no row | `test_approve_as_is_confirms_only_the_listed_fields` |
+| Reject and reclassify | A reject with a class; a reclassify with a field of the new class | The reject exports nothing and is listed; the reclassify exports its field and lists the class | `test_a_reject_exports_nothing_and_is_listed`, `test_a_reclassify_exports_its_fields_and_lists_the_class` |
+| Resolved more than once | resolve (two fields), resolve again (one field); then a reopen with no resolve; then that episode closed by another node's `output` | Only the latest decision's field; the first is `superseded`; back in review gives no row (`back_in_review`); closed by another node it still gives none (`returned_to_review`) | `test_the_latest_resolution_of_a_document_counts` |
+| A new episode closed elsewhere | resolve, enqueue again, another node's `decision` closes it; a second document resolved once (positive control) | The first decision is `returned_to_review`, never exported; the control exports | `test_a_decision_followed_by_a_new_episode_closed_elsewhere_does_not_count` |
+| Two runs decide one document | `r2` earlier, `r1` an hour later, different values | `build_review` keeps the later value, lists the older as superseded; `run_ids=["r2"]` alone gives the older | `test_across_runs_the_latest_reviewed_at_wins` |
+| Tombstoned or corrupt correction | The latest correction blob tombstoned (an earlier one intact); `BlobStore.get` raising `BlobCorrupt`; `BlobStore.exists` raising `PermissionError` | Skipped and listed (`correction_tombstoned`, `unreadable` with the type); the earlier decision is not used instead; other documents export | `test_a_tombstoned_correction_is_skipped_and_reported`, `test_a_corrupt_correction_blob_is_unreadable_not_fatal`, `test_a_correction_state_check_that_fails_is_unreadable_not_fatal` |
+| Forged or broken resolutions | Another writer appends resolution-shaped events: wrong blob schema, reviewer differing from the event, no blob, a payload that does not validate, a field verdict that does not validate, and one well-formed | Five `unreadable` with fixed reasons, never a value; the well-formed one exports | `test_unreadable_resolutions_are_reported` |
+| A value the labels reader refuses | A list nested 80 deep (the labels reader caps rows at 64 levels); a `doc_id` with surrounding blanks (the record and the desk accept it, the review build refuses it) | That field, or each field of that document, is `not_a_label_row`; every other row still exports (no `ImportRefused`) | `test_a_value_the_labels_reader_refuses_is_not_a_row`, `test_a_doc_id_the_review_reader_refuses_is_left_out_not_fatal` |
+| Repeatability | Two exports of one record into two directories of the same name; one into a directory of another name; one there with the first name passed as `snapshot_id` | Same name: every file byte-identical, equal results, rows sorted by document and field, no scratch directory left. Another name: the same rows, another manifest (the id defaults to the name). The same explicit id: every file byte-identical again | `test_the_export_is_deterministic` |
+| Rebuilding a snapshot in place | Export into an existing snapshot, onto a file, through a symlink to an empty directory and a dangling symlink, into an empty directory, with an invalid snapshot id | `ExportTargetExists` naming the directory without its path, the old snapshot byte-identical; a file and both symlinks refused, nothing written through them (dropping the symlink check turns it red); an empty directory accepted; a bad id `ValueError` with nothing created | `test_an_existing_snapshot_is_never_rebuilt_in_place` |
+| Overlapping exports to one directory | `build_review` wrapped so a second export to the same new directory and snapshot id (with different content) finishes during the first one's build; then a symlink to an empty directory, and a file, put at the target during the build | The later rename is `ExportTargetExists` (the path's last component only); the finished snapshot byte-identical; nothing written through the symlink; no scratch directory left. Mapping only `ENOTEMPTY` turns the file and symlink case red | `test_an_overlapping_export_never_replaces_a_finished_snapshot`, `test_a_target_taken_by_a_file_or_symlink_during_the_build_is_refused` |
+| Unknown and pruned runs | A pruned run among two; named; an unknown run; no runs; `run_ids` as a bare string, bytes, or holding a non-string | Over every run the pruned one is in `archived_runs` (and the manifest); named it is `RunArchived`, unknown `UnknownRun`, a bad `run_ids` `TypeError` (never one run per character), with no target created | `test_run_selection` |
+| Free text in the export | Markers in a case note, a field note, an evidence quote and a reject's note | The case and reject notes are in no snapshot file; the field note and the evidence only in that field's row (`note`, `entry.evidence`), never the manifest; rows carry only the review row keys; positive control: the markers are in the blobs | `test_notes_reach_only_the_row_the_labels_shape_gives_them` |
 
 ## What is tested, by risk
 
@@ -76,8 +125,10 @@ one-off unit tests.
 | The policy hash misses a change or changes without one | Property-like table: every rule, cause and sample field mutated in turn changes it; key order, comments and `24` vs `24.0` do not | `test_any_change_of_meaning_changes_the_hash`, `test_hash_ignores_key_order_comments_and_number_format` |
 | The sample is biased or not repeatable | 10,000 ids at three rates within five binomial sigmas; same seed same set, other seed other set; rate 0 none, 1 all; monotone in the rate; strict threshold | `test_sampling_*` |
 | A strict registry admits an unknown reviewer | Unit: strict and open modes, tokens, roles | `test_reviewers.py` |
-| The fold disagrees with the index | Property: random histories over two runs, four documents and the run-level chain `_run`, of non-review events, foreign review events (also on `_run`, which the queue then shows, as the index does; unreadable payloads, assign, live and lapsed claims, defer, release, a claim with no opening) and desk enqueues; after every step the queues of a desk without and with an index are the same list (cases, statuses, order), their membership equals `Index.review_queue()` of an applied and a rebuilt index and a model the test keeps from the operations alone, each status equals the model's, the queue is in `sort_key` order, enqueue refuses exactly when the model says so (`AlreadyInReview`, `RunChainNotReviewable`), no `human_review` event follows a review event, and `drift == []` | `test_fold.py::test_fold_agrees_with_the_index_on_random_histories` |
-| A lease or deferral outlives its time | Injected clock at the boundary (one microsecond before; exactly at) | `test_claim_holds_until_the_lease_expires_exactly`, `test_injected_clock_drives_lease_expiry_in_the_queue`, `test_release_escalate_defer_and_reopen` |
+| A bad view cap loads | Validation: zero, negative, above 1,000,000, a float, a bool, text, a huge integer, unknown keys, not a mapping; the default and the shipped policy; spelling out the default keeps the hash, changing it changes it | `test_bad_view_caps_are_refused`, `test_view_cap_defaults_and_the_shipped_policy`, `test_an_explicit_default_view_hashes_like_no_view`, `test_any_change_of_meaning_changes_the_hash[view.max_text_chars]` |
+| A bad claim lease loads | Validation: zero, negative, too large, bools, text, NaN, `minutes` above `max_minutes`, unknown keys; defaults and the shipped policy; spelling out the defaults keeps the hash, changing either value changes it | `test_bad_leases_are_refused`, `test_lease_defaults_and_the_shipped_policy`, `test_an_explicit_default_lease_hashes_like_no_lease`, `test_any_change_of_meaning_changes_the_hash` |
+| The fold disagrees with the index | Property: random histories over two runs, four documents and the run-level chain `_run`, of non-review events, foreign review events (also on `_run`, which the queue then shows, as the index does; unreadable payloads, assign, live and lapsed claims, defer, release, a claim with no opening), desk enqueues and desk case actions (assign, claim, release, escalate, defer, reopen, resolve and reject by one of two reviewers, each refused exactly with the error the model predicts: `NoCase`, `AlreadyResolved`, `AssignedToOther`, `RunChainNotReviewable`); after every step the queues of a desk without and with an index are the same list (cases, statuses, order), their membership equals `Index.review_queue()` of an applied and a rebuilt index and a model the test keeps from the operations alone, each status equals the model's, the queue is in `sort_key` order, enqueue refuses exactly when the model says so (`AlreadyInReview`, `RunChainNotReviewable`), an action appends one event when it succeeds and none when refused, no enqueue follows a review event, and `drift == []` | `test_fold.py::test_fold_agrees_with_the_index_on_random_histories` |
+| A lease or deferral outlives its time | Injected clock at the boundary (one microsecond before; exactly at); a local clock in a DST fall-back hour (the repeated 01:15, `fold=1`), where arithmetic and comparison within one zone ignore `fold` | `test_claim_holds_until_the_lease_expires_exactly`, `test_injected_clock_drives_lease_expiry_in_the_queue`, `test_release_escalate_defer_and_reopen`, `test_a_lease_on_a_local_clock_in_a_dst_fold_lasts_its_length`, `test_defer_compares_local_times_as_instants` |
 | SLA breach is off by one | Boundary: due minus 1 us, due, due plus 1 us; a resolved case never breaches | `test_sla_breach_boundaries`, `test_resolution_ends_the_episode` |
 | Queue order is wrong | Priority, then due time, then opened time, then id; an unreadable case first | `test_queue_order_priority_then_due_then_opened_then_id` |
 | An unreadable case drops out of the queue, or its anomaly echoes content | Garbage review payloads stay in the queue with `anomalies` that never echo content; an unknown key (at top level, inside `actor`, and nested) is masked as `*`, while schema field names, the action tag and list indices stay | `test_unreadable_and_out_of_place_payloads_are_anomalies_not_drops`, `test_an_unknown_payload_key_never_reaches_the_anomaly`, `test_anomaly_locations_keep_field_names_and_indices` |
@@ -132,12 +183,48 @@ property, after its foreign events were allowed on `_run`), a sort by ids instea
 `sort_key`, folding only the first document of a run, drift ignoring documents the index
 lacks, `index_drift` raising on a damaged log and `case()` ignoring its `now`: all caught.
 
+## Mutation pass (D2)
+
+Each mutation was applied to the source alone, the desk suite was run (`-n auto`), and the
+source was restored (byte-identical afterwards). Every one made the suite fail, with the
+test that fails: no `StaleCase` check (`test_every_action_refuses_a_stale_version`); no desk
+lock around the actions (both process race tests; for the desk lock alone, with the seal
+lock still taken, only their `service_period` cases: on an experiment run the seal lock
+also serializes the children); no `AlreadyResolved` check
+(`test_every_action_on_a_resolved_case_is_already_resolved`, the property); the holder
+check ignoring the assignment and `assign` ignoring a live claim
+(`test_assign_then_only_the_assignee_may_claim`, the property); `claim` ignoring the
+required role (`test_claim_and_resolve_act_in_the_required_role`); `escalate` or a reopen
+in review ignoring it (`test_a_reviewer_outside_the_required_role_cannot_reroute_the_case`); the lease counted in
+hours (the lease tests); a reject written as `output`
+(`test_reject_is_a_decision_event_with_the_reason_as_cause`); no vocabulary check (the
+correction table, the free-text test); the blob without `shown`
+(`test_approve_as_is_is_an_output_event_with_the_correction_blob`); a note leaking into
+`decision` (the free-text test); the lease left out of the policy hash
+(`test_any_change_of_meaning_changes_the_hash[lease.*]`); `reopen` ignoring the holder
+(`test_reopen_of_a_case_in_review_resets_it_unless_another_holds_it`); `defer` accepting
+the past (`test_defer_sets_the_case_aside_until_a_time`).
+
+## Mutation pass (D3)
+
+Each mutation was applied to the source alone, the desk suite was run (`-n auto`), and the
+source was restored (the diff hash unchanged afterwards). Every one made the suite fail, with
+the test that fails: no text cap and the cap's boundary off by one
+(`test_text_is_capped_at_the_configured_limit_exactly`); an existence check on the prefill
+name (`test_a_path_like_prefill_ref_is_never_opened`, `test_hostile_refs_reaching_the_lookup_are_names_only`);
+the error message instead of its type in the view
+(`test_a_corrupt_shown_blob_is_unavailable_with_its_error_type`); the first resolution
+counted instead of the latest (`test_the_latest_resolution_of_a_document_counts`); no
+back-in-review hold (the same); a reviewer model other than `human` (the round trip); the
+target refusal dropped (`test_an_existing_snapshot_is_never_rebuilt_in_place`); a tombstoned
+correction falling back to an older one (`test_a_tombstoned_correction_is_skipped_and_reported`);
+a note on every row (`test_notes_reach_only_the_row_the_labels_shape_gives_them`); class
+decisions not listed (the round trip, the reclassify test); the view cap left out of the
+policy hash (`test_any_change_of_meaning_changes_the_hash[view.max_text_chars]`); a reject
+not skipped (`test_a_reject_exports_nothing_and_is_listed`).
+
 ## Later tasks
 
-- D2: assign, claim, release, escalate, defer, reopen and resolve through the desk API,
-  each refusal (`AssignedToOther`, `AlreadyResolved`, `StaleCase`) with real processes; the
-  correction blob.
-- D3: case view and `export-labels` round trip to a gold label with the reviewer.
 - D4: the `human_review` node with a fake engine loop over a real record; the CLI.
 - D5: the HTTP API, old-shape compatibility routes, token identity.
 
@@ -148,9 +235,27 @@ lacks, `index_drift` raising on a damaged log and `case()` ignoring its `now`: a
   given the events); `Desk.index_drift()` names the run and `reindex` repairs it. No test
   kills a process at that exact point.
 - References bound what fits in a payload but cannot stop a short label or a path-like
-  string (`a/../../etc` is accepted); `prefill_ref` must be treated as an opaque name by
-  D3, never as a path. Tested: whitespace, controls, non-ASCII and over-long values are
-  refused.
+  string (`a/../../etc` is accepted); `prefill_ref` is treated as an opaque name by the
+  case view (D3), never as a path. Tested: whitespace, controls, non-ASCII and over-long
+  values are refused, and path-like references reach only the caller's lookup. What the
+  lookup itself does with a name is the caller's code and is not tested here.
+- The view's "never opened" proof watches Python's audit events (`open`, listings) and
+  `os.stat`/`os.lstat`; a C extension touching the file system without an audit event would
+  not be seen. The desk calls none for the prefill.
+- A label export reads a run's whole log once and holds one document's events at a time;
+  no test measures its cost on a large run.
 - A process forked without `exec` while it holds a desk lock keeps the lock (tested and
   documented, not prevented): workers must be started with `spawn` or `subprocess`.
 - Multi-host writers are out of scope (ADR-0004): `flock` serialises one host only.
+- A crash between storing the correction blob and appending the resolution leaves an
+  unreferenced blob (content-addressed, harmless; a retry stores the same bytes for the
+  same case version). Not tested by a kill at that point.
+- No size bounds yet: a correction's notes and values are stored whatever their size (a
+  50 MB note is accepted), and `Desk.view` reads a whole blob before capping its text. A
+  config cap for both is a D5 follow-up (the plan's D5 row).
+- A reviewer `reopen` of a resolved document the engine may be processing again is an
+  ownership window the desk cannot see; D4's node contract must close it (reopen only after
+  the engine has released the document). Not tested until D4.
+- The class decision is checked against the profile, not against the class the case was
+  shown with (a review event's `class_hint` is a hint, not a decision); D3's case view
+  shows both.

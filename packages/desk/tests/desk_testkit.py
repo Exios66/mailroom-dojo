@@ -14,8 +14,10 @@ from typing import Any
 
 import yaml
 
-from mailroom_desk.models import ReviewRequest
+from mailroom_desk.models import ClassDecision, Correction, FieldEntry, FieldVerdict, ReviewRequest
 from mailroom_desk.policy import Policy, parse_policy
+from mailroom_desk.reviewers import ReviewerRegistry, parse_registry, token_sha256
+from mailroom_labels.profile import ClientProfile, parse_profile
 from mailroom_record.blobs import BlobStore
 from mailroom_record.log import EventLog
 from mailroom_record.models import Event, Run
@@ -60,6 +62,78 @@ POLICY: dict[str, Any] = {
     ],
     "sample": {"rate": 0.1, "seed": "synthetic-seed"},
 }
+
+
+# A synthetic client profile for resolutions: made-up classes (the policy's class hints)
+# and fields, one of each kind of check (a closed label, a list type, plain scalars).
+PROFILE: dict[str, Any] = {
+    "client": "synthetic-desk-client",
+    "dataset": {"repository": "example/synthetic", "revision": "0" * 40},
+    # A desk decision is a person's review outside a signed gold gate round, so the labels
+    # package reads it as silver (``near_gold``, rank ``review:near_gold``; ADR-0011).
+    "precedence": ["review:near_gold", "hub"],
+    "scorable_statuses": ["hub", "near_gold"],
+    "tiers": {"gold": ["gold"], "ground_truth": ["hub"], "silver": ["interim", "near_gold", "staged"]},
+    "vocabularies": {"yes_no": ["yes", "no"]},
+    "classes": {
+        "kind_a": {
+            "fields": {
+                "f_name": {"type": "name"},
+                "f_flag": {"type": "label", "vocabulary": "yes_no"},
+                "f_list": {"type": "entity_list:name"},
+                "f_money": {"type": "money"},
+            }
+        },
+        "kind_b": {"fields": {"g_id": {"type": "id"}}},
+    },
+}
+
+
+def profile(**overrides: Any) -> ClientProfile:
+    raw = yaml.safe_load(yaml.safe_dump(PROFILE))
+    raw.update(overrides)
+    return parse_profile(raw)
+
+
+TOKEN_A = "synthetic-token-a"  # a made-up API token (never a real secret)
+
+
+def open_registry() -> ReviewerRegistry:
+    return parse_registry({"mode": "open", "reviewers": []})
+
+
+def strict_registry() -> ReviewerRegistry:
+    """rv-a (reviewer, with a token), rv-b (reviewer and senior), rv-c (senior only)."""
+    return parse_registry(
+        {
+            "mode": "strict",
+            "reviewers": [
+                {
+                    "id": "rv-a",
+                    "initials": "RA",
+                    "roles": ["reviewer"],
+                    "token_sha256": token_sha256(TOKEN_A),
+                },
+                {"id": "rv-b", "initials": "RB", "roles": ["reviewer", "senior"]},
+                {"id": "rv-c", "initials": "RC", "roles": ["senior"]},
+            ],
+        }
+    )
+
+
+def accept(field: str, value: Any, **entry: Any) -> FieldVerdict:
+    return FieldVerdict(field=field, verdict="accept", entry=FieldEntry(value=value, **entry))
+
+
+def fix(field: str, value: Any, note: str | None = None, **entry: Any) -> FieldVerdict:
+    return FieldVerdict(field=field, verdict="correct", entry=FieldEntry(value=value, **entry), note=note)
+
+
+def correction(
+    cls: str | None = "kind_a", verdict: str = "accept", *fields: FieldVerdict, **kw: Any
+) -> Correction:
+    doc_class = None if cls is None else ClassDecision(verdict=verdict, value=cls)  # type: ignore[arg-type]
+    return Correction(doc_class=doc_class, fields=fields, **kw)
 
 
 def policy_dict(**overrides: Any) -> dict[str, Any]:
@@ -233,6 +307,62 @@ class _MarkerClock:
         Path(self.marker).write_text("holding the lock", encoding="utf-8")
         time.sleep(600)
         raise AssertionError("never reached: the parent kills this process")
+
+
+def claim_in_child(
+    root: str, run_id: str, doc_ids: list[str], barrier: Any, results: Any, pause: float, reviewer: str
+) -> None:
+    """Wait at ``barrier``, then claim each document as ``reviewer``; put ``(doc_id, outcome)``."""
+    from mailroom_desk import AssignedToOther, Desk
+
+    desk = Desk(Path(root), clock=_SlowClock(pause), lock_timeout=20, registry=open_registry())
+    pol = policy(sample={"rate": 0.0, "seed": ""})
+    barrier.wait()
+    for doc_id in doc_ids:
+        try:
+            desk.claim(run_id, doc_id, pol, reviewer=reviewer)
+            results.put((doc_id, "claimed"))
+        except AssignedToOther:
+            results.put((doc_id, "other"))
+        except Exception as exc:  # noqa: BLE001 - reported to the parent, which fails the test
+            results.put((doc_id, f"error {type(exc).__name__}: {exc}"))
+
+
+def resolve_in_child(
+    root: str,
+    run_id: str,
+    doc_ids: list[str],
+    barrier: Any,
+    results: Any,
+    pause: float,
+    reviewer: str,
+    versions: dict[str, int],
+) -> None:
+    """Wait at ``barrier``, then resolve each document (approve, on the version the parent
+    read); put ``(doc_id, outcome)``."""
+    from mailroom_desk import AlreadyResolved, Desk, StaleCase
+
+    desk = Desk(Path(root), clock=_SlowClock(pause), lock_timeout=20, registry=open_registry())
+    prof = profile()
+    barrier.wait()
+    for doc_id in doc_ids:
+        try:
+            desk.resolve(
+                run_id,
+                doc_id,
+                "approve_as_is",
+                correction("kind_a", "accept", accept("f_name", f"value seen by {reviewer}")),
+                prof,
+                reviewer=reviewer,
+                version=versions[doc_id],
+            )
+            results.put((doc_id, "resolved"))
+        except AlreadyResolved:
+            results.put((doc_id, "already"))
+        except StaleCase:
+            results.put((doc_id, "stale"))
+        except Exception as exc:  # noqa: BLE001 - reported to the parent, which fails the test
+            results.put((doc_id, f"error {type(exc).__name__}: {exc}"))
 
 
 def enqueue_then_hang(root: str, run_id: str, doc_id: str, marker: str) -> None:
