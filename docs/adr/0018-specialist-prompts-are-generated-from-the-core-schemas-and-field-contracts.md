@@ -3,7 +3,8 @@
 **Status:** Proposed (waits on the owner's review)
 **Date:** 2026-12-04
 **Deciders:** JJB (the request of 2026-12-04); the build choices below are the agent's, marked for review
-**Design:** `docs/specs/2026-11-18-lean-rewrite-design.md` ("Prompt optimization"); `docs/plans/2026-12-03-core-extraction-schema-design.md` (section 4)
+**Design:** [`2026-12-03-core-extraction-schema-design.md`](../plans/2026-12-03-core-extraction-schema-design.md) (section 4)
+**Related:** [the master design](../specs/2026-11-18-lean-rewrite-design.md) ("Prompt optimization": `core_v1` is a candidate set of its own), [`2026-12-03-gold-gate-and-subclass-schemas-design.md`](../plans/2026-12-03-gold-gate-and-subclass-schemas-design.md) (section 4b: lessons stay in the labeler and reviewer prompts), [ADR-0019](0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback.md)
 
 ## Context
 

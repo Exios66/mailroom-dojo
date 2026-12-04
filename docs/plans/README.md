@@ -1,7 +1,10 @@
 # Designs and plans: what is current
 
 Read this before any design or plan in this folder. A document amended by a later one carries a
-note at its top; where the two differ, the later one wins. Decision records are in `docs/adr/`.
+note at its top; where the two differ, the later one wins. Decision records are in `docs/adr/`;
+each design and plan names its records on a **Decision records** line under its title, and each
+record names its design on a **Design** line (`docs/adr/README.md`, "Links between records and
+designs"). Documents that no longer guide any work are in `archive/` (below).
 
 Last updated: 2026-12-04.
 
@@ -9,12 +12,12 @@ Last updated: 2026-12-04.
 
 | Design | Status | Decides | Records |
 |:--|:--|:--|:--|
-| `2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md` | Approved 2026-12-04; the owner answered the post-approval changes the same day (listed under its status); build plan to follow | Merger and contract cores, subclass families, the MAUD/CUAD transform layer and its trace; amends the two 2026-12-03 designs for these classes | ADR-0017 (to write) |
-| `2026-12-03-gold-gate-and-subclass-schemas-design.md` | Approved 2026-12-03, **amended** 2026-12-04 for contract and merger by the MAUD and CUAD design; plan `2026-12-03-gold-gate-and-subclass-schemas-plan.md` (the sandbox's half is `docs/design/plans/2026-12-03-gold-gate-sandbox-alignment.md` in `local-mailroom-sandbox`) | Schema lineages per class and subclass, label tiers, the rc.19 staged import, the gold gate, the labeling benchmark, labeler prompts, the labeling workflow repair, silver in admissions | ADR-0009 to ADR-0012; ADR-0019 (proposed, sections 1 and 4b) |
-| `2026-12-03-threshold-method-design.md` | Approved 2026-12-03; plan `2026-12-03-threshold-method-plan.md` | One registry for every decision number and the fit method. The gold gate design adds policy entries to it | |
-| `2026-12-03-core-extraction-schema-design.md` | Approved 2026-12-03, **amended** by the gold gate design and, for contract and merger, by the MAUD and CUAD design; plan `2026-12-03-core-extraction-schema-plan.md` | Core fields per class, evidence rules, field contracts, the admission gate and log | ADR-0010; ADR-0018 (proposed, section 4) |
-| `2026-11-18-workspace-port-design.md` | Current | What is ported from the older repositories and in what order | |
-| `docs/specs/2026-11-18-lean-rewrite-design.md` | The master design, amended 2026-12-03 | Requirements R1 to R10 and the package layout | ADR-0001 to ADR-0008; ADR-0018 (proposed, "Prompt optimization") |
+| `2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md` | Approved 2026-12-04; the owner answered the post-approval changes the same day (listed under its status); build plan to follow | Merger and contract cores, subclass families, the MAUD/CUAD transform layer and its trace; amends the two 2026-12-03 designs for these classes | [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md); ADR-0017 (to write with the first build step; no pull request yet) |
+| `2026-12-03-gold-gate-and-subclass-schemas-design.md` | Approved 2026-12-03, **amended** 2026-12-04 for contract and merger by the MAUD and CUAD design; plan `2026-12-03-gold-gate-and-subclass-schemas-plan.md` (the sandbox's half is `docs/design/plans/2026-12-03-gold-gate-sandbox-alignment.md` in `local-mailroom-sandbox`) | Schema lineages per class and subclass, label tiers, the rc.19 staged import, the gold gate, the labeling benchmark, labeler prompts, the labeling workflow repair, silver in admissions | [ADR-0009](../adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md), [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md), [ADR-0012](../adr/0012-the-gold-gate-and-the-labeling-benchmark.md); [ADR-0019](../adr/0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback.md) (proposed, sections 1 and 4b) |
+| `2026-12-03-threshold-method-design.md` | Approved 2026-12-03; plan `2026-12-03-threshold-method-plan.md` | One registry for every decision number and the fit method. The gold gate design adds policy entries to it | [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md) (fitting reads gold and ground truth only), [ADR-0012](../adr/0012-the-gold-gate-and-the-labeling-benchmark.md) (the gate's numbers); no record of its own yet |
+| `2026-12-03-core-extraction-schema-design.md` | Approved 2026-12-03, **amended** by the gold gate design and, for contract and merger, by the MAUD and CUAD design; plan `2026-12-03-core-extraction-schema-plan.md` | Core fields per class, evidence rules, field contracts, the admission gate and log | [ADR-0009](../adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md), [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md); [ADR-0018](../adr/0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts.md) (proposed, section 4), [ADR-0019](../adr/0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback.md) (proposed) |
+| `2026-11-18-workspace-port-design.md` | Current | What is ported from the older repositories and in what order | [ADR-0006](../adr/0006-importing-sandbox-runs.md), [ADR-0007](../adr/0007-shared-leaf-packages.md) |
+| `docs/specs/2026-11-18-lean-rewrite-design.md` | The master design, amended 2026-12-03 | Requirements R1 to R10 and the package layout | ADR-0001 to ADR-0008; amended by [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md) and [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md); [ADR-0018](../adr/0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts.md) (proposed, "Prompt optimization") |
 
 ## What the 2026-12-03 gold gate design changed in older documents
 
@@ -39,7 +42,37 @@ Proposed, not yet approved by the owner; the older text holds until they are acc
 
 ## Build plans by project
 
-`2026-11-18-record-and-store-plan.md`, `2026-11-18-labels-plan.md`,
-`2026-11-18-dojo-scoring-core-plan.md`, `2026-11-18-dojo-d2-measures-plan.md`,
-`2026-11-18-review-desk-plan.md`, and the inventories beside them. Each still describes how its
-package was or will be built; the table above lists where a later design overrides it.
+Current plans, each still guiding work on its package; the table above lists where a later design
+overrides one:
+
+| Plan | Package | Records |
+|:--|:--|:--|
+| `2026-11-18-labels-plan.md` | `labels` | [ADR-0009](../adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md) |
+| `2026-11-18-dojo-scoring-core-plan.md` | `dojo` (chunk 1, built in PR #7; its 2026-12-03 update still applies) | [ADR-0009](../adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md) |
+| `2026-11-18-dojo-d2-measures-plan.md` | `dojo` (D2, built in PR #8; amended for label tiers) | [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md), [ADR-0012](../adr/0012-the-gold-gate-and-the-labeling-benchmark.md) |
+| `2026-11-18-review-desk-plan.md` | `desk` (D2 onward open) | [ADR-0008](../adr/0008-review-desk-is-event-sourced-on-the-record.md), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md), [ADR-0012](../adr/0012-the-gold-gate-and-the-labeling-benchmark.md) |
+| `2026-12-03-core-extraction-schema-plan.md` | `labels`, `dojo` | [ADR-0009](../adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md), [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md) |
+| `2026-12-03-gold-gate-and-subclass-schemas-plan.md` | `labels`, `dojo` | [ADR-0009](../adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md), [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md), [ADR-0012](../adr/0012-the-gold-gate-and-the-labeling-benchmark.md) |
+| `2026-12-03-threshold-method-plan.md` | `common`, `dojo` | [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md), [ADR-0012](../adr/0012-the-gold-gate-and-the-labeling-benchmark.md) |
+| `2026-11-18-workspace-port-inventory.md` | reference inventory for the engine and launcher chunks (the workspace port design wins where they differ) | none |
+| `2026-11-18-launcher-inventory.md` | reference inventory for the launcher chunks (the workspace port design wins where they differ) | none |
+| `2026-11-18-dojo-scoring-port-inventory.md` | reference inventory for the Dojo scoring core plan, which names it its technical reference | none |
+
+## Archived
+
+`archive/` keeps documents that no longer guide any work: the project they planned is built, or
+a later document took over everything they decided. Each carries an **Archived** note at its top
+saying why and what replaced it. They are history: read them for background, never as current
+instructions, and never edit their content (only the notes at the top, and a path that moved).
+
+| Document | Archived because | Read instead |
+|:--|:--|:--|
+| `archive/2026-11-18-record-and-store-plan.md` | Project 1 is built (PRs #2 and #13) | `packages/record/README.md`, `docs/test-strategy-record.md`, ADR-0001 to ADR-0006 |
+
+**When to archive.** Move a design or plan here, in a commit of its own (a `git mv` only), when its project is
+built and nothing current relies on its text, or when later designs took over everything it
+decided. Use `git mv` into `archive/` with the same file name, add the **Archived** note under
+its title, move its row from the tables above to this one, update every path that named it
+(`git grep` the old path; dated records such as `docs/handoff/` keep theirs), and re-ingest the
+wiki once the move reaches `main`. An approved design that is only amended stays current; its
+amendment note says what changed. The master design in `docs/specs/` is never archived.

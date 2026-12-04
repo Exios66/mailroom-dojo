@@ -3,6 +3,7 @@
 **Status:** Accepted
 **Date:** 2026-11-18
 **Deciders:** JJB (design approval, failure-handling table)
+**Design:** [the master design](../specs/2026-11-18-lean-rewrite-design.md) (failure-handling table); plan [`2026-11-18-record-and-store-plan.md`](../plans/archive/2026-11-18-record-and-store-plan.md) (archived; the package is built)
 
 ## Context
 

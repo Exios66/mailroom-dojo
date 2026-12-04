@@ -31,7 +31,7 @@ README is missing a line. Fix that in the same change.
 | Workspace checks and their tests | `scripts/` and `tests/` |
 | Tuning: classes, schemas, thresholds, policies, prompts, models | `config/`, under the area the layout map names |
 | Label data | `labels/<snapshot>/`, one folder per committed snapshot with its manifest |
-| Designs, plans, decisions | `docs/specs/`, `docs/plans/` (dated), `docs/adr/` |
+| Designs, plans, decisions | `docs/specs/`, `docs/plans/` (dated), `docs/adr/`; a design or plan that no longer guides work moves to `docs/plans/archive/` (`docs/plans/README.md`, "Archived"), and designs and records name each other (`docs/adr/README.md`) |
 | Hand-offs and dated working notes | `docs/handoff/`, or a dated record folder under a purpose folder, such as `docs/label-roadmap/<date>/` (after PR #27 merges), that holds its own README |
 | Upkeep logs, test strategies, the glossary | `docs/<topic>-log.md` (one entry per regular review), `docs/test-strategy-<package>.md`, `docs/glossary.md` |
 | Script-written reports | `docs/reports/<area>/`, never by hand |

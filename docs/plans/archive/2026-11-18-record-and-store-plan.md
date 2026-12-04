@@ -1,5 +1,9 @@
 # Record and Store Implementation Plan (project 1 of 6)
 
+**Decision records:** [ADR-0001](../../adr/0001-event-log-is-the-only-truth.md), [ADR-0002](../../adr/0002-per-document-hash-chains-and-chained-seals.md), [ADR-0003](../../adr/0003-content-addressed-blobs-with-tombstones.md), [ADR-0004](../../adr/0004-storage-formats.md), [ADR-0005](../../adr/0005-schema-versions-and-read-time-upgrades.md), [ADR-0006](../../adr/0006-importing-sandbox-runs.md).
+
+> **Archived 2026-12-04.** Project 1 is built: the `mailroom_record` package (PR #2) and its stage 1 gate, import, replay, pack and prune (PR #13) are on `main`. The package README and `docs/test-strategy-record.md` describe it as it is now. See `docs/plans/README.md` for what is current.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build the `mailroom_record` package: one append-only, hash-chained run record with a content-addressed blob store, a rebuildable index, seal, verify, trace, pack and prune, plus an importer that turns today's sandbox run folders into records.
