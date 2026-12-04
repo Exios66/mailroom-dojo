@@ -14,7 +14,7 @@ and types only, never values or document text.
 | Subclass schemas (which fields each subclass offers) | local-mailroom-sandbox `jjb-staging` `12c5528`, `config/extraction/subclass_schemas.json` | see `inputs` in that file |
 | Core fields v1 (core, subclass add and exclude) | local-mailroom-sandbox PR #603, `config/extraction/core_fields_v1.json` | `cfba06133372` |
 | Runbook-v2 split sets | local-mailroom-sandbox `jjb-staging`, `config/splits/runbook-v2/assignments.jsonl` | `9fa6fa5b4c57` |
-| Field types | this repository's client profile (PR #20 branch) | |
+| Field types | this repository's client profile, `config/clients/mailroom-dataset/profile.yaml` (on `main` since #20) | |
 
 Built with `python3 -I silver_catalog.py <subclass_schemas.json> <core_fields_v1.json>
 <provenance.csv> <labels.csv> <assignments.jsonl> <profile.yaml> <out_dir>`. Contract subclasses
@@ -32,7 +32,7 @@ schema keys; the script stops if any document's subclass is not a schema key.
 ## Columns that decide the gap
 
 - `bar_valued`, `bar_dev`, `bar_confirming`: the provisional subclass bars of
-  `config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml` (PR #20), scaled to the
+  `config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml` (on `main` since #20), scaled to the
   subclass's documents. `gold_needed_to_confirm` is the confirming bar minus the gold and ground
   truth values it already has.
 - `gap_status`, first match wins: `no_documents`; `out_of_scope_type` (free text or a
