@@ -135,9 +135,11 @@ HEADER = (
     "# change it, and `mailroom-dojo fit --check` to see whether an input has moved.\n"
 )
 SWEEP_FIELDS = (
+    "archived",
     "basis",
     "cutoff",
     "mean_cost",
+    "n",
     "review_rate",
     "review_rate_upper",
     "wrong_rate",

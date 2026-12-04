@@ -160,6 +160,8 @@ def render_report(fitted: Mapping[str, Any]) -> str:
                     name,
                     fit["basis"],
                     _cutoff(fit["cutoff"]),
+                    _number(fit["n"]),
+                    _number(fit["archived"]),
                     _bounded(fit["wrong_rate"], fit["wrong_rate_upper"]),
                     _bounded(fit["review_rate"], fit["review_rate_upper"]),
                     _number(fit["mean_cost"]),
@@ -167,7 +169,17 @@ def render_report(fitted: Mapping[str, Any]) -> str:
                 for step in values
                 for name, fit in sorted(step["classes"].items())
             ]
-            header = ["Value", "Class", "Basis", "Cutoff", "Wrong rate", "Review rate", "Mean cost"]
+            header = [
+                "Value",
+                "Class",
+                "Basis",
+                "Cutoff",
+                "n",
+                "Archived",
+                "Wrong rate per archive",
+                "Review rate",
+                "Mean cost",
+            ]
             lines += [*_table(header, rows), ""]
     binding = fitted.get("ceiling_binding", [])
     lines += [
