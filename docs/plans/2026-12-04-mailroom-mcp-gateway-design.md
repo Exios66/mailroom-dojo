@@ -28,7 +28,7 @@ The owner answered section 7's first four questions on 2026-12-04, paraphrased:
    headline rows and counted in its own `contract_failures` rows; this is the default policy of
    `score_run` (issue #48).
 
-Questions 5 and 6 are still open.
+Two questions remain open (section 7).
 
 ## What this design adds to the review gateway draft
 
@@ -118,7 +118,7 @@ S9 score (Dojo, read only): reads S1 to S8 for a run, with a label snapshot, and
 | S5 decide | policy edge | `decision` | the route (archive, review, retry), the cause token, the threshold id and value (threshold method design) |
 | S6 review | desk | `review` events, `human_correction` blob | claim, resolve, the confirmed or corrected fields (desk plan) |
 | S7 archive | engine | `output` with an `archived_record` blob | the archived record and its version in the chain |
-| S8 deliver | launcher (planned, archive integration design) | `serving` and `review` per that design | delivery attempt, receipt, read-back result |
+| S8 deliver | launcher (planned, archive integration design) | on node `client_archive`: `handoff` (attempt), `output` (receipt), `decision` (read-back, superseded version), `error` (failed or in-doubt attempt), per that design's section 5.2 (planned) | delivery attempt, receipt, read-back result |
 | S9 score | Dojo | none (reads only); report as a file | measure rows per tier, per class, per field |
 
 Imported sandbox runs (ADR-0006) carry fewer stages: the importer writes S0, node events and
@@ -151,8 +151,10 @@ a client profile: it names node roles (`sorter`, `specialist`, `judge`) that the
 maps to node names, and fields by reference to the run's schema version, never by literal.
 
 Proposed location (does not exist yet): `config/contracts/stages/<lineage>/v<N>.yaml`, one lineage per pipeline
-generation (`legacy` for imported sandbox runs, `engine` for the new engine), hashed into each
-run like the policy and the profile.
+generation: `legacy` for runs imported from the old stack and `engine` for the new engine. The
+lineage is chosen by the run header's `origin` (`imported_sandbox` selects `legacy`), never by
+`policy_name`: the engine plan's `legacy` policy runs natively on the new engine and is checked
+against the `engine` lineage, while the importer also stamps `policy_name="legacy"` on imports.
 
 Each rule has an id (`S3.value_type`), a severity and a scope:
 
@@ -168,8 +170,8 @@ Each rule has an id (`S3.value_type`), a severity and a scope:
 | Checkpoint | Who | When | On an `error` |
 |:--|:--|:--|:--|
 | Write | engine nodes (planned) | before appending the event | the node raises a typed `ContractViolation`; the policy routes it like any node error. Nothing invalid is written |
-| Import | record importer | after an import, as a report, never by changing the import | the report names the rules and events; the import is unchanged (the record stores what the source said) |
-| Read | Dojo (section 5) | before scoring a run | the document is excluded from every headline row and counted in a `contract_failures` row per rule; the report states it |
+| Import | the gateway, the `contracts check` command or the launcher, on a finished import (the record package imports nothing of ours and does not run the checker) | after an import, as a report, never by changing the import | the report names the rules and events; the import is unchanged (the record stores what the source said) |
+| Read | Dojo (section 5) | before scoring a run | the document is excluded from every headline row and counted in a `contract_failures` row per rule; the excluded count and fraction are printed beside every headline, and above a configured fraction (a policy entry in the threshold registry) the run is refused rather than scored on a small remainder |
 | Read | desk | when a case is opened | the case view shows the failed rules as causes; the reviewer sees why |
 | On demand | gateway `contracts_check_run` | when a caller asks | the full report for the run |
 
@@ -182,7 +184,9 @@ for rules that declare `reads_content: true`, and then only through a caller-sup
 
 Placement (owner decision 2, 2026-12-04): `mailroom_common.contracts`, because
 `common` imports nothing of ours, so the engine, the desk, the Dojo, the launcher and the
-gateway may all use one checker without a new dependency edge. The contracts themselves stay in
+gateway may all use one checker: their rows in `scripts/check_boundaries.py` already allow
+`common`. The record package is the exception (it imports nothing of ours, and adopting
+`common` there is a planned follow-up), so the record never runs the checker itself. The contracts themselves stay in
 `config/`.
 
 The first contract lineage to write is `legacy`, checked against imported sandbox runs, because
@@ -201,19 +205,25 @@ the file that owns it, so a schema or scoring change reaches the contracts witho
 | S3: each value's type, allowed values and required evidence | `config/clients/mailroom-dataset/extraction-schema/contracts.yaml` (field contracts) and `evidence-rules.yaml` |
 | S3: an `add` field only where its admission passed | `config/clients/mailroom-dataset/extraction-schema/admission-log.jsonl` |
 | S9: what is scored, how labels fold, which keys are never scored | `config/clients/mailroom-dataset/scoring.yaml` (the Dojo's scoring profile) and `profile.yaml` |
-| S9: tier per label (gold, ground truth, silver) and the snapshot read | the label snapshot's manifest (ADR-0011) |
+| S9: tier per label (gold, ground truth, silver) and the snapshot read | the profile's `tiers` map applied to each label's status (`profile.yaml`, `labels/README.md`; ADR-0011), with the 8 pinned `legacy_gold_reviews` decisions as the one gold exception; the snapshot manifest gives only its id and hash |
 
-A run records the hashes of the schema files and the scoring profile it used; a contract check
-reads the same files at those hashes, never the newest ones, unless the caller asks for a
-check `against` a newer version (3.5). Schema work tracked on #21, and the scoring refactor,
+The run header has no fields for these hashes today (`Run` carries `policy_hash`,
+`prompt_hashes` and `label_snapshot_ids`; imported runs have `policy_hash` set to null), and
+this design does not change the record schema. So the **contract report and the scorecard**
+record the hash of every schema file, the scoring profile and the contract version they read
+(the scorecard's provenance in #48). The engine, once built, also writes these hashes into the
+run header's free-form `source` map so a later check can re-read the same files; until then,
+and always for imported runs, the caller names the contract version and the files are read at
+the checked-out commit, which the report records (3.5). Schema work tracked on #21, and the scoring refactor,
 therefore change what contracts enforce without a contract edit; a contract version changes
 only when a rule itself changes.
 
 ### 3.5 Versioning
 
-A contract version is never edited in place once a run records its hash (like a label
-snapshot). A stricter rule is a new version; a run is always checked against the version it
-recorded, and may also be checked against a newer one on request (the gateway's `against`
+A contract version is never edited in place once a report or a run has recorded its hash
+(like a label snapshot). A stricter rule is a new version; a run is checked against the version
+its header names (engine runs) or the caller names (imported runs), and may also be checked
+against a newer one on request (the gateway's `against`
 argument, section 4.5), which is how a tightened rule is tried on history before it is adopted.
 
 ## 4. Tools
@@ -238,7 +248,7 @@ failed contract rules for that document (section 3.2) once phase 2 lands.
 | `runs_list` | `kind?`, `origin?`, `since?`, `limit` | run ids with kind, origin, backend alias, policy name and hash, created and closed times | `mailroom_record` index | no |
 | `run_status` | `run_id` | counts of documents by last stage (S0 to S8), errors by cause, spend so far against the cap, whether the run is closed and sealed | record index and seals | no |
 | `document_trace` | `run_id`, `doc_id` | the document's path through the stages: one row per event with stage, node, kind, cause, confidence, threshold id, latency and blob references (never content) | `mailroom_record.replay` | no |
-| `run_preflight` | a run spec reference | the launcher's preflight result: profile, policy, schema version, contract version, model map aliases, spend caps, `dojo fit --check` | launcher (planned) | no |
+| `run_preflight` | a run spec reference | the launcher's preflight result: profile, policy, schema version, contract version, model map aliases, spend caps, `dojo fit --check` (planned, threshold method design) | launcher (planned) | no |
 | `run_start` | a run spec reference | the new run id | launcher spend gate (planned) | **paid**: human confirmation and initials, PR #17 section 7 |
 | `run_resume` | `run_id` | the resumed run's status | launcher (planned) | **paid**, same rule |
 | `classify_document` | as PR #17 | as PR #17 | launcher (planned) | **paid**, as PR #17 |
@@ -253,13 +263,18 @@ OpenRouter, a Compose service, a Modal vLLM app or a local server.
 | Tool | Input | Output | Writes or spends? |
 |:--|:--|:--|:--|
 | `score_run` | `run_id`, `snapshot_id?` (default: the profile's pinned snapshot), `measures?` | the scorecard: per-tier rows (gold, ground truth, silver, never pooled), per class and per field, with bounds and sample sizes; the snapshot id and hash, the schema version and the contract version it read; `contract_failures` rows | no (reads; a report file is written by the Dojo's own command, not by the gateway) |
-| `score_compare` | `run_a`, `run_b`, `measures?` | the Dojo's paired comparison, as PR #17's `compare_models` for stored runs | no |
-| `measures_list` | none | the measure catalogue (`packages/dojo/src/mailroom_dojo/measures/metrics.yaml`): id, what it measures, tier rule | no |
+| `score_compare` | `run_a`, `run_b`, `measures?` | the Dojo's paired comparison for two stored runs; replaces PR #17's `compare_models` for stored runs (a new batch stays a `run_start`) | no |
+| `measures_list` | none | the measure catalogue (`packages/dojo/src/mailroom_dojo/measures/metrics.yaml`): `id`, `description`, `unit`, `ground_truth`, `inclusion`, `status` | no |
 | `field_report` | `run_id`, `class`, `field` | that field's scores per tier, its contract failures and the documents behind each (as references) | no |
 | `calibration_report` | `run_id`, `point` | reliability of the confidences at one decision point, from the threshold method's fit rows | no |
 | `threshold_lookup` | as PR #17 | as PR #17 | no |
 
 A new batch to score is a `run_start`; scoring itself never calls a model.
+
+**Held-out split.** Every scoring and labels tool excludes `heldout` and `heldout-retired`
+documents by default and states the split each row rests on (`.claude/rules/label-work.md`).
+Including them needs a round or milestone token that the owner opened; without one the tool
+refuses. An agent caller can never include them.
 
 ### 4.4 Archive (the archive integration design, PR #16)
 
@@ -338,7 +353,7 @@ tests.
 | M1 stage contracts, offline | the checker, the `legacy` contract lineage, a `contracts check` command, checked against imported sandbox fixtures and, outside git, real old-stack runs | none (placement decided) | the checker's tests (each rule shown to fail on a mutated fixture), a report over the record's importer fixtures |
 | M2 contracts at the readers | the Dojo refuses to score a document that fails an `error` rule and reports `contract_failures`; the desk case view shows failures | M1; the scoring refactor's `score_run` | a scored fixture run with one broken document: excluded from headline rows, counted in its own row |
 | M3 gateway scaffold, read-only, local | the gateway package with `runs_list`, `run_status`, `document_trace`, `contracts_check_run`, `labels_snapshot`, `field_contract`, `measures_list` over a local record; stdio for tests, Streamable HTTP for the server; bearer keys mapped to a team table, all in development mode | owner answers to PR #17 questions 1 and 2 | in-process MCP client tests over a real record directory; the log-scrubbing test (PR #17 section 9) |
-| M4 scoring and review tools | `score_run`, `score_compare`, `field_report`, `calibration_report`; PR #17's read-only review tools, then its write tools with the confirmation flow | M2, desk D2 to D5 | parity tests (gateway call equals the package call), the human-confirmation tests of PR #17 |
+| M4 scoring and review tools | `score_run`, `score_compare`, `field_report`, `calibration_report`; PR #17's read-only review tools, then its write tools with the confirmation flow | M2, desk D2 to D5 | parity tests (gateway call equals the package call), a test that held-out documents are refused without an owner token, the human-confirmation tests of PR #17 |
 | M5 deployment | a Compose service sharing the record volume, a Modal app definition, the credential cycle procedure, rate limits from the threshold registry as policy entries | owner answer to PR #17 question 3 (identity provider); the owner's go-ahead for any hosted deploy | Compose up and a smoke call in CI with no network; the Modal app built and smoke-tested only with the owner's go-ahead (a hosted write) |
 | M6 pipeline and archive tools | `run_preflight`, `run_start`, `run_resume`, `classify_document`, `archive_*`, `delivery_status` | the launcher, the engine (E1 onward), the archive integration's replica | spend gate tests with a fake backend; restore drill on a fixture run; no real model call in any test |
 
@@ -366,6 +381,8 @@ Questions 1 to 4 (scope, checker placement, first lineage, read-time policy) wer
 ## Not verified
 
 - No gateway, checker or contract file exists; tool shapes and rule ids are proposals.
+- The run header has no fields for schema, scoring-profile or contract hashes (section 3.4);
+  where the engine records them is a proposal until the engine plan adopts it.
 - The engine, the launcher and the replica do not exist; their APIs named here follow their
   draft designs on PR #16's branch and may change there.
 - The Dojo's `score_run` shape is agreed in issue #48 but not built; its argument names may
