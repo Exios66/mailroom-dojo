@@ -3,7 +3,8 @@
 Each record (ADR) explains one decision behind this workspace. It states the context, the options
 weighed, the decision and its consequences. 0001 to 0006 cover the `mailroom_record` package,
 0007 the shared leaf packages, 0008 the review desk, and 0009 to 0012 the design pivots of
-2026-12-03 (source of truth, schema lineages, label tiers and the gold gate).
+2026-12-03 (source of truth, schema lineages, label tiers and the gold gate), and 0018 and 0019
+the specialist prompts built from the core schemas (0013 to 0017 are taken on open branches).
 
 The decisions come from the master design, `docs/specs/2026-11-18-lean-rewrite-design.md`, and
 the designs in `docs/plans/`. `docs/plans/README.md` says which design is current.
@@ -24,6 +25,8 @@ the designs in `docs/plans/`. `docs/plans/README.md` says which design is curren
 | [0010](0010-core-schema-per-class-and-derived-schema-per-subclass.md) | A core schema per class and a derived schema per subclass, each in its own lineage | Accepted |
 | [0011](0011-label-tiers-gold-ground-truth-silver.md) | Labels carry a tier (gold, ground truth, silver); rc.19 is a staged layer above the Hub | Accepted |
 | [0012](0012-the-gold-gate-and-the-labeling-benchmark.md) | The gold gate: model review, a person on disagreements, a stratified blind audit, and a published benchmark | Accepted |
+| [0018](0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts.md) | Specialist prompts are generated from the effective schema and the field contracts, ask for nothing else, and take nothing from the sandbox's prompts; `core_v1` is a candidate beside the default | Proposed |
+| [0019](0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback.md) | One specialist prompt per subclass with only its own source lines; the class core prompt when the subclass is unknown | Proposed |
 
 ## Status values
 

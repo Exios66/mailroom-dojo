@@ -221,6 +221,11 @@ currency as a number). The specialist prompt is written against the contract; th
 test that each prompt names every field of its schema (`AGENTS.md`, "Adding a prompt set or a
 variant") covers it.
 
+**Proposed 2026-12-04 (ADR-0018, not yet accepted).** The specialist prompt is generated from the
+effective schema and these contracts, not written against them: `config/prompts/core_v1/`, built
+and checked by `packages/labels/scripts/build_specialist_prompts.py` (`make prompts`). Lessons stay
+in the labeler and reviewer prompts. ADR-0019 adds one prompt per subclass.
+
 Sources to mine (read-only, summarised, never copied): the sandbox's extraction-gate vetting
 (`docs/EXTRACTION_GATE_VETTING.md`), its scoring hotfix table (`docs/scoring-hotfixes.md`,
 SHF rows), its labeling guide (`docs/gold-labels/LABELING_GUIDE.md`) and the field `guide`
