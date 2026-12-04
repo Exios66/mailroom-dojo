@@ -230,14 +230,21 @@ def test_assign_then_only_the_assignee_may_claim(env: SimpleNamespace) -> None:
     assert (info.value.holder, info.value.how) == ("rv-b", "assigned")
     claimed = env.desk.claim("r1", "d1", env.policy, reviewer="rv-b")
     assert (claimed.case.status, claimed.case.assignee) == ("claimed", "rv-b")
-    # A live claim by someone else blocks handing the case on; to the claimant it is fine.
+    # A live claim by someone else blocks handing the case on.
     with pytest.raises(AssignedToOther):
         env.desk.assign("r1", "d1", "rv-c", reviewer="rv-a")
-    env.desk.assign("r1", "d1", "rv-b", reviewer="rv-a")
-    # An assignment does not lapse, but a supervisor can hand it on once no claim is live.
+    # The claim lapses with no event written: the assignment survives it (PR 18 review) ...
     env.clock.advance(hours=2)
+    lapsed = env.desk.case("r1", "d1")
+    assert (lapsed.status, lapsed.assignee, lapsed.claimed_by) == ("assigned", "rv-b", None)
+    # ... and a supervisor can hand it on once no claim is live.
     moved = env.desk.assign("r1", "d1", "rv-c", reviewer="rv-a")
     assert moved.case.assignee == "rv-c"
+    # Assigning a case to its live claimant is fine (another case).
+    opened(env, "d2")
+    env.desk.claim("r1", "d2", env.policy, reviewer="rv-b")
+    kept = env.desk.assign("r1", "d2", "rv-b", reviewer="rv-a")
+    assert (kept.case.status, kept.case.assignee) == ("assigned", "rv-b")
 
 
 def test_assign_in_a_strict_registry_checks_the_assignee(env: SimpleNamespace) -> None:
@@ -308,7 +315,8 @@ def test_escalate_sets_priority_sla_queue_and_role(env: SimpleNamespace) -> None
     env.desk.claim("r1", "d1", env.policy, reviewer="rv-a")
     with pytest.raises(AssignedToOther):
         env.desk.escalate("r1", "d1", priority="high", reviewer="rv-b")
-    env.clock.advance(hours=1)
+    env.clock.advance(minutes=10)  # the 30-minute claim is still live: escalate drops it
+    assert env.desk.case("r1", "d1").claimed_by == "rv-a"
     done = env.desk.escalate(
         "r1", "d1", priority="high", sla_hours=2, queue="senior", required_role="senior", reviewer="rv-a"
     )
@@ -320,7 +328,7 @@ def test_escalate_sets_priority_sla_queue_and_role(env: SimpleNamespace) -> None
         None,
         "open",
     )
-    assert c.sla_due == T0 + timedelta(hours=3)
+    assert c.sla_due == T0 + timedelta(hours=2, minutes=10)
     with pytest.raises(ValidationError):
         env.desk.escalate("r1", "d1", priority="urgent", reviewer="rv-a")
 
@@ -402,17 +410,23 @@ def test_reopen_refuses_bad_causes_and_documents_never_reviewed(env: SimpleNames
 # --- refusals every action shares -------------------------------------------------------
 
 ACTIONS: dict[str, Callable[[SimpleNamespace, dict[str, Any]], Acted]] = {
-    "assign": lambda env, kw: env.desk.assign("r1", kw.pop("doc", "d1"), "rv-a", reviewer="rv-a", **kw),
-    "claim": lambda env, kw: env.desk.claim("r1", kw.pop("doc", "d1"), env.policy, reviewer="rv-a", **kw),
-    "release": lambda env, kw: env.desk.release("r1", kw.pop("doc", "d1"), reviewer="rv-a", **kw),
+    "assign": lambda env, kw: env.desk.assign(
+        kw.pop("run", "r1"), kw.pop("doc", "d1"), "rv-a", reviewer="rv-a", **kw
+    ),
+    "claim": lambda env, kw: env.desk.claim(
+        kw.pop("run", "r1"), kw.pop("doc", "d1"), env.policy, reviewer="rv-a", **kw
+    ),
+    "release": lambda env, kw: env.desk.release(
+        kw.pop("run", "r1"), kw.pop("doc", "d1"), reviewer="rv-a", **kw
+    ),
     "escalate": lambda env, kw: env.desk.escalate(
-        "r1", kw.pop("doc", "d1"), priority="high", reviewer="rv-a", **kw
+        kw.pop("run", "r1"), kw.pop("doc", "d1"), priority="high", reviewer="rv-a", **kw
     ),
     "defer": lambda env, kw: env.desk.defer(
-        "r1", kw.pop("doc", "d1"), env.clock.moment + timedelta(hours=1), reviewer="rv-a", **kw
+        kw.pop("run", "r1"), kw.pop("doc", "d1"), env.clock.moment + timedelta(hours=1), reviewer="rv-a", **kw
     ),
     "resolve": lambda env, kw: env.desk.resolve(
-        "r1",
+        kw.pop("run", "r1"),
         kw.pop("doc", "d1"),
         "approve_as_is",
         correction(None),
@@ -471,9 +485,8 @@ def test_every_action_refuses_closed_unknown_and_run_chain(env: SimpleNamespace,
     with pytest.raises(RunClosed):
         ACTIONS[action](env, {})
     assert segment_files(env.root) == before
-    bad = Desk(env.root, clock=env.clock, registry=open_registry())
     with pytest.raises(UnknownRun):
-        bad.claim("nope", "d1", env.policy, reviewer="rv-a")
+        ACTIONS[action](env, {"run": "nope"})
 
 
 @pytest.mark.parametrize("action", sorted(ACTIONS))
