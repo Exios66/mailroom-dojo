@@ -28,9 +28,11 @@ The owner answered section 7's first four questions on 2026-12-04, paraphrased:
    headline rows and counted in its own `contract_failures` rows; this is the default policy of
    `score_run` (issue #48). This design reads that as applying to **integrity** rules only
    (broken record data); a model's own output defect still counts against the model (section
-   3.1). The owner is asked to confirm this reading (section 7).
+   3.1). The owner confirmed this reading on 2026-12-04, and asked that every failure be
+   classified by kind so errors can be diagnosed, managed and corrected: each report groups
+   its failures by class (`integrity` or `output`), stage and reason token (section 3.3).
 
-Three questions remain open (section 7).
+Two questions remain open (section 7).
 
 ## What this design adds to the review gateway draft
 
@@ -195,7 +197,11 @@ Each rule has an id (`S3.value_type`), a severity, a class and a scope:
 
 A small, domain-free checker: given a contract, a run header and an iterator of events (plain
 dicts, as `mailroom_record` reads them), it returns a report of rule results with event
-references (run id, document hash, sequence number) and no values. It reads blob content only
+references (run id, document hash, sequence number) and no values. Every failure carries
+its rule's class, its stage and a reason token from a closed list per check kind (for
+example `missing`, `null`, `out_of_range`, `not_finite`, `not_a_number`, `empty`, `absent`),
+and the report counts failures by class, stage and reason, so a reader can tell a broken
+import from a model that misreads dates. It reads blob content only
 for rules that declare `reads_content: true`, and then only through a caller-supplied reader.
 
 Placement (owner decision 2, 2026-12-04): `mailroom_common.contracts`, because
@@ -397,13 +403,9 @@ The sandbox side (a `sandbox` command that reaches the gateway) follows M5, as a
 Questions 1 to 4 (scope, checker placement, first lineage, read-time policy) were answered on
 2026-12-04 ("Owner decisions (2026-12-04)" above). Still open:
 
-1. **Decision 4's scope.** Confirm that leaving a failing document out applies to
-   `integrity` rules only, and that a model's `output` defects score 0 (section 3.1;
-   recommended, because leaving them out raises the headline when a model fails).
-
-2. **Evidence checks.** Whether the evidence-span rule (section 2, reads blob content) runs by
+1. **Evidence checks.** Whether the evidence-span rule (section 2, reads blob content) runs by
    default in the Dojo, or only on request, given its cost on large runs.
-3. **Archive tools.** Whether `archive_restore_drill` is offered through the gateway at all, or
+2. **Archive tools.** Whether `archive_restore_drill` is offered through the gateway at all, or
    stays a maintainer command.
 
 ## Not verified
