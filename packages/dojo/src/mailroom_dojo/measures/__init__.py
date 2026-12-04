@@ -23,8 +23,8 @@ from .measure import (
     Subject,
     assert_comparable,
     combined_label_status,
-    comparability_problems,
     combined_label_tier,
+    comparability_problems,
 )
 from .table import (
     AGENT_STATUSES,
