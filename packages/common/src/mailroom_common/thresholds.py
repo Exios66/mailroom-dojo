@@ -334,7 +334,11 @@ def check_sources(registry: Registry, root: Path) -> list[str]:
         if data is _UNREADABLE:
             messages.append(f"{entry_id}: cannot read {entry.source}")
             continue
-        found, raw = _lookup(data, entry.key)
+        try:
+            found, raw = _lookup(data, entry.key)
+        except RecursionError:  # a key of about 1000 dotted segments; the lookup recurses per segment
+            messages.append(f"{entry_id}: {entry.source} {entry.key} is nested too deeply to look up")
+            continue
         if not found:
             messages.append(f"{entry_id}: {entry.source} has no key {entry.key}")
             continue
