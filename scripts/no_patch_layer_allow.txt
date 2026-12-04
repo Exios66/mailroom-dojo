@@ -1,0 +1,18 @@
+# Allowlist for scripts/check_no_patch_layer.py (guardrails G1 and G2, ADR-0014).
+#
+# One line per allowed finding:   <path> | <finding text> | <reason>
+# The finding text is the report line after "<path>:<line>: ", so a line number change does
+# not break an entry, but any change to the call (target, attribute, enclosing function) does.
+# Every entry needs a reason. An entry that matches no finding is reported as stale, so the
+# list cannot rot. Adding an entry is a reviewed change: say why in the commit message.
+#
+# The five entries below write an attribute of an object instance (a log record, a handler,
+# a freshly built frozen table) that the code holds as data. None changes a module, a class
+# or a function, so none is a patch; the literal rule flags them because setattr's target is
+# not self.
+
+packages/common/src/mailroom_common/logging.py | G1 setattr: setattr(record, _CONTEXT_ATTR, ...) targets 'record' (not self) in ContextFilter.filter | stamps the bound context on the LogRecord instance being handled, the standard logging filter extension point; no code is replaced
+packages/common/src/mailroom_common/logging.py | G1 setattr: setattr(record, key, ...) targets 'record' (not self) in RedactionFilter.filter | replaces an extra field on the LogRecord instance being handled with its redacted copy; instance data, no code is replaced
+packages/common/src/mailroom_common/logging.py | G1 setattr: setattr(record, _CONTEXT_ATTR, ...) targets 'record' (not self) in RedactionFilter.filter | replaces the context field on the LogRecord instance being handled with its redacted copy; instance data, no code is replaced
+packages/common/src/mailroom_common/logging.py | G1 setattr: setattr(handler, _OWNED_ATTR, ...) targets 'handler' (not self) in configure_logging | marks the handler instance this function just created as owned, so a later call removes only its own handler; instance data, no code is replaced
+packages/dojo/src/mailroom_dojo/measures/table.py | G1 setattr: object.__setattr__(table, 'content_hash', ...) targets 'table' (not self) in _build | fills the content hash of the frozen MetricTable instance this function just built (the hash is computed over the built table) before returning it; instance data of the module's own class

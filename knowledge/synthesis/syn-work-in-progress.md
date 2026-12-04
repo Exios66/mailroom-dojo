@@ -50,7 +50,7 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 | #61 | `claude/project-thread-36za03-thresholds` (`837c664`) | Threshold method task 1: `mailroom_common.thresholds` and `config/thresholds.yaml` (58 entries), taken over from the earlier thresholds branch | Its reviews and the owner's merge go-ahead; conflicts with `main` in this page (`git merge-tree`), so it needs a manual merge; touches `README.md` and `packages/common/README.md`, which #65 also changed (merged as `90651bc`) |
 | #35 | `claude/project-thread-x3dsfb` (`8c5220f`) | The MAUD and CUAD build plan, tasks 1 to 11 (`docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan.md`) and its row in `docs/plans/README.md` | The owner's merge go-ahead; merges with `main` cleanly (`git merge-tree`) |
 | #32 | `claude/project-thread-cnejpb` (`c3ffa28`) | 27 specialist prompts generated from the v1 core schemas and field contracts (`config/prompts/core_v1/`), the builder and `make prompts` drift check, ADR-0018 and ADR-0019 (proposed), draft MAUD and CUAD field contracts | The owner's call on ADR-0018 and ADR-0019 and the subclass descriptions; now merges with `main` cleanly (`git merge-tree`) |
-| #16 | `claude/sleepy-dijkstra-2psf0y` (`b5c1187`) | Engine plan and the `packages/engine` E1 scaffold, ADR-0013 and ADR-0014, the no-patch-layer check; the design integration notes and the archive integration design; dated update notes on the 2026-12-03 designs | A merge conflict with this page; its ADR-0013 and engine plan doc fixes are pushed (`b5c1187`); `docs/test-strategy-engine.md` and a merge with `main` are in progress; its review; the owner's answers to Q1 and Q4 to Q8 of its integration notes |
+| #16 | `claude/sleepy-dijkstra-2psf0y` (`main` merged in on 2026-12-04, after #66) | Engine plan and the `packages/engine` E1 scaffold, ADR-0013 and ADR-0014, the no-patch-layer check, the engine test strategy (`docs/test-strategy-engine.md`); the design integration notes and the archive integration design; dated update notes on the 2026-12-03 designs | Its review fixes; the owner's go-ahead to merge (Q1 and Q4 to Q8 of its integration notes were answered on 2026-12-04, as recommended) |
 | #17 | `claude/review-gateway-mcp-design` (`d8c1840`) | A draft design for an MCP review gateway in front of the desk | The owner fleshing it out; marked not for merge yet; the MCP gateway design on `main` (#44) widens it |
 
 Five PRs add a row to `docs/adr/README.md` or `docs/plans/README.md`, which #33 reorganised:
@@ -73,8 +73,8 @@ Five PRs add a row to `docs/adr/README.md` or `docs/plans/README.md`, which #33 
 - **#32:** `config/prompts/` appears in the layout map and gets a config entity page;
   source pages for ADR-0018 and ADR-0019; [[syn-core-extraction-schemas]] names the prompts
   beside each core.
-- **#16:** new source pages for the engine plan, ADR-0013, ADR-0014 and the integration
-  notes; [[planned-engine]] becomes a package page; [[syn-package-architecture]] and
+- **#16:** new source pages for the engine plan, ADR-0013, ADR-0014, the integration
+  notes and the engine test strategy; [[planned-engine]] becomes a package page; [[syn-package-architecture]] and
   [[syn-requirements-map]] need a pass.
 - **#17:** one new source page for the gateway design.
 - **#61:** `config/thresholds.yaml` gets a config entity page; [[pkg-common]] names

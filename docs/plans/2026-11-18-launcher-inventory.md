@@ -11,6 +11,8 @@ the run driver L7 waits for the engine, no legacy driver); finding 3 is answered
 guard exists; D7 adds R2's per-field guard); every OPEN row and the R7 retirements are listed in the
 design, sections 7 and 10, for the owner to confirm.
 
+**Operator surfaces refreshed (2026-12-02):** `2026-12-02-launcher-operator-tools-plan.md` re-inventories the TUI, floor, logger and watcher at sandbox `d6d3b61` and wins over this file for them.
+
 ## Sources and method
 
 | Source | Commit | Python modules (tests excluded) | Lines |

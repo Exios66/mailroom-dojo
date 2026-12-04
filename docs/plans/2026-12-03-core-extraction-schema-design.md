@@ -6,12 +6,20 @@
 
 > **Amended 2026-12-03.** `2026-12-03-gold-gate-and-subclass-schemas-design.md` (ADR-0010, ADR-0011) replaces the single schema file of section 3 with one lineage per class core and one per subclass, adds the `staged` rc.19 import to section 0, and limits admission (section 5) to gold and ground truth, with silver only by recorded consensus or bypass. Where this document differs, that one wins. See `docs/plans/README.md` for what is current.
 
+> **Update 2026-12-04.** Three later requirements (`docs/plans/2026-12-03-design-integration.md`, section 11): a field that only some subclasses carry lives in their subclass or family schema, never in a class core (owner, 2026-12-04; `main`'s placeholder merger `core.v1` still lists `per_share_cash_amount` and is replaced by the MAUD and CUAD plan's Task 10, after PR #35 merges); every score is reported per label tier and silver never enters a headline (G3, PR #53, on `main`); and the evidence rules are to count `pool`, `calibration` and `dev` only (Q9, re-answered by the owner on 2026-12-04; on `main` the counts still pool every split until that code change lands), the one sanctioned held-out read being the replication test for a subclass `add` (`heldout_set` in `derivation-rules.yaml`).
+
 Status: approved by the owner (2026-12-03), with every threshold in it provisional. The
 numbers in the evidence rules and the admission bars (30 and 10 valued, 15 and 8, 0.90, 0.80,
 -0.02) are placeholders until the workspace's threshold method (a separate design, to follow)
 sets them; the build does not depend on them before the label import in section 0 lands. It
 proposes an amendment to the master design (`docs/specs/2026-11-18-lean-rewrite-design.md`); see
 "Amendment to the master design".
+
+**Update 2026-12-03 (owner decision):** two review findings, decided as proposed, are in
+`docs/plans/2026-12-03-design-integration.md`, section 10: F15, held-out labels in the
+evidence counts (Q9: the rules count `pool`, `calibration` and `dev` only), and F16, the
+admission bar for the core itself (Q10: each core field meets the candidate-accuracy bar on the
+baseline run).
 
 ## Intent and why
 
