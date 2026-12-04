@@ -31,7 +31,7 @@ Each is measured by the Dojo on the same draws, new stack against the current pi
 
 | Need | Criterion |
 | --- | --- |
-| Fewer wrong archives | Wrong-archive rate at or below the current pipeline's at the same review rate, and at most 2% per class where the class can reach it (the Set F rule) |
+| Fewer wrong archives | Wrong-archive rate at or below the current pipeline's at the same review rate, and at or below the target set from the baseline, per class (amended 2026-12-03: `docs/plans/2026-12-03-threshold-method-design.md`) |
 | Less human review | A lower review rate at the same wrong-archive rate, and no document parked because of a provider outage |
 | Lower cost | Cost per 1,000 documents within 10% of today's at worst, reported beside the review cost it saves |
 | Auditability | Every decision rebuilt from the record alone; every chain verifies; document versions (original, transcript, attempts, archived record, human corrections) visible to a reviewer |
@@ -56,7 +56,7 @@ New clients and document types plug in through configuration and registered plug
 | Extension point | How it plugs in | Where |
 | --- | --- | --- |
 | Document classes and subclasses | A class registry entry (name, subclasses, thresholds) in a client profile | Labels and Dojo read it; the engine routes on it |
-| Extraction schemas | A schema per class, versioned, with field types the Dojo scores by type | Labels and Dojo |
+| Extraction schemas | A core schema per class and a derived schema per subclass, each versioned in its own lineage (amended 2026-12-03, ADR-0010), with field types the Dojo scores by type | Labels and Dojo |
 | Nodes and agents | Registered node types with typed handoffs; a policy wires them | Engine |
 | Routing policies | A policy file: graph, thresholds, decision slots; its hash is stored on every run | Engine |
 | Prompts | Prompt sets as overlays on a default, each hashed into the run | Engine, measured by the Dojo |
@@ -72,7 +72,7 @@ The record package is domain-free: it stores node names, class labels, decision 
 
 ### R6. Scoring from the mailroom dataset and Claude labels, saved in this repo
 
-- Every score in the new Dojo is computed against the pinned mailroom dataset (`Lucius-Morningstar/mailroom-dataset`, by revision) and the label layers in force today: Hub, then interim, then near_gold (Claude-generated), with gold reviewer decisions on top. Precedence does not change.
+- Every score in the new Dojo is computed against the pinned mailroom dataset (`Lucius-Morningstar/mailroom-dataset`, by revision) and the label layers in force today: Hub, then interim, then near_gold (Claude-generated), with gold reviewer decisions on top. The existing ranks keep their order. Amended 2026-12-03 (ADR-0011, `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md`): one rank, `staged` (the sandbox's rc.19 dev labels), is added just above the Hub; gold means a label that passed a signed gold gate round; every label carries a tier (gold, ground truth, silver), and headline scores, fitted thresholds and calibration read gold and ground truth only.
 - The interim and near_gold labels, and the gold-label review decisions, are committed to this repo as versioned label snapshots (project 2). Each snapshot has a manifest hash; a run records the snapshot it was scored against.
 - Data quality is a gate, not a hope: a snapshot is checked against the dataset's content hashes and against the closed label vocabularies before it can be used, and documents whose content hash does not match are flagged as unverified, never silently scored. Experiment runs, tests and calibration all read the same committed snapshots.
 
@@ -197,7 +197,7 @@ This list is Claude's proposal. JJB was shown it and did not object.
 - The `deploy_v1` prompt set as the default. Every model call records the prompt id that actually ran.
 - The producer API: upload and review-resolve.
 - The audit properties: hash-chained, verifiable after the fact, one row of truth per document.
-- Label precedence: Hub, then interim, then near_gold. A corpus hash mismatch flags a document as unverified and does not block scoring.
+- Label precedence: Hub, then interim, then near_gold, with the `staged` rank above the Hub and gold on top (amended 2026-12-03, ADR-0011). A corpus hash mismatch flags a document as unverified and does not block scoring.
 - The spend gate: preflight, then a start signed with a person's own initials, with wall-time and cost caps on every paid run.
 - Model access through one client function keyed by agent name. Documents are never truncated; long inputs use sliding windows.
 
@@ -306,7 +306,7 @@ The Dojo fits curves only where a relationship is curved, and says which form wo
 | What will N documents cost? | Tokens per document against document length, per class and agent, then priced through each model's tiers | Total cost is linear in N. The curve is in length and in price tiers: Qwen's rate triples above 32,000 tokens. Routing adds a measured multiplier per policy for judge passes and retries |
 | How sure is that? | Resampling measured documents to the target class mix and length profile | Gives dollars per 1,000 documents with an interval that narrows as N grows |
 | How many documents does an experiment need? | Noise half-width against sample size, as a power law | The expected exponent is one half. A fitted value far from it signals clustered documents |
-| How many to certify the 2% bar? | Exact binomial bounds | About 150 scorable archives with no errors, 237 with one, 315 with two |
+| How many to certify a wrong-archive target? | Exact binomial bounds | For a 2% target, for example: about 150 scorable archives with no errors, 237 with one, 315 with two |
 | What does more spend buy? | Quality against cost across model and oversight tiers, as logarithmic and saturating forms | Shows where returns flatten |
 | How does a backend scale? | Throughput against concurrency, as a saturating form | For Modal and local serving |
 
@@ -336,7 +336,7 @@ Ground truth becomes a fifth package in the workspace, because every score is on
 | Label policy, scorable-field rules, stale-label handling | The Dojo | Stay in the Dojo, reading the labels package |
 
 - **A label snapshot** is a file set with a manifest hash. A run records the snapshot it was scored against, so a score can always be tied to the exact labels.
-- **Every label keeps its status** (Hub, interim, near_gold, gold with reviewer initials) and its source. Precedence is unchanged.
+- **Every label keeps its status** (Hub, staged, interim, near_gold, gold with reviewer initials), its tier (gold, ground truth or silver) and its source. The existing ranks keep their order; `staged` is added above the Hub (amended 2026-12-03, ADR-0011). Gold is a label that passed a signed gold gate round (ADR-0012).
 - **Coverage is a first-class report:** scorable documents and fields per class, by label status. The v1 analysis found 8 of 25 documents unscorable because only `intent` was labeled, and that hides any change in those specialists.
 - **In deployment**, human corrections from the review queue are written as label candidates with the reviewer's initials. That is how production use widens label coverage.
 - Tests and the proof gates read committed snapshots. Nothing fetches labels over the network at test time.
@@ -492,7 +492,7 @@ This section stress-tests the decisions above the way a production system would 
 
 | Requirement | Target | Basis |
 | --- | --- | --- |
-| Wrong-archive rate | At most 2% of scorable archives, per class | Budget plan bar |
+| Wrong-archive rate | Per class, the target set from the baseline (amended 2026-12-03) | Threshold method design |
 | Durability | No accepted document is ever lost. A crash loses at most the step in flight | JJB's lost-records pain |
 | Audit | Any decision can be reconstructed from the record alone, and tampering is detectable | Carried through |
 | Throughput | At least 249 documents per minute with the fake model | PR #297 benchmark |

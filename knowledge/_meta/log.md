@@ -125,11 +125,50 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
 - `tools/wiki/wiki.py lint`: `Total: 0 issue(s) found`. Graph: 127 nodes, 0 dangling.
 - Safety scan: none.
 
-## [2026-12-04] ingest | re-ingest after #23 merged, status pages refreshed
+## [2026-12-04] ingest | re-ingest after #20 merged; status pages checked against GitHub
 
-- #23 squash-merged as `68f1673`. Ref `origin/main` at `68f1673` (`git fetch origin`, then
-  `make wiki`); new source page for `.claude/rules/wiki-upkeep.md`.
-- Open PRs from GitHub after a full fetch: #16, #17, #18, #20, #22, #24.
-- [[syn-work-in-progress]]: #23 row removed; #22 at `9176c76` (owner's answers applied, no
-  longer draft); #24 added (field contracts, draft, stacked on #20); the unpushed
-  contracts row removed. [[syn-core-extraction-schemas]]: contracts and #22 rows updated.
+- #20 squash-merged as `8a54d80`; the last ingest was at `03fd30d`.
+- Ref `origin/main` at `8a54d80` (`git fetch origin main`, then `make wiki`).
+- 71 documents read; 135 pages written: 71 source, 16 entity, 48 concept. 691 wikilinks.
+  New: source pages for ADR-0009 to ADR-0012, the three 2026-12-03 designs and their plans,
+  `docs/plans/README.md`, the 2026-12-03 hand-off, the field evidence report and
+  `.claude/rules/wiki-upkeep.md`; entity pages for the near-gold r4 snapshot and the
+  subclass corrections at `df4dfd1`.
+- `tools/wiki/wiki.py lint`: `Total: 0 issue(s) found`. Graph: 143 nodes, 1090 edges, 0
+  dangling; 174 typed relations, inference rate 22%.
+- Safety scan: none.
+- Open PRs listed from GitHub: #16, #17, #18, #22, #24. #24 and #22 were retargeted to
+  `main` after their branches merged #20's final head and `main` (heads `1a9d088` and
+  `cd4b09b`; each diff against `main` is now only its own files).
+- [[syn-work-in-progress]]: the #20 and #23 rows are gone; #24 added; #16 marked as
+  conflicting with `main`; the branches with no PR refreshed (G2 at `f5a6292`, core prompts,
+  the MAUD and CUAD plan, the silver gap catalog).
+- [[syn-core-extraction-schemas]]: the designs, ADRs and evidence report point at `main`;
+  field contracts point at #24.
+
+## [2026-12-04] ingest | re-ingest after #24 and #22 merged; #26 brought up to date with main
+
+- #24 squash-merged as `558c8b0` and #22 as `35e744a`; the last ingest was at `8a54d80`.
+  This branch merged `origin/main` (no conflicts).
+- Ref `origin/main` at `35e744a` (`git fetch origin main`, then `make wiki`).
+- 73 documents read; 137 pages written: 73 source, 16 entity, 48 concept. 710 wikilinks.
+  New: `src-handoff-2026-12-04-field-contracts` and
+  `src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design`.
+- `tools/wiki/wiki.py lint`: no orphan pages, no relation issues; 148 pages. Safety scan: none.
+- Open PRs listed from GitHub at 03:50 UTC: #16, #17, #18, #26, #27. #16 still conflicts
+  with `main` (`git merge-tree` exit 1).
+- [[syn-work-in-progress]]: the #24 and #22 rows are gone; #27 added (the silver gap
+  catalog, which had no PR before); the G2 branch at `5477cbc`; the threshold registry
+  branch added; the MAUD and CUAD plan branch now needs `main` merged in.
+- [[syn-core-extraction-schemas]]: field contracts and the MAUD and CUAD design point at
+  `main`; G2 at `5477cbc`; threshold task 1 named.
+
+## [2026-12-04] lint | G2 rows after #26 merged and #29 opened
+
+- No re-ingest: `origin/main` is at `d9a38e5` (#26); the generated pages are left for the
+  next ingest so this pull request does not collide with others.
+- [[syn-work-in-progress]]: the #26 row and its merge note are gone; #29 added (G2, the v1
+  schema lineages), replacing the `claude/project-thread-tujkjj` row it supersedes.
+- [[syn-core-extraction-schemas]]: the v1 files, rules, code and hand-off point at #29;
+  the evidence report row names the 2026-12-04 report; the add status says what each
+  candidate waits on.

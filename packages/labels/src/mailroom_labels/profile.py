@@ -4,8 +4,10 @@ A profile lives at ``config/clients/<client>/profile.yaml``. Its keys (plan deci
 
     client: <name>
     dataset: {repository: ..., revision: ...}          # free mapping, recorded as given
-    precedence: [review:gold, interim:correction, hub, ...]   # ranks, highest first
-    scorable_statuses: [hub, interim, near_gold, gold]
+    precedence: [review:gold, interim:correction, staged, hub, ...]   # ranks, highest first
+    scorable_statuses: [hub, interim, near_gold, gold, staged]
+    tiers: {gold: [gold], ground_truth: [hub], silver: [interim, near_gold, staged]}
+    legacy_gold_reviews: {<snapshot_id>: <manifest_hash>}   # optional, default none
     vocabularies: {<vocabulary>: [<value>, ...]}
     classes:
       <class>:
@@ -17,12 +19,19 @@ A profile lives at ``config/clients/<client>/profile.yaml``. Its keys (plan deci
 Classes, subclasses and fields are open strings: a new document type is a profile entry,
 never a code change (R4). Field types use the Dojo's vocabulary (``FIELD_TYPES``). A rank
 left out of ``precedence`` is never truth; ``interim:disputed`` may never be listed.
+``tiers`` (ADR-0011) names every label tier (``TIERS``) and puts every status word in exactly
+one of them; it is not a field's own ``tier`` (``tier1``, ``tier2``: how much a field
+weighs), which is free text here.
+``legacy_gold_reviews`` pins the pre-gate review snapshots (id and 64-hex manifest hash) whose
+v1 human decisions read as gold ``legacy_human`` (ADR-0011); no other review is gold without a
+signed gate round. Optional: a profile without it pins none.
 ``load_profile`` collects every problem before raising, so one run of the loader shows
 the whole list.
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
@@ -31,7 +40,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, JsonValue, ValidationError, field_serializer
 
 from mailroom_labels.errors import ProfileError
-from mailroom_labels.models import RANKS, STATUS_WORDS, UNTRUSTED_RANKS
+from mailroom_labels.models import RANKS, STATUS_WORDS, TIERS, UNTRUSTED_RANKS
 
 __all__ = [
     "FIELD_TYPES",
@@ -63,7 +72,10 @@ FIELD_TYPES: tuple[str, ...] = (
     *(f"entity_list:{item}" for item in ENTITY_ITEM_TYPES),
 )
 
-_TOP_KEYS = {"client", "dataset", "precedence", "scorable_statuses", "vocabularies", "classes"}
+_TOP_KEYS = {"client", "dataset", "precedence", "scorable_statuses", "tiers", "vocabularies", "classes"}
+#: Top-level keys a profile may leave out.
+_OPTIONAL_TOP_KEYS = {"legacy_gold_reviews"}
+_SHA256 = re.compile(r"^[0-9a-f]{64}\Z")
 _CLASS_KEYS = {"specialist", "subclasses", "fields"}
 _FIELD_KEYS = {"type", "vocabulary", "tier"}
 
@@ -104,6 +116,8 @@ class ClientProfile(BaseModel):
     dataset: Mapping[str, JsonValue]
     precedence: tuple[str, ...]
     scorable_statuses: frozenset[str]
+    tiers: Mapping[str, tuple[str, ...]]
+    legacy_gold_reviews: Mapping[str, str] = {}
     vocabularies: Mapping[str, tuple[str, ...]]
     classes: Mapping[str, ClassSpec]
 
@@ -111,6 +125,13 @@ class ClientProfile(BaseModel):
     def _sorted_statuses(self, value: frozenset[str]) -> list[str]:
         """Sorted, so a dump is the same bytes whatever the process's hash seed."""
         return sorted(value)
+
+    def tier_of(self, status: str) -> str:
+        """The tier of a status word (``load_profile`` guarantees exactly one)."""
+        for tier, statuses in self.tiers.items():
+            if status in statuses:
+                return tier
+        raise KeyError(f"status {status!r} is in no tier")
 
     def rank_index(self, rank: str) -> int | None:
         """Position of ``rank`` in the precedence (0 is highest); None if never truth."""
@@ -175,7 +196,7 @@ def _str_list(raw: object, where: str, problems: list[str]) -> list[str]:
 
 
 def _check_top(raw: Mapping[str, Any], problems: list[str]) -> None:
-    for key in sorted(set(raw) - _TOP_KEYS, key=repr):  # keys may be of mixed types
+    for key in sorted(set(raw) - _TOP_KEYS - _OPTIONAL_TOP_KEYS, key=repr):  # keys may be of mixed types
         problems.append(f"unknown key {key!r}")
     for key in sorted(_TOP_KEYS - set(raw)):
         problems.append(f"missing key {key!r}")
@@ -195,6 +216,44 @@ def _check_precedence(raw: object, problems: list[str]) -> list[str]:
     if isinstance(raw, list) and not ranks:
         problems.append("precedence is empty")
     return ranks
+
+
+def _check_tiers(raw: object, problems: list[str]) -> None:
+    """Every tier named, no other; every status word in exactly one tier."""
+    if not isinstance(raw, dict):
+        problems.append("tiers must be a mapping of tier -> status words")
+        return
+    seen: dict[str, list[str]] = {}
+    for tier in raw:
+        if tier not in TIERS:
+            problems.append(f"tiers names unknown tier {tier!r} (known: {', '.join(TIERS)})")
+            continue
+        for status in _str_list(raw[tier], f"tiers.{tier}", problems):
+            if status not in STATUS_WORDS:
+                problems.append(f"tiers.{tier} names unknown status {status!r}")
+            else:
+                seen.setdefault(status, []).append(tier)
+    for tier in TIERS:
+        if tier not in raw:
+            problems.append(f"tiers lacks tier {tier!r}")
+    for status in STATUS_WORDS:
+        owners = seen.get(status, [])
+        if not owners:
+            problems.append(f"status {status!r} is in no tier")
+        elif len(owners) > 1:
+            problems.append(f"status {status!r} is in more than one tier ({', '.join(owners)})")
+
+
+def _check_legacy_gold(raw: object, problems: list[str]) -> None:
+    """``legacy_gold_reviews``: snapshot id -> 64 lowercase hex manifest hash."""
+    if not isinstance(raw, dict):
+        problems.append("legacy_gold_reviews must be a mapping of snapshot id -> manifest hash")
+        return
+    for sid, digest in raw.items():
+        if not _is_name(sid):
+            problems.append(f"legacy_gold_reviews names snapshot {sid!r}, not a name")
+        if not (isinstance(digest, str) and _SHA256.match(digest)):
+            problems.append(f"legacy_gold_reviews.{sid} must be a 64 lowercase hex manifest hash")
 
 
 def _check_vocabularies(raw: object, problems: list[str]) -> dict[str, list[str]]:
@@ -273,6 +332,10 @@ def parse_profile(raw: object, path: Path | None = None) -> ClientProfile:
     for status in statuses:
         if status not in STATUS_WORDS:
             problems.append(f"scorable_statuses names unknown status {status!r}")
+    if "tiers" in raw:
+        _check_tiers(raw["tiers"], problems)
+    if "legacy_gold_reviews" in raw:
+        _check_legacy_gold(raw["legacy_gold_reviews"], problems)
     vocabularies = _check_vocabularies(raw.get("vocabularies", {}), problems)
     _check_classes(raw.get("classes"), vocabularies, problems)
     if problems:
@@ -291,6 +354,8 @@ def _build(raw: Mapping[str, Any]) -> ClientProfile:
         dataset=raw["dataset"],
         precedence=tuple(raw["precedence"]),
         scorable_statuses=frozenset(raw["scorable_statuses"]),
+        tiers={t: tuple(raw["tiers"][t]) for t in TIERS},
+        legacy_gold_reviews=dict(raw.get("legacy_gold_reviews") or {}),
         vocabularies={k: tuple(v) for k, v in raw["vocabularies"].items()},
         classes={
             name: ClassSpec(

@@ -14,7 +14,7 @@ lifecycle: built
 
 # labels/gold-review-2026-11-18-r2
 
-Repository path: `labels/gold-review-2026-11-18-r2/` at `68f1673`.
+Repository path: `labels/gold-review-2026-11-18-r2/` at `35e744a`.
 
 Files (2):
 - `labels/gold-review-2026-11-18-r2/decisions.jsonl`

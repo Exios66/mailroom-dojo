@@ -166,6 +166,15 @@ TAMPER = [
     ("manifest_a_list", lambda d: (d / MANIFEST_NAME).write_text("[]"), ManifestMismatch, "manifest_invalid"),
     ("delete_manifest", lambda d: (d / MANIFEST_NAME).unlink(), ManifestMissing, None),
     (
+        # a flipped byte in the key name: a damaged manifest, never a "newer" one
+        "manifest_schema_key_damaged",
+        lambda d: (d / MANIFEST_NAME).write_text(
+            (d / MANIFEST_NAME).read_text().replace('"manifest_schema"', '"manifest_schexa"')
+        ),
+        ManifestMismatch,
+        "manifest_invalid",
+    ),
+    (
         "newer_manifest_schema",
         edit_manifest(lambda m: m.update(manifest_schema="mailroom-labels/manifest/v9"), rehash=True),
         UnknownSnapshotSchema,

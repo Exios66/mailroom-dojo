@@ -12,13 +12,19 @@ import json
 from pathlib import Path
 from typing import Any
 
-from mailroom_labels.layers import CURRENT_LAYER_SCHEMA
+from mailroom_labels.layers import CURRENT_LAYER_SCHEMA, REVIEW_V1_SCHEMA, SNAPSHOT_SCHEMA
 from mailroom_labels.profile import ClientProfile, load_profile
 from mailroom_labels.snapshot import MANIFEST_NAME, manifest_hash_of, write_snapshot
 
 PROFILE_PATH = Path(__file__).parent / "fixtures" / "synthetic-profile.yaml"
 
 UNSET = object()
+OMIT = object()  # review_row_v2(gate=OMIT): the row has no ``gate`` key at all
+
+#: The layer schema ``make_snapshot`` writes by default. Review rows from ``review_row`` have the
+#: v1 shape (as the committed review snapshot and ``import-review`` do), so a review snapshot is
+#: v1 unless a test asks for v2 (``review_row_v2``) with ``layer_schema=CURRENT_LAYER_SCHEMA[...]``.
+DEFAULT_LAYER_SCHEMA = {**SNAPSHOT_SCHEMA, "review": REVIEW_V1_SCHEMA}
 
 
 def profile() -> ClientProfile:
@@ -141,6 +147,59 @@ def review_row(
     }
 
 
+def review_row_v2(
+    doc: str,
+    field: str,
+    value: Any,
+    *,
+    human: bool = True,
+    gate: Any = UNSET,
+    verdict: str = "correct",
+    absent: str | None = None,
+) -> dict[str, Any]:
+    """A ``mailroom-labels/review/v2`` decision line: v1 plus the reviewer's id and initials
+    and a ``gate`` block (default: a signed round decided by a person). ``gate=None`` writes
+    a null gate and ``gate=OMIT`` leaves the key out; both mean no gate."""
+    row = review_row(doc, field, value, human=human, verdict=verdict, absent=absent)
+    row["reviewer"] = {
+        **row["reviewer"],
+        "id": "reviewer-01" if human else None,
+        "initials": "XY" if human else None,
+    }
+    if gate is UNSET:
+        gate = {"round_id": "round-synthetic-1", "basis": "human_decision", "signed_by": "XY"}
+    if gate is not OMIT:
+        row["gate"] = gate
+    return row
+
+
+def staged_row(
+    doc: str,
+    fields: dict[str, Any],
+    doc_class: str = "letter",
+    subclass: str | None = "email",
+    *,
+    sha: Any = UNSET,
+) -> dict[str, Any]:
+    """A ``mailroom-labels/staged/v1`` row; ``fields`` maps name -> value (populated, or
+    schema_documented_absence for None) or name -> (value, presence)."""
+    out = {}
+    for name, spec in fields.items():
+        value, presence = (
+            spec
+            if isinstance(spec, tuple)
+            else (spec, "populated" if spec is not None else "schema_documented_absence")
+        )
+        out[name] = {"value": value, "presence": presence}
+    return {
+        "document_id": doc,
+        "doc_class": doc_class,
+        "subclass": subclass,
+        "content_sha256": text_hash(doc) if sha is UNSET else sha,
+        "fields": out,
+    }
+
+
 def _with_text_check(kind: str, source: dict[str, Any]) -> dict[str, Any]:
     """A synthetic Hub snapshot says its text check ran, as a real import with
     ``--default-dir`` does, unless the test sets ``text_check`` itself."""
@@ -156,6 +215,7 @@ def make_snapshot(
     file: str = "rows.jsonl",
     source: dict[str, Any] | None = None,
     known_warnings: tuple = (),
+    layer_schema: str | None = None,
 ) -> Path:
     """Write a one-file snapshot of ``kind`` under ``root/<snapshot_id>``; return its path."""
     sid = snapshot_id or f"{kind}-test"
@@ -165,7 +225,7 @@ def make_snapshot(
         {file: rows},
         snapshot_id=sid,
         kind=kind,
-        layer_schema=CURRENT_LAYER_SCHEMA[kind],
+        layer_schema=layer_schema or DEFAULT_LAYER_SCHEMA[kind],
         source=_with_text_check(kind, source or {"repository": "synthetic"}),
         builder="labels_testkit",
         known_warnings=known_warnings,
@@ -223,8 +283,9 @@ def standard_set(root: Path) -> list[Path]:
         root,
         "review",
         [
-            review_row("D1", "sent_on", "2020-01-03", human=True),
-            review_row("D2", "action_items", [], absent="nothing asked"),
+            review_row_v2("D1", "sent_on", "2020-01-03"),  # a person's decision in a signed round: gold
+            review_row_v2("D2", "action_items", [], human=False, gate=None, absent="nothing asked"),
         ],
+        layer_schema=CURRENT_LAYER_SCHEMA["review"],
     )
     return [hub, interim, near_gold, review]

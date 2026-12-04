@@ -1,0 +1,9 @@
+# How the sandbox overlay importers (mailroom-labels import-near-gold / import-interim,
+# --excerpt-policy) treat evidence excerpts: an excerpt is supporting evidence quoted from a
+# document, never the label value. This repository is public, so an excerpt longer than the
+# cap is cut at a word boundary and ends with the ellipsis marker; label values are never cut.
+# Read by mailroom_labels.importers.overlay.load_excerpt_policy; the snapshot manifest records
+# this file's sha256, the cap and the counts (owner ruling, 2026-12-03).
+schema: mailroom-labels/overlay-import/v1
+evidence_excerpt_max_chars: 240
+ellipsis: "…"

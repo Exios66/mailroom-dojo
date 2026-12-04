@@ -2,7 +2,7 @@
 title: 'Desk D4: `human_review` node, `Disposition`, entry-point registration, a...'
 type: concept
 created: '2026-11-19'
-updated: '2026-11-19'
+updated: '2026-12-04'
 status: draft
 author: llm
 generated: true

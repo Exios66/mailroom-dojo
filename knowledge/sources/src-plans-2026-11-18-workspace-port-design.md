@@ -2,7 +2,7 @@
 title: 'Workspace port: system design for the remaining packages'
 type: source
 created: '2026-11-19'
-updated: '2026-11-19'
+updated: '2026-12-04'
 status: draft
 author: llm
 generated: true
@@ -56,7 +56,7 @@ relations:
 
 # Workspace port: system design for the remaining packages
 
-Repository path: `docs/plans/2026-11-18-workspace-port-design.md` (at `68f1673`).
+Repository path: `docs/plans/2026-11-18-workspace-port-design.md` (at `35e744a`).
 
 Status line: proposed, for the owner's review
 
@@ -87,6 +87,8 @@ First paragraph: Date: 2026-11-18. Status: proposed, for the owner's review. Ser
 - [[src-plans-2026-11-18-dojo-d2-measures-plan]] (backticked repo path)
 - [[src-plans-2026-11-18-launcher-inventory]] (backticked repo path)
 - [[src-plans-2026-11-18-workspace-port-inventory]] (backticked repo path)
+- [[src-plans-2026-12-03-core-extraction-schema-design]] (backticked repo path)
+- [[src-plans-2026-12-03-core-extraction-schema-plan]] (backticked repo path)
 - [[src-specs-2026-11-18-lean-rewrite-design]] (backticked repo path)
 - [[src-test-strategy-dojo-core]] (backticked repo path)
 - [[src-test-strategy-record]] (backticked repo path)

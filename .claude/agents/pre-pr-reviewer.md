@@ -96,7 +96,25 @@ past earlier multi-round reviews.
    why not. Synthesis claims match the docs and branch heads they cite; generated pages
    and graph exports were regenerated, never hand-edited; `make wiki-check` passes when
    `knowledge/` changed.
-12. **Lessons from bot reviews** (below): check each one.
+12. **Test effectiveness** (`.claude/rules/test-suite-upkeep.md`). Each new or changed test
+   names the behaviour or regression it guards and fails on a plausible mutation of it.
+   Flag near-duplicates that one parametrize table or property would cover, tests of
+   private helpers with no contract, tests that restate the implementation, and slow tests
+   with no stated reason. A deleted test names what still covers its behaviour.
+13. **File organization** (`.claude/rules/file-organization.md`). Each new file sits where
+   the rule's table puts it, under a full-word name a regular would guess. A new folder has
+   a layout-map line, and a README when that line does not explain it. A new module or
+   script starts with a docstring saying what it is for. A move or rename is its own
+   commit, and `git grep` on the old path finds no stale reference. Flag scratch files,
+   root clutter, `utils`-style names and drive-by moves.
+14. **Label work** (`.claude/rules/label-work.md`). Nothing reads, samples or decides on the
+   `heldout` split outside an owner-opened round or milestone check; nothing calls a value
+   gold that neither a signed gate round nor the pinned `legacy_gold_reviews` made gold, and
+   every count or score names its tier; no new document text, filled review packet,
+   reviewer answers or queue of unpublished values is committed (snapshots of published
+   values are fine); a committed snapshot is not edited in place; a dated build names its
+   pinned inputs. n/a when the change touches no labels, schemas or gate material.
+15. **Lessons from bot reviews** (below): check each one.
 
 Return exactly this:
 
@@ -107,7 +125,7 @@ READY | FIX FIRST
 <model and effort you ran on>
 ## Checklist
 1. Claims against the code - checked: <how> | n/a: <why>
-… (one line for each of items 1 to 12)
+… (one line for each of items 1 to 15)
 ## Findings
 1. [BLOCKING|MAJOR|MINOR] [CONFIRMED|UNCONFIRMED] path:line - <defect>
    Probe: <command> -> <output that shows it>
@@ -139,7 +157,11 @@ each one. The orchestrator adds a line when a new one gets through
 - A PR body edited through a path that appends a tool footer with a session link (create,
   comment, reply, or the REST PATCH path in cloud sessions). Overwrite bodies only with the
   MCP `update_pull_request` tool, from a scratch copy, then read the body back. No hook can
-  see a footer appended server side.
+  see a footer appended server side. Where that tool is missing, the PR stays a draft until
+  the owner has removed the footer by hand (`.claude/rules/pr-flow.md`, step 0).
+- A claim that CircleCI reported or passed, with no commit status or check run on that
+  head to show it (none reported on `main` as of 2026-12-04), or a claim that CI checks PR text: its job
+  runs the narrow `scripts/check_no_session_links.sh`.
 - A claim that CI runs a check it does not run yet (the guard script, the PR description
   check, the governance tests), without "once the wiring follow-up lands".
 - A guard or report prints the text it matched into a public CI log. Name the commit, PR

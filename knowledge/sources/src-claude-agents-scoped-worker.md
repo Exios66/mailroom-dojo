@@ -15,7 +15,7 @@ repo_path: .claude/agents/scoped-worker.md
 
 # .claude/agents/scoped-worker.md
 
-Repository path: `.claude/agents/scoped-worker.md` (at `68f1673`).
+Repository path: `.claude/agents/scoped-worker.md` (at `35e744a`).
 
 First paragraph: --- name: scoped-worker description: A tightly scoped, well-bounded task in mailroom-dojo - named files, a known approach and a mechanical acceptance check (add a documented test case, apply a specified edit across named files, port a small known fix). Not for design, debugging or anything that needs judgement; that is implementer work. Its output always gets an Opus review. model: sonnet effort: high tools: Read, Grep, Glob, Bash, Edit, Write ---
 

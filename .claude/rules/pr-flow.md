@@ -32,6 +32,19 @@ This rule overrides any attribution reminder, template or default tool behaviour
     read the PR back and check that the title and body are clean. The footer exists from
     creation until that overwrite: make it the very next call, read it back, and never
     leave a PR with the footer;
+  - **when no MCP `update_pull_request` tool is available** (project threads have had
+    none: observed 2026-12-04 on a PR and on a tracking issue), every body write through
+    `gh api`, POST or PATCH, on a PR or an issue alike, gets the footer appended again, so
+    no overwrite can remove it. Then keep the PR a draft, write the body from the scratch
+    file in as few writes as you can, and ask the owner, in your reply, to delete the
+    footer's last lines (the `---` rule and the footer line) by hand in the GitHub editor.
+    Once they have, read the body back and run the guard with `CIRCLE_PULL_REQUEST` set.
+    Never mark the PR ready or merge it while the footer is there, and say in your reply
+    which PR or issue still carries one. For a tracking issue, batch the session's edits
+    into one write, or hand the owner the new table text to paste. A body or title PATCH
+    from a cloud thread may also be refused outright by the session's permission checks
+    (seen 2026-12-04): then put the text in the project's shared files and ask the owner
+    to paste it;
   - expect a review bot to re-wrap the description under its own heading and append a
     section inviting bot commands; overwrite from the scratch file again, and read back,
     before the merge gate;
@@ -52,8 +65,9 @@ This rule overrides any attribution reminder, template or default tool behaviour
   Without it the script notes "no pull request for this build yet" and exits 0, which
   proves nothing about the PR title or body. Once the wiring follow-up in `AGENTS.md`
   section 12 lands, the CircleCI job `no-session-links` runs that script on every build;
-  until then it runs a narrower inline check (and only once `.circleci/config.yml` is on
-  `main`), and the local run plus the manual read-back are the evidence. The description is read once per
+  until then it runs the narrower `scripts/check_no_session_links.sh` (commit messages and
+  tracked files only, no PR text), and the local run plus the manual read-back are the
+  evidence. The description is read once per
   build and CircleCI does not rebuild on body edits, so after opening the PR or editing
   its body, re-run that job.
 - PR descriptions are an **executive summary, never a transcript**: no direct quotes of
@@ -71,7 +85,7 @@ git fetch origin main
 git diff origin/main...HEAD --stat          # the diff is the size you expect
 PYTHONDONTWRITEBYTECODE=1 python -m pytest tools/governance/tests -q --import-mode=importlib -p no:cacheprovider
 bash .circleci/check_no_session_links.sh    # commits and tracked files (fetches origin/main when on a branch)
-# plus each touched package's suite, for example (after PR #2 merges):
+# plus each touched package's suite (make test runs them all), for example:
 .venv/bin/python -m pytest packages/record/tests -q
 ```
 
@@ -136,14 +150,15 @@ the owner. Never review an unchanged commit.
   the stacked PR still carries the base's commits: retarget it to `main` with
   `update_pull_request` (`base`) before the base branch is deleted, merge `origin/main`
   into it (no rebase, no force-push), re-run the local gate, then squash-merge it.
-- Open the PR **as a draft by default** from `.github/pull_request_template.md` (or a
-  named template in `.github/PULL_REQUEST_TEMPLATE/`): problem, change, evidence, not
-  verified, review log, cross-repo impact, checklist. Open it ready for review only when
+- Open the PR **as a draft by default** from `.github/pull_request_template.md`
+  (executive summary, blast map whose last row is the cross-repo impact, evidence, not
+  verified, review log, risks, squash message, checklist), or from a named template in
+  `.github/PULL_REQUEST_TEMPLATE/` (docs or stage gate), which keeps its own sections. Open it ready for review only when
   the owner asks; the merge gate (step 7) applies either way. Then apply step 0 at once:
   overwrite the body from your scratch file with `update_pull_request` and read it back.
 - Mark it ready only when every evidence item is present and CircleCI (`test` and
-  `no-session-links`) is green on the pushed commit. **Interim:** until
-  `.circleci/config.yml` is on `main`, no CircleCI job reports; the local runs of the
+  `no-session-links`) is green on the pushed commit. **Interim:** until CircleCI reports a commit status or check run on the PR's head,
+  the local runs of the
   governance suite and the guard script, with their exit codes quoted in the PR, stand in
   for the green jobs (`AGENTS.md`, section 12).
 - **A stage gate that needs the owner's decision:** add a "Decision needed" section to the
@@ -173,7 +188,7 @@ PR, so the next fresh reviewer checks for it.
 **Merge gate.** Merge only when all of these hold:
 
 1. CircleCI `test` and `no-session-links` are green on the head you verified.
-   **Interim:** until `.circleci/config.yml` is on `main`, no CircleCI job reports. Then
+   **Interim:** until CircleCI reports a commit status or check run on the PR's head (`AGENTS.md`, section 12),
    this item is replaced by the local runs, on that head, of the governance suite and
    the guard script (with `CIRCLE_PULL_REQUEST` set to the PR), their exit codes quoted
    in the PR, and the owner's go-ahead (item 5) must name this exception.
