@@ -43,8 +43,8 @@ packages only ([[syn-package-architecture]]).
 |:---|:---|
 | [[task-desk-d0]] plan, ADR, test strategy | done |
 | [[task-desk-d1]] skeleton, policy, registry, enqueue, queue fold | done |
-| [[task-desk-d2]] assign, claim, resolve and the rest of the lifecycle | not started |
-| [[task-desk-d3]] case view and label export | not started |
+| [[task-desk-d2]] assign, claim, resolve and the rest of the lifecycle | done (#18, `5a056bf`) |
+| [[task-desk-d3]] case view and label export | done (#18, `5a056bf`): exports are silver `near_gold` per ADR-0011; the export command waits on the held-out filter, a D4 task |
 | [[task-desk-d4]] the `human_review` node and CLI | not started |
 | [[task-desk-d5]] HTTP API | not started |
 | [[task-desk-d6]] web desk UI | not started (a later chunk) |

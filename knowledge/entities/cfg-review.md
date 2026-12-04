@@ -2,7 +2,7 @@
 title: config/review
 type: entity
 created: '2026-11-19'
-updated: '2026-11-19'
+updated: '2026-12-04'
 status: draft
 author: llm
 generated: true
@@ -14,7 +14,7 @@ lifecycle: built
 
 # config/review
 
-Repository path: `config/review/` at `551bcad`.
+Repository path: `config/review/` at `5a056bf`.
 
 Files (2):
 - `config/review/default.yaml`

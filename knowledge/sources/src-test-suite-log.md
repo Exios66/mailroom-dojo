@@ -15,7 +15,7 @@ repo_path: docs/test-suite-log.md
 
 # Test suite log
 
-Repository path: `docs/test-suite-log.md` (at `551bcad`).
+Repository path: `docs/test-suite-log.md` (at `5a056bf`).
 
 First paragraph: One entry per suite review (`.claude/rules/test-suite-upkeep.md`), newest last. Every number comes from a command run on the named commit; write how it was measured. Fixes found by a review go in their own pull request.
 

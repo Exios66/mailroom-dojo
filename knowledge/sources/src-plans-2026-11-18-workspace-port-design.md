@@ -56,7 +56,7 @@ relations:
 
 # Workspace port: system design for the remaining packages
 
-Repository path: `docs/plans/2026-11-18-workspace-port-design.md` (at `551bcad`).
+Repository path: `docs/plans/2026-11-18-workspace-port-design.md` (at `5a056bf`).
 
 Status line: proposed, for the owner's review
 

@@ -20,7 +20,7 @@ relations:
 
 # Threshold Method Implementation Plan
 
-Repository path: `docs/plans/2026-12-03-threshold-method-plan.md` (at `551bcad`).
+Repository path: `docs/plans/2026-12-03-threshold-method-plan.md` (at `5a056bf`).
 
 First paragraph: **Decision records:** ADR-0011 (limits fitting to gold and ground truth), ADR-0012 (adds the gate's numbers to the registry as policy entries). The registry and fit method have no decision record of their own yet.
 

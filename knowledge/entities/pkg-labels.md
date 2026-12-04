@@ -20,6 +20,6 @@ relations:
 
 # mailroom_labels (packages/labels)
 
-Built package at `packages/labels/` (`551bcad`). Distribution `mailroom-labels`, import name `mailroom_labels`.
+Built package at `packages/labels/` (`5a056bf`). Distribution `mailroom-labels`, import name `mailroom_labels`.
 
 Description (pyproject): Versioned, hash-checked label snapshots, their precedence and their quality gate for the Mailroom.

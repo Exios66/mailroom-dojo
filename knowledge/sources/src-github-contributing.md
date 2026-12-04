@@ -15,7 +15,7 @@ repo_path: .github/CONTRIBUTING.md
 
 # Contributing
 
-Repository path: `.github/CONTRIBUTING.md` (at `551bcad`).
+Repository path: `.github/CONTRIBUTING.md` (at `5a056bf`).
 
 First paragraph: This workspace replaces three older repositories with packages around one run record. `CLAUDE.md` is the short version of the rules, `AGENTS.md` the manual, and `.claude/rules/` the binding detail. This page is the pull request guidance.
 
@@ -25,4 +25,5 @@ First paragraph: This workspace replaces three older repositories with packages 
 - [[src-claude]] (backticked repo path)
 - [[src-claude-rules-orchestration]] (backticked repo path)
 - [[src-claude-rules-pr-flow]] (backticked repo path)
+- [[src-claude-rules-roadmap-trackers]] (backticked repo path)
 - [[src-claude-rules-wiki-upkeep]] (backticked repo path)

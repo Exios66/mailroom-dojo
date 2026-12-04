@@ -209,3 +209,20 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
 - [[syn-work-in-progress]]: the #27 row is gone; rows for #32, #34 and #35; #16 at
   `aa68d12`; the first MAUD and CUAD plan branch marked as superseded by #35
   (inferred); the prompts checkpoint branch superseded only if ADR-0018 is accepted (#32).
+
+## [2026-12-04] ingest | main after #64, #34, #53, #44 and #18
+
+- Ref `origin/main` at `5a056bf` (`git fetch origin main`, then `make wiki`); the last
+  ingest was at `551bcad`.
+- `make wiki`: 2 new source pages (the roadmap-trackers rule from #34 and the Mailroom MCP
+  gateway design from #44); the package, config, task, label and source pages refreshed to
+  `5a056bf` (#53's Dojo changes and #18's desk D2 and D3). Lint: 0 issues.
+- [[syn-review-desk]]: D2 and D3 done (#18). [[syn-workspace-overview]] names the
+  roadmap-trackers rule. [[syn-core-extraction-schemas]]: G3 done (#53); threshold task 1
+  is #61.
+- Open PRs listed from GitHub at about 09:20 UTC: #16, #17, #32, #35, #60, #61, #62, #63,
+  #65. `git merge-tree` against `main`: #16 conflicts in `docs/adr/README.md`, #35 in
+  `docs/plans/README.md`, #62 in `CLAUDE.md`, #60 in this wiki's work-in-progress page;
+  the rest merge cleanly.
+- [[syn-work-in-progress]]: rows for #18 and #44 gone (merged); rows added for #60, #61,
+  #62, #63 and #65; the earlier thresholds branch marked superseded by #61 (inferred).

@@ -19,7 +19,7 @@ relations:
 - target: planned-engine
   type: mentions
   confidence: inferred
-  because: phrase 'the engine' appears 6 time(s); no import name
+  because: phrase 'the engine' appears 8 time(s); no import name
 - target: planned-launcher
   type: mentions
   confidence: inferred
@@ -92,7 +92,7 @@ relations:
 
 # Project 7: the human review desk
 
-Repository path: `docs/plans/2026-11-18-review-desk-plan.md` (at `551bcad`).
+Repository path: `docs/plans/2026-11-18-review-desk-plan.md` (at `5a056bf`).
 
 First paragraph: **Decision records:** ADR-0008, ADR-0011 (amends this plan), ADR-0012 (amends this plan).
 
@@ -113,6 +113,7 @@ First paragraph: **Decision records:** ADR-0008, ADR-0011 (amends this plan), AD
 - [[src-adr-0008-review-desk-is-event-sourced-on-the-record]] (backticked repo path, markdown link, mentions ADR-0008)
 - [[src-adr-0011-label-tiers-gold-ground-truth-silver]] (markdown link, mentions ADR-0011)
 - [[src-adr-0012-the-gold-gate-and-the-labeling-benchmark]] (markdown link, mentions ADR-0012)
+- [[src-claude-rules-label-work]] (backticked repo path)
 - [[src-plans-2026-12-03-gold-gate-and-subclass-schemas-design]] (backticked repo path)
 - [[src-plans-readme]] (backticked repo path)
 - [[src-specs-2026-11-18-lean-rewrite-design]] (backticked repo path)
