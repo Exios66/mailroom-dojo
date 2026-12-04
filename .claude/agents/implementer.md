@@ -16,6 +16,10 @@ Before you change anything:
    boundaries and testing conventions, read the matching section of `AGENTS.md`. For the
    design, read `docs/specs/` and the plan for your package in `docs/plans/` if they are
    present (they arrive with PR #2).
+   Use the knowledge wiki as your map (`.claude/rules/wiki-upkeep.md`): the pages your brief
+   names, `knowledge/_meta/index.md`, the synthesis page for your area, and
+   `knowledge/synthesis/syn-work-in-progress.md` for work not on `main` yet. The docs and
+   code win over it; report anything in the wiki they contradict under open questions.
 2. Restate the goal and the acceptance check in one or two lines. If the brief is
    ambiguous in a way that changes what you build, stop and return the question instead
    of guessing.

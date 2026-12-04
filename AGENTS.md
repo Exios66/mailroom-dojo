@@ -24,14 +24,19 @@ need it.
 
 ## 1. Start here
 
-1. Read `CLAUDE.md` and the four files in `.claude/rules/`. Tools other than Claude Code
+1. Read `CLAUDE.md` and the five files in `.claude/rules/`. Tools other than Claude Code
    do not load them automatically; they bind you all the same.
-2. Read the design, `docs/specs/2026-11-18-lean-rewrite-design.md` (the master plan),
+2. Orient with the knowledge wiki, the repository's resource reference: start at
+   `knowledge/_meta/index.md` or the synthesis page for your area, and read
+   `knowledge/synthesis/syn-work-in-progress.md` for open pull requests and unmerged
+   branches. Run its regular check before a task that will open a PR
+   (`.claude/rules/wiki-upkeep.md`).
+3. Read the design, `docs/specs/2026-11-18-lean-rewrite-design.md` (the master plan),
    especially "Requirements added 2026-11-18" (R1 to R10), "Constraints" and "Build order
    and proof gates". Then read the plan for the project you are working on in
    `docs/plans/` and its test strategy (`docs/test-strategy-<package>.md`). These arrive
    with PR #2.
-3. Check the actual state before trusting any doc: `git status --short`,
+4. Check the actual state before trusting any doc: `git status --short`,
    `git log --oneline -5`, and the files you are about to change. If a doc and the code
    disagree, the code is the fact; fix the doc in the same PR or report it.
 
@@ -62,7 +67,11 @@ source of truth: the docs and code it points to win, and the synthesis pages
 (`knowledge/synthesis/`) are agent-written drafts until a person reviews them. Regenerate
 with `git fetch origin main` then `make wiki` (which never fetches) after docs change on
 `main`, and append a log entry; never hand-edit the generated pages or the graph exports.
-No gate fails when the wiki is older than the docs.
+No gate fails when the wiki is older than the docs; instead `.claude/rules/wiki-upkeep.md`
+sets a regular check (the last ingest against `origin/main`, `make wiki-check`, the
+work-in-progress page against the open PRs) and says which page each event updates: a PR
+opened, merged or closed, a schema version finished, a cited doc moved. The details are
+in `knowledge/_meta/SCHEMA.md`, "Keeping the wiki current".
 
 ## 3. Package boundaries
 
@@ -460,6 +469,7 @@ and hooks), `.github/` (PR templates and contributing guide) and `tools/governan
 | `.claude/rules/evidence-contract.md` | What counts as proof, claim by claim. |
 | `.claude/rules/pr-flow.md` | No session links, local gate, the one pre-PR review, merge gate, squash messages. |
 | `.claude/rules/code-mode.md` | One script with a digest for bulk work. |
+| `.claude/rules/wiki-upkeep.md` | The knowledge wiki as the first resource reference; its regular check and repairs. |
 | `.claude/agents/implementer.md` | Opus subagent for heavy lifting. |
 | `.claude/agents/scoped-worker.md` | Sonnet subagent (effort high) for tightly scoped tasks. |
 | `.claude/agents/runner.md` | Haiku subagent for fetches, commands and mechanical edits. |

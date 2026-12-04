@@ -91,6 +91,12 @@ the ingest, query and lint workflows are in `knowledge/_meta/SCHEMA.md`, the his
 (`make wiki`); the synthesis pages are agent-written drafts that a person has not
 reviewed. The tooling is in `tools/wiki/`.
 
+Agents use the wiki as their first resource reference. Two synthesis pages carry what `main`
+does not show yet: `knowledge/synthesis/syn-work-in-progress.md` (open pull requests and
+unmerged branches) and `knowledge/synthesis/syn-core-extraction-schemas.md` (where each
+extraction schema version lives). `.claude/rules/wiki-upkeep.md` sets the regular check and
+the repairs that keep the wiki current.
+
 ## Layout
 
 ```

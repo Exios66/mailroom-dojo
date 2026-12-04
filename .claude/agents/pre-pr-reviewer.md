@@ -90,7 +90,13 @@ past earlier multi-round reviews.
    for each code change. Every behaviour change has a test that would fail without it;
    bug fixes have a red-then-green regression test; no test was skipped, deleted or
    loosened to get green.
-11. **Lessons from bot reviews** (below): check each one.
+11. **Knowledge wiki** (`.claude/rules/wiki-upkeep.md`). A change that opens, merges or
+   closes work, adds or moves a doc, package, config area or label snapshot, or finishes a
+   schema version updates the page the wiki's SCHEMA names for that event, or the PR says
+   why not. Synthesis claims match the docs and branch heads they cite; generated pages
+   and graph exports were regenerated, never hand-edited; `make wiki-check` passes when
+   `knowledge/` changed.
+12. **Lessons from bot reviews** (below): check each one.
 
 Return exactly this:
 
@@ -101,7 +107,7 @@ READY | FIX FIRST
 <model and effort you ran on>
 ## Checklist
 1. Claims against the code - checked: <how> | n/a: <why>
-… (one line for each of items 1 to 11)
+… (one line for each of items 1 to 12)
 ## Findings
 1. [BLOCKING|MAJOR|MINOR] [CONFIRMED|UNCONFIRMED] path:line - <defect>
    Probe: <command> -> <output that shows it>
