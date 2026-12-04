@@ -150,6 +150,7 @@ mailroom-dojo/
 │   └── wiki/                  the wiki generator, the lint and graph runner, vendored MIT tools (`vendor/`)
 ├── .circleci/                 CI (CircleCI only) and the full session-link guard script
 ├── .claude/                   agent rules, subagents, hooks and settings
+├── .codeant/                  CodeAnt review rules (`review.json`); CodeRabbit's settings are `.coderabbit.yaml` at the root
 └── .github/                   PR templates and the contributing guide
 ```
 

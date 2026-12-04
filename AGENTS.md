@@ -479,10 +479,12 @@ and hooks), `.github/` (PR templates and contributing guide) and `tools/governan
 | `.claude/settings.json` | Permissions and the hook wiring (below). |
 | `.claude/hooks/guard_paths.py` | Refuses edit-tool writes to `.env` files, stored run data and script-written gate reports (everything under `docs/reports/` except its `README.md`). |
 | `.claude/hooks/no_session_links.py` | Refuses Bash, edit and GitHub tool calls whose input carries a session link, session id or trailer, or a Claude Code footer. |
-| `.github/pull_request_template.md` | Default PR template. |
+| `.github/pull_request_template.md` | Default PR template: executive summary, blast map (risk per area, other repositories included), evidence table, review log, squash message. |
 | `.github/PULL_REQUEST_TEMPLATE/docs.md` | PR template for specs, plans, ADRs and guidance. |
 | `.github/PULL_REQUEST_TEMPLATE/stage-gate.md` | PR template for a project stage gate. |
 | `.github/CONTRIBUTING.md` | One-page PR guidance. |
+| `.coderabbit.yaml` | CodeRabbit settings: path rules from this file, generated files filtered out, summary kept out of the PR description, no commits or chat replies from the bot. |
+| `.codeant/review.json` | CodeAnt custom review rules, one per hard rule here. |
 | `.circleci/check_no_session_links.sh` | The session-link guard (section 12). |
 | `tools/governance/README.md` | What the governance tests cover and how to run them. |
 | `tools/governance/tests/` | Tests for the guard and both hooks, on real temporary git repositories. |

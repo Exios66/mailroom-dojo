@@ -137,8 +137,9 @@ the owner. Never review an unchanged commit.
   `update_pull_request` (`base`) before the base branch is deleted, merge `origin/main`
   into it (no rebase, no force-push), re-run the local gate, then squash-merge it.
 - Open the PR **as a draft by default** from `.github/pull_request_template.md` (or a
-  named template in `.github/PULL_REQUEST_TEMPLATE/`): problem, change, evidence, not
-  verified, review log, cross-repo impact, checklist. Open it ready for review only when
+  named template in `.github/PULL_REQUEST_TEMPLATE/`): executive summary, blast map (its
+  last row is the cross-repo impact), evidence, not verified, review log, risks, squash
+  message, checklist. Open it ready for review only when
   the owner asks; the merge gate (step 7) applies either way. Then apply step 0 at once:
   overwrite the body from your scratch file with `update_pull_request` and read it back.
 - Mark it ready only when every evidence item is present and CircleCI (`test` and

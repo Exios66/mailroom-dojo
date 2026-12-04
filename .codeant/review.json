@@ -1,0 +1,70 @@
+{
+    "rules": [
+        {
+            "id": "no-real-model-calls-in-tests",
+            "description": "No test may call a real model, a hosted service or the network. Use the mock and --check modes. Paid runs and hosted writes need the owner's go-ahead through the spend gate (CLAUDE.md, hard rules).",
+            "files": ["packages/**/tests/**", "tests/**", "tools/**/tests/**"],
+            "scope": ["pr"]
+        },
+        {
+            "id": "tests-isolated-and-order-free",
+            "description": "Tests write only under tmp_path (never a shared /tmp path), resolve patched dependencies at call time, and pass in any order and under pytest-xdist. A new behaviour needs a test that was shown to fail on a deliberate mutation (R8).",
+            "files": ["packages/**/tests/**", "tests/**", "tools/**/tests/**"],
+            "scope": ["pr"]
+        },
+        {
+            "id": "one-way-package-dependencies",
+            "description": "Dependencies point one way (AGENTS.md, section 3): record imports no sibling package; labels imports record; desk imports record and labels; dojo imports record and labels and never engine or desk; engine imports record; only the launcher composes the others. common and dictionaries are shared leaves (ADR-0007). Flag any import that breaks this.",
+            "files": ["packages/**/src/**"],
+            "scope": ["pr"]
+        },
+        {
+            "id": "tuning-is-configuration",
+            "description": "Classes, schemas, thresholds, policies, prompts, models and labels live in config/ and labels/, versioned and hashed into each run. Flag a hard-coded number or list in code that decides an outcome, and any agent, prompt or policy that names a model provider or a model.",
+            "files": ["packages/**/src/**"],
+            "scope": ["pr"]
+        },
+        {
+            "id": "record-is-append-only",
+            "description": "The run record is append-only and hash-chained (ADR-0001 to ADR-0005). Flag code that rewrites, reorders or deletes events, seals or blobs, a record schema change without a version bump and a read-time upgrader, and non-deterministic hashing inputs.",
+            "files": ["packages/record/**"],
+            "scope": ["pr"]
+        },
+        {
+            "id": "scoring-changes-are-listed",
+            "description": "The Dojo is the one place a run is scored. A change that can move a score is listed in packages/dojo/docs/score-changelog.md; reported rates carry their sample size and interval; the test split never feeds a fit or a threshold.",
+            "files": ["packages/dojo/**", "config/clients/**/scoring.yaml", "config/clients/**/profile.yaml"],
+            "scope": ["pr"]
+        },
+        {
+            "id": "versioned-config-is-never-edited-in-place",
+            "description": "A released schema version file or a committed label snapshot is never edited in place: a change is a new version or a new snapshot with its own manifest. Labels carry a gold, ground truth or silver tier; only a signed gold gate round makes gold (ADR-0011, ADR-0012).",
+            "files": ["config/**", "labels/**"],
+            "scope": ["pr"]
+        },
+        {
+            "id": "generated-files-are-not-hand-edited",
+            "description": "Gate reports under docs/reports/ (except README.md), generated wiki pages (knowledge/sources, entities, concepts, _meta/index.md, _meta/graph) and stored run data are written by their scripts, never by hand. Flag a hand edit that is not accompanied by the generator change and a re-run.",
+            "files": ["docs/reports/**", "knowledge/**", "runs/**", "blobs/**"],
+            "scope": ["pr"]
+        },
+        {
+            "id": "public-repository-hygiene",
+            "description": "The repository is public. Flag secrets or tokens, real documents, people's names, local machine paths, web links to the Claude site, session trailers and footers that credit the Claude Code tool. Evidence and fixtures use synthetic data only.",
+            "files": ["**"],
+            "scope": ["pr"]
+        },
+        {
+            "id": "docs-name-only-what-exists",
+            "description": "Every path, count and command named in documentation exists or is marked as arriving with a named pull request. docs/specs/ mirrors the owner-approved design; a later design overrides an earlier one only through a dated note and docs/plans/README.md.",
+            "files": ["docs/**", "**/README.md", "AGENTS.md", "CLAUDE.md"],
+            "scope": ["pr"]
+        },
+        {
+            "id": "circleci-is-the-only-ci",
+            "description": "CircleCI is the only CI. Flag any GitHub Actions workflow file, and any change to a governance file (.claude/, .circleci/, tools/governance/) that loosens a guard or weakens a test.",
+            "files": [".github/**", ".circleci/**", ".claude/**", "tools/governance/**"],
+            "scope": ["pr"]
+        }
+    ]
+}
