@@ -156,7 +156,9 @@ and its rule; each lineage file's hash; the mutation output.
 > parity corpora are untouched because applicability is opted into per call. The scoring
 > profile's content hash therefore does not change. Placeholder schemas are refused. The per-tier
 > `*_vs_gold` rows of `measures/metrics.yaml` are left to a follow-up (G3b); the headline rule is
-> enforced in `MetricTable.check` now.
+> enforced in `MetricTable.check` now. The Files, Tests and Evidence lines below are the
+> original plan; where they name `FieldSpec.subclasses`, a regenerated `scoring.yaml`, the
+> `*_vs_gold` rows or a profile hash change, this note supersedes them.
 
 Files: `packages/dojo/src/mailroom_dojo/profile/` (`FieldSpec.subclasses` filled from the
 effective schemas; an exclude form), `field_scoring/` (a field outside the document's effective
