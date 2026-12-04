@@ -658,7 +658,7 @@ def copied_runs(texts: list[str], spans: list[str]) -> set[str]:
 
 def near_gold_spans() -> list[str]:
     spans = []
-    for path in sorted((ROOT / "labels/near-gold-2026-11-30-r3").glob("*.jsonl")):
+    for path in sorted((ROOT / "labels/near-gold-2026-11-30-r4").glob("*.jsonl")):
         for line in path.read_text(encoding="utf-8").splitlines():
             for label in json.loads(line)["labels"].values():
                 spans += [e["text"] for e in label.get("evidence") or []]

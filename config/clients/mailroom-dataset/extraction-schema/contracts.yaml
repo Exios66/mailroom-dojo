@@ -22,7 +22,7 @@
 # Status: provisional until the owner approves the wording. Text marked "Guess:" in an open
 # question is an inference from the labels, not from a written rule.
 schema: mailroom-labels/field-contracts/v1
-version: "2026-12-04.5"
+version: "2026-12-04.6"
 status: provisional
 design: docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md
 sources:
@@ -61,9 +61,9 @@ sources:
     repository: Exios66/mailroom-dojo
     path: docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md
     note: section 1, the derivation rules and their examples
-  near_gold_r3:
+  near_gold_r4:
     repository: Exios66/mailroom-dojo
-    path: labels/near-gold-2026-11-30-r3
+    path: labels/near-gold-2026-11-30-r4
     note: value and absent-reason counts per field, read as patterns, no document text
   hub:
     repository: Exios66/mailroom-dojo
@@ -289,7 +289,7 @@ contracts:
       - lesson: A non-routine label needs a quote of three or more words that states the pressure; a routine label needs a basis sentence.
         source: guide
       - lesson: The labels are heavily routine (876 routine, 99 time-sensitive, 22 urgent, 3 critical of 1,000); a rater that leans on the default misses the rare levels, so read for the flags rather than for tone.
-        source: near_gold_r3
+        source: near_gold_r4
     open_questions:
       - The owner ruled that a near miss earns partial credit that falls with distance, set by the scale's design and calibrated. The credits above are the provisional start; the Dojo scores urgency as an exact label until it implements them.
       - Guess - the critical flags are inferred from the three critical labels and the guide's one-line definition; the guide gives no worked examples.
@@ -341,7 +341,7 @@ contracts:
       - lesson: A cited earlier agreement's date, a press dateline or a filing date is not the agreement date.
         source: guide
       - lesson: A blank date in a form is an absence, not a guess from the filing year.
-        source: near_gold_r3
+        source: near_gold_r4
   contract.signatories:
     type: entity_list:name
     what: The people who actually sign the contract.
@@ -457,7 +457,7 @@ contracts:
     normalisation: As written ("5.25% Senior Notes due 2030").
     lessons:
       - lesson: A form with a blank rate or a master indenture that leaves series to supplements has no series value.
-        source: near_gold_r3
+        source: near_gold_r4
   corporate_record.certifying_officer:
     type: name
     what: The officer who certifies the record.
@@ -475,7 +475,7 @@ contracts:
     normalisation: The agent's name as written, without its address.
     lessons:
       - lesson: An article that gives only the registered office's address names no agent; that is an absence, not the office as the agent.
-        source: near_gold_r3
+        source: near_gold_r4
   corporate_record.principal:
     type: name
     what: The person or entity granting the power of attorney.
@@ -534,7 +534,7 @@ contracts:
       - lesson: Not the execution or dated-as-of date without explicit support.
         source: guide
       - lesson: Most agreements define the Effective Date by the certificate filing, which is an absence, not a date to compute.
-        source: near_gold_r3
+        source: near_gold_r4
   merger_agreement.acquirer:
     type: name
     what: The parent acquiring the target.
@@ -561,7 +561,7 @@ contracts:
     normalisation: Each as written.
     lessons:
       - lesson: A two-party agreement between the company and the parent has no merger sub; that is an absence after reading the preamble.
-        source: near_gold_r3
+        source: near_gold_r4
   merger_agreement.signatories:
     type: entity_list:name
     what: The persons who actually sign for the parties.
