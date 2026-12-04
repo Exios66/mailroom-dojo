@@ -96,7 +96,7 @@ def load_inputs(args: argparse.Namespace) -> DerivationInputs:
     names = load_subclass_names(d / SUBCLASS_NAMES_FILE, dataset_profile)
     profile = names.apply(dataset_profile)  # the schemas name subclasses by their schema names
     rules = load_evidence_rules(d / "evidence-rules.yaml")
-    contracts, contracts_ref = load_contract_keys(d / rules.contracts)
+    contracts, contracts_ref = load_contract_keys(d / rules.contracts, dataset_profile)
     data = args.report.read_bytes()
     return DerivationInputs(
         report=json.loads(data),

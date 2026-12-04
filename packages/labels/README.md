@@ -74,7 +74,7 @@ are available, run a full build from the sources and `--check` it; `labels_repor
 a short sha256, never as text); `field_evidence_report.py --date <date>` writes `field-evidence-<date>.json` and `.md` in
 `docs/reports/labels/` for the `current` label set, counted on the evidence rules'
 `count_tiers` by schema subclass name (`--subclass-names`) and judged by them (`--check` compares);
-`derive_schemas.py --date <date>` derives the extraction schema lineages from `schema-selection.yaml`, `derivation-rules.yaml`, `subclass-names.yaml`, the evidence rules and the committed field evidence report, writing only the next version of a lineage whose derivation changed, with its log entry (`--check` compares, verifies the log chain and every file's logged sha256); `derive_schemas.py --calibrate --date <date>` writes `docs/reports/labels/schema-calibration-<date>.json` and `.md` (with `--check`, compares);
+`derive_schemas.py --date <date>` derives the extraction schema lineages from `schema-selection.yaml`, `derivation-rules.yaml`, `subclass-names.yaml`, the evidence rules, `contracts.yaml` (read through `contracts.py`) and the committed field evidence report, writing only the next version of a lineage whose derivation changed, with its log entry (`--check` compares, verifies the log chain and every file's logged sha256); `derive_schemas.py --calibrate --date <date>` writes `docs/reports/labels/schema-calibration-<date>.json` and `.md` (with `--check`, compares);
 `derive_review_snapshot.py` derives a new review snapshot whose
 notes name the reviewing role instead of a person's initials (`--check` compares; see
 "Rebuild the committed snapshots" below).

@@ -114,8 +114,9 @@ member, which a quorum of 0.67 would close.
 ## Second pass (2026-12-04): main merged, the subclass-add bar re-checked, contract names
 
 Branch `claude/project-thread-rlxgeh`, which continues this branch with `origin/main` merged in
-(PR #20 had squash-merged the G1 groundwork; main's review fixes and the r4 near-gold snapshot
-replace this branch's copies, and r3 is gone).
+twice: PR #20 had squash-merged the G1 groundwork (main's review fixes and the r4 near-gold
+snapshot replace this branch's copies, and r3 is gone), then the field contracts (PR #24) and the
+MAUD and CUAD design (PR #22) merged.
 
 - **Held-out dilution (bug).** The evidence report gave no labelled count per set in a subclass
   row, so the held-out check spread a subclass's labelled documents over its sets by document
@@ -134,21 +135,30 @@ replace this branch's copies, and r3 is gone).
   contract design (PR #22, section 4b) names them. The evidence report counts by schema name, the
   lineages are filed by schema name, and `Lineages.effective_schema` accepts either spelling. The
   profile and the label snapshots keep the dataset's names.
-- **Fresh v1.** The report was rewritten under a new date (`field-evidence-2026-12-04`; the
-  2026-12-03 report is left as it was) and every lineage was derived afresh as v1 with a new log.
-  The earlier v1 files never reached main and named the dropped r3 snapshot and the folder
-  spellings.
+- **Field contracts.** With `contracts.yaml` on main, `load_contract_keys` reads it through
+  the validating loader (`mailroom_labels.contracts.load_contracts`) when given the profile, as
+  `derive_schemas.py` now does, so a contract for a field the profile lacks fails.
+- **Calibration.** Once the contracts unblocked `adjuster`, the sweep chose
+  `family_member_quorum` 0.67 over 0.5, and it was copied into `derivation-rules.yaml`
+  (version `2026-12-04.3`). At 0.5, `adjuster` (valued on auto, never on property) entered the
+  two-member `property_casualty` family as a family add and property excluded it again; at 0.67 a
+  family add needs both members, so `adjuster` is an auto subclass candidate. The effective
+  schemas differ only in that auto no longer carries `adjuster` until its add is signed off.
+- **Fresh v1.** The report was rewritten under a new date (`field-evidence-2026-12-04`, with the
+  contracts; the 2026-12-03 report is left as PR #24 wrote it) and every lineage was derived
+  afresh as v1 with a new log. The earlier v1 files never reached main and named the dropped r3
+  snapshot and the folder spellings.
 
 The four-check re-check of the corporate add-ons (merger and contract design, section 2, "What
 each level must show"), on the fresh files:
 
-| Subclass | Candidate | Labelled / valued held-out | Fails besides contract, stability and sign-off |
+| Subclass | Candidate | Labelled / valued held-out | Fails besides stability, rationale and sign-off |
 | --- | --- | --- | --- |
 | subsidiary_list | subsidiaries, subsidiary_jurisdictions | 8 / 8 | unconfirmed_by_truth, heldout_too_few |
 | articles_of_incorporation | registered_agent | 3 / 2 | unconfirmed_by_truth, heldout_too_few |
 | indenture | trustee | 1 / 1 | unconfirmed_by_truth, heldout_too_few |
 | indenture | securities_series | 1 / 1 | too_little_truth, unconfirmed_by_truth, heldout_too_few |
-| rights_instrument | instrument_kind | 1 / 1 | too_little_truth, unconfirmed_by_truth, heldout_too_few |
+| rights_instrument | instrument_kind | 1 / 1 | too_little_truth, unconfirmed_by_truth, heldout_too_few, no_contract |
 | powers_of_attorney | principal | 0 / 0 | unconfirmed_by_truth, heldout_too_few |
 | officer_certificate | certifying_officer | 0 / 0 | too_little_truth, unconfirmed_by_truth, heldout_too_few, unites_family |
 
@@ -159,11 +169,15 @@ is what would let the check run. `certifying_officer` also fails check 3: it uni
 rationale or sign-off (check 4), and stability (check 1) is 0 for all of them because each fails
 `unconfirmed_by_truth` in every resample.
 
+Outside corporate records, insurance auto `adjuster` now passes checks 1 to 3 (stability 1.0;
+38 of 76 labelled held-out claims valued; it does not unite `property_casualty`) and has a
+contract: only a written rationale and the owner's sign-off (check 4) keep it out of the auto
+schema. It is the first subclass add ready for that decision.
+
 Next, in order:
 
-- When PR #24 (`contracts.yaml`) merges: rewrite the current evidence report
-  (`field_evidence_report.py --date <date>`) and re-derive (v2). Whichever of the two lands second
-  does it; the derivation refuses a report that read another contracts file.
+- The owner's call on `adjuster`: a `rationale` and `signed_off` on an `add` entry under
+  `insurance_claim.subclasses.auto` in `schema-selection.yaml`, then re-derive (v2).
 - Label held-out documents for the corporate subclasses above, and for the contract subclasses
   once the CUAD transform lands, before any subclass add can be signed off.
 - Sign-off format: the build plan for PR #22 asks for the owner's initials and the date in

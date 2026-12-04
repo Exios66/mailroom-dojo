@@ -9,7 +9,7 @@ version: 1
 family: null
 base:
   id: correspondence/core@v1
-  sha256: 554c5aae978dc9614e9f3c82f2d0c0741184f553f1f1578e646123d4bdbe20a9
+  sha256: 44e3867f537cc68e5667ba0732383bfe8463a05d555ad1cd97070b650fc41fe2
 hash: c6bbed868eadb1d4450ef73cf0a70997f32b556d5caf2e7efed8696bf3d2dabd
 selection_status: selected
 derived_from:
@@ -18,8 +18,8 @@ derived_from:
     class_sha256: 0dc71b8616d55f0996235b8445a4e18b308782479c274f69206c231ababf8bf6
   derivation_rules:
     name: derivation-rules.yaml
-    sha256: f140f0c79ec2157cc4638a3c92fc7b6b3e372db5b2c6c5c4ee578d650d66eea4
-    version: 2026-12-04.2
+    sha256: 1a0f2e74d364883e37d6a7ae222c816019cb67862dadc4690c03849f3148f662
+    version: 2026-12-04.3
     status: provisional
 exclude: []
 add: []
@@ -45,7 +45,6 @@ candidates:
   - free_text
   - too_little_truth
   - unconfirmed_by_truth
-  - no_contract
   - unstable
   - no_rationale
   - not_signed_off

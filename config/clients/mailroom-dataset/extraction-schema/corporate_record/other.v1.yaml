@@ -9,7 +9,7 @@ version: 1
 family: null
 base:
   id: corporate_record/core@v1
-  sha256: 02b5f7f74ea3ec6f32572838a7210be1592cedc008a66e48c95ba9924e224370
+  sha256: 1b67ced13340f910d9a31b71ec89163f1526ba75ab8695fcd1f447f1e6b36709
 hash: de1a8f4631f47eec9d54798526cffde7fde47495efbb647ee325edd6a97954b5
 selection_status: selected
 derived_from:
@@ -18,8 +18,8 @@ derived_from:
     class_sha256: 7f0f7f2698ce66deaa03dfddd6be0ce1f87cfd0b42f86a674c75fbc15390af69
   derivation_rules:
     name: derivation-rules.yaml
-    sha256: f140f0c79ec2157cc4638a3c92fc7b6b3e372db5b2c6c5c4ee578d650d66eea4
-    version: 2026-12-04.2
+    sha256: 1a0f2e74d364883e37d6a7ae222c816019cb67862dadc4690c03849f3148f662
+    version: 2026-12-04.3
     status: provisional
 exclude: []
 add: []

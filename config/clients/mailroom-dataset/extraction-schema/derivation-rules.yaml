@@ -30,7 +30,10 @@
 # at least family_min_share_gap, with a lift of at least family_min_lift, and reaches
 # family_member_min_share in at least family_member_quorum of the members that have at least
 # family_member_min_docs documents (a member the profile does not offer the field for counts, at
-# share zero). At most family_max_adds per family.
+# share zero). At most family_max_adds per family. family_member_quorum is 0.67 from version
+# 2026-12-04.3, copied from the calibration once the field contracts landed: at 0.5 a field
+# valued on one member of a two-member family (auto's adjuster) united property_casualty; at
+# 0.67 both members must have it, so a field only one member has stays a subclass candidate.
 #
 #   heldout_set                    the split set a subclass add must replicate on, alone.
 #   heldout_min_labelled           the labelled documents of the subclass that set must hold
@@ -45,7 +48,7 @@
 #                                  Copy the chosen values above by hand; a test checks they match
 #                                  the committed calibration report.
 schema: mailroom-labels/schema-derivation/v1
-version: "2026-12-04.2"
+version: "2026-12-04.3"
 status: provisional
 source: docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md (section 1), with the family layer of the merger and contract design (section 2, after PR #22 merges)
 threshold_method: docs/plans/2026-12-03-threshold-method-design.md
@@ -57,7 +60,7 @@ family_ruling_rules: [too_little_truth, unconfirmed_by_truth]
 family_min_share_gap: 0.15
 family_min_lift: 1.5
 family_member_min_share: 0.30
-family_member_quorum: 0.5
+family_member_quorum: 0.67
 family_member_min_docs: 3
 family_max_adds: 3
 heldout_set: heldout

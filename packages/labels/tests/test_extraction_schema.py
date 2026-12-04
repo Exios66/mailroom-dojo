@@ -28,6 +28,7 @@ from mailroom_labels.extraction_schema import (
     DerivationInputs,
     _exclude_entry,
     check_lineages,
+    load_contract_keys,
     load_lineages,
     parse_derivation_rules,
     parse_selection,
@@ -1477,17 +1478,51 @@ def test_an_effective_schema_accepts_the_dataset_spelling(tmp_path: Path) -> Non
 
 def test_the_committed_corporate_add_ons_show_every_check_they_fail() -> None:
     """The four-check bar (merger and contract design, section 2), re-checked on the committed
-    corporate record add-ons: none has a field contract, a signed-off rationale or stability, and
-    each subclass holds too few labelled held-out documents to replicate on (0 to 8 against 10)."""
+    corporate record add-ons: none has a signed-off rationale or stability, each subclass holds
+    too few labelled held-out documents to replicate on (0 to 8 against 10), and every one but
+    instrument_kind now has a field contract (PR #24)."""
     folder = ROOT / "config/clients/mailroom-dataset/extraction-schema/corporate_record"
+    no_contract = []
     seen = 0
     for path in sorted(folder.glob("*.v1.yaml")):
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))
         for cand in raw.get("candidates") or []:
             seen += 1
-            assert {"heldout_too_few", "no_contract", "unstable", "no_rationale", "not_signed_off"} <= set(
+            assert {"heldout_too_few", "unstable", "no_rationale", "not_signed_off"} <= set(
                 cand["blocked_by"]
             ), (path.name, cand["field"])
             assert cand["stability"] == 0
             assert cand["evidence"]["labelled_heldout"] < 10
+            if "no_contract" in cand["blocked_by"]:
+                no_contract.append(cand["field"])
     assert seen == 8
+    assert no_contract == ["instrument_kind"]
+
+
+def test_contract_keys_read_with_the_profile_go_through_the_validating_loader() -> None:
+    """With the profile, the committed contracts file is read by the field contracts loader
+    (PR #24): its keys and sha256 are the loader's, and a contract for a field the profile lacks
+    fails instead of counting."""
+    from mailroom_labels.contracts import load_contracts
+    from mailroom_labels.profile import load_profile
+
+    client = ROOT / "config/clients/mailroom-dataset"
+    profile = load_profile(client / "profile.yaml")
+    path = client / "extraction-schema/contracts.yaml"
+    keys, ref = load_contract_keys(path, profile)
+    loaded = load_contracts(path, profile)
+    assert keys == frozenset(loaded.keys()) and ref == {"name": "contracts.yaml", "sha256": loaded.sha256}
+    assert "corporate_record.trustee" in keys
+
+
+def test_a_contract_for_a_field_the_profile_lacks_fails_with_the_profile(tmp_path: Path) -> None:
+    from mailroom_labels.profile import load_profile
+
+    client = ROOT / "config/clients/mailroom-dataset"
+    raw = yaml.safe_load((client / "extraction-schema/contracts.yaml").read_text(encoding="utf-8"))
+    raw["contracts"]["corporate_record.no_such_field"] = raw["contracts"]["corporate_record.trustee"]
+    path = tmp_path / "contracts.yaml"
+    path.write_text(yaml.safe_dump(raw, sort_keys=False), encoding="utf-8")
+    assert "corporate_record.no_such_field" in load_contract_keys(path)[0]  # the key-only reader counts it
+    with pytest.raises(ConfigError, match="no_such_field"):
+        load_contract_keys(path, load_profile(client / "profile.yaml"))

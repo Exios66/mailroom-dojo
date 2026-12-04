@@ -9,7 +9,7 @@ version: 1
 family: property_casualty
 base:
   id: insurance_claim/families/property_casualty@v1
-  sha256: 545d13b100d83e9dd91cd9c581c6c0506c7071e7a14ccfbf54391db3bcda8a93
+  sha256: c1ccc2465be8ce33763b682c7b83401b1d6ba37bd955f78829e9fe5245f9b81a
 hash: fd0d9a8b3f03045213e0cbbe859b99303c2206a71f7d7937055456f9c26cae67
 selection_status: selected
 derived_from:
@@ -18,8 +18,8 @@ derived_from:
     class_sha256: b74b5aa453d9ae33fdc310cfcd3f6d0690daef783ee739282b2aa581ecc15d0d
   derivation_rules:
     name: derivation-rules.yaml
-    sha256: f140f0c79ec2157cc4638a3c92fc7b6b3e372db5b2c6c5c4ee578d650d66eea4
-    version: 2026-12-04.2
+    sha256: 1a0f2e74d364883e37d6a7ae222c816019cb67862dadc4690c03849f3148f662
+    version: 2026-12-04.3
     status: provisional
 exclude: []
 add: []

@@ -625,12 +625,22 @@ def load_selection(path: Path | str, profile: ClientProfile) -> Selection:
     return parse_selection(raw, name=path.name, digest=digest, profile=profile, path=path)
 
 
-def load_contract_keys(path: Path | str) -> tuple[frozenset[str], dict[str, Any]]:
-    """The ``<class>.<field>`` keys that have a field contract (a non-empty mapping under
-    ``contracts``), and the file's name and sha256 (null while it does not exist)."""
+def load_contract_keys(
+    path: Path | str, profile: ClientProfile | None = None
+) -> tuple[frozenset[str], dict[str, Any]]:
+    """The ``<class>.<field>`` keys that have a field contract, and the file's name and sha256
+    (null while it does not exist). With ``profile`` the file is read through the validating
+    loader (``mailroom_labels.contracts.load_contracts``: every field, type and subclass checked
+    against the profile), so a contract for a field the profile lacks, or with another type,
+    fails rather than counts; without it, any non-empty mapping under ``contracts`` counts."""
     path = Path(path)
     if not path.exists():
         return frozenset(), {"name": path.name, "sha256": None}
+    if profile is not None:
+        from mailroom_labels.contracts import load_contracts
+
+        loaded = load_contracts(path, profile)
+        return frozenset(loaded.keys()), {"name": path.name, "sha256": loaded.sha256}
     raw, digest = _read_yaml(path)
     contracts = raw.get("contracts") if isinstance(raw, dict) else None
     if not isinstance(contracts, dict):
