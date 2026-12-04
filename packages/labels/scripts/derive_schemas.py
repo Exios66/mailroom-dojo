@@ -55,6 +55,7 @@ def parser() -> argparse.ArgumentParser:
 def load_inputs(args: argparse.Namespace) -> DerivationInputs:
     d = args.schema_dir
     profile = load_profile(args.profile)
+    profile_sha256 = sha256(args.profile.read_bytes()).hexdigest()
     rules = load_evidence_rules(d / "evidence-rules.yaml")
     contracts, contracts_ref = load_contract_keys(d / rules.contracts)
     data = args.report.read_bytes()
@@ -67,6 +68,7 @@ def load_inputs(args: argparse.Namespace) -> DerivationInputs:
         derivation_rules=load_derivation_rules(d / "derivation-rules.yaml"),
         selection=load_selection(d / "schema-selection.yaml", profile),
         profile=profile,
+        profile_sha256=profile_sha256,
     )
 
 

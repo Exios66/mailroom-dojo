@@ -52,8 +52,17 @@ contract `contract_value`, `dispute_forum` (unconfirmed only), `effective_date`.
   `profile.yaml`: the profile's sha256 is in the evidence report's header and the report's
   sha256 is in every core file, so writing the schemas into the profile would make the three
   chase each other. G3 decides how the Dojo's scoring profile takes it.
-- A refreshed evidence report that changes any number re-derives the affected lineages to a new
-  version, so nothing changes silently.
+- Every core file records the sha256 of each input (selection, both rule files, contracts file,
+  report) and each subclass file its core file's sha256, so any byte change to an input, a
+  comment included, writes a new version of every lineage it reaches, even when no field list
+  moves. Nothing changes silently, at the price of version churn.
+- The design writes `base: <class>/core@v<N>#<hash>`; the files write `base: {id, sha256}` with
+  the core **file's** sha256 (not the schema hash), so any change to the core file, reasons and
+  evidence included, is caught.
+- An `add` must pass every subclass evidence rule; the provisional route is for core fields
+  only (the owner's ruling named core fields). So the corporate add-ons that fail only
+  `unconfirmed_by_truth` (trustee, subsidiaries, subsidiary_jurisdictions, principal,
+  registered_agent) stay candidates until gold exists, even after G5's contracts land.
 
 ## Next
 

@@ -28,17 +28,25 @@ the current evidence rules and contracts file. A selected core field that passes
 and listed with its failing rules. A core field is excluded from a subclass when its valued share
 there is below ``subclass_exclude_valued_share`` on at least ``subclass_min_docs`` labelled
 documents. An add without passing evidence or without a field contract, or more adds than
-``subclass_max_adds``, is refused (``ConfigError``).
+``subclass_max_adds``, is refused (``ConfigError``). An add must pass every subclass evidence
+rule: the provisional route is for core fields only.
 
 Writing (``write_lineages``) never edits a committed file: a lineage whose derived content differs
-from its latest version gets the next version and a new log entry. ``check_lineages`` lists every
-problem: a broken log chain, a lineage file with no matching entry, an entry with no matching
-file, an invalid lineage file, and a lineage whose derivation is stale.
+from its latest version gets the next version and a new log entry. Each core file records the
+sha256 of every input (the selection, both rule files, the contracts file and the report) and each
+subclass file its core file's sha256, so any byte change to an input, a comment included, writes a
+new version of every lineage it reaches, even when no field list moves. A file is written under a
+temporary name and renamed into place, and the log is appended after the files; a run that stops
+in between leaves files the next run adopts (logs) when they are byte for byte what it derives.
+Writes are not locked: run one derivation at a time. ``check_lineages`` lists every problem: a
+broken log chain, a lineage file with no matching entry, an entry with no matching file, an
+invalid lineage file, and a lineage whose derivation is stale.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -377,12 +385,32 @@ class DerivationInputs:
     derivation_rules: DerivationRules
     selection: Selection
     profile: ClientProfile
+    #: The client profile file's sha256; when given, the report must have been built on it.
+    profile_sha256: str | None = None
 
 
 def check_inputs_agree(inputs: DerivationInputs) -> None:
-    """Refuse a report that was not judged by the current evidence rules and contracts file."""
-    header = inputs.report.get("evidence_rules") or {}
+    """Refuse a malformed report, and one that was not built on the current profile or judged by
+    the current evidence rules and contracts file."""
+    report = inputs.report
+    if (
+        not isinstance(report, Mapping)
+        or not isinstance(report.get("classes"), Mapping)
+        or not all(
+            isinstance(c, Mapping) and isinstance(c.get("fields"), Mapping)
+            for c in report["classes"].values()
+        )
+    ):
+        raise ConfigError(None, ["the evidence report is malformed: no classes with fields"])
+    header = report.get("evidence_rules") or {}
     problems: list[str] = []
+    if inputs.profile_sha256 is not None:
+        built_on = (report.get("profile") or {}).get("sha256")
+        if built_on != inputs.profile_sha256:
+            problems.append(
+                f"the evidence report was built on profile sha256 {built_on}, the current profile is "
+                f"{inputs.profile_sha256}: rewrite the report"
+            )
     if header.get("sha256") != inputs.evidence_rules.sha256:
         problems.append(
             f"the evidence report was judged by {header.get('name')} sha256 {header.get('sha256')}, "
@@ -550,18 +578,19 @@ def derive_subclass(inputs: DerivationInputs, core: DerivedCore, sub: str) -> De
     for pick in sel.add:
         row = _class_field(inputs, cls, pick.field, f"{cls}/{sub} add")
         failing, summary = _subclass_verdict(inputs, cls, sub, pick.field, row)
-        status = _status(failing, rules)
+        # An add must pass every subclass evidence rule (design, section 1); the provisional
+        # route is for core fields only (owner ruling, 2026-12-04).
         has_contract = f"{cls}.{pick.field}" in inputs.contracts
-        if status is None:
+        if failing:
             problems.append(f"{cls}/{sub}: add {pick.field} fails the evidence rules {failing}")
         if not has_contract:
             problems.append(f"{cls}/{sub}: add {pick.field} has no field contract ({cls}.{pick.field})")
-        if status is not None and has_contract:
+        if not failing and has_contract:
             adds.append(
                 {
                     "name": pick.field,
                     "type": row["type"],
-                    "status": status,
+                    "status": CONFIRMED,
                     "reason": pick.reason,
                     "contract": f"{cls}.{pick.field}",
                     "evidence": {**summary, "failing": failing},
@@ -737,9 +766,7 @@ def _fields(raw: Any, where: str, problems: list[str], origin: str | None = None
     return out
 
 
-def _parse_lineage_file(
-    path: Path, rel: str, cls: str, lineage: str, version: int
-) -> tuple[dict[str, Any], str]:
+def _parse_lineage_file(path: Path, cls: str, version: int) -> tuple[dict[str, Any], str]:
     data = path.read_bytes()
     try:
         raw = load_unique_yaml(data.decode("utf-8"))
@@ -760,7 +787,7 @@ def _parse_lineage_file(
 
 
 def _load_core(path: Path, rel: str, cls: str, version: int) -> LineageFile:
-    raw, digest = _parse_lineage_file(path, rel, cls, CORE, version)
+    raw, digest = _parse_lineage_file(path, cls, version)
     problems: list[str] = []
     if raw.get("schema") != CORE_SCHEMA:
         problems.append(f"schema must be {CORE_SCHEMA!r}")
@@ -779,14 +806,14 @@ def _load_core(path: Path, rel: str, cls: str, version: int) -> LineageFile:
 def _load_subclass(
     path: Path, rel: str, cls: str, lineage: str, version: int
 ) -> tuple[LineageFile, dict[str, Any]]:
-    raw, digest = _parse_lineage_file(path, rel, cls, lineage, version)
+    raw, digest = _parse_lineage_file(path, cls, version)
     problems: list[str] = []
     if raw.get("schema") != SUBCLASS_SCHEMA:
         problems.append(f"schema must be {SUBCLASS_SCHEMA!r}")
     sub = raw.get("subclass")
     if not isinstance(sub, str):
         problems.append("subclass must be the subclass's name")
-    elif slug(sub) != lineage:
+    elif re.sub(r"[^a-z0-9]+", "_", sub.lower()).strip("_") != lineage:
         problems.append(f"subclass {sub!r} does not belong in the file name {lineage!r}")
     want_id = f"{cls}/{lineage}@v{version}"
     if raw.get("id") != want_id:
@@ -907,11 +934,14 @@ def load_lineages(schema_dir: Path | str) -> Lineages:
             if m is None:
                 raise ConfigError(path, ["not a lineage file name (<core|subclass>.v<N>.yaml)"])
             lineage, version = m["slug"], int(m["version"])
-            if lineage == CORE:
-                lf = _load_core(path, rel, cls, version)
-            else:
-                lf, raw = _load_subclass(path, rel, cls, lineage, version)
-                raws[rel] = (lf, raw, path)
+            try:
+                if lineage == CORE:
+                    lf = _load_core(path, rel, cls, version)
+                else:
+                    lf, raw = _load_subclass(path, rel, cls, lineage, version)
+                    raws[rel] = (lf, raw, path)
+            except (TypeError, KeyError, AttributeError, ValueError) as exc:
+                raise ConfigError(path, [f"malformed: {exc.__class__.__name__}"]) from exc
             files.setdefault(cls, {}).setdefault(lineage, {})[version] = lf
     for lf, raw, path in raws.values():
         assert lf.base is not None
@@ -923,7 +953,10 @@ def load_lineages(schema_dir: Path | str) -> Lineages:
         )
         if core is None:
             raise ConfigError(path, [f"base {lf.base[0]} names no committed core version"])
-        _check_derivation(lf, raw, core, path)
+        try:
+            _check_derivation(lf, raw, core, path)
+        except (TypeError, KeyError, AttributeError) as exc:
+            raise ConfigError(path, [f"malformed: {exc.__class__.__name__}"]) from exc
     return Lineages(schema_dir, files)
 
 
@@ -1038,7 +1071,15 @@ def plan_lineages(inputs: DerivationInputs, schema_dir: Path | str) -> list[Plan
     """Derive every class core and every subclass of the client profile, and decide each file's
     version against the committed lineages: the latest when unchanged, else the next."""
     check_inputs_agree(inputs)
-    schema_dir = Path(schema_dir)
+    try:
+        return _plan(inputs, Path(schema_dir))
+    except (TypeError, KeyError, AttributeError) as exc:
+        raise ConfigError(
+            None, [f"the evidence report is malformed: {exc.__class__.__name__} {exc}"]
+        ) from exc
+
+
+def _plan(inputs: DerivationInputs, schema_dir: Path) -> list[PlannedFile]:
     planned: list[PlannedFile] = []
     for cls in sorted(inputs.selection.classes):
         core = derive_core(inputs, cls)
@@ -1046,7 +1087,7 @@ def plan_lineages(inputs: DerivationInputs, schema_dir: Path | str) -> list[Plan
         core_rel = f"{cls}/{CORE}.v{cv}.yaml"
         core_sha = sha256(ctext.encode()).hexdigest()
         core_id = f"{cls}/{CORE}@v{cv}"
-        prev = _previous_fields(schema_dir, cls, CORE, cv) if cchanged else None
+        prev = _previous_fields(schema_dir, cls, CORE, cv)
         planned.append(
             PlannedFile(
                 core_rel,
@@ -1065,7 +1106,7 @@ def plan_lineages(inputs: DerivationInputs, schema_dir: Path | str) -> list[Plan
                     "fields": [f["name"] for f in core.fields],
                     "provisional": [f["name"] for f in core.fields if f["status"] == PROVISIONAL],
                     "dropped": {d["field"]: d["evidence"]["failing"] for d in core.dropped},
-                    "change": _change(prev, core.fields) if cchanged else {},
+                    "change": _change(prev, core.fields),
                 },
             )
         )
@@ -1082,7 +1123,7 @@ def plan_lineages(inputs: DerivationInputs, schema_dir: Path | str) -> list[Plan
             rel = f"{cls}/{name}.v{sv}.yaml"
             excluded = {e["field"] for e in derived.exclude}
             eff = [f for f in core.fields if f["name"] not in excluded] + list(derived.add)
-            sprev = _previous_fields(schema_dir, cls, name, sv) if schanged else None
+            sprev = _previous_fields(schema_dir, cls, name, sv)
             planned.append(
                 PlannedFile(
                     rel,
@@ -1103,7 +1144,7 @@ def plan_lineages(inputs: DerivationInputs, schema_dir: Path | str) -> list[Plan
                         "provisional": [f["name"] for f in eff if f["status"] == PROVISIONAL],
                         "excluded": sorted(excluded),
                         "added": [a["name"] for a in derived.add],
-                        "change": _change(sprev, eff) if schanged else {},
+                        "change": _change(sprev, eff),
                     },
                 )
             )
@@ -1120,6 +1161,17 @@ def write_lineages(planned: Sequence[PlannedFile], schema_dir: Path | str, *, da
     _, problems = read_log(log)
     if problems:
         raise ConfigError(log, problems)
+    entries, _ = read_log(log)
+    logged = {e.get("file") for e in entries}
+    # A file a run wrote but never logged (it stopped between the two steps) is adopted when it
+    # is byte for byte what the derivation plans: it is logged now, never rewritten.
+    adopted = [
+        p
+        for p in planned
+        if not p.changed
+        and p.rel_path not in logged
+        and (schema_dir / p.rel_path).read_text(encoding="utf-8") == p.text
+    ]
     changed = [p for p in planned if p.changed]
     for p in changed:
         if (schema_dir / p.rel_path).exists():
@@ -1129,9 +1181,12 @@ def write_lineages(planned: Sequence[PlannedFile], schema_dir: Path | str, *, da
     for p in changed:
         target = schema_dir / p.rel_path
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(p.text, encoding="utf-8")
-    _append_log(log, [{**p.log_entry, "date": date} for p in changed])
-    return changed
+        partial_path = target.with_name(target.name + ".partial")
+        partial_path.write_text(p.text, encoding="utf-8")
+        os.replace(partial_path, target)  # a torn write never leaves a lineage file behind
+    written = sorted([*adopted, *changed], key=lambda p: planned.index(p))
+    _append_log(log, [{**p.log_entry, "date": date} for p in written])
+    return written
 
 
 def check_lineages(planned: Sequence[PlannedFile], schema_dir: Path | str) -> list[str]:

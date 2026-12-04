@@ -145,6 +145,9 @@ def filing_fields() -> dict[str, Any]:
         "filing_id": field_row(
             "id", ["unconfirmed_by_truth"], {"annual": sub_row(40, 40), "amendment": sub_row(40, 40)}
         ),
+        "kind": field_row(
+            "label", [], {"annual": sub_row(40, 40, gt=40), "amendment": sub_row(40, 40, gt=40)}
+        ),
         "signers": field_row(
             "entity_list:name",
             [],
@@ -378,15 +381,22 @@ def test_an_add_not_offered_by_the_subclass_is_refused(tmp_path: Path) -> None:
 
 
 def test_a_second_add_is_refused_under_the_cap(tmp_path: Path) -> None:
-    sel = with_add("signers", "amendment", "filing", "filing_id")
-    both = frozenset({"filing.signers", "filing.filing_id"})
+    sel = with_add("signers", "amendment", "filing", "kind")
+    both = frozenset({"filing.signers", "filing.kind"})
     with pytest.raises(ConfigError, match="over subclass_max_adds 1"):
         plan_lineages(inputs(selection=sel, contracts=both), tmp_path)
-    # the cap is policy: raised, both enter (filing_id as provisional)
+    # the cap is policy: raised, both enter
     derive_into(tmp_path, inputs(selection=sel, contracts=both, subclass_max_adds=2))
     eff = load_lineages(tmp_path).effective_schema("filing", "amendment")
-    assert eff.field_names == ("entity", "signers", "filing_id")
-    assert eff.provisional_fields == ("filing_id",)
+    assert eff.field_names == ("entity", "signers", "kind")
+    assert eff.provisional_fields == ()
+
+
+def test_an_add_failing_only_confirmation_is_refused(tmp_path: Path) -> None:
+    # the provisional route is for core fields only: a silver-only add never enters
+    sel = with_add("filing_id")
+    with pytest.raises(ConfigError, match=r"fails the evidence rules \['unconfirmed_by_truth'\]"):
+        plan_lineages(inputs(selection=sel, contracts=frozenset({"filing.filing_id"})), tmp_path)
 
 
 def test_candidates_are_recorded_with_what_blocks_them(tmp_path: Path) -> None:
@@ -609,3 +619,164 @@ def test_the_committed_merger_and_contract_selections_are_placeholders() -> None
     assert lineages.effective_schema("merger_agreement", "all_cash").selection_status == "placeholder"
     assert lineages.effective_schema("contract", "IP").selection_status == "placeholder"
     assert lineages.effective_schema("insurance_claim", "auto").selection_status == "selected"
+
+
+# --- checks found missing in review --------------------------------------------------------
+
+
+def test_applicability_lists_every_subclass_with_its_fields(tmp_path: Path) -> None:
+    derive_into(tmp_path)
+    assert load_lineages(tmp_path).applicability() == {
+        "filing": {"amendment": ("entity",), "annual": ("entity",)},
+        "letter": {"email": ("sender", "recipient", "sent_on"), "memo": ("sender", "recipient")},
+    }
+
+
+def test_a_subclass_name_that_only_shares_a_slug_falls_back_to_the_core(tmp_path: Path) -> None:
+    derive_into(tmp_path)
+    eff = load_lineages(tmp_path).effective_schema("letter", "Memo")
+    assert (
+        eff.id == "letter/core@v1" and eff.warnings and eff.field_names == ("sender", "recipient", "sent_on")
+    )
+
+
+def _rewrite(path: Path, edit: Any) -> None:
+    raw = yaml.safe_load(path.read_text())
+    edit(raw)
+    path.write_text(yaml.safe_dump(raw, sort_keys=False))
+
+
+def test_a_subclass_whose_base_sha_differs_fails_the_load(tmp_path: Path) -> None:
+    derive_into(tmp_path)
+    _rewrite(tmp_path / "letter/email.v1.yaml", lambda r: r["base"].update(sha256="0" * 64))
+    with pytest.raises(ConfigError, match="does not match letter/core.v1.yaml"):
+        load_lineages(tmp_path)
+
+
+def test_an_exclude_outside_the_core_fails_the_load(tmp_path: Path) -> None:
+    derive_into(tmp_path)
+
+    def edit(raw: dict[str, Any]) -> None:
+        raw["exclude"].append({**raw["exclude"][0], "field": "amount"})
+
+    _rewrite(tmp_path / "letter/memo.v1.yaml", edit)
+    with pytest.raises(ConfigError, match="exclude names fields outside the core"):
+        load_lineages(tmp_path)
+
+
+def test_an_add_entry_without_a_reason_or_evidence_fails_the_load(tmp_path: Path) -> None:
+    derive_into(tmp_path, inputs(selection=with_add("signers"), contracts=frozenset({"filing.signers"})))
+    path = tmp_path / "filing/amendment.v1.yaml"
+    _rewrite(path, lambda r: (r["add"][0].pop("reason"), r["add"][0].pop("evidence")))
+    with pytest.raises(ConfigError) as err:
+        load_lineages(tmp_path)
+    assert any("has no reason" in p for p in err.value.problems)
+    assert any("has no evidence" in p for p in err.value.problems)
+
+
+@pytest.mark.parametrize("edit", ["exclude_not_a_list", "add_not_a_list", "unusable_subclass"])
+def test_a_malformed_lineage_file_is_a_config_error(tmp_path: Path, edit: str) -> None:
+    derive_into(tmp_path)
+    path = tmp_path / "letter/memo.v1.yaml"
+    if edit == "exclude_not_a_list":
+        _rewrite(path, lambda r: r.update(exclude=5))
+    elif edit == "add_not_a_list":
+        _rewrite(path, lambda r: r.update(add=5))
+    else:
+        _rewrite(path, lambda r: r.update(subclass="--"))
+    with pytest.raises(ConfigError):
+        load_lineages(tmp_path)
+
+
+@pytest.mark.parametrize("bad", [[], {"classes": 5}, {"classes": {"letter": {}}}])
+def test_a_malformed_report_is_a_config_error(tmp_path: Path, bad: Any) -> None:
+    inp = inputs()
+    broken = DerivationInputs(**{**inp.__dict__, "report": bad})
+    with pytest.raises(ConfigError, match="malformed"):
+        plan_lineages(broken, tmp_path)
+
+
+def test_a_report_built_on_another_profile_is_refused(tmp_path: Path) -> None:
+    rep = report(profile={"name": "profile.yaml", "sha256": "a" * 64})
+    inp = inputs(rep=rep)
+    with pytest.raises(ConfigError, match="built on profile"):
+        plan_lineages(DerivationInputs(**{**inp.__dict__, "profile_sha256": "b" * 64}), tmp_path)
+    plan_lineages(DerivationInputs(**{**inp.__dict__, "profile_sha256": "a" * 64}), tmp_path)
+
+
+def test_a_core_field_offered_by_subclasses_only_is_refused(tmp_path: Path) -> None:
+    sel = copy.deepcopy(SELECTION_RAW)
+    sel["classes"]["filing"]["core"].append({"field": "signers", "reason": "r"})
+    with pytest.raises(ConfigError, match="offered by named subclasses only"):
+        plan_lineages(inputs(selection=sel), tmp_path)
+
+
+def test_a_field_whose_types_disagree_is_refused(tmp_path: Path) -> None:
+    rep = report()
+    rep["classes"]["letter"]["fields"]["sender"]["scoring_type"] = "free_text"
+    with pytest.raises(ConfigError, match="has type name in the profile, free_text in scoring"):
+        plan_lineages(inputs(rep=rep), tmp_path)
+
+
+def test_subclasses_sharing_a_file_name_are_refused(tmp_path: Path) -> None:
+    prof = synthetic_profile()
+    letter = prof.classes["letter"].model_copy(update={"subclasses": ("email", "E-mail ", "e_mail")})
+    clashing = prof.model_copy(update={"classes": {**prof.classes, "letter": letter}})
+    inp = inputs()
+    with pytest.raises(ConfigError, match="share a file name"):
+        plan_lineages(DerivationInputs(**{**inp.__dict__, "profile": clashing}), tmp_path)
+
+
+def test_a_bad_date_is_refused(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="YYYY-MM-DD"):
+        write_lineages(plan_lineages(inputs(), tmp_path), tmp_path, date="4 Dec 2026")
+
+
+def test_a_logged_but_missing_file_and_a_double_entry_fail_the_check(tmp_path: Path) -> None:
+    derive_into(tmp_path)
+    (tmp_path / "letter/memo.v1.yaml").unlink()
+    problems = check_lineages(plan_lineages(inputs(), tmp_path), tmp_path)
+    assert any(p == "letter/memo.v1.yaml: logged but missing" for p in problems)
+    derive_into(tmp_path / "b")
+    log = tmp_path / "b" / LOG_NAME
+    entries, _ = read_log(log)
+    log.unlink()
+    import mailroom_labels.extraction_schema as module
+
+    module._append_log(log, [*entries, entries[0]])
+    problems = check_lineages(plan_lineages(inputs(), tmp_path / "b"), tmp_path / "b")
+    assert any("is logged twice" in p for p in problems)
+
+
+def test_a_subclass_rederivation_logs_its_change(tmp_path: Path) -> None:
+    derive_into(tmp_path)
+    rep = report()
+    rep["classes"]["letter"]["fields"]["sent_on"]["by_subclass"]["email"] = sub_row(0, 40)
+    derive_into(tmp_path, inputs(rep=rep), date="2026-12-05")
+    entries, _ = read_log(tmp_path / LOG_NAME)
+    email_v2 = [e for e in entries if e["id"] == "letter/email@v2"]
+    assert email_v2 and email_v2[0]["change"] == {"added": [], "removed": ["sent_on"], "status_changed": []}
+    assert email_v2[0]["excluded"] == ["sent_on"]
+
+
+def test_an_interrupted_write_is_adopted_by_the_next_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import mailroom_labels.extraction_schema as module
+
+    def crash(*_: Any) -> None:
+        raise OSError("injected")
+
+    monkeypatch.setattr(module, "_append_log", crash)
+    with pytest.raises(OSError, match="injected"):
+        derive_into(tmp_path)
+    assert not (tmp_path / LOG_NAME).exists() and (tmp_path / "letter/core.v1.yaml").exists()
+    assert not list(tmp_path.rglob("*.partial"))
+    monkeypatch.undo()
+    assert check_lineages(plan_lineages(inputs(), tmp_path), tmp_path)  # unlogged files fail the check
+    written = write_lineages(plan_lineages(inputs(), tmp_path), tmp_path, date="2026-12-04")
+    assert len(written) == 6  # every file adopted and logged, none rewritten
+    assert check_lineages(plan_lineages(inputs(), tmp_path), tmp_path) == []
+    clean = tmp_path / "clean"
+    derive_into(clean)
+    assert (tmp_path / LOG_NAME).read_bytes() == (clean / LOG_NAME).read_bytes()
