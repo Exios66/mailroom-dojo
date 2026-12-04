@@ -1,5 +1,7 @@
 # Core extraction schema and field admission: design
 
+> **Amended 2026-12-04 for `contract` and `merger_agreement`.** `2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md` builds both classes' cores and subclass families from labels transformed from MAUD and CUAD, adds a family layer between core and subclass schemas, and adds two status words and ranks for transformed labels. Where this document differs for those two classes, that one wins.
+
 > **Amended 2026-12-03.** `2026-12-03-gold-gate-and-subclass-schemas-design.md` (ADR-0010, ADR-0011) replaces the single schema file of section 3 with one lineage per class core and one per subclass, adds the `staged` rc.19 import to section 0, and limits admission (section 5) to gold and ground truth, with silver only by recorded consensus or bypass. Where this document differs, that one wins. See `docs/plans/README.md` for what is current.
 
 Status: approved by the owner (2026-12-03), with every threshold in it provisional. The

@@ -1,9 +1,10 @@
 # Merger and contract schemas built from MAUD and CUAD: design
 
-Status: **draft for the owner's approval** (2026-12-04). The approach (section 1, a transformed
-label snapshot) was chosen by the owner on 2026-12-04; the rest is proposed. It extends
+Status: **approved by the owner (2026-12-04)**, after a builder check. The owner chose the
+approach (section 1, a transformed label snapshot) first, then approved the design as written,
+including the calls listed in its last section. It extends
 `2026-12-03-core-extraction-schema-design.md` and `2026-12-03-gold-gate-and-subclass-schemas-design.md`
-and, where it differs from them for `contract` and `merger_agreement`, proposes to amend them
+and, where it differs from them for `contract` and `merger_agreement`, amends them
 (see "What this changes in approved documents"). Every number below is provisional and becomes an
 entry in `config/thresholds.yaml` under the threshold method. A new decision record records the
 transform layer once this is approved: ADR-0017, the next number free across branches (0013 to
