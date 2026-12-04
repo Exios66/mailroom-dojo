@@ -34,7 +34,7 @@ that changes here; nothing below is rewritten until the owner confirms it. In sh
   X2 and the routing capture run (port design).
 - **Review findings** (section 10 there): F13, HF-034's parking rule comes before HF-014's
   archive rule in a first-match policy; F14, the E9 claim key adds the run's configuration
-  identity, model map included.
+  identity, model map and client profile included.
 
 ## Goal
 

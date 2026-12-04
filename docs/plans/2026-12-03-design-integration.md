@@ -223,12 +223,15 @@ order, with who starts what:
 | 8 | `mailroom-dojo fit` with the provisional costs; the sweep report | Dojo thread | 6, 7 |
 | 9 | The owner sets the costs, each with a reason (`provisional: false`) | **the owner** | 8 |
 | 10 | `mailroom-dojo fit` again with the owner's costs, then `fit --check` passes on the new registry hash (threshold design section 4: "the fit is rerun") | Dojo thread | 9 |
-| 11 | The owner sets the targets from the refit's report, each with a reason | **the owner** | 10 |
-| 12 | Admissions, one field at a time, each a paired run against the current version, pinning the refit file | owner-started runs; Dojo admission report | 11 |
+| 11 | The owner sets the targets from the refit's report, each with a reason; then `mailroom-dojo fit` once more, and `fit --check` passes on the new registry hash | **the owner**, then the Dojo thread | 10 |
+| 12 | Admissions, one field at a time, each a paired run against the current version, pinning step 11's fitted file | owner-started runs; Dojo admission report | 11 |
 
 Step 7 is the only paid step before step 12. The owner's questions in section 7 (Q2 to Q4, and
 Q10, which puts every core field's accuracy bar on this run) decide its shape and its cost. A cost change moves the registry hash, so the fit from step 8 fails
-`--check` after step 9; step 10 is what lets the admission runs pass preflight.
+`--check` after step 9; step 10 is what lets the fit pass again. Writing `targets` moves the same
+hash, so step 11 ends with one more fit: targets do not move a cutoff, so that fit changes only
+the registry hash it records, and it is what lets the admission runs pass preflight. Any later
+target or cost change needs the same refit before the next run.
 
 ## 7. Calls for the owner
 
@@ -279,7 +282,7 @@ implementer of the named step settles as proposed below; F15 and F16 needed the 
 | # | Where | Gap | Proposed resolution | Owner call |
 |:--|:--|:--|:--|:--|
 | F13 | Engine plan, HF-034 row ("ordered after HF-014's") and the order-dependent stacks risk | In the old stack HF-034 rewrites HF-014's archive result. In a first-match policy, HF-014's archive rule would match first and HF-034 would never fire | For a class that sets `caveat_acceptance_parks`, the parking rule comes before HF-014's archive rule on `arbiter`. "After" describes the old wrapper stack, not rule order. E7's router replay and the documented-order test check it | no (E2, E7) |
-| F14 | Engine plan E9 ("claim by content hash and policy"; "a duplicate upload links to the first result") | A later run with another agent-to-model map, prompt set, schema version or fit would link to a result its own header did not produce; the paired-run and fit rules already refuse a model-map mismatch | The claim key is the content hash plus the run's configuration identity: the policy, prompt set, agent-to-model map (`Run.agent_models`), engine schema version, registry and fitted-file hashes (5.1). A duplicate links only when all of them match; otherwise it is processed again | no (E9) |
+| F14 | Engine plan E9 ("claim by content hash and policy"; "a duplicate upload links to the first result") | A later run with another agent-to-model map, prompt set, schema version or fit would link to a result its own header did not produce; the paired-run and fit rules already refuse a model-map mismatch | The claim key is the content hash plus the run's configuration identity: the policy, prompt set, agent-to-model map (`Run.agent_models`), client profile hash, engine schema version, registry and fitted-file hashes (5.1). The client profile is in it because it sets the subclass-to-`record_type` map (HF-001) and the sorter's subclass descriptions (HF-057). A duplicate links only when all of them match; otherwise it is processed again | no (E9) |
 | F15 | Core design section 2 ("Enough truth", "Not near-constant"); core plan step 1 | The rules count values and the dominant share over every split, so `heldout` labels can decide whether a field passes, although admissions never read `heldout` | Compute every rule from `pool`, `calibration` and `dev` only; the evidence report shows `heldout` counts in their own column, for the milestone check | **Q9, decided 2026-12-03: yes** |
 | F16 | Core design, approach B ("the same evidence and the same bar") and section 5 | The core passes the evidence rules but no admission run measures it, so no core field meets the accuracy bar | The baseline run (section 6, step 7) measures every core field on `dev`. The candidate-accuracy bar (lower bound at least 0.80, provisional) applies to each core field; the existing-field, adherence and cost bars compare two arms and do not apply to v1. A core field under the bar is proposed for a logged eviction, which the owner confirms before the first admission | **Q10, decided 2026-12-03: yes** |
 | F17 | Core plan decision 7 and step 3's re-check | A hash chain cannot detect an edit to, or the loss of, its last entry; and the check passes when an eviction is logged but the field is still in the current version | Each schema version file names the hash of the log entry that wrote it. The re-check test checks that the current version names the log's last entry, and that no field with a logged eviction is in it | no (step 3) |
