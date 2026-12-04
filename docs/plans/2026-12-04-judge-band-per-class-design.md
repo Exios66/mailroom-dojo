@@ -1,0 +1,139 @@
+# Judge band per class and subclass: design
+
+**Decision records:** [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md) (the fit reads gold and ground truth only). No record of its own yet.
+
+Status: proposed (2026-12-04), not yet approved by the owner. It extends the approved threshold
+method design (`2026-12-03-threshold-method-design.md`, section 3) for one decision point,
+`fitted.route.judge_band`, and leaves the archive cutoff (`fitted.route.archive_cutoff`) as it
+is. Built on branch `claude/project-thread-36za03-judge-band`, stacked on the fit branch (#67).
+
+## Intent and why
+
+The owner does not want one judge band for every document: the primary classes (contract,
+corporate record, correspondence, insurance claim, merger agreement) differ in size, in how
+often they are wrong and in how much signal their core and subclass extraction schemas carry,
+so one band is unfair to some and too loose for others. The predecessor pipeline flooded human
+review: 33 of its 34 avoidable parks were judge false alarms. The owner's targets are the cost
+at about 20 million documents and a small review backlog, without letting quality slip.
+
+The threshold fit built so far fits `route.judge_band` as one cutoff per class, exactly like the
+archive cutoff (threshold method plan, as-built notes). That cannot express a band, does not look
+at subclasses and knows nothing of the judge's own errors.
+
+## 1. The band
+
+Per (class, subclass), two cutoffs on the decision point's score (the specialist's confidence):
+
+| Score | Action |
+|:--|:--|
+| `score >= high` | archive |
+| `low <= score < high` | the judge decides: its pass archives, its flag sends to review |
+| `score < low` | human review |
+
+`low <= high` always; `low == high` is an empty band (an archive cutoff alone, no judge step), and
+`low` and `high` both absent is review-all. `high` absent with `low` set means the judge sees
+everything at or above `low` and nothing is archived on the score alone.
+
+## 2. Cost of a document
+
+In review units, as in the threshold method design, with the costs of `config/thresholds.yaml`:
+
+- archived: `wrong_archive` if it is a wrong archive, plus `missed_key_field` per missed key
+  field (the document's effective core and subclass extraction schema decides which fields are
+  key; the rows carry the count);
+- judged: the judge's spend (`judge_spend_usd / dollars_per_review`), plus the archive cost
+  above when the judge passes it, or 1 (a review) when it flags it;
+- reviewed: 1;
+- every document also carries its pipeline spend (`spend_usd / dollars_per_review`), which no
+  band changes.
+
+So a judge **miss** (it passes a document that is a wrong archive or misses a key field) costs
+exactly what the archive costs; no separate `judge_miss` cost is added. A judge **false alarm**
+(it flags a safe document) costs a review plus the judge's spend. Every cost, spend and count is
+read as the exact decimal it is written as and compared as a fraction, so a tie is a tie.
+
+## 3. The fit
+
+1. **Rows.** A judge band row is a fit row with three more keys: `doc_subclass` (a token, the
+   subclass schema name), `judge_pass` (the judge's verdict on the document, true when it would
+   archive) and `judge_spend_usd`. They are required only at a decision point the registry fits
+   as a band (`fit: cost_min_band`); archive cutoff rows stay valid without them. A row needs a
+   judge verdict for every dev document, not only those an earlier band sent to the judge (the
+   measurement run asks the judge on every document). Every existing refusal holds: silver rows,
+   any split but dev (held-out is never read), non-token ids, duplicate documents, numbers past
+   the float range; a bad file exits 2.
+2. **Search.** Candidate cutoffs are the distinct scores and "above every score". The mean cost
+   of every pair `low <= high` is found in one sorted pass with prefix sums (for each `low`, the
+   cheapest `high` at or above it). **Ties** go to more review (the higher `low`), then to fewer
+   archives on the score alone (the higher `high`).
+3. **Cross-fitting.** As for the archive cutoff: the scorable rows of the decision point are
+   sorted by document id, shuffled with `method.seed` and dealt into `method.folds` folds; each
+   fold is decided by the band fitted on the other folds, and every count, rate and cost comes
+   only from those held-out decisions, with Clopper-Pearson upper bounds at
+   `method.confidence`. The band a (sub)class finally gets is fitted once on all its fitting
+   rows.
+4. **Small subclasses.** A subclass with at least `method.min_documents` scorable rows is fitted
+   on its own rows (`fitted`). A smaller one, when `policy.judge_band_class_pool` is 1, takes the
+   band fitted on every row of **its own primary class** (`class_pooled`), never on another
+   class's rows; when it is 0, or the class pool is also below `method.min_documents`, it gets no
+   band and reviews everything (`too_few`). The owner's choice between the two is pending; 1 is
+   the recommended default, and switching is a registry edit.
+5. **Signal first** (predecessor lessons, L3). Before a band is fitted, the score's AUROC for
+   "safe to archive" (not a wrong archive, no missed key field) is checked on the rows the band
+   would be fitted on (the subclass's own or its class pool). No signal gives `no_signal` and
+   review-all. A (sub)class with no correct document to archive is `review_all`.
+6. **The judge's quality bar.** Out of fold, on the fitting rows the fold bands send to the
+   judge, the judge's **miss rate** is the share of its passes that are unsafe, with its
+   Clopper-Pearson upper bound. When that bound is above `policy.judge_max_miss_rate_upper`, the
+   judge is not trusted there: the band collapses to no judge step (`low == high`, the cheapest
+   archive cutoff alone, which may be review-all) and the basis is `judge_unreliable`. With no
+   judge pass there is no miss to bound and the bar holds.
+7. **The judge's false-alarm rate** (the predecessor's pain point) is reported per band out of
+   fold (flags among the judged safe documents) and per class over every scorable row (the judge
+   is not fitted, so its verdicts are not tuned to these rows), beside its miss rate.
+
+## 4. Output and report
+
+- `fitted.route.judge_band` holds, per class and subclass: `low`, `high`, `basis`, the signal
+  check, `n`, `unscorable`, the out-of-fold counts (archived on score, judged, judge passes,
+  reviewed, wrong archives, missed key fields), the judge share and review share, the wrong rate
+  per archive, the judge's miss and false-alarm rates, each with its upper bound, the mean cost
+  and mean spend, and the quality bar's own figures on the fitting rows.
+- `rows_by_tier` counts gold and ground-truth rows per class and subclass.
+- `judge_quality` gives the judge's miss and false-alarm rates per class over every scorable row.
+- Projections per class and in total: reviews and judge calls per million documents (out of
+  fold for scorable rows, the final band for unscorable ones), each with a Clopper-Pearson upper
+  bound, and model spend per million (pipeline plus judge spend) with the seeded bootstrap bound.
+- The sweep reruns the band fit for each provisional cost; `ceiling_breaches` names each band
+  whose out-of-fold review rate is above `policy.review_ceiling_share`. The ceiling does not
+  constrain a band in this version (it is 1.0 today); see the open questions.
+- The report gets a band table per class and subclass, the judge quality table and the
+  projections with judge calls per million.
+- The fitted YAML stays canonical: the same inputs give the same bytes. An archive-only fit is
+  unchanged apart from the code and registry hashes: the band's registry entries are read, and
+  listed, only when a band decision point has rows, and the rows hash leaves out absent judge keys.
+
+## 5. Registry changes
+
+- `fitted.route.judge_band`: `per: subclass`, `fit: cost_min_band` (the loader accepts these two
+  values beside `class` and `cost_min`; the fit refuses any other pairing).
+- `policy.judge_max_miss_rate_upper`: 0.10, provisional.
+- `policy.judge_band_class_pool`: 1, provisional (owner choice pending).
+- No new cost: a judge miss costs what its archive costs, and judge spend is measured per row.
+- No grid: the search is exact over the distinct scores.
+
+## Testing
+
+Synthetic rows only, no model call, never a held-out row. Each behaviour named, each shown red
+under one deliberate mutation: the band minimises cost against a brute-force search
+(property); `low <= high`; ties to more review; out-of-fold rates (a planted row); the fallback
+never pools across classes; the quality bar collapses the band; refusals of missing judge keys;
+byte determinism; the archive cutoff's fitted output is unchanged.
+
+## Calls made without the owner (correct if wrong)
+
+- A judge miss costs the archive costs; no separate cost entry.
+- The miss rate is per judge pass (like the wrong rate per archive); the false-alarm rate is per
+  judged safe document.
+- No signal on the score gives review-all, even though "judge everything" needs no score signal.
+- The review ceiling is reported for bands but does not constrain them.
