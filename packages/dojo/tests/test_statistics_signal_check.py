@@ -92,3 +92,15 @@ def test_non_finite_score_is_refused():
     """A NaN score has no rank."""
     with pytest.raises(ValueError, match="finite"):
         rank_auroc([0.1, float("nan")], [True, False])
+
+
+@pytest.mark.parametrize(("per_side", "passes"), [(2, False), (12, True)])
+def test_tiny_perfectly_separated_sample_is_not_vouched_for(per_side, passes):
+    """Regression: Hanley-McNeil's error is 0 at an AUROC of 1, so two positives above two
+    negatives passed the check. The bound uses at least the error under no signal (AUROC 0.5),
+    so a sample too small to rule out chance stays ``no_signal``."""
+    scores = [0.1 * i for i in range(2 * per_side)]
+    labels = [False] * per_side + [True] * per_side
+    check = signal_check(scores, labels, confidence=0.95)
+    assert check.auroc == 1.0
+    assert has_signal(check, 0.5) is passes

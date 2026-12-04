@@ -9,14 +9,15 @@ cutoff only when that bound is above a registered minimum.
 - :func:`rank_auroc` is the Mann-Whitney statistic: the share of (positive, negative) pairs
   the score orders correctly, ties counting half, computed exactly from counts in one sorted
   pass.
-- :func:`signal_check` adds the one-sided lower bound at ``confidence`` from the Hanley and
-  McNeil (1982) standard error, clipped to ``[0, 1]``.
+- :func:`signal_check` adds the one-sided lower bound at ``confidence``. Its standard error is
+  the larger of the Hanley and McNeil (1982) error at the observed AUROC and the error under no
+  signal (an AUROC of 0.5, the Mann-Whitney null), and the bound is clipped to ``[0, 1]``.
 - :func:`has_signal` says whether that bound is strictly above ``min_auroc_lower``; an
   undefined AUROC (no positives or no negatives) never has signal.
 
-The Hanley-McNeil error is an approximation: with very few documents, or an AUROC of exactly
-0 or 1, it is small or zero, so a tiny sample can pass. The fit pools a class below
-``min_documents`` before this check, which bounds how small that sample gets.
+The Hanley-McNeil error alone is zero at an AUROC of exactly 0 or 1, so two positives above two
+negatives would pass; the floor at the null error keeps a sample too small to rule out chance
+from being vouched for. The fit also pools a class below ``min_documents`` before this check.
 
 Pure and deterministic: no global state, clock or randomness.
 """
@@ -102,7 +103,8 @@ def signal_check(scores: Sequence[float], positive: Sequence[bool], *, confidenc
     if auroc is None:
         return SignalCheck(None, None, positives, negatives)
     z = float(ndtri(level))
-    lower = auroc - z * hanley_mcneil_se(auroc, positives, negatives)
+    null_se = math.sqrt((positives + negatives + 1) / (12.0 * positives * negatives))
+    lower = auroc - z * max(hanley_mcneil_se(auroc, positives, negatives), null_se)
     return SignalCheck(auroc, min(1.0, max(0.0, lower)), positives, negatives)
 
 
