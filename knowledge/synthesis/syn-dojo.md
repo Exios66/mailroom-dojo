@@ -2,7 +2,7 @@
 title: The Dojo, where every run is scored
 type: synthesis
 created: '2026-12-03'
-updated: '2026-12-03'
+updated: '2026-12-04'
 status: draft
 author: llm
 summary: The Dojo's role (read-only scoring of records against labels), what is ported so far, and how parity is proved.
@@ -43,6 +43,10 @@ variable, no clock, no network. The profile for the sample client is part of
   serves [[req-r2]], [[req-r3]], [[req-r4]], [[req-r6]], [[req-r8]] and [[req-r9]].
 - D2 ([[src-plans-2026-11-18-dojo-d2-measures-plan]]): the `Measure` type (one number with
   its sample size, cost basis, label status and provenance) and the flat metric table.
+- G3 of the gold gate plan (#53, `abc20b2`): the Dojo scores only the fields of a
+  document's effective subclass schema (`field_scoring/applicability.py`), and each measure
+  reports the label tiers it rests on (`label_tiers`), so headline values need gold or
+  ground truth ([[syn-core-extraction-schemas]]).
 
 **Proof it scores right.** Parity with the old scorers is proved on recorded outputs
 ([[src-packages-dojo-docs-golden-parity]]); every intended difference, and every old

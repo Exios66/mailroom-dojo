@@ -46,7 +46,9 @@ evidence contract ([[src-claude-rules-evidence-contract]]), the PR flow
 mode ([[src-claude-rules-code-mode]]), test-suite upkeep
 ([[src-claude-rules-test-suite-upkeep]]), file organization
 ([[src-claude-rules-file-organization]]), label work ([[src-claude-rules-label-work]]),
-parallel work ([[src-claude-rules-parallel-work]]) and wiki upkeep
+parallel work ([[src-claude-rules-parallel-work]]), roadmap trackers
+([[src-claude-rules-roadmap-trackers]], since #34: claim a step on its tracker before
+starting, record shipped work with its evidence) and wiki upkeep
 ([[src-claude-rules-wiki-upkeep]]), which makes this wiki the first resource reference. The
 package dependency rule is in
 [[syn-package-architecture]]; how plans and decisions trace to requirements is in

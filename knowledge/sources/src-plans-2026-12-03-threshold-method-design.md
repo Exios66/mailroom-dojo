@@ -20,7 +20,7 @@ relations:
 
 # Threshold method: design
 
-Repository path: `docs/plans/2026-12-03-threshold-method-design.md` (at `551bcad`).
+Repository path: `docs/plans/2026-12-03-threshold-method-design.md` (at `90651bc`).
 
 Status line: approved by the owner (2026-12-03)
 

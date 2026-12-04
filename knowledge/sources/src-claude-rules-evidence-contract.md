@@ -15,7 +15,7 @@ repo_path: .claude/rules/evidence-contract.md
 
 # Evidence contract
 
-Repository path: `.claude/rules/evidence-contract.md` (at `551bcad`).
+Repository path: `.claude/rules/evidence-contract.md` (at `90651bc`).
 
 First paragraph: **Nothing is "done", "fixed", "passing" or "working" until you hold evidence for it.** This applies to the orchestrator, every subagent report, commit messages and PR descriptions. A claim without evidence is a guess: label it as one or drop it.
 
@@ -24,5 +24,6 @@ First paragraph: **Nothing is "done", "fixed", "passing" or "working" until you 
 - [[pkg-record]] (backticked repo path, names the package)
 - [[req-r8]] (requirement reference)
 - [[src-agents]] (backticked repo path)
+- [[src-claude-rules-roadmap-trackers]] (backticked repo path)
 - [[src-claude-rules-wiki-upkeep]] (backticked repo path)
 - [[src-github-pull-request-template]] (backticked repo path)
