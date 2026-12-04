@@ -39,6 +39,7 @@ table, which says which work thread owns which branch.
 
 | PR | Branch (head) | What it holds | Waits on |
 |:---|:---|:---|:---|
+| #53 | `claude/project-thread-5thpq2` (`3d5cbe5`) | Gold gate step G3 (#46): the Dojo scores each document on its effective extraction schema (`score_extraction(schema=...)`, `field_scoring/applicability.py`) and carries label tiers on fields and on every `Measure`; a labelled headline over silver is refused. Scoring refactor tracker #52 | Draft; the owner removing the server-appended footer, confirming the build note under the plan's G3 heading, and the merge go-ahead |
 | #35 | `claude/project-thread-x3dsfb` (`a71b10f`) | The MAUD and CUAD build plan, tasks 1 to 11 (`docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan.md`) and its row in `docs/plans/README.md` | A merge conflict with `main` in `docs/plans/README.md` since #33 merged; then the owner's merge go-ahead |
 | #34 | `claude/project-thread-tosj5e` (`7e35462`) | A binding rule `.claude/rules/roadmap-trackers.md` (read #21 or #25 and its live-work table first, claim a step, record shipped work with evidence) and pointers to it in `CLAUDE.md`, `AGENTS.md` and other agent files | Merges with `main` cleanly (`git merge-tree`); the owner's merge go-ahead |
 | #32 | `claude/project-thread-cnejpb` (`a6eaa7d`) | 27 specialist prompts generated from the v1 core schemas and field contracts (`config/prompts/core_v1/`), the builder and `make prompts` drift check, ADR-0018 and ADR-0019 (proposed), draft MAUD and CUAD field contracts | Merge conflicts with `main` in `docs/adr/README.md` and `docs/plans/README.md` since #33 merged, and in this page once the wiki refresh after #33 lands; the owner's call on ADR-0018 and ADR-0019 and the subclass descriptions |
@@ -60,6 +61,7 @@ uses 0013 and 0014, #32 uses 0018 and 0019.
 
 ## What changes in the wiki when each merges
 
+- **#53:** [[syn-core-extraction-schemas]] says the Dojo scores on the effective schemas; the Dojo package page and the requirements map name `field_scoring/applicability.py` and `Measure.label_tiers` after the re-ingest.
 - **#35:** a new source page for the build plan; [[syn-core-extraction-schemas]] names it
   beside the MAUD and CUAD design.
 - **#34:** a new source page for the roadmap-trackers rule; [[syn-workspace-overview]] lists
