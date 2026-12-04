@@ -106,6 +106,8 @@ with the shape agreed with that design's thread.
 Calls made without the owner (correct if wrong): the families above; members are eligible for
 the quorum by documents, a member the field is not offered for counting at share zero; a family
 exclude needs every member with enough labelled documents to lack the field; subclass excludes
-apply to family adds too; held-out shares use documents as the denominator (the report counts
-labelled documents per set only for a class); with two members, "at least half" is met by one
+apply to family adds too; held-out shares are valued over labelled documents of the set, estimated by
+spreading a subclass's labelled documents over its sets by their documents (the report counts
+labelled documents per set only for a class; a `labelled_by_set` on a subclass row is used when
+present); with two members, "at least half" is met by one
 member, which a quorum of 0.67 would close.

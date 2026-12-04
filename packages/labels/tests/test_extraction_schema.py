@@ -1321,3 +1321,36 @@ def test_derivation_rules_refuse_a_grid_without_the_current_value() -> None:
         parse_derivation_rules({**DERIVATION_RAW, "calibration": cal}, name="d", digest="d")
     with pytest.raises(ConfigError, match="family_min_lift must be a number of at least 1"):
         derivation_rules(family_min_lift=0.5)
+
+
+def test_unlabelled_documents_do_not_dilute_a_family_share() -> None:
+    from mailroom_labels.schema_families import family_numbers, field_meta
+
+    # 12 valued of 20 labelled in a 58-document member; 0 of 40 labelled outside
+    row = field_row(
+        "money", [], {"cash": sub_row(12, 20, documents=58), "stock": sub_row(0, 40, documents=40)}
+    )
+    numbers = family_numbers(field_meta("m", "p", row), row["by_subclass"], ["cash"], ["stock"])
+    assert numbers.share == Fraction(12, 20) and numbers.outside == 0
+    assert numbers.members == ((58, Fraction(12, 20)),)  # eligible by documents, share by labelled
+
+
+def test_unlabelled_documents_do_not_dilute_a_heldout_share() -> None:
+    from mailroom_labels.schema_families import heldout_failing
+
+    policy = derivation_rules().policy
+    # 10 of 40 documents labelled, all valued, 5 of them in the 20 held-out documents: valued on
+    # every labelled held-out document, never on the 40 labelled ones elsewhere
+    row = field_row(
+        "name",
+        [],
+        {
+            "sparse": sub_row(10, 10, documents=40, heldout=(20, 5)),
+            "rest": sub_row(0, 40, documents=40, heldout=(20, 0)),
+        },
+    )
+    meta = __import__("mailroom_labels.schema_families", fromlist=["field_meta"]).field_meta("c", "f", row)
+    assert heldout_failing(meta, row["by_subclass"], "sparse", ["rest"], "heldout", policy) == []
+    exact = copy.deepcopy(row["by_subclass"])
+    exact["sparse"]["labelled_by_set"] = {"heldout": 50}  # a report that counts them per set wins
+    assert "heldout_share_gap" in heldout_failing(meta, exact, "sparse", ["rest"], "heldout", policy)

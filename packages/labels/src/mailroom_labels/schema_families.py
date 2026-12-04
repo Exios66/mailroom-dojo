@@ -347,15 +347,23 @@ def heldout_failing(
     policy: FamilyPolicy,
 ) -> list[str]:
     """Does a subclass add replicate outside the documents that chose it? Its share on the
-    held-out set alone (valued over documents, since the report counts labelled documents per
-    set only for a class) must still clear the family gap and lift over the rest of the class on
-    that set."""
+    held-out set alone must still clear the family gap and lift over the rest of the class on
+    that set. The share is valued over labelled documents of the set: a row's
+    ``labelled_by_set`` when the report has it, else the row's labelled documents spread over
+    its sets in proportion to their documents, so unlabelled documents do not dilute it."""
 
     def set_share(rows: Iterable[Mapping[str, Any] | None]) -> Fraction | None:
-        p = pool(rows)
-        if p is None:
-            return None
-        return share(p["valued_by_set"].get(set_name, 0), p["documents_by_set"].get(set_name, 0))
+        valued, labelled = 0, Fraction(0)
+        for r in rows:
+            if r is None:
+                continue
+            valued += r["valued_by_set"].get(set_name, 0)
+            by_set = r.get("labelled_by_set")
+            if isinstance(by_set, Mapping):
+                labelled += by_set.get(set_name, 0)
+            elif r["documents"]:
+                labelled += Fraction(r["documents_by_set"].get(set_name, 0) * r["labelled"], r["documents"])
+        return Fraction(valued) / labelled if labelled else None
 
     mine = set_share([member_row(meta, by_subclass, sub)])
     rest = set_share(member_row(meta, by_subclass, s) for s in others) or Fraction(0)
