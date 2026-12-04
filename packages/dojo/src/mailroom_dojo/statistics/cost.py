@@ -9,21 +9,37 @@ among the distinct scores and "above every score" (``None``: review all). Ties g
 higher cutoff, the side with more review. The search compares exact fractions, so a tie is a
 tie and never a rounding accident.
 
-Pure and deterministic: no global state, clock or randomness.
+:func:`cross_fit_by_class` fits a cutoff per class and reports its rates out of fold: the
+scorable rows are sorted by document id, shuffled with ``random.Random(seed)`` and dealt into
+``folds`` folds; each fold is decided by the cutoff fitted on the other folds, and every count,
+rate and cost comes only from those held-out decisions, with exact (Clopper-Pearson) upper
+bounds at ``confidence``. The cutoff a class finally gets is fitted once on all its rows. A
+class with fewer than ``min_documents`` scorable rows takes the cutoff fitted on every class's
+rows (``pooled``); a class whose cutoff archives none of its correct documents, or that has
+no scorable document, reviews everything (``review_all``).
+
+Pure and deterministic: no global state or clock, and the only randomness is the seeded
+shuffle.
 """
 
 from __future__ import annotations
 
 import math
 import numbers
+import random
 from collections.abc import Sequence
 from dataclasses import dataclass
 from fractions import Fraction
-from typing import Any
+from typing import Any, Literal
+
+from ._checks import validate_confidence, validate_count
+from .calibration import clopper_pearson_upper
 
 __all__ = [
+    "ClassFit",
     "Costs",
     "FitRow",
+    "cross_fit_by_class",
     "cutoff_at_min_cost",
     "doc_cost",
 ]
@@ -146,3 +162,146 @@ def cutoff_at_min_cost(rows: Sequence[FitRow], costs: Costs) -> float | None:
     than reviewing everything, gives ``None``.
     """
     return _cheapest(_candidates(rows, costs)).cutoff
+
+
+Basis = Literal["fitted", "pooled", "review_all"]
+
+
+@dataclass(frozen=True)
+class ClassFit:
+    """One class's cutoff and its out-of-fold outcome.
+
+    ``cutoff`` is fitted on all the rows its ``basis`` names (``None``: review all). Every
+    count, rate and cost is out of fold: ``n`` scorable documents (``unscorable`` ones are only
+    counted), ``archived`` of them, ``wrong`` of those archives, ``reviewed`` and the
+    ``missed_key_fields`` the archives missed. ``wrong_rate`` is per archive, ``review_rate``
+    per document, each with its one-sided upper bound; ``mean_cost`` is in review units per
+    document, spend included, and ``mean_spend_usd`` the mean model spend. A rate with no
+    denominator is ``None``.
+    """
+
+    doc_class: str
+    cutoff: float | None
+    basis: Basis
+    n: int
+    unscorable: int
+    archived: int
+    wrong: int
+    reviewed: int
+    missed_key_fields: int
+    mean_cost: float | None
+    mean_spend_usd: float | None
+    wrong_rate: float | None
+    wrong_rate_upper: float | None
+    review_rate: float | None
+    review_rate_upper: float | None
+
+
+def _archives_a_correct_row(rows: Sequence[FitRow], cutoff: float | None) -> bool:
+    return cutoff is not None and any(not row.archive_wrong and row.score >= cutoff for row in rows)
+
+
+def _class_fit(
+    doc_class: str,
+    rows: Sequence[FitRow],
+    unscorable: int,
+    decide: Sequence[float | None] | None,
+    fold_of: dict[str, int],
+    cutoff: float | None,
+    basis: Basis,
+    costs: Costs,
+    confidence: float,
+) -> ClassFit:
+    """Count one class's out-of-fold decisions. ``decide`` holds each fold's cutoff, or is
+    ``None`` when every row is reviewed."""
+    archived = wrong = missed = 0
+    cost_terms: list[float] = []
+    for row in rows:
+        fold_cutoff = None if decide is None else decide[fold_of[row.doc_id]]
+        is_archived = fold_cutoff is not None and row.score >= fold_cutoff
+        if is_archived:
+            archived += 1
+            wrong += row.archive_wrong
+            missed += row.missed_key_fields
+        cost_terms.append(doc_cost(row, is_archived, costs))
+    n = len(rows)
+    reviewed = n - archived
+    return ClassFit(
+        doc_class=doc_class,
+        cutoff=cutoff,
+        basis=basis,
+        n=n,
+        unscorable=unscorable,
+        archived=archived,
+        wrong=wrong,
+        reviewed=reviewed,
+        missed_key_fields=missed,
+        mean_cost=math.fsum(cost_terms) / n if n else None,
+        mean_spend_usd=math.fsum(row.spend_usd for row in rows) / n if n else None,
+        wrong_rate=wrong / archived if archived else None,
+        wrong_rate_upper=clopper_pearson_upper(wrong, archived, confidence=confidence),
+        review_rate=reviewed / n if n else None,
+        review_rate_upper=clopper_pearson_upper(reviewed, n, confidence=confidence),
+    )
+
+
+def _fold_cutoffs(
+    rows: Sequence[FitRow], fold_of: dict[str, int], folds: int, costs: Costs
+) -> list[float | None]:
+    """Each fold's cutoff, fitted on the rows of every other fold."""
+    return [
+        cutoff_at_min_cost([row for row in rows if fold_of[row.doc_id] != fold], costs)
+        for fold in range(folds)
+    ]
+
+
+def cross_fit_by_class(
+    rows: Sequence[FitRow],
+    costs: Costs,
+    *,
+    folds: int,
+    seed: int,
+    confidence: float,
+    min_documents: int,
+) -> list[ClassFit]:
+    """Fit a cutoff per class and report its outcome out of fold, sorted by class.
+
+    Every argument is required: the fit command passes the registry's values, so no decision
+    rests on a library default. Two rows with one document id are refused.
+    """
+    if isinstance(folds, bool) or not isinstance(folds, int) or folds < 2:
+        raise ValueError(f"folds must be an integer of at least 2; got {folds!r}")
+    if isinstance(seed, bool) or not isinstance(seed, int):
+        raise ValueError(f"seed must be an integer; got {seed!r}")
+    min_documents = validate_count(min_documents, "min_documents")
+    confidence = validate_confidence(confidence)
+    _check_costs(costs)
+    seen: set[str] = set()
+    for row in rows:
+        if row.doc_id in seen:
+            raise ValueError(f"document {row.doc_id} has more than one row")
+        seen.add(row.doc_id)
+    scorable = sorted((row for row in rows if row.scorable), key=lambda row: row.doc_id)
+    shuffled = list(scorable)
+    random.Random(seed).shuffle(shuffled)
+    fold_of = {row.doc_id: index % folds for index, row in enumerate(shuffled)}
+    classes = sorted({row.doc_class for row in rows})
+    pooled_cutoff = cutoff_at_min_cost(scorable, costs)
+    pooled_folds = _fold_cutoffs(scorable, fold_of, folds, costs)
+    out: list[ClassFit] = []
+    for doc_class in classes:
+        own = [row for row in scorable if row.doc_class == doc_class]
+        unscorable = sum(1 for row in rows if row.doc_class == doc_class and not row.scorable)
+        basis: Basis
+        if len(own) >= min_documents:
+            basis, cutoff, decide = (
+                "fitted",
+                cutoff_at_min_cost(own, costs),
+                _fold_cutoffs(own, fold_of, folds, costs),
+            )
+        else:
+            basis, cutoff, decide = "pooled", pooled_cutoff, pooled_folds
+        if not _archives_a_correct_row(own, cutoff):
+            basis, cutoff, decide = "review_all", None, None
+        out.append(_class_fit(doc_class, own, unscorable, decide, fold_of, cutoff, basis, costs, confidence))
+    return out

@@ -7,6 +7,7 @@ cutoff of ``None`` means review every document.
 
 from __future__ import annotations
 
+import dataclasses
 import random
 from fractions import Fraction
 
@@ -14,9 +15,12 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
+from mailroom_dojo.statistics.calibration import clopper_pearson_upper
 from mailroom_dojo.statistics.cost import (
+    ClassFit,
     Costs,
     FitRow,
+    cross_fit_by_class,
     cutoff_at_min_cost,
     doc_cost,
 )
@@ -83,7 +87,7 @@ def test_tie_goes_to_higher_cutoff():
     """Two cutoffs with the same mean cost: the higher one (more review) wins."""
     # Archiving the 0.8 row saves 1 review but costs one missed field at 1: the same cost.
     costs = Costs(wrong_archive=20, missed_key_field=1, dollars_per_review=1.5)
-    rows =[row("a", 0.9), row("b", 0.8, missed=1), row("c", 0.7, wrong=True)]
+    rows = [row("a", 0.9), row("b", 0.8, missed=1), row("c", 0.7, wrong=True)]
     assert mean_cost(rows, 0.9, costs) == mean_cost(rows, 0.8, costs)
     assert cutoff_at_min_cost(rows, costs) == 0.9
 
@@ -170,3 +174,111 @@ def test_chosen_cutoff_is_optimal(raw, wrong_cost, missed_cost):
     assert all(best <= mean_cost(rows, candidate, costs) for candidate in candidates)
     higher = [c for c in candidates if c is None or (chosen is not None and c > chosen)]
     assert all(mean_cost(rows, c, costs) > best for c in higher if c != chosen)
+
+
+# --- Task 3: cross-fit, pooling and bounds -------------------------------------------------------
+
+FIT = {"folds": 5, "seed": 42, "confidence": 0.95, "min_documents": 60}
+
+
+def by_class(fits: list[ClassFit]) -> dict[str, ClassFit]:
+    return {fit.doc_class: fit for fit in fits}
+
+
+def test_rates_are_out_of_fold():
+    """A planted row that alone moves the in-sample cutoff does not change its own fold's decision."""
+    rows = [row(f"w{i:03d}", 0.1 + i / 1000, wrong=True) for i in range(80)]
+    planted = row("planted", 0.99)
+    fit = by_class(cross_fit_by_class([*rows, planted], COSTS, **FIT))["letter"]
+    assert cutoff_at_min_cost(rows, COSTS) is None
+    assert fit.cutoff == 0.99  # the final cutoff is fitted on every row, the planted one included
+    assert fit.basis == "fitted"
+    assert (fit.archived, fit.reviewed, fit.n) == (0, 81, 81)  # its own fold never saw it
+
+
+def test_small_class_uses_pooled_cutoff():
+    """Below min_documents a class takes the cutoff fitted on every class (59 rows), at it its own (60)."""
+    big = [row(f"a{i:03d}", (0.5, 0.7, 0.9)[i % 3], doc_class="big") for i in range(120)]
+    big += [row(f"b{i:03d}", 0.4, wrong=True, doc_class="big") for i in range(100)]
+    for size, basis, cutoff in ((59, "pooled", 0.5), (60, "fitted", 0.3)):
+        small = [row(f"s{i:03d}", (0.6, 0.3)[i % 2], doc_class="small") for i in range(size)]
+        fit = by_class(cross_fit_by_class(big + small, COSTS, **FIT))["small"]
+        assert (fit.basis, fit.cutoff, fit.n) == (basis, cutoff, size)
+
+
+def test_class_with_no_correct_archive_is_review_all():
+    """No correct archive at any cutoff, or no scorable document at all: review all, never a cutoff of 0."""
+    wrong = [row(f"w{i:03d}", i / 100, wrong=True, doc_class="bad") for i in range(80)]
+    empty = [row("u1", 0.9, doc_class="empty", scorable=False)]
+    fits = by_class(cross_fit_by_class(wrong + empty, COSTS, **FIT))
+    bad, none = fits["bad"], fits["empty"]
+    assert (bad.basis, bad.cutoff, bad.archived, bad.reviewed, bad.review_rate) == (
+        "review_all",
+        None,
+        0,
+        80,
+        1.0,
+    )
+    assert (none.basis, none.cutoff, none.n, none.unscorable) == ("review_all", None, 0, 1)
+    assert none.review_rate is None and none.wrong_rate is None
+
+
+def test_pooled_cutoff_that_archives_nothing_correct_is_review_all():
+    """A small class whose rows all sit below the pooled cutoff archives nothing correct: review all."""
+    big = [row(f"a{i:03d}", 0.9, doc_class="big") for i in range(100)]
+    big += [row(f"b{i:03d}", 0.4, wrong=True, doc_class="big") for i in range(100)]
+    small = [row(f"s{i:03d}", 0.2, doc_class="small") for i in range(10)]
+    fit = by_class(cross_fit_by_class(big + small, COSTS, **FIT))["small"]
+    assert (fit.basis, fit.cutoff, fit.archived) == ("review_all", None, 0)
+
+
+def test_rates_carry_clopper_pearson_bounds():
+    """Wrong rate is per archive and review rate per document, each with its exact upper bound."""
+    rows = [row(f"r{i:03d}", 0.9) for i in range(100)] + [
+        row(f"w{i:03d}", 0.2, wrong=True) for i in range(20)
+    ]
+    fit = by_class(cross_fit_by_class(rows, COSTS, **FIT))["letter"]
+    assert (fit.archived, fit.wrong, fit.reviewed) == (100, 0, 20)
+    assert fit.wrong_rate == 0.0
+    assert fit.wrong_rate_upper == clopper_pearson_upper(0, 100, confidence=0.95)
+    assert fit.review_rate == 20 / 120
+    assert fit.review_rate_upper == clopper_pearson_upper(20, 120, confidence=0.95)
+    assert fit.mean_cost == pytest.approx(20 / 120)
+
+
+def test_row_order_does_not_change_the_result():
+    """The fit sorts by document id before folding, so a shuffled input gives the same fits."""
+    generator = random.Random(3)
+    rows = [
+        row(f"d{i:03d}", round(generator.random(), 2), wrong=generator.random() < 0.3, doc_class="ab"[i % 2])
+        for i in range(150)
+    ]
+    first = cross_fit_by_class(rows, COSTS, **FIT)
+    generator.shuffle(rows)
+    assert cross_fit_by_class(rows, COSTS, **FIT) == first
+
+
+def test_unscorable_rows_are_counted_not_scored():
+    """Unscorable rows are counted per class and change no count, rate or cutoff."""
+    generator = random.Random(5)
+    rows = [row(f"d{i:03d}", round(generator.random(), 2), wrong=generator.random() < 0.2) for i in range(90)]
+    extra = [row(f"u{i}", 0.95, wrong=True, scorable=False) for i in range(7)]
+    plain = by_class(cross_fit_by_class(rows, COSTS, **FIT))["letter"]
+    mixed = by_class(cross_fit_by_class(rows + extra, COSTS, **FIT))["letter"]
+    assert mixed.unscorable == 7
+    assert mixed == dataclasses.replace(plain, unscorable=7)
+
+
+def test_duplicate_document_ids_are_refused():
+    """Two rows for one document would count it twice."""
+    with pytest.raises(ValueError, match="d1"):
+        cross_fit_by_class([row("d1", 0.5), row("d1", 0.6)], COSTS, **FIT)
+
+
+@pytest.mark.parametrize(
+    "change", [{"folds": 1}, {"min_documents": -1}, {"confidence": 1.0}], ids=["one-fold", "negative", "conf"]
+)
+def test_bad_method_values_are_refused(change):
+    """Fewer than two folds, a negative minimum or a confidence outside (0, 1) is refused."""
+    with pytest.raises(ValueError):
+        cross_fit_by_class([row("d1", 0.5)], COSTS, **{**FIT, **change})
