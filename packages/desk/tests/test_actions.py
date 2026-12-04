@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta, tzinfo
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -178,6 +178,46 @@ def test_the_lease_comes_from_the_policy(env: SimpleNamespace) -> None:
     assert done.case.lease_expires_at == T0 + timedelta(minutes=5)
     with pytest.raises(ValueError):
         env.desk.claim("r1", "d1", pol, reviewer="rv-a", minutes=11)
+
+
+class _FallBack(tzinfo):
+    """A local zone whose offset follows ``fold`` alone (-07:00, or -08:00 in the repeated
+    hour), as on a DST fall-back day: comparison and arithmetic within one zone ignore
+    ``fold``, conversion to UTC does not."""
+
+    def utcoffset(self, dt: datetime | None) -> timedelta:
+        return timedelta(hours=-8 if dt is not None and dt.fold else -7)
+
+    def dst(self, dt: datetime | None) -> timedelta:
+        return timedelta(0)
+
+
+_ZONE = _FallBack()
+EARLY = datetime(2026, 11, 20, 1, 45, tzinfo=_ZONE)  # 08:45Z, the first 01:45
+LATE = datetime(2026, 11, 20, 1, 15, fold=1, tzinfo=_ZONE)  # 09:15Z, the repeated 01:15
+
+
+def test_a_lease_on_a_local_clock_in_a_dst_fold_lasts_its_length(env: SimpleNamespace) -> None:
+    """Regression (PR 18 review): a claim at the repeated 01:15 (fold 1) got a lease ending
+    at 01:45 fold 0, 30 minutes before the claim, so the case was open again at once."""
+    opened(env)
+    local = Desk(env.root, clock=lambda: LATE, registry=open_registry())
+    done = local.claim("r1", "d1", env.policy, reviewer="rv-a")
+    assert done.case.lease_expires_at == LATE.astimezone(UTC) + LEASE
+    assert (done.case.status, done.case.claimed_by) == ("claimed", "rv-a")
+
+
+def test_defer_compares_local_times_as_instants(env: SimpleNamespace) -> None:
+    """Regression (PR 18 review): ``until`` was compared with the clock's now within one
+    zone, which ignores ``fold``: a past deadline passed and a future one was refused."""
+    opened(env)
+    before = segment_files(env.root)
+    with pytest.raises(ValueError, match="after"):
+        Desk(env.root, clock=lambda: LATE, registry=open_registry()).defer("r1", "d1", EARLY, reviewer="rv-a")
+    assert segment_files(env.root) == before
+    local = Desk(env.root, clock=lambda: EARLY, registry=open_registry())
+    done = local.defer("r1", "d1", LATE, reviewer="rv-a")
+    assert (done.case.status, done.case.deferred_until) == ("deferred", LATE.astimezone(UTC))
 
 
 def test_assign_then_only_the_assignee_may_claim(env: SimpleNamespace) -> None:

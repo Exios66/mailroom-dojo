@@ -689,7 +689,7 @@ class Desk:
         def decide(case: CaseState, now: datetime) -> _Write:
             actor = self._who(reviewer, role, token)
             _not_held_by_other(case, actor.id)
-            if until <= now:
+            if until.astimezone(UTC) <= now.astimezone(UTC):  # as instants: one zone ignores fold
                 raise ValueError("until must be after the desk clock's now")
             return _Write(payload=draft.model_copy(update={"actor": actor}).model_dump(mode="json"))
 

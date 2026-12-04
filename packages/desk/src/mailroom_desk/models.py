@@ -548,12 +548,13 @@ class CaseState(BaseModel):
 
 
 def due(start: datetime, hours: float) -> datetime:
-    """``start`` plus ``hours`` (finite, positive), saturating at ``END_OF_TIME``: a start
-    near 9999-12-31 never raises ``OverflowError`` (the fold lists such a case as an
-    anomaly)."""
+    """``start`` plus ``hours`` (finite, positive) of elapsed time, in UTC, saturating at
+    ``END_OF_TIME``: a start near 9999-12-31 never raises ``OverflowError`` (the fold lists
+    such a case as an anomaly). Counted in UTC because adding within a local zone ignores
+    ``fold``: in a DST fall-back hour it can land before ``start``."""
     if not math.isfinite(hours):
         raise ValueError("hours must be finite")
     try:
-        return start + timedelta(hours=hours)
+        return start.astimezone(UTC) + timedelta(hours=hours)
     except OverflowError:
         return END_OF_TIME
