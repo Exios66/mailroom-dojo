@@ -287,17 +287,30 @@ def test_cli_refuses_a_document_twice_at_one_decision_point(workspace, capsys):
     assert "more than one row" in err and "row=8" in err and "first_row=3" in err
 
 
-@pytest.mark.parametrize("field", ["doc_class", "split"])
+@pytest.mark.parametrize("field", ["doc_class", "split", "decision_point"])
 @pytest.mark.parametrize(
     "value", ["x | injected", "letter\n# Heading", "Letter", ""], ids=["pipe", "newline", "upper", "empty"]
 )
-def test_class_and_split_must_be_tokens(tmp_path, field, value):
-    """Regression (fit review, finding 5): free text in doc_class or split reached the report's tables."""
+def test_class_split_and_decision_point_must_be_tokens(tmp_path, field, value):
+    """Regression (fit review, finding 5; review 2, finding 7): free text in doc_class, split or
+    decision_point reached the report's tables or an error message."""
     rows = synthetic_rows(4)
     rows[1][field] = value
     with pytest.raises(ConfigError, match=field) as raised:
         read_fit_rows(write_rows(tmp_path / "rows.jsonl", rows))
     assert raised.value.context["row"] == 2
+
+
+def test_unknown_keys_are_named_only_when_they_are_tokens(tmp_path):
+    """Regression (fit review 2, finding 7): an unknown key is raw input; the error names token keys
+    and only counts the others, so free text never reaches the message."""
+    rows = synthetic_rows(4)
+    rows[1] = {**rows[1], "note": 1, "Raw Key | x": 2}
+    with pytest.raises(ConfigError, match="unknown or missing keys") as raised:
+        read_fit_rows(write_rows(tmp_path / "rows.jsonl", rows))
+    assert raised.value.context["unknown"] == ["note"]
+    assert raised.value.context["unknown_not_tokens"] == 1
+    assert "Raw Key" not in str(raised.value)
 
 
 def test_missing_key_in_rows_is_refused(tmp_path):

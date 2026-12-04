@@ -99,8 +99,8 @@ POLICY_IDS = ("review_ceiling_share",)
 CODE_FILES = ("fit.py", "statistics/cost.py", "statistics/signal_check.py", "statistics/calibration.py")
 #: Where ``CODE_FILES`` are read from (this package's folder), looked up at call time.
 CODE_ROOT = Path(__file__).resolve().parent
-#: The shape of a class id or split name: the ids ``config/`` uses all match it, and it keeps
-#: free text (a pipe, a newline) out of the report's tables.
+#: The shape of a class id, split name or decision point: the ids ``config/`` uses all match it,
+#: and it keeps free text (a pipe, a newline) out of the report's tables and error messages.
 TOKEN = re.compile(r"[a-z0-9][a-z0-9_.-]*")
 HEADER = (
     "# Written by `mailroom-dojo fit` (mailroom_dojo.fit); never edit by hand. Rerun the fit to\n"
@@ -155,7 +155,12 @@ def _row(data: Any, where: dict[str, Any]) -> FitRow:
     unknown = sorted(set(data) - set(ROW_FIELDS))
     missing = sorted(set(ROW_FIELDS) - set(data))
     if unknown or missing:
-        raise ConfigError("a fit row has unknown or missing keys", unknown=unknown, missing=missing, **where)
+        # An unknown key is raw input: name it only when it is a token, else count it.
+        named = [key for key in unknown if TOKEN.fullmatch(key)]
+        others = {"unknown_not_tokens": len(unknown) - len(named)} if len(named) < len(unknown) else {}
+        raise ConfigError(
+            "a fit row has unknown or missing keys", unknown=named, missing=missing, **others, **where
+        )
     missed = data["missed_key_fields"]
     if isinstance(missed, bool) or not isinstance(missed, int) or missed < 0:
         raise ConfigError("missed_key_fields must be a non-negative integer", **where)
@@ -182,7 +187,7 @@ def _row(data: Any, where: dict[str, Any]) -> FitRow:
         scorable=_flag(data["scorable"], "scorable", where),
         label_tier=tier,
         split=_token(data["split"], "split", where),
-        decision_point=_text(data["decision_point"], "decision_point", where),
+        decision_point=_token(data["decision_point"], "decision_point", where),
     )
 
 
