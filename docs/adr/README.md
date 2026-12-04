@@ -11,8 +11,8 @@ documents are archived in `docs/plans/archive/`.
 
 ## Links between records and designs
 
-Every record names the design it comes from on a `**Design:**` line under its title, and the
-other designs and plans it changes or constrains on a `**Related:**` line. Every design and plan
+Every record names the design it comes from on a `**Design:**` line under its title (with the
+plan that built it, where one exists), and the other designs and plans it changes or constrains on a `**Related:**` line. Every design and plan
 in `docs/plans/` names its records on a `**Decision records:**` line under its title, and
 `docs/plans/README.md` lists them in its Records column. A new record updates all three in the
 same change: its own header, the design's line and the two README tables. A design change that
