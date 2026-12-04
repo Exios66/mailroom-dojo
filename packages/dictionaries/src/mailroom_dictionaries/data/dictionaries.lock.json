@@ -67,9 +67,13 @@
     "hash": "e6e6e43af76be893eb98cea38ca945e85b47fca3f945286fff295796b30937cd",
     "version": 1
   },
-  "review_causes": {
-    "hash": "811d1d15fdc7b98e2adc9c73d1d00f3b5bb4a93c394d32116ced0fb8bf6e2382",
+  "review_cause_families": {
+    "hash": "4dea16600e642a204597580e43e433892619236b3225b086cd9c3f481b554543",
     "version": 1
+  },
+  "review_causes": {
+    "hash": "14ae2cd5958fc8ea5dbb4b7b61b37b4d622f0085f2ec08ac2b6e990a31783e6b",
+    "version": 2
   },
   "urgency": {
     "hash": "1212a60ce9e42ff61247076ef1de94a39ae578e03d5b7a7ce56f3a2c43ffadf0",
