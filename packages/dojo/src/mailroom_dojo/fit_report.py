@@ -6,8 +6,11 @@ id, the gold and ground-truth row counts its numbers rest on, a table of each cl
 cutoff, out-of-fold rates with their upper bounds, mean cost and signal check; reviews and
 model spend per million documents, labelled as projections; the review ceilings that bind
 (with the wrong archives and cost they forced) and those breached; and one sweep table per
-provisional cost. It carries counts, rates, hashes and class names only, never a document id
-or text. ``mailroom-dojo fit --report <path>``
+provisional cost. A judge band point (judge band design) gets a band table per class and
+subclass (low, high, basis, judge and review shares, the judge's out-of-fold miss and
+false-alarm rates with their bounds, the quality bar's figures, mean cost), the judge's quality
+per class, and judge calls per million beside reviews and spend. It carries counts, rates,
+hashes, class and subclass names only, never a document id or text. ``mailroom-dojo fit --report <path>``
 writes it; the owner points it under ``docs/reports/``.
 """
 
@@ -69,6 +72,147 @@ def _tiers(counts: Mapping[str, Mapping[str, int]]) -> str:
     )
 
 
+def _band_tiers(counts: Mapping[str, Mapping[str, Mapping[str, int]]]) -> str:
+    flat = {
+        f"{name}/{subclass}": item
+        for name, subclasses in counts.items()
+        for subclass, item in subclasses.items()
+    }
+    return _tiers(flat)
+
+
+def _band(point: str, fitted: Mapping[str, Any]) -> list[str]:
+    """The sections of one judge band point."""
+    lines = [f"## `{point}` (judge band)", "", _band_tiers(fitted["rows_by_tier"][point]), ""]
+    lines += [
+        "Each class and subclass archives at or above High, sends Low up to High to the judge and "
+        "reviews below Low. Rates and costs are out of fold over the subclass's own rows; the "
+        "quality bar (judge misses per pass, upper bound) is on the rows the band is fitted on.",
+        "",
+    ]
+    rows = [
+        [
+            name,
+            subclass,
+            band["basis"],
+            _cutoff(band["low"]),
+            _cutoff(band["high"]),
+            _number(band["n"]),
+            _bounded(band["judge_share"], band["judge_share_upper"]),
+            _bounded(band["review_rate"], band["review_rate_upper"]),
+            _bounded(band["judge_miss_rate"], band["judge_miss_rate_upper"]),
+            _bounded(band["judge_false_alarm_rate"], band["judge_false_alarm_rate_upper"]),
+            f"{band['gate_misses']} / {band['gate_passes']}, upper {_number(band['gate_miss_rate_upper'])}",
+            _bounded(band["wrong_rate"], band["wrong_rate_upper"]),
+            _number(band["mean_cost"]),
+            _bounded(band["auroc"], band["auroc_lower"], side="lower"),
+        ]
+        for name, subclasses in sorted(fitted["fitted"][point].items())
+        for subclass, band in sorted(subclasses.items())
+    ]
+    header = [
+        "Class",
+        "Subclass",
+        "Basis",
+        "Low",
+        "High",
+        "n",
+        "Judge share",
+        "Review share",
+        "Judge miss rate per pass",
+        "Judge false-alarm rate per safe document",
+        "Quality bar: misses / passes",
+        "Wrong rate per archive",
+        "Mean cost",
+        "AUROC (lower bound)",
+    ]
+    lines += [*_table(header, rows), ""]
+    quality = [
+        [
+            name,
+            _number(item["n"]),
+            f"{item['misses']} / {item['passes']}",
+            _bounded(item["miss_rate"], item["miss_rate_upper"]),
+            f"{item['false_alarms']} / {item['safe']}",
+            _bounded(item["false_alarm_rate"], item["false_alarm_rate_upper"]),
+        ]
+        for name, item in sorted(fitted["judge_quality"][point].items())
+    ]
+    lines += [
+        "The judge's own quality per class, over every scorable row whatever the band (the judge is "
+        "not fitted, so these are not tuned to the rows):",
+        "",
+        *_table(
+            ["Class", "Scorable", "Misses / passes", "Miss rate", "False alarms / safe", "False-alarm rate"],
+            quality,
+        ),
+        "",
+    ]
+    projection = fitted["projections"][point]
+    projected = [
+        [
+            name,
+            _number(item["documents"]),
+            _number(item["scorable_share"]),
+            _bounded(item["reviews_per_million"], item["reviews_per_million_upper"]),
+            _bounded(item["judge_calls_per_million"], item["judge_calls_per_million_upper"]),
+            _bounded(item["spend_per_million_usd"], item["spend_per_million_usd_upper"], 2),
+        ]
+        for name, item in [*sorted(projection["classes"].items()), ("all classes", projection["total"])]
+    ]
+    lines += [
+        "Per million documents: projections from the fitted rows (their document mix and prices), "
+        "not measurements. Unscorable documents follow their subclass's final band; spend includes "
+        "the judge's on the documents it sees.",
+        "",
+        *_table(
+            [
+                "Class",
+                "Documents",
+                "Scorable share",
+                "Reviews per million",
+                "Judge calls per million",
+                "Model spend per million (USD)",
+            ],
+            projected,
+        ),
+        "",
+    ]
+    for cost, values in sorted(fitted["sweep"].get(point, {}).items()):
+        lines += [f"### Sweep: `costs.{cost}` (provisional)", ""]
+        rows = [
+            [
+                _number(step["value"]),
+                name,
+                subclass,
+                band["basis"],
+                _cutoff(band["low"]),
+                _cutoff(band["high"]),
+                _number(band["judge_share"]),
+                _bounded(band["review_rate"], band["review_rate_upper"]),
+                _number(band["judge_miss_rate_upper"]),
+                _number(band["mean_cost"]),
+            ]
+            for step in values
+            for name, subclasses in sorted(step["classes"].items())
+            for subclass, band in sorted(subclasses.items())
+        ]
+        header = [
+            "Value",
+            "Class",
+            "Subclass",
+            "Basis",
+            "Low",
+            "High",
+            "Judge share",
+            "Review rate",
+            "Judge miss rate (upper)",
+            "Mean cost",
+        ]
+        lines += [*_table(header, rows), ""]
+    return lines
+
+
 def render_report(fitted: Mapping[str, Any]) -> str:
     """The fitted document as a markdown report; the same document always gives the same text."""
     lines = ["# Threshold fit report", ""]
@@ -90,7 +234,11 @@ def render_report(fitted: Mapping[str, Any]) -> str:
     lines += _values("Costs (review units)", fitted["costs"])
     lines += _values("Method", fitted["method"])
     lines += _values("Policy", fitted["policy"])
+    bands = fitted.get("judge_quality", {})
     for point, classes in sorted(fitted["fitted"].items()):
+        if point in bands:
+            lines += _band(point, fitted)
+            continue
         lines += [f"## `{point}`", "", _tiers(fitted["rows_by_tier"][point]), ""]
         rows = [
             [
@@ -182,7 +330,11 @@ def render_report(fitted: Mapping[str, Any]) -> str:
     ] or ["None."]
     breaches = fitted.get("ceiling_breaches", [])
     lines += ["", "## Review ceiling breaches (out-of-fold review rate above the ceiling)", ""]
-    lines += [f"- `{item['id']}`, class {item['class']}" for item in breaches] or ["None."]
+    lines += [
+        f"- `{item['id']}`, class {item['class']}"
+        + (f", subclass {item['subclass']}" if "subclass" in item else "")
+        for item in breaches
+    ] or ["None."]
     unfitted = fitted.get("unfitted", [])
     lines += ["", "## Not fitted (no rows)", ""]
     lines += [f"- `{point}`" for point in unfitted] or ["None."]

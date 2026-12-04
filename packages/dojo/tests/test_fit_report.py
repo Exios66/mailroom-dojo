@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from dojo_testkit import REPOSITORY_ROOT, synthetic_rows, write_rows
+from dojo_testkit import REPOSITORY_ROOT, synthetic_band_rows, synthetic_rows, write_rows
 from mailroom_dojo import cli
 from mailroom_dojo.fit import dumps_fitted, fit
 from mailroom_dojo.fit_report import render_report
@@ -127,3 +127,34 @@ def test_report_says_which_numbers_are_out_of_fold(fitted):
         "Rates and costs in the class tables are out of fold; the signal check and the ceiling costs "
         "are on the fitting rows. Unscorable documents in the projections follow the final cutoff."
     ) in report
+
+
+@pytest.fixture
+def band_fitted(tmp_path: Path) -> dict:
+    """A fit of cutoff and judge band rows, with the judge's quality bar at 1 (never binding)."""
+    registry = tmp_path / "thresholds.yaml"
+    text = (REPOSITORY_ROOT / "config" / "thresholds.yaml").read_text(encoding="utf-8")
+    registry.write_text(
+        text.replace(
+            "judge_max_miss_rate_upper:\n    {value: 0.10,", "judge_max_miss_rate_upper:\n    {value: 1.0,"
+        ),
+        encoding="utf-8",
+    )
+    rows = write_rows(tmp_path / "rows.jsonl", synthetic_rows() + synthetic_band_rows())
+    return fit(registry, rows, inputs={"labels_manifest": "ab" * 32})
+
+
+def test_report_has_a_band_table_per_class_and_subclass(band_fitted):
+    """Each judge band row shows its class, subclass, basis, low and high, and the judge's miss and
+    false-alarm rates; the judge's quality per class and judge calls per million are reported."""
+    report = render_report(band_fitted)
+    assert "## `route.judge_band` (judge band)" in report
+    for name, subclasses in band_fitted["fitted"]["route.judge_band"].items():
+        for subclass, band in subclasses.items():
+            line = next(item for item in report.splitlines() if item.startswith(f"| {name} | {subclass} | "))
+            assert f"| {band['basis']} | {band['low']!r} |" in line
+    assert "Judge false-alarm rate per safe document" in report
+    assert "| contract | 132 |" in report  # the judge quality table, per class
+    assert "Judge calls per million" in report
+    assert "band-0" not in report  # no document id
+    assert render_report(band_fitted) == render_report(yaml.safe_load(dumps_fitted(band_fitted)))

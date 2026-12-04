@@ -34,7 +34,7 @@ method:
 
 fitted:
   route.archive_cutoff: {per: class, fit: cost_min, score: specialist_confidence, reason: "archive at or above this confidence, cut to minimise expected cost"}
-  route.judge_band: {per: class, fit: cost_min, score: specialist_confidence, reason: "send this confidence band to the judge, cut to minimise expected cost"}
+  route.judge_band: {per: subclass, fit: cost_min_band, score: specialist_confidence, reason: "archive at or above high, judge from low up to high, review below low; per class and subclass, cut to minimise expected cost (judge band design)"}
 
 # Measure definitions: what "correct" means. Owner-set, never fitted; a change re-scores stored runs.
 measures:
@@ -83,6 +83,14 @@ policy:
   # class where it binds, with the extra wrong archives and cost, and each out-of-fold breach.
   review_ceiling_share:
     {value: 1.0, provisional: true, reason: "no ceiling until the owner sets one; 1.0 allows every document to be reviewed; a lower value that binds forces wrong archives, which the fit reports"}
+
+  # The judge band (docs/plans/2026-12-04-judge-band-per-class-design.md). A subclass below
+  # method.min_documents is pooled within its own class (1) or reviewed in full (0), never pooled
+  # across classes; a band whose judge misses too often out of fold loses its judge step.
+  judge_band_class_pool:
+    {value: 1, provisional: true, reason: "1 gives a small subclass the band fitted on its own class's rows, 0 reviews it all; the owner's choice is pending", source_doc: docs/plans/2026-12-04-judge-band-per-class-design.md}
+  judge_max_miss_rate_upper:
+    {value: 0.10, provisional: true, reason: "no judge step where the upper bound on the share of the judge's passes that are unsafe is above this", source_doc: docs/plans/2026-12-04-judge-band-per-class-design.md}
 
   # The review desk's QA spot check.
   desk.sample.rate:

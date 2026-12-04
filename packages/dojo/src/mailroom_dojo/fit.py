@@ -29,6 +29,14 @@ Lines file, and returns the fitted document:
 - ``rows_by_tier``: per fitted id and class, how many ``gold`` and ``ground_truth`` rows the
   numbers rest on (the label-work rule: every count names its tiers).
 
+A fitted entry with ``per: subclass`` and ``fit: cost_min_band`` (``route.judge_band``) is fitted
+as a judge band (:mod:`~mailroom_dojo.statistics.band`; judge band design, 2026-12-04): its
+``fitted``, ``rows_by_tier`` and sweep go one level deeper (class, then subclass), its rows must
+carry ``doc_subclass``, ``judge_pass`` and ``judge_spend_usd``, its projections add judge calls
+per million, ``judge_quality`` gives the judge's miss and false-alarm rates per class, and it
+reads ``policy.judge_band_class_pool`` and ``policy.judge_max_miss_rate_upper``. Those two
+entries and ``judge_quality`` appear only when a band decision point has rows.
+
 The fit reads gold and ground-truth rows only (ADR-0011) and dev rows only: a silver row, or a
 row of any other split (the test split never feeds a fit; the held-out split is never read), is
 refused with the count. Every registry value the fit reads is checked against its domain (a
@@ -66,6 +74,7 @@ from mailroom_common.jsonl import iter_jsonl
 from mailroom_common.thresholds import Registry, load_registry, registry_sha256
 from mailroom_common.yamlio import load_yaml
 
+from .statistics.band import Action, BandFit, cross_fit_band_with_actions, judge_quality, sweep_band
 from .statistics.bootstrap import percentile_indices, resample_means
 from .statistics.calibration import clopper_pearson_upper
 from .statistics.cost import ClassFit, Costs, FitRow, cross_fit_by_class, sweep
@@ -90,6 +99,10 @@ FIT_TIERS = ("gold", "ground_truth")
 FIT_SPLIT = "dev"
 PER_MILLION = 1_000_000
 ROW_FIELDS = tuple(field.name for field in dataclasses.fields(FitRow))
+#: The keys a judge band row adds (judge band design): optional in a rows file, required at a
+#: decision point the registry fits as a band, ignored by a cutoff.
+JUDGE_FIELDS = ("doc_subclass", "judge_pass", "judge_spend_usd")
+REQUIRED_FIELDS = tuple(name for name in ROW_FIELDS if name not in JUDGE_FIELDS)
 COST_IDS = ("wrong_archive", "missed_key_field", "dollars_per_review")
 METHOD_IDS = (
     "folds",
@@ -100,6 +113,13 @@ METHOD_IDS = (
     "spend_bootstrap_resamples",
 )
 POLICY_IDS = ("review_ceiling_share",)
+#: The policy a band decision point also reads; read, and listed in the fitted document, only
+#: when a band decision point has rows, so a cutoff-only fit is unchanged.
+BAND_POLICY_IDS = ("judge_band_class_pool", "judge_max_miss_rate_upper")
+#: How each pairing of a fitted entry's ``per`` and ``fit`` is fitted; any other is refused.
+FIT_KINDS: Mapping[tuple[str, str], str] = MappingProxyType(
+    {("class", "cost_min"): "cutoff", ("subclass", "cost_min_band"): "band"}
+)
 #: The modules whose code decides the fitted values, as ``<package>/<path>``; their bytes are
 #: hashed into ``inputs``. Every workspace module the fit reaches through its imports is listed
 #: (a test walks the imports and fails on one left out); package ``__init__`` files only
@@ -114,6 +134,7 @@ CODE_FILES = (
     "mailroom_common/yamlio.py",
     "mailroom_dojo/fit.py",
     "mailroom_dojo/statistics/_checks.py",
+    "mailroom_dojo/statistics/band.py",
     "mailroom_dojo/statistics/bootstrap.py",
     "mailroom_dojo/statistics/calibration.py",
     "mailroom_dojo/statistics/cost.py",
@@ -137,6 +158,18 @@ HEADER = (
 SWEEP_FIELDS = (
     "basis",
     "cutoff",
+    "mean_cost",
+    "review_rate",
+    "review_rate_upper",
+    "wrong_rate",
+    "wrong_rate_upper",
+)
+BAND_SWEEP_FIELDS = (
+    "basis",
+    "high",
+    "judge_miss_rate_upper",
+    "judge_share",
+    "low",
     "mean_cost",
     "review_rate",
     "review_rate_upper",
@@ -181,7 +214,7 @@ def _row(data: Any, where: dict[str, Any]) -> FitRow:
     if not isinstance(data, dict):
         raise ConfigError("a fit row must be a JSON object", **where)
     unknown = sorted(set(data) - set(ROW_FIELDS))
-    missing = sorted(set(ROW_FIELDS) - set(data))
+    missing = sorted(set(REQUIRED_FIELDS) - set(data))
     if unknown or missing:
         # An unknown key is raw input: name it only when it is a token, else count it.
         named = [key for key in unknown if TOKEN.fullmatch(key)]
@@ -205,6 +238,11 @@ def _row(data: Any, where: dict[str, Any]) -> FitRow:
         doc_id.encode("utf-8")
     except UnicodeEncodeError:  # a lone surrogate: JSON allows it, UTF-8 and the rows hash do not
         raise ConfigError("doc_id must be UTF-8 text", **where) from None
+    judge_spend = None
+    if "judge_spend_usd" in data:
+        judge_spend = _number(data["judge_spend_usd"], "judge_spend_usd", where)
+        if judge_spend < 0:
+            raise ConfigError("judge_spend_usd must not be negative", **where)
     return FitRow(
         doc_id=doc_id,
         doc_class=_token(data["doc_class"], "doc_class", where),
@@ -216,13 +254,18 @@ def _row(data: Any, where: dict[str, Any]) -> FitRow:
         label_tier=tier,
         split=_token(data["split"], "split", where),
         decision_point=_token(data["decision_point"], "decision_point", where),
+        doc_subclass=_token(data["doc_subclass"], "doc_subclass", where) if "doc_subclass" in data else None,
+        judge_pass=_flag(data["judge_pass"], "judge_pass", where) if "judge_pass" in data else None,
+        judge_spend_usd=judge_spend,
     )
 
 
 def read_fit_rows(path: str | Path) -> list[FitRow]:
-    """Every row of a fit rows file (JSON Lines, one object per row). A row with an unknown or
-    missing key, a value of the wrong type, a number past the float range, or a document already
-    given at its decision point is a :class:`ConfigError` naming its row number."""
+    """Every row of a fit rows file (JSON Lines, one object per row). The judge keys
+    (``JUDGE_FIELDS``) are optional here; :func:`fit` requires them at a band decision point. A
+    row with an unknown or missing key, a value of the wrong type, a number past the float range,
+    or a document already given at its decision point is a :class:`ConfigError` naming its row
+    number."""
     rows: list[FitRow] = []
     first_row: dict[tuple[str, str], int] = {}
     try:
@@ -248,9 +291,19 @@ def read_fit_rows(path: str | Path) -> list[FitRow]:
 
 
 def rows_sha256(rows: Sequence[FitRow]) -> str:
-    """The hash of the rows' content, independent of their order in the file."""
+    """The hash of the rows' content, independent of their order in the file. An absent judge key
+    is left out, so a cutoff row hashes as it did before the judge band keys existed."""
     ordered = sorted(rows, key=lambda row: (row.decision_point, row.doc_id))
-    return hash_obj([dataclasses.asdict(row) for row in ordered])
+    return hash_obj(
+        [
+            {
+                key: value
+                for key, value in dataclasses.asdict(row).items()
+                if not (key in JUDGE_FIELDS and value is None)
+            }
+            for row in ordered
+        ]
+    )
 
 
 def code_sha256() -> str:
@@ -301,13 +354,13 @@ class _SpendBound:
     confidence: float
 
 
-def _spend_upper(rows: Sequence[FitRow], bound: _SpendBound) -> float | None:
+def _spend_upper(spend_by_doc: Mapping[str, float], bound: _SpendBound) -> float | None:
     """The one-sided percentile-bootstrap upper bound on the mean spend per document, at
-    ``bound.confidence``; ``None`` below two documents. Rows are taken in document id order and
+    ``bound.confidence``; ``None`` below two documents. Documents are taken in id order and
     the generator is seeded from ``method.seed``, so the same inputs give the same number."""
-    if len(rows) < 2:
+    if len(spend_by_doc) < 2:
         return None
-    spend = [row.spend_usd for row in sorted(rows, key=lambda row: row.doc_id)]
+    spend = [spend_by_doc[doc_id] for doc_id in sorted(spend_by_doc)]
     means = sorted(resample_means(spend, bound.resamples, random.Random(bound.seed)))
     return means[percentile_indices(bound.resamples, 2 * (1 - bound.confidence))[1]]
 
@@ -332,7 +385,7 @@ def _projection(fits: Sequence[ClassFit], rows: Sequence[FitRow], bound: _SpendB
     reviewed = sum(fit.reviewed for fit in fits) + unscorable_reviewed
     spend = math.fsum(row.spend_usd for row in rows)
     upper = clopper_pearson_upper(reviewed, documents, confidence=bound.confidence)
-    spend_upper = _spend_upper(rows, bound)
+    spend_upper = _spend_upper({row.doc_id: row.spend_usd for row in rows}, bound)
     return {
         "documents": documents,
         "scorable_share": scorable / documents if documents else None,
@@ -456,6 +509,147 @@ def _fit_point(
     }
 
 
+def _band_projection(
+    rows: Sequence[FitRow], scorable: int, actions: Mapping[str, Action], bound: _SpendBound
+) -> dict[str, Any]:
+    """Reviews, judge calls and spend per million documents over ``rows`` at a band point.
+
+    Each row's action is out of fold when it is scorable, and by its subclass's final band when
+    it is not (it still passes the decision point and costs spend). A judged row is reviewed
+    when the judge flags it, and its judge spend is added to its pipeline spend.
+    """
+    documents = len(rows)
+    judged = [row for row in rows if actions[row.doc_id] == "judge"]
+    reviewed = sum(1 for row in rows if actions[row.doc_id] == "review") + sum(
+        1 for row in judged if not row.judge_pass
+    )
+    spend = {row.doc_id: row.spend_usd for row in rows}
+    for row in judged:
+        spend[row.doc_id] += row.judge_spend_usd or 0.0
+    review_upper = clopper_pearson_upper(reviewed, documents, confidence=bound.confidence)
+    judge_upper = clopper_pearson_upper(len(judged), documents, confidence=bound.confidence)
+    spend_upper = _spend_upper(spend, bound)
+
+    def per_million(count: float, upper: float | None) -> tuple[float | None, float | None]:
+        return (
+            count / documents * PER_MILLION if documents else None,
+            upper * PER_MILLION if upper is not None else None,
+        )
+
+    reviews, reviews_upper = per_million(reviewed, review_upper)
+    calls, calls_upper = per_million(len(judged), judge_upper)
+    dollars, dollars_upper = per_million(math.fsum(spend.values()), spend_upper)
+    return {
+        "documents": documents,
+        "scorable_share": scorable / documents if documents else None,
+        "reviews_per_million": reviews,
+        "reviews_per_million_upper": reviews_upper,
+        "judge_calls_per_million": calls,
+        "judge_calls_per_million_upper": calls_upper,
+        "spend_per_million_usd": dollars,
+        "spend_per_million_usd_upper": dollars_upper,
+    }
+
+
+def _band_dict(fit: BandFit) -> dict[str, Any]:
+    return {
+        key: value
+        for key, value in dataclasses.asdict(fit).items()
+        if key not in ("doc_class", "doc_subclass")
+    }
+
+
+def _nested(fits: Sequence[BandFit], value: Any) -> dict[str, dict[str, Any]]:
+    """``{class: {subclass: value(fit)}}``."""
+    out: dict[str, dict[str, Any]] = {}
+    for item in fits:
+        out.setdefault(item.doc_class, {})[item.doc_subclass] = value(item)
+    return out
+
+
+def _fit_band_point(
+    point: str,
+    point_rows: Sequence[FitRow],
+    costs: Costs,
+    arguments: Mapping[str, Any],
+    bound: _SpendBound,
+    sweeps: Mapping[str, Sequence[float]],
+) -> dict[str, Any]:
+    """One band decision point's bands per class and subclass, judge quality, projections and sweep."""
+    fits, actions = cross_fit_band_with_actions(point_rows, costs, **arguments)
+    swept = sweep_band(point_rows, costs, sweeps, **arguments)
+    class_rows: dict[str, list[FitRow]] = {}
+    tiers: dict[str, dict[str, dict[str, int]]] = {}
+    for row in point_rows:
+        class_rows.setdefault(row.doc_class, []).append(row)
+        counts = tiers.setdefault(row.doc_class, {}).setdefault(
+            str(row.doc_subclass), dict.fromkeys(FIT_TIERS, 0)
+        )
+        counts[row.label_tier] += 1
+    quality = judge_quality(point_rows, confidence=arguments["confidence"])
+    return {
+        "rows_by_tier": tiers,
+        "fitted": _nested(fits, _band_dict),
+        "judge_quality": {
+            item.doc_class: {k: v for k, v in dataclasses.asdict(item).items() if k != "doc_class"}
+            for item in quality
+        },
+        "projections": {
+            "classes": {
+                name: _band_projection(
+                    mine, sum(fit.n for fit in fits if fit.doc_class == name), actions, bound
+                )
+                for name, mine in sorted(class_rows.items())
+            },
+            "total": _band_projection(point_rows, sum(fit.n for fit in fits), actions, bound),
+        },
+        "breaches": [
+            {"id": point, "class": fit.doc_class, "subclass": fit.doc_subclass}
+            for fit in fits
+            if fit.ceiling_breached
+        ],
+        "binding": [],
+        "sweep": {
+            name: [
+                {
+                    "value": value,
+                    "classes": _nested(
+                        fits_at, lambda fit: {key: getattr(fit, key) for key in BAND_SWEEP_FIELDS}
+                    ),
+                }
+                for value, fits_at in values
+            ]
+            for name, values in swept.items()
+        },
+    }
+
+
+def _fit_kinds(registry: Registry) -> dict[str, str]:
+    """Each fitted id (without ``fitted.``) and how it is fitted: ``cutoff`` or ``band``."""
+    kinds = {}
+    for point, entry in registry.fitted.items():
+        kind = FIT_KINDS.get((entry.per, entry.fit))
+        if kind is None:
+            raise ConfigError(
+                "the fit has no method for this pairing of per and fit",
+                entry=f"fitted.{point}",
+                per=entry.per,
+                fit=entry.fit,
+            )
+        kinds[point] = kind
+    return kinds
+
+
+def _band_rows_complete(point: str, point_rows: Sequence[FitRow]) -> None:
+    lacking = sum(1 for row in point_rows if any(getattr(row, name) is None for name in JUDGE_FIELDS))
+    if lacking:
+        raise ConfigError(
+            "rows at a judge band decision point need doc_subclass, judge_pass and judge_spend_usd",
+            decision_point=point,
+            rows_lacking=lacking,
+        )
+
+
 def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str, str]) -> dict[str, Any]:
     """Fit every registered decision point the rows hold, and return the fitted document.
 
@@ -500,9 +694,36 @@ def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str
         confidence=arguments["confidence"],
     )
     registered = [entry_id.removeprefix("fitted.") for entry_id in registry.fitted_ids()]
+    kinds = _fit_kinds(registry)
     unknown = sorted({row.decision_point for row in rows} - set(registered))
     if unknown:
         raise ConfigError("rows name a decision point the registry does not hold", decision_points=unknown)
+    rows_by_point: dict[str, list[FitRow]] = {}
+    for row in rows:
+        rows_by_point.setdefault(row.decision_point, []).append(row)
+    band_points = [point for point in registered if kinds[point] == "band" and point in rows_by_point]
+    for point in band_points:
+        _band_rows_complete(point, rows_by_point[point])
+    band_arguments: dict[str, Any] = {}
+    if band_points:
+        policy |= {name: _entry(registry, f"policy.{name}") for name in BAND_POLICY_IDS}
+        pool = _whole(policy["judge_band_class_pool"]["value"], "policy.judge_band_class_pool", at_least=0)
+        if pool > 1:
+            raise ConfigError(
+                "the fit needs 0 (review all) or 1 (pool within the class) here",
+                entry="policy.judge_band_class_pool",
+                value=pool,
+            )
+        band_arguments = {
+            **arguments,
+            "judge_max_miss_rate_upper": _real(
+                policy["judge_max_miss_rate_upper"]["value"],
+                "policy.judge_max_miss_rate_upper",
+                at_least=0.0,
+                at_most=1.0,
+            ),
+            "class_pool": pool == 1,
+        }
     sweeps = {
         name: [
             _real(value, f"costs.{name}", **dict([COST_DOMAINS[name]]))
@@ -517,15 +738,17 @@ def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str
     rows_by_tier: dict[str, Any] = {}
     breaches: list[dict[str, str]] = []
     binding: list[dict[str, Any]] = []
-    rows_by_point: dict[str, list[FitRow]] = {}
-    for row in rows:
-        rows_by_point.setdefault(row.decision_point, []).append(row)
+    quality: dict[str, Any] = {}
     for point in registered:
         point_rows = rows_by_point.get(point, [])
         if not point_rows:
             continue
         try:
-            part = _fit_point(point, point_rows, costs, arguments, bound, sweeps)
+            if kinds[point] == "band":
+                part = _fit_band_point(point, point_rows, costs, band_arguments, bound, sweeps)
+                quality[point] = part["judge_quality"]
+            else:
+                part = _fit_point(point, point_rows, costs, arguments, bound, sweeps)
         except OverflowError:  # a total past the float range, such as spend near the float maximum
             raise ConfigError(_NOT_FINITE, decision_point=point) from None
         if not _all_finite(part):
@@ -539,8 +762,10 @@ def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str
     used = (
         {f"costs.{name}" for name in COST_IDS}
         | {f"method.{name}" for name in METHOD_IDS}
-        | {f"policy.{name}" for name in POLICY_IDS}
+        | {f"policy.{name}" for name in policy}
     )
+    # Only a fit with a band point carries judge_quality, so a cutoff-only fit is unchanged.
+    extra = {"judge_quality": quality} if quality else {}
     return {
         "schema": SCHEMA,
         "inputs": {
@@ -560,6 +785,7 @@ def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str
         "ceiling_binding": binding,
         "ceiling_breaches": breaches,
         "sweep": sweep_out,
+        **extra,
     }
 
 

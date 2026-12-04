@@ -1,0 +1,245 @@
+"""The judge band per class and subclass (judge band design, 2026-12-04).
+
+Every row here is synthetic. A band archives at or above ``high``, sends ``low`` up to ``high``
+to the judge and reviews below ``low``.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+from fractions import Fraction
+
+import pytest
+from hypothesis import given
+from hypothesis import strategies as st
+
+from mailroom_dojo.statistics.band import (
+    Band,
+    BandFit,
+    band_at_min_cost,
+    cross_fit_band,
+    judge_quality,
+    sweep_band,
+)
+from mailroom_dojo.statistics.cost import Costs, FitRow, cutoff_at_min_cost
+
+COSTS = Costs(wrong_archive=20, missed_key_field=2, dollars_per_review=1.5)
+FIT = {
+    "folds": 5,
+    "seed": 42,
+    "confidence": 0.95,
+    "min_documents": 60,
+    "signal_min_auroc_lower": 0.5,
+    "review_ceiling_share": 1.0,
+    "judge_max_miss_rate_upper": 1.0,
+    "class_pool": True,
+}
+
+
+def row(
+    doc_id: str,
+    score: float,
+    *,
+    wrong: bool = False,
+    missed: int = 0,
+    judge_pass: bool | None = None,
+    judge_spend: float = 0.0,
+    doc_class: str = "letter",
+    doc_subclass: str = "notice",
+    scorable: bool = True,
+) -> FitRow:
+    """A synthetic gold dev row at the judge band; by default the judge passes exactly the safe rows."""
+    return FitRow(
+        doc_id=doc_id,
+        doc_class=doc_class,
+        score=score,
+        archive_wrong=wrong,
+        missed_key_fields=missed,
+        spend_usd=0.0,
+        scorable=scorable,
+        label_tier="gold",
+        split="dev",
+        decision_point="route.judge_band",
+        doc_subclass=doc_subclass,
+        judge_pass=(not wrong and not missed) if judge_pass is None else judge_pass,
+        judge_spend_usd=judge_spend,
+    )
+
+
+def keyed(fits: list[BandFit]) -> dict[tuple[str, str], BandFit]:
+    return {(fit.doc_class, fit.doc_subclass): fit for fit in fits}
+
+
+def total_cost(rows: list[FitRow], low: float | None, high: float | None, costs: Costs = COSTS) -> Fraction:
+    """Exact total cost of a band, the slow way: each row's action, priced on its own."""
+    total = Fraction(0)
+    for item in rows:
+        archive = (
+            Fraction(str(costs.wrong_archive)) * item.archive_wrong
+            + Fraction(str(costs.missed_key_field)) * item.missed_key_fields
+        )
+        if high is not None and item.score >= high:
+            total += archive
+        elif low is not None and item.score >= low:
+            total += Fraction(str(item.judge_spend_usd)) / Fraction(str(costs.dollars_per_review))
+            total += archive if item.judge_pass else 1
+        else:
+            total += 1
+    return total
+
+
+ROWS = st.lists(
+    st.tuples(
+        st.sampled_from([0.1, 0.3, 0.5, 0.7, 0.9]),
+        st.booleans(),
+        st.integers(0, 2),
+        st.booleans(),
+        st.sampled_from([0.0, 0.75, 1.5, 3.0]),
+    ),
+    max_size=12,
+)
+
+
+@given(ROWS)
+def test_band_is_the_cheapest_ordered_pair_ties_to_more_review(spec):
+    """Against a brute force over every pair: the band has the least exact cost, low <= high, and
+    a tie goes to the higher low (more review), then the higher high (fewer score archives). With
+    no judge step the band is the cutoff fit's own answer."""
+    rows = [
+        row(f"d{i}", score, wrong=wrong, missed=missed, judge_pass=passes, judge_spend=spend)
+        for i, (score, wrong, missed, passes, spend) in enumerate(spec)
+    ]
+    cutoffs: list[float | None] = [None, *sorted({item.score for item in rows}, reverse=True)]
+    best = min(
+        (total_cost(rows, cutoffs[j], cutoffs[i]), j, i) for j in range(len(cutoffs)) for i in range(j + 1)
+    )
+    band = band_at_min_cost(rows, COSTS)
+    assert band == Band(low=cutoffs[best[1]], high=cutoffs[best[2]])
+    if band.low is None:
+        assert band.high is None
+    elif band.high is not None:
+        assert band.low <= band.high
+    plain = band_at_min_cost(rows, COSTS, judge=False)
+    assert plain.low == plain.high == cutoff_at_min_cost(rows, COSTS)
+
+
+@pytest.mark.parametrize(
+    ("wrong", "expected"),
+    [(False, Band(low=0.5, high=None)), (True, Band(low=None, high=None))],
+    ids=["judge-over-archive", "review-over-judge"],
+)
+def test_ties_go_to_the_more_conservative_action(wrong, expected):
+    """A safe row the free judge passes costs 0 archived or judged: the judge wins. A wrong row it
+    flags costs 1 judged or reviewed: review wins."""
+    assert band_at_min_cost([row("d1", 0.5, wrong=wrong)], COSTS) == expected
+
+
+def test_band_rates_are_out_of_fold():
+    """A planted row that alone opens the in-sample band is reviewed in its own fold."""
+    rows = [row(f"w{i:03d}", 0.1 + i / 1000, wrong=True) for i in range(80)]
+    planted = row("planted", 0.99)
+    fit = keyed(cross_fit_band([*rows, planted], COSTS, **FIT))[("letter", "notice")]
+    assert band_at_min_cost(rows, COSTS) == Band(None, None)
+    assert (fit.low, fit.high, fit.basis) == (0.99, None, "fitted")  # fitted on every row
+    assert (fit.judged, fit.archived, fit.reviewed, fit.n) == (0, 0, 81, 81)  # its fold never saw it
+
+
+def test_small_subclass_pools_within_its_own_class_only():
+    """Below min_documents a subclass takes the band of its own class's rows, never one fitted on
+    another class's; a class whose pool is also too small reviews all, however big the others."""
+    big = [
+        row(f"a{i:03d}", 0.3 + i / 200, wrong=i < 20, doc_class="a", doc_subclass="big") for i in range(80)
+    ]
+    small = [row(f"s{i:03d}", 0.6 + i / 100, doc_class="a", doc_subclass="small") for i in range(10)]
+    other = [
+        row(f"b{i:03d}", 0.5 + i / 500, wrong=i % 2 == 0, judge_pass=True, doc_class="b", doc_subclass="x")
+        for i in range(200)
+    ]
+    tiny = [row(f"c{i:03d}", 0.9, doc_class="c", doc_subclass="y") for i in range(5)]
+    rows = big + small + other + tiny
+    fits = keyed(cross_fit_band(rows, COSTS, **FIT))
+    pooled, alone = fits[("a", "small")], fits[("c", "y")]
+    own_class = band_at_min_cost(big + small, COSTS)
+    assert own_class != band_at_min_cost(rows, COSTS)  # the test can tell the two pools apart
+    assert (pooled.basis, pooled.fitted_on, Band(pooled.low, pooled.high)) == (
+        "class_pooled",
+        "class",
+        own_class,
+    )
+    assert (alone.basis, alone.low, alone.high, alone.reviewed, alone.n) == ("too_few", None, None, 5, 5)
+
+
+def test_class_pool_off_reviews_a_small_subclass():
+    """policy.judge_band_class_pool 0: a subclass below min_documents gets no band."""
+    rows = [row(f"a{i:03d}", 0.3 + i / 200, wrong=i < 20, doc_subclass="big") for i in range(80)]
+    rows += [row(f"s{i:03d}", 0.6 + i / 100, doc_subclass="small") for i in range(10)]
+    fit = keyed(cross_fit_band(rows, COSTS, **{**FIT, "class_pool": False}))[("letter", "small")]
+    assert (fit.basis, fit.fitted_on, fit.low, fit.high, fit.reviewed) == ("too_few", None, None, None, 10)
+
+
+def collapse_rows() -> list[FitRow]:
+    """50 safe high-score rows and 50 mid-score rows among which 8 wrong ones are spread; the judge
+    flags 5 of them and passes 3: cheaper than review at a wrong archive of 5, but a miss rate
+    near 3 in 95."""
+    rows = [row(f"h{i:03d}", 0.9 + i / 10000) for i in range(50)]
+    for i in range(50):
+        wrong = i % 6 == 0 and i < 48
+        rows.append(row(f"m{i:03d}", 0.5 + i / 10000, wrong=wrong, judge_pass=not wrong or i < 18))
+    return rows
+
+
+@pytest.mark.parametrize(("bar", "basis"), [(1.0, "fitted"), (0.02, "judge_unreliable")])
+def test_judge_quality_bar_collapses_the_band(bar, basis):
+    """A judge whose out-of-fold miss-rate upper bound is above the bar loses its band: the fit
+    keeps the archive cutoff alone (low == high) and no document is judged."""
+    costs = dataclasses.replace(COSTS, wrong_archive=5)
+    fit = keyed(cross_fit_band(collapse_rows(), costs, **{**FIT, "judge_max_miss_rate_upper": bar}))[
+        ("letter", "notice")
+    ]
+    assert fit.basis == basis
+    assert fit.gate_passes > 0 and fit.gate_misses > 0
+    if basis == "fitted":
+        assert fit.judged > 0 and fit.gate_miss_rate_upper <= bar
+        assert fit.low is not None and (fit.high is None or fit.low < fit.high)
+    else:
+        assert fit.gate_miss_rate_upper > bar
+        assert (fit.judged, fit.low) == (0, fit.high)
+
+
+def test_no_signal_gives_no_band():
+    """Scores that rank nothing (the wrong rows score highest) get no band, though judging looks cheap."""
+    rows = [row(f"d{i:03d}", 0.9 if i % 2 else 0.1, wrong=bool(i % 2)) for i in range(80)]
+    fit = keyed(cross_fit_band(rows, COSTS, **FIT))[("letter", "notice")]
+    assert (fit.basis, fit.low, fit.high, fit.reviewed) == ("no_signal", None, None, 80)
+
+
+def test_judge_quality_counts_misses_per_pass_and_false_alarms_per_safe_document():
+    """Known answer: of two passes one is wrong; of two safe documents one is flagged."""
+    rows = [
+        row("p-safe", 0.5, judge_pass=True),
+        row("p-wrong", 0.5, wrong=True, judge_pass=True),
+        row("f-safe", 0.5, judge_pass=False),
+        row("f-missed", 0.5, missed=1, judge_pass=False),
+        row("f-wrong", 0.5, wrong=True, judge_pass=False),
+        row("unscorable", 0.5, judge_pass=False, scorable=False),
+    ]
+    (quality,) = judge_quality(rows, confidence=0.95)
+    assert (quality.n, quality.passes, quality.misses, quality.safe, quality.false_alarms) == (5, 2, 1, 2, 1)
+    assert quality.miss_rate == quality.false_alarm_rate == 0.5
+
+
+def test_a_row_without_its_judge_fields_is_refused():
+    """A band needs the subclass and the judge's verdict on every row."""
+    bare = dataclasses.replace(row("d1", 0.5), judge_pass=None)
+    with pytest.raises(ValueError, match="judge_pass"):
+        cross_fit_band([bare], COSTS, **FIT)
+
+
+def test_band_sweep_at_the_current_value_is_the_main_fit():
+    """The sweep changes one cost at a time: its step at the current value is the main fit."""
+    rows = collapse_rows()
+    swept = sweep_band(rows, COSTS, {"wrong_archive": [5, 20]}, **FIT)
+    assert swept["wrong_archive"][1] == (20, cross_fit_band(rows, COSTS, **FIT))
+    assert swept["wrong_archive"][0][1] == cross_fit_band(
+        rows, dataclasses.replace(COSTS, wrong_archive=5), **FIT
+    )

@@ -82,6 +82,10 @@ class FitRow:
     scored). ``label_tier`` (gold, ground_truth or silver; ADR-0011), ``split`` and
     ``decision_point`` (a fitted id without its ``fitted.`` prefix) let the fit command refuse
     rows it must never read; the statistics here do not look at them.
+
+    A judge band row (:mod:`~mailroom_dojo.statistics.band`) also carries ``doc_subclass`` (the
+    subclass schema name), ``judge_pass`` (the judge's verdict: true when it would archive) and
+    ``judge_spend_usd``; a cutoff row leaves them ``None`` and the cutoff fit ignores them.
     """
 
     doc_id: str
@@ -94,6 +98,9 @@ class FitRow:
     label_tier: str
     split: str
     decision_point: str
+    doc_subclass: str | None = None
+    judge_pass: bool | None = None
+    judge_spend_usd: float | None = None
 
 
 @dataclass(frozen=True)
