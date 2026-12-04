@@ -14,7 +14,13 @@ import pytest
 import yaml
 
 from mailroom_common.errors import ConfigError
-from mailroom_dictionaries import DATA_DIR, load_dictionary, load_dictionary_dir
+from mailroom_dictionaries import (
+    DATA_DIR,
+    VocabularyError,
+    load_dictionary,
+    load_dictionary_dir,
+    park_disposition,
+)
 
 #: Causes whose values come from the labels (llm-mailroom src/pipeline/reconsideration.py,
 #: collect_review_causes; ``needs_judge_review`` from the label-scored field result).
@@ -120,3 +126,40 @@ def test_review_causes_need_the_family_dictionary(tmp_path: Path) -> None:
     (folder / "review_cause_families.yaml").unlink()
     with pytest.raises(ConfigError, match="review_causes needs the review_cause_families dictionary"):
         load_dictionary_dir(folder)
+
+
+# --- one disposition per parked document ------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("causes", "expected"),
+    [
+        # the predecessor's outage park with an empty extraction (reconsideration.py)
+        (["hollow_extraction", "transient_exhausted"], "error"),
+        (["transient_exhausted"], "error"),
+        (["judge_partial"], "review"),
+        (["class_miss", "sorter_low_confidence"], "review"),
+        (["decision_point:archive_gate:low_probability"], "review"),
+        # a labelled run where class_miss suppressed sorter_low_confidence
+        (["class_miss"], "oracle_only"),
+        (["class_miss", "extraction_miss", "needs_judge_review"], "oracle_only"),
+    ],
+    ids=[
+        "outage-beats-a-counted-cause",
+        "outage-alone",
+        "uncertainty",
+        "counted-beside-oracle",
+        "decision-point",
+        "oracle-alone-stays-visible",
+        "all-oracle",
+    ],
+)
+def test_a_parked_document_gets_one_disposition(causes: list[str], expected: str) -> None:
+    assert park_disposition(causes) == expected
+
+
+def test_an_unknown_or_missing_cause_is_refused_never_guessed() -> None:
+    with pytest.raises(VocabularyError, match="unknown review cause 'low_class_confidence'"):
+        park_disposition(["judge_partial", "low_class_confidence"])
+    with pytest.raises(ValueError, match="at least one review cause"):
+        park_disposition([])

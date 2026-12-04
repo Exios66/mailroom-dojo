@@ -55,7 +55,7 @@ threshold design already drops those bars as starting values because they were n
 |:--|:--|:--|
 | Sorter alone, class accuracy | 2,852 of 2,979 train and 309 of 323 test (95.7% each) | `reports/sorter-handoff/sorter-qwen3.7-flash-audit.md` |
 | Sorter confidence as a signal | 122 of its 127 wrong classes sit at confidence 0.95 or above; median 0.95, the same as its right answers | same file |
-| Sorter with a decision-model reviewer | 2 misroutes in 1,400 unattended train documents (0.14%), 90 parked (6.04%) | `reports/reviewer-calibration/reviewer-calibration-luna-decisions-v3.1.0-train-half.routing.json` |
+| Sorter with a decision-model reviewer | 2 misroutes in 1,400 unattended train documents (0.14%); 90 of 1,491 parked (6.04%) | `reports/reviewer-calibration/reviewer-calibration-luna-decisions-v3.1.0-train-half.routing.json` |
 | Classification arbiter | 55 insurance claims parked on an `accept_sorter` at 0.95 against a 0.98 cutoff; the sorter was right on all 55 | sandbox PR 570 |
 | A decision-model archive gate (the extraction gate) | it ranks correct archives at AUROC 0.41 over 910 documents | `reports/decisions/01-executive-summary.md`, "Extraction gate" row |
 
@@ -83,8 +83,9 @@ result, `src/graph/build_graph.py`, the `score_and_log_extraction` call). One is
 outages as reviews (1a, sandbox PR 585) and, in evaluation runs, cannot tell a cause the live
 pipeline knows from one only the labels know. (The first draft of this design also called
 `parse_error`, `reviewer_unavailable`, `judge_error` and `chunk_failed` operational. The review
-desk's catalog, `config/review/default.yaml`, already queues them for a person, and a document
-whose window or judge failed does need one, so they count as defective output, section 3.)
+desk's catalog, `config/review/default.yaml`, already queues three of them for a person
+(`parse_error` is not in it yet), and a document whose window or judge failed does need one, so
+they count as defective output, section 3.)
 
 ### 1e. What these rates mean at 20 million documents
 
@@ -151,11 +152,30 @@ The loader refuses a review cause without a known family, so a new cause has to 
 A workspace test checks the desk's catalog against the families: every cause it queues counts as
 a review, and the cause it refuses for an outage does not. The guard covers the shipped
 dictionaries; a client profile could still override them (the loader fixes only
-`label_statuses`), which the engine's policy compiler must refuse when it is built.
+`label_statuses`), which the engine's policy compiler must refuse when it is built (L5).
 What it gives the rest of the workspace: the Dojo (#50) reports the review rate on the three
 counted families only, with each family as its own row, so an outage can no longer raise it and
 no real uncertainty is hidden in it; the engine's policy compiler can refuse a production policy
 that parks on an `oracle` cause; the desk can sort its queue by family.
+
+**One disposition per parked document.** A park usually carries several causes, so the families
+alone do not say how a document counts. `mailroom_dictionaries.park_disposition` is the one rule
+every reader uses: any `operational` cause makes the document an **error** row (the predecessor's
+outage park with an empty extraction carried `hollow_extraction` beside `transient_exhausted`);
+otherwise any counted cause, or a `decision_point:<slot>:<cause>` token, makes it a **review**;
+a park whose causes all read labels is **oracle_only**, its own visible row, never dropped. That
+last row matters for imported predecessor runs: `collect_review_causes` adds
+`sorter_low_confidence` only when no other cause is present, so in a labelled run a `class_miss`
+could stand alone and hide it. Cause lists imported from the predecessor are therefore marked
+suppression-biased wherever they are reported. The sandbox ranked causes the same way for its gate
+(`src/mailroom_sandbox/job/gate_causes.py`, "mechanism" first); this rule keeps that order and
+adds the oracle row.
+
+**Three counted causes the desk cannot queue yet.** `low_extraction_confidence`, `parse_error`
+and `guardrail` count as reviews, but the desk catalog does not list them, so `Desk.enqueue`
+refuses them. A desk change must add each with a priority and an SLA (an owner's choice); until
+then a workspace test names them as known gaps, and fails if a gap stops counting or a new one
+appears unnamed.
 
 Two calls made without the owner (correct if wrong): `operational` holds only
 `transient_exhausted`, the one cause a later retry can clear and the one the desk already
@@ -168,8 +188,9 @@ tokens, checked by `test_sources.py`; the engine's `legacy` policy adds it with 
 
 ### L2. A `lean` policy arm with fewer nodes
 
-A first experiment policy beside `legacy` (engine plan, E8), each change a measured policy diff,
-never a code fork:
+A first experiment policy beside `legacy` (engine plan: the policy compiler and toggle registry in
+E2, with each switch a G5 toggle carrying an owner, a test and an expiry; router replay in E7),
+each change a measured policy diff, never a code fork:
 
 1. **No `retry_classify`.** The sorter's confidence carries no signal (1b), so a medium band
    goes straight to the sorter reviewer slot.
@@ -214,7 +235,8 @@ Already decided (section 2), but not yet proven by a test. The engine's E-steps 
 an outage leaves the document `waiting` and never adds a review cause; a document over its call
 budget goes to dead-letter with its cause, counted as an error; two runs started together never share state
 (sandbox PR 517: two arms in one checkout corrupted each other); a judge reply is never re-asked
-except by the declared repair rule. These go on the engine plan when PR #16 merges.
+except by the declared repair rule; and the policy compiler refuses a client profile that makes an
+`oracle` cause routable or counted. These go on the engine plan when PR #16 merges.
 
 ## Non-goals
 

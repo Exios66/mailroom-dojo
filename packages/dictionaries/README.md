@@ -39,6 +39,7 @@ shipped_dictionaries().manifest()        # {name: {"version", "hash", "origin"}}
 | Change a dictionary | Raise its `version` by one, then run `update_lock.py` ([below](#changing-a-dictionary)) |
 | Use a client's own vocabulary | Load the client's files over the shipped ones ([below](#a-client-profiles-own-vocabulary)) |
 | Edit the glossary | Edit `glossary.yaml`, then run `render_glossary.py` ([below](#the-glossary)) |
+| Count a parked document | `park_disposition(causes)` gives `error`, `review` or `oracle_only` (`review_disposition.py`) |
 
 All commands below run from the workspace root.
 
@@ -105,6 +106,8 @@ Override rules:
 - `label_statuses` cannot be overridden (label precedence does not change).
 - A `doc_classes` override must keep every shipped class.
 - The manifest marks each member `"shipped"` or `"override"`.
+- An override of `review_cause_families` or `review_causes` loads, but it can make an `oracle`
+  cause counted or routable; the engine's policy compiler is to refuse that (tracker #54, L5).
 
 ## The glossary
 

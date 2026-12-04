@@ -383,8 +383,9 @@ def load_dictionary_file(path: str | Path) -> Dictionary:
     """Load and validate one dictionary file (a client profile's own vocabulary, for example).
 
     Checks everything the file can show alone, including the per-dictionary rules for
-    ``doc_classes`` and ``field_types``. References to other dictionaries are checked when the
-    dictionary joins a :class:`DictionarySet`.
+    ``doc_classes``, ``field_types``, ``review_cause_families`` and ``review_causes``.
+    References to other dictionaries are checked when the dictionary joins a
+    :class:`DictionarySet`.
     """
     path = Path(path)
     source = str(path)
