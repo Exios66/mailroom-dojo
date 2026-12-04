@@ -9,11 +9,12 @@
 # read by mailroom_labels.contracts.load_contracts, which checks every field, type and subclass
 # against the client profile.
 #
-# Sources were read and summarised; a short example is kept only where the source gives a generic
-# one, and every example drawn from a real document was replaced by a synthetic one, so no
-# document text appears here (a test checks the near-gold evidence spans). Sandbox lessons are
-# from the pinned commit below; the mislabel catalogue of the sandbox's workflow repair (S2) does not exist yet, and
-# its patterns are added here as lessons when it lands.
+# Sources were read and summarised in our own words. A few short rules and generic legal
+# drafting formulas are quoted where a source states them, and every example drawn from a real
+# document was replaced by a synthetic one. A test checks that no six-word run of this text
+# appears in a near-gold evidence span, apart from three named drafting formulas. Sandbox lessons
+# are from the pinned commit below; the mislabel catalogue of the sandbox's workflow repair (S2)
+# does not exist yet, and its patterns are added here as lessons when it lands.
 #
 # Corporate rights_instrument `instrument_kind` has no contract: the owner removed it from the
 # add-on candidates on 2026-12-04 (see the rulings source). It can return through an admission.
@@ -21,7 +22,7 @@
 # Status: provisional until the owner approves the wording. Text marked "Guess:" in an open
 # question is an inference from the labels, not from a written rule.
 schema: mailroom-labels/field-contracts/v1
-version: "2026-12-04.4"
+version: "2026-12-04.5"
 status: provisional
 design: docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md
 sources:

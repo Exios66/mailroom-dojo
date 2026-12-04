@@ -151,9 +151,18 @@ def _text(value: Any, where: str, problems: list[str]) -> str:
     return value.strip()
 
 
-def _unknown(raw: Mapping[str, Any], allowed: set[str], where: str, problems: list[str]) -> None:
-    for key in sorted(set(raw) - allowed, key=str):
-        problems.append(f"{where}: unknown key {key!r}")
+def _show(value: Any) -> str:
+    """A bounded, always-printable rendering of a config value for a problem message: a short
+    string's repr, a long one cut, anything else by its type alone (a huge integer cannot even be
+    printed)."""
+    if isinstance(value, str):
+        return repr(value) if len(value) <= 60 else repr(value[:57]) + "..."
+    return f"<{type(value).__name__}>"
+
+
+def _unknown(raw: Mapping[Any, Any], allowed: set[str], where: str, problems: list[str]) -> None:
+    for key in sorted((k for k in raw if k not in allowed), key=_show):
+        problems.append(f"{where}: unknown key {_show(key)}")
 
 
 def _scale(
@@ -188,6 +197,9 @@ def _scale(
     if not isinstance(levels_raw, Mapping):
         problems.append(f"{where}.levels: must map each level to its definition and flags")
         levels_raw = {}
+    if not all(isinstance(k, str) for k in levels_raw):
+        problems.append(f"{where}.levels: every level name must be text")
+        levels_raw = {k: v for k, v in levels_raw.items() if isinstance(k, str)}
     if names and sorted(map(str, levels_raw)) != sorted(names):
         problems.append(f"{where}.levels: must define exactly the scale's levels")
     levels: list[Level] = []
@@ -200,11 +212,13 @@ def _scale(
             continue
         _unknown(body, _LEVEL_KEYS, at, problems)
         definition = _text(body.get("definition"), f"{at}.definition", problems)
-        flags = body.get("flags")
-        if not (isinstance(flags, list) and flags and all(isinstance(f, str) and f.strip() for f in flags)):
+        flags_raw = body.get("flags")
+        flags: list[str] = []
+        if not (isinstance(flags_raw, list) and flags_raw):
             problems.append(f"{at}.flags: must list at least one non-blank flag")
-            flags = []
-        levels.append(Level(name, definition, tuple(f.strip() for f in flags)))
+        else:
+            flags = [_text(f, f"{at}.flags[{i}]", problems) for i, f in enumerate(flags_raw)]
+        levels.append(Level(name, definition, tuple(flags)))
     rating = _text(raw.get("rating_method"), f"{where}.rating_method", problems)
     scoring = _scoring(raw.get("scoring"), f"{where}.scoring", len(names), problems)
     return Scale(tuple(levels), rating, scoring)
@@ -253,7 +267,7 @@ def _contract(
 ) -> FieldContract | None:
     where = f"contracts.{key}"
     if not (isinstance(key, str) and key.count(".") == 1):
-        problems.append(f"contracts: key {key!r} must be <class>.<field>")
+        problems.append(f"contracts: key {_show(key)} must be <class>.<field>")
         return None
     doc_class, field = key.split(".")
     spec = profile.classes.get(doc_class)
@@ -269,7 +283,9 @@ def _contract(
         if part not in raw:
             problems.append(f"{where}: missing {part}")
     if raw.get("type") != field_spec.type:
-        problems.append(f"{where}.type: {raw.get('type')!r} differs from the profile's {field_spec.type!r}")
+        problems.append(
+            f"{where}.type: {_show(raw.get('type'))} differs from the profile's {field_spec.type!r}"
+        )
     by_subclass_raw = raw.get("by_subclass", {})
     by_subclass: dict[str, str] = {}
     if not isinstance(by_subclass_raw, Mapping):
@@ -277,7 +293,7 @@ def _contract(
         by_subclass_raw = {}
     for sub, text in by_subclass_raw.items():
         if sub not in (spec.subclasses if spec else ()):
-            problems.append(f"{where}.by_subclass: {sub!r} is not a subclass of {doc_class}")
+            problems.append(f"{where}.by_subclass: {_show(sub)} is not a subclass of {doc_class}")
             continue
         by_subclass[sub] = _text(text, f"{where}.by_subclass.{sub}", problems)
     lessons: list[Lesson] = []
@@ -294,7 +310,7 @@ def _contract(
         text = _text(item.get("lesson"), f"{at}.lesson", problems)
         source = item.get("source")
         if not (isinstance(source, str) and source in sources):
-            problems.append(f"{at}.source: {source!r} is not a declared source")
+            problems.append(f"{at}.source: {_show(source)} is not a declared source")
             continue
         lessons.append(Lesson(text, source))
     questions_raw = raw.get("open_questions", [])
@@ -340,6 +356,11 @@ def parse_contracts(
         problems.append("sources: must map a source id to its repository, commit and path")
         sources_raw = {}
     for sid, src in sources_raw.items():
+        if not isinstance(sid, str):
+            problems.append(f"sources: id {_show(sid)} must be text")
+            continue
+        if not _text(sid, f"sources: id {_show(sid)}", problems):
+            continue
         if not isinstance(src, Mapping):
             problems.append(f"sources.{sid}: must be a mapping")
             continue
@@ -362,7 +383,10 @@ def parse_contracts(
         problems.append("type_rules: must map a field type to its normalisation rule")
         type_rules_raw = {}
     for name, text in type_rules_raw.items():
-        type_rules[str(name)] = _text(text, f"type_rules.{name}", problems)
+        if not isinstance(name, str):
+            problems.append(f"type_rules: type {_show(name)} must be text")
+            continue
+        type_rules[name] = _text(text, f"type_rules.{name}", problems)
     contracts_raw = raw.get("contracts")
     contracts: dict[str, FieldContract] = {}
     if not (isinstance(contracts_raw, Mapping) and contracts_raw):
@@ -393,7 +417,7 @@ def load_contracts(path: Path | str, profile: ClientProfile) -> FieldContracts:
     try:
         data = path.read_bytes()
         raw = load_unique_yaml(data.decode("utf-8"))
-    except (OSError, UnicodeDecodeError, yaml.YAMLError, RecursionError) as exc:
+    except (OSError, UnicodeDecodeError, yaml.YAMLError, RecursionError, ValueError) as exc:
         raise ConfigError(path, [f"cannot read: {exc.__class__.__name__}"]) from exc
     return parse_contracts(raw, profile, digest=sha256(data).hexdigest(), path=path)
 

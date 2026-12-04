@@ -45,13 +45,17 @@ patterns become lessons when it lands.
 4. **Corporate `instrument_kind` is removed** from the field contracts and the add-on
    candidates (it was the approved rights_instrument add-on). Checked against every label
    version within reach (this workspace's snapshots; the sandbox's overlay, supplementary store,
-   gold folder and repair rounds at `efb11c5`): only the near-gold overlay holds it, with 27
-   silver values on 48 verified rights_instrument documents (dev 17, calibration 9, held-out 1)
-   and no gold, Hub or interim label. It already fails the evidence rules (`too_little_truth`:
+   gold folder and repair rounds at `efb11c5`): only the near-gold overlay holds it, with 29
+   valued rows in all, 27 of them silver values on the 48 verified rights_instrument documents
+   (dev 17, calibration 9, held-out 1), and no gold, Hub or interim label. It already fails the evidence rules (`too_little_truth`:
    13.5 weighted against a bar of 15; `unconfirmed_by_truth`). Of its 29 values, 12 hold a full
    title rather than the kind alone, and in the sandbox's repair rounds the label and check
-   passes agreed exactly on 34 of 60 documents. It can return through an admission once it
-   has verified coverage and a kind-only relabel.
+   passes agreed exactly on 34 of 60 documents (a count from this thread, not re-checked by
+   review). It can return through an admission once it has verified coverage and a kind-only
+   relabel. **Pending:** the owner leaned towards removal and the removal is implemented, but a
+   final yes is still awaited. Once given, the core extraction schema design's approved
+   add-on list (its section 3) gets an amendment note; if the owner keeps the field instead, restore its contract from
+   commit `d59dd37` and the `PROPOSED` entry in `test_contracts.py`.
 
 ## Next
 

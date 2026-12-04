@@ -441,12 +441,57 @@ def test_a_scale_on_a_field_without_a_vocabulary_is_refused(committed_profile: C
     ]
 
 
-@pytest.mark.parametrize("source", [["guide"], {"guide": 1}, None, 3])
-def test_a_lesson_source_that_is_not_a_name_is_refused(committed_profile: ClientProfile, source: Any) -> None:
+@pytest.mark.parametrize(
+    ("source", "shown"),
+    [
+        (["guide"], "<list>"),
+        ({"guide": 1}, "<dict>"),
+        (None, "<NoneType>"),
+        (3, "<int>"),
+        (10**5000, "<int>"),
+    ],
+    ids=["list", "dict", "none", "int", "huge-int"],
+)
+def test_a_lesson_source_that_is_not_a_name_is_refused(
+    committed_profile: ClientProfile, source: Any, shown: str
+) -> None:
     raw = minimal(lessons=[{"lesson": "Not the recipient.", "source": source}])
     assert problems_of(raw, committed_profile) == [
-        f"contracts.correspondence.sender.lessons[0].source: {source!r} is not a declared source"
+        f"contracts.correspondence.sender.lessons[0].source: {shown} is not a declared source"
     ]
+
+
+def test_a_huge_integer_anywhere_is_reported_not_raised(committed_profile: ClientProfile) -> None:
+    """A huge integer cannot be printed (Python refuses its repr), so the message names its type."""
+    raw = minimal(type=10**5000)
+    raw["contracts"]["correspondence.sender"][10**5000] = "x"
+    assert problems_of(raw, committed_profile) == [
+        "contracts.correspondence.sender: unknown key <int>",
+        "contracts.correspondence.sender.type: <int> differs from the profile's 'name'",
+    ]
+
+
+def test_a_yaml_file_with_a_huge_integer_is_a_config_error(
+    tmp_path: Path, committed_profile: ClientProfile
+) -> None:
+    path = tmp_path / "contracts.yaml"
+    path.write_text(
+        yaml.safe_dump(minimal(), sort_keys=False) + "extra: " + "9" * 5000 + "\n", encoding="utf-8"
+    )
+    with pytest.raises(ConfigError, match="cannot read: ValueError"):
+        load_contracts(path, committed_profile)
+
+
+def test_names_that_are_not_text_are_refused(committed_profile: ClientProfile) -> None:
+    raw = urgency()
+    raw["sources"][7] = dict(raw["sources"]["guide"])
+    raw["type_rules"][8] = "Digits only."
+    levels = raw["contracts"]["correspondence.urgency"]["levels"]
+    levels[9] = levels["urgent"]
+    problems = problems_of(raw, committed_profile)
+    assert "sources: id <int> must be text" in problems
+    assert "type_rules: type <int> must be text" in problems
+    assert "contracts.correspondence.urgency.levels: every level name must be text" in problems
 
 
 @pytest.mark.parametrize("credit", [10**400, 2, True])
@@ -514,6 +559,16 @@ U = ("contracts", "correspondence.urgency")
             "bad \ud800 text",
             "contracts.correspondence.urgency.what: must be valid Unicode text",
         ),
+        (
+            (*U, "levels", "urgent", "flags"),
+            ["fine", "bad \ud800 flag"],
+            "contracts.correspondence.urgency.levels.urgent.flags[1]: must be valid Unicode text",
+        ),
+        (
+            (*U, "levels", "urgent", "flags"),
+            ["fine", 4],
+            "contracts.correspondence.urgency.levels.urgent.flags[1]: must be non-blank text",
+        ),
     ],
 )
 def test_each_nested_part_is_checked(
@@ -546,13 +601,13 @@ def test_a_prediction_off_the_scale_earns_nothing(committed_profile: ClientProfi
 
 def test_the_loaded_mappings_are_read_only(committed_profile: ClientProfile) -> None:
     contracts = load_contracts(CONTRACTS_FILE, committed_profile)
-    sender = contracts.contracts["insurance_claim.date_of_loss"]
+    date_of_loss = contracts.contracts["insurance_claim.date_of_loss"]
     for mapping in (
         contracts.contracts,
         contracts.sources,
         contracts.sources["guide"],
         contracts.type_rules,
-        sender.by_subclass,
+        date_of_loss.by_subclass,
     ):
         with pytest.raises(TypeError):
             mapping["x"] = "y"  # type: ignore[index]
@@ -560,13 +615,15 @@ def test_the_loaded_mappings_are_read_only(committed_profile: ClientProfile) -> 
 
 #: Legal anchor phrases the contracts name on purpose as places to look; they are generic
 #: drafting formulas, not text that identifies a document.
-ANCHORS = ("made and entered into as of", ", organized under the laws of")
+ANCHORS = (
+    "made and entered into as of",
+    "a corporation, organized under the laws of",
+    "the undersigned hereby constitutes and appoints",
+)
 
 
-def test_no_contract_text_copies_a_document(committed_profile: ClientProfile) -> None:
-    """No run of six words in what the prompts are built from appears verbatim in a near-gold
-    evidence span (document text), apart from the named legal anchors."""
-    contracts = load_contracts(CONTRACTS_FILE, committed_profile)
+def contract_texts(contracts: Any) -> list[str]:
+    """Everything the prompts are built from."""
     texts = list(contracts.type_rules.values())
     for c in contracts.contracts.values():
         texts += [c.what, c.source, c.empty, c.normalisation, *c.by_subclass.values(), *c.open_questions]
@@ -574,19 +631,56 @@ def test_no_contract_text_copies_a_document(committed_profile: ClientProfile) ->
         if c.scale:
             texts += [c.scale.rating_method, c.scale.scoring.calibration]
             texts += [part for level in c.scale.levels for part in (level.definition, *level.flags)]
+    return texts
+
+
+#: A word for the copy check: letters, digits and the marks inside amounts; other punctuation
+#: separates words, so "Inc., a" and "Inc. a" compare equal.
+WORD = re.compile(r"[a-z0-9$%]+(?:[.,'][a-z0-9$%]+)*")
+
+
+def _runs(text: str, n: int = 6) -> set[str]:
+    words = WORD.findall(text.lower())
+    return {" ".join(words[i : i + n]) for i in range(len(words) - n + 1)}
+
+
+def copied_runs(texts: list[str], spans: list[str]) -> set[str]:
+    """The six-word runs of `texts` that also occur in a span, less those inside a named anchor."""
+    corpus: set[str] = set()
+    for span in spans:
+        corpus |= _runs(span)
+    anchored = set().union(*(_runs(a, n) for a in ANCHORS for n in range(1, 7)))
+    found: set[str] = set()
+    for text in texts:
+        found |= {run for run in _runs(text) & corpus if run not in anchored}
+    return found
+
+
+def near_gold_spans() -> list[str]:
     spans = []
     for path in sorted((ROOT / "labels/near-gold-2026-11-30-r3").glob("*.jsonl")):
         for line in path.read_text(encoding="utf-8").splitlines():
             for label in json.loads(line)["labels"].values():
-                spans += [" ".join(e["text"].split()).lower() for e in label.get("evidence") or []]
-    corpus = "\n".join(spans)
-    copied = set()
-    for text in texts:
-        words = re.findall(r"[A-Za-z0-9$%'.,]+", text)
-        for i in range(len(words) - 5):
-            run = " ".join(words[i : i + 6]).lower()
-            if run in corpus and not any(
-                run in " ".join(re.findall(r"[A-Za-z0-9$%'.,]+", a)) for a in ANCHORS
-            ):
-                copied.add(run)
-    assert copied == set()
+                spans += [e["text"] for e in label.get("evidence") or []]
+    return spans
+
+
+def test_the_copy_check_finds_a_punctuated_copy() -> None:
+    """Positive control: the check finds a planted copy across case, spacing and punctuation."""
+    spans = ["The Buyer shall pay, within ten (10) business days, the Fee."]
+    planted = ["Watch for: the buyer shall pay within ten 10 business days."]
+    assert copied_runs(planted, spans) == {
+        "the buyer shall pay within ten",
+        "buyer shall pay within ten 10",
+        "shall pay within ten 10 business",
+        "pay within ten 10 business days",
+    }
+    assert copied_runs(["made and entered into as of the date"], ["made and entered into as of"]) == set()
+
+
+def test_no_contract_text_copies_a_document(committed_profile: ClientProfile) -> None:
+    """No run of six words in what the prompts are built from appears verbatim in a near-gold
+    evidence span (document text), apart from the named legal anchors."""
+    spans = near_gold_spans()
+    assert len(spans) > 10000
+    assert copied_runs(contract_texts(load_contracts(CONTRACTS_FILE, committed_profile)), spans) == set()
