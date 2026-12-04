@@ -63,7 +63,7 @@ spell: ## codespell over the tracked text (config in pyproject.toml)
 boundaries: ## The one-way dependency rule between packages
 	$(PYTHON) scripts/check_boundaries.py
 
-no-patch-layer: ## No runtime monkeypatching or hotfix modules in packages/*/src (G1, G2; ADR-0010)
+no-patch-layer: ## No runtime monkeypatching or hotfix modules in packages/*/src (G1, G2; ADR-0014)
 	$(PYTHON) scripts/check_no_patch_layer.py
 
 layout: ## README.md's layout map against the real folders

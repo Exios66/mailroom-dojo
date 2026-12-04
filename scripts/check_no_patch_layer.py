@@ -1,4 +1,4 @@
-"""No patch layer: guardrails G1 and G2 of the engine plan (ADR-0010).
+"""No patch layer: guardrails G1 and G2 of the engine plan (ADR-0014).
 
 Parses (never imports or runs) every ``.py`` file under every ``packages/*/src/`` tree, or
 under the roots given with ``--paths``, and reports one line per finding::
@@ -60,7 +60,7 @@ order in the file. ``sys``, ``sys.modules``, ``importlib``, the loaders (``impor
 same module and a plain variable or parameter are not imported names.
 
 Not covered: these are the known gaps, not an exhaustive list (a syntactic scan cannot
-follow data flow; review, guardrail G10 in ADR-0010, is the backstop). A module or class
+follow data flow; review, guardrail G10 in ADR-0014, is the backstop). A module or class
 reached through a container, an attribute or a call result (``mods = [json];
 mods[0].f = g``, ``x = json.decoder; x.f = g``, ``getattr(json, 'decoder').f = g``). A
 name bound other than by a plain rebinding (``with ... as j``, ``for j in (json,)``, a

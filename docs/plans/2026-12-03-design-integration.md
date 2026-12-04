@@ -9,7 +9,7 @@ Three owner decisions landed in two days, on two branches, each written without 
 
 | Date | Decision | Where it is written |
 |:--|:--|:--|
-| 2026-12-02 | **Go** at the gate before project 5: build the engine in this workspace now (OpenRouter the default experimental provider), then the launcher; no patch layer | `docs/plans/2026-12-02-engine-plan.md`, ADR-0009, ADR-0010, `packages/engine/` (E1 scaffold) |
+| 2026-12-02 | **Go** at the gate before project 5: build the engine in this workspace now (OpenRouter the default experimental provider), then the launcher; no patch layer | `docs/plans/2026-12-02-engine-plan.md`, ADR-0013, ADR-0014, `packages/engine/` (E1 scaffold) |
 | 2026-12-03 | **Core extraction schema**: start from a small evidence-backed core per class, grow one field at a time through a measured admission gate (approved, every threshold provisional) | `docs/plans/2026-12-03-core-extraction-schema-design.md`, `docs/plans/2026-12-03-core-extraction-schema-plan.md` |
 | 2026-12-03 | **Threshold method**: every decision number in one registry; cutoffs fitted by expected cost, cross-fitted on dev (`calibration` since Q3, decided 2026-12-03); targets only from a measured baseline (approved; costs provisional; master design amended) | `docs/plans/2026-12-03-threshold-method-design.md`, `docs/plans/2026-12-03-threshold-method-plan.md`, `docs/specs/2026-11-18-lean-rewrite-design.md` |
 
@@ -22,7 +22,7 @@ approved text: the older documents get a dated "Update 2026-12-03" note that poi
 
 | # | Where | What disagrees | Proposed resolution (section) |
 |:--|:--|:--|:--|
-| F1 | ADR-0009; engine plan "Goal" and the 12 `policy`-home rows; `packages/engine/README.md` | "Thresholds and budgets live in one policy file" against "every decision number lives in one registry; a number in two places is an anti-goal" | The policy names each decision point by registry id; it holds no numeric literal (2) |
+| F1 | ADR-0013; engine plan "Goal" and the 12 `policy`-home rows; `packages/engine/README.md` | "Thresholds and budgets live in one policy file" against "every decision number lives in one registry; a number in two places is an anti-goal" | The policy names each decision point by registry id; it holds no numeric literal (2) |
 | F2 | Threshold design 1 and 6; engine plan E7 | `legacy` must reproduce today's hand-set cutoffs (HF-035, HF-037, HF-055, ...) for router replay and Set F, but "a cutoff is never chosen by hand" | A `reproduced` registry section, readable only by the `legacy` lineage (2.2) |
 | F3 | Threshold design 6 ("the engine refuses a run whose fitted file fails `--check`"); engine boundary (no `mailroom_dojo`) | `--check` lives in the Dojo (`mailroom_dojo.fit`); the engine may not import the Dojo | The launcher's preflight runs `--check`; the engine checks only the pin and that every point resolves; the fitted-file reader lives in `mailroom_common.thresholds` (3) |
 | F4 | Engine plan open question 4 (model-bound thresholds) | The plan proposes a "calibration block" in the run spec; the threshold method already binds a cutoff to the runs it was fitted on | The fitted file records its input runs' agent-to-model map; preflight refuses a mismatch. Answers open question 4 (3) |
@@ -39,7 +39,7 @@ approved text: the older documents get a dated "Update 2026-12-03" note that poi
 
 ### 2.1 The rule
 
-A policy file stays the whole graph (ADR-0009): nodes, edges, ordered rules, decision slots,
+A policy file stays the whole graph (ADR-0013): nodes, edges, ordered rules, decision slots,
 which budgets apply where. It stops holding **values**. Every place a rule compares against a
 number, or a budget or cap applies, names a registry id instead:
 
@@ -237,7 +237,7 @@ the owner.
 
 | Q | Question | Recommended | Why |
 |:--|:--|:--|:--|
-| Q1 | Policies name registry ids and hold no numeric literal; `legacy` reads a `reproduced` section (2.1, 2.2) | yes | keeps ADR-0009's "one file is the graph" and the threshold method's "one list of numbers" both true; old cutoffs cannot leak into new arms |
+| Q1 | Policies name registry ids and hold no numeric literal; `legacy` reads a `reproduced` section (2.1, 2.2) | yes | keeps ADR-0013's "one file is the graph" and the threshold method's "one list of numbers" both true; old cutoffs cannot leak into new arms |
 | Q2 | **Decided 2026-12-03: yes.** The baseline run (step 7) calls every optional verifier (judge on every document, sorter reviewer on every classification) and archives nothing | yes | without it, the judge and sorter bands have no counterfactual and cannot be fitted; the extra cost is bounded by the documents drawn and goes through the spend gate. The alternative is to fit only `route.archive_cutoff` and `route.judge_archive_min` and keep the bands owner-set and provisional |
 | Q3 | **Decided 2026-12-03: (c).** What the `calibration` set (1,000 documents) is for: (a) unused, as both designs read today; (b) pooled with `dev` for `mailroom-dojo fit` only; (c) fits read `calibration`, admissions read `dev` | (c) | thresholds and fields are then tuned on different documents, so an admission's paired run is not measured on the documents that set its cutoffs; it also gives the fit 1,000 documents instead of 900. It changes the approved decision 4 of the threshold design ("cross-fitting on dev"), so only the owner can choose it. `heldout` is the threshold design's "test" in every case |
 | Q4 | A "key field" (the `missed_key_field` cost) is a field of the run's schema version whose gold is valued; a miss is an empty or wrong archived value | yes | ties the cost to the core design, so admitting a field raises the stakes of missing it, and an unvalued field never costs a miss |
@@ -262,7 +262,7 @@ Proposed text for the port design's section 10, decision 8:
 
 ## 9. What this document does not change
 
-- The approved text of the core extraction and threshold designs, ADR-0009 and ADR-0010, and the
+- The approved text of the core extraction and threshold designs, ADR-0013 and ADR-0014, and the
   master design. Each older document gets a dated update note that points here.
 - Any code. Every change above lands through the step that owns it (E2, E6b, E7, L1, R-H, D6,
   threshold plan Task 1), with its own review and evidence.

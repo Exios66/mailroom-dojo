@@ -1,4 +1,4 @@
-# ADR-0009: The policy file is the graph
+# ADR-0013: The policy file is the graph
 
 **Status:** Proposed
 **Date:** 2026-12-02
@@ -44,7 +44,7 @@ and compiled into the running graph from the same bytes. The engine plan
   policy bytes, and two arms differ exactly by their files.
 - **Switches are declared.** Any key that turns a behaviour on or off is registered in
   `config/policies/toggles.yaml` (planned, E2) with an owner, a test and an expiry (G5 to G7;
-  ADR-0010).
+  ADR-0014).
 - **Draw from the same file.** `mailroom-engine graph --policy <name>` (planned, E2) draws the
   graph from the policy the run would compile, so the picture cannot drift from the code.
 - **The executor is behind the compiler.** The policy compiles into a LangGraph graph today; the

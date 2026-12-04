@@ -1,4 +1,4 @@
-"""Guardrails G1 and G2 (no patch layer, ADR-0010): the real workspace scans clean, every
+"""Guardrails G1 and G2 (no patch layer, ADR-0014): the real workspace scans clean, every
 planted pattern is reported (positive controls), and ordinary code is not (negative controls)."""
 
 from __future__ import annotations

@@ -68,7 +68,7 @@ lists every target.
 | `make typecheck` | `mypy --strict` over `common`, `dictionaries`, `engine`, `scripts/` and `tests/` (`[tool.mypy]` in `pyproject.toml`) |
 | `make spell` | `codespell` over the tracked text (config in `pyproject.toml`) |
 | `make boundaries` | The one-way dependency rule between packages |
-| `make no-patch-layer` | No runtime monkeypatching and no hotfix or patch modules in any package's `src/` (ADR-0010) |
+| `make no-patch-layer` | No runtime monkeypatching and no hotfix or patch modules in any package's `src/` (ADR-0014) |
 | `make layout` | This README's layout map against the real folders |
 | `make session-links` | No session links in tracked files or in commit messages since `origin/main` |
 | `make hooks` | Install the pre-commit and commit-msg hooks (ruff, codespell, file hygiene, no session links) |

@@ -57,7 +57,7 @@ These shape the design. Each was confirmed by at least two lenses; the file refe
 | C5 | One writer per document is not enforced across processes; the desk's lock orders desk actions only | `packages/record/src/mailroom_record/log.py`; `packages/desk/src/mailroom_desk/lock.py` | a delivery writer and the desk could fork a document's chain; a public run lock in the record that every writer except the engine takes is needed (RF1) |
 | C6 | The desk reads the seals folder itself to tell whether a run is closed | `packages/desk/src/mailroom_desk/desk.py` | a public "is this run closed" call (RF1; also asked by the engine plan and the desk plan) |
 | C7 | Event kinds and blob roles are closed sets | `packages/record/src/mailroom_record/models.py` | delivery fits the existing kinds (section 5); no record schema change |
-| C8 | ADR-0002 leaves where to anchor the seal to "the deploy's decision"; the port design lists the external anchor as "open, the record work decides" | `docs/adr/0002-per-document-hash-chains-and-chained-seals.md`; `docs/plans/2026-11-18-workspace-port-design.md`, section 7 | this design settles it: the replica's write-once seals are the anchor (ADR-0011, planned) |
+| C8 | ADR-0002 leaves where to anchor the seal to "the deploy's decision"; the port design lists the external anchor as "open, the record work decides" | `docs/adr/0002-per-document-hash-chains-and-chained-seals.md`; `docs/plans/2026-11-18-workspace-port-design.md`, section 7 | this design settles it: the replica's write-once seals are the anchor (ADR-0015, planned) |
 | C9 | "Encrypted at rest in a deploy" and "a stated retention rule" have no owner or plan | ADR-0003; master design, storage pains | owned here: section 4.4 and the retention entries in section 9 |
 
 ## 3. Architectures considered
@@ -116,7 +116,7 @@ overwrite them. That makes them the external anchor ADR-0002 asks for, without a
 anchor service. `verify_run` gains an optional `anchor` argument (the newest replicated seal's
 number and hash) and two failing kinds: `anchor_mismatch` (the local seal with that number hashes
 differently) and `rolled_back` (the local seal chain is shorter than the anchor). The record
-package stays offline: the caller passes the anchor in. ADR-0011 (planned) records this and
+package stays offline: the caller passes the anchor in. ADR-0015 (planned) records this and
 amends ADR-0002's accepted risk. On a second disk we control (Q1, its first step) no credential
 stops a deletion, so the anchor then detects accidents only; it is tamper-evident once the
 object-lock bucket holds it.
@@ -321,7 +321,7 @@ The real adapter is not built until these are answered. Send them to the carrier
 
 | Chunk | What | Waits for | Proof gate |
 |:--|:--|:--|:--|
-| AR0 | ADR-0011 (replica format and anchor; amends ADR-0002 and ADR-0004) and ADR-0012 (delivery on the record) | this design's approval | docs checks |
+| AR0 | ADR-0015 (replica format and anchor; amends ADR-0002 and ADR-0004) and ADR-0016 (delivery on the record) | this design's approval | docs checks |
 | RF1 | Record follow-ups, tier 3 review: public run lock for every writer except the engine (the desk adopts it); public `is_closed`; `verify_run` anchor argument with `anchor_mismatch` and `rolled_back`; `tombstone` on a pruned run's blob; replica packs without blob content | AR0 | fault and property tests; one mutation per behaviour red |
 | AR1 | `mailroom_record.replica` with `DirectoryTarget` and an in-memory target | RF1 | the claim-to-test table below; works now over imported and synthetic runs. On a second disk the anchor detects accidental rollback only, until AR2's bucket (Q1) |
 | AR2 | Launcher: object-store target (stubbed client in tests), scheduler, replica CLI, prune guard | AR1, the launcher scaffold | contract kit shared with AR1; no network; a real bucket only after the owner's go-ahead |

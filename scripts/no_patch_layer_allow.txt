@@ -1,4 +1,4 @@
-# Allowlist for scripts/check_no_patch_layer.py (guardrails G1 and G2, ADR-0010).
+# Allowlist for scripts/check_no_patch_layer.py (guardrails G1 and G2, ADR-0014).
 #
 # One line per allowed finding:   <path> | <finding text> | <reason>
 # The finding text is the report line after "<path>:<line>: ", so a line number change does

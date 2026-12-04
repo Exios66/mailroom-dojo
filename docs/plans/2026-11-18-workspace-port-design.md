@@ -41,8 +41,8 @@ owner's sign-off of the design's amendment to the master design):
 
 ## Update 2026-12-03: integrating the engine go with the two approved designs
 
-`docs/plans/2026-12-03-design-integration.md` (proposed, for the owner) reconciles the 2026-12-02 engine go (engine plan, ADR-0009,
-ADR-0010) with the two designs above. For this document it proposes: recording the go as owner
+`docs/plans/2026-12-03-design-integration.md` (proposed, for the owner) reconciles the 2026-12-02 engine go (engine plan, ADR-0013,
+ADR-0014) with the two designs above. For this document it proposes: recording the go as owner
 decision 8 (row 16 no longer waits for row 9; its section 8 has the text); widening R-H with
 `thresholds_registry_hash`, `thresholds_fitted_hash` and `thresholds_mode`; and, if the owner
 accepts the engine plan's `legacy` pin, moving D3a's `legacy` extracted pin, X2 and row 17 with

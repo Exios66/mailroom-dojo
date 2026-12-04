@@ -1,4 +1,4 @@
-# ADR-0010: No patch layer
+# ADR-0014: No patch layer
 
 **Status:** Proposed
 **Date:** 2026-12-02
@@ -41,7 +41,7 @@ What enforces it (engine plan, section 2):
 | G1 | No runtime monkeypatching: no assignment to an attribute of an imported module or class, no `setattr` or `object.__setattr__` on anything but `self` in its own class, no write to `sys.modules`, no `importlib.reload`, no `unittest.mock` in package source | `scripts/check_no_patch_layer.py` over every `packages/*/src/`, in `make check` (`make no-patch-layer`); a symlink under a scanned root is reported too, and an unreadable input or a tree with no package `src/` exits 2 instead of passing |
 | G2 | No module or package whose name has the word hotfix, patch, monkeypatch, override or shim (or a plural) in it, split on `_`, `-`, digits and camelCase (`vendor_hotfixes.py` is refused, `dispatch.py` is not) | the same script |
 | G3 | Registries close before the first document; engine source never passes `replace=True` | a registry test and a scan (planned, E2 and E3) |
-| G4 | Routing is data (ADR-0009): no Python router per node, no runtime rule registry | compiler and public-surface tests (planned, E2) |
+| G4 | Routing is data (ADR-0013): no Python router per node, no runtime rule registry | compiler and public-surface tests (planned, E2) |
 | G5 | Every toggle has an owner, a test and an expiry, in `config/policies/toggles.yaml` | registry tests; an expired experimental toggle fails the build (planned, E2) |
 | G6 | Promotion deletes the toggle | the registry test (planned, E2) |
 | G7 | A ratchet on live experiments: at most `max_experimental` toggles, at most 3 per node | the registry test; raising the cap needs an owner-approved ADR (planned, E2) |
@@ -62,7 +62,7 @@ What to do instead:
 - **A behaviour an experiment wants:** a policy option declared as a toggle under G5, with an
   owner, a test that runs both states and an expiry. At the expiry it is promoted (G6: the
   behaviour becomes unconditional and the key is deleted) or removed.
-- **A threshold or budget:** a policy value (ADR-0009), not code.
+- **A threshold or budget:** a policy value (ADR-0013), not code.
 - **A prompt change:** a new prompt file or variant in `config/prompts/` (planned), never
   text rewritten in code.
 - **A fix the old stack needs:** made in the old repositories, which keep shipping the 0.30
