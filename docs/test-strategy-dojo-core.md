@@ -183,7 +183,7 @@ headline-view rules) are in the git history of this file.
 
 ## The threshold fit (threshold method plan, tasks 2 to 6, and L3)
 
-`mailroom_dojo.statistics.cost`, `statistics.signal_check`, `fit`, `fit_report` and `cli`. Every
+`mailroom_dojo.statistics.cost`, `statistics.signal_check`, `statistics.band`, `fit`, `fit_report` and `cli`. Every
 row in these tests is synthetic.
 
 | Claim | Test |
@@ -194,6 +194,9 @@ row in these tests is synthetic.
 | The review ceiling binds and says what it cost | `test_statistics_cost.py`: a ceiling of 1 equals the unconstrained fit and never binds (property); 0.2 lowers the review share, binds and reports the 20 wrong archives and 3.6 review units it forced; 0 archives everything and binds; a `no_signal` class above a ceiling is breached, never fitted; `test_fit.py` and `test_fit_report.py`: each binding ceiling is listed with its cost |
 | The sweep changes one cost at a time | `test_statistics_cost.py`: the row at the current value equals the main fit; the other costs are held; a zero cost is allowed; a dearer wrong archive never lowers a cutoff |
 | The fitted file is honest and stable | `test_fit.py`: identical bytes for the same inputs and for a reordered rows file; `--check` names exactly the moved input (registry, rows, labels manifest, and the code for a byte change to any `CODE_FILES` module, which must list every workspace module the fit reaches through its imports, found by walking them with `ast`); identical bytes also with a spend that varies by row (the bootstrap's fixed row order); silver rows and rows outside dev refused with counts; unknown or missing keys (raw keys only counted), wrong types, non-token classes, splits and decision points, a `doc_id` that is not UTF-8 and a row nested too deeply refused with the row number; each registry value outside its domain refused naming the entry; spend too large for finite projections refused; any other input error is exit 2 naming only its kind; provisional entries marked; `rows_by_tier` counts gold and ground-truth rows per class; projections per million count unscorable documents (reviewed below the final cutoff, archived at it) and their spend, and spend carries a seeded bootstrap upper bound; the atomic write syncs the file before and the folder after the rename and keeps the file mode; a report that fails to render leaves the fitted file untouched; the CLI's exit codes 0, 1 and 2 |
+| The judge band is the cheapest ordered pair, ties to more review | `test_statistics_band.py`: a hypothesis property against a brute force over every `low <= high` pair (exact cost, `low` absent only with `high` absent, ties to the higher `low` then the higher `high`, and with no judge step the cutoff fit's own answer); judge over archive and review over judge at equal cost |
+| Band rates are out of fold; small subclasses pool within their own class only; the judge bar collapses a band | `test_statistics_band.py`: a planted row that alone opens the in-sample band is reviewed in its own fold; a small subclass takes its own class's band, never the all-class one, and a class whose pool is too small is `too_few`; the class pool switch at 0 reviews all; a miss-rate bound above the bar gives `judge_unreliable` with `low == high` and nothing judged; no signal gives no band; the judge's miss rate is per pass and its false-alarm rate per safe document; a row without its judge fields is refused; the sweep at the current value is the main fit |
+| The band point in the fitted file | `test_fit.py`: identical bytes with band rows too; each class and subclass fitted with an ordered band, a small subclass `class_pooled`, `judge_quality` per class, the band policy read and provisional; reviews and judge calls per million from the out-of-fold actions plus each unscorable row by its final band, and judge spend only where the judge looks; a cutoff-only fit reads no band policy and carries no `judge_quality`; absent judge keys left out of the rows hash; missing judge keys refused with the count, bad ones with the row number; an unknown `per` and `fit` pairing and band policy values outside their domain refused naming the entry; `test_fit_report.py`: the band table per class and subclass, the judge quality table and judge calls per million |
 | The report hides nothing and leaks nothing | `test_fit_report.py`: the provisional banner names each provisional entry; no document id; deterministic, also after a round trip through the file; projections labelled; breaches and unfitted ids listed; the gold and ground-truth counts per fitted id; which numbers are out of fold and which are on the fitting rows |
 
 Mutations (2026-12-04, each on a scratch copy, then restored): the tie rule `<` to `<=` turns
@@ -206,6 +209,19 @@ Mutations (2026-12-04, each on a scratch copy, then restored): the tie rule `<` 
 `test_same_inputs_give_identical_bytes` red; skipping the silver refusal turns
 `test_silver_rows_are_refused` red; dropping the provisional banner turns
 `test_report_shows_provisional_banner` red.
+
+Judge band mutations (2026-12-04, one scratch script applying each and restoring it, 18 of 18
+red): ties to more archive (`<=` on the running minimum) and to less review turn the tie test
+and the brute-force property red; swapping `low` and `high` turns the property red; fitting
+each fold on every row turns `test_band_rates_are_out_of_fold` red; pooling a small subclass
+over every class turns `test_small_subclass_pools_within_its_own_class_only` red; ignoring the
+class pool switch, never collapsing on the judge bar, skipping the signal check and counting
+flagged unsafe documents as false alarms each turn their named test red; in `fit.py`, reading
+the band policy on every fit, hashing absent judge keys, skipping the judge key check, dropping
+judge flags from the projected reviews, bootstrapping spend in file order, reading an unknown
+pairing as a cutoff and accepting a negative judge spend each turn their test red; skipping the
+band table turns the report test red; and a loader that accepts any `fit` word turns
+`test_fitted_entry_names_a_known_grain_and_fit` red.
 
 ## Running
 

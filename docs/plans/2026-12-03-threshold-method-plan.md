@@ -276,6 +276,26 @@ build differs from the tasks above:
   engine plan, so the check is built with them; the workspace-port design's section 4.3 note
   records it. This branch writes the `no_signal` basis it will read.
 
+### As built (2026-12-04): the judge band per class and subclass
+
+Built on branch `claude/project-thread-36za03-judge-band`, stacked on the fit branch (#67), from
+the proposed `2026-12-04-judge-band-per-class-design.md`. It replaces the note above that
+`fitted.route.judge_band` is fitted as one cutoff:
+
+- The registry's `fitted.route.judge_band` is `per: subclass`, `fit: cost_min_band`; the loader
+  accepts those words, and the fit maps `(class, cost_min)` to a cutoff and `(subclass,
+  cost_min_band)` to a band, refusing any other pairing.
+- `statistics/band.py` fits a two-sided band (archive, judge, review) per class and subclass,
+  cross-fitted like the cutoff, with a small subclass pooled only within its own class
+  (`policy.judge_band_class_pool`, 1, provisional, owner choice pending) and the judge's quality
+  bar (`policy.judge_max_miss_rate_upper`, 0.10, provisional). No new cost: a judge miss costs
+  the archive it causes, and judge spend is measured per row.
+- Rows at a band point carry `doc_subclass`, `judge_pass` and `judge_spend_usd`; cutoff rows do
+  not need them, and an absent one is left out of the rows hash. The band's policy entries and
+  `judge_quality` appear in the fitted file only when a band point has rows, so a cutoff-only
+  fit on the testkit's synthetic rows is byte-identical to the fit branch's apart from the code
+  and registry hashes.
+
 ## Not in this plan (owned elsewhere)
 
 - **Producing `FitRow`s from sealed records.** The Dojo's outcome layer (D6) does this. Until
