@@ -176,7 +176,7 @@ def test_report_has_a_band_table_per_class_and_subclass(band_fitted):
         for subclass, band in subclasses.items():
             line = next(item for item in report.splitlines() if item.startswith(f"| {name} | {subclass} | "))
             assert f"| {band['basis']} | {band['low']!r} |" in line
-    assert "Judge false-alarm rate per safe document" in report
+    assert "Judge false alarms / judged safe = false-alarm rate" in report
     assert "| contract | 132 |" in report  # the judge quality table, per class
     assert "Judge calls per million" in report
     assert "band-0" not in report  # no document id
@@ -200,6 +200,49 @@ def test_a_pooled_subclass_shows_the_pools_figures_as_the_pools_and_its_own_pass
         line for line in render_report(band_fitted).splitlines() if line.startswith("| contract | license | ")
     )
     assert "pool:" not in own and "own:" not in own
+
+
+def test_band_rates_show_their_numerators_and_denominators(band_fitted):
+    """Regression (PR #68 bot review): the band table's conditional rates are per judge pass, per
+    judged safe document and per archive, so each shows its count over its denominator beside
+    the estimate and its bound; the sweep shows the miss-rate estimate beside its bound, its
+    passes, and the scorable count its review rate is over."""
+    bands = band_fitted["fitted"]["route.judge_band"]
+    band = {
+        **bands["letter"]["notice"],
+        "archived": 30,
+        "judge_passed": 10,
+        "judge_misses": 1,
+        "judge_miss_rate": 0.1,
+        "judge_miss_rate_upper": 0.3942,
+        "judged_safe": 8,
+        "judge_false_alarms": 2,
+        "judge_false_alarm_rate": 0.25,
+        "judge_false_alarm_rate_upper": 0.5,
+        "wrong": 4,
+        "wrong_rate": 0.1,
+        "wrong_rate_upper": 0.2,
+    }
+    bands["letter"]["notice"] = band
+    report = render_report(band_fitted)
+    row = next(line for line in report.splitlines() if line.startswith("| letter | notice | "))
+    assert "| 1 / 10 = 0.1000 (upper 0.3942) |" in row
+    assert "| 2 / 8 = 0.2500 (upper 0.5000) |" in row
+    assert "| 4 / 40 = 0.1000 (upper 0.2000) |" in row
+    header = (
+        "| Value | Class | Subclass | Basis | Low | High | n | Judge share | Review rate | "
+        "Judge miss rate per pass |"
+    )
+    assert header in report
+    step = next(iter(band_fitted["sweep"]["route.judge_band"].values()))[0]
+    swept = step["classes"]["letter"]["notice"]
+    cell = f"{swept['judge_misses']} / {swept['judge_passed']} = "
+    sweep_rows = [
+        line
+        for line in report.split("(judge band)", 1)[1].split("### Sweep", 1)[1].splitlines()
+        if "| letter | notice |" in line
+    ]
+    assert sweep_rows and cell in sweep_rows[0] and f"| {swept['n']} |" in sweep_rows[0]
 
 
 def test_wrong_rate_is_shown_beside_its_archive_count(fitted):

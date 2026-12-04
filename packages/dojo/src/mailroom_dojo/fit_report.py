@@ -8,7 +8,8 @@ model spend per million documents, labelled as projections; the review ceilings 
 (with the wrong archives and cost they forced) and those breached; and one sweep table per
 provisional cost. A judge band point (judge band design) gets a band table per class and
 subclass (low, high, basis, judge and review shares, the judge's out-of-fold miss and
-false-alarm rates with their bounds, the quality bar's figures, mean cost), the judge's quality
+false-alarm rates and the wrong rate, each as its count over its denominator with its bound, the
+quality bar's figures, mean cost), the judge's quality
 per class, and judge calls per million beside reviews and spend. It carries counts, rates,
 hashes, class and subclass names only, never a document id or text. ``mailroom-dojo fit --report <path>``
 writes it; the owner points it under ``docs/reports/``.
@@ -34,6 +35,11 @@ def _number(value: Any, places: int = 4) -> str:
 
 def _bounded(value: Any, bound: Any, places: int = 4, side: str = "upper") -> str:
     return f"{_number(value, places)} ({side} {_number(bound, places)})" if value is not None else "n/a"
+
+
+def _ratio(count: Any, total: Any, value: Any, bound: Any) -> str:
+    """A conditional rate as ``count / total = rate (upper bound)``, so its denominator shows."""
+    return f"{_number(count)} / {_number(total)} = {_bounded(value, bound)}"
 
 
 def _cutoff(value: Any) -> str:
@@ -201,10 +207,25 @@ def _band(point: str, fitted: Mapping[str, Any]) -> list[str]:
             _number(band["n"]),
             _bounded(band["judge_share"], band["judge_share_upper"]),
             _bounded(band["review_rate"], band["review_rate_upper"]),
-            _bounded(band["judge_miss_rate"], band["judge_miss_rate_upper"]),
-            _bounded(band["judge_false_alarm_rate"], band["judge_false_alarm_rate_upper"]),
+            _ratio(
+                band["judge_misses"],
+                band["judge_passed"],
+                band["judge_miss_rate"],
+                band["judge_miss_rate_upper"],
+            ),
+            _ratio(
+                band["judge_false_alarms"],
+                band["judged_safe"],
+                band["judge_false_alarm_rate"],
+                band["judge_false_alarm_rate_upper"],
+            ),
             _gate(band),
-            _bounded(band["wrong_rate"], band["wrong_rate_upper"]),
+            _ratio(
+                band["wrong"],
+                band["archived"] + band["judge_passed"],
+                band["wrong_rate"],
+                band["wrong_rate_upper"],
+            ),
             _number(band["mean_cost"]),
             _pool(band) + _bounded(band["auroc"], band["auroc_lower"], side="lower"),
         ]
@@ -220,10 +241,10 @@ def _band(point: str, fitted: Mapping[str, Any]) -> list[str]:
         "n",
         "Judge share",
         "Review share",
-        "Judge miss rate per pass",
-        "Judge false-alarm rate per safe document",
+        "Judge misses / passes = miss rate",
+        "Judge false alarms / judged safe = false-alarm rate",
         "Quality bar: misses / passes",
-        "Wrong rate per archive",
+        "Wrong archives / archives = wrong rate",
         "Mean cost",
         "AUROC (lower bound)",
     ]
@@ -289,9 +310,15 @@ def _band(point: str, fitted: Mapping[str, Any]) -> list[str]:
                 subclass,
                 band["basis"],
                 *_band_cutoffs(band),
+                _number(band["n"]),
                 _number(band["judge_share"]),
                 _bounded(band["review_rate"], band["review_rate_upper"]),
-                _number(band["judge_miss_rate_upper"]),
+                _ratio(
+                    band["judge_misses"],
+                    band["judge_passed"],
+                    band["judge_miss_rate"],
+                    band["judge_miss_rate_upper"],
+                ),
                 _number(band["mean_cost"]),
             ]
             for step in values
@@ -305,9 +332,10 @@ def _band(point: str, fitted: Mapping[str, Any]) -> list[str]:
             "Basis",
             "Low",
             "High",
+            "n",
             "Judge share",
             "Review rate",
-            "Judge miss rate (upper)",
+            "Judge miss rate per pass",
             "Mean cost",
         ]
         lines += [*_table(header, rows), ""]
