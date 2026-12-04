@@ -1,0 +1,343 @@
+"""The threshold fit: from the registry and a rows file to ``config/thresholds-fitted.yaml``.
+
+Threshold method design, section 3, with the predecessor lessons design's L3 (the signal check,
+the review ceiling and projections per million documents). :func:`fit` reads the costs, the
+method values and the review ceiling from the registry (``config/thresholds.yaml``), reads one
+:class:`~mailroom_dojo.statistics.cost.FitRow` per document and decision point from a JSON
+Lines file, and returns the fitted document:
+
+- ``inputs``: the sha256 of the registry file, of the rows (canonical: the rows sorted by
+  decision point and document id, so the file's order does not matter), of the fit code, and
+  any hashes the caller adds (such as ``labels_manifest``);
+- ``costs``, ``method`` and ``policy``: the values used, each with its ``provisional`` flag,
+  and ``provisional``, the ids of every provisional entry the fit used;
+- ``fitted``: per fitted id and class, the :class:`~mailroom_dojo.statistics.cost.ClassFit`;
+  ``unfitted``: the fitted ids the rows hold nothing for;
+- ``projections``: per fitted id, per class and in total, the reviews and model spend per
+  million documents projected from the fitted rows (out-of-fold review rate times a million,
+  with its upper bound; mean spend times a million). They are projections, not measurements:
+  one document mix, one set of prices, no queueing;
+- ``ceiling_breaches``: every fitted id and class whose review ceiling was not held;
+- ``sweep``: per fitted id and provisional cost, each sweep value's per-class cutoff, basis,
+  rates and cost.
+
+The fit reads gold and ground-truth rows only (ADR-0011) and dev rows only: a silver row, or a
+row of any other split (the test split never feeds a fit; the held-out split is never read), is
+refused with the count. :func:`write_fitted` writes canonical YAML (sorted keys), so the same
+inputs give the same bytes; :func:`check` names each input whose hash has moved since a file
+was written. The command line is ``mailroom-dojo fit`` (:mod:`mailroom_dojo.cli`).
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import math
+import numbers
+import os
+import tempfile
+from collections import Counter
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from mailroom_common.errors import ConfigError, IntegrityError
+from mailroom_common.hashing import hash_obj, sha256_hex
+from mailroom_common.jsonl import iter_jsonl
+from mailroom_common.thresholds import Registry, load_registry, registry_sha256
+from mailroom_common.yamlio import load_yaml
+
+from .statistics.calibration import clopper_pearson_upper
+from .statistics.cost import ClassFit, Costs, FitRow, cross_fit_by_class, sweep
+
+__all__ = [
+    "FIT_SPLIT",
+    "FIT_TIERS",
+    "SCHEMA",
+    "check",
+    "fit",
+    "read_fit_rows",
+    "rows_sha256",
+    "write_fitted",
+]
+
+SCHEMA = "mailroom.thresholds_fitted/v1"
+LABEL_TIERS = ("gold", "ground_truth", "silver")
+#: The label tiers a fit may read (ADR-0011): silver never sets a cutoff.
+FIT_TIERS = ("gold", "ground_truth")
+#: The one split a fit reads (threshold method design, owner decision 4).
+FIT_SPLIT = "dev"
+PER_MILLION = 1_000_000
+ROW_FIELDS = tuple(field.name for field in dataclasses.fields(FitRow))
+COST_IDS = ("wrong_archive", "missed_key_field", "dollars_per_review")
+METHOD_IDS = ("folds", "seed", "confidence", "min_documents", "signal_min_auroc_lower")
+POLICY_IDS = ("review_ceiling_share",)
+#: The modules whose code decides the fitted values; their bytes are hashed into ``inputs``.
+CODE_FILES = ("fit.py", "statistics/cost.py", "statistics/signal_check.py", "statistics/calibration.py")
+HEADER = (
+    "# Written by `mailroom-dojo fit` (mailroom_dojo.fit); never edit by hand. Rerun the fit to\n"
+    "# change it, and `mailroom-dojo fit --check` to see whether an input has moved.\n"
+)
+SWEEP_FIELDS = (
+    "basis",
+    "cutoff",
+    "mean_cost",
+    "review_rate",
+    "review_rate_upper",
+    "wrong_rate",
+    "wrong_rate_upper",
+)
+
+
+def _text(value: Any, name: str, where: dict[str, Any]) -> str:
+    if not isinstance(value, str) or not value:
+        raise ConfigError(f"{name} must be a non-empty string", **where)
+    return value
+
+
+def _number(value: Any, name: str, where: dict[str, Any]) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise ConfigError(f"{name} must be a finite number", **where)
+    return value
+
+
+def _flag(value: Any, name: str, where: dict[str, Any]) -> bool:
+    if not isinstance(value, bool):
+        raise ConfigError(f"{name} must be true or false", **where)
+    return value
+
+
+def _row(data: Any, where: dict[str, Any]) -> FitRow:
+    if not isinstance(data, dict):
+        raise ConfigError("a fit row must be a JSON object", **where)
+    unknown = sorted(set(data) - set(ROW_FIELDS))
+    missing = sorted(set(ROW_FIELDS) - set(data))
+    if unknown or missing:
+        raise ConfigError("a fit row has unknown or missing keys", unknown=unknown, missing=missing, **where)
+    missed = data["missed_key_fields"]
+    if isinstance(missed, bool) or not isinstance(missed, int) or missed < 0:
+        raise ConfigError("missed_key_fields must be a non-negative integer", **where)
+    spend = _number(data["spend_usd"], "spend_usd", where)
+    if spend < 0:
+        raise ConfigError("spend_usd must not be negative", **where)
+    tier = _text(data["label_tier"], "label_tier", where)
+    if tier not in LABEL_TIERS:
+        raise ConfigError(f"label_tier must be one of {', '.join(LABEL_TIERS)}", **where)
+    return FitRow(
+        doc_id=_text(data["doc_id"], "doc_id", where),
+        doc_class=_text(data["doc_class"], "doc_class", where),
+        score=_number(data["score"], "score", where),
+        archive_wrong=_flag(data["archive_wrong"], "archive_wrong", where),
+        missed_key_fields=missed,
+        spend_usd=spend,
+        scorable=_flag(data["scorable"], "scorable", where),
+        label_tier=tier,
+        split=_text(data["split"], "split", where),
+        decision_point=_text(data["decision_point"], "decision_point", where),
+    )
+
+
+def read_fit_rows(path: str | Path) -> list[FitRow]:
+    """Every row of a fit rows file (JSON Lines, one object per row). A row with an unknown or
+    missing key, or a value of the wrong type, is a :class:`ConfigError` naming its row number."""
+    rows: list[FitRow] = []
+    try:
+        for number, data in enumerate(iter_jsonl(path), start=1):
+            rows.append(_row(data, {"path": str(path), "row": number}))
+    except IntegrityError as error:
+        raise ConfigError("the fit rows file is not valid JSON Lines", **error.context) from error
+    return rows
+
+
+def rows_sha256(rows: Sequence[FitRow]) -> str:
+    """The hash of the rows' content, independent of their order in the file."""
+    ordered = sorted(rows, key=lambda row: (row.decision_point, row.doc_id))
+    return hash_obj([dataclasses.asdict(row) for row in ordered])
+
+
+def code_sha256() -> str:
+    """The hash of the modules that decide the fitted values."""
+    root = Path(__file__).resolve().parent
+    return hash_obj({name: sha256_hex((root / name).read_bytes()) for name in CODE_FILES})
+
+
+def _admit(rows: Sequence[FitRow]) -> None:
+    """Refuse every row the fit must never read: silver labels, and any split but dev."""
+    silver = sum(1 for row in rows if row.label_tier not in FIT_TIERS)
+    if silver:
+        raise ConfigError(
+            "the fit reads gold and ground-truth rows only (ADR-0011); remove the silver rows",
+            silver_rows=silver,
+        )
+    other = Counter(row.split for row in rows if row.split != FIT_SPLIT)
+    if other:
+        raise ConfigError(
+            "the fit reads dev rows only: the test split never feeds a fit and held-out is never read",
+            rows_by_split=dict(sorted(other.items())),
+        )
+
+
+def _entry(registry: Registry, entry_id: str) -> dict[str, Any]:
+    entry = registry.owner_entries().get(entry_id)
+    if entry is None:
+        raise ConfigError("the fit needs this registry entry", entry=entry_id)
+    value = registry.value(entry_id)
+    if isinstance(value, list):
+        raise ConfigError("the fit needs one number here, not a list", entry=entry_id)
+    return {"value": value, "provisional": entry.provisional}
+
+
+def _fit_dict(fit: ClassFit) -> dict[str, Any]:
+    return {key: value for key, value in dataclasses.asdict(fit).items() if key != "doc_class"}
+
+
+def _projection(fits: Sequence[ClassFit], confidence: float) -> dict[str, Any]:
+    n = sum(fit.n for fit in fits)
+    reviewed = sum(fit.reviewed for fit in fits)
+    spend = math.fsum(fit.mean_spend_usd * fit.n for fit in fits if fit.mean_spend_usd is not None)
+    upper = clopper_pearson_upper(reviewed, n, confidence=confidence)
+    return {
+        "n": n,
+        "reviews_per_million": reviewed / n * PER_MILLION if n else None,
+        "reviews_per_million_upper": upper * PER_MILLION if upper is not None else None,
+        "spend_per_million_usd": spend / n * PER_MILLION if n else None,
+    }
+
+
+def _whole(value: Any, entry_id: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, numbers.Integral):
+        raise ConfigError("the fit needs a whole number here", entry=entry_id)
+    return int(value)
+
+
+def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str, str]) -> dict[str, Any]:
+    """Fit every registered decision point the rows hold, and return the fitted document.
+
+    ``inputs`` adds caller-given hashes (for example ``labels_manifest``) to the document's
+    ``inputs``; they may not reuse the names ``registry``, ``rows`` or ``code``.
+    """
+    clash = sorted(set(inputs) & {"registry", "rows", "code"})
+    if clash:
+        raise ConfigError("these input names are the fit's own", names=clash)
+    registry = load_registry(registry_path)
+    rows = read_fit_rows(rows_path)
+    _admit(rows)
+    costs_used = {name: _entry(registry, f"costs.{name}") for name in COST_IDS}
+    method = {name: _entry(registry, f"method.{name}") for name in METHOD_IDS}
+    policy = {name: _entry(registry, f"policy.{name}") for name in POLICY_IDS}
+    costs = Costs(**{name: float(entry["value"]) for name, entry in costs_used.items()})
+    arguments: dict[str, Any] = {
+        "folds": _whole(method["folds"]["value"], "method.folds"),
+        "seed": _whole(method["seed"]["value"], "method.seed"),
+        "confidence": float(method["confidence"]["value"]),
+        "min_documents": _whole(method["min_documents"]["value"], "method.min_documents"),
+        "signal_min_auroc_lower": float(method["signal_min_auroc_lower"]["value"]),
+        "review_ceiling_share": float(policy["review_ceiling_share"]["value"]),
+    }
+    registered = [entry_id.removeprefix("fitted.") for entry_id in registry.fitted_ids()]
+    unknown = sorted({row.decision_point for row in rows} - set(registered))
+    if unknown:
+        raise ConfigError("rows name a decision point the registry does not hold", decision_points=unknown)
+    sweeps = {
+        name: [float(value) for value in registry.costs.entries[name].sweep]
+        for name in COST_IDS
+        if costs_used[name]["provisional"]
+    }
+    fitted: dict[str, Any] = {}
+    projections: dict[str, Any] = {}
+    sweep_out: dict[str, Any] = {}
+    breaches: list[dict[str, str]] = []
+    for point in registered:
+        point_rows = [row for row in rows if row.decision_point == point]
+        if not point_rows:
+            continue
+        fits = cross_fit_by_class(point_rows, costs, **arguments)
+        fitted[point] = {fit.doc_class: _fit_dict(fit) for fit in fits}
+        projections[point] = {
+            "classes": {fit.doc_class: _projection([fit], arguments["confidence"]) for fit in fits},
+            "total": _projection(fits, arguments["confidence"]),
+        }
+        breaches += [{"id": point, "class": fit.doc_class} for fit in fits if fit.ceiling_breached]
+        swept = sweep(point_rows, costs, sweeps, **arguments)
+        sweep_out[point] = {
+            name: [
+                {
+                    "value": value,
+                    "classes": {
+                        fit.doc_class: {key: getattr(fit, key) for key in SWEEP_FIELDS} for fit in fits_at
+                    },
+                }
+                for value, fits_at in values
+            ]
+            for name, values in swept.items()
+        }
+    used = (
+        {f"costs.{name}" for name in COST_IDS}
+        | {f"method.{name}" for name in METHOD_IDS}
+        | {f"policy.{name}" for name in POLICY_IDS}
+    )
+    return {
+        "schema": SCHEMA,
+        "inputs": {
+            "registry": registry_sha256(registry_path),
+            "rows": rows_sha256(rows),
+            "code": code_sha256(),
+            **dict(inputs),
+        },
+        "costs": costs_used,
+        "method": method,
+        "policy": policy,
+        "provisional": [entry_id for entry_id in registry.provisional_ids() if entry_id in used],
+        "fitted": fitted,
+        "unfitted": [point for point in registered if point not in fitted],
+        "projections": projections,
+        "ceiling_breaches": breaches,
+        "sweep": sweep_out,
+    }
+
+
+def dumps_fitted(doc: Mapping[str, Any]) -> str:
+    """The fitted document as canonical YAML: a header, sorted keys, block style."""
+    body = yaml.safe_dump(dict(doc), sort_keys=True, default_flow_style=False, allow_unicode=True, width=4096)
+    return HEADER + body
+
+
+def write_fitted(doc: Mapping[str, Any], path: str | Path) -> None:
+    """Write the fitted document atomically (a temporary file in the same folder, then a rename)."""
+    target = Path(path)
+    text = dumps_fitted(doc)
+    handle, temporary = tempfile.mkstemp(dir=target.parent, prefix=f".{target.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as stream:
+            stream.write(text)
+        os.replace(temporary, target)
+    except BaseException:
+        Path(temporary).unlink(missing_ok=True)
+        raise
+
+
+def check(
+    path: str | Path,
+    registry_path: str | Path,
+    rows_path: str | Path,
+    *,
+    inputs: Mapping[str, str] | None = None,
+) -> list[str]:
+    """The names of every input whose hash differs from the fitted file's, sorted; empty when
+    the file is current. An input the file records but the caller did not give (or the reverse)
+    counts as moved. A missing or unreadable fitted file is ``["fitted_file"]``."""
+    try:
+        stored = load_yaml(path)
+    except (OSError, ConfigError):
+        return ["fitted_file"]
+    recorded = stored.get("inputs") if isinstance(stored, dict) else None
+    if not isinstance(recorded, dict):
+        return ["fitted_file"]
+    current = {
+        "registry": registry_sha256(registry_path),
+        "rows": rows_sha256(read_fit_rows(rows_path)),
+        "code": code_sha256(),
+        **dict(inputs or {}),
+    }
+    return sorted(name for name in set(recorded) | set(current) if recorded.get(name) != current.get(name))

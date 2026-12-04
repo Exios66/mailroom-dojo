@@ -1,0 +1,78 @@
+"""The Dojo's command line, ``mailroom-dojo``.
+
+``mailroom-dojo fit`` fits the registry's cutoffs from a rows file and writes the fitted file;
+``mailroom-dojo fit --check`` names each input whose hash has moved since, without refitting
+(threshold method design, sections 3 and 6)::
+
+    mailroom-dojo fit --rows <rows.jsonl> [--registry config/thresholds.yaml]
+        [--labels-manifest <manifest>] [--out config/thresholds-fitted.yaml]
+    mailroom-dojo fit --check --rows <rows.jsonl> [--registry ...] [--labels-manifest ...] [--out ...]
+
+Exit status: 0 done (or the fitted file is current), 1 an input moved (``--check``), 2 a bad
+input (the message names it). Paths are relative to the working directory.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from collections.abc import Sequence
+
+from mailroom_common.errors import ConfigError
+from mailroom_common.hashing import sha256_file
+
+from . import fit as fitting
+
+__all__ = ["main"]
+
+DEFAULT_REGISTRY = "config/thresholds.yaml"
+DEFAULT_FITTED = "config/thresholds-fitted.yaml"
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="mailroom-dojo", description="The Mailroom Dojo.")
+    commands = parser.add_subparsers(dest="command", required=True)
+    command = commands.add_parser("fit", help="fit the registry's cutoffs, or check a fitted file")
+    command.add_argument("--rows", required=True, help="fit rows, JSON Lines")
+    command.add_argument("--registry", default=DEFAULT_REGISTRY, help="the threshold registry")
+    command.add_argument("--labels-manifest", help="the label snapshot manifest, hashed into the inputs")
+    command.add_argument("--out", default=DEFAULT_FITTED, help="the fitted file to write or check")
+    command.add_argument("--check", action="store_true", help="name moved inputs; write nothing")
+    return parser
+
+
+def _fit(arguments: argparse.Namespace) -> int:
+    inputs = (
+        {}
+        if arguments.labels_manifest is None
+        else {"labels_manifest": sha256_file(arguments.labels_manifest)}
+    )
+    if arguments.check:
+        moved = fitting.check(arguments.out, arguments.registry, arguments.rows, inputs=inputs)
+        if moved:
+            print(f"stale: {', '.join(moved)} moved since {arguments.out} was fitted")
+            return 1
+        print(f"current: {arguments.out}")
+        return 0
+    doc = fitting.fit(arguments.registry, arguments.rows, inputs=inputs)
+    fitting.write_fitted(doc, arguments.out)
+    provisional = ", ".join(doc["provisional"]) or "none"
+    print(
+        f"wrote {arguments.out}: {len(doc['fitted'])} fitted ids, "
+        f"{len(doc['ceiling_breaches'])} ceiling breaches, provisional: {provisional}"
+    )
+    return 0
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run the command line; returns the exit status."""
+    arguments = _parser().parse_args(argv)
+    try:
+        return _fit(arguments)
+    except (ConfigError, OSError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
