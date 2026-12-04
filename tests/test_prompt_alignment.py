@@ -27,7 +27,7 @@ Return exactly the keys of your JSON schema, and no other key. Output JSON only.
 def make_tree(root: Path, *, status: str = "selected", prompt: str = PROMPT) -> Path:
     """A client with two classes (one selected core, one placeholder) and a one-prompt set."""
     client = root / "config" / "clients" / "demo"
-    profile = {
+    profile: dict[str, object] = {
         "classes": {
             "widget": {"fields": {"widget_id": {}, "made_on": {}, "widget_colour": {}}},
             "gadget": {"fields": {"gadget_id": {}}},
