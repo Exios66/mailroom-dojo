@@ -1,5 +1,5 @@
 """The family layer's rules, as pure functions over the evidence report's per-subclass rows
-(merger and contract design, section 2; gold gate design, section 1).
+(merger and contract design, section 2, after PR #22 merges; gold gate design, section 1).
 
 A family is a named group of a class's subclasses (``schema-selection.yaml``). Its schema is the
 class core, minus the core fields every member lacks, plus up to ``family_max_adds`` fields that

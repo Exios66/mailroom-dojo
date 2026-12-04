@@ -1,6 +1,6 @@
 """Extraction schema lineages: one versioned core schema per class, one per family of subclasses
-and one per subclass (gold gate design, section 1; merger and contract design, section 2; plan,
-step G2; ADR-0010).
+and one per subclass (gold gate design, section 1; merger and contract design, section 2, after
+PR #22 merges; plan, step G2; ADR-0010).
 
 Files, all in a client's ``extraction-schema/`` folder:
 
@@ -191,8 +191,8 @@ def _is_count(value: Any) -> bool:
 @dataclass(frozen=True)
 class Calibration:
     """How ``derive_schemas.py --calibrate`` sweeps the policy (merger and contract design,
-    section 2): the values tried for each policy key, the resamples, the seed and the stability
-    an add must keep."""
+    section 2, after PR #22 merges): the values tried for each policy key, the resamples, the
+    seed and the stability an add must keep."""
 
     resamples: int
     min_stability: Fraction
