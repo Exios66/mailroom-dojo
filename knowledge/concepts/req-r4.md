@@ -2,7 +2,7 @@
 title: 'R4: Maintainable, modular, customizable: a new document type is config and plug-ins, no code fork (AmFam has many more types than the dataset)'
 type: concept
 created: '2026-11-18'
-updated: '2026-11-18'
+updated: '2026-12-04'
 status: draft
 author: llm
 generated: true

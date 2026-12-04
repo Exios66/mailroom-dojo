@@ -2,7 +2,7 @@
 title: 'Label coverage: mailroom-dataset'
 type: source
 created: '2026-11-18'
-updated: '2026-11-18'
+updated: '2026-12-04'
 status: draft
 author: llm
 generated: true
@@ -15,6 +15,6 @@ repo_path: docs/reports/labels/coverage-2026-11-18.md
 
 # Label coverage: mailroom-dataset
 
-Repository path: `docs/reports/labels/coverage-2026-11-18.md` (at `03fd30d`).
+Repository path: `docs/reports/labels/coverage-2026-11-18.md` (at `35e744a`).
 
 First paragraph: Documents: 3302; verified: 3296; with a scorable field: 3235; scorable labels: 32983.

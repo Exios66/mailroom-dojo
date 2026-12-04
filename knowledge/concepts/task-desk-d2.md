@@ -2,7 +2,7 @@
 title: 'Desk D2: assign, claim, release, lease expiry, escalate, defer, reopen...'
 type: concept
 created: '2026-11-19'
-updated: '2026-11-19'
+updated: '2026-12-04'
 status: draft
 author: llm
 generated: true

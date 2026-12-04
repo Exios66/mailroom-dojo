@@ -2,7 +2,7 @@
 title: 'R8: Tests exercise real behavior and detect every error state and point of failure, never only one-off unit tests'
 type: concept
 created: '2026-11-18'
-updated: '2026-11-18'
+updated: '2026-12-04'
 status: draft
 author: llm
 generated: true
