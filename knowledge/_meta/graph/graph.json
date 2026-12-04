@@ -1,7 +1,7 @@
 {
   "stats": {
-    "nodes": 124,
-    "edges": 855,
+    "nodes": 126,
+    "edges": 877,
     "communities": 5,
     "dangling": 0,
     "relations_total": 155,
@@ -649,6 +649,14 @@
       "community": 3
     },
     {
+      "id": "syn-core-extraction-schemas",
+      "type": "synthesis",
+      "subtype": null,
+      "title": "Core extraction schemas",
+      "status": "draft",
+      "community": 1
+    },
+    {
       "id": "syn-dojo",
       "type": "synthesis",
       "subtype": null,
@@ -687,6 +695,14 @@
       "title": "The run record and its guarantees",
       "status": "draft",
       "community": 2
+    },
+    {
+      "id": "syn-work-in-progress",
+      "type": "synthesis",
+      "subtype": null,
+      "title": "Work in progress",
+      "status": "draft",
+      "community": 1
     },
     {
       "id": "syn-workspace-overview",
@@ -5081,6 +5097,83 @@
       "weight": 1
     },
     {
+      "source": "syn-core-extraction-schemas",
+      "target": "syn-work-in-progress",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-core-extraction-schemas",
+      "target": "term-client-profile",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-core-extraction-schemas",
+      "target": "term-scorable-field",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-core-extraction-schemas",
+      "target": "term-label-snapshot",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-core-extraction-schemas",
+      "target": "term-gold",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-core-extraction-schemas",
+      "target": "term-near-gold",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-core-extraction-schemas",
+      "target": "cfg-clients-mailroom-dataset",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-core-extraction-schemas",
+      "target": "pkg-labels",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-core-extraction-schemas",
+      "target": "src-specs-2026-11-18-lean-rewrite-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-core-extraction-schemas",
+      "target": "src-plans-2026-11-18-labels-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-core-extraction-schemas",
+      "target": "src-packages-labels-readme",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
       "source": "syn-dojo",
       "target": "term-dojo",
       "relation_type": "wikilink",
@@ -5921,6 +6014,83 @@
       "relation_type": "serves",
       "confidence": "inferred",
       "because": "no ADR has a Serves line; the record plan the ADRs implement spells out R8 (tests per docs/test-strategy-record.md) for project 1",
+      "weight": 1
+    },
+    {
+      "source": "syn-work-in-progress",
+      "target": "syn-core-extraction-schemas",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 3
+    },
+    {
+      "source": "syn-work-in-progress",
+      "target": "planned-engine",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-work-in-progress",
+      "target": "syn-package-architecture",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-work-in-progress",
+      "target": "syn-requirements-map",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-work-in-progress",
+      "target": "syn-review-desk",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-work-in-progress",
+      "target": "cfg-review",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-work-in-progress",
+      "target": "cfg-clients-mailroom-dataset",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-work-in-progress",
+      "target": "src-specs-2026-11-18-lean-rewrite-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-work-in-progress",
+      "target": "src-plans-2026-11-18-review-desk-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-work-in-progress",
+      "target": "src-plans-2026-11-18-labels-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-work-in-progress",
+      "target": "src-adr-readme",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
       "weight": 1
     },
     {
@@ -7152,12 +7322,12 @@
     {
       "id": "src-specs-2026-11-18-lean-rewrite-design",
       "type": "source",
-      "degree": 70
+      "degree": 72
     },
     {
       "id": "src-plans-2026-11-18-review-desk-plan",
       "type": "source",
-      "degree": 48
+      "degree": 49
     },
     {
       "id": "src-agents",
@@ -7187,20 +7357,20 @@
     {
       "id": "syn-requirements-map",
       "type": "synthesis",
-      "degree": 33
+      "degree": 34
     },
     {
       "id": "syn-review-desk",
       "type": "synthesis",
+      "degree": 33
+    },
+    {
+      "id": "pkg-labels",
+      "type": "entity",
       "degree": 32
     },
     {
       "id": "pkg-dojo",
-      "type": "entity",
-      "degree": 31
-    },
-    {
-      "id": "pkg-labels",
       "type": "entity",
       "degree": 31
     },
@@ -7372,14 +7542,17 @@
     },
     {
       "community": 1,
-      "size": 31,
+      "size": 33,
       "label": "Glossary",
       "by_type": {
         "source": 1,
+        "synthesis": 2,
         "concept": 30
       },
       "members": [
         "src-glossary",
+        "syn-core-extraction-schemas",
+        "syn-work-in-progress",
         "term-backend",
         "term-blob",
         "term-client-profile",

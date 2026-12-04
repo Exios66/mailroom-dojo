@@ -83,3 +83,22 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
 - `tools/wiki/wiki.py graph`: 124 nodes, 855 edges (was 858: the three synthesis wikilinks
   above), 0 dangling, 5 communities.
 - Safety scan: none.
+
+## [2026-12-04] synthesis | work in progress and the core extraction schemas
+
+- Two draft pages written by an agent from the open pull requests (#16, #17, #18, #19, #20)
+  and the unmerged branches at their head shas: [[syn-work-in-progress]] and
+  [[syn-core-extraction-schemas]]. Neither branch content is on `main`, so both name
+  branch paths in backticks, not wikilinks.
+- `SCHEMA.md` gains "Keeping the wiki current" (events, the regular check, repairs);
+  `.claude/rules/wiki-upkeep.md` makes the wiki every agent's first resource reference.
+
+## [2026-12-04] ingest | re-ingest of origin/main for the new synthesis pages
+
+- Ref `origin/main` at `bbe0d05` (`git fetch origin main`, then `make wiki`); `main` has not
+  moved since the last ingest, so only the index changed (two synthesis rows).
+- 56 documents read; 118 pages written: 56 source, 14 entity, 48 concept. 499 wikilinks.
+- `tools/wiki/wiki.py lint`: 129 pages, `Total: 0 issue(s) found`.
+- `tools/wiki/wiki.py graph`: 126 nodes (8 synthesis), 0 dangling; 155 typed relations,
+  inference rate 17%.
+- Safety scan: none.
