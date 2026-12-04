@@ -59,7 +59,8 @@ reviews:
         the Claude site, a session trailer, or a footer that credits the Claude Code tool in
         tracked files; secrets or real tokens; real documents, people's names or local machine
         paths (the repository is public, so evidence is synthetic); a GitHub Actions workflow
-        (CircleCI is the only CI); a new folder without a line in the README layout map. File
+        (CircleCI is the only CI); a new top-level folder, or a new folder under one the README
+        layout map lists by name, without a line in that map. File
         organization (.claude/rules/file-organization.md): flag a file placed where a newcomer
         would not look for it, vague names such as utils or helpers, scratch files, new root
         files, a folder its map line does not explain without a README, and a move or rename

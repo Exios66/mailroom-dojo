@@ -60,7 +60,7 @@ exactly those. The designs are [[src-plans-2026-12-03-core-extraction-schema-des
 | Field contracts | `config/clients/mailroom-dataset/extraction-schema/contracts.yaml` (45 provisional contracts), `packages/labels/src/mailroom_labels/contracts.py` | `main` (`558c8b0`, from #24); [[src-handoff-2026-12-04-field-contracts]] |
 
 To try a schema on the full pipeline, read the files at the pinned head, for example
-`git show f5a6292:config/clients/mailroom-dataset/extraction-schema/insurance_claim/core.v1.yaml`
+`git show 5477cbc:config/clients/mailroom-dataset/extraction-schema/insurance_claim/core.v1.yaml`
 after fetching that branch; `Lineages.effective_schema` gives a subclass its fields.
 
 ## The v1 field lists (from the G2 hand-off)
@@ -90,7 +90,7 @@ after its review fixes; PR not opened yet); threshold method task 1, the registr
 Ahead, in the plans' order: the evidence rules counting only `pool`, `calibration` and `dev`;
 G3 (the Dojo enforces subclass schemas and reports tiers); G4 (the rc.19 staged import); G5
 part 2 (generated labeler and reviewer prompts); G6 to G9 (gate rounds, the labeling
-benchmark, admission on gold, round one); threshold method tasks 1 to 6
+benchmark, admission on gold, round one); threshold method tasks 2 to 6 (task 1 is on its branch)
 (`config/thresholds.yaml`); core plan steps 4 to 7; the MAUD and CUAD build plan and build,
 which replace the merger and contract placeholders. The full checklist is in tracking issue
 #21.

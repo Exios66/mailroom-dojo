@@ -32,14 +32,15 @@ README is missing a line. Fix that in the same change.
 | Tuning: classes, schemas, thresholds, policies, prompts, models | `config/`, under the area the layout map names |
 | Label data | `labels/<snapshot>/`, one folder per committed snapshot with its manifest |
 | Designs, plans, decisions | `docs/specs/`, `docs/plans/` (dated), `docs/adr/` |
-| Hand-offs and dated working notes | `docs/handoff/`, or a dated folder such as `docs/label-roadmap/<date>/` that holds its own README |
+| Hand-offs and dated working notes | `docs/handoff/`, or a dated record folder under a purpose folder, such as `docs/label-roadmap/<date>/` (after PR #27 merges), that holds its own README |
+| Upkeep logs, test strategies, the glossary | `docs/<topic>-log.md` (one entry per regular review), `docs/test-strategy-<package>.md`, `docs/glossary.md` |
 | Script-written reports | `docs/reports/<area>/`, never by hand |
 | The wiki | `knowledge/` (rules in `knowledge/_meta/SCHEMA.md`) |
 | Agent rules, CI, templates, governance tests | `.claude/`, `.circleci/`, `.github/`, `tools/governance/` |
 | Scratch work, experiments, local captures | outside the repository (the session's scratchpad); screenshots for a PR under `.evidence/`, which git ignores (`.claude/rules/evidence-contract.md`) |
 
 Code goes in a package. The one exception is a dated, one-off build script kept beside the
-output it made, for provenance, such as `docs/label-roadmap/<date>/`. Its README names its
+output it made, for provenance, such as `docs/label-roadmap/<date>/` (after PR #27 merges). Its README names its
 pinned inputs and the command that ran it. Nothing imports it, and once it needs to run
 again it moves into a package's `scripts/` with tests.
 
@@ -48,11 +49,13 @@ again it moves into a package's `scripts/` with tests.
 - **General to specific.** Each folder level narrows the one above:
   `config/clients/<client>/extraction-schema/`, not `config/extraction-schema-<client>/`.
 - **Group by what a thing is for, not by when it was written or who wrote it.** No folders
-  named after a session, a person, a date alone or a pull request; a date goes in a file or
-  folder name only where the content is a dated record (plans, hand-offs, snapshots, reports).
+  named after a session, a person or a pull request, and no top-level folder named by a date; a
+  date goes in a file or folder name only where the content is a dated record (plans,
+  hand-offs, snapshots, reports), and a dated record folder sits under a folder named for its
+  purpose (`labels/<snapshot>/`; `docs/label-roadmap/<date>/` after PR #27 merges).
 - **One concept per module.** When a module holds two unrelated jobs, split it. When five or
-  more modules share a theme, give them a subpackage (as `mailroom_record/importer/` and
-  `mailroom_dojo/statistics/` do). Do not nest deeper than the content needs: a folder with
+  more modules share a theme, give them a subpackage (as `mailroom_labels/importers/` does);
+  a smaller group may have one too when the theme is clear (`mailroom_dojo/statistics/`). Do not nest deeper than the content needs: a folder with
   one file in it is usually a missing file name.
 - **Size signals, not hard limits.** A source module growing past about 800 lines, a test
   file past about 1,000, or a folder past about 15 files is a candidate to split along its
@@ -73,8 +76,11 @@ again it moves into a package's `scripts/` with tests.
 
 ## Documented, so a newcomer can navigate
 
-- **The map is the index.** Every folder appears in `README.md`'s layout map with one line
-  saying what lives there (`make layout` checks folders). A file a newcomer would look for
+- **The map is the index.** Every top-level folder, and every folder under one whose children
+  the map lists by name, appears in `README.md`'s layout map with one line saying what lives
+  there. `make layout` checks exactly those folders (it skips hidden folders, which `AGENTS.md`,
+  "Governance files", lists instead). Folders inside a package are listed in that package's
+  README module list, not in the map. A file a newcomer would look for
   first, such as a log, a registry or a template, gets a line too.
 - **Every package has a README** with its install and test command, what it owns and its
   module list (`make layout` checks that it exists).

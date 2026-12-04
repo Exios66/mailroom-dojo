@@ -50,7 +50,7 @@ The layout map lives in `README.md` and in the design (R9). In short:
 | `packages/<name>/` | One installable package each: `record` (project 1), `labels` (2), `dojo` (3), `engine` (5), `launcher` (6). Each has `pyproject.toml`, `README.md`, `src/<module>/`, `tests/`, `scripts/`. |
 | `config/` | Everything tuned without code: client profiles, routing policies, prompt sets (from project 2 on). |
 | `labels/<snapshot>/` | Committed, versioned label snapshots with manifests (project 2). |
-| `docs/` | `specs/` (the design), `plans/` (one per project), `adr/`, `test-strategy-*.md`, `reports/` (written by scripts). |
+| `docs/` | `specs/` (the design), `plans/` (one per project), `adr/`, `handoff/`, `test-strategy-*.md`, `glossary.md`, the upkeep logs (`*-log.md`), `reports/` (written by scripts). |
 | `.circleci/` | CI (CircleCI only) and the session-link guard. |
 | `.claude/`, `.github/`, `tools/governance/` | Agent rules and hooks, PR templates, and the governance tests (section 14). |
 | `knowledge/`, `tools/wiki/` | The knowledge wiki and its graph, and the tooling that builds them (below). |

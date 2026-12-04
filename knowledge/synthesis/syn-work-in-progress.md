@@ -40,7 +40,7 @@ table, which says which work thread owns which branch.
 | PR | Branch (head) | What it holds | Waits on |
 |:---|:---|:---|:---|
 | #27 | `claude/project-thread-fhfulg` (`9e0a123`), base `main` | The silver gap catalog behind issue #25 (`docs/label-roadmap/2026-12-04/`): one row per class, subclass and field, the script that built it and its README | Its review, and the owner's merge go-ahead |
-| #26 | `claude/affectionate-noether-h53ah7`, base `main` | The concise PR template with a blast map, the CodeRabbit and CodeAnt configs, the test-suite and file-organization rules and their logs, and this re-ingest (from `main` at `35e744a`) | The owner's merge go-ahead (no CircleCI status reports yet, so the interim gate applies) |
+| #26 | `claude/affectionate-noether-h53ah7` (`70e87a1` on GitHub; this update is on its next head), base `main` | The concise PR template with a blast map, the CodeRabbit and CodeAnt configs, the test-suite and file-organization rules and their logs, and this re-ingest (from `main` at `35e744a`) | The owner's merge go-ahead (no CircleCI status reports yet, so the interim gate applies) |
 | #16 | `claude/sleepy-dijkstra-2psf0y` (`1df66dd`) | Engine plan and the `packages/engine` E1 scaffold, ADR-0013 and ADR-0014, the no-patch-layer check; the design integration notes and the archive integration design; dated update notes on the 2026-12-03 designs | Merge conflicts with `main` since #20 merged (the 2026-12-03 designs and plans, `docs/adr/README.md`, `docs/plans/2026-11-18-workspace-port-design.md`, `Makefile`, `README.md`); the owner's answers to Q1 and Q4 to Q8 of its integration notes |
 | #18 | `claude/keen-cray-d18qgx` (`59a298e`) | Desk tasks D2 (case actions and resolve) and D3 (case view and label export); the review policy gains `lease` and `view` | Five design calls the PR lists for the owner to confirm |
 | #17 | `claude/review-gateway-mcp-design` (`d8c1840`) | A draft design for an MCP review gateway in front of the desk | The owner fleshing it out; marked not for merge yet |
@@ -57,6 +57,8 @@ table, which says which work thread owns which branch.
 ## What changes in the wiki when each merges
 
 - **#27:** the ingest adds a source page for the catalog README.
+- **#26:** source pages for `docs/test-suite-log.md`, `docs/file-organization-log.md` and the
+  two new rules, if the generator reads them; this page drops its own row.
 - **#16:** new source pages for the engine plan, ADR-0013, ADR-0014 and the integration
   notes; [[planned-engine]] becomes a package page; [[syn-package-architecture]] and
   [[syn-requirements-map]] need a pass.
