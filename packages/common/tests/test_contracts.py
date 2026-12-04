@@ -66,6 +66,13 @@ RANGE: dict[str, Any] = {
         ([{"p": True}], ["not_a_number"]),
         ([{"q": 0.5}], ["missing"]),
         (None, ["missing"]),
+        ([{"p": 10**400}], ["out_of_range"]),  # regression: isfinite on a huge int raised OverflowError
+        ([{"p": -(10**400)}], ["out_of_range"]),
+        ([{"p": 1}, {"p": 2}], ["out_of_range"]),  # an int compared exactly, not through float
+        ("0.5", ["wrong_type"]),  # regression: a wrong-type container read as "missing"
+        (7, ["wrong_type"]),
+        ([[{"p": 0.5}]], ["wrong_type"]),
+        ([1, 2], ["wrong_type"]),  # one failure per event and reason
     ],
     ids=[
         "mid",
@@ -79,6 +86,13 @@ RANGE: dict[str, Any] = {
         "bool",
         "no-key",
         "no-decision",
+        "huge-int",
+        "huge-negative-int",
+        "int-above",
+        "decision-string",
+        "decision-int",
+        "nested-list",
+        "list-of-ints",
     ],
 )
 def test_number_range_flags_each_defect(decision: Any, reasons: list[str]) -> None:
@@ -93,6 +107,56 @@ def test_number_range_optional_and_null_switches() -> None:
     rule = {**RANGE, "params": {"path": "decision[].p", "min": 0, "max": 1, "optional": True}}
     report = check_run(_contract(rule), RUN, [_event(decision=[{"q": 1}]), _event(1, decision=[{"p": None}])])
     assert [f.reason for f in report.results[0].examples] == ["null"]
+
+
+def test_optional_never_hides_a_wrong_type() -> None:
+    """regression: an optional range rule passed a decision of the wrong type as "missing"."""
+    rule = {**RANGE, "params": {"path": "decision[].p", "min": 0, "max": 1, "optional": True}}
+    report = check_run(_contract(rule), RUN, [_event(decision="oops"), _event(1, decision=[{"q": 1}])])
+    assert [f.reason for f in report.results[0].examples] == ["wrong_type"]
+    assert report.zeroed_documents() == {DOC}
+
+
+def test_required_field_reports_a_wrong_type_parent() -> None:
+    """required_field: a path through a string or number fails as wrong_type, not missing."""
+    rule = {
+        "id": "S5.stage",
+        "stage": "S5",
+        "severity": "error",
+        "class": "output",
+        "check": "required_field",
+        "params": {"path": "decision.stage"},
+    }
+    report = check_run(_contract(rule), RUN, [_event(decision="done"), _event(1, decision=None)])
+    assert [f.reason for f in report.results[0].examples] == ["wrong_type", "missing"]
+
+
+def test_a_non_mapping_event_is_refused() -> None:
+    """check_run refuses an event that is not an object instead of crashing on it."""
+    with pytest.raises(ContractError):
+        check_run(_contract(RANGE), RUN, [_event(), ["not", "an", "event"]])  # type: ignore[list-item]
+
+
+def test_contract_hash_follows_the_rules() -> None:
+    """The report's contract hash is the contract's config hash and changes with any rule."""
+    from mailroom_common.config import config_hash
+
+    contract = _contract(RANGE)
+    report = check_run(contract, RUN, [_event()])
+    assert report.contract_hash == config_hash(contract)
+    changed = _contract({**RANGE, "params": {**RANGE["params"], "max": 2}})
+    assert check_run(changed, RUN, [_event()]).contract_hash != report.contract_hash
+
+
+def test_one_event_failing_twice_counts_its_document_once() -> None:
+    """A reason repeated within one event counts once for it; a second event counts again."""
+    events = [_event(decision=[{"p": 2}, {"p": 3}]), _event(1, decision=[{"p": 4}])]
+    report = check_run(_contract(RANGE), RUN, events)
+    result = report.results[0]
+    assert (dict(result.reasons), result.failed) == ({"out_of_range": 2}, 2)
+    assert report.zeroed_documents() == {DOC}
+    with pytest.raises(TypeError):
+        result.reasons["out_of_range"] = 0  # type: ignore[index]
 
 
 def test_required_field_missing_and_null() -> None:
@@ -170,6 +234,10 @@ def test_required_event_per_document_and_output_role() -> None:
     ]
     assert report.excluded_documents() == {no_role, absent}
     assert not report.zeroed_documents()
+    odd = _event(0, good, kind="handoff", node="dataset", outputs={"role": "original"})
+    assert [f.reason for f in check_run(_contract(rule), RUN, [odd]).results[0].examples] == [
+        "output_role_absent"
+    ]  # a non-list outputs value names no role and does not crash
 
 
 def test_warnings_never_make_a_document_unfit() -> None:

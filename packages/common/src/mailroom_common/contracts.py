@@ -31,6 +31,7 @@ from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -57,6 +58,7 @@ Severity = Literal["error", "warning"]
 RuleClass = Literal["integrity", "output"]
 Scope = Literal["event", "document"]
 _MISSING: Any = object()
+_WRONG_TYPE: Any = object()  # a step into something that is neither an object nor a list
 
 
 class ContractError(MailroomError):
@@ -81,7 +83,7 @@ class Match(ConfigModel):
 
 
 class Rule(ConfigModel):
-    """One rule: an id such as ``S1.sorter_confidence_range``, a severity and a check."""
+    """One rule: an id such as ``S1.sort_confidence_range``, a severity and a check."""
 
     id: str = Field(pattern=r"^S[0-9]+\.[a-z0-9_]+$")
     stage: str = Field(pattern=r"^S[0-9]+$")
@@ -222,7 +224,9 @@ def _resolve(event: Mapping[str, Any], path: str) -> list[Any]:
     """Every value at a dotted path; ``name[]`` steps into each item of a list.
 
     A missing key yields the ``_MISSING`` marker, so callers can tell "absent" from
-    ``None``. A ``[]`` step on something that is not a list yields ``_MISSING`` too.
+    ``None``. A step into a value that is neither an object nor (for ``[]``) a list yields
+    ``_WRONG_TYPE``: a string, a number or a nested list where an object belongs is a
+    defect, never read as "absent" (an ``optional`` rule would otherwise pass it).
     """
     values: list[Any] = [event]
     for step in path.split("."):
@@ -230,17 +234,25 @@ def _resolve(event: Mapping[str, Any], path: str) -> list[Any]:
         key = step[:-2] if each else step
         nxt: list[Any] = []
         for v in values:
-            if v is _MISSING:
+            if v is _MISSING or v is _WRONG_TYPE:
+                nxt.append(v)
+                continue
+            if v is None:  # a null parent: its children are absent
                 nxt.append(_MISSING)
                 continue
-            got = v.get(key, _MISSING) if isinstance(v, Mapping) else _MISSING
+            if not isinstance(v, Mapping):
+                nxt.append(_WRONG_TYPE)
+                continue
+            got = v.get(key, _MISSING)
             if each:
                 if isinstance(got, list):
                     nxt.extend(got)
                 elif isinstance(got, Mapping):
                     nxt.append(got)  # a lone object where a list is allowed (``decision``)
-                else:
+                elif got is _MISSING or got is None:
                     nxt.append(_MISSING)
+                else:
+                    nxt.append(_WRONG_TYPE)
             else:
                 nxt.append(got)
         values = nxt
@@ -284,6 +296,8 @@ def _required_field(p: _PathParams, event: Mapping[str, Any]) -> list[str]:
     for v in _resolve(event, p.path):
         if v is _MISSING:
             reasons.append("missing")
+        elif v is _WRONG_TYPE:
+            reasons.append("wrong_type")
         elif v is None and not p.allow_null:
             reasons.append("null")
     return reasons
@@ -304,14 +318,16 @@ def _number_range(p: _RangeParams, event: Mapping[str, Any]) -> list[str]:
         if v is _MISSING:
             if not p.optional:
                 reasons.append("missing")
+        elif v is _WRONG_TYPE:
+            reasons.append("wrong_type")
         elif v is None:
             if not p.allow_null:
                 reasons.append("null")
         elif isinstance(v, bool) or not isinstance(v, (int, float)):
             reasons.append("not_a_number")
-        elif not math.isfinite(v):
+        elif isinstance(v, float) and not math.isfinite(v):
             reasons.append("not_finite")
-        elif not p.min <= v <= p.max:
+        elif not p.min <= v <= p.max:  # exact for any int, however large (no float conversion)
             reasons.append("out_of_range")
     return reasons
 
@@ -326,11 +342,15 @@ class _WhenParams(_Params):
 
 
 def _nonempty_when(p: _WhenParams, event: Mapping[str, Any]) -> list[str]:
-    if p.when_equals not in [v for v in _resolve(event, p.when_path) if v is not _MISSING]:
+    if p.when_equals not in [
+        v for v in _resolve(event, p.when_path) if v is not _MISSING and v is not _WRONG_TYPE
+    ]:
         return []
     reasons = []
     for v in _resolve(event, p.path):
-        if v is _MISSING or v is None:
+        if v is _WRONG_TYPE:
+            reasons.append("wrong_type")
+        elif v is _MISSING or v is None:
             reasons.append("missing")
         elif not isinstance(v, (list, str, Mapping)):
             reasons.append("wrong_type")
@@ -353,6 +373,8 @@ def _required_event(p: _EventParams, matched: list[Mapping[str, Any]]) -> str | 
         return None
     for e in matched:
         outputs = e.get("outputs") or []
+        if not isinstance(outputs, list):
+            continue  # not a list of blob references: no output role can be named
         if any(isinstance(o, Mapping) and o.get("role") == p.output_role for o in outputs):
             return None
     return "output_role_absent"
@@ -415,6 +437,8 @@ def check_run(
     documents: set[str] = set()
 
     for event in events:
+        if not isinstance(event, Mapping):
+            raise ContractError("an event is not a mapping", type=type(event).__name__)
         doc_id = str(event.get("doc_id"))
         if doc_id in run_docs:
             continue
@@ -451,7 +475,7 @@ def check_run(
                 failed=len(fails),
                 examples=tuple(fails[: contract.max_examples]),
                 failed_documents=frozenset(f.doc_id for f in fails),
-                reasons=dict(Counter(f.reason for f in fails)),
+                reasons=MappingProxyType(dict(Counter(f.reason for f in fails))),
             )
         )
     return ContractReport(

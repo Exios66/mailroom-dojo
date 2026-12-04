@@ -17,7 +17,8 @@ each other (``common`` is a leaf, and the record imports nothing of ours); the g
 the launcher will call ``check_run`` themselves.
 
 Exit status: 0 when no error-severity rule failed, 1 when one did, 2 when the record, the
-run or the contract cannot be read, or the contract does not cover the run's origin.
+run or the contract cannot be read, or the contract does not cover the run's origin. The
+text report shows reason counts only; ``--json`` adds the failing document ids.
 """
 
 from __future__ import annotations
@@ -73,8 +74,11 @@ def main(argv: list[str] | None = None) -> int:
         run = log.read_run(args.run).model_dump(mode="json")
         events = [e.model_dump(mode="json") for e in log.iter_events(args.run)]
         report = check_run(contract, run, events)
-    except (MailroomError, OSError, ValueError, LookupError) as exc:
-        print(f"check_stage_contracts: {type(exc).__name__}: {exc}", file=sys.stderr)
+    except (MailroomError, OSError, ValueError, LookupError, ArithmeticError) as exc:
+        # The type and the error code only: a message can carry a path or a value.
+        code = getattr(exc, "code", None)
+        suffix = f" ({code})" if code else ""
+        print(f"check_stage_contracts: {type(exc).__name__}{suffix}", file=sys.stderr)
         return 2
     print(json.dumps(report.to_dict(), indent=2, sort_keys=True) if args.json else render(report))
     return 0 if report.ok else 1

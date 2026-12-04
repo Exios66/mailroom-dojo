@@ -8,6 +8,8 @@ exactly that rule fails, so every rule in the shipped contract is shown able to 
 from __future__ import annotations
 
 import copy
+import importlib.util
+import json
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -152,9 +154,6 @@ def test_dropping_the_intake_event_fails_s0(imported: tuple[Event, list[Event]])
 
 # --- the command: scripts/check_stage_contracts.py ----------------------------------
 
-import importlib.util  # noqa: E402
-import json  # noqa: E402
-
 
 def _cli() -> Any:
     spec = importlib.util.spec_from_file_location(
@@ -203,6 +202,10 @@ def test_the_command_exits_1_on_an_error_rule_and_prints_no_value(
     assert module.main(["--root", str(root), "--run", run_id]) == 1
     out = capsys.readouterr().out
     assert "S1.sort_confidence_range" in out and "out_of_range 1" in out and "1.7" not in out
+    assert module.main(["--root", str(root), "--run", run_id, "--json"]) == 1
+    out = capsys.readouterr().out
+    rule = next(r for r in json.loads(out)["rules"] if r["rule_id"] == "S1.sort_confidence_range")
+    assert rule["reasons"] == {"out_of_range": 1} and "1.7" not in out
 
 
 def test_the_command_exits_2_on_an_unknown_run(
@@ -210,4 +213,5 @@ def test_the_command_exits_2_on_an_unknown_run(
 ) -> None:
     root, _ = record_root
     assert _cli().main(["--root", str(root), "--run", "no-such-run"]) == 2
-    assert "check_stage_contracts:" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert err.startswith("check_stage_contracts: ") and str(root) not in err

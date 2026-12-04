@@ -67,20 +67,24 @@ rules:
   - id: S5.error_has_cause
     stage: S5
     severity: error
-    class: integrity
+    class: output
     check: required_field
     match: {kind: [error]}
     params: {path: cause}
-    description: Every error event names its cause token.
+    description: >-
+      Every error event names its cause token. Output class: a failure that does not say
+      why still counts against the run (zeroed), never drops out of it.
 
   - id: S5.item_stage
     stage: S5
     severity: error
-    class: integrity
+    class: output
     check: required_field
     match: {kind: [output, error], node: [item]}
     params: {path: decision.stage}
-    description: Every item result names the stage the document ended at.
+    description: >-
+      Every item result names the stage the document ended at. Output class: an item that
+      does not say where it stopped scores 0 rather than leaving the headline.
 
   - id: S5.item_class_confidence_range
     stage: S5
