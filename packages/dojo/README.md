@@ -32,10 +32,11 @@ from `llm_dojo_scoring`.
 | `field_scoring/row_variants.py` | the rules of a profile's row variants (documented-absent fields, type overrides, an unstated marker, a marker read from a fallback field). |
 | `field_scoring/trace_capture.py` | `capture_trace`: model-emitted `confidence` and `reasoning`, captured for the run log under the profile's `TraceCaptureOptions`, never scored. |
 | `field_scoring/extraction.py` | `score_extraction(profile, class_key, predicted, expected, ...)` → `ExtractionScoreResult` (field scores, overall score, judge-review fields, list scores, audits, trace). A plug-in scorer that returns anything but a finite number in `[0, 1]` raises `ScorerResultError`. |
+| `field_scoring/applicability.py` | the effective extraction schema a document is scored on (gold gate design, section 1), read through the structural `ScoringSchema` Protocol (the labels package's `EffectiveSchema` fits it; no import). `check_scoring_schema` refuses another class, an undeclared field, a type that differs from the profile (`SchemaMismatchError`) and a placeholder selection (`PlaceholderSchemaError`). With `score_extraction(schema=..., subclass=...)` a field outside it is not requested: listed in `not_requested_fields`, never scored or audited. The schema must be the one resolved for the document's labelled class and subclass (a schema for another subclass, an empty one or one naming a field twice is refused), so a misrouted document scores zeros. |
 | `classification/` | `ClassLabelSet.from_profile(profile)` and the classification metrics: `normalize_label`, `exact_match`, `accuracy`, `fbeta`, `per_class_stats`, `macro_accuracy`, `macro_prf`, `confusion_matrix`, `top_confusions`, `binary_metrics`, `class_distribution`. The class set, its match order and retired classes come from the profile. |
-| `measures/` | `Measure(value, n, cost_basis, label_status, method, ci=None, reason=None, subject=Subject(), provenance=None)`: an immutable number that carries its sample size, cost basis (closed vocabulary), label status, subject (agent, class, field) and provenance (the old provenance keys), validated when built, plus `comparability_problems` / `assert_comparable` (same method, subject, cost basis, label status and provenance; `vary` for the compared axis) and `combined_label_status`. `load_metric_table()` reads the metric table (`measures/metrics.yaml`, package data) into a `MetricTable` identified by `content_hash`; `MetricTable.check(measure)` applies the per-metric rules (unit range, whole counts, interval in range and around the value, labels required, cost basis, and a subject agent the row targets); `MetricTable.default_view(agent)` gives the agent's one default number. |
+| `measures/` | `Measure(value, n, cost_basis, label_status, method, ci=None, reason=None, subject=Subject(), provenance=None, label_tiers=frozenset())`: an immutable number that carries its sample size, cost basis (closed vocabulary), label status, label tiers (`gold`, `ground_truth`, `silver`; `label_tier` reads them as one tier, `mixed` or `none`; a labelled headline takes gold and ground truth only, else `SilverInHeadlineError`), subject (agent, class, field) and provenance (the old provenance keys), validated when built, plus `comparability_problems` / `assert_comparable` (same method, subject, cost basis, label status and provenance; `vary` for the compared axis) and `combined_label_status`. `load_metric_table()` reads the metric table (`measures/metrics.yaml`, package data) into a `MetricTable` identified by `content_hash`; `MetricTable.check(measure)` applies the per-metric rules (unit range, whole counts, interval in range and around the value, labels required, cost basis, and a subject agent the row targets); `MetricTable.default_view(agent)` gives the agent's one default number. |
 | `statistics/` | `bootstrap_ci`, `delta_significance` (unpaired), `wilson_ci`, `wilson_bounds`; calibration and risk: `clopper_pearson_upper`, `required_samples`, `cutoff_at_target`, `cross_fit_cutoffs`, `cutoff_for_precision`, `expected_calibration_error`, `brier_score`, `reliability_bins`, `auroc` (ranking power), `spearman`, and `calibration_by_group` (per agent and class). Paired run comparison, over `{document id: value}` mappings paired by id (unpaired documents refused unless `allow_unpaired=True`): `paired_bootstrap_delta` (per-document score differences) and `outcome_flip_test` (exact McNemar). Seeds are arguments; results are frozen dataclasses whose `to_dict()` is the old Dojo's dictionary. |
-| `labels_interface/` | structural Protocols (`LabelSource`, `ExpectedDocument`, `PresenceExpectation`) meant to match the labels package's shapes (tested with stand-ins; not yet checked against `mailroom_labels`, where `doc_class` and `content_sha256` may be None), `expected_values(...)` (keeps scorable fields only; refuses or flags unverified documents), and `hub_rows.py`, a reference adapter for Hub rows that is meant to move to `mailroom_labels`. |
+| `labels_interface/` | structural Protocols (`LabelSource`, `ExpectedDocument`, `PresenceExpectation`) meant to match the labels package's shapes (tested with stand-ins; not yet checked against `mailroom_labels`, where `doc_class` and `content_sha256` may be None), `expected_values(...)` (keeps scorable fields only, with each field's status and tier; refuses or flags unverified documents), and `hub_rows.py`, a reference adapter for Hub rows that is meant to move to `mailroom_labels`. |
 
 ## The scoring profile
 
@@ -96,6 +97,20 @@ result.to_dict()                 # field_scores, overall_score, ambiguous_fields
 result.audit_support             # audited fields, mean verified precision and hallucination rate
 result.similarity_fallbacks      # every time an embedding backend's answer was not used
 result.field_type_fallbacks      # unregistered types scored as name (only with unknown_field_types="score_as_name")
+```
+
+To score on the document's effective schema and report tiers (G3), pass the schema of its
+true class and subclass and the tiers from its labels:
+
+```python
+schema = lineages.effective_schema(values.class_key, values.subclass)  # mailroom_labels
+result = score_extraction(profile, values.class_key, predicted, values.fields,
+                          schema=schema, subclass=values.subclass,
+                          expected_tiers=values.field_tier)
+result.not_requested_fields      # labelled fields outside the schema, never scored
+result.schema_warnings           # set when the subclass has no lineage and the class core was used
+result.label_tiers               # the tiers a Measure built from overall_score rests on
+result.overall_by_tier           # {"gold": ..., "ground_truth": ..., "silver": ...}: silver kept apart
 ```
 
 With `field_types=None` the class's field types come from the profile; an explicit map
