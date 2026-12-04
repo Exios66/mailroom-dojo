@@ -2,7 +2,19 @@
 
 Status: **approved by the owner (2026-12-04)**, after a builder check. The owner chose the
 approach (section 1, a transformed label snapshot) first, then approved the design as written,
-including the calls listed in its last section. It extends
+including the calls then listed in its last section.
+
+**Changed after approval (2026-12-04), awaiting the owner's confirmation.** The pre-PR reviews
+found that the approved text contradicted its own rules in places. These changes were made after
+the approval: (1) `per_share_cash_amount` stays in the merger core and the stock family excludes
+it, instead of moving to the cash and mixed families; (2) `exchange_ratio` is a stock and mixed
+family candidate of type `id`, and the scorer plug-in option is dropped; (3) the heuristic rank's
+place above the near-gold and interim fill layers is stated as a call; (4) an annotated CUAD
+contract with no span for a field is a documented absence, and that absence outranks silver
+values; (5) only `yes` counts toward the enough-truth bars for presence fields. Everything else
+changed since approval is a correction of counts or wording.
+
+It extends
 `2026-12-03-core-extraction-schema-design.md` and `2026-12-03-gold-gate-and-subclass-schemas-design.md`
 and, where it differs from them for `contract` and `merger_agreement`, amends them
 (see "What this changes in approved documents"). Every number below is provisional and becomes an
@@ -192,7 +204,8 @@ exactly as a presence flag gets `no`.
 
 **1c. The transformed snapshot.** A new labels importer, `import-transformed`, reads the committed
 Hub snapshot and the transform files and writes a new snapshot of kind `transformed`
-(`labels/transformed-<hub-snapshot>-t<transform hash, 8 chars>/`, layer schema
+(`labels/transformed-<hub-snapshot>-t<hash, 8 chars>/`, the hash taken over both transform files'
+hashes in a fixed order, MAUD then CUAD; layer schema
 `mailroom-labels/transformed/v1`), with the Hub snapshot's manifest hash and both transform files'
 hashes in its manifest. Each row carries:
 
@@ -218,15 +231,24 @@ decision makes them gold; until then they are silver.
 `tiers` in the client profile), so the two grades are two new status words, not one kind with a
 tier per row: `transformed_exact` maps to `ground_truth` and `transformed_heuristic` to `silver`.
 (The names avoid the existing `interim:derived` rank and leave the existing `basis` meanings
-alone.) The closed status and rank lists change with them (`StatusWord` and `RANK_STATUS` in
-`mailroom_labels.models`, `LABEL_STATUSES` in the Dojo's labels interface), with an ADR. The
+alone.) Every copy of the closed status, rank and layer lists changes with them, in one step,
+with an ADR, as the `staged` change did: `StatusWord`, `RANK_STATUS`, `Layer` and `SnapshotKind`
+in `mailroom_labels.models` (a new `transformed` kind); the lock-hashed `label_statuses`
+dictionary and the glossary's label-status entry in `packages/dictionaries`; and the Dojo's
+`LABEL_STATUS_WORDS` (`measures/measure.py`), its labels-interface docstring and its README's
+list of layer kinds. Existing tests pin these copies to each other
+(`packages/labels/tests/test_status_copies.py`, `packages/dojo/tests/test_measure.py`). The
 precedence gains two ranks: `transformed:exact` just above `staged` (an expert answer outranks the
 rc.19 vote on the same cell) and below `interim:correction`, and `transformed:heuristic` just
 below `hub`. Gold gate decisions stay on top. The Hub has no value for any of the new fields, so
-nothing published is overridden. Lower silver layers are: the heuristic rank sits above
-`review:near_gold`, interim fills and near-gold, so on contract cells near-gold values
+nothing published is overridden. Silver layers below the new ranks do change: the heuristic rank
+sits above `review:near_gold`, interim fills and near-gold, so on contract cells near-gold values
 (agreement_date 147 populated, parties 65, document_name 49, governing_law 28) give way to the
-transform where both exist, and the ledger lists every difference. One layer outranks both new
+transform where both exist, and the ledger lists every difference. This includes absences:
+unlike a Hub absence, which ranks low (`hub:absent`), a CUAD absence is an exhaustive expert
+annotation, so a `transformed_exact` absence outranks a populated silver value. Today that touches
+4 cells (near-gold `agreement_date` populated where CUAD has no Agreement Date span); the ledger
+lists them as gate priorities. One layer outranks both new
 ranks: 32 interim `parties` corrections already made from CUAD party spans
 (`interim-2026-11-01`, rank `interim:correction`). They keep their rank; the ledger lists where
 they differ from the transform.
@@ -235,7 +257,7 @@ they differ from the transform.
 (the Hub's, with the reviewed subclass corrections applied), as the gold gate design does for the
 harvest. The MAUD presence rules follow MAUD's own consideration answer. Today the corrections
 move 9 contracts from ip to consulting (all among the 91 without CUAD answers, so no CUAD
-count changes, but consulting's scaled bars rise to 47 documents) and 2
+count changes, but consulting's bars now scale to its 47 documents, a bar of 15) and 2
 mergers from `other` to all_cash and mixed_cash_stock; those 2 get their family's schema and no
 presence rows.
 
@@ -283,14 +305,18 @@ The approved lineage design has a class core and subclass schemas, with at most 
 | target_termination_fee | money | silver until gated (provisional) | 44 valued, 43 in dev |
 | outside_date | date | silver until gated (provisional) | 31 valued, 31 in dev |
 | per_share_cash_amount | money | silver until gated (provisional) | 31 valued, 29 in dev |
-| matching_right_period | label | MAUD, exact | 139 transformed, 55 in dev, dominant share 0.68 |
-| no_shop_standard | label | MAUD, exact | 89 transformed (45 ambiguous), 38 in dev, dominant 0.58 |
-| fiduciary_out_standard | label | MAUD, exact | 99 transformed (50 ambiguous), dominant 0.47 |
+| matching_right_period | label | MAUD "matching rights in connection with COR", exact | 139 transformed, 55 in dev, dominant share 0.68 |
+| no_shop_standard | label | MAUD "No-Shop", exact | 89 transformed (45 ambiguous), 38 in dev, dominant 0.58 |
+| fiduciary_out_standard | label | MAUD "Fiduciary exception to COR covenant", exact | 99 transformed (50 ambiguous), 40 in dev, dominant 0.47 |
+
+COR is a change of recommendation. The matching-rights and fiduciary-exception deal points for a
+fiduciary termination right, and the no-shop board determination, are separate deal points and are
+not used in v1.
 
 Vocabularies (new closed vocabularies in the dictionaries package):
 
 - `matching_right_period`: continuous, le_2_business_days, 3_business_days, 4_business_days,
-  5_business_days, gt_5_business_days, none.
+  5_business_days, none (the answers the COR deal point uses).
 - `no_shop_standard`: strict_liability, reasonable_standard.
 - `fiduciary_out_standard`: inconsistent, reasonably_likely_inconsistent, breach_or_violation (the
   five breach and violation wordings folded together), none, other (MAUD's own "None" and "Other
@@ -342,8 +368,8 @@ family's exclude with expert evidence.
 |:--|:--|:--|:--|
 | document_name | name | CUAD, exact where one distinct span (498), else heuristic | 509 valued, 210 in dev |
 | parties | entity_list:name | CUAD spans, heuristic (gate candidates); provisional | 508 annotated |
-| agreement_date | date | CUAD, exact where the span is one date (347), else heuristic | 469 annotated, 196 in dev |
-| governing_law | name | CUAD, exact where one jurisdiction follows "laws of" (315), else heuristic | 436 annotated, 175 in dev |
+| agreement_date | date | CUAD, exact where the span is one date (347), else heuristic (11) or unresolved (111) | 469 annotated, 196 in dev |
+| governing_law | name | CUAD, exact where one jurisdiction follows "laws of" (315), else heuristic (80) or unresolved (41) | 436 annotated, 175 in dev |
 
 Each is present in at least half of the documents of every subclass with five or more
 CUAD contracts, apart from governing law in joint_venture (0.39, pulled down by the
@@ -391,16 +417,16 @@ labels exist, and every measure states it.
 ### 5. Scoring and the trace back to MAUD and CUAD
 
 - The Dojo reads transformed rows through the labels interface like any label row. No scorer
-  changes, but the labels interface learns the two new status words, and Measures gain the
-  tier fields. That depends on the gold gate plan's Dojo step (`label_tier` on `Measure`), which
-  has not landed; this design adds `label_source` beside it.
+  changes. The labels interface and `Measure.label_status` pick up the two new status words
+  through `LABEL_STATUS_WORDS` (section 1e); `label_tier` is the gold gate plan's addition and has
+  not landed.
 - Each per-cell score row already names its label row; the trace in that row leads to the deal
   point or category, the span offsets and the rule. A `trace` command (labels package CLI) prints
   that chain for any (document, field), with hashes, not text.
-- Measures gain `label_source` beside `label_tier`: the status words of the labels a measure
-  rests on (for example `hub`, `transformed_exact`, `gold`), or `mixed`. It is named apart from the
-  label rows' existing `basis`. Headline rows may rest on `transformed_exact`; heuristic cells are
-  reported in the silver rows.
+- A measure already states the status its labels rest on (`label_status`: one status word, or
+  `mixed`, `none` or `unverified`), so a measure on transformed labels says `transformed_exact`.
+  Headline rows may rest on `transformed_exact`; heuristic cells are reported in the silver
+  rows.
 - The Dojo already scores CUAD category presence against the spans for the old schema's clause
   list (`field_scoring/category_presence.py`). It stays as it is for runs on the old schema and for
   parity. A run on the new schema is scored on its `has_*` label fields instead, so nothing is
@@ -452,15 +478,17 @@ transform's error rate too.
 ### 10. Build order
 
 1. Labels package, on the schema groundwork branch: the transform files, `import-transformed`, the
-   two status words and ranks (with the ADR), the transformed snapshot, the ledger and the survey
-   script. This needs nothing from the lineage work.
+   two status words, ranks and the `transformed` layer kind with every copy of them across labels,
+   dictionaries and the Dojo (section 1e, with the ADR), the transformed snapshot, the ledger and
+   the survey script. This needs nothing from the lineage work.
 2. Dictionaries and profiles: the new vocabularies, fields and the score-changelog entry.
 3. Once the G2 lineage work has landed: the family layer in `derive_schemas.py`, the family
    policy entries (in `evidence-rules.yaml` until the threshold registry exists), and the
    selection edit that replaces the merger and contract placeholders and writes their next
    versions.
 4. Field contracts for every new field (G5's format).
-5. Dojo: the new status words in the labels interface, and `label_source` once `label_tier` lands.
+5. Dojo: headline and silver rows for transformed labels, once the gold gate plan's `label_tier`
+   lands.
 
 Each step is its own pull request with its own review.
 
@@ -502,7 +530,8 @@ request does not edit the spec):
   silver (`transformed_heuristic`).
 - The rank of `transformed:exact` above `staged` (and below `interim:correction`), and of
   `transformed:heuristic` just below `hub`, above the near-gold and interim fill layers.
-- An annotated CUAD contract with no span for a field is a documented absence (ground truth).
+- An annotated CUAD contract with no span for a field is a documented absence (ground truth), and
+  it outranks a populated silver value (4 cells today).
 - For presence fields, only `yes` counts as valued in the enough-truth bars.
 - A family layer, rather than raising the one-add cap per subclass; up to three family adds.
 - The seven contract families and their members; the consideration families for mergers, with
