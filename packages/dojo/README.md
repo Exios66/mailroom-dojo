@@ -183,7 +183,11 @@ mailroom-dojo fit --check --rows <rows.jsonl> [--labels-manifest <manifest>]   #
   Hanley-McNeil error and the no-signal (null) error, at `method.confidence`); a bound not above
   `method.signal_min_auroc_lower`, or no AUROC at all, gives `no_signal` and no cutoff. Then the cheapest cutoff within `policy.review_ceiling_share`,
   cross-fitted over `method.folds` with `method.seed`; below `method.min_documents` a class takes
-  the pooled cutoff; a class with nothing correct to archive is `review_all`.
+  the pooled cutoff; a class with nothing correct to archive is `review_all`. The basis and the
+  signal check use all the class's fitting rows (every class's when pooled); when that check
+  fails every row is reviewed in every fold (a cautious direction, so those figures are not
+  strictly out of fold); when it passes each fold is also gated on its own training rows, and a
+  fold whose training rows fail it reviews its held-out rows.
 - **Out.** Out-of-fold counts and rates with bounds, the signal check, every binding review
   ceiling (with the extra wrong archives and cost it forced) and every breach,
   projected reviews and model spend per million documents over every row, unscorable ones

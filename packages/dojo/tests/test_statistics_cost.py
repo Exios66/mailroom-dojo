@@ -225,6 +225,16 @@ def test_rates_are_out_of_fold():
     assert (fit.archived, fit.reviewed, fit.n) == (0, 81, 81)  # its own fold never saw it
 
 
+def test_a_fold_whose_training_rows_lack_a_signal_reviews_its_rows():
+    """Regression (PR #67 review): the signal check ran on every row, so a held-out row's own label
+    could pass the gate for its fold. The one wrong row's fold trains on safe rows only (no
+    signal there), so that fold reviews all its rows; the other folds archive theirs."""
+    rows = [row(f"r{i:03d}", 0.9) for i in range(100)] + [row("w", 0.1, wrong=True)]
+    fit = by_class(cross_fit_by_class(rows, COSTS, **FIT))["letter"]
+    assert (fit.basis, fit.cutoff, fit.wrong) == ("fitted", 0.9, 0)
+    assert fit.reviewed in (20, 21) and fit.archived == 101 - fit.reviewed
+
+
 def test_small_class_uses_pooled_cutoff():
     """Below min_documents a class takes the cutoff fitted on every class (59 rows), at it its own (60)."""
     big = [row(f"a{i:03d}", (0.5, 0.7, 0.9)[i % 3], doc_class="big") for i in range(120)]

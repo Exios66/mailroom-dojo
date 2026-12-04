@@ -149,7 +149,7 @@ hypothesis.
   - `test_row_order_does_not_change_the_result`.
   - `test_unscorable_rows_are_counted_not_scored`.
 - [x] **Step 2: Run** and expect FAIL.
-- [x] **Step 3: Implement.** The final per-class cutoff is fitted on all of that class's rows (or on all rows for `pooled`), while the reported rates come from the folds.
+- [x] **Step 3: Implement.** The final per-class cutoff is fitted on all of that class's rows (or on all rows for `pooled`), while the reported rates come from the folds. As built (PR #67 review): the final basis and signal check use all the class's fitting rows; when that check fails every row is reviewed in every fold (a cautious direction, so those figures are not strictly out of fold); when it passes each fold is also gated on its own training rows.
 - [x] **Step 4: Run** the tests. Mutate: fit each fold on all rows. `test_rates_are_out_of_fold` must go red. Restore it.
 - [x] **Step 5: Commit** `feat(dojo): cross-fitted cost cutoffs by class`.
 
@@ -241,7 +241,10 @@ build differs from the tasks above:
   lower bound at `method.confidence` from the larger of the Hanley-McNeil error and the
   no-signal (null) error. A bound not above
   `method.signal_min_auroc_lower` (0.5), or an undefined AUROC, gives `basis: no_signal`, no
-  cutoff and review-all rates. A class with nothing correct to archive stays `review_all`.
+  cutoff and review-all rates. A class with nothing correct to archive stays `review_all`. As
+  built (PR #67 review): when that check fails every row is reviewed in every fold (a cautious
+  direction, so those figures are not strictly out of fold); when it passes each fold is also
+  gated on its own training rows, and a fold whose training rows fail it reviews its held-out rows.
 - **The review ceiling** (`policy.review_ceiling_share`, 1.0, provisional): the cheapest cutoff
   whose review share on the fitting rows is within it. Some cutoff always is (archiving every
   row reviews none), so a tight ceiling never fails; it archives more. When the cutoff it picks
