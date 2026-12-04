@@ -158,3 +158,27 @@ def test_report_has_a_band_table_per_class_and_subclass(band_fitted):
     assert "Judge calls per million" in report
     assert "band-0" not in report  # no document id
     assert render_report(band_fitted) == render_report(yaml.safe_load(dumps_fitted(band_fitted)))
+
+
+def test_wrong_rate_is_shown_beside_its_archive_count(fitted):
+    """Regression (PR #67 bot review): the wrong rate is per archive, so each class row shows the
+    archived count, the rate's denominator, beside the scorable count."""
+    point = fitted["fitted"]["route.archive_cutoff"]
+    point["letter"] = {**point["letter"], "n": 40, "archived": 17, "wrong": 2}
+    report = render_report(fitted)
+    assert "| Class | Basis | Cutoff | n | Archived | Unscorable | Wrong rate per archive |" in report
+    row = next(line for line in report.splitlines() if line.startswith("| letter |"))
+    assert row.split(" | ")[3:5] == ["40", "17"]
+
+
+def test_sweep_rows_show_the_rates_denominators(fitted):
+    """Regression (PR #67 bot review): each sweep row shows its scorable count and archive
+    count, the denominators of its review rate and its per-archive wrong rate."""
+    report = render_report(fitted)
+    header = (
+        "| Value | Class | Basis | Cutoff | n | Archived | Wrong rate per archive | Review rate | Mean cost |"
+    )
+    assert header in report
+    step = next(iter(fitted["sweep"]["route.archive_cutoff"].values()))[0]
+    name, fit = sorted(step["classes"].items())[0]
+    assert {"n", "archived"} <= set(fit)

@@ -304,10 +304,20 @@ def test_duplicate_document_ids_are_refused():
 
 
 @pytest.mark.parametrize(
-    "change", [{"folds": 1}, {"min_documents": -1}, {"confidence": 1.0}], ids=["one-fold", "negative", "conf"]
+    "change",
+    [
+        {"folds": 1},
+        {"min_documents": -1},
+        {"confidence": 1.0},
+        {"signal_min_auroc_lower": -0.1},
+        {"signal_min_auroc_lower": 1.5},
+    ],
+    ids=["one-fold", "negative", "conf", "auroc-floor-below-0", "auroc-floor-above-1"],
 )
 def test_bad_method_values_are_refused(change):
-    """Fewer than two folds, a negative minimum or a confidence outside (0, 1) is refused."""
+    """Fewer than two folds, a negative minimum, a confidence outside (0, 1) or an AUROC floor
+    outside [0, 1] is refused. Regression (PR #67 bot review): a negative floor let a reversed
+    score's lower bound of 0 pass the signal check for a direct caller."""
     with pytest.raises(ValueError):
         cross_fit_by_class([row("d1", 0.5)], COSTS, **{**FIT, **change})
 
