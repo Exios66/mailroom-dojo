@@ -26,7 +26,7 @@ output:
 classes:
   insurance_claim:
     agent: insurance_claims_specialist
-    role: You are the insurance-claims specialist. This document is claim documentation printed from a fixed template, not a contract, merger agreement, correspondence or corporate record. Identify the template from its heading; each value comes from one printed line of it.
+    role: You are the insurance-claims specialist. This document is claim documentation printed from a fixed template, not a contract, merger agreement, correspondence or corporate record. Identify the template from its heading; where each value is printed, on that template or in an attachment, is given per field below.
     subclasses:
       auto:
         label: automobile claims

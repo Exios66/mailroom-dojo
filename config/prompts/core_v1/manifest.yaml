@@ -6,7 +6,7 @@ status: candidate
 client: mailroom-dataset
 spec:
   name: prompt-set.yaml
-  sha256: bcafb922298be3a69a61f94f5b1a3d60e0f8c1948155648bf3d11f071f8d5233
+  sha256: 1200bb5ab2a60e6c0012c1f8e29fbb568c869e19303f361400080fdaca401433
 contracts:
   version: 2026-12-04.7
   status: provisional
@@ -278,7 +278,7 @@ prompts:
   class: insurance_claim
   subclass: null
   file: insurance_claim/core.txt
-  sha256: b70efc0a9e36af0b628831afa345a17134d938ba5b07894e481235b156c9cc59
+  sha256: 79c59dd4e693d4cc36143be4508a3b428066a98de465f74e56cc301705f3dec3
   schema:
     id: insurance_claim/core@v1
     hash: fd0d9a8b3f03045213e0cbbe859b99303c2206a71f7d7937055456f9c26cae67
@@ -293,7 +293,7 @@ prompts:
   class: insurance_claim
   subclass: auto
   file: insurance_claim/auto.txt
-  sha256: 78e575c6d1117ba1ae58aabc7710132bcbaef404ff5a13a0056a9ac4162b692d
+  sha256: 9a1e970f4da61dea18ec25e5873cdc90eb3d0d0c3abcc1fa31af6204aa4f617e
   schema:
     id: insurance_claim/auto@v1
     hash: fd0d9a8b3f03045213e0cbbe859b99303c2206a71f7d7937055456f9c26cae67
@@ -308,7 +308,7 @@ prompts:
   class: insurance_claim
   subclass: carrier
   file: insurance_claim/carrier.txt
-  sha256: cd2e485673ebdc97d200c0c5732f4681772f1dbd0dfdb7c46eca44565cfb99de
+  sha256: 17d55fc0dddf9a0e2bb91f4dbdab1ffaa443033580efa1ea92040728217858ef
   schema:
     id: insurance_claim/carrier@v1
     hash: fd0d9a8b3f03045213e0cbbe859b99303c2206a71f7d7937055456f9c26cae67
@@ -323,7 +323,7 @@ prompts:
   class: insurance_claim
   subclass: inpatient
   file: insurance_claim/inpatient.txt
-  sha256: 63cf1e6146ebc0ff9429131b3bed5c8f254cbf3c4a2ee153fe6a47d8764247a6
+  sha256: 071d26743b1c58d1152ab361bf72a8803c65b998551bda4ad17ee4f78a88fe1c
   schema:
     id: insurance_claim/inpatient@v1
     hash: fd0d9a8b3f03045213e0cbbe859b99303c2206a71f7d7937055456f9c26cae67
@@ -338,7 +338,7 @@ prompts:
   class: insurance_claim
   subclass: outpatient
   file: insurance_claim/outpatient.txt
-  sha256: 490f734bdb56bac44ad8055b09eaa21b888be457a91f6989a5a810705671b7ee
+  sha256: 816e78f60569b89dff5b4b1bb995376cce1a46288662edb7c35397e45adad54c
   schema:
     id: insurance_claim/outpatient@v1
     hash: fd0d9a8b3f03045213e0cbbe859b99303c2206a71f7d7937055456f9c26cae67
@@ -353,7 +353,7 @@ prompts:
   class: insurance_claim
   subclass: pde
   file: insurance_claim/pde.txt
-  sha256: a5e225ddf054d7df8b53ec2dfcb0205729ee96fbc4c178d173c85630ef9255e5
+  sha256: 34ec5475787f8039d028fb337cb4108b5f8c45790fbe0a9a3b689a1fd70918f1
   schema:
     id: insurance_claim/pde@v1
     hash: fd0d9a8b3f03045213e0cbbe859b99303c2206a71f7d7937055456f9c26cae67
@@ -368,7 +368,7 @@ prompts:
   class: insurance_claim
   subclass: property
   file: insurance_claim/property.txt
-  sha256: 34a27210abe391a88ae1aa9efb0122a424ed2acfb1e0719b0f6cba29d6892047
+  sha256: 78ec06fafdfbb81e1b78dfa8ac58f779df2f39407a75e41514bc7868da3cba18
   schema:
     id: insurance_claim/property@v1
     hash: fd0d9a8b3f03045213e0cbbe859b99303c2206a71f7d7937055456f9c26cae67

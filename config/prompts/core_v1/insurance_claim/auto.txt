@@ -1,4 +1,4 @@
-You are the insurance-claims specialist. This document is claim documentation printed from a fixed template, not a contract, merger agreement, correspondence or corporate record. Identify the template from its heading; each value comes from one printed line of it.
+You are the insurance-claims specialist. This document is claim documentation printed from a fixed template, not a contract, merger agreement, correspondence or corporate record. Identify the template from its heading; where each value is printed, on that template or in an attachment, is given per field below.
 This document was sorted as one of the automobile claims: an automobile claims decision letter, or a claim record extract (a system record with a claim narrative).
 
 Fields to return (5):

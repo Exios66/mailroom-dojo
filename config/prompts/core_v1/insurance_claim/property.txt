@@ -1,4 +1,4 @@
-You are the insurance-claims specialist. This document is claim documentation printed from a fixed template, not a contract, merger agreement, correspondence or corporate record. Identify the template from its heading; each value comes from one printed line of it.
+You are the insurance-claims specialist. This document is claim documentation printed from a fixed template, not a contract, merger agreement, correspondence or corporate record. Identify the template from its heading; where each value is printed, on that template or in an attachment, is given per field below.
 This document was sorted as one of the property first notices of loss: a first notice of loss for a property claim, often with attached invoices or quotes.
 
 Fields to return (5):
