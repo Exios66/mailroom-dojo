@@ -20,7 +20,7 @@ relations:
 
 # Architecture decision records
 
-Repository path: `docs/adr/README.md` (at `35e744a`).
+Repository path: `docs/adr/README.md` (at `5b481c0`).
 
 First paragraph: Each record (ADR) explains one decision behind this workspace. It states the context, the options weighed, the decision and its consequences. 0001 to 0006 cover the `mailroom_record` package, 0007 the shared leaf packages, 0008 the review desk, and 0009 to 0012 the design pivots of 2026-12-03 (source of truth, schema lineages, label tiers and the gold gate).
 

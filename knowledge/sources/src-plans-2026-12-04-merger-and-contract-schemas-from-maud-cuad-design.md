@@ -20,7 +20,7 @@ relations:
 
 # Merger and contract schemas built from MAUD and CUAD: design
 
-Repository path: `docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md` (at `35e744a`).
+Repository path: `docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md` (at `5b481c0`).
 
 Status line: approved by the owner (2026-12-04)**, after a builder check
 
