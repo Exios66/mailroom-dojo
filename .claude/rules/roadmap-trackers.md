@@ -25,9 +25,17 @@ active thread owns (work, branch and head, PR, state with a UTC time).
 
 ## Claim the step
 
-When you start a roadmap step that will become a pull request, add its row to the
-live-work table no later than your first push. Keep the row's branch, head, PR and state
-current when the PR opens or changes scope.
+Claim a roadmap step **before you start work on it**, not at your first push: a claim
+added later leaves a gap in which another agent reads the table, finds the step free and
+starts it too.
+
+1. Add the step's row to the live-work table (work, branch, state `claimed` with the UTC
+   time) before you write any code or docs for it. The branch need not exist yet.
+2. Read the tracker body back. If another row claims the same step, the earlier UTC time
+   wins: if that is not yours, remove your row and coordinate with its owner
+   ("Before you start", item 2).
+3. Keep the row's branch, head, PR and state current when you first push, when the PR
+   opens and when it changes scope.
 
 ## Record what shipped, with its evidence
 
@@ -60,8 +68,8 @@ or a hand-off (`.claude/rules/orchestration.md`).
   for the orchestrator to record.
 - Edit the issue body; never post a comment from a cloud session. Every body write from a
   cloud session gets a tool footer appended, so batch the session's tracker edits into as
-  few writes as you can (the live-work claim still goes in no later than your first push),
-  then follow `.claude/rules/pr-flow.md`, step 0, fallback: ask the owner to delete
+  few writes as you can (the live-work claim is the exception: it goes in before you
+  start, as above), then follow `.claude/rules/pr-flow.md`, step 0, fallback: ask the owner to delete
   the footer by hand, or, when the write is refused, give the owner the new text to paste.
 - When a tracker's own "How this issue is kept current" section and this rule differ, this
   rule wins; bring that section in line at your next write.

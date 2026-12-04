@@ -51,7 +51,7 @@ tools must read them):
   on the held-out split, label values and document text stay out of git, progress goes to
   the tracking issues (#21 schemas, #25 labels).
 - `roadmap-trackers.md`: read #21 or #25 and its live-work table before you start; claim
-  your step's row by your first push; when it ships, tick it and add a dated entry with
+  your step's row before you start work and read it back; when it ships, tick it and add a dated entry with
   the PR, squash sha, pinned links and gate evidence, and drop the row.
 - `parallel-work.md`: check open PRs (drafts too) and the tracker's live-work table before
   starting or pushing; never duplicate an owned step or push to another thread's branch;

@@ -22,7 +22,7 @@ agent that starts work meant for a pull request.
 3. **If your step is owned**, coordinate with its owner: build on or stack over their
    branch, or wait. Do not open a parallel branch or PR for the same step, and never push
    to another thread's branch. If it is not, claim it: add its row to the tracker's
-   live-work table no later than your first push (`.claude/rules/roadmap-trackers.md`).
+   live-work table before you start work, then read it back (`.claude/rules/roadmap-trackers.md`).
 4. **If your work touches the same files as an open PR**, list them:
 
    ```bash
