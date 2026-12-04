@@ -28,8 +28,8 @@ def _number(value: Any, places: int = 4) -> str:
     return f"{value:.{places}f}"
 
 
-def _bounded(value: Any, upper: Any, places: int = 4) -> str:
-    return f"{_number(value, places)} (upper {_number(upper, places)})" if value is not None else "n/a"
+def _bounded(value: Any, bound: Any, places: int = 4, side: str = "upper") -> str:
+    return f"{_number(value, places)} ({side} {_number(bound, places)})" if value is not None else "n/a"
 
 
 def _cutoff(value: Any) -> str:
@@ -84,7 +84,7 @@ def render_report(fitted: Mapping[str, Any]) -> str:
                 _bounded(fit["wrong_rate"], fit["wrong_rate_upper"]),
                 _bounded(fit["review_rate"], fit["review_rate_upper"]),
                 _number(fit["mean_cost"]),
-                _bounded(fit["auroc"], fit["auroc_lower"]).replace("upper", "lower"),
+                _bounded(fit["auroc"], fit["auroc_lower"], side="lower"),
                 f"{fit['positives']} / {fit['negatives']}",
                 _ceiling(fit),
             ]

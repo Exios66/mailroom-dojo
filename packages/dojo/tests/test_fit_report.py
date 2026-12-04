@@ -76,10 +76,18 @@ def test_report_lists_each_binding_ceiling_with_its_cost(fitted):
 
 
 def test_report_shows_a_no_signal_class_as_review_all(fitted):
-    """A class with no signal shows its basis and no cutoff."""
+    """A class with no signal shows its basis, no cutoff and its AUROC with the lower bound that failed."""
     point = fitted["fitted"]["route.archive_cutoff"]
-    point["letter"] = {**point["letter"], "basis": "no_signal", "cutoff": None}
-    assert "| letter | no_signal | none (review all) |" in render_report(fitted)
+    point["letter"] = {
+        **point["letter"],
+        "basis": "no_signal",
+        "cutoff": None,
+        "auroc": 0.5,
+        "auroc_lower": 0.4,
+    }
+    report = render_report(fitted)
+    assert "| letter | no_signal | none (review all) |" in report
+    assert "| 0.5000 (lower 0.4000) |" in report
 
 
 def test_cli_writes_the_report(tmp_path):
