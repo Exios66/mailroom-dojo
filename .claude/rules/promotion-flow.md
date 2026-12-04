@@ -34,8 +34,9 @@ requests only), nor when its base or labels change. So for every PR into `stagin
 ```bash
 python3 scripts/check_promotion_path.py --pipeline-active --base <base> --head <head> \
   --base-repo <owner>/<repo> --head-repo <owner>/<repo> [--label hotfix]
-``` Never push to `develop`, `staging` or `main`
-directly, and never delete or force-push them.
+```
+
+Never push to `develop`, `staging` or `main` directly, and never delete or force-push them.
 
 ## Feature work (agents, every day)
 
