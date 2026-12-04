@@ -780,3 +780,118 @@ def test_an_interrupted_write_is_adopted_by_the_next_run(
     clean = tmp_path / "clean"
     derive_into(clean)
     assert (tmp_path / LOG_NAME).read_bytes() == (clean / LOG_NAME).read_bytes()
+
+
+# --- checks found missing in the second review ---------------------------------------------
+
+
+def test_a_missing_older_version_is_listed_not_raised(tmp_path: Path) -> None:
+    derive_into(tmp_path)
+    rep = report()
+    rep["classes"]["letter"]["fields"]["sent_on"]["by_subclass"]["email"] = sub_row(0, 40)
+    derive_into(tmp_path, inputs(rep=rep), date="2026-12-05")
+    (tmp_path / "letter/email.v1.yaml").unlink()
+    problems = check_lineages(plan_lineages(inputs(rep=rep), tmp_path), tmp_path)
+    assert "letter/email.v1.yaml: logged but missing" in problems
+
+
+@pytest.mark.parametrize("block", ["evidence_rules", "contracts", "profile"])
+def test_a_report_header_that_is_not_a_mapping_is_a_config_error(tmp_path: Path, block: str) -> None:
+    rep = report(profile={"name": "profile.yaml", "sha256": "a" * 64})
+    if block == "contracts":
+        rep["evidence_rules"]["contracts"] = "x"
+    else:
+        rep[block] = "x"
+    inp = inputs(rep=rep)
+    with pytest.raises(ConfigError, match="malformed"):
+        plan_lineages(DerivationInputs(**{**inp.__dict__, "profile_sha256": "a" * 64}), tmp_path)
+
+
+def test_a_report_row_missing_a_key_is_a_config_error(tmp_path: Path) -> None:
+    rep = report()
+    del rep["classes"]["letter"]["fields"]["sender"]["by_subclass"]
+    with pytest.raises(ConfigError, match="malformed"):
+        plan_lineages(inputs(rep=rep), tmp_path)
+
+
+@pytest.mark.parametrize("failing", ["unconfirmed_by_truth", ["no_such_rule"], [1]])
+def test_a_failing_list_outside_the_rule_names_is_refused(tmp_path: Path, failing: Any) -> None:
+    rep = report()
+    rep["classes"]["letter"]["fields"]["recipient"]["evidence"]["failing"] = failing
+    with pytest.raises(ConfigError, match="failing"):
+        plan_lineages(inputs(rep=rep), tmp_path)
+
+
+def test_an_unhashable_exclude_field_is_a_config_error(tmp_path: Path) -> None:
+    derive_into(tmp_path)
+
+    def edit(raw: dict[str, Any]) -> None:
+        raw["exclude"][0]["field"] = ["sent_on"]
+
+    _rewrite(tmp_path / "letter/memo.v1.yaml", edit)
+    with pytest.raises(ConfigError, match="malformed"):
+        load_lineages(tmp_path)
+
+
+def test_a_write_that_fails_leaves_no_lineage_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import mailroom_labels.extraction_schema as module
+
+    def crash(*_: Any) -> None:
+        raise OSError("injected")
+
+    monkeypatch.setattr(module.os, "replace", crash)
+    with pytest.raises(OSError, match="injected"):
+        derive_into(tmp_path)
+    assert not list(tmp_path.rglob("*.yaml"))
+    monkeypatch.undo()
+    stray = tmp_path / "letter/other.v9.yaml.partial"  # a name the run never writes
+    stray.parent.mkdir(parents=True, exist_ok=True)
+    stray.write_text("stray\n")
+    derive_into(tmp_path)  # every stale partial file is cleared, and the run completes
+    assert not list(tmp_path.rglob("*.partial"))
+    assert check_lineages(plan_lineages(inputs(), tmp_path), tmp_path) == []
+
+
+def _crash_log(monkeypatch: pytest.MonkeyPatch) -> None:
+    import mailroom_labels.extraction_schema as module
+
+    def crash(*_: Any) -> None:
+        raise OSError("injected")
+
+    monkeypatch.setattr(module, "_append_log", crash)
+
+
+def test_an_interrupted_rederivation_logs_the_same_change_as_a_clean_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    rep = report()
+    rep["classes"]["letter"]["fields"]["sent_on"]["by_subclass"]["email"] = sub_row(0, 40)
+    for name in ("clean", "crashed"):
+        derive_into(tmp_path / name)
+    derive_into(tmp_path / "clean", inputs(rep=rep), date="2026-12-05")
+    _crash_log(monkeypatch)
+    with pytest.raises(OSError):
+        derive_into(tmp_path / "crashed", inputs(rep=rep), date="2026-12-05")
+    monkeypatch.undo()
+    derive_into(tmp_path / "crashed", inputs(rep=rep), date="2026-12-05")
+    assert tree(tmp_path / "crashed") == tree(tmp_path / "clean")
+
+
+def test_an_interrupted_write_resumes_after_its_inputs_change(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    derive_into(tmp_path)
+    first = report()
+    first["classes"]["letter"]["fields"]["sent_on"]["by_subclass"]["email"] = sub_row(0, 40)
+    _crash_log(monkeypatch)
+    with pytest.raises(OSError):
+        derive_into(tmp_path, inputs(rep=first), date="2026-12-05")
+    monkeypatch.undo()
+    # the inputs change before the re-run: the unlogged v2 is replaced, never left behind
+    second = report()
+    second["classes"]["letter"]["fields"]["recipient"]["by_subclass"]["email"] = sub_row(0, 40)
+    derive_into(tmp_path, inputs(rep=second), date="2026-12-05")
+    assert check_lineages(plan_lineages(inputs(rep=second), tmp_path), tmp_path) == []
+    assert not (tmp_path / "letter/email.v3.yaml").exists()
+    eff = load_lineages(tmp_path).effective_schema("letter", "email")
+    assert eff.id == "letter/email@v2" and "recipient" not in eff.field_names

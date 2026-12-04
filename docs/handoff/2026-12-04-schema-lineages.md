@@ -66,8 +66,9 @@ contract `contract_value`, `dispute_forum` (unconfirmed only), `effective_date`.
 
 ## Next
 
-- G5 writes `contracts.yaml`; then the report is rewritten and a re-derivation (v2) can turn
-  candidates into adds, one per subclass, decided by admission where two compete.
+- G5 writes `contracts.yaml`; then the report is rewritten and a re-derivation (v2) can add
+  `insurance_claim` auto `adjuster`, the only candidate blocked by a missing contract alone. Every
+  other subclass candidate also fails `unconfirmed_by_truth` (some more) and needs gold first.
 - After G5 lands, switch `load_contract_keys` (a key-only reader) to G5's validating
   contracts loader, so a contract for a field the profile lacks, or with another type, does not
   count.

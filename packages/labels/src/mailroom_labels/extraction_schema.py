@@ -36,9 +36,13 @@ from its latest version gets the next version and a new log entry. Each core fil
 sha256 of every input (the selection, both rule files, the contracts file and the report) and each
 subclass file its core file's sha256, so any byte change to an input, a comment included, writes a
 new version of every lineage it reaches, even when no field list moves. A file is written under a
-temporary name and renamed into place, and the log is appended after the files; a run that stops
-in between leaves files the next run adopts (logs) when they are byte for byte what it derives.
-Writes are not locked: run one derivation at a time. ``check_lineages`` lists every problem: a
+temporary ``.partial`` name and renamed into place (the next write removes a stale one), and the
+log is appended after the files. A run whose process stops in between leaves unlogged files: the
+next run logs each one it derives byte for byte, and replaces one its changed inputs derive
+differently, under the same version number. A process that stops mid-append leaves a torn last
+log line, which every later write refuses until a person removes that line (it carries no
+committed version). Nothing is fsynced, so a power loss is not covered. Writes are not locked:
+run one derivation at a time. ``check_lineages`` lists every problem: a
 broken log chain, a lineage file with no matching entry, an entry with no matching file, an
 invalid lineage file, and a lineage whose derivation is stale.
 """
@@ -90,9 +94,13 @@ _STATUSES = ("provisional", "approved")
 # Names, hashes and canonical text
 
 
+def _slug_text(subclass: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", subclass.lower()).strip("_")
+
+
 def slug(subclass: str) -> str:
     """A subclass's file and id name: lower case, every run of other characters one ``_``."""
-    out = re.sub(r"[^a-z0-9]+", "_", subclass.lower()).strip("_")
+    out = _slug_text(subclass)
     if not out or out == CORE:
         raise ValueError(f"subclass {subclass!r} has no usable file name")
     return out
@@ -402,6 +410,18 @@ def check_inputs_agree(inputs: DerivationInputs) -> None:
         )
     ):
         raise ConfigError(None, ["the evidence report is malformed: no classes with fields"])
+    for name, block in (
+        ("evidence_rules", report.get("evidence_rules")),
+        (
+            "evidence_rules.contracts",
+            (report.get("evidence_rules") or {}).get("contracts")
+            if isinstance(report.get("evidence_rules"), Mapping)
+            else None,
+        ),
+        ("profile", report.get("profile")),
+    ):
+        if block is not None and not isinstance(block, Mapping):
+            raise ConfigError(None, [f"the evidence report is malformed: {name} is not a mapping"])
     header = report.get("evidence_rules") or {}
     problems: list[str] = []
     if inputs.profile_sha256 is not None:
@@ -450,6 +470,14 @@ def _class_field(inputs: DerivationInputs, cls: str, name: str, where: str) -> M
             ],
         )
     return row
+
+
+def _failing(row: Mapping[str, Any], where: str) -> list[str]:
+    """A report verdict's failing rules: a list of names from the closed set, else refused."""
+    failing = row["evidence"]["failing"]
+    if not isinstance(failing, list) or not all(isinstance(r, str) and r in RULE_NAMES for r in failing):
+        raise ConfigError(None, [f"{where}: evidence failing must be a list of evidence rule names"])
+    return list(failing)
 
 
 def _status(failing: Sequence[str], rules: DerivationRules) -> str | None:
@@ -511,7 +539,7 @@ def derive_core(inputs: DerivationInputs, cls: str) -> DerivedCore:
             raise ConfigError(
                 None, [f"{cls} core: {pick.field} is offered by named subclasses only; add it per subclass"]
             )
-        failing = list(row["evidence"]["failing"])
+        failing = _failing(row, f"{cls}.{pick.field}")
         status = _status(failing, inputs.derivation_rules)
         evidence = {**_summary(row), "failing": failing}
         if status is None:
@@ -531,7 +559,7 @@ def derive_core(inputs: DerivationInputs, cls: str) -> DerivedCore:
     candidates = []
     for pick in sel.candidates:
         row = _class_field(inputs, cls, pick.field, f"{cls} candidates")
-        failing = list(row["evidence"]["failing"])
+        failing = _failing(row, f"{cls}.{pick.field}")
         candidates.append(
             {
                 "field": pick.field,
@@ -813,7 +841,7 @@ def _load_subclass(
     sub = raw.get("subclass")
     if not isinstance(sub, str):
         problems.append("subclass must be the subclass's name")
-    elif re.sub(r"[^a-z0-9]+", "_", sub.lower()).strip("_") != lineage:
+    elif _slug_text(sub) != lineage:
         problems.append(f"subclass {sub!r} does not belong in the file name {lineage!r}")
     want_id = f"{cls}/{lineage}@v{version}"
     if raw.get("id") != want_id:
@@ -940,7 +968,7 @@ def load_lineages(schema_dir: Path | str) -> Lineages:
                 else:
                     lf, raw = _load_subclass(path, rel, cls, lineage, version)
                     raws[rel] = (lf, raw, path)
-            except (TypeError, KeyError, AttributeError, ValueError) as exc:
+            except (TypeError, KeyError, AttributeError) as exc:
                 raise ConfigError(path, [f"malformed: {exc.__class__.__name__}"]) from exc
             files.setdefault(cls, {}).setdefault(lineage, {})[version] = lf
     for lf, raw, path in raws.values():
@@ -1025,6 +1053,8 @@ class PlannedFile:
     text: str
     changed: bool
     log_entry: Mapping[str, Any]
+    #: The plan replaces an unlogged file of this version (a run that stopped before its log).
+    replaces: bool = False
 
 
 def _latest_version(schema_dir: Path, cls: str, lineage: str) -> int:
@@ -1037,21 +1067,30 @@ def _latest_version(schema_dir: Path, cls: str, lineage: str) -> int:
     return max(versions, default=0)
 
 
-def _choose(schema_dir: Path, cls: str, lineage: str, render: Callable[[int], str]) -> tuple[int, str, bool]:
-    """Keep the latest version when the derivation renders it byte for byte; otherwise the next."""
+def _choose(
+    schema_dir: Path, cls: str, lineage: str, render: Callable[[int], str], logged: frozenset[str]
+) -> tuple[int, str, bool, bool]:
+    """Keep the latest version when the derivation renders it byte for byte; otherwise the next.
+    A latest version that is not in the log was written by a run that stopped before logging it:
+    it is not committed, so a changed derivation takes its number (and replaces it)."""
     latest = _latest_version(schema_dir, cls, lineage)
     if latest:
         text = render(latest)
-        path = schema_dir / cls / f"{lineage}.v{latest}.yaml"
-        if path.read_text(encoding="utf-8") == text:
-            return latest, text, False
-    return latest + 1, render(latest + 1), True
+        rel = f"{cls}/{lineage}.v{latest}.yaml"
+        if (schema_dir / rel).read_text(encoding="utf-8") == text:
+            return latest, text, False, False
+        if rel not in logged:
+            return latest, text, True, True
+    return latest + 1, render(latest + 1), True, False
 
 
 def _previous_fields(schema_dir: Path, cls: str, lineage: str, version: int) -> dict[str, str] | None:
-    if version <= 1:
+    path = schema_dir / cls / f"{lineage}.v{version - 1}.yaml"
+    if version <= 1 or not path.is_file():
+        return None  # a missing older version is the check's to report, never a crash here
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
         return None
-    raw = yaml.safe_load((schema_dir / cls / f"{lineage}.v{version - 1}.yaml").read_text(encoding="utf-8"))
     key = "fields" if lineage == CORE else "effective"
     return {f["name"]: f["status"] for f in raw.get(key) or []}
 
@@ -1079,11 +1118,19 @@ def plan_lineages(inputs: DerivationInputs, schema_dir: Path | str) -> list[Plan
         ) from exc
 
 
+def _logged_files(schema_dir: Path) -> frozenset[str]:
+    entries, _ = read_log(schema_dir / LOG_NAME)
+    return frozenset(str(e.get("file")) for e in entries)
+
+
 def _plan(inputs: DerivationInputs, schema_dir: Path) -> list[PlannedFile]:
     planned: list[PlannedFile] = []
+    logged = _logged_files(schema_dir)
     for cls in sorted(inputs.selection.classes):
         core = derive_core(inputs, cls)
-        cv, ctext, cchanged = _choose(schema_dir, cls, CORE, partial(render_core, inputs, core))
+        cv, ctext, cchanged, creplaces = _choose(
+            schema_dir, cls, CORE, partial(render_core, inputs, core), logged
+        )
         core_rel = f"{cls}/{CORE}.v{cv}.yaml"
         core_sha = sha256(ctext.encode()).hexdigest()
         core_id = f"{cls}/{CORE}@v{cv}"
@@ -1108,6 +1155,7 @@ def _plan(inputs: DerivationInputs, schema_dir: Path) -> list[PlannedFile]:
                     "dropped": {d["field"]: d["evidence"]["failing"] for d in core.dropped},
                     "change": _change(prev, core.fields),
                 },
+                creplaces,
             )
         )
         subs = list(inputs.profile.classes[cls].subclasses)
@@ -1119,7 +1167,7 @@ def _plan(inputs: DerivationInputs, schema_dir: Path) -> list[PlannedFile]:
             derived = derive_subclass(inputs, core, sub)
             name = slug(sub)
             render = partial(render_subclass, inputs, core, derived, base=(core_id, core_sha))
-            sv, stext, schanged = _choose(schema_dir, cls, name, render)
+            sv, stext, schanged, sreplaces = _choose(schema_dir, cls, name, render, logged)
             rel = f"{cls}/{name}.v{sv}.yaml"
             excluded = {e["field"] for e in derived.exclude}
             eff = [f for f in core.fields if f["name"] not in excluded] + list(derived.add)
@@ -1146,6 +1194,7 @@ def _plan(inputs: DerivationInputs, schema_dir: Path) -> list[PlannedFile]:
                         "added": [a["name"] for a in derived.add],
                         "change": _change(sprev, eff),
                     },
+                    sreplaces,
                 )
             )
     return planned
@@ -1158,32 +1207,29 @@ def write_lineages(planned: Sequence[PlannedFile], schema_dir: Path | str, *, da
         raise ValueError("date must be YYYY-MM-DD")
     schema_dir = Path(schema_dir)
     log = schema_dir / LOG_NAME
-    _, problems = read_log(log)
+    entries, problems = read_log(log)
     if problems:
         raise ConfigError(log, problems)
-    entries, _ = read_log(log)
     logged = {e.get("file") for e in entries}
-    # A file a run wrote but never logged (it stopped between the two steps) is adopted when it
-    # is byte for byte what the derivation plans: it is logged now, never rewritten.
-    adopted = [
-        p
-        for p in planned
-        if not p.changed
-        and p.rel_path not in logged
-        and (schema_dir / p.rel_path).read_text(encoding="utf-8") == p.text
-    ]
+    # A file a run wrote but never logged (it stopped between the two steps) and that the plan
+    # keeps unchanged (``_choose`` found it byte for byte what the derivation renders) is
+    # adopted: logged now, never rewritten.
+    adopted = [p for p in planned if not p.changed and p.rel_path not in logged]
     changed = [p for p in planned if p.changed]
     for p in changed:
-        if (schema_dir / p.rel_path).exists():
-            raise ConfigError(
-                schema_dir / p.rel_path, ["exists already; a lineage file is never overwritten"]
-            )
+        target = schema_dir / p.rel_path
+        if p.rel_path in logged or (target.exists() and not p.replaces):
+            raise ConfigError(target, ["exists already; a lineage file is never overwritten"])
+    for stale in sorted(schema_dir.glob("*/*.partial")):
+        stale.unlink()  # left by a process that stopped mid-write; never a committed file
     for p in changed:
         target = schema_dir / p.rel_path
         target.parent.mkdir(parents=True, exist_ok=True)
         partial_path = target.with_name(target.name + ".partial")
         partial_path.write_text(p.text, encoding="utf-8")
-        os.replace(partial_path, target)  # a torn write never leaves a lineage file behind
+        # A process that stops here leaves only the .partial file, which the next write
+        # removes; a power loss is not covered (nothing is fsynced).
+        os.replace(partial_path, target)
     written = sorted([*adopted, *changed], key=lambda p: planned.index(p))
     _append_log(log, [{**p.log_entry, "date": date} for p in written])
     return written
