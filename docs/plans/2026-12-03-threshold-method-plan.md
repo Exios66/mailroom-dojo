@@ -230,10 +230,18 @@ Built on branch `claude/project-thread-36za03-fit`, stacked on the registry (#61
 build differs from the tasks above:
 
 - **`FitRow` has three more fields**: `label_tier` (`gold`, `ground_truth`, `silver`), `split`
-  and `decision_point` (a fitted id without `fitted.`). `fit` refuses silver rows (ADR-0011) and
-  any split but `dev`, with the counts, so the test split never feeds a fit and the held-out
-  split is never read; rows for several decision points share one file, and a decision point
-  the registry does not hold is refused. `fitted.route.judge_band` is fitted as a single cutoff
+  and `decision_point` (a fitted id without `fitted.`). `fit` refuses rows labelled silver
+  (ADR-0011) and any split field but `dev`, with the counts; rows for several decision points
+  share one file, and a decision point the registry does not hold is refused. As built (PR #67
+  adversarial review): a row's own `split` is not trusted alone. Each row's document is checked
+  against the committed split assignments (`--splits`, default
+  `config/clients/mailroom-dataset/splits/runbook-v2/assignments.jsonl`, keys `id` and `set`,
+  and every `<set>-retired.ids` beside it; the registry holds numbers, not paths, so the default
+  is `DEFAULT_SPLITS` in `cli.py`): a document they put in another set, held-out included, leave
+  out or list as retired is refused, naming the row number, never the id. So no test or
+  held-out row is fitted, and the assignments file is read only to refuse them. `label_tier` is
+  still trusted from the rows file: no label snapshot is checked against yet, and
+  `--labels-manifest` only hashes the manifest into the inputs. `fitted.route.judge_band` is fitted as a single cutoff
   like the archive cutoff; a band (two cutoffs) is an open question for the engine plan.
 - **The signal check** (predecessor lessons design, L3; `statistics/signal_check.py`). Before a
   class's cutoff is fitted, the AUROC of its score for "safe to archive" (not a wrong archive and
@@ -241,7 +249,10 @@ build differs from the tasks above:
   lower bound at `method.confidence` from the larger of the Hanley-McNeil error and the
   no-signal (null) error. A bound not above
   `method.signal_min_auroc_lower` (0.5), or an undefined AUROC, gives `basis: no_signal`, no
-  cutoff and review-all rates. A class with nothing correct to archive stays `review_all`. As
+  cutoff and review-all rates. A class with nothing safe to archive, or whose cutoff archives
+  none of its safe rows, is `review_all`: "safe" has the signal check's meaning there too (PR #67
+  adversarial review; a class of rows that are never wrong but each miss a key field was pooled
+  and archived). As
   built (PR #67 review): when that check fails every row is reviewed in every fold (a cautious
   direction, so those figures are not strictly out of fold); when it passes each fold is also
   gated on its own training rows, and a fold whose training rows fail it reviews its held-out rows.
@@ -249,7 +260,8 @@ build differs from the tasks above:
   whose review share on the fitting rows is within it. Some cutoff always is (archiving every
   row reviews none), so a tight ceiling never fails; it archives more. When the cutoff it picks
   differs from the unconstrained cost-optimal one, the class gets `ceiling_binds` with the extra
-  wrong archives and extra mean cost on the fitting rows. A `no_signal` class is never fitted
+  wrong archives and extra mean cost on the fitting rows (a pooled class only when the pooled
+  move changed one of its own rows). A `no_signal` class is never fitted
   through it, and `ceiling_breached` flags any class whose out-of-fold review rate is above it.
   The report lists every binding ceiling (with what it cost) and every breach.
 - **Projections per million documents**, per class and in total, over every row (unscorable
@@ -258,13 +270,27 @@ build differs from the tasks above:
   every row, times a million, with a Clopper-Pearson upper bound on that count) and model spend
   (mean `spend_usd` times a million, with a percentile-bootstrap upper bound seeded from
   `method.seed`, `method.spend_bootstrap_resamples` draws), labelled as projections from the
-  fitted rows.
+  fitted rows. As built (PR #67 adversarial review): `reviews_per_million` is the flagged
+  reviews only; each projection adds QA spot checks (archived documents times
+  `policy.desk.sample.rate`, now read and recorded by the fit) and human reviews (flagged plus
+  spot checks, with the upper bound the flagged reviews' bound gives). At a decision point whose
+  documents below the cutoff go to the judge rather than a person (`route.judge_band`;
+  `HUMAN_REVIEW_POINTS` in `fit.py` lists the ones that go to a person) the spot-check and
+  human-review figures are null and the report calls the column documents below the cutoff.
+- **The missed-field rate** (PR #67 adversarial review): each class reports `missed_archives`
+  (out-of-fold archives that missed at least one key field), `missed_rate` (that count per
+  archive) and its Clopper-Pearson upper bound, in the class tables and the sweep. It is a share
+  of archives, not key fields per archive, because a document can miss several fields and an
+  exact binomial bound needs a share; `missed_key_fields` keeps the field count.
 - **Inputs**: the rows hash is over the rows sorted by decision point and document id, so a
   reordered file gives the same bytes (review focus 4); the fit code's own hash is an input, so
   `--check` also names a code change. It covers every workspace module the fit reaches through
   its imports (`CODE_FILES` in `fit.py`, `mailroom_common` modules included; a test walks the
   imports and fails on one left out). `check` takes the caller's input hashes (`labels_manifest`)
-  like `fit`.
+  like `fit`. As built (PR #67 adversarial review): the split files' hash is an input too, and
+  the fitted file records `body_sha256`, the hash of its own body, so `--check` reports a hand
+  edit (`edited:`, exit 1). An `--out` or `--report` that names any input file or the other
+  output is refused before anything is written.
 - **The sweep** is per fitted id and covers every provisional cost; each step keeps a class's
   basis, cutoff, rates and mean cost, not the whole `ClassFit`.
 - **Docs**: `config/thresholds-fitted.yaml` is not committed (no real rows yet); the layout map

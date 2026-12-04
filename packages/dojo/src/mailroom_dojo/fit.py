@@ -7,8 +7,9 @@ method values and the review ceiling from the registry (``config/thresholds.yaml
 Lines file, and returns the fitted document:
 
 - ``inputs``: the sha256 of the registry file, of the rows (canonical: the rows sorted by
-  decision point and document id, so the file's order does not matter), of the fit code, and
-  any hashes the caller adds (such as ``labels_manifest``);
+  decision point and document id, so the file's order does not matter), of the split files the
+  rows were checked against (``splits``), of the fit code, and any hashes the caller adds (such
+  as ``labels_manifest``);
 - ``costs``, ``method`` and ``policy``: the values used, each with its ``provisional`` flag,
   and ``provisional``, the ids of every provisional entry the fit used;
 - ``fitted``: per fitted id and class, the :class:`~mailroom_dojo.statistics.cost.ClassFit`;
@@ -18,8 +19,14 @@ Lines file, and returns the fitted document:
   ``scorable_share``, projected reviews per million (the scorable rows' out-of-fold reviews
   plus the unscorable rows the final cutoff reviews, over every row, with a Clopper-Pearson
   upper bound on that count) and model spend per million (mean spend times a million, with a
-  seeded percentile-bootstrap upper bound, ``method.spend_bootstrap_resamples`` draws). They
-  are projections, not measurements: one document mix, one set of prices, no queueing;
+  seeded percentile-bootstrap upper bound, ``method.spend_bootstrap_resamples`` draws), and QA
+  spot checks per million (archived documents times ``policy.desk.sample.rate``) with human
+  reviews per million (flagged reviews plus spot checks, bounded). ``reviews_per_million``
+  counts flagged reviews only, never spot checks. ``human_review`` says whether the documents
+  below a point's cutoff go to a person (``HUMAN_REVIEW_POINTS``); where they do not
+  (``route.judge_band``: the judge), ``reviews_per_million`` counts documents below the cutoff and
+  the spot-check and human-review figures are null. They are projections, not measurements: one
+  document mix, one set of prices, no queueing;
 - ``ceiling_binding``: every fitted id and class whose cutoff the review ceiling moved, with
   the extra wrong archives and extra mean cost (review units per document) it caused on the
   fitting rows; ``ceiling_breaches``: every fitted id and class whose out-of-fold review rate
@@ -37,14 +44,22 @@ per million, ``judge_quality`` gives the judge's miss and false-alarm rates per 
 reads ``policy.judge_band_class_pool`` and ``policy.judge_max_miss_rate_upper``. Those two
 entries and ``judge_quality`` appear only when a band decision point has rows.
 
-The fit reads gold and ground-truth rows only (ADR-0011) and dev rows only: a silver row, or a
-row of any other split (the test split never feeds a fit; the held-out split is never read), is
-refused with the count. Every registry value the fit reads is checked against its domain (a
+The fit reads gold and ground-truth rows only (ADR-0011) and dev rows only. A row labelled
+silver, or whose own ``split`` is not ``dev``, is refused with the count. Each row's document is
+then checked against the committed split assignments (``splits_path``, by default
+``config/clients/mailroom-dataset/splits/runbook-v2/assignments.jsonl``, and every
+``<set>-retired.ids`` beside it): a document they put in any set but dev (held-out included),
+leave out, or list as retired is refused, naming the first such row's number, never its id. So
+no held-out document's row is fitted, whatever its ``split`` says; the fit reads the assignments
+file, which lists held-out ids, only to refuse them. A row's ``label_tier`` is trusted as the
+rows file gives it: no label snapshot is checked against yet, and ``--labels-manifest`` only
+hashes the manifest into the inputs. Every registry value the fit reads is checked against its domain (a
 cost or sweep value at least 0, ``dollars_per_review`` above 0, ``folds`` at least 2,
 ``confidence`` inside (0, 1), the ceiling and the AUROC floor inside [0, 1]), and a value
 outside it is a :class:`ConfigError` naming the entry. :func:`write_fitted` writes canonical
-YAML (sorted keys), so the same inputs give the same bytes; :func:`check` names each input
-whose hash has moved since a file was written. The command line is ``mailroom-dojo fit``
+YAML (sorted keys) with the sha256 of its own body (``body_sha256``), so the same inputs give
+the same bytes; :func:`check` names each input whose hash has moved since a file was written, and
+``fitted_body`` when the file was edited after it was written. The command line is ``mailroom-dojo fit``
 (:mod:`mailroom_dojo.cli`).
 """
 
@@ -72,7 +87,7 @@ from mailroom_common.errors import ConfigError, IntegrityError
 from mailroom_common.hashing import hash_obj, sha256_hex
 from mailroom_common.jsonl import iter_jsonl
 from mailroom_common.thresholds import Registry, load_registry, registry_sha256
-from mailroom_common.yamlio import load_yaml
+from mailroom_common.yamlio import load_yaml, loads_yaml
 
 from .statistics.band import Action, BandFit, cross_fit_band_with_actions, judge_quality, sweep_band
 from .statistics.bootstrap import percentile_indices, resample_means
@@ -86,7 +101,9 @@ __all__ = [
     "check",
     "fit",
     "read_fit_rows",
+    "read_splits",
     "rows_sha256",
+    "split_files",
     "write_fitted",
     "write_text_atomic",
 ]
@@ -94,11 +111,18 @@ __all__ = [
 #: v2 since the judge band (PR #68): a band point holds ``low`` and ``high`` per class and
 #: subclass where a cutoff point holds one ``cutoff`` per class.
 SCHEMA = "mailroom.thresholds_fitted/v2"
+#: The fitted file's key for the sha256 of its own body (every other key, as parsed back), so
+#: ``--check`` can tell a hand-edited file from the one the fit wrote.
+BODY_KEY = "body_sha256"
 LABEL_TIERS = ("gold", "ground_truth", "silver")
 #: The label tiers a fit may read (ADR-0011): silver never sets a cutoff.
 FIT_TIERS = ("gold", "ground_truth")
 #: The one split a fit reads (threshold method design, owner decision 4).
 FIT_SPLIT = "dev"
+#: The name pattern of a set's retired list beside the split assignments
+#: (``mailroom_labels.splits``: ``<set>-retired.ids``). A retired document was already read by a
+#: tuning decision, so the fit never reads it.
+RETIRED_GLOB = "*-retired.ids"
 PER_MILLION = 1_000_000
 ROW_FIELDS = tuple(field.name for field in dataclasses.fields(FitRow))
 #: The keys a judge band row adds (judge band design): optional in a rows file, required at a
@@ -114,15 +138,20 @@ METHOD_IDS = (
     "signal_min_auroc_lower",
     "spend_bootstrap_resamples",
 )
-POLICY_IDS = ("review_ceiling_share",)
+POLICY_IDS = ("review_ceiling_share", "desk.sample.rate")
 #: The policy a band decision point also reads; read, and listed in the fitted document, only
 #: when a band decision point has rows, so a cutoff-only fit differs from one made before the
-#: band only in its schema line and its code and registry hashes.
+#: band only in its schema line, its code and registry hashes and its body hash.
 BAND_POLICY_IDS = ("judge_band_class_pool", "judge_max_miss_rate_upper")
 #: How each pairing of a fitted entry's ``per`` and ``fit`` is fitted; any other is refused.
 FIT_KINDS: Mapping[tuple[str, str], str] = MappingProxyType(
     {("class", "cost_min"): "cutoff", ("subclass", "cost_min_band"): "band"}
 )
+#: The decision points (fitted ids without ``fitted.``) whose documents below the cutoff go to a
+#: person. At any other, such as ``route.judge_band`` (below its cutoff a document goes to the
+#: judge), those documents are not human reviews: the projections carry no spot checks or human
+#: reviews for it, and the report names that column by what it counts.
+HUMAN_REVIEW_POINTS = ("route.archive_cutoff",)
 #: The modules whose code decides the fitted values, as ``<package>/<path>``; their bytes are
 #: hashed into ``inputs``. Every workspace module the fit reaches through its imports is listed
 #: (a test walks the imports and fails on one left out); package ``__init__`` files only
@@ -163,6 +192,8 @@ SWEEP_FIELDS = (
     "basis",
     "cutoff",
     "mean_cost",
+    "missed_rate",
+    "missed_rate_upper",
     "n",
     "review_rate",
     "review_rate_upper",
@@ -334,7 +365,8 @@ def code_sha256() -> str:
 
 
 def _admit(rows: Sequence[FitRow]) -> None:
-    """Refuse every row the fit must never read: silver labels, and any split but dev."""
+    """Refuse every row labelled silver or with a split field other than dev; the split field is
+    then checked against the committed assignments (:func:`_check_splits`)."""
     silver = sum(1 for row in rows if row.label_tier not in FIT_TIERS)
     if silver:
         raise ConfigError(
@@ -344,8 +376,79 @@ def _admit(rows: Sequence[FitRow]) -> None:
     other = Counter(row.split for row in rows if row.split != FIT_SPLIT)
     if other:
         raise ConfigError(
-            "the fit reads dev rows only: the test split never feeds a fit and held-out is never read",
+            "the fit reads dev rows only: the test split never feeds a fit and held-out is never fitted",
             rows_by_split=dict(sorted(other.items())),
+        )
+
+
+def split_files(splits_path: str | Path) -> list[Path]:
+    """The split assignments file and every retired list beside it (``RETIRED_GLOB``), sorted:
+    the files :func:`read_splits` reads and the ``splits`` input hash covers."""
+    path = Path(splits_path)
+    return [path, *sorted(path.parent.glob(RETIRED_GLOB))]
+
+
+def read_splits(splits_path: str | Path) -> tuple[dict[str, str], frozenset[str]]:
+    """The committed split assignments (``{document id: set}``, from each row's ``id`` and ``set``)
+    and the retired document ids listed beside them (``#`` comments and blank lines skipped).
+
+    A row that is not an object with a string ``id`` and a token ``set``, or an id given twice, is
+    a :class:`ConfigError` naming the file and row number, never the id."""
+    path = Path(splits_path)
+    assignments: dict[str, str] = {}
+    try:
+        for number, data in enumerate(iter_jsonl(path), start=1):
+            where = {"path": str(path), "row": number}
+            if not isinstance(data, dict) or not isinstance(data.get("id"), str) or not data["id"]:
+                raise ConfigError("a split assignment needs a string id", **where)
+            set_name = _token(data.get("set"), "set", where)
+            if data["id"] in assignments:
+                raise ConfigError("a document has more than one split assignment", **where)
+            assignments[data["id"]] = set_name
+    except IntegrityError as error:
+        raise ConfigError("the split assignments file is not valid JSON Lines", **error.context) from error
+    retired: set[str] = set()
+    for listed in split_files(path)[1:]:
+        for line in listed.read_text(encoding="utf-8").splitlines():
+            text = line.strip()
+            if text and not text.startswith("#"):
+                retired.add(text)
+    return assignments, frozenset(retired)
+
+
+def splits_sha256(splits_path: str | Path) -> str:
+    """The hash of the split files the fit checked its rows against (:func:`split_files`)."""
+    return hash_obj({path.name: sha256_hex(path.read_bytes()) for path in split_files(splits_path)})
+
+
+def _check_splits(rows: Sequence[FitRow], splits_path: str | Path) -> None:
+    """Refuse a row whose document the committed split assignments do not put in dev: assigned to
+    another set (held-out included), absent from them, or retired. A row's own ``split`` field is
+    not trusted alone. The error names the first such row's number and the counts, never an id."""
+    assignments, retired = read_splits(splits_path)
+    first: int | None = None
+    absent = retired_rows = 0
+    assigned: Counter[str] = Counter()
+    for number, row in enumerate(rows, start=1):
+        set_name = assignments.get(row.doc_id)
+        if row.doc_id in retired:
+            retired_rows += 1
+        elif set_name is None:
+            absent += 1
+        elif set_name != FIT_SPLIT:
+            assigned[set_name] += 1
+        else:
+            continue
+        first = number if first is None else first
+    if first is not None:
+        raise ConfigError(
+            "the fit reads documents the split assignments put in dev only; held-out and every "
+            "other set, retired documents and documents absent from them are refused",
+            row=first,
+            absent_rows=absent,
+            retired_rows=retired_rows,
+            rows_by_assigned_set=dict(sorted(assigned.items())),
+            splits=str(splits_path),
         )
 
 
@@ -383,13 +486,21 @@ def _spend_upper(spend_by_doc: Mapping[str, float], bound: _SpendBound) -> float
     return means[percentile_indices(bound.resamples, 2 * (1 - bound.confidence))[1]]
 
 
-def _projection(fits: Sequence[ClassFit], rows: Sequence[FitRow], bound: _SpendBound) -> dict[str, Any]:
+def _projection(
+    fits: Sequence[ClassFit], rows: Sequence[FitRow], bound: _SpendBound, sample_rate: float | None
+) -> dict[str, Any]:
     """Reviews and spend per million documents over ``rows`` (every row of ``fits``' classes).
 
     An unscorable row still passes the decision point and still costs spend: it is reviewed when
-    its score is below its class's final cutoff (or the class has none), else archived. Reviews
-    are the scorable rows' out-of-fold reviews plus those, over every row, with a
-    Clopper-Pearson upper bound on that combined count. Spend per million carries a seeded
+    its score is below its class's final cutoff (or the class has none), else archived. Flagged
+    reviews (``reviews_per_million``, no spot checks) are the scorable rows' out-of-fold reviews
+    plus those, over every row, with a Clopper-Pearson upper bound on that combined count. QA
+    spot checks are the archived documents times ``sample_rate`` (``policy.desk.sample.rate``),
+    and human reviews are flagged reviews plus spot checks; since they rise with flagged reviews,
+    their upper bound is the one the flagged reviews' bound gives. ``sample_rate`` is ``None`` at
+    a decision point whose documents below the cutoff do not go to a person
+    (``HUMAN_REVIEW_POINTS``): there ``reviews_per_million`` counts documents below the cutoff, and
+    the spot-check and human-review figures are ``None``. Spend per million carries a seeded
     percentile-bootstrap upper bound on the mean spend per document.
     """
     cutoffs = {fit.doc_class: fit.cutoff for fit in fits}
@@ -404,11 +515,21 @@ def _projection(fits: Sequence[ClassFit], rows: Sequence[FitRow], bound: _SpendB
     spend = math.fsum(row.spend_usd for row in rows)
     upper = clopper_pearson_upper(reviewed, documents, confidence=bound.confidence)
     spend_upper = _spend_upper({row.doc_id: row.spend_usd for row in rows}, bound)
+    spot_checks = human_reviews = human_upper = None
+    if sample_rate is not None and documents:
+        spot = (documents - reviewed) * sample_rate
+        spot_checks = spot / documents * PER_MILLION
+        human_reviews = (reviewed + spot) / documents * PER_MILLION
+        if upper is not None:
+            human_upper = (upper + (1 - upper) * sample_rate) * PER_MILLION
     return {
         "documents": documents,
         "scorable_share": scorable / documents if documents else None,
         "reviews_per_million": reviewed / documents * PER_MILLION if documents else None,
         "reviews_per_million_upper": upper * PER_MILLION if upper is not None else None,
+        "spot_checks_per_million": spot_checks,
+        "human_reviews_per_million": human_reviews,
+        "human_reviews_per_million_upper": human_upper,
         "spend_per_million_usd": spend / documents * PER_MILLION if documents else None,
         "spend_per_million_usd_upper": spend_upper * PER_MILLION if spend_upper is not None else None,
     }
@@ -493,9 +614,12 @@ def _fit_point(
     costs: Costs,
     arguments: Mapping[str, Any],
     bound: _SpendBound,
+    sample_rate: float,
     sweeps: Mapping[str, Sequence[float]],
 ) -> dict[str, Any]:
     """One decision point's fitted classes, projections, ceiling lists and sweep."""
+    human = point in HUMAN_REVIEW_POINTS
+    rate = sample_rate if human else None
     fits = cross_fit_by_class(point_rows, costs, **arguments)
     swept = sweep(point_rows, costs, sweeps, **arguments)
     class_rows: dict[str, list[FitRow]] = {}
@@ -508,8 +632,11 @@ def _fit_point(
         },
         "fitted": {fit.doc_class: _fit_dict(fit) for fit in fits},
         "projections": {
-            "classes": {fit.doc_class: _projection([fit], class_rows[fit.doc_class], bound) for fit in fits},
-            "total": _projection(fits, point_rows, bound),
+            "human_review": human,
+            "classes": {
+                fit.doc_class: _projection([fit], class_rows[fit.doc_class], bound, rate) for fit in fits
+            },
+            "total": _projection(fits, point_rows, bound, rate),
         },
         "breaches": [{"id": point, "class": fit.doc_class} for fit in fits if fit.ceiling_breached],
         "binding": [
@@ -678,13 +805,21 @@ def _band_rows_complete(point: str, point_rows: Sequence[FitRow]) -> None:
         )
 
 
-def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str, str]) -> dict[str, Any]:
+def fit(
+    registry_path: str | Path,
+    rows_path: str | Path,
+    *,
+    splits_path: str | Path,
+    inputs: Mapping[str, str],
+) -> dict[str, Any]:
     """Fit every registered decision point the rows hold, and return the fitted document.
 
-    ``inputs`` adds caller-given hashes (for example ``labels_manifest``) to the document's
-    ``inputs``; they may not reuse the names ``registry``, ``rows`` or ``code``.
+    ``splits_path`` is the split assignments file every row's document is checked against
+    (:func:`read_splits`). ``inputs`` adds caller-given hashes (for example ``labels_manifest``)
+    to the document's ``inputs``; they may not reuse the names ``registry``, ``rows``, ``splits``
+    or ``code``.
     """
-    clash = sorted(set(inputs) & {"registry", "rows", "code"})
+    clash = sorted(set(inputs) & {"registry", "rows", "splits", "code"})
     if clash:
         raise ConfigError("these input names are the fit's own", names=clash)
     # Hash the registry on both sides of the read, so the hash recorded is that of the bytes
@@ -695,6 +830,7 @@ def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str
         raise ConfigError("the registry changed while the fit read it", path=str(registry_path))
     rows = read_fit_rows(rows_path)
     _admit(rows)
+    _check_splits(rows, splits_path)
     costs_used = {name: _entry(registry, f"costs.{name}") for name in COST_IDS}
     method = {name: _entry(registry, f"method.{name}") for name in METHOD_IDS}
     policy = {name: _entry(registry, f"policy.{name}") for name in POLICY_IDS}
@@ -728,6 +864,9 @@ def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str
             at_most=MAX_SPEND_RESAMPLES,
         ),
         confidence=arguments["confidence"],
+    )
+    sample_rate = _real(
+        policy["desk.sample.rate"]["value"], "policy.desk.sample.rate", at_least=0.0, at_most=1.0
     )
     registered = [entry_id.removeprefix("fitted.") for entry_id in registry.fitted_ids()]
     kinds = _fit_kinds(registry)
@@ -784,7 +923,7 @@ def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str
                 part = _fit_band_point(point, point_rows, costs, band_arguments, bound, sweeps)
                 quality[point] = part["judge_quality"]
             else:
-                part = _fit_point(point, point_rows, costs, arguments, bound, sweeps)
+                part = _fit_point(point, point_rows, costs, arguments, bound, sample_rate, sweeps)
         except OverflowError:  # a total past the float range, such as spend near the float maximum
             raise ConfigError(_NOT_FINITE, decision_point=point) from None
         if not _all_finite(part):
@@ -807,6 +946,7 @@ def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str
         "inputs": {
             "registry": registry_hash,
             "rows": rows_sha256(rows),
+            "splits": splits_sha256(splits_path),
             "code": code_sha256(),
             **dict(inputs),
         },
@@ -825,10 +965,22 @@ def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str
     }
 
 
+def _dump(doc: Mapping[str, Any]) -> str:
+    return yaml.safe_dump(dict(doc), sort_keys=True, default_flow_style=False, allow_unicode=True, width=4096)
+
+
+def body_sha256(doc: Mapping[str, Any]) -> str:
+    """The hash of a fitted document's body: every key but ``BODY_KEY``, as canonical JSON."""
+    return hash_obj({key: value for key, value in doc.items() if key != BODY_KEY})
+
+
 def dumps_fitted(doc: Mapping[str, Any]) -> str:
-    """The fitted document as canonical YAML: a header, sorted keys, block style."""
-    body = yaml.safe_dump(dict(doc), sort_keys=True, default_flow_style=False, allow_unicode=True, width=4096)
-    return HEADER + body
+    """The fitted document as canonical YAML: a header, sorted keys, block style, and under
+    ``BODY_KEY`` the hash of the body as a reader parses it back (so what :func:`check` reads
+    hashes the same)."""
+    body = {key: value for key, value in doc.items() if key != BODY_KEY}
+    digest = body_sha256(loads_yaml(_dump(body)))
+    return HEADER + _dump({**body, BODY_KEY: digest})
 
 
 def write_text_atomic(text: str, path: str | Path) -> None:
@@ -880,11 +1032,14 @@ def check(
     registry_path: str | Path,
     rows_path: str | Path,
     *,
+    splits_path: str | Path,
     inputs: Mapping[str, str] | None = None,
 ) -> list[str]:
     """The names of every input whose hash differs from the fitted file's, sorted; empty when
     the file is current. An input the file records but the caller did not give (or the reverse)
-    counts as moved. A missing or unreadable fitted file is ``["fitted_file"]``."""
+    counts as moved. ``fitted_body`` is named when the file's body no longer hashes to the
+    ``BODY_KEY`` it records (edited by hand, or written without one). A missing or unreadable
+    fitted file is ``["fitted_file"]``."""
     try:
         stored = load_yaml(path)
     except (OSError, ConfigError):
@@ -895,7 +1050,15 @@ def check(
     current = {
         "registry": registry_sha256(registry_path),
         "rows": rows_sha256(read_fit_rows(rows_path)),
+        "splits": splits_sha256(splits_path),
         "code": code_sha256(),
         **dict(inputs or {}),
     }
-    return sorted(name for name in set(recorded) | set(current) if recorded.get(name) != current.get(name))
+    moved = [name for name in set(recorded) | set(current) if recorded.get(name) != current.get(name)]
+    try:
+        edited = stored.get(BODY_KEY) != body_sha256(stored)
+    except (TypeError, ValueError):  # a hand edit JSON cannot encode (a date, a non-string key, NaN)
+        edited = True
+    if edited:
+        moved.append("fitted_body")
+    return sorted(moved)

@@ -176,3 +176,12 @@ def write_rows(path: Path, rows: list[dict[str, Any]]) -> Path:
     """Write fit rows as JSON Lines and return the path."""
     path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
     return path
+
+
+def write_dev_splits(path: Path, rows: list[dict[str, Any]]) -> Path:
+    """Write split assignments that put every row's document in dev, and return the path."""
+    ids = sorted({row["doc_id"] for row in rows})
+    path.write_text(
+        "".join(json.dumps({"id": doc_id, "set": "dev"}) + "\n" for doc_id in ids), encoding="utf-8"
+    )
+    return path

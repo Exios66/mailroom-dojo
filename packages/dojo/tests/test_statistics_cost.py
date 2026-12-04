@@ -225,6 +225,19 @@ def test_rates_are_out_of_fold():
     assert (fit.archived, fit.reviewed, fit.n) == (0, 81, 81)  # its own fold never saw it
 
 
+def test_pooled_rates_are_out_of_fold():
+    """The pooled twin of the test above (PR #67 adversarial review, finding 1): a planted row in a
+    class below ``min_documents`` alone moves the pooled cutoff, and is still reviewed in its own
+    fold, whose pooled training rows never saw it."""
+    wrong = [row(f"w{i:03d}", 0.1 + i / 1000, wrong=True, doc_class="big") for i in range(80)]
+    planted = row("planted", 0.99, doc_class="small")
+    fits = by_class(cross_fit_by_class([*wrong, planted], COSTS, **FIT))
+    assert cutoff_at_min_cost(wrong, COSTS) is None
+    small = fits["small"]
+    assert (small.basis, small.cutoff) == ("pooled", 0.99)  # fitted on every row, the planted one included
+    assert (small.archived, small.reviewed, small.n) == (0, 1, 1)  # its own fold never saw it
+
+
 def test_a_fold_whose_training_rows_lack_a_signal_reviews_its_rows():
     """Regression (PR #67 review): the signal check ran on every row, so a held-out row's own label
     could pass the gate for its fold. The one wrong row's fold trains on safe rows only (no
@@ -273,18 +286,47 @@ def test_pooled_cutoff_that_archives_nothing_correct_is_review_all():
     assert (fit.basis, fit.cutoff, fit.archived) == ("review_all", None, 0)
 
 
+def test_a_class_with_nothing_safe_to_archive_is_review_all():
+    """Regression (PR #67 adversarial review): "nothing correct to archive" counted a row that
+    misses a key field as correct, though the signal check calls it unsafe. A small class whose
+    rows are never wrong archives but each miss a key field took the pooled cutoff (0.9) and
+    archived all ten; a large one was called ``no_signal``; a small one whose one safe row sits
+    below the pooled cutoff archived its unsafe rows. All three review all, as ``review_all``."""
+    big = [row(f"a{i:03d}", 0.9, doc_class="big") for i in range(100)]
+    big += [row(f"b{i:03d}", 0.4, wrong=True, doc_class="big") for i in range(100)]
+    small = [row(f"s{i:03d}", 0.95, missed=1, doc_class="small") for i in range(10)]
+    large = [row(f"l{i:03d}", 0.95 - i / 1000, missed=1, doc_class="large") for i in range(80)]
+    mixed = [row(f"m{i:03d}", 0.95, missed=1, doc_class="mixed") for i in range(10)]
+    mixed.append(row("m999", 0.3, doc_class="mixed"))
+    fits = by_class(cross_fit_by_class(big + small + large + mixed, COSTS, **FIT))
+    assert fits["big"].cutoff == 0.9
+    for name in ("small", "large", "mixed"):
+        assert (fits[name].basis, fits[name].cutoff, fits[name].archived) == ("review_all", None, 0)
+
+
 def test_rates_carry_clopper_pearson_bounds():
-    """Wrong rate is per archive and review rate per document, each with its exact upper bound."""
-    rows = [row(f"r{i:03d}", 0.9) for i in range(100)] + [
-        row(f"w{i:03d}", 0.2, wrong=True) for i in range(20)
-    ]
+    """Wrong rate is per archive and review rate per document, each with its exact upper bound;
+    the out-of-fold archives' missed key fields are counted, with the share of archives that
+    missed one and its bound (finding 6), and the mean cost carries the spend.
+
+    100 safe rows and 10 that each miss two key fields sit at 0.9; 20 wrong rows at 0.2. Every
+    row spends 0.75 USD. Every fold archives the 110 rows at 0.9: 20 missed fields at 2 units
+    and 20 reviews, plus 0.75 / 1.5 = 0.5 units of spend per document (PR #67 adversarial
+    review, finding 2: neither the spend in the mean cost nor the missed count was pinned)."""
+    rows = [row(f"r{i:03d}", 0.9, spend=0.75) for i in range(100)]
+    rows += [row(f"x{i:03d}", 0.9, missed=2, spend=0.75) for i in range(10)]
+    rows += [row(f"w{i:03d}", 0.2, wrong=True, spend=0.75) for i in range(20)]
     fit = by_class(cross_fit_by_class(rows, COSTS, **FIT))["letter"]
-    assert (fit.archived, fit.wrong, fit.reviewed) == (100, 0, 20)
+    assert (fit.archived, fit.wrong, fit.reviewed, fit.missed_key_fields) == (110, 0, 20, 20)
     assert fit.wrong_rate == 0.0
-    assert fit.wrong_rate_upper == clopper_pearson_upper(0, 100, confidence=0.95)
-    assert fit.review_rate == 20 / 120
-    assert fit.review_rate_upper == clopper_pearson_upper(20, 120, confidence=0.95)
-    assert fit.mean_cost == pytest.approx(20 / 120)
+    assert fit.wrong_rate_upper == clopper_pearson_upper(0, 110, confidence=0.95)
+    assert fit.review_rate == 20 / 130
+    assert fit.review_rate_upper == clopper_pearson_upper(20, 130, confidence=0.95)
+    assert fit.mean_cost == pytest.approx((20 + 20 * 2) / 130 + 0.5)
+    assert fit.mean_spend_usd == pytest.approx(0.75)
+    # missed_rate: the share of archives that missed at least one key field (10 of 110), bounded.
+    assert (fit.missed_archives, fit.missed_rate) == (10, 10 / 110)
+    assert fit.missed_rate_upper == clopper_pearson_upper(10, 110, confidence=0.95)
 
 
 def test_row_order_does_not_change_the_result():
@@ -480,6 +522,19 @@ def test_a_pooled_class_reports_only_its_own_share_of_the_ceiling_harm():
     assert (fits["b"].ceiling_binds, fits["b"].ceiling_extra_wrong) == (True, 15)
     assert fits["a"].ceiling_extra_mean_cost == pytest.approx(1.8)
     assert fits["b"].ceiling_extra_mean_cost == pytest.approx(5.4)
+
+
+def test_a_pooled_class_the_ceiling_did_not_move_is_not_flagged():
+    """Regression (PR #67 adversarial review): every pooled class was flagged ``ceiling_binds``
+    when the pooled ceiling bound, even one whose rows sit above both cutoffs. Class c0 (100 rows)
+    is fitted on its own; c1 (10 safe rows at 0.99) pools. Pooled, the free cutoff 0.9 reviews
+    40 of 110 rows, so at most 30% forces 0.5; c1's rows are archived at both, so it is not moved."""
+    c0 = [dataclasses.replace(item, doc_class="c0") for item in ceiling_rows()]
+    c1 = [row(f"t{i:03d}", 0.99, doc_class="c1") for i in range(10)]
+    fits = by_class(cross_fit_by_class(c0 + c1, COSTS, **{**FIT, "review_ceiling_share": 0.3}))
+    assert (fits["c1"].basis, fits["c1"].cutoff) == ("pooled", 0.5)
+    assert (fits["c1"].ceiling_binds, fits["c1"].ceiling_extra_wrong) == (False, 0)
+    assert fits["c1"].ceiling_extra_mean_cost == 0.0
 
 
 def test_a_zero_ceiling_archives_everything_and_says_so():

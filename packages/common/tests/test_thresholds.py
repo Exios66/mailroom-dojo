@@ -384,3 +384,67 @@ def test_source_in_a_symlink_loop_is_reported_not_raised(
 
         monkeypatch.setattr(Path, "resolve", resolve)
     assert check_sources(registry, tmp_path) == ["measures.a: cannot read loop.yaml"]
+
+
+@pytest.mark.parametrize(
+    ("reference", "refused"),
+    [
+        ({"source": "scoring\x00.yaml", "key": "a.b"}, True),
+        ({"source_doc": "docs/x\x00.md"}, True),
+        ({"source": "scoring.yaml", "key": "a.b"}, False),
+        ({"source_doc": "docs/x.md"}, False),
+    ],
+    ids=["nul-source", "nul-source-doc", "valid-source", "valid-source-doc"],
+)
+def test_source_path_with_a_nul_character_is_refused_at_load(
+    tmp_path: Path, reference: dict[str, Any], refused: bool
+) -> None:
+    """Regression (bot review of #61): a NUL in a path was accepted at load and later made
+    resolving it raise ValueError. The valid paths are the control."""
+    entry = {"value": 0.6, "reason": "r", **reference}
+    if not refused:
+        assert _load(tmp_path, measures={"scoring.x": entry}) is not None
+        return
+    with pytest.raises(ConfigError) as info:
+        _load(tmp_path, measures={"scoring.x": entry})
+    assert "measures.scoring.x" in str(info.value)
+
+
+def test_source_that_cannot_be_resolved_is_reported_not_raised(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression (bot review of #61): resolving a path can raise ValueError (an embedded NUL
+    byte); check_sources reports it as an unreadable source and goes on to the next entry."""
+    (tmp_path / "good.yaml").write_text("k: 0.6\n", encoding="utf-8")
+    registry = _load(
+        tmp_path,
+        measures={
+            "a": {"value": 0.6, "reason": "r", "source": "bad.yaml", "key": "k"},
+            "b": {"value": 0.6, "reason": "r", "source": "good.yaml", "key": "k"},
+        },
+    )
+    real_resolve = Path.resolve
+
+    def resolve(self: Path, strict: bool = False) -> Path:
+        if self.name == "bad.yaml":
+            raise ValueError("embedded null byte")
+        return real_resolve(self, strict=strict)
+
+    monkeypatch.setattr(Path, "resolve", resolve)
+    assert check_sources(registry, tmp_path) == ["measures.a: cannot read bad.yaml"]
+
+
+def test_source_with_an_oversized_integer_does_not_stop_the_check(tmp_path: Path) -> None:
+    """Regression (bot review of #61): an integer of 5000 digits makes the YAML loader raise
+    ValueError (Python's int conversion limit); that entry is reported as unreadable and the
+    next one is still checked (here it matches, so it adds nothing)."""
+    (tmp_path / "huge.yaml").write_text("k: " + "9" * 5000 + "\n", encoding="utf-8")
+    (tmp_path / "good.yaml").write_text("k: 0.6\n", encoding="utf-8")
+    registry = _load(
+        tmp_path,
+        measures={
+            "a": {"value": 0.6, "reason": "r", "source": "huge.yaml", "key": "k"},
+            "b": {"value": 0.6, "reason": "r", "source": "good.yaml", "key": "k"},
+        },
+    )
+    assert check_sources(registry, tmp_path) == ["measures.a: cannot read huge.yaml"]

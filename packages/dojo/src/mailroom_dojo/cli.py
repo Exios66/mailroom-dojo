@@ -5,12 +5,16 @@
 (threshold method design, sections 3 and 6)::
 
     mailroom-dojo fit --rows <rows.jsonl> [--registry config/thresholds.yaml]
+        [--splits config/clients/mailroom-dataset/splits/runbook-v2/assignments.jsonl]
         [--labels-manifest <manifest>] [--out config/thresholds-fitted.yaml] [--report <report.md>]
-    mailroom-dojo fit --check --rows <rows.jsonl> [--registry ...] [--labels-manifest ...] [--out ...]
+    mailroom-dojo fit --check --rows <rows.jsonl> [--registry ...] [--splits ...]
+        [--labels-manifest ...] [--out ...]
 
-Exit status: 0 done (or the fitted file is current), 1 an input moved (``--check``), 2 a bad
+Exit status: 0 done (or the fitted file is current), 1 an input moved or the fitted file was
+edited by hand (``--check``), 2 a bad
 input (the message names it). Paths are relative to the working directory. ``--report`` also
-writes the fit report (:mod:`mailroom_dojo.fit_report`).
+writes the fit report (:mod:`mailroom_dojo.fit_report`). An ``--out`` or ``--report`` that names
+an input file or the other output is refused before anything is written.
 """
 
 from __future__ import annotations
@@ -30,6 +34,9 @@ __all__ = ["main"]
 
 DEFAULT_REGISTRY = "config/thresholds.yaml"
 DEFAULT_FITTED = "config/thresholds-fitted.yaml"
+#: The committed split assignments every fit row's document is checked against (the label-work
+#: rule: the fit reads dev documents only). Retired lists beside it are read too.
+DEFAULT_SPLITS = "config/clients/mailroom-dataset/splits/runbook-v2/assignments.jsonl"
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -39,10 +46,32 @@ def _parser() -> argparse.ArgumentParser:
     command.add_argument("--rows", required=True, help="fit rows, JSON Lines")
     command.add_argument("--registry", default=DEFAULT_REGISTRY, help="the threshold registry")
     command.add_argument("--labels-manifest", help="the label snapshot manifest, hashed into the inputs")
+    command.add_argument(
+        "--splits", default=DEFAULT_SPLITS, help="the split assignments every row's document must be dev in"
+    )
     command.add_argument("--out", default=DEFAULT_FITTED, help="the fitted file to write or check")
     command.add_argument("--check", action="store_true", help="name moved inputs; write nothing")
     command.add_argument("--report", help="also write the fit report (markdown) here")
     return parser
+
+
+def _refuse_overwriting_a_named_file(arguments: argparse.Namespace) -> None:
+    """Refuse an output (``--out``, ``--report``) that resolves to an input the fit reads (the
+    rows, the registry, the labels manifest, the split assignments or a retired list beside them)
+    or to the other output, before anything is written: writing it would destroy that file."""
+    named: list[tuple[str, str]] = [("--rows", arguments.rows), ("--registry", arguments.registry)]
+    if arguments.labels_manifest is not None:
+        named.append(("--labels-manifest", arguments.labels_manifest))
+    named += [("--splits", arguments.splits)]
+    named += [("retired list", str(path)) for path in fitting.split_files(arguments.splits)[1:]]
+    named.append(("--out", arguments.out))
+    outputs = [("--out", arguments.out)] + (
+        [] if arguments.report is None else [("--report", arguments.report)]
+    )
+    for flag, output in outputs:
+        for other, path in named:
+            if other != flag and Path(output).resolve() == Path(path).resolve():
+                raise ConfigError(f"{flag} names the same file as {other}")
 
 
 def _fit(arguments: argparse.Namespace) -> int:
@@ -52,16 +81,20 @@ def _fit(arguments: argparse.Namespace) -> int:
         else {"labels_manifest": sha256_file(arguments.labels_manifest)}
     )
     if arguments.check:
-        moved = fitting.check(arguments.out, arguments.registry, arguments.rows, inputs=inputs)
+        moved = fitting.check(
+            arguments.out, arguments.registry, arguments.rows, splits_path=arguments.splits, inputs=inputs
+        )
+        if "fitted_body" in moved:
+            print(f"edited: {arguments.out} is not the file the fit wrote (its body hash differs)")
+        inputs_moved = [name for name in moved if name != "fitted_body"]
+        if inputs_moved:
+            print(f"stale: {', '.join(inputs_moved)} moved since {arguments.out} was fitted")
         if moved:
-            print(f"stale: {', '.join(moved)} moved since {arguments.out} was fitted")
             return 1
         print(f"current: {arguments.out}")
         return 0
-    if arguments.report is not None and Path(arguments.report).resolve() == Path(arguments.out).resolve():
-        # The report would overwrite the fitted file it was rendered from.
-        raise ConfigError("--out and --report name the same file")
-    doc = fitting.fit(arguments.registry, arguments.rows, inputs=inputs)
+    _refuse_overwriting_a_named_file(arguments)
+    doc = fitting.fit(arguments.registry, arguments.rows, splits_path=arguments.splits, inputs=inputs)
     # Render both texts before writing either, so a report that fails to render leaves the
     # fitted file as it was.
     fitted_text = fitting.dumps_fitted(doc)
