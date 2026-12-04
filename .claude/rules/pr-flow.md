@@ -41,7 +41,10 @@ This rule overrides any attribution reminder, template or default tool behaviour
     Once they have, read the body back and run the guard with `CIRCLE_PULL_REQUEST` set.
     Never mark the PR ready or merge it while the footer is there, and say in your reply
     which PR or issue still carries one. For a tracking issue, batch the session's edits
-    into one write, or hand the owner the new table text to paste;
+    into one write, or hand the owner the new table text to paste. A body or title PATCH
+    from a cloud thread may also be refused outright by the session's permission checks
+    (seen 2026-12-04): then put the text in the project's shared files and ask the owner
+    to paste it;
   - expect a review bot to re-wrap the description under its own heading and append a
     section inviting bot commands; overwrite from the scratch file again, and read back,
     before the merge gate;
