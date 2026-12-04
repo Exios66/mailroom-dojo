@@ -23,12 +23,14 @@ from mailroom_dojo.field_scoring import score_extraction
 from mailroom_dojo.labels_interface import (
     LABEL_STATUSES,
     ExpectedDocument,
+    ExpectedValues,
     FieldLabel,
     LabelSource,
     UnverifiedDocumentError,
     expected_values,
     hub_rows,
 )
+from mailroom_dojo.profile import FrozenMapping
 
 
 @dataclass(frozen=True)
@@ -344,3 +346,12 @@ def test_a_derived_marker_takes_the_lowest_tier_of_the_documents_labels(mailroom
         _claim(fields=fields, scorable_fields=frozenset(fields), subclass="carrier"), mailroom_profile
     )
     assert values.field_tier["cms_source_table"] == marker_tier
+
+
+def test_expected_values_keeps_its_positional_fields_in_order():
+    """Regression (#53 review): adding ``field_tier`` must not shift the fields callers pass by position."""
+    empty: FrozenMapping[str, str] = FrozenMapping()
+    values = ExpectedValues("doc-1", "insurance_claim", None, True, empty, empty, ("x",), ("y",))
+    assert values.unscored_fields == ("x",)
+    assert values.derived_fields == ("y",)
+    assert dict(values.field_tier) == {}

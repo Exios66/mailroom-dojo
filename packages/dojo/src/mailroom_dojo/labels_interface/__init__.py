@@ -169,10 +169,10 @@ class ExpectedValues:
     verified: bool
     fields: FrozenMapping[str, Any]
     field_status: FrozenMapping[str, str]
-    field_tier: FrozenMapping[str, str] = field(default_factory=FrozenMapping)
     unscored_fields: tuple[str, ...] = ()
     derived_fields: tuple[str, ...] = ()
     unverified_reasons: tuple[str, ...] = field(default=())
+    field_tier: FrozenMapping[str, str] = field(default_factory=FrozenMapping)  # last: positional order holds
 
 
 def expected_values(
