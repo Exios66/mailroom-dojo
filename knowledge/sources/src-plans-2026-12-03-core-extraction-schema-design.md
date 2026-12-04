@@ -24,7 +24,7 @@ Repository path: `docs/plans/2026-12-03-core-extraction-schema-design.md` (at `5
 
 Status line: approved by the owner (2026-12-03), with every threshold in it provisional
 
-First paragraph: **Decision records:** [ADR-0009](../adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md), [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md) (replaces section 3), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md) (admission reads gold and ground truth; silver only through a recorded consensus or bypass).
+First paragraph: **Decision records:** ADR-0009, ADR-0010 (replaces section 3), ADR-0011 (admission reads gold and ground truth; silver only through a recorded consensus or bypass).
 
 ## Links (evidence in the repository)
 

@@ -24,7 +24,7 @@ Repository path: `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md
 
 Status line: approved by the owner (2026-12-03), after a builder check and the owner's answers to it
 
-First paragraph: **Decision records:** [ADR-0009](../adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md), [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md), [ADR-0012](../adr/0012-the-gold-gate-and-the-labeling-benchmark.md).
+First paragraph: **Decision records:** ADR-0009, ADR-0010, ADR-0011, ADR-0012.
 
 ## Links (evidence in the repository)
 

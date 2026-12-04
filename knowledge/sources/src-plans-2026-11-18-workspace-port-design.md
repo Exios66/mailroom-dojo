@@ -60,7 +60,7 @@ Repository path: `docs/plans/2026-11-18-workspace-port-design.md` (at `551bcad`)
 
 Status line: proposed, for the owner's review
 
-First paragraph: **Decision records:** [ADR-0006](../adr/0006-importing-sandbox-runs.md), [ADR-0007](../adr/0007-shared-leaf-packages.md).
+First paragraph: **Decision records:** ADR-0006, ADR-0007.
 
 ## Links (evidence in the repository)
 

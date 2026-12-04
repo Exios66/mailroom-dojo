@@ -22,7 +22,7 @@ relations:
 
 Repository path: `docs/plans/archive/2026-11-18-record-and-store-plan.md` (at `551bcad`).
 
-First paragraph: **Decision records:** [ADR-0001](../../adr/0001-event-log-is-the-only-truth.md), [ADR-0002](../../adr/0002-per-document-hash-chains-and-chained-seals.md), [ADR-0003](../../adr/0003-content-addressed-blobs-with-tombstones.md), [ADR-0004](../../adr/0004-storage-formats.md), [ADR-0005](../../adr/0005-schema-versions-and-read-time-upgrades.md), [ADR-0006](../../adr/0006-importing-sandbox-runs.md).
+First paragraph: **Decision records:** ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0005, ADR-0006.
 
 ## Links (evidence in the repository)
 

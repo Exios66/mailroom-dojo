@@ -2,7 +2,7 @@
 title: The run record and its guarantees
 type: synthesis
 created: '2026-12-03'
-updated: '2026-12-03'
+updated: '2026-12-04'
 status: draft
 author: llm
 summary: The append-only, hash-chained run record (mailroom_record) and the guarantees its ADRs fix.
@@ -35,7 +35,8 @@ relations:
 
 # The run record and its guarantees
 
-Drafted by an agent from the committed docs at `bbe0d05`; not reviewed by a person.
+Drafted by an agent from the committed docs at `bbe0d05`, with the plan's archived path
+repaired at `551bcad`; not reviewed by a person.
 
 [[pkg-record]] is one append-only, hash-chained run record with a content-addressed blob
 store and a rebuildable index; it imports nothing from the other packages

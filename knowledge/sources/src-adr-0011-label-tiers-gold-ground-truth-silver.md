@@ -19,7 +19,7 @@ Repository path: `docs/adr/0011-label-tiers-gold-ground-truth-silver.md` (at `55
 
 Status line: Accepted
 
-First paragraph: **Status:** Accepted **Date:** 2026-12-03 **Deciders:** JJB (owner decisions of 2026-12-03) **Design:** `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md` **Related:** [the master design](../specs/2026-11-18-lean-rewrite-design.md) (amends R6, "precedence does not change"), [`2026-12-03-core-extraction-schema-design.md`](../plans/2026-12-03-core-extraction-schema-design.md), [`2026-12-03-threshold-method-design.md`](../plans/2026-12-03-threshold-method-design.md)...
+First paragraph: **Status:** Accepted **Date:** 2026-12-03 **Deciders:** JJB (owner decisions of 2026-12-03) **Design:** `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md` **Related:** the master design (amends R6, "precedence does not change"), `2026-12-03-core-extraction-schema-design.md`, `2026-12-03-threshold-method-design.md`...
 
 ## Links (evidence in the repository)
 

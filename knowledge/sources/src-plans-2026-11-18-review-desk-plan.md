@@ -94,7 +94,7 @@ relations:
 
 Repository path: `docs/plans/2026-11-18-review-desk-plan.md` (at `551bcad`).
 
-First paragraph: **Decision records:** [ADR-0008](../adr/0008-review-desk-is-event-sourced-on-the-record.md), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md) (amends this plan), [ADR-0012](../adr/0012-the-gold-gate-and-the-labeling-benchmark.md) (amends this plan).
+First paragraph: **Decision records:** ADR-0008, ADR-0011 (amends this plan), ADR-0012 (amends this plan).
 
 ## Links (evidence in the repository)
 

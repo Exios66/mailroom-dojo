@@ -19,7 +19,7 @@ Repository path: `docs/adr/0004-storage-formats.md` (at `551bcad`).
 
 Status line: Accepted
 
-First paragraph: **Status:** Accepted **Date:** 2026-11-18 **Deciders:** builder call within the design ("Exact record schema, file formats and table layouts" are left to the builder) **Design:** [the master design](../specs/2026-11-18-lean-rewrite-design.md) (load estimate, "Systems review"); plan [`2026-11-18-record-and-store-plan.md`](../plans/archive/2026-11-18-record-and-store-plan.md) (archived; the package is built)
+First paragraph: **Status:** Accepted **Date:** 2026-11-18 **Deciders:** builder call within the design ("Exact record schema, file formats and table layouts" are left to the builder) **Design:** the master design (load estimate, "Systems review"); plan `2026-11-18-record-and-store-plan.md` (archived; the package is built)
 
 ## Links (evidence in the repository)
 

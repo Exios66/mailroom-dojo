@@ -24,7 +24,7 @@ Repository path: `docs/adr/0010-core-schema-per-class-and-derived-schema-per-sub
 
 Status line: Accepted
 
-First paragraph: **Status:** Accepted **Date:** 2026-12-03 **Deciders:** JJB (owner decisions of 2026-12-03) **Design:** `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md` **Related:** [the master design](../specs/2026-11-18-lean-rewrite-design.md) (amends "a schema per class, versioned"), [`2026-12-03-core-extraction-schema-design.md`](../plans/2026-12-03-core-extraction-schema-design.md) (its section 3 is replaced)...
+First paragraph: **Status:** Accepted **Date:** 2026-12-03 **Deciders:** JJB (owner decisions of 2026-12-03) **Design:** `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md` **Related:** the master design (amends "a schema per class, versioned"), `2026-12-03-core-extraction-schema-design.md` (its section 3 is replaced)...
 
 ## Links (evidence in the repository)
 

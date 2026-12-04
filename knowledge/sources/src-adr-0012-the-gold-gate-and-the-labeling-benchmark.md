@@ -19,7 +19,7 @@ Repository path: `docs/adr/0012-the-gold-gate-and-the-labeling-benchmark.md` (at
 
 Status line: Accepted
 
-First paragraph: **Status:** Accepted **Date:** 2026-12-03 **Deciders:** JJB (owner decisions of 2026-12-03) **Design:** `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md` **Related:** [`2026-11-18-review-desk-plan.md`](../plans/2026-11-18-review-desk-plan.md), [`2026-11-18-dojo-d2-measures-plan.md`](../plans/2026-11-18-dojo-d2-measures-plan.md), [`2026-12-03-threshold-method-design.md`](../plans/2026-12-03-threshold-method-design.md) (the gate's numbers are registry entries); gate rounds in...
+First paragraph: **Status:** Accepted **Date:** 2026-12-03 **Deciders:** JJB (owner decisions of 2026-12-03) **Design:** `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md` **Related:** `2026-11-18-review-desk-plan.md`, `2026-11-18-dojo-d2-measures-plan.md`, `2026-12-03-threshold-method-design.md` (the gate's numbers are registry entries); gate rounds in...
 
 ## Links (evidence in the repository)
 

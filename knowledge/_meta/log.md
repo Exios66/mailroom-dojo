@@ -194,6 +194,9 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
 
 ## [2026-12-04] ingest | main after #27 and #33
 
+- Ref `origin/main` at `551bcad` (`git fetch origin main`, then `make wiki`).
+- The generator now keeps only the text of a relative Markdown link it quotes (the headers
+  #33 added to ADRs and plans carried about 70 that broke on wiki pages).
 - `make wiki` from `origin/main` at `551bcad`: 2 new source pages (the label roadmap
   catalog README from #27, and the record and store plan at its archived path from #33,
   replacing the page for its old path); the ADR, plan and test-strategy pages #33 edited
@@ -204,5 +207,5 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   merge-tree` against `main`: #16, #32 and #35 conflict in `docs/adr/README.md` or
   `docs/plans/README.md` since #33; #17, #18 and #34 merge cleanly.
 - [[syn-work-in-progress]]: the #27 row is gone; rows for #32, #34 and #35; #16 at
-  `aa68d12`; the prompts checkpoint and first MAUD and CUAD plan branches marked as
-  superseded (inferred).
+  `aa68d12`; the first MAUD and CUAD plan branch marked as superseded by #35
+  (inferred); the prompts checkpoint branch superseded only if ADR-0018 is accepted (#32).

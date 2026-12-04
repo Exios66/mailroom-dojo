@@ -2,7 +2,7 @@
 title: "Requirements map: which plans and ADRs serve R1 to R10"
 type: synthesis
 created: '2026-12-03'
-updated: '2026-12-03'
+updated: '2026-12-04'
 status: draft
 author: llm
 summary: The serves edges the generator extracted for R1 to R10, the docs that state none, and the gaps the graph shows.

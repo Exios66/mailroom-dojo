@@ -50,7 +50,7 @@ relations:
 
 Repository path: `docs/plans/2026-11-18-dojo-scoring-core-plan.md` (at `551bcad`).
 
-First paragraph: **Decision records:** [ADR-0009](../adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md).
+First paragraph: **Decision records:** ADR-0009.
 
 ## Links (evidence in the repository)
 

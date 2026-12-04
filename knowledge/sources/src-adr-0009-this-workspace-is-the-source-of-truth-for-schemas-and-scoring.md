@@ -24,7 +24,7 @@ Repository path: `docs/adr/0009-this-workspace-is-the-source-of-truth-for-schema
 
 Status line: Accepted
 
-First paragraph: **Status:** Accepted **Date:** 2026-12-03 **Deciders:** JJB (owner decisions of 2026-12-03) **Design:** `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md` **Related:** [`2026-12-03-core-extraction-schema-design.md`](../plans/2026-12-03-core-extraction-schema-design.md), [`2026-11-18-labels-plan.md`](../plans/2026-11-18-labels-plan.md), [`2026-11-18-dojo-scoring-core-plan.md`](../plans/2026-11-18-dojo-scoring-core-plan.md)
+First paragraph: **Status:** Accepted **Date:** 2026-12-03 **Deciders:** JJB (owner decisions of 2026-12-03) **Design:** `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md` **Related:** `2026-12-03-core-extraction-schema-design.md`, `2026-11-18-labels-plan.md`, `2026-11-18-dojo-scoring-core-plan.md`
 
 ## Links (evidence in the repository)
 

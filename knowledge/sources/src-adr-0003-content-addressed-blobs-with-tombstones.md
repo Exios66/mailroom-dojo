@@ -19,7 +19,7 @@ Repository path: `docs/adr/0003-content-addressed-blobs-with-tombstones.md` (at 
 
 Status line: Accepted
 
-First paragraph: **Status:** Accepted **Date:** 2026-11-18 **Deciders:** JJB (design approval) **Design:** [the master design](../specs/2026-11-18-lean-rewrite-design.md) ("The run record and store"); plan [`2026-11-18-record-and-store-plan.md`](../plans/archive/2026-11-18-record-and-store-plan.md) (archived; the package is built)
+First paragraph: **Status:** Accepted **Date:** 2026-11-18 **Deciders:** JJB (design approval) **Design:** the master design ("The run record and store"); plan `2026-11-18-record-and-store-plan.md` (archived; the package is built)
 
 ## Links (evidence in the repository)
 
