@@ -44,7 +44,8 @@ Take the next number free across every branch, not only `main` (as of 2026-12-04
 archive design, 0017 is reserved for the MAUD and CUAD transform layer
 (`docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md`; no pull request yet, it comes with that design's first build step), and 0018 and
 0019 are claimed by the specialist prompt work in pull request #32 (not in its diff yet). 0020 is
-proposed by the MCP gateway design in pull request #44, 0021 is the promotion pipeline in pull
+proposed by the MCP gateway design (merged in pull request #44; written once the owner accepts
+that section), 0021 is the promotion pipeline in pull
 request #63, and 0022 is the review-feedback loop. Check the open pull requests before you
 take a number.
 
