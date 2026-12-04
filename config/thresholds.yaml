@@ -26,7 +26,7 @@ costs:
   dollars_per_review: {value: 1.5, provisional: true, sweep: [0.5, 1, 1.5, 3, 5], reason: "placeholder until the baseline sweep"}
 
 method:
-  folds: {value: 5, reason: "each held-out fold is cut on the other four fifths of dev (threshold method design, section 3)"}
+  folds: {value: 5, reason: "each held-out fold is cut on the other four fifths of the calibration set (threshold method design, section 3; owner ruling Q3)"}
   seed: {value: 42, reason: "fixed so the same inputs give the same folds and byte-identical fitted output"}
   confidence: {value: 0.95, reason: "the level of the Clopper-Pearson bounds on every out-of-fold rate (design, section 3)"}
   min_documents: {value: 60, provisional: true, reason: "below this a class is not fitted on its own and takes the pooled cutoff; at a judge band point, below this a subclass takes its own class's band (or too_few when that pool is also below it or class pooling is off)"}

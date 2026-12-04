@@ -186,9 +186,10 @@ mailroom-dojo fit --check --rows <rows.jsonl> [--labels-manifest <manifest>]   #
 ```
 
 - **What it refuses.** A row labelled silver (fitting reads gold and ground truth only,
-  ADR-0011), a row whose `split` is not `dev`, and a row whose document the split assignments
+  ADR-0011), a row whose `split` is not `calibration` (the fit reads the calibration set only, owner
+  ruling Q3; dev is kept for admissions and held-out for release), and a row whose document the split assignments
   (`--splits`, by default the committed runbook-v2 `assignments.jsonl`, with every
-  `<set>-retired.ids` beside it) put in another set (held-out included), leave out, or list as
+  `<set>-retired.ids` beside it) put in another set (dev and held-out included), leave out, or list as
   retired, named by its row number, never its id: no test or held-out row is fitted, and the
   assignments file is read only to refuse them. A row's `label_tier` is trusted as the rows file
   gives it: no label snapshot is checked against yet, and `--labels-manifest` only hashes the
@@ -260,7 +261,7 @@ mailroom-dojo fit --check --rows <rows.jsonl> [--labels-manifest <manifest>]   #
   the same bytes.
 
 The fitted file is written only by the command, never by hand; none is committed until there are
-real dev rows. Tests call `mailroom_dojo.cli.main(argv)` directly.
+real calibration rows. Tests call `mailroom_dojo.cli.main(argv)` directly.
 
 ## Tests
 

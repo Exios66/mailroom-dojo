@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from dojo_testkit import REPOSITORY_ROOT, synthetic_band_rows, synthetic_rows, write_dev_splits, write_rows
+from dojo_testkit import REPOSITORY_ROOT, synthetic_band_rows, synthetic_rows, write_fit_splits, write_rows
 from mailroom_dojo import cli
 from mailroom_dojo.fit import dumps_fitted, fit
 from mailroom_dojo.fit_report import render_report
@@ -20,7 +20,7 @@ def fitted(tmp_path: Path) -> dict:
     registry = tmp_path / "thresholds.yaml"
     shutil.copyfile(REPOSITORY_ROOT / "config" / "thresholds.yaml", registry)
     rows = write_rows(tmp_path / "rows.jsonl", synthetic_rows())
-    splits = write_dev_splits(tmp_path / "assignments.jsonl", synthetic_rows())
+    splits = write_fit_splits(tmp_path / "assignments.jsonl", synthetic_rows())
     return fit(registry, rows, splits_path=splits, inputs={"labels_manifest": "ab" * 32})
 
 
@@ -133,7 +133,7 @@ def test_cli_writes_the_report(tmp_path):
     shutil.copyfile(REPOSITORY_ROOT / "config" / "thresholds.yaml", registry)
     rows = write_rows(tmp_path / "rows.jsonl", synthetic_rows())
     out, report = tmp_path / "fitted.yaml", tmp_path / "report.md"
-    splits = write_dev_splits(tmp_path / "assignments.jsonl", synthetic_rows())
+    splits = write_fit_splits(tmp_path / "assignments.jsonl", synthetic_rows())
     arguments = [
         "fit",
         "--registry",
@@ -191,7 +191,7 @@ def band_fitted(tmp_path: Path) -> dict:
     )
     every = synthetic_rows() + synthetic_band_rows()
     rows = write_rows(tmp_path / "rows.jsonl", every)
-    splits = write_dev_splits(tmp_path / "assignments.jsonl", every)
+    splits = write_fit_splits(tmp_path / "assignments.jsonl", every)
     return fit(registry, rows, splits_path=splits, inputs={"labels_manifest": "ab" * 32})
 
 

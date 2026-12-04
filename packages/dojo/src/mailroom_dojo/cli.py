@@ -35,7 +35,7 @@ __all__ = ["main"]
 DEFAULT_REGISTRY = "config/thresholds.yaml"
 DEFAULT_FITTED = "config/thresholds-fitted.yaml"
 #: The committed split assignments every fit row's document is checked against (the label-work
-#: rule: the fit reads dev documents only). Retired lists beside it are read too.
+#: rule: the fit reads calibration documents only, owner ruling Q3). Retired lists beside it are read too.
 DEFAULT_SPLITS = "config/clients/mailroom-dataset/splits/runbook-v2/assignments.jsonl"
 
 
@@ -47,7 +47,9 @@ def _parser() -> argparse.ArgumentParser:
     command.add_argument("--registry", default=DEFAULT_REGISTRY, help="the threshold registry")
     command.add_argument("--labels-manifest", help="the label snapshot manifest, hashed into the inputs")
     command.add_argument(
-        "--splits", default=DEFAULT_SPLITS, help="the split assignments every row's document must be dev in"
+        "--splits",
+        default=DEFAULT_SPLITS,
+        help="the split assignments every row's document must be calibration in",
     )
     command.add_argument("--out", default=DEFAULT_FITTED, help="the fitted file to write or check")
     command.add_argument("--check", action="store_true", help="name moved inputs; write nothing")

@@ -58,9 +58,9 @@ read as the exact decimal it is written as and compared as a fraction, so a tie 
    subclass schema name), `judge_pass` (the judge's verdict on the document, true when it would
    archive) and `judge_spend_usd`. They are required only at a decision point the registry fits
    as a band (`fit: cost_min_band`); archive cutoff rows stay valid without them. A row needs a
-   judge verdict for every dev document, not only those an earlier band sent to the judge (the
+   judge verdict for every calibration document, not only those an earlier band sent to the judge (the
    measurement run asks the judge on every document). Every existing refusal holds: silver rows,
-   any split but dev (held-out is never read), non-token ids, duplicate documents, numbers past
+   any split but calibration (owner ruling Q3: dev is kept for admissions; held-out is never read), non-token ids, duplicate documents, numbers past
    the float range; a bad file exits 2.
 2. **Search.** Candidate cutoffs are the distinct scores and "above every score". The mean cost
    of every pair `low <= high` is found in one sorted pass with prefix sums (for each `low`, the

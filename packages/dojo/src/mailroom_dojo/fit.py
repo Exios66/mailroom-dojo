@@ -50,11 +50,13 @@ per million, ``judge_quality`` gives the judge's miss and false-alarm rates per 
 reads ``policy.judge_band_class_pool`` and ``policy.judge_max_miss_rate_upper``. Those two
 entries and ``judge_quality`` appear only when a band decision point has rows.
 
-The fit reads gold and ground-truth rows only (ADR-0011) and dev rows only. A row labelled
-silver, or whose own ``split`` is not ``dev``, is refused with the count. Each row's document is
+The fit reads gold and ground-truth rows only (ADR-0011) and calibration rows only (owner
+ruling Q3, 2026-12-03, confirmed 2026-12-04: the calibration set feeds the fit; dev stays for
+admissions and held-out for release). A row labelled silver, or whose own ``split`` is not
+``calibration``, is refused with the count. Each row's document is
 then checked against the committed split assignments (``splits_path``, by default
 ``config/clients/mailroom-dataset/splits/runbook-v2/assignments.jsonl``, and every
-``<set>-retired.ids`` beside it): a document they put in any set but dev (held-out included),
+``<set>-retired.ids`` beside it): a document they put in any set but calibration (dev and held-out included),
 leave out, or list as retired is refused, naming the first such row's number, never its id. So
 no held-out document's row is fitted, whatever its ``split`` says; the fit reads the assignments
 file, which lists held-out ids, only to refuse them. A row's ``label_tier`` is trusted as the
@@ -123,8 +125,9 @@ BODY_KEY = "body_sha256"
 LABEL_TIERS = ("gold", "ground_truth", "silver")
 #: The label tiers a fit may read (ADR-0011): silver never sets a cutoff.
 FIT_TIERS = ("gold", "ground_truth")
-#: The one split a fit reads (threshold method design, owner decision 4).
-FIT_SPLIT = "dev"
+#: The one split a fit reads: calibration (design integration, owner ruling Q3; it replaces the
+#: threshold method design's "cross-fitting on dev", owner decision 4).
+FIT_SPLIT = "calibration"
 #: The name pattern of a set's retired list beside the split assignments
 #: (``mailroom_labels.splits``: ``<set>-retired.ids``). A retired document was already read by a
 #: tuning decision, so the fit never reads it.
@@ -378,7 +381,7 @@ def code_sha256() -> str:
 
 
 def _admit(rows: Sequence[FitRow]) -> None:
-    """Refuse every row labelled silver or with a split field other than dev; the split field is
+    """Refuse every row labelled silver or with a split field other than ``FIT_SPLIT``; the split field is
     then checked against the committed assignments (:func:`_check_splits`)."""
     silver = sum(1 for row in rows if row.label_tier not in FIT_TIERS)
     if silver:
@@ -389,7 +392,8 @@ def _admit(rows: Sequence[FitRow]) -> None:
     other = Counter(row.split for row in rows if row.split != FIT_SPLIT)
     if other:
         raise ConfigError(
-            "the fit reads dev rows only: the test split never feeds a fit and held-out is never fitted",
+            f"the fit reads {FIT_SPLIT} rows only: dev, pool and the test split never feed a fit and "
+            "held-out is never fitted",
             rows_by_split=dict(sorted(other.items())),
         )
 
@@ -435,7 +439,7 @@ def splits_sha256(splits_path: str | Path) -> str:
 
 
 def _check_splits(rows: Sequence[FitRow], splits_path: str | Path) -> None:
-    """Refuse a row whose document the committed split assignments do not put in dev: assigned to
+    """Refuse a row whose document the committed split assignments do not put in ``FIT_SPLIT``: assigned to
     another set (held-out included), absent from them, or retired. A row's own ``split`` field is
     not trusted alone. The error names the first such row's number and the counts, never an id."""
     assignments, retired = read_splits(splits_path)
@@ -455,7 +459,7 @@ def _check_splits(rows: Sequence[FitRow], splits_path: str | Path) -> None:
         first = number if first is None else first
     if first is not None:
         raise ConfigError(
-            "the fit reads documents the split assignments put in dev only; held-out and every "
+            f"the fit reads documents the split assignments put in {FIT_SPLIT} only; held-out and every "
             "other set, retired documents and documents absent from them are refused",
             row=first,
             absent_rows=absent,
