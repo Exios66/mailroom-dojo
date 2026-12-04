@@ -41,7 +41,16 @@ from .calibration import (
     required_samples,
     spearman,
 )
-from .cost import ClassFit, Costs, FitRow, cross_fit_by_class, cutoff_at_min_cost, doc_cost
+from .cost import (
+    ClassFit,
+    Costs,
+    FitRow,
+    cross_fit_by_class,
+    cutoff_at_min_cost,
+    cutoff_within_ceiling,
+    doc_cost,
+    sweep,
+)
 from .paired import FlipTest, PairedDelta, outcome_flip_test, paired_bootstrap_delta
 from .signal_check import SignalCheck, has_signal, rank_auroc, signal_check
 
@@ -72,6 +81,7 @@ __all__ = [
     "cutoff_at_target",
     "cutoff_at_min_cost",
     "cutoff_for_precision",
+    "cutoff_within_ceiling",
     "delta_significance",
     "doc_cost",
     "expected_calibration_error",
@@ -85,6 +95,7 @@ __all__ = [
     "round_up",
     "signal_check",
     "spearman",
+    "sweep",
     "wilson_bounds",
     "wilson_ci",
 ]

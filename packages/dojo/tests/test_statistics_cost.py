@@ -8,6 +8,7 @@ cutoff of ``None`` means review every document.
 from __future__ import annotations
 
 import dataclasses
+import math
 import random
 from fractions import Fraction
 
@@ -24,6 +25,7 @@ from mailroom_dojo.statistics.cost import (
     cutoff_at_min_cost,
     cutoff_within_ceiling,
     doc_cost,
+    sweep,
 )
 
 COSTS = Costs(wrong_archive=20, missed_key_field=2, dollars_per_review=1.5)
@@ -392,3 +394,76 @@ def test_ceiling_outside_zero_to_one_is_refused():
     """A share above 1 or below 0 is not a ceiling."""
     with pytest.raises(ValueError, match="review_ceiling_share"):
         cutoff_within_ceiling([row("a", 0.5)], COSTS, 1.5)
+
+
+# --- Task 4: the cost sweep -----------------------------------------------------------------------
+
+
+def sweep_rows() -> list[FitRow]:
+    """Two classes whose wrong archives thin out as the score rises, so the costs move the cutoffs."""
+    generator = random.Random(13)
+    rows = []
+    for index in range(200):
+        score = round(generator.random(), 2)
+        rows.append(
+            row(
+                f"d{index:03d}",
+                score,
+                wrong=generator.random() < 0.5 * (1 - score) ** 2,
+                missed=int(generator.random() < 0.1),
+                spend=0.01,
+                doc_class="ab"[index % 2],
+            )
+        )
+    return rows
+
+
+SWEEPS = {
+    "wrong_archive": [5, 10, 20, 50, 100],
+    "missed_key_field": [0, 0.5, 1, 2, 5],
+    "dollars_per_review": [0.5, 1, 1.5, 3, 5],
+}
+
+
+def test_sweep_row_at_current_value_equals_main_fit():
+    """For each cost, the sweep row at the current value is exactly the main fit."""
+    rows = sweep_rows()
+    main = cross_fit_by_class(rows, COSTS, **FIT)
+    result = sweep(rows, COSTS, SWEEPS, **FIT)
+    assert sorted(result) == sorted(SWEEPS)
+    for name, current in (("wrong_archive", 20), ("missed_key_field", 2), ("dollars_per_review", 1.5)):
+        assert [value for value, _ in result[name]] == SWEEPS[name]
+        assert dict(result[name])[current] == main
+
+
+def test_sweep_holds_the_other_costs():
+    """A sweep row changes only its own cost: it equals a fit at that one changed cost."""
+    rows = sweep_rows()
+    result = dict(sweep(rows, COSTS, {"wrong_archive": [5]}, **FIT)["wrong_archive"])
+    changed = Costs(wrong_archive=5, missed_key_field=2, dollars_per_review=1.5)
+    assert result[5] == cross_fit_by_class(rows, changed, **FIT)
+
+
+def test_zero_missed_field_cost_is_allowed():
+    """A missed key field may cost nothing; the sweep still fits every class."""
+    result = sweep(sweep_rows(), COSTS, {"missed_key_field": [0]}, **FIT)
+    [(value, fits)] = result["missed_key_field"]
+    assert value == 0 and [fit.doc_class for fit in fits] == ["a", "b"]
+
+
+def test_higher_wrong_archive_cost_never_lowers_the_cutoff():
+    """A dearer wrong archive never archives more: per class the cutoff rises or stays (None is highest)."""
+    result = sweep(sweep_rows(), COSTS, {"wrong_archive": SWEEPS["wrong_archive"]}, **FIT)["wrong_archive"]
+    by_value = [by_class(fits) for _, fits in result]
+    for doc_class in ("a", "b"):
+        cutoffs = [
+            math.inf if fits[doc_class].cutoff is None else fits[doc_class].cutoff for fits in by_value
+        ]
+        assert cutoffs == sorted(cutoffs)
+        assert len(set(cutoffs)) > 1  # the fixture really moves
+
+
+def test_unknown_cost_in_a_sweep_is_refused():
+    """A sweep names one of the three costs."""
+    with pytest.raises(ValueError, match="review_cost"):
+        sweep(sweep_rows(), COSTS, {"review_cost": [1]}, **FIT)

@@ -31,6 +31,9 @@ none is within it the one with the least review is taken and the class is flagge
 ``ceiling_breached``. The ceiling never gives a cutoff to a ``no_signal`` class: it stays
 review-all and is flagged when that is above the ceiling.
 
+:func:`sweep` reruns the cross-fit with one cost changed at a time (the others held), so the
+owner can see how each provisional cost moves the cutoffs and rates before choosing it.
+
 Pure and deterministic: no global state or clock, and the only randomness is the seeded
 shuffle.
 """
@@ -41,7 +44,7 @@ import dataclasses
 import math
 import numbers
 import random
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from typing import Any, Literal
@@ -58,6 +61,7 @@ __all__ = [
     "cutoff_at_min_cost",
     "cutoff_within_ceiling",
     "doc_cost",
+    "sweep",
 ]
 
 
@@ -390,4 +394,48 @@ def cross_fit_by_class(
         )
         over = Fraction(fit.reviewed) > Fraction(ceiling) * fit.n
         out.append(dataclasses.replace(fit, ceiling_breached=breached or over))
+    return out
+
+
+COST_NAMES = ("wrong_archive", "missed_key_field", "dollars_per_review")
+
+
+def sweep(
+    rows: Sequence[FitRow],
+    costs: Costs,
+    sweeps: Mapping[str, Sequence[float]],
+    *,
+    folds: int,
+    seed: int,
+    confidence: float,
+    min_documents: int,
+    signal_min_auroc_lower: float,
+    review_ceiling_share: float,
+) -> dict[str, list[tuple[float, list[ClassFit]]]]:
+    """For each named cost and each of its values, the cross-fit with only that cost changed.
+
+    Keyed by cost name, each value in the order given. A name that is not one of the three
+    costs is refused.
+    """
+    unknown = sorted(set(sweeps) - set(COST_NAMES))
+    if unknown:
+        raise ValueError(f"unknown cost in a sweep: {', '.join(unknown)}")
+    out: dict[str, list[tuple[float, list[ClassFit]]]] = {}
+    for name in sorted(sweeps):
+        out[name] = [
+            (
+                value,
+                cross_fit_by_class(
+                    rows,
+                    dataclasses.replace(costs, **{name: value}),
+                    folds=folds,
+                    seed=seed,
+                    confidence=confidence,
+                    min_documents=min_documents,
+                    signal_min_auroc_lower=signal_min_auroc_lower,
+                    review_ceiling_share=review_ceiling_share,
+                ),
+            )
+            for value in sweeps[name]
+        ]
     return out
