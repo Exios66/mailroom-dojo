@@ -251,8 +251,8 @@ def digest(records: Sequence[dict[str, object]], window: str = "all dates") -> s
     triggers = fired_triggers(records)
     out.append(f"{len(triggers)} triggers fired")
     for t in triggers:
-        prs = ", ".join(f"#{p}" for p in t.prs)
-        out.append(f"  {t.name}: {t.key} ({t.lines} lines; {prs})")
+        pr_list = ", ".join(f"#{p}" for p in t.prs)
+        out.append(f"  {t.name}: {t.key} ({t.lines} lines; {pr_list})")
     return "\n".join(out)
 
 
