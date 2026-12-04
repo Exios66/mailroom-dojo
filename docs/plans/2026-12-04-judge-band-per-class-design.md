@@ -76,8 +76,8 @@ read as the exact decimal it is written as and compared as a fraction, so a tie 
    on its own rows (`fitted`). A smaller one, when `policy.judge_band_class_pool` is 1, takes the
    band fitted on every row of **its own primary class** (`class_pooled`), never on another
    class's rows; when it is 0, or the class pool is also below `method.min_documents`, it gets no
-   band and reviews everything (`too_few`). The owner's choice between the two is pending; 1 is
-   the recommended default, and switching is a registry edit.
+   band and reviews everything (`too_few`). The owner chose 1 on 2026-12-04; switching is a
+   registry edit.
 5. **Signal first** (predecessor lessons, L3). Before a band is fitted, the score's AUROC for
    "safe to archive" (not a wrong archive, no missed key field) is checked on the rows the band
    would be fitted on (the subclass's own or its class pool). No signal gives `no_signal` and
@@ -121,7 +121,7 @@ read as the exact decimal it is written as and compared as a fraction, so a tie 
 - `fitted.route.judge_band`: `per: subclass`, `fit: cost_min_band` (the loader accepts these two
   values beside `class` and `cost_min`; the fit refuses any other pairing).
 - `policy.judge_max_miss_rate_upper`: 0.10, provisional.
-- `policy.judge_band_class_pool`: 1, provisional (owner choice pending).
+- `policy.judge_band_class_pool`: 1, the owner's choice (2026-12-04).
 - No new cost: a judge miss costs what its archive costs, and judge spend is measured per row.
 - No grid: the search is exact over the distinct scores.
 

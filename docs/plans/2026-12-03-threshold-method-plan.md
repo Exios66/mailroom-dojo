@@ -287,7 +287,7 @@ the proposed `2026-12-04-judge-band-per-class-design.md`. It replaces the note a
   cost_min_band)` to a band, refusing any other pairing.
 - `statistics/band.py` fits a two-sided band (archive, judge, review) per class and subclass,
   cross-fitted like the cutoff, with a small subclass pooled only within its own class
-  (`policy.judge_band_class_pool`, 1, provisional, owner choice pending) and the judge's quality
+  (`policy.judge_band_class_pool`, 1, the owner's choice) and the judge's quality
   bar (`policy.judge_max_miss_rate_upper`, 0.10, provisional). No new cost: a judge miss costs
   the archive it causes, and judge spend is measured per row.
 - Rows at a band point carry `doc_subclass`, `judge_pass` and `judge_spend_usd`; cutoff rows do
