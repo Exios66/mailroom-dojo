@@ -384,7 +384,7 @@ change.
 | Signal | Definition | Starting band | What it suggests when out of band |
 |:--|:--|:--|:--|
 | Escape rate, Opus | confirmed valid findings first raised after the Opus review ÷ PRs | ≤ 0.5 per PR | A ledger line or checklist item for the Opus reviewer |
-| Sonnet recall | 1 − (Opus-confirmed MAJOR or BLOCKING findings that were first-pass misses by the line-history rule ÷ all Opus-confirmed MAJOR or BLOCKING findings) | ≥ 50% after 20 PRs | Ledger lines for the first pass; if it stays low, drop the first pass for that PR kind |
+| Sonnet recall | caught ÷ (caught + missed), over MAJOR and BLOCKING findings, where *caught* = first-pass findings whose probe the orchestrator reproduced, and *missed* = findings confirmed later (Opus, bots, owner) whose defect was on unchanged lines in the head the first pass reviewed (line-history rule). Findings the first-pass fixes introduced count in neither. Reported only when caught + missed ≥ 10 | ≥ 50% after 20 PRs | Ledger lines for the first pass; if it stays low, drop the first pass for that PR kind |
 | Sonnet precision | first-pass findings whose probe the orchestrator reproduced ÷ first-pass findings | ≥ 70% | Prune ledger lines that cause false alarms |
 | Review yield | confirmed findings per 100k review tokens, per reviewer | compared across tiers | Where review spend buys the least |
 | Rework rounds | fix rounds per PR (commits answering a review) | ≤ 3 | A plan or brief gap upstream |
