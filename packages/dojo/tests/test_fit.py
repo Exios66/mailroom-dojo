@@ -21,6 +21,7 @@ from mailroom_common.errors import ConfigError
 from mailroom_dojo import cli
 from mailroom_dojo import fit as fit_module
 from mailroom_dojo.fit import check, fit, read_fit_rows, write_fitted
+from mailroom_dojo.fit_report import render_report
 from mailroom_dojo.statistics.calibration import clopper_pearson_upper
 
 REGISTRY = REPOSITORY_ROOT / "config" / "thresholds.yaml"
@@ -215,6 +216,28 @@ def test_projections_add_qa_spot_checks_to_human_reviews(workspace):
         assert item["human_reviews_per_million"] == pytest.approx(flagged + (1_000_000 - flagged) * 0.1)
         upper = item["reviews_per_million_upper"]
         assert item["human_reviews_per_million_upper"] == pytest.approx(upper + (1_000_000 - upper) * 0.1)
+
+
+def test_judge_band_projections_are_not_called_human_reviews(workspace):
+    """PR #67 adversarial review, finding 10: at ``route.judge_band`` the documents below the
+    cutoff go to the judge, not to a person, so its projections carry no spot checks or human
+    reviews, and the report calls that column documents below the cutoff, not reviews."""
+    rows = synthetic_rows()
+    write_rows(workspace["rows"], rows + [{**item, "decision_point": "route.judge_band"} for item in rows])
+    doc = fit(workspace["registry"], workspace["rows"], splits_path=workspace["splits"], inputs={})
+    assert doc["projections"]["route.archive_cutoff"]["human_review"] is True
+    band = doc["projections"]["route.judge_band"]
+    assert band["human_review"] is False
+    for item in [*band["classes"].values(), band["total"]]:
+        assert item["reviews_per_million"] is not None
+        assert item["spot_checks_per_million"] is None
+        assert item["human_reviews_per_million"] is item["human_reviews_per_million_upper"] is None
+    report = render_report(doc)
+    archive = report.split("## `route.archive_cutoff`")[1].split("\n## ")[0]
+    judge = report.split("## `route.judge_band`")[1].split("\n## ")[0]
+    assert "Flagged reviews per million (no spot checks)" in archive
+    assert "| Documents below the cutoff per million (not human reviews) | Model spend" in judge
+    assert "Flagged reviews" not in judge and "Human reviews" not in judge
 
 
 def test_spend_per_million_carries_a_seeded_bootstrap_upper_bound(workspace):

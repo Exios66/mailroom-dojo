@@ -22,7 +22,10 @@ Lines file, and returns the fitted document:
   seeded percentile-bootstrap upper bound, ``method.spend_bootstrap_resamples`` draws), and QA
   spot checks per million (archived documents times ``policy.desk.sample.rate``) with human
   reviews per million (flagged reviews plus spot checks, bounded). ``reviews_per_million``
-  counts flagged reviews only, never spot checks. They are projections, not measurements: one
+  counts flagged reviews only, never spot checks. ``human_review`` says whether the documents
+  below a point's cutoff go to a person (``HUMAN_REVIEW_POINTS``); where they do not
+  (``route.judge_band``: the judge), ``reviews_per_million`` counts documents below the cutoff and
+  the spot-check and human-review figures are null. They are projections, not measurements: one
   document mix, one set of prices, no queueing;
 - ``ceiling_binding``: every fitted id and class whose cutoff the review ceiling moved, with
   the extra wrong archives and extra mean cost (review units per document) it caused on the
@@ -121,6 +124,11 @@ METHOD_IDS = (
     "spend_bootstrap_resamples",
 )
 POLICY_IDS = ("review_ceiling_share", "desk.sample.rate")
+#: The decision points (fitted ids without ``fitted.``) whose documents below the cutoff go to a
+#: person. At any other, such as ``route.judge_band`` (below its cutoff a document goes to the
+#: judge), those documents are not human reviews: the projections carry no spot checks or human
+#: reviews for it, and the report names that column by what it counts.
+HUMAN_REVIEW_POINTS = ("route.archive_cutoff",)
 #: The modules whose code decides the fitted values, as ``<package>/<path>``; their bytes are
 #: hashed into ``inputs``. Every workspace module the fit reaches through its imports is listed
 #: (a test walks the imports and fails on one left out); package ``__init__`` files only
@@ -419,7 +427,7 @@ def _spend_upper(rows: Sequence[FitRow], bound: _SpendBound) -> float | None:
 
 
 def _projection(
-    fits: Sequence[ClassFit], rows: Sequence[FitRow], bound: _SpendBound, sample_rate: float
+    fits: Sequence[ClassFit], rows: Sequence[FitRow], bound: _SpendBound, sample_rate: float | None
 ) -> dict[str, Any]:
     """Reviews and spend per million documents over ``rows`` (every row of ``fits``' classes).
 
@@ -429,8 +437,11 @@ def _projection(
     plus those, over every row, with a Clopper-Pearson upper bound on that combined count. QA
     spot checks are the archived documents times ``sample_rate`` (``policy.desk.sample.rate``),
     and human reviews are flagged reviews plus spot checks; since they rise with flagged reviews,
-    their upper bound is the one the flagged reviews' bound gives. Spend per million carries a
-    seeded percentile-bootstrap upper bound on the mean spend per document.
+    their upper bound is the one the flagged reviews' bound gives. ``sample_rate`` is ``None`` at
+    a decision point whose documents below the cutoff do not go to a person
+    (``HUMAN_REVIEW_POINTS``): there ``reviews_per_million`` counts documents below the cutoff, and
+    the spot-check and human-review figures are ``None``. Spend per million carries a seeded
+    percentile-bootstrap upper bound on the mean spend per document.
     """
     cutoffs = {fit.doc_class: fit.cutoff for fit in fits}
     documents = len(rows)
@@ -444,19 +455,21 @@ def _projection(
     spend = math.fsum(row.spend_usd for row in rows)
     upper = clopper_pearson_upper(reviewed, documents, confidence=bound.confidence)
     spend_upper = _spend_upper(rows, bound)
-    spot_checks = (documents - reviewed) * sample_rate
+    spot_checks = human_reviews = human_upper = None
+    if sample_rate is not None and documents:
+        spot = (documents - reviewed) * sample_rate
+        spot_checks = spot / documents * PER_MILLION
+        human_reviews = (reviewed + spot) / documents * PER_MILLION
+        if upper is not None:
+            human_upper = (upper + (1 - upper) * sample_rate) * PER_MILLION
     return {
         "documents": documents,
         "scorable_share": scorable / documents if documents else None,
         "reviews_per_million": reviewed / documents * PER_MILLION if documents else None,
         "reviews_per_million_upper": upper * PER_MILLION if upper is not None else None,
-        "spot_checks_per_million": spot_checks / documents * PER_MILLION if documents else None,
-        "human_reviews_per_million": (reviewed + spot_checks) / documents * PER_MILLION
-        if documents
-        else None,
-        "human_reviews_per_million_upper": (
-            (upper + (1 - upper) * sample_rate) * PER_MILLION if upper is not None else None
-        ),
+        "spot_checks_per_million": spot_checks,
+        "human_reviews_per_million": human_reviews,
+        "human_reviews_per_million_upper": human_upper,
         "spend_per_million_usd": spend / documents * PER_MILLION if documents else None,
         "spend_per_million_usd_upper": spend_upper * PER_MILLION if spend_upper is not None else None,
     }
@@ -543,6 +556,8 @@ def _fit_point(
     sweeps: Mapping[str, Sequence[float]],
 ) -> dict[str, Any]:
     """One decision point's fitted classes, projections, ceiling lists and sweep."""
+    human = point in HUMAN_REVIEW_POINTS
+    rate = sample_rate if human else None
     fits = cross_fit_by_class(point_rows, costs, **arguments)
     swept = sweep(point_rows, costs, sweeps, **arguments)
     class_rows: dict[str, list[FitRow]] = {}
@@ -555,11 +570,11 @@ def _fit_point(
         },
         "fitted": {fit.doc_class: _fit_dict(fit) for fit in fits},
         "projections": {
+            "human_review": human,
             "classes": {
-                fit.doc_class: _projection([fit], class_rows[fit.doc_class], bound, sample_rate)
-                for fit in fits
+                fit.doc_class: _projection([fit], class_rows[fit.doc_class], bound, rate) for fit in fits
             },
-            "total": _projection(fits, point_rows, bound, sample_rate),
+            "total": _projection(fits, point_rows, bound, rate),
         },
         "breaches": [{"id": point, "class": fit.doc_class} for fit in fits if fit.ceiling_breached],
         "binding": [

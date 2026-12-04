@@ -6,7 +6,9 @@ id, the gold and ground-truth row counts its numbers rest on, a table of each cl
 cutoff, out-of-fold rates with their upper bounds (wrong archives and archives that missed a key
 field, each per archive, and reviews per document), mean cost and signal check; flagged reviews,
 QA spot checks, human reviews (flagged plus spot checks) and model spend per million documents,
-labelled as projections; the review ceilings that bind
+labelled as projections (at a decision point whose documents below the cutoff do not go to a
+person, such as ``route.judge_band``, that column counts documents below the cutoff and the
+spot-check and human-review columns are left out); the review ceilings that bind
 (with the wrong archives and cost they forced) and those breached; and one sweep table per
 provisional cost. It carries counts, rates, hashes and class names only, never a document id
 or text. ``mailroom-dojo fit --report <path>``
@@ -137,36 +139,48 @@ def render_report(fitted: Mapping[str, Any]) -> str:
         ]
         lines += [*_table(header, rows), ""]
         projection = fitted["projections"][point]
+        human = projection["human_review"]
         projected = [
             [
                 name,
                 _number(item["documents"]),
                 _number(item["scorable_share"]),
                 _bounded(item["reviews_per_million"], item["reviews_per_million_upper"]),
-                _number(item["spot_checks_per_million"]),
-                _bounded(item["human_reviews_per_million"], item["human_reviews_per_million_upper"]),
+                *(
+                    [
+                        _number(item["spot_checks_per_million"]),
+                        _bounded(item["human_reviews_per_million"], item["human_reviews_per_million_upper"]),
+                    ]
+                    if human
+                    else []
+                ),
                 _bounded(item["spend_per_million_usd"], item["spend_per_million_usd_upper"], 2),
             ]
             for name, item in [*sorted(projection["classes"].items()), ("all classes", projection["total"])]
         ]
+        counted = (
+            [
+                "Flagged reviews per million (no spot checks)",
+                "QA spot checks per million",
+                "Human reviews per million (flagged plus spot checks)",
+            ]
+            if human
+            else ["Documents below the cutoff per million (not human reviews)"]
+        )
+        meaning = (
+            "Flagged reviews leave out the QA spot checks (archived documents times "
+            "`policy.desk.sample.rate`); human reviews are flagged reviews plus spot checks."
+            if human
+            else "Documents below this cutoff go on to the next step, not to a person, so none of "
+            "these figures is a human review."
+        )
         lines += [
             "Per million documents: projections from the fitted rows (their document mix and "
-            "prices), not measurements. Unscorable documents are included: each is reviewed below "
-            "its class's final cutoff and archived at or above it. Flagged reviews leave out the QA "
-            "spot checks (archived documents times `policy.desk.sample.rate`); human reviews are "
-            "flagged reviews plus spot checks.",
+            "prices), not measurements. Unscorable documents are included: each counts as below "
+            "its class's final cutoff when its score is, and at or above it otherwise. " + meaning,
             "",
             *_table(
-                [
-                    "Class",
-                    "Documents",
-                    "Scorable share",
-                    "Flagged reviews per million (no spot checks)",
-                    "QA spot checks per million",
-                    "Human reviews per million (flagged plus spot checks)",
-                    "Model spend per million (USD)",
-                ],
-                projected,
+                ["Class", "Documents", "Scorable share", *counted, "Model spend per million (USD)"], projected
             ),
             "",
         ]
