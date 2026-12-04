@@ -21,6 +21,10 @@ python3 -m venv .venv && .venv/bin/pip install -e packages/common -e packages/di
 .venv/bin/python -m pytest packages/engine/tests -q
 ```
 
+The test strategy is `docs/test-strategy-engine.md`: the tests that exist at E1, with their
+mutation check, and the planned failure matrix for the compiler, the model client, replay,
+the queue and the API.
+
 ## Rules worth knowing
 
 - **Boundaries.** `tests/test_boundaries.py` fails on any import of `mailroom_dojo`,
