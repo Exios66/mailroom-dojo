@@ -259,16 +259,21 @@ def _scoring(raw: Any, where: str, n_levels: int, problems: list[str]) -> Scorin
     if status not in STATUSES:
         problems.append(f"{where}.status: must be one of {list(STATUSES)}")
     calibration = _text(raw.get("calibration"), f"{where}.calibration", problems)
-    return Scoring(str(method or ""), credits, str(status or ""), calibration)
+    return Scoring(
+        method if isinstance(method, str) else "",
+        credits,
+        status if isinstance(status, str) else "",
+        calibration,
+    )
 
 
 def _contract(
     key: Any, raw: Any, profile: ClientProfile, sources: Mapping[str, Any], problems: list[str]
 ) -> FieldContract | None:
-    where = f"contracts.{key}"
     if not (isinstance(key, str) and key.count(".") == 1):
         problems.append(f"contracts: key {_show(key)} must be <class>.<field>")
         return None
+    where = f"contracts.{key}"
     doc_class, field = key.split(".")
     spec = profile.classes.get(doc_class)
     field_spec = spec.fields.get(field) if spec else None

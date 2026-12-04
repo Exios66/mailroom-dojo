@@ -472,6 +472,26 @@ def test_a_huge_integer_anywhere_is_reported_not_raised(committed_profile: Clien
     ]
 
 
+def test_a_huge_integer_contract_key_is_reported_not_raised(committed_profile: ClientProfile) -> None:
+    raw = minimal()
+    raw["contracts"][10**5000] = raw["contracts"]["correspondence.sender"]
+    assert problems_of(raw, committed_profile) == ["contracts: key <int> must be <class>.<field>"]
+
+
+@pytest.mark.parametrize("part", ["method", "status"])
+def test_a_huge_integer_scoring_method_or_status_is_reported_not_raised(
+    committed_profile: ClientProfile, part: str
+) -> None:
+    scoring = dict(urgency()["contracts"]["correspondence.urgency"]["scoring"], **{part: 10**5000})
+    expected = {
+        "method": "must be one of ['ordinal']",
+        "status": "must be one of ['provisional', 'approved']",
+    }
+    assert problems_of(urgency(scoring=scoring), committed_profile) == [
+        f"contracts.correspondence.urgency.scoring.{part}: {expected[part]}"
+    ]
+
+
 def test_a_yaml_file_with_a_huge_integer_is_a_config_error(
     tmp_path: Path, committed_profile: ClientProfile
 ) -> None:
