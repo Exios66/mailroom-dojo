@@ -1106,6 +1106,7 @@ def test_the_script_picks_a_family_add_and_members_derive_from_the_family(tmp_pa
         ("signers", "confirmed", "filing.signers")
     ]
     assert fam["add"][0]["family_measures"]["lift"] is None  # nothing outside is valued
+    assert "reaching 0.3 in 1 of 1 members" in fam["add"][0]["reason"]  # a decimal, never "3/10"
     lineages = load_lineages(tmp_path)
     eff = lineages.effective_schema("filing", "amendment")
     assert eff.family == "amended"

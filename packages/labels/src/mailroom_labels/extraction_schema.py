@@ -933,7 +933,7 @@ def derive_family(inputs: DerivationInputs, core: DerivedCore, family: str) -> D
             "status": status,
             "reason": (
                 f"unites the family: valued share {m['share']} against {m['share_outside']} in the rest "
-                f"of the class, reaching {rules.policy.member_min_share} in {m['members_reaching']} of "
+                f"of the class, reaching {float(rules.policy.member_min_share):g} in {m['members_reaching']} of "
                 f"{m['members_eligible']} members"
             ),
             "contract": f"{cls}.{e.meta.name}",
