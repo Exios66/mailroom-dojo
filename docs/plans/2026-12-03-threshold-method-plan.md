@@ -88,9 +88,11 @@ hypothesis.
   - `targets: {}`.
 
   Every reason is one line. Where none was ever recorded, write "set by hand before the threshold method; review at the baseline" and mark it provisional.
+  *As built (2026-12-04):* the evidence rules have since moved into `config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml`, so the `policy.core_extraction.*` evidence-rule entries use `source` and `key` on that file; only the admission bars, and the gold gate design's `policy.gold_gate.*` numbers (header note), use `source_doc`.
 - [x] **Step 5: Workspace test** `tests/test_thresholds_registry.py`: the committed registry
   loads, `check_sources` is empty, and every numeric leaf in the two named config files is
   registered (a new number added there without a registry entry fails).
+  *As built (2026-12-04):* the test covers three files, not two: the scoring profile, `config/review/default.yaml` and the evidence rules file.
 - [x] **Step 6: Run** both test files and `make lint typecheck spell`. Expected: PASS; quote each exit code.
 - [x] **Step 7: Commit** `feat(common): the threshold registry and its first entries`.
 

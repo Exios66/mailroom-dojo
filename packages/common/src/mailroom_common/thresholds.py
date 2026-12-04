@@ -12,16 +12,23 @@ once, under a stable dotted id ``<section>.<key>``:
 - **fitted** entries (section ``fitted``) name how a fit produces them (``per``, ``fit``,
   ``score``) and hold no value.
 
-The loader refuses an owner-set entry without a reason, an unknown section and an incomplete
-fitted entry, each as a :class:`~mailroom_common.errors.ConfigError` naming the entry. This
-module is domain-free: it knows nothing of classes, clients or the fit itself.
+The loader refuses an owner-set entry without a reason, an unknown section, an incomplete
+fitted entry, a value that is not a finite number (or a non-empty list of them; a cost is one
+number) and a ``source`` or ``source_doc`` that is not a relative POSIX path inside the root,
+each as a :class:`~mailroom_common.errors.ConfigError` naming the entry. This module is
+domain-free: it knows nothing of classes, clients or the fit itself.
+
+Values and sweeps are tuples and every model is frozen, but the sections are plain dicts: the
+registry is not deep-frozen, so callers read it and never change it. The design's per-entry
+``date`` (when an owner set a value) is deferred; no entry carries one yet.
 """
 
 from __future__ import annotations
 
+import math
 import re
-from pathlib import Path
-from typing import Any, Literal
+from pathlib import Path, PurePosixPath
+from typing import Annotated, Any, Literal
 
 from pydantic import Field, field_validator, model_validator
 
@@ -47,6 +54,23 @@ OWNER_SECTIONS = ("costs", "method", "measures", "policy", "targets")
 _DOTTED = re.compile(r"^[a-z0-9_]+(\.[a-z0-9_]+)*$")
 
 
+FiniteFloat = Annotated[float, Field(allow_inf_nan=False)]
+Values = Annotated[tuple[FiniteFloat, ...], Field(min_length=1)]
+
+
+def _relative_path(text: str, what: str) -> str:
+    """A non-empty relative POSIX path that never climbs out of its root."""
+    parts = PurePosixPath(text).parts
+    if not text or "\\" in text or PurePosixPath(text).is_absolute() or ".." in parts:
+        raise ValueError(f"{what} {text!r} must be a non-empty relative POSIX path without '..'")
+    return text
+
+
+def _list_to_tuple(value: Any) -> Any:
+    """YAML gives lists; values and sweeps are stored as tuples so nobody can change them."""
+    return tuple(value) if isinstance(value, list) else value
+
+
 def _dotted_key(text: str, what: str) -> str:
     if not _DOTTED.fullmatch(text):
         raise ValueError(f"{what} {text!r} is not a dotted key (lowercase words joined by dots)")
@@ -56,17 +80,27 @@ def _dotted_key(text: str, what: str) -> str:
 class OwnerEntry(ConfigModel):
     """An owner-set number: its value, why it is what it is, and where else it lives."""
 
-    value: float | list[float]
+    value: FiniteFloat | Values
     reason: str = ""
     provisional: bool = False
     source: str | None = None
     key: str | None = None
     source_doc: str | None = None
 
+    @field_validator("value", mode="before")
+    @classmethod
+    def _value_as_tuple(cls, value: Any) -> Any:
+        return _list_to_tuple(value)
+
     @field_validator("key")
     @classmethod
     def _key_is_dotted(cls, value: str | None) -> str | None:
         return None if value is None else _dotted_key(value, "key")
+
+    @field_validator("source", "source_doc")
+    @classmethod
+    def _path_is_relative(cls, value: str | None) -> str | None:
+        return None if value is None else _relative_path(value, "path")
 
     @model_validator(mode="after")
     def _one_kind_of_source(self) -> OwnerEntry:
@@ -78,9 +112,15 @@ class OwnerEntry(ConfigModel):
 
 
 class CostEntry(OwnerEntry):
-    """A cost in review units, with the values the fit's sweep tries."""
+    """A cost in review units (one number), with the values the fit's sweep tries."""
 
-    sweep: list[float] = Field(default_factory=list)
+    value: FiniteFloat
+    sweep: tuple[FiniteFloat, ...] = ()
+
+    @field_validator("sweep", mode="before")
+    @classmethod
+    def _sweep_as_tuple(cls, value: Any) -> Any:
+        return _list_to_tuple(value)
 
 
 class Costs(ConfigModel):
@@ -142,13 +182,14 @@ class Registry(ConfigModel):
         )
 
     def owner_entries(self) -> dict[str, OwnerEntry]:
-        """Every owner-set entry by full id, sections in file-format order, keys sorted within each."""
+        """Every owner-set entry by full id, sorted by id."""
         sections = self._owner_sections()
-        return {f"{section}.{key}": entry for section, entries in sections for key, entry in entries.items()}
+        entries = {f"{section}.{key}": entry for section, items in sections for key, entry in items.items()}
+        return dict(sorted(entries.items()))
 
     def fitted_ids(self) -> list[str]:
         """The full ids of the fitted entries, sorted."""
-        return [f"fitted.{key}" for key in self.fitted]
+        return sorted(f"fitted.{key}" for key in self.fitted)
 
     def value(self, entry_id: str) -> float | list[float]:
         """The value of an owner-set entry (a list for a list of numbers).
@@ -159,11 +200,11 @@ class Registry(ConfigModel):
         entry = self.owner_entries().get(entry_id)
         if entry is None:
             raise ConfigError("no owner-set entry with this id in the threshold registry", entry=entry_id)
-        return list(entry.value) if isinstance(entry.value, list) else entry.value
+        return list(entry.value) if isinstance(entry.value, tuple) else entry.value
 
     def provisional_ids(self) -> list[str]:
-        """The ids of every entry marked ``provisional: true``, sorted."""
-        return sorted(entry_id for entry_id, entry in self.owner_entries().items() if entry.provisional)
+        """The ids of every entry marked ``provisional: true``, sorted (``owner_entries`` order)."""
+        return [entry_id for entry_id, entry in self.owner_entries().items() if entry.provisional]
 
 
 def load_registry(path: str | Path) -> Registry:
@@ -182,7 +223,7 @@ _UNREADABLE = object()
 def _read_source(path: Path) -> Any:
     try:
         return loads_yaml(path.read_text(encoding="utf-8"), source=str(path))
-    except (OSError, UnicodeDecodeError, ConfigError):
+    except (OSError, UnicodeDecodeError, RecursionError, ConfigError):
         return _UNREADABLE
 
 
@@ -198,29 +239,47 @@ def _is_number(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
+def _finite(value: Any) -> float | None:
+    if not _is_number(value):
+        return None
+    try:
+        number = float(value)
+    except OverflowError:
+        return None
+    return number if math.isfinite(number) else None
+
+
 def _as_value(value: Any) -> float | list[float] | None:
-    """A file value in the registry's shape, or None when it is not a number or list of numbers."""
-    if _is_number(value):
-        return float(value)
-    if isinstance(value, list) and value and all(_is_number(item) for item in value):
-        return [float(item) for item in value]
-    return None
+    """A file value in the registry's shape, or None unless it is a finite number or a
+    non-empty list of them."""
+    if not isinstance(value, list):
+        return _finite(value)
+    numbers = [_finite(item) for item in value]
+    if not numbers or any(number is None for number in numbers):
+        return None
+    return [number for number in numbers if number is not None]
 
 
 def check_sources(registry: Registry, root: Path) -> list[str]:
     """One message per ``source`` entry whose file value differs from the registry's.
 
     ``root`` is the directory the ``source`` paths are relative to (the workspace root). A
-    file that cannot be read, a missing key or a value that is not a number (or a list of
-    numbers) is reported as well; nothing is raised. An empty list means every source agrees.
+    file that cannot be read, a path that resolves outside ``root`` (through a link), a missing
+    key or a value that is not a finite number (or a list of them) is reported as well, by the
+    value's type name, never its text; nothing is raised. An empty list means every source agrees.
     """
+    top = root.resolve()
     files: dict[str, Any] = {}
     messages: list[str] = []
     for entry_id, entry in registry.owner_entries().items():
         if entry.source is None or entry.key is None:
             continue
+        path = (root / entry.source).resolve()
+        if not path.is_relative_to(top):
+            messages.append(f"{entry_id}: {entry.source} resolves outside the root")
+            continue
         if entry.source not in files:
-            files[entry.source] = _read_source(root / entry.source)
+            files[entry.source] = _read_source(path)
         data = files[entry.source]
         if data is _UNREADABLE:
             messages.append(f"{entry_id}: cannot read {entry.source}")
@@ -231,7 +290,9 @@ def check_sources(registry: Registry, root: Path) -> list[str]:
             continue
         in_file = _as_value(raw)
         if in_file is None:
-            messages.append(f"{entry_id}: {entry.source} {entry.key} is not a number: {raw!r}")
+            messages.append(
+                f"{entry_id}: {entry.source} {entry.key} is not a finite number: {type(raw).__name__}"
+            )
             continue
         registered = registry.value(entry_id)
         if in_file != registered:

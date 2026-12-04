@@ -23,8 +23,8 @@ leaves its steps 0.1, 0.2, 0.3, 1, 2 and 5 as written. The sandbox's half is
 
 ## Global constraints
 
-- Every number is a policy entry in `config/thresholds.yaml` (threshold method), `status:
-  provisional`: `audit_rate` 0.10, `audit_min_per_class` 59, `audit_stratum_min_cells` 5,
+- Every number is a policy entry in `config/thresholds.yaml` (threshold method), `provisional:
+  true`: `audit_rate` 0.10, `audit_min_per_class` 59, `audit_stratum_min_cells` 5,
   `audit_rate_on_fail` 0.30, `gate_wrong_accept_upper_95` 0.05, `subclass_exclude_valued_share`
   0.10, `subclass_min_docs` 10, `subclass_max_adds` 1. No such number in code.
 - Tier map: `gold: [gold]`, `ground_truth: [hub]`, `silver: [interim, near_gold, staged]`.

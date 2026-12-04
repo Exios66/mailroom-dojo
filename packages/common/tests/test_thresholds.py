@@ -8,6 +8,7 @@ value differs or cannot be read.
 
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 from typing import Any
 
@@ -17,7 +18,7 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
 from mailroom_common.errors import ConfigError
-from mailroom_common.thresholds import Registry, check_sources, load_registry
+from mailroom_common.thresholds import CostEntry, Registry, check_sources, load_registry, registry_sha256
 
 
 def _registry(**sections: Any) -> dict[str, Any]:
@@ -69,12 +70,27 @@ def test_owner_set_entry_without_reason_is_refused(
 
 
 def test_provisional_ids_lists_marked_entries(tmp_path: Path) -> None:
+    """Only marked entries, from every owner-set section, sorted by id (not by section)."""
     registry = _load(
         tmp_path,
-        measures={"scoring.a": {"value": 0.6, "reason": "r", "provisional": False}},
+        method={"seed": {"value": 42, "reason": "r", "provisional": True}},
+        measures={
+            "scoring.a": {"value": 0.6, "reason": "r", "provisional": False},
+            "scoring.b": {"value": 0.7, "reason": "r", "provisional": True},
+        },
         policy={"desk.rate": {"value": 0.02, "reason": "r", "provisional": True}},
     )
-    assert registry.provisional_ids() == ["costs.wrong_archive", "policy.desk.rate"]
+    assert registry.provisional_ids() == [
+        "costs.wrong_archive",
+        "measures.scoring.b",
+        "method.seed",
+        "policy.desk.rate",
+    ]
+
+
+def test_registry_sha256_is_the_hash_of_the_file_bytes(tmp_path: Path) -> None:
+    path = _write(tmp_path / "thresholds.yaml", _registry())
+    assert registry_sha256(path) == hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def test_unknown_section_is_refused(tmp_path: Path) -> None:
@@ -99,8 +115,25 @@ def test_fitted_entry_needs_per_fit_score(tmp_path: Path, missing: str) -> None:
         {"value": 0.6, "reason": "r", "key": "a.b"},
         {"value": 0.6, "reason": "r", "source": "a.yaml", "key": "a.b", "source_doc": "docs/x.md"},
         {"value": 0.6, "reason": "r", "source": "a.yaml", "key": "a..b"},
+        {"value": 0.6, "reason": "r", "source": "/etc/a.yaml", "key": "a.b"},
+        {"value": 0.6, "reason": "r", "source": "config/../../a.yaml", "key": "a.b"},
+        {"value": 0.6, "reason": "r", "source": "", "key": "a.b"},
+        {"value": 0.6, "reason": "r", "source": "config\\a.yaml", "key": "a.b"},
+        {"value": 0.6, "reason": "r", "source_doc": ""},
+        {"value": 0.6, "reason": "r", "source_doc": "../docs/x.md"},
     ],
-    ids=["source-without-key", "key-without-source", "source-and-source-doc", "empty-key-part"],
+    ids=[
+        "source-without-key",
+        "key-without-source",
+        "source-and-source-doc",
+        "empty-key-part",
+        "absolute-source",
+        "parent-source",
+        "empty-source",
+        "backslash-source",
+        "empty-source-doc",
+        "parent-source-doc",
+    ],
 )
 def test_source_reference_must_be_a_file_and_dotted_key_or_a_doc(
     tmp_path: Path, entry: dict[str, Any]
@@ -108,6 +141,34 @@ def test_source_reference_must_be_a_file_and_dotted_key_or_a_doc(
     with pytest.raises(ConfigError) as info:
         _load(tmp_path, measures={"scoring.x": entry})
     assert "measures.scoring.x" in str(info.value)
+
+
+_HUGE = int("1" + "0" * 400)  # an integer no float can hold
+
+
+@pytest.mark.parametrize(
+    ("section", "value"),
+    [("method", []), ("measures", _HUGE), ("measures", [0.5, _HUGE]), ("costs", [1, 2])],
+    ids=["empty-list", "overflow", "overflow-in-list", "cost-list"],
+)
+def test_value_must_be_a_finite_number_or_non_empty_list(tmp_path: Path, section: str, value: Any) -> None:
+    """A cost is one number; any other value is a finite number or a non-empty list of them."""
+    body = dict(_registry()[section])
+    body["x"] = {"value": value, "reason": "r"}
+    with pytest.raises(ConfigError) as info:
+        _load(tmp_path, **{section: body})
+    assert ".x.value" in str(info.value)
+
+
+def test_values_and_sweeps_cannot_be_mutated_through_the_registry(tmp_path: Path) -> None:
+    registry = _load(tmp_path, measures={"scoring.band": {"value": [0.5, 0.85], "reason": "r"}})
+    registry.value("measures.scoring.band").append(1.0)  # type: ignore[union-attr]
+    assert registry.value("measures.scoring.band") == [0.5, 0.85]
+    entry = registry.owner_entries()["costs.wrong_archive"]
+    assert isinstance(entry, CostEntry)
+    with pytest.raises(AttributeError):
+        entry.sweep.append(1.0)  # type: ignore[attr-defined]
+    assert isinstance(registry.owner_entries()["measures.scoring.band"].value, tuple)
 
 
 @pytest.mark.parametrize(
@@ -171,11 +232,24 @@ def test_source_mismatch_names_entry_and_both_values(tmp_path: Path, registered:
         (None, "cannot read"),
         ("thresholds: {other: 0.6}\n", "no key thresholds.list_match_threshold"),
         ("thresholds: [0.6]\n", "no key thresholds.list_match_threshold"),
-        ("thresholds: {list_match_threshold: true}\n", "not a number"),
-        ("thresholds: {list_match_threshold: '0.6'}\n", "not a number"),
+        ("thresholds: {list_match_threshold: true}\n", "not a finite number"),
+        ("thresholds: {list_match_threshold: '0.6'}\n", "not a finite number"),
         ("thresholds: {list_match_threshold: 0.6\n", "cannot read"),
+        (f"thresholds: {{list_match_threshold: {_HUGE}}}\n", "not a finite number"),
+        ("thresholds: {list_match_threshold: " + "[" * 5000 + "]" * 5000 + "}\n", "cannot read"),
+        ("thresholds: {list_match_threshold: {note: zq-file-text-77}}\n", "not a finite number: dict"),
     ],
-    ids=["file-missing", "key-missing", "path-through-list", "bool", "string", "bad-yaml"],
+    ids=[
+        "file-missing",
+        "key-missing",
+        "path-through-list",
+        "bool",
+        "string",
+        "bad-yaml",
+        "overflow",
+        "too-deep",
+        "mapping-with-text",
+    ],
 )
 def test_unreadable_source_is_reported_not_raised(
     tmp_path: Path, file_text: str | None, expected: str
@@ -197,3 +271,18 @@ def test_unreadable_source_is_reported_not_raised(
     assert len(messages) == 1
     assert messages[0].startswith("measures.scoring.list_match_threshold: ")
     assert expected in messages[0]
+    assert "zq-file-text" not in messages[0]  # a file's text is never echoed
+
+
+def test_source_resolving_outside_root_is_reported_not_read(tmp_path: Path) -> None:
+    root = tmp_path / "root"
+    root.mkdir()
+    (tmp_path / "outside.yaml").write_text("k: 0.6\n", encoding="utf-8")
+    (root / "linked.yaml").symlink_to(tmp_path / "outside.yaml")
+    registry = load_registry(
+        _write(
+            root / "thresholds.yaml",
+            _registry(measures={"a": {"value": 0.6, "reason": "r", "source": "linked.yaml", "key": "k"}}),
+        )
+    )
+    assert check_sources(registry, root) == ["measures.a: linked.yaml resolves outside the root"]

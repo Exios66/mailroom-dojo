@@ -12,7 +12,8 @@
 #   or when a numeric leaf of a tuned config file is not registered.
 # - A number a design sets, with no config file holding it yet, names that design in
 #   `source_doc`. When a config file takes it over, the entry switches to `source` and `key`.
-# - Fitted entries hold no value: `mailroom-dojo fit` writes config/thresholds-fitted.yaml.
+# - Fitted entries hold no value: `mailroom-dojo fit` (threshold method task 5; not built yet) will
+#   write config/thresholds-fitted.yaml.
 #
 # Change a value here (or in its source file, keeping both equal) with a new reason; never in code.
 schema: mailroom.thresholds/v1
@@ -87,25 +88,25 @@ policy:
   core_extraction.no_truth.valued.fail_at_or_below:
     {value: 0, provisional: true, reason: "a field with no non-empty truth in the counted tiers fails", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.no_truth.valued.fail_at_or_below}
   core_extraction.too_little_truth.class.valued.share_of_documents:
-    {value: 0.07, provisional: true, reason: "chosen from the data so classes of 400 or more documents keep the earlier 30 valued", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.class.valued.share_of_documents}
+    {value: 0.07, provisional: true, reason: "every class of 400 or more verified documents in the current data keeps the earlier 30 valued", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.class.valued.share_of_documents}
   core_extraction.too_little_truth.class.valued.floor:
     {value: 10, provisional: true, reason: "the least valued truth a small class needs, whatever its size", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.class.valued.floor}
   core_extraction.too_little_truth.class.valued.cap:
     {value: 30, provisional: true, reason: "the earlier 30-valued bar, kept as the most any class needs", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.class.valued.cap}
   core_extraction.too_little_truth.class.valued_in_set.dev.share_of_documents:
-    {value: 0.07, provisional: true, reason: "chosen from the data so classes of 400 or more documents keep the earlier 10 in dev", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.class.valued_in_set.dev.share_of_documents}
+    {value: 0.07, provisional: true, reason: "every class of 400 or more verified documents in the current data keeps the earlier 10 in dev", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.class.valued_in_set.dev.share_of_documents}
   core_extraction.too_little_truth.class.valued_in_set.dev.floor:
     {value: 4, provisional: true, reason: "the least valued dev truth a small class needs", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.class.valued_in_set.dev.floor}
   core_extraction.too_little_truth.class.valued_in_set.dev.cap:
     {value: 10, provisional: true, reason: "the earlier 10-in-dev bar, kept as the most any class needs", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.class.valued_in_set.dev.cap}
   core_extraction.too_little_truth.subclass.valued.share_of_documents:
-    {value: 0.3, provisional: true, reason: "chosen from the data so subclasses of 50 or more documents keep the earlier 15 valued", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.subclass.valued.share_of_documents}
+    {value: 0.3, provisional: true, reason: "every subclass of 50 or more documents in the current data keeps the earlier 15 valued", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.subclass.valued.share_of_documents}
   core_extraction.too_little_truth.subclass.valued.floor:
     {value: 6, provisional: true, reason: "the least valued truth a small subclass needs", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.subclass.valued.floor}
   core_extraction.too_little_truth.subclass.valued.cap:
     {value: 15, provisional: true, reason: "the earlier 15-valued subclass bar, kept as the most any subclass needs", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.subclass.valued.cap}
   core_extraction.too_little_truth.subclass.valued_in_set.dev.share_of_documents:
-    {value: 0.3, provisional: true, reason: "chosen from the data so subclasses of 50 or more documents keep the earlier 8 in dev", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.subclass.valued_in_set.dev.share_of_documents}
+    {value: 0.3, provisional: true, reason: "every subclass of 50 or more documents in the current data keeps the earlier 8 in dev", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.subclass.valued_in_set.dev.share_of_documents}
   core_extraction.too_little_truth.subclass.valued_in_set.dev.floor:
     {value: 3, provisional: true, reason: "the least valued dev truth a small subclass needs", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.subclass.valued_in_set.dev.floor}
   core_extraction.too_little_truth.subclass.valued_in_set.dev.cap:
