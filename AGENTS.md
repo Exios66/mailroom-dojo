@@ -128,7 +128,10 @@ fixes, and the exact file formats are the builders' call in each plan.
 
 Every number the workspace decides with is registered once in `config/thresholds.yaml`
 (`mailroom_common.thresholds`), with a reason and, until the owner chooses it after a
-baseline, `provisional: true`. A number another config file holds stays there and the
+baseline, `provisional: true`. The exceptions are those the threshold method plan records
+(task 1, as built): the date credits, the near-date window and the money tolerance are still
+held in code (`mailroom_dojo/field_scoring/scalar_scorers.py`, a follow-up), and the review
+policy's per-cause SLA hours stay exempt (an open question). A number another config file holds stays there and the
 registry points at it (`source`, `key`); a test fails on an unregistered numeric leaf of a
 tuned config file. Cutoffs are never set by hand: `mailroom-dojo fit` fits each `fitted` entry
 by minimising expected cost, out of fold on dev gold and ground-truth rows, after checking the
