@@ -156,7 +156,7 @@ class PromptSet:
 
 
 def _text(value: Any, where: str, problems: list[str]) -> str:
-    if not isinstance(value, str) or not value.strip() or "\n" in value:
+    if not isinstance(value, str) or not value.strip() or len(value.splitlines()) != 1:
         problems.append(f"{where}: must be one non-blank line of text")
         return ""
     try:
@@ -494,7 +494,9 @@ def check_prompt_set(built: PromptSet, set_dir: Path | str) -> list[str]:
 
 def write_prompt_set(built: PromptSet, set_dir: Path | str) -> list[str]:
     """Write every generated file that is missing or differs; returns their paths. A file the
-    set no longer generates is reported by ``check_prompt_set``, never deleted here."""
+    set no longer generates is reported by ``check_prompt_set``, never deleted here. Writes are
+    not locked (each file goes through one fixed ``.partial`` name): run one build at a time,
+    as with the schema derivation."""
     set_dir = Path(set_dir)
     written: list[str] = []
     for rel, text in sorted(built.files.items()):

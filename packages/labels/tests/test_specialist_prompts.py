@@ -171,6 +171,7 @@ def _set(raw: dict[str, Any], path: tuple[str, ...], value: Any) -> None:
             "not a class of the profile",
         ),
         (("classes", "insurance_claim", "role"), "Bad \ud800 text.", "not valid Unicode"),
+        (("classes", "insurance_claim", "role"), "One line\rand another.", "one non-blank line"),
     ],
     ids=[
         "field-name-in-role",
@@ -188,6 +189,7 @@ def _set(raw: dict[str, Any], path: tuple[str, ...], value: Any) -> None:
         "client-mismatch",
         "unknown-class",
         "lone-surrogate",
+        "carriage-return",
     ],
 )
 def test_spec_refusals(

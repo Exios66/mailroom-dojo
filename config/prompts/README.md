@@ -28,4 +28,4 @@ after any schema, contract or `prompt-set.yaml` change, and check:
 Contract and merger agreements have no prompt yet: their cores are placeholders until the MAUD
 and CUAD build replaces them (`manifest.yaml`, `waiting`). Editing a generated file by hand
 fails the check. Once a set is promoted to the default, it is not changed in place: a change
-makes a new set (`core_v2`) or an overlay.
+makes a new set (the next `core_v<N>`) or an overlay.
