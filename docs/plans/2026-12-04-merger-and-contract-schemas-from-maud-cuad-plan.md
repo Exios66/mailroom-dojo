@@ -488,11 +488,18 @@ the parser slow. Task 2.
   still labelled and counts in the dominant share. A vocabulary the profile lacks, or a listed value
   outside it, is a `ConfigError` when the evidence is computed. Family numbers are not computed
   here: G2's `family_numbers` reads the report's `by_subclass` rows.
+- Each `by_subclass` row gains `labelled_by_set` (split set -> labelled document count), as the
+  class rows carry on the family-layer review branch (`claude/project-thread-tujkjj`). The subclass
+  held-out check uses it when present, which makes that check exact instead of spreading the
+  class's labelled count over the subclass's sets by document share.
 
 - [ ] **Step 1: Write the failing tests:** `test_presence_field_counts_yes_only` (10 yes, 30 no ->
   valued 10, labelled 40, dominant share 0.75); `test_valued_values_unknown_vocabulary_refused`;
   `test_unannotated_contracts_are_not_labelled` (a subclass row with 10 annotated contracts, 8
-  `yes`, and 10 unannotated ones -> documents 20, labelled 10, valued 8).
+  `yes`, and 10 unannotated ones -> documents 20, labelled 10, valued 8);
+  `test_subclass_rows_count_labelled_by_set` (a subclass with 6 labelled documents in `dev` and 4 in
+  `calibration`, and 5 unlabelled in `dev` -> `labelled_by_set` `{dev: 6, calibration: 4}`, other
+  sets 0; the held-out set is counted, never sampled).
 - [ ] **Step 2: Run** -> FAIL.
 - [ ] **Step 3: Implement**; the report step (the report now counts the `transformed` set).
 - [ ] **Step 4: Run** the labels suite -> PASS. Mutation: drop the `valued_values` read ->
@@ -597,19 +604,29 @@ are never resampled whole); a family add rendered with `owner_ruling {date, text
 `not_signed_off`, `no_contract`);
 `rationale` and `signed_off` (a date) on a subclass add; `derive_schemas.py --calibrate` writing
 `schema-calibration-<date>.{json,md}`; and
-`test_the_committed_policy_matches_the_committed_calibration`. This task adds only the merger and
-contract selection, the files the scripts write from it, and the tests that pin them.
+`test_the_committed_policy_matches_the_committed_calibration`. The family layer's review fixes
+(branch `claude/project-thread-tujkjj`; this task starts after they reach `main`) add three rules:
+a family needs at least two members (the parser refuses one), a family add must reach the member
+share in at least `family_min_members_reaching: 2` members, and it must be chosen in at least
+`calibration.min_stability: 0.80` of the resamples or it is blocked as `unstable`. This task adds
+only the merger and contract selection, the files the scripts write from it, and the tests that
+pin them.
 
 **Files:**
 - Modify: `config/clients/mailroom-dataset/extraction-schema/schema-selection.yaml` (version bump).
   `merger_agreement`: core `parties`, `agreement_date`, `target_termination_fee`, `outside_date`,
   `matching_right_period`, `no_shop_standard`, `fiduciary_out_standard` (`per_share_cash_amount`
-  leaves the core); families `cash` [all_cash], `stock` [all_stock], `mixed` [mixed_cash_stock,
-  mixed_cash_stock_election], `none` [other], with the `per_share_cash_amount` ruling (2026-12-04)
-  on `cash` and `mixed`; `exchange_ratio` a candidate. `contract`: core `document_name`, `parties`,
-  `agreement_date`, `governing_law` (`signatories` a candidate); the seven families of design 4b by
-  schema name (`partnership` is collaboration, strategic_alliance, joint_venture, development); the
-  six proposed subclass adds of design 4c, each with a `rationale` and no `signed_off`. Both classes
+  leaves the core); one family, `cash_paying` [all_cash, mixed_cash_stock,
+  mixed_cash_stock_election], carrying the `per_share_cash_amount` ruling (2026-12-04; the owner
+  ruled it for the cash and mixed families, and a one-member `cash` family is refused, so the two
+  join: the same three subclasses ask it); `all_stock` and `other` belong to no family and take the
+  core alone; `exchange_ratio` a candidate (for `all_stock` it can come only as a signed subclass
+  add). `contract`: core `document_name`, `parties`, `agreement_date`, `governing_law`
+  (`signatories` a candidate); six of the seven families of design 4b by schema name (`partnership`
+  is collaboration, strategic_alliance, joint_venture, development); `restrictive_covenant` is
+  dropped because its one member is refused, so `non_compete_no_solicit` takes the core alone (it
+  had no add in the design either); the six proposed subclass adds of design 4c, each with a
+  `rationale` and no `signed_off`. Both classes
   lose `status: placeholder` and its note.
 - Modify by hand only if the sweep's choice moves: `derivation-rules.yaml` (version bump)
 - Create (by the scripts): `docs/reports/labels/schema-calibration-<date>.{json,md}`;
@@ -626,7 +643,8 @@ so the report records the new rules hash and `current_matches_chosen` is true.
 - [ ] **Step 1: Write the failing tests** in `test_extraction_schema.py`, on the committed lineages:
   `test_the_committed_merger_and_contract_selections_are_derived` (no merger or contract lineage has
   `selection_status == "placeholder"`; every subclass of `subclass-names.yaml`'s 25 contract names
-  is in exactly one family); `test_cash_and_mixed_ask_the_provisional_cash_price`
+  is in at most one family, and only `non_compete_no_solicit` is in none);
+  `test_cash_and_mixed_ask_the_provisional_cash_price`
   (`per_share_cash_amount` with `owner_ruling` in `all_cash`, `mixed_cash_stock` and
   `mixed_cash_stock_election` only; `all_stock` and `other` get the core alone);
   `test_profile_spellings_resolve_to_schema_names` (`License_Agreements` and `license` give the same
@@ -634,14 +652,14 @@ so the report records the new rules hash and `current_matches_chosen` is true.
   give `joint_venture`'s); `test_unsigned_subclass_adds_stay_candidates` (each of the six is a
   candidate with `not_signed_off` among its `blocked_by`);
   `test_a_ruled_field_that_misses_is_a_candidate` (a `tmp_path` selection ruling `exchange_ratio`
-  into `stock` derives without error and lists it with `blocked_by`); `test_schema_counts` (below).
+  into `cash_paying` derives without error and lists it with `blocked_by`); `test_schema_counts` (below).
 - [ ] **Step 2: Run** -> FAIL (the selection is still the placeholder).
 - [ ] **Step 3: Edit the selection**; run `derive_schemas.py --calibrate --date <today>`; if the
   chosen values moved, copy them into `derivation-rules.yaml` by hand and re-run `--calibrate`; run
   `derive_schemas.py --date <today>`, then `--check` -> exit 0.
 - [ ] **Step 4: Run** the labels suite -> PASS. `test_schema_counts` pins, before any sign-off, 6
-  distinct contract schemas (the core alone for the partnership and restrictive_covenant members,
-  and five family schemas), 25 of 25 schema subclasses (26 of 26 profile subclasses) with no add of
+  distinct contract schemas (the core alone for the partnership members and
+  non_compete_no_solicit, and five family schemas), 25 of 25 schema subclasses (26 of 26 profile subclasses) with no add of
   their own, and 2 distinct merger schemas (the core; the core plus `per_share_cash_amount`); once
   all six proposed adds are signed off, 12 distinct contract schemas and 19 of 25 (20 of 26) with no
   add. If the calibration moves these counts, the test pins the new ones and the admission log and
@@ -678,7 +696,8 @@ is; runs on the new schemas score their `has_*` fields as ordinary label fields.
 ### Dependencies and order
 
 Tasks run in number order; each consumes only what earlier tasks or `main` provide. G2 (#29) and G5
-(#24) are on `main`, so every task builds on it and the report step applies from Task 1. Task 2
+(#24) are on `main`, so every task builds on it and the report step applies from Task 1. Task 10
+also needs the family layer's review fixes (branch `claude/project-thread-tujkjj`) on `main`. Task 2
 needs only the Dojo; Task 3 needs Task 2's plug-ins (the scoring profile names them) and a full
 profile build; Tasks 4 to 6 need Task 3's vocabularies and fields (the transform refuses a target
 the profile lacks, and the quality gate refuses rows for unknown fields); Task 7 needs Task 6's
