@@ -38,7 +38,7 @@ Proposed, not yet approved by the owner; the older text holds until they are acc
 |:--|:--|:--|
 | Core extraction schema design, section 4 | The specialist prompt is written against the field contracts | It is generated from the effective schema and the contracts (`config/prompts/core_v1/`, `build_specialist_prompts.py`); lessons stay in the labeler and reviewer prompts (ADR-0018) |
 | Master design, "Prompt optimization" | Every variant is an overlay on the default set | The core set `core_v1` is a candidate set of its own, compared set against set before overlays apply to it; `deploy_v1` stays the default until the owner promotes a core set (ADR-0018) |
-| Gold gate design, section 4b, and ADR-0010 | Per-subclass prompts are for labelers and reviewers | Specialists get one prompt per subclass too, with the class core prompt as the fallback (ADR-0019) |
+| Gold gate design, section 4b, and ADR-0010 | Per-subclass prompts are for labelers and reviewers | Specialists get one prompt per subclass too, chosen by the same effective schema lookup as the JSON schema, with the class core prompt as the fallback; scoring stays on the resolved subclass (ADR-0019) |
 
 ## Build plans by project
 

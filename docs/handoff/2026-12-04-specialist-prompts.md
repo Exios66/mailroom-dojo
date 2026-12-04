@@ -43,9 +43,10 @@ are rebuilt, and the auto prompt gains the field.
 
 - `packages/labels/tests/test_specialist_prompts.py`: the committed set is current; each prompt
   lists exactly its effective fields in order; a subclass prompt carries only its own source line;
-  an excluded field is absent; placeholder cores wait; fifteen refusals of the hand-written spec; the rendered-prompt guard; a missing core lineage; the set name against its folder; a
+  an excluded field is absent; placeholder cores wait; seventeen refusals of the hand-written spec; the rendered-prompt guard (a stray field, a backtick, a provider, an expert label set); a missing core lineage; the set name against its folder; a
   field without a contract is refused; a label field lists its whole vocabulary; the drift check
-  and the script's exit codes. Mutations that turned tests red are listed in the PR.
+  and the script's exit codes; `select_prompt` gives each document the prompt of its effective
+  schema (a subclass, an exclude, no subclass, an unknown subclass, a placeholder class). Mutations that turned tests red are listed in the PR.
 - No model was called. Whether `core_v1` holds or raises per-field scores against the current
   sandbox prompts is unmeasured: that needs a paired run on the same documents, which is paid and
   needs a person's initials.

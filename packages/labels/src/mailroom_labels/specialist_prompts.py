@@ -30,9 +30,13 @@ trace key that is a profile field, a ``prompt_set`` that is not its folder's nam
 hand-written text any field name of its class (a whole word, with or without underscores), a
 backtick or a listed provider or model family name (``PROVIDER_WORDS``). After rendering, a
 prompt may not name a snake_case field of its class outside its schema, backtick anything but
-its fields and trace keys, or name a listed provider (contract prose may use plain words that
-happen to be field names, such as "the adjuster").
+its fields and trace keys, or name a listed provider or an expert label set
+(``LABEL_SOURCE_WORDS``); every hand-written line is rendered, so that check covers them too.
+Contract prose may use plain words that happen to be field names, such as "the adjuster".
 ``check_prompt_set`` lists every file that is missing, differs or does not belong.
+``select_prompt`` picks the prompt a specialist runs for a document by the effective schema
+``Lineages.effective_schema`` returns, so the prompt and its JSON schema always agree and an
+unknown subclass falls back to the core prompt exactly as the schema does (ADR-0019).
 """
 
 from __future__ import annotations
@@ -89,6 +93,11 @@ PROVIDER_WORDS = (
     "vllm",
 )
 _PROVIDER_RE = re.compile(r"\b(" + "|".join(PROVIDER_WORDS) + r")\b", re.IGNORECASE)
+#: The expert label sets the contract and merger labels are transformed from. Schema fields,
+#: contracts and prompts never name them (merger and contract design, section 1f). Matched as
+#: whole words, ignoring case, so a profile name such as ``cuad_family`` is not caught.
+LABEL_SOURCE_WORDS = ("cuad", "maud")
+_LABEL_SOURCE_RE = re.compile(r"\b(" + "|".join(LABEL_SOURCE_WORDS) + r")\b", re.IGNORECASE)
 _WORD_RE = re.compile(r"\b[a-z][a-z0-9_]*\b")
 _TOKEN_RE = re.compile(r"\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b")
 
@@ -349,6 +358,9 @@ def _check_prompt_text(prompt: Prompt, profile: ClientProfile, trace_keys: tuple
     m = _PROVIDER_RE.search(prompt.text)
     if m:
         problems.append(f"{prompt.file}: names a provider or model ({m.group(0)!r})")
+    m = _LABEL_SOURCE_RE.search(prompt.text)
+    if m:
+        problems.append(f"{prompt.file}: names an expert label set ({m.group(0)!r})")
     return problems
 
 
@@ -470,6 +482,19 @@ def build_prompt_set(
     if problems:
         raise ConfigError(None, problems)
     return PromptSet(spec, tuple(prompts), tuple(waiting), _manifest(spec, prompts, waiting, contracts))
+
+
+def select_prompt(prompt_set: PromptSet, schema: EffectiveSchema) -> Prompt:
+    """The prompt a specialist runs for a document whose effective schema (from
+    ``Lineages.effective_schema``, with the document's class and handed-over subclass) is
+    ``schema``: the prompt built from that same schema id and hash. A subclass the lineages map
+    to the class core (none given, or no lineage) gets the core prompt. Raises ``KeyError`` when
+    the set has no prompt for the schema: a placeholder class, or lineages other than the ones
+    the set was built from (ADR-0019)."""
+    for p in prompt_set.prompts:
+        if p.schema.id == schema.id and p.schema.hash == schema.hash:
+            return p
+    raise KeyError(f"prompt set {prompt_set.spec.prompt_set!r} has no prompt for schema {schema.id!r}")
 
 
 def check_prompt_set(built: PromptSet, set_dir: Path | str) -> list[str]:

@@ -30,6 +30,7 @@ from mailroom_labels.specialist_prompts import (
     load_spec,
     parse_spec,
     render_prompt,
+    select_prompt,
     write_prompt_set,
 )
 
@@ -172,6 +173,7 @@ def _set(raw: dict[str, Any], path: tuple[str, ...], value: Any) -> None:
         ),
         (("classes", "insurance_claim", "role"), "Bad \ud800 text.", "not valid Unicode"),
         (("classes", "insurance_claim", "role"), "One line\rand another.", "one non-blank line"),
+        (("classes", "insurance_claim", "role"), "Read it like a CUAD clause.", "names an expert label set"),
     ],
     ids=[
         "field-name-in-role",
@@ -190,6 +192,7 @@ def _set(raw: dict[str, Any], path: tuple[str, ...], value: Any) -> None:
         "unknown-class",
         "lone-surrogate",
         "carriage-return",
+        "label-set-in-role",
     ],
 )
 def test_spec_refusals(
@@ -277,8 +280,9 @@ def test_script_check_exit_codes(tmp_path: Path) -> None:
         ("Read the claim_checklist first.", "names fields outside its schema ['claim_checklist']"),
         ("Also fill `adjuster`.", "backticks names that are not its fields"),
         ("As openrouter models do.", "provider or model"),
+        ("As the Maud answers put it.", "names an expert label set"),
     ],
-    ids=["dropped-field", "stray-backtick", "provider"],
+    ids=["dropped-field", "stray-backtick", "provider", "label-set"],
 )
 def test_rendered_prompt_guard(
     text: str, message: str, inputs: tuple[ClientProfile, Lineages, FieldContracts]
@@ -311,3 +315,35 @@ def test_prompt_set_name_must_match_its_folder(tmp_path: Path) -> None:
     shutil.copytree(SET_DIR, copy)
     with pytest.raises(ConfigError, match="is not its folder's name 'core_v2'"):
         load_spec(copy / SPEC_FILE)
+
+
+@pytest.mark.parametrize(
+    ("doc_class", "subclass", "expected"),
+    [
+        ("insurance_claim", "auto", "core_v1/insurance_claim/auto"),
+        ("corporate_record", "subsidiary_list", "core_v1/corporate_record/subsidiary_list"),
+        ("insurance_claim", None, "core_v1/insurance_claim/core"),
+        ("insurance_claim", "boat", "core_v1/insurance_claim/core"),
+        ("contract", "Affiliate_Agreements", None),
+    ],
+    ids=["subclass", "subclass-with-exclude", "no-subclass", "subclass-without-lineage", "placeholder-class"],
+)
+def test_select_prompt_follows_the_effective_schema(
+    doc_class: str,
+    subclass: str | None,
+    expected: str | None,
+    built: PromptSet,
+    inputs: tuple[ClientProfile, Lineages, FieldContracts],
+) -> None:
+    """The specialist runs the prompt built from the effective schema the lineages give the
+    document, so an unknown subclass falls back to the core prompt exactly as the schema does,
+    and a placeholder class gets none (ADR-0019)."""
+    _, lineages, _ = inputs
+    schema = lineages.effective_schema(doc_class, subclass)
+    if expected is None:
+        with pytest.raises(KeyError, match="has no prompt"):
+            select_prompt(built, schema)
+        return
+    chosen = select_prompt(built, schema)
+    assert chosen.id == expected
+    assert chosen.schema.field_names == schema.field_names
