@@ -1,8 +1,9 @@
 """Build the round-one gold review packet: a stratified, blind person-review cell list.
 
-A dated, one-off build script kept beside the packet it made, for provenance (file
-organization rule). Nothing imports it. Once a later round needs it again it moves into a
-package's `scripts/` with tests.
+A dated, one-off build script kept beside the packet it made, for provenance, as the
+dated `docs/label-roadmap/` folder of PR #27 does. Nothing imports it. Once a later round
+needs it again it moves into a package's `scripts/` with tests. The sampling constants below
+are draft choices marked as guesses; a later round reads them from `config/`.
 
 What it does, for the fields named in `ROUND` below:
 
@@ -23,7 +24,8 @@ What it does, for the fields named in `ROUND` below:
    answers `unsure`.
 5. Writes `packet.csv` (one row per cell), `strata.csv` (one row per stratum and field),
    `inputs.json` (the pinned inputs and their sha256) and `reviewer-prompt.md`, rendered from
-   the field contracts of the round's fields, so the prompt cannot drift from them.
+   the field contracts of the round's fields. `--check` rebuilds everything and reports drift,
+   so a contract change shows up as soon as the check is run (no CI runs it).
 
 The packet holds document ids, field names and the candidate's `label_id` in the snapshot,
 never a label value or document text. The review tool looks the value up by `label_id`.
@@ -98,6 +100,7 @@ STRATA_COLUMNS = (
     "primary_documents",
     "primary_populated",
     "primary_absent",
+    "primary_unlabelled",
     "reserve_documents",
     "meets_quota",
     "note",
@@ -132,20 +135,24 @@ def field_types(profile_path: Path) -> dict[tuple[str, str], str]:
     return out
 
 
-def build(contracts_path: Path) -> tuple[str, str, dict[str, object]]:
+def build(contracts_path: Path) -> tuple[str, str, str, dict[str, object]]:
     bar = subclass_bar(EVIDENCE_RULES)
     types = field_types(PROFILE)
     contracts = yaml.safe_load(contracts_path.read_text(encoding="utf-8"))["contracts"]
     for cls, fields in ROUND.items():
         for field in fields:
-            if f"{cls}.{field}" not in contracts:
+            contract = contracts.get(f"{cls}.{field}")
+            if contract is None:
                 sys.exit(f"no field contract for {cls}.{field}")
+            if contract.get("type") != types[(cls, field)]:
+                sys.exit(f"{cls}.{field}: contract type {contract.get('type')!r} is not the profile's")
 
     sets: dict[str, str] = {}
     for line in ASSIGNMENTS.read_text(encoding="utf-8").splitlines():
         row = json.loads(line)
         sets[row["id"]] = row["set"]
 
+    cls_label_ids: set[str] = set()
     packet_rows: list[dict[str, object]] = []
     strata_rows: list[dict[str, object]] = []
     item = 0
@@ -154,6 +161,7 @@ def build(contracts_path: Path) -> tuple[str, str, dict[str, object]]:
         for line in (SNAPSHOT / f"{cls}.jsonl").read_text(encoding="utf-8").splitlines():
             doc = json.loads(line)
             docs_by_sub[str(doc["doc_subclass"])].append(doc)
+            cls_label_ids.update(str(x["label_id"]) for x in doc["labels"].values())
         for sub in sorted(docs_by_sub):
             docs = docs_by_sub[sub]
             if (cls, sub) in EXCLUDED_SUBCLASSES:
@@ -219,6 +227,7 @@ def build(contracts_path: Path) -> tuple[str, str, dict[str, object]]:
                 absent = sum(
                     1 for d in primary if d["labels"].get(f) and d["labels"][f]["presence"] != "populated"
                 )
+                unlabelled = sum(1 for d in primary if f not in d["labels"])
                 meets = populated[f] >= quota
                 note = ""
                 if not meets:
@@ -237,6 +246,7 @@ def build(contracts_path: Path) -> tuple[str, str, dict[str, object]]:
                         "primary_documents": len(primary),
                         "primary_populated": populated[f],
                         "primary_absent": absent,
+                        "primary_unlabelled": unlabelled,
                         "reserve_documents": len(reserve),
                         "meets_quota": "yes" if meets else "no",
                         "note": note,
@@ -250,6 +260,7 @@ def build(contracts_path: Path) -> tuple[str, str, dict[str, object]]:
         writer.writerows(rows)
         return buf.getvalue()
 
+    check_invariants(packet_rows, sets, cls_label_ids)
     prompt = render_prompt(contracts, yaml.safe_load(contracts_path.read_text(encoding="utf-8")), types)
     inputs = {
         "round_id": ROUND_ID,
@@ -264,10 +275,26 @@ def build(contracts_path: Path) -> tuple[str, str, dict[str, object]]:
             str(ASSIGNMENTS): sha256_file(ASSIGNMENTS),
             str(EVIDENCE_RULES): sha256_file(EVIDENCE_RULES),
             str(PROFILE): sha256_file(PROFILE),
-            "contracts.yaml": sha256_file(contracts_path),
+            str(contracts_path): sha256_file(contracts_path),
         },
     }
     return render(PACKET_COLUMNS, packet_rows), render(STRATA_COLUMNS, strata_rows), prompt, inputs
+
+
+def check_invariants(rows: list[dict[str, object]], sets: dict[str, str], label_ids: set[str]) -> None:
+    """Stop if the packet breaks a promise the README makes."""
+    problems = []
+    items = [r["item"] for r in rows]
+    if len(items) != len(set(items)):
+        problems.append("item ids are not unique")
+    drawn = {sets[str(r["doc_id"])] for r in rows}
+    if not drawn <= set(ALLOWED_SETS):
+        problems.append(f"documents drawn from {sorted(drawn - set(ALLOWED_SETS))}")
+    missing = [r["item"] for r in rows if r["candidate_label_id"] not in label_ids]
+    if missing:
+        problems.append(f"{len(missing)} candidate label ids not in the snapshot")
+    if problems:
+        sys.exit("packet invariants broken: " + "; ".join(problems))
 
 
 PROMPT_HEAD = """\
@@ -355,6 +382,8 @@ def render_prompt(
 
 
 def main() -> int:
+    if not EVIDENCE_RULES.is_file():
+        sys.exit("run from the repository root: inputs are read by repository-relative paths")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
         "--contracts",
@@ -372,7 +401,13 @@ def main() -> int:
         "inputs.json": json.dumps(inputs, indent=2, sort_keys=True) + "\n",
     }
     if args.check:
-        drift = [n for n, text in files.items() if (args.out / n).read_text(encoding="utf-8") != text]
+        drift = []
+        for name, text in files.items():
+            path = args.out / name
+            if not path.is_file():
+                drift.append(f"{name} (missing)")
+            elif path.read_text(encoding="utf-8") != text:
+                drift.append(name)
         if drift:
             print("drift: " + ", ".join(drift))
             return 1

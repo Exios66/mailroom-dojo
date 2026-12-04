@@ -11,7 +11,7 @@ Lines marked **Guess** are choices this draft made without a written rule or an 
 |:--|:--|
 | `packet.csv` | One row per cell to review: document, field, queue (`primary` or `reserve`) and the candidate's `label_id` in the near-gold snapshot. No label values, no document text. |
 | `strata.csv` | One row per class, subclass and field: documents, eligible documents, quota, what the primary list covers, and whether it meets the quota. |
-| `reviewer-prompt.md` | The reviewer instructions, rendered from the field contracts of the round's five fields. |
+| `reviewer-prompt.md` | The reviewer instructions, rendered from the field contracts of the round's five fields; `--check` reports drift when a contract changes. |
 | `inputs.json` | The round id, the sampling settings and the sha256 of every input. |
 | `build_packet.py` | The one-off script that wrote the four files above (see its docstring). |
 
@@ -41,7 +41,9 @@ The contracts are `config/clients/mailroom-dataset/extraction-schema/contracts.y
 - **Whole documents are sampled**, ranked by sha256 of `gold-r1-2026-12-04|<doc_id>`, so a
   reviewer opens each document once and checks every round field on it. The primary list grows
   until each field has its quota of populated candidates. Documented absences on those documents
-  are reviewed too; they do not count toward the quota.
+  are reviewed too; they do not count toward the quota. Two primary documents (one indenture,
+  one charter_amendment) have no near-gold `jurisdiction` label, so they have no jurisdiction
+  cell; `strata.csv` counts them in `primary_unlabelled`.
 - **Reserve:** the next 30% of the quota (at least 2 documents) per subclass, reviewed only to
   replace cells answered `unsure`.
 
@@ -71,9 +73,10 @@ and a reserve document is reviewed in its place.
 - **Guess: near-gold r4 instead of rc.19 as the candidate source.** The gold gate design starts
   each cell from rc.19's value, but the rc.19 cut is not readable from this workspace yet (gold
   gate step G4 imports it). Near-gold r4 is committed here and covers every correspondence and
-  nearly every corporate document. Its subclasses differ from rc.19's in places (for example
-  557 email documents here against 603 in the 2026-12-04 silver gap catalog), so the quotas sum
-  to 63 correspondence documents, not the 58 in issue #25.
+  nearly every corporate document. Its subclasses differ from rc.19's in places, so the
+  correspondence quotas sum to 62 documents, not the 58 in issue #25, which came from the
+  2026-12-04 silver gap catalog (in PR #27, not merged). The quotas that differ: demand 7
+  against 5, letter 8 against 7, memo 9 against 7, notice 9 against 10.
 - **Guess: pool and calibration as well as dev.** ADR-0012 describes a round over the dev
   split; this packet follows the round-one brief and also draws from pool and calibration
   (heldout never), which gives calibration gold for threshold fitting.

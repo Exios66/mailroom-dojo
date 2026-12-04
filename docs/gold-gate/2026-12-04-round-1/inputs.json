@@ -5,10 +5,10 @@
     "dev"
   ],
   "inputs_sha256": {
+    "config/clients/mailroom-dataset/extraction-schema/contracts.yaml": "e8ddc9357229c5e7ba46e6f51f35c7a72d7185116b407beb5162e10a349b41c0",
     "config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml": "2d7e2f21996dea2b00156b80171265fb86c09ad980fe7ac9f02c0e9ec7d3d635",
     "config/clients/mailroom-dataset/profile.yaml": "5d1f895089c6c436f46126deb8d512b4ec47b4a0ee848598478b0a7b6689bd51",
     "config/clients/mailroom-dataset/splits/runbook-v2/assignments.jsonl": "9fa6fa5b4c573656f09974b60b751450100c73c671ba5d69c8debaf67c7e6d9b",
-    "contracts.yaml": "e8ddc9357229c5e7ba46e6f51f35c7a72d7185116b407beb5162e10a349b41c0",
     "labels/near-gold-2026-11-30-r4/corporate_record.jsonl": "49294e090330f90c9ac6dddf579731f7774707fb442a53b65a332c394cf20a7d",
     "labels/near-gold-2026-11-30-r4/correspondence.jsonl": "f208c153438e58ea89f8bc4df3101ab94bd2349159e39723712e16c731a7fd1a"
   },
