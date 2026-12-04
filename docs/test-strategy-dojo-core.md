@@ -80,7 +80,7 @@ were caught.
 | Classification gives the old outputs | `test_classification_parity.py`: 7,774 cases from the old direct tests and seeded sorter outputs, 14 functions |
 | The label set comes from the profile | `test_classification.py`: the old class table reproduced, retired classes out, match order, sorter labels and synonyms, conflicting labels refused at their path, exact length-mismatch messages, hostile and deep-JSON outputs, two profiles in eight threads |
 | Metric identities hold for any input | `test_classification_properties.py`: accuracy is trace over total, per-class counts are matrix rows and sum to the kept rows, macro values bounded, binary counts cover every row, row order changes nothing, F-beta bounds and symmetry |
-| Labels are read structurally and never scored silently | `test_labels_interface.py`: stand-ins with the labels package's attributes satisfy the Protocols (not yet checked against `mailroom_labels` itself); only scorable fields kept; unverified refused unless flagged; bad status and unknown class refused; 1,194 Hub-row cases equal the old GT helpers |
+| Labels are read structurally and never scored silently | `test_labels_interface.py`: stand-ins with the labels package's attributes satisfy the Protocols (not yet checked against `mailroom_labels` itself); only scorable fields kept; unverified refused unless flagged; bad status, bad tier and unknown class refused; 1,194 Hub-row cases equal the old GT helpers |
 | A new type is configuration only (R4) | `test_new_document_type.py`: a YAML class scored with exact numbers, source tree byte-identical and never naming it, broken profiles refused at their path, two new types at once, existing classification and extraction unchanged when classes are appended (and the first-match exception documented) |
 | One-way dependencies (R9) | `test_boundaries.py`: static, relative and dynamic imports, environment, globals, caches and module-level mutables, with a planted positive control; a fresh interpreter importing every module loads no engine, old Dojo or network client |
 
@@ -180,6 +180,29 @@ the file and prints its hash, turned the suite red.
 
 Earlier mutations of code the review replaced (the derived-direction check, the
 headline-view rules) are in the git history of this file.
+
+## G3: effective schemas and label tiers
+
+Plan: `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-plan.md`, step G3 (ADR-0010, ADR-0011).
+
+| Claim | Test |
+|:---|:---|
+| A field outside the effective schema is not requested | `test_schema_applicability.py::test_a_field_outside_the_schema_is_not_requested_and_changes_no_average`, `test_the_audit_skips_fields_outside_the_schema` |
+| A misrouted document scores zeros on its true schema | `test_schema_applicability.py::test_a_misrouted_document_is_scored_on_its_true_schema_as_zeros` |
+| A schema the profile cannot score is refused by name | `test_schema_applicability.py::test_a_schema_the_profile_cannot_score_is_refused` (placeholder, other class, undeclared field, type differs) |
+| Every committed selected schema fits the scoring profile | `test_schema_applicability.py::test_every_committed_selected_schema_checks_clean_against_the_profile` (reads the lineages on disk; skips without `mailroom_labels`) |
+| No schema, no change | `test_schema_applicability.py::test_without_a_schema_the_result_serializes_as_before`; the differential and golden corpora pass unchanged |
+| Tiers travel and silver stays apart | `test_labels_interface.py::test_tiers_travel_with_the_expected_values`, `test_a_label_tier_outside_the_vocabulary_is_refused`, `test_a_derived_marker_takes_the_lowest_tier_of_the_documents_labels`; `test_schema_applicability.py::test_scores_are_reported_per_tier_and_silver_stays_apart`, `test_a_scored_field_without_a_tier_is_refused` |
+| A `Measure` states its tiers; unlike tiers are not compared | `test_measure.py::test_label_tier_reads_the_tiers_as_one_word`, `test_a_tier_outside_the_vocabulary_is_refused`, `test_a_measure_on_no_labels_has_no_tiers`, `test_measures_on_different_tiers_are_not_comparable`, `test_label_tiers_are_the_labels_package_tiers` |
+| A headline reads gold and ground truth only | `test_metric_table.py::test_a_headline_over_silver_or_unstated_labels_is_refused`, `test_a_headline_over_gold_and_ground_truth_is_accepted`, `test_silver_is_reported_in_its_own_non_headline_row` |
+
+Mutation check (G3), each applied by a scratch script that restored the file:
+
+| Mutation | Result |
+|:---|:---|
+| the applicability check in `score_extraction` removed | 3 failed |
+| the headline tier rule in `MetricTable.check` removed | 2 failed |
+| a derived marker given `gold` instead of the lowest tier | 2 failed |
 
 ## Running
 

@@ -569,3 +569,30 @@ and reliability functions keep the old lenient reading (`bool(correct)`, and onl
 - Scoring profile `version` `2026-11-18` to `2026-12-03`; content hash
   `606528b88e228a07f181191524b23461cd3f449456cbd8a794260fd02537e970` before,
   `afe8350d668d6289e1ac180d4b6482be5b430188e76c51811daec4d8da913199` after.
+
+## Intended additions (G3: effective schemas and label tiers)
+
+Nothing here changes a score for a caller that passes neither a schema nor tiers: the
+differential and golden corpora pass unchanged, and `ExtractionScoreResult.to_dict()` keeps
+its old keys.
+
+- **`score_extraction(schema=...)`** scores a document on its effective extraction schema
+  (gold gate design, section 1). An expected field outside it is *not requested*: listed in
+  `not_requested_fields`, never scored or audited, and no part of `overall_score`. This is a
+  deliberate score change for callers that pass a schema: on the v1 schemas an
+  `insurance_claim` is scored on 5 fields instead of the profile's 17, a
+  `corporate_record` on 3 (or its subclass's) instead of 40. A field inside the schema that the
+  prediction leaves out scores 0.0, so a misrouted document scores zeros on its true schema.
+- **A schema the profile cannot score is refused** (`SchemaMismatchError`): another class, a
+  field the class does not declare, or a field typed differently. A placeholder schema
+  (`contract`, `merger_agreement` until the MAUD and CUAD build) raises
+  `PlaceholderSchemaError`: no score is built on it.
+- **Tiers (ADR-0011).** `expected_values` carries `field_tier`; `score_extraction(expected_tiers=...)`
+  reports `field_tiers` and `overall_by_tier`, and refuses a scored field with no tier
+  (`MissingTierError`). A marker derived from the subclass takes the lowest tier of the
+  document's scored labels.
+- **`Measure.label_tiers`** (and `label_tier`: one tier, `mixed` or `none`) joins the measure and
+  its comparability rule. `MetricTable.check` refuses a labelled headline whose measure has a
+  value but rests on silver or states no tier (`SilverInHeadlineError`). This replaces the
+  2026-11-18 decision that gold comes from every layer, for headlines; the per-tier
+  `*_vs_gold` rows of `metrics.yaml` are a follow-up.

@@ -29,6 +29,7 @@ from mailroom_dojo.measures import (
     Measure,
     MeasureError,
     MetricTableError,
+    SilverInHeadlineError,
     Subject,
     UnknownMetricError,
     load_metric_table,
@@ -881,6 +882,8 @@ def _ci(low: float, high: float) -> ConfidenceInterval:
 def _measure(method: str, **overrides: Any) -> Measure:
     fields: dict[str, Any] = {"value": 0.5, "n": 4, "cost_basis": "none", "label_status": "gold"}
     fields.update(overrides)
+    if fields["label_status"] != "none":
+        fields.setdefault("label_tiers", frozenset({"gold"}))
     return Measure(method=method, **fields)
 
 
@@ -1301,3 +1304,31 @@ def test_a_design_id_is_its_own_and_only_a_design_rows(
     edit(raw)
     with pytest.raises(MetricTableError, match=re.escape(expected)):
         load_metric_table(raw)
+
+
+# Headlines read gold and ground truth only (ADR-0011; gold gate design, section 2)
+
+
+@pytest.mark.parametrize(
+    "tiers",
+    [frozenset({"silver"}), frozenset({"gold", "silver"}), frozenset()],
+    ids=["silver", "gold and silver", "no tier stated"],
+)
+def test_a_headline_over_silver_or_unstated_labels_is_refused(tiers: frozenset[str]) -> None:
+    """A labelled headline (accuracy) refuses a measure that rests on silver or states no tier."""
+    with pytest.raises(SilverInHeadlineError, match="accuracy"):
+        load_metric_table().check(_measure("accuracy", label_tiers=tiers))
+
+
+@pytest.mark.parametrize("tiers", [{"gold"}, {"ground_truth"}, {"gold", "ground_truth"}])
+def test_a_headline_over_gold_and_ground_truth_is_accepted(tiers: set[str]) -> None:
+    assert load_metric_table().check(_measure("accuracy", label_tiers=frozenset(tiers))).headline
+
+
+def test_silver_is_reported_in_its_own_non_headline_row() -> None:
+    """A labelled non-headline row takes silver, and a missing headline value (no value, no claim) passes."""
+    table = load_metric_table()
+    row = table.check(_measure("judge_verdict_accuracy", label_tiers=frozenset({"silver"})))
+    assert not row.headline
+    assert table.check(Measure.missing(method="accuracy", reason="gt_missing")).headline
+    assert table.check(_measure("ttft_seconds", value=0.2, label_status="none")).headline

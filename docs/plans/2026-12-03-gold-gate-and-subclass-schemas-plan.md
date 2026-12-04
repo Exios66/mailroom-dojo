@@ -146,6 +146,18 @@ and its rule; each lineage file's hash; the mutation output.
 
 ### G3: the Dojo enforces subclass schemas and reports tiers (Dojo)
 
+> **Build note (2026-12-04, builder's call, owner to confirm).** G3 was built without copying the
+> schemas into the scoring profile. `FieldSpec.subclasses` and `scoring.yaml` are unchanged; the
+> Dojo instead takes the document's effective schema as an argument
+> (`score_extraction(schema=...)`), read through a structural Protocol that the labels package's
+> `EffectiveSchema` satisfies, and checks it against the profile (same class, selected, every field
+> declared with the same type). Reasons: one source of truth for applicability (ADR-0009, no
+> generated copy to drift), the schema id and hash travel with every scored result, and the old
+> parity corpora are untouched because applicability is opted into per call. The scoring
+> profile's content hash therefore does not change. Placeholder schemas are refused. The per-tier
+> `*_vs_gold` rows of `measures/metrics.yaml` are left to a follow-up (G3b); the headline rule is
+> enforced in `MetricTable.check` now.
+
 Files: `packages/dojo/src/mailroom_dojo/profile/` (`FieldSpec.subclasses` filled from the
 effective schemas; an exclude form), `field_scoring/` (a field outside the document's effective
 schema is `not_requested`), `labels_interface/` (passes `field_tier`), `measures/measure.py`

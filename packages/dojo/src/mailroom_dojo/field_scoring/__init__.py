@@ -3,6 +3,12 @@ whole extractions."""
 
 from ..normalization.dates import parse_date
 from ..normalization.money import parse_money
+from .applicability import (
+    PlaceholderSchemaError,
+    SchemaMismatchError,
+    ScoringSchema,
+    check_scoring_schema,
+)
 from .audits import (
     audit_list_field,
     audit_scalar_field,
@@ -21,6 +27,7 @@ from .category_presence import (
 from .entity_lists import EntityListScore, as_list, element_similarity, score_entity_list
 from .extraction import (
     ExtractionScoreResult,
+    MissingTierError,
     UnmappedFieldError,
     field_is_ambiguous,
     is_accepted_unscored_field,
@@ -83,9 +90,13 @@ __all__ = [
     "EntityListScore",
     "ExtractionScoreResult",
     "FieldScorerRegistry",
+    "MissingTierError",
+    "PlaceholderSchemaError",
     "PresenceSimilarity",
     "ResolvedFieldType",
     "ScalarScorer",
+    "SchemaMismatchError",
+    "ScoringSchema",
     "SimilarityBackend",
     "SimilarityFallback",
     "TRACE_FIELDS",
@@ -95,6 +106,7 @@ __all__ = [
     "UnmappedFieldError",
     "active_row_variant",
     "as_list",
+    "check_scoring_schema",
     "audit_list_field",
     "audit_scalar_field",
     "capture_trace",

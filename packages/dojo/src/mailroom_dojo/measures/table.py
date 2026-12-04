@@ -29,7 +29,7 @@ from typing import Any
 
 import yaml
 
-from .measure import Measure, MeasureError
+from .measure import HEADLINE_TIERS, Measure, MeasureError, SilverInHeadlineError
 
 __all__ = [
     "AGENT_STATUSES",
@@ -440,6 +440,10 @@ class MetricTable:
         that needs labels, or whose ground truth is not stated (null, unknown), claims
         ``label_status="none"``; or the cost basis does not
         match the row (a cost needs a basis; any other metric has ``none``).
+
+        A headline row that needs labels (``ground_truth`` required or optional) takes a
+        measure with a value only when its ``label_tiers`` are non-empty and hold gold and
+        ground truth only; anything else raises :class:`SilverInHeadlineError` (ADR-0011).
         """
         row = self.get(measure.method)
         if row.alias_of is not None:
@@ -483,6 +487,17 @@ class MetricTable:
             raise MeasureError(
                 f"{row.id}: not a cost, so cost_basis must be 'none' (got {measure.cost_basis!r})"
             )
+        if row.headline and row.ground_truth in _NEEDS_LABELS and value is not None:
+            if not measure.label_tiers:
+                raise SilverInHeadlineError(
+                    f"{row.id}: a headline needs labels, so its measure states its label tiers "
+                    "(gold and ground_truth only)"
+                )
+            if not measure.label_tiers <= HEADLINE_TIERS:
+                raise SilverInHeadlineError(
+                    f"{row.id}: a headline reads gold and ground truth only; this measure rests on "
+                    f"{', '.join(sorted(measure.label_tiers))}. Report silver in its own row"
+                )
         return row
 
 

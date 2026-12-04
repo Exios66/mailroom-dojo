@@ -37,6 +37,7 @@ class FakeFieldLabel:
 
     value: Any
     status: str = "interim"
+    tier: str = "silver"
     source: str = "claude-interim"
     reviewer: str | None = None
     presence: str = "populated"
@@ -76,9 +77,9 @@ def _claim(**changes: Any) -> FakeDocumentLabels:
         document_id="claim-001",
         doc_class="insurance_claim",
         fields={
-            "claim_number": FakeFieldLabel("CLM-2024-0042", status="gold", reviewer="JJB"),
+            "claim_number": FakeFieldLabel("CLM-2024-0042", status="gold", tier="gold", reviewer="JJB"),
             "claimed_amount": FakeFieldLabel("$12,500.00", status="near_gold"),
-            "adjuster": FakeFieldLabel("Dana Smith", status="hub"),
+            "adjuster": FakeFieldLabel("Dana Smith", status="hub", tier="ground_truth"),
         },
         scorable_fields=frozenset({"claim_number", "claimed_amount"}),
     )
@@ -306,3 +307,40 @@ def test_placeholder_only_categories_are_not_expected():
         hub_rows.presence_expectations_from_hub_row({"cuad_clause_labels": {"Ex": []}}, field="clauses")
         is None
     )
+
+
+def test_tiers_travel_with_the_expected_values(mailroom_profile):
+    """Each scorable field's tier (ADR-0011) is carried beside its status, for per-tier scoring."""
+    values = expected_values(_claim(), mailroom_profile)
+    assert dict(values.field_tier) == {"claim_number": "gold", "claimed_amount": "silver"}
+    result = score_extraction(
+        mailroom_profile, values.class_key, values.fields, values.fields, expected_tiers=values.field_tier
+    )
+    assert result.overall_by_tier == {"gold": 1.0, "silver": 1.0}
+
+
+@pytest.mark.parametrize("tier", ["near_gold", "hub", None])
+def test_a_label_tier_outside_the_vocabulary_is_refused(mailroom_profile, tier):
+    """A status word or a missing tier is never read as a tier, scorable field or not."""
+    for name in ("claim_number", "adjuster"):
+        fields = dict(_claim().fields)
+        fields[name] = FakeFieldLabel("x", status="hub", tier=tier)
+        with pytest.raises(ValueError, match=rf"field '{name}': label tier {tier!r}"):
+            expected_values(_claim(fields=fields), mailroom_profile)
+
+
+@pytest.mark.parametrize(
+    ("tiers", "marker_tier"),
+    [(("gold", "ground_truth"), "ground_truth"), (("gold", "silver"), "silver"), (("gold", "gold"), "gold")],
+)
+def test_a_derived_marker_takes_the_lowest_tier_of_the_documents_labels(mailroom_profile, tiers, marker_tier):
+    """The CMS marker derived from the subclass rests on the document's labels, so it can never be
+    trusted more than the least trusted of them."""
+    fields = {
+        "claim_number": FakeFieldLabel("C-1", status="gold", tier=tiers[0]),
+        "claimed_amount": FakeFieldLabel("$1", status="hub", tier=tiers[1]),
+    }
+    values = expected_values(
+        _claim(fields=fields, scorable_fields=frozenset(fields), subclass="carrier"), mailroom_profile
+    )
+    assert values.field_tier["cms_source_table"] == marker_tier
