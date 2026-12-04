@@ -111,7 +111,8 @@ class StageContract(ConfigModel):
     lineage: str = Field(pattern=r"^[a-z0-9_]+$")
     version: int = Field(ge=1)
     origins: list[str] = Field(min_length=1)
-    run_doc_ids: list[str] = Field(default_factory=lambda: ["_run"])
+    run_doc_ids: list[str]
+    """The doc ids that carry run-level events, not documents. Each contract names its own."""
     max_examples: int = Field(default=20, ge=0)
     rules: list[Rule] = Field(min_length=1)
 
@@ -370,7 +371,7 @@ def _nonempty_when(p: _WhenParams, event: Mapping[str, Any]) -> list[str]:
             reasons.append("wrong_type")
         elif v is _MISSING or v is None:
             reasons.append("missing")
-        elif not isinstance(v, (list, str, Mapping)):
+        elif not isinstance(v, list):  # a string or an object is not a list of tokens
             reasons.append("wrong_type")
         elif len(v) == 0:
             reasons.append("empty")
@@ -452,7 +453,12 @@ def check_run(
     checked = [0] * len(bound)
     failures: list[list[Failure]] = [[] for _ in bound]
     doc_matches: list[dict[str, list[Mapping[str, Any]]]] = [{} for _ in bound]
-    documents: set[str] = set()
+    # A document the run header lists counts even when none of its events arrived, so a
+    # document-scope rule (such as a required intake event) reports it as absent.
+    listed = run.get("document_ids")
+    documents: set[str] = {
+        d for d in (listed if isinstance(listed, list) else []) if isinstance(d, str) and d not in run_docs
+    }
     active = [rule.match.matches_run(run) for rule, _, _ in bound]
 
     for event in events:

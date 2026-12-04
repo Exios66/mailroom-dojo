@@ -272,6 +272,21 @@ def test_the_command_exits_2_on_an_unknown_run(
     assert err.startswith("check_stage_contracts: ") and str(root) not in err
 
 
+def test_the_command_exits_2_on_a_damaged_run_header(
+    record_root: tuple[Path, str], capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """regression: a damaged run.json raises TypeError in read_run, which escaped as a traceback."""
+    root, run_id = record_root
+    module = _cli()
+
+    def damaged(self: Any, run: str) -> Any:
+        raise TypeError("damaged header")
+
+    monkeypatch.setattr(module.EventLog, "read_run", damaged)
+    assert module.main(["--root", str(root), "--run", run_id]) == 2
+    assert capsys.readouterr().err.strip() == "check_stage_contracts: TypeError"
+
+
 def test_the_command_exits_2_on_a_pruned_run(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """regression: a pruned run escaped as a traceback with exit 1 (read as a contract
     failure) and printed the archive's path."""

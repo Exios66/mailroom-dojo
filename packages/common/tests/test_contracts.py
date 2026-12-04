@@ -26,6 +26,7 @@ def _contract(*rules: dict[str, Any], **top: Any) -> StageContract:
         "lineage": "test",
         "version": 1,
         "origins": ["imported_sandbox"],
+        "run_doc_ids": ["_run"],
     }
     body.update(top)
     body["rules"] = list(rules)
@@ -165,6 +166,40 @@ def test_one_event_failing_twice_counts_its_document_once() -> None:
     assert report.zeroed_documents() == {DOC}
 
 
+def test_a_listed_document_with_no_events_is_reported_absent() -> None:
+    """regression: a document the run header lists but whose events are all missing was
+    invisible; a document-scope rule now reports it absent."""
+    rule = {
+        "id": "S0.intake",
+        "stage": "S0",
+        "severity": "error",
+        "class": "integrity",
+        "check": "required_event",
+        "match": {"kind": ["handoff"]},
+    }
+    lost = "b" * 64
+    run = {**RUN, "document_ids": [DOC, lost, "_run"]}
+    report = check_run(_contract(rule), run, [_event(kind="handoff")])
+    assert report.documents == 2
+    assert [(f.doc_id, f.reason) for f in report.results[0].examples] == [(lost, "absent")]
+
+
+def test_a_contract_must_name_its_run_doc_ids() -> None:
+    """Which doc ids are run-level is the contract's own setting, never a code default."""
+    from pydantic import ValidationError
+
+    body = {
+        "contract": "stages",
+        "lineage": "t",
+        "version": 1,
+        "origins": ["imported_sandbox"],
+        "rules": [RANGE],
+    }
+    StageContract.model_validate({**body, "run_doc_ids": ["_run"]})  # valid with it
+    with pytest.raises(ValidationError, match="run_doc_ids"):
+        StageContract.model_validate(body)
+
+
 def test_a_report_survives_pickle_and_deepcopy() -> None:
     """A report can cross a process boundary (a gateway hands reports between workers)."""
     import copy
@@ -223,8 +258,10 @@ def test_required_field_missing_and_null() -> None:
         ({"stage": "review", "causes": []}, ["empty"]),
         ({"stage": "review"}, ["missing"]),
         ({"stage": "review", "causes": 3}, ["wrong_type"]),
+        ({"stage": "review", "causes": "low"}, ["wrong_type"]),  # regression: a string passed
+        ({"stage": "review", "causes": {"low": 1}}, ["wrong_type"]),  # regression: an object passed
     ],
-    ids=["has-cause", "not-review", "empty", "absent", "wrong-type"],
+    ids=["has-cause", "not-review", "empty", "absent", "wrong-type", "string", "object"],
 )
 def test_nonempty_when_only_applies_under_its_condition(decision: dict[str, Any], reasons: list[str]) -> None:
     """nonempty_when: a document that ended in review must name a cause; others are not checked."""
@@ -344,6 +381,7 @@ def test_malformed_contracts_are_refused(tmp_path: Path, rules: list[dict[str, A
                 "lineage": "t",
                 "version": 1,
                 "origins": ["imported_sandbox"],
+                "run_doc_ids": ["_run"],
                 "rules": rules,
             }
         )
