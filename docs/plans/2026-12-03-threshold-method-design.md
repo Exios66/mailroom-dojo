@@ -4,6 +4,12 @@
 
 > **Amended 2026-12-03.** `2026-12-03-gold-gate-and-subclass-schemas-design.md` adds policy entries to the registry: the audit rate and minimum, the gate's wrong-accept bar and the subclass derivation limits. `dojo fit` reads gold and ground truth labels only (ADR-0011). See `docs/plans/README.md` for what is current.
 
+> **Amended 2026-12-04 (owner ruling Q3, design integration).** Every "dev" below that names where
+> the fit reads means the `calibration` set (1,000 documents in runbook-v2): cutoffs and bands are
+> fitted and cross-fitted on calibration only. Dev stays for admission arms; held-out (the
+> "test split" below) is read only at a release sign-off. `FIT_SPLIT` in `mailroom_dojo.fit` and
+> the split cross-check enforce it.
+
 Status: approved by the owner (2026-12-03). The cost values in it are provisional by the
 owner's decision; they are chosen after the first baseline run (section 4). The build plan is
 `2026-12-03-threshold-method-plan.md`. It proposes an

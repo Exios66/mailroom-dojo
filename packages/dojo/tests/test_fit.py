@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from dojo_testkit import REPOSITORY_ROOT, synthetic_rows, write_dev_splits, write_rows
+from dojo_testkit import REPOSITORY_ROOT, synthetic_rows, write_fit_splits, write_rows
 from mailroom_common.errors import ConfigError
 from mailroom_dojo import cli
 from mailroom_dojo import fit as fit_module
@@ -30,7 +30,7 @@ REGISTRY = REPOSITORY_ROOT / "config" / "thresholds.yaml"
 @pytest.fixture
 def workspace(tmp_path: Path) -> dict[str, Path]:
     """A copy of the committed registry, a synthetic rows file, split assignments putting every
-    synthetic document in dev and a labels manifest, all under tmp_path."""
+    synthetic document in the fit split (calibration) and a labels manifest, all under tmp_path."""
     registry = tmp_path / "thresholds.yaml"
     shutil.copyfile(REGISTRY, registry)
     labels = tmp_path / "manifest.json"
@@ -39,7 +39,7 @@ def workspace(tmp_path: Path) -> dict[str, Path]:
         "registry": registry,
         "rows": write_rows(tmp_path / "rows.jsonl", synthetic_rows()),
         "labels": labels,
-        "splits": write_dev_splits(tmp_path / "assignments.jsonl", synthetic_rows()),
+        "splits": write_fit_splits(tmp_path / "assignments.jsonl", synthetic_rows()),
         "out": tmp_path / "thresholds-fitted.yaml",
     }
 
@@ -545,13 +545,14 @@ def test_silver_rows_are_refused(workspace):
     assert raised.value.context["silver_rows"] == 3
 
 
-@pytest.mark.parametrize("split", ["test", "heldout", "calibration"])
-def test_rows_outside_dev_are_refused(workspace, split):
-    """No test or held-out row is fitted: a row whose split field is not dev is refused, with the count."""
+@pytest.mark.parametrize("split", ["test", "heldout", "dev", "pool"])
+def test_rows_outside_the_fit_split_are_refused(workspace, split):
+    """Only calibration rows are fitted (owner ruling Q3, 2026-12-04): a row whose split field is
+    dev, pool, test or held-out is refused, with the count."""
     rows = synthetic_rows()
     rows[5]["split"] = split
     write_rows(workspace["rows"], rows)
-    with pytest.raises(ConfigError, match="dev rows only") as raised:
+    with pytest.raises(ConfigError, match="calibration rows only") as raised:
         fit(workspace["registry"], workspace["rows"], splits_path=workspace["splits"], inputs={})
     assert raised.value.context["rows_by_split"] == {split: 1}
 
@@ -565,19 +566,20 @@ def committed_ids(set_name: str) -> list[str]:
     return sorted(item["id"] for item in rows if item["set"] == set_name)
 
 
-@pytest.mark.parametrize("case", ["heldout-in-committed-splits", "absent", "retired"])
-def test_a_document_the_split_assignments_do_not_put_in_dev_is_refused(workspace, capsys, monkeypatch, case):
+@pytest.mark.parametrize("case", ["heldout-in-committed-splits", "dev-in-committed-splits", "absent", "retired"])
+def test_a_document_the_split_assignments_do_not_put_in_calibration_is_refused(workspace, capsys, monkeypatch, case):
     """Regression (PR #67 adversarial review, finding 3): a row's own ``split`` was trusted, so a
-    held-out document labelled dev was fitted. Each row's document is checked against the split
+    held-out document labelled with the fit split was fitted. Each row's document is checked against the split
     assignments: one they put in another set, leave out or list as retired is refused, exit 2,
     naming the row number and never the document id. The held-out case uses the committed
-    assignments through the default ``--splits``, with every other row a committed dev document."""
+    assignments through the default ``--splits``, with every other row a committed calibration
+    document; the dev case guards the owner ruling (Q3) that the fit reads calibration, never dev."""
     rows = synthetic_rows()
     splits = rows
-    if case == "heldout-in-committed-splits":
-        for item, doc_id in zip(rows, committed_ids("dev"), strict=False):
+    if case.endswith("-in-committed-splits"):
+        for item, doc_id in zip(rows, committed_ids("calibration"), strict=False):
             item["doc_id"] = doc_id
-        rows[5]["doc_id"] = committed_ids("heldout")[0]
+        rows[5]["doc_id"] = committed_ids(case.removesuffix("-in-committed-splits"))[0]
         monkeypatch.chdir(REPOSITORY_ROOT)
     elif case == "absent":
         splits = rows[:5] + rows[6:]
@@ -586,16 +588,17 @@ def test_a_document_the_split_assignments_do_not_put_in_dev_is_refused(workspace
             "# synthetic\n" + rows[5]["doc_id"] + "\n", encoding="utf-8"
         )
     write_rows(workspace["rows"], rows)
-    write_dev_splits(workspace["splits"], splits)
+    write_fit_splits(workspace["splits"], splits)
     arguments = ["fit", "--registry", str(workspace["registry"]), "--rows", str(workspace["rows"])]
     arguments += ["--out", str(workspace["out"])]
-    if case != "heldout-in-committed-splits":
+    if not case.endswith("-in-committed-splits"):
         arguments += ["--splits", str(workspace["splits"])]
     assert cli.main(arguments) == 2
     err = capsys.readouterr().err
-    assert "split assignments put in dev only" in err and "row=6" in err
+    assert "split assignments put in calibration only" in err and "row=6" in err
     expected = {
         "heldout-in-committed-splits": "rows_by_assigned_set={'heldout': 1}",
+        "dev-in-committed-splits": "rows_by_assigned_set={'dev': 1}",
         "absent": "absent_rows=1",
         "retired": "retired_rows=1",
     }[case]

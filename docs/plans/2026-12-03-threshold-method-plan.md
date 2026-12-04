@@ -7,7 +7,7 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** One registry of every number the workspace decides with, and one fit command that
-picks the fitted ones by minimising expected cost, cross-fitted on dev, writing a hashed file
+picks the fitted ones by minimising expected cost, cross-fitted on the calibration set (owner ruling Q3; the plan first said dev), writing a hashed file
 that runs pin.
 
 **Architecture:** The registry loader is domain-free and lives in `mailroom_common`, so every
@@ -231,7 +231,7 @@ build differs from the tasks above:
 
 - **`FitRow` has three more fields**: `label_tier` (`gold`, `ground_truth`, `silver`), `split`
   and `decision_point` (a fitted id without `fitted.`). `fit` refuses rows labelled silver
-  (ADR-0011) and any split field but `dev`, with the counts; rows for several decision points
+  (ADR-0011) and any split field but `calibration` (owner ruling Q3, 2026-12-04; first built as `dev`), with the counts; rows for several decision points
   share one file, and a decision point the registry does not hold is refused. As built (PR #67
   adversarial review): a row's own `split` is not trusted alone. Each row's document is checked
   against the committed split assignments (`--splits`, default
