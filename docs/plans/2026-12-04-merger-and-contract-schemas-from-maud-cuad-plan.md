@@ -90,7 +90,8 @@ plan and the design differ, the design wins, except for the deviations listed be
   it. A task that changes any of them: (1) runs
   `field_evidence_report.py --date <today> --label-set <set>` (`current` until Task 7; from
   it, both sets, with the readers on `current` until condition C's audit round passes), a new
-  dated file beside the old ones; (2) points the three readers at the new date:
+  dated file beside the old ones (`field-evidence-<date>` for `current`, and from Task 7
+  `field-evidence-<set>-<date>` for any other set); (2) points the three readers at the new date:
   `test_evidence.py` `REPORT_DATE`, `test_evidence_rules.py` `REPORT_JSON` and `test_contracts.py`
   `REPORT_JSON`; (3) sets `derive_schemas.py`'s `--report` default to the new file (G2's
   `test_committed_lineages_are_current` runs `main(["--check"])` with that default); (4) runs
@@ -98,7 +99,8 @@ plan and the design differ, the design wins, except for the deviations listed be
   logged) and checks `derive_schemas.py --check` exits 0; (5) runs
   `derive_schemas.py --calibrate --date <today>` (its report records the evidence report's hash) and
   checks that `test_the_committed_policy_matches_the_committed_calibration` passes; if the chosen
-  values moved, stop and tell the owner (a person copies them). Tasks 1, 3, 7 and 9 carry this step.
+  values moved, stop and tell the owner (a person copies them). Tasks 1, 3, 6, 7 and 9 carry this
+  step.
 
 ## Approval conditions (owner, 2026-12-04)
 
@@ -115,11 +117,14 @@ State of `main` at `208f8b1` (2026-12-04), and what each piece means for this pl
   takes gold and ground truth only and raises `SilverInHeadlineError` otherwise; `score_extraction`
   reports `overall_by_tier` with silver kept apart. The Dojo keeps its own copy of the status-to-tier
   map, `STATUS_TIER` in `measures/measure.py`, and `test_status_tiers_are_the_client_profiles_tiers`
-  holds it equal to the profile's `tiers:`. Task 1 therefore changes both (the profile and
-  `STATUS_TIER`) and adds two Dojo tests: `test_transformed_heuristic_never_reaches_a_headline` (a
+  holds it equal to the profile's `tiers:`. The labels interface keeps a third copy of the status
+  words, `LABEL_STATUSES` in `labels_interface/__init__.py`, and `expected_values` refuses any other
+  status. Task 1 therefore changes all three (the profile, `STATUS_TIER` and `LABEL_STATUSES`) and
+  adds two Dojo tests: `test_transformed_heuristic_never_reaches_a_headline` in `test_measure.py` (a
   measure over a `transformed_heuristic` cell raises `SilverInHeadlineError` as a headline) and
-  `test_transformed_exact_reports_as_ground_truth` (an exact cell lands in
-  `overall_by_tier["ground_truth"]`).
+  `test_transformed_exact_reports_as_ground_truth` in `test_extraction_scoring.py` (a document with a
+  `transformed_exact` label goes through `expected_values` on the regenerated committed profile and
+  `score_extraction`, and the field lands in `overall_by_tier["ground_truth"]`).
 - **Effective schemas (G3).** Scoring reads each document's effective extraction schema (its
   subclass lineage, else the class core with a `schema_warnings` entry); a placeholder lineage is
   refused (`PlaceholderSchemaError`). The merger and contract lineages on `main` are placeholders
@@ -129,19 +134,24 @@ State of `main` at `208f8b1` (2026-12-04), and what each piece means for this pl
   plan adds no review cause and no pipeline stage. If a task adds a review cause, it adds it to the
   `review_causes` dictionary with its family, because the `legacy` stage contract scores 0 for any
   cause outside that dictionary.
-- **Threshold registry, fit and judge band (PRs #61, #67 and #68, open).** The owner's rulings on
-  #68 (judge band fitted per class and per subclass, a 10% miss-rate bar per subclass, a small
-  subclass borrows its own class's band, a subclass with no signal goes to human review while
-  keeping that queue small) apply to the merger and contract subclasses Task 10 creates. Task 10
-  lists each new subclass with its labelled count per split set and says whether it gets its own
-  band or borrows its class's. If #61, #67 and #68 have not merged when Task 10 starts, it records
-  the list and the registry entries follow in the threshold plan's next task.
+- **Threshold registry, fit and judge band (PRs #61, #67 and #68, open).** #61 adds
+  `config/thresholds.yaml`, the one registry for every decision number, with the gold gate's
+  `gold_gate.*` policy entries; condition C's audit bar is read from there (after PR #61 merges).
+  The owner's rulings on #68 (judge band fitted per class and per subclass, a 10% miss-rate bar per
+  subclass, a small subclass pooled within its own class when `policy.judge_band_class_pool` is 1,
+  never with another class, a subclass with no signal goes to human review while keeping that queue
+  small) apply to the merger and contract subclasses Task 10 creates. Task 10 lists each new
+  subclass with its labelled count per split set and says whether it is fitted on its own rows or
+  pooled within its class. If #61, #67 and #68 have not merged when Task 10 starts, it records the
+  list and the registry entries follow in the threshold plan's next task.
 - **The held-out replication test.** On `main` since #29 (`heldout_set: heldout` in
   `derivation-rules.yaml`); the owner's 2026-12-04 ruling makes it the one sanctioned held-out use,
   and #69 (open) writes that into `.claude/rules/label-work.md`. #69 also records the pooled
   held-out evidence counts (which Tasks 7 and 10 read through the evidence report) as an open owner
   question, not an exception. Task 10 does not merge until the owner answers it; if the answer
-  removes held-out from the pooled counts, Task 7's report step is re-run without them first.
+  removes held-out from the pooled counts, that is a code change first (`evidence.py` counts every
+  set into the pooled numbers on `main`; a new evidence-rules key would leave the held-out set out
+  of them, with its test, in its own pull request), and then Task 7's report step is re-run.
 - **Specialist prompts and draft field contracts (#32, open; ADR-0018 and ADR-0019 proposed).** #32
   carries draft field contracts for this plan's merger and contract fields and generates the
   specialist prompts from the schemas and contracts. Task 9 starts from those drafts when #32 is on
@@ -169,20 +179,34 @@ On top of that:
   every pull request, so no later change can move the transform's bytes unnoticed.
   `mailroom-labels import-transformed --check` gives the same answer from the command line.
 - **A second, independent rebuild.** Before Task 6 merges, its reviewer rebuilds the snapshot in a
-  fresh clone at the pull request's head, with a new virtual environment, and compares two hashes
-  with the committed ones: the git tree id of the snapshot folder
-  (`git rev-parse HEAD:labels/<snapshot>` after staging the rebuild) and the sha256 of its
-  `manifest.json`. The pull request quotes both, with the Python version and the installed versions
-  of `pydantic`, `pyyaml` and `typer` (the workspace has no dependency lock).
+  fresh clone at the pull request's head, with a new virtual environment: it deletes
+  `labels/<snapshot>/`, rebuilds it with the command, runs `git add -A labels/<snapshot>` and
+  compares `git write-tree --prefix=labels/<snapshot>/` (the tree id of the index, which now holds
+  the rebuild) with `git rev-parse HEAD:labels/<snapshot>` (the committed tree id), and the sha256
+  of the rebuilt `manifest.json` with the committed one; `git status --short` must print nothing.
+  The pull request quotes both pairs, with the Python version and the installed versions of
+  `pydantic`, `pyyaml` and `typer` (the workspace has no dependency lock).
 - **Nothing outside the files.** The transform reads no clock, environment variable, network or
-  model. Task 6 adds `test_transform_runs_isolated`: it runs `build_transformed` in a subprocess
-  with an empty environment, no network (sockets made to raise in that process before the import)
-  and the clock frozen through the transform's own injected `now` argument (the transform takes no
-  time otherwise), and gets the committed bytes.
+  model. Task 6 adds `test_transform_runs_isolated`: it builds a synthetic Hub snapshot with
+  `labels_testkit` in `tmp_path`, then runs `build_transformed` on it in a subprocess whose
+  bootstrap, after the imports and before the call, replaces `os.environ` with a mapping whose every
+  read (`[]`, `get` with or without a default, `in`, iteration) raises, and makes
+  `socket.socket`, `socket.create_connection`, `socket.getaddrinfo`, `time.time` and
+  `time.time_ns` raise; the subprocess's bytes must equal an in-process build of the same fixture
+  (the committed snapshot's bytes are the drift test's job). Two positive controls run the same
+  bootstrap around `os.environ.get("X", "d")` and around a socket connect, and each must fail.
 - **Every outcome is accounted for, independently.** The ledger (Task 8) reconciles the outcome
-  counts against a count made without the transform: per class, the Hub rows times the spec fields
-  that apply to the class, minus the documented exclusions (the Mixed Cash/Stock consideration
-  fields). The two must match per class, field and split set; the pull request quotes both.
+  counts against a count made without the transform's code, from the raw Hub rows and the rule
+  files' `absent_on` lists. Per class, field and split set: for a field whose rule is `map`,
+  `presence`, a parser or `span_candidates`, expected = the Hub rows of the class in that set (each
+  row gets exactly one outcome for the field, `unlabelled_source` included); for an
+  `absence_by_answer` field, expected = the rows whose source answer is in its `absent_on` list plus
+  the rows with no answer for its `source_key` (every other answer leaves the field unconsidered:
+  All Stock, Mixed Cash/Stock, the mixed election answer and any other one for `exchange_ratio`;
+  All Cash, the mixed answers and any other one for `per_share_cash_amount`); a row whose stored
+  label JSON does not parse counts once for every field of its class (it is `unresolved_parse`
+  for each, Task 5). The outcome counts must equal the expected counts per class, field and set;
+  the pull request quotes both tables.
 
 ### C. The transformed labels are evaluated for alignment and reviewed
 
@@ -205,47 +229,89 @@ On top of that:
 - **Agreement with existing labels (Task 8).** The rank evaluation (heuristic against silver) and
   the ledger's disagreement lists (transform against every silver layer, the 32 interim `parties`
   corrections, the consideration contradictions) are the measured alignment, reported per tier and
-  per split set with sample sizes and Wilson intervals. Decisions use non-held-out cells only: the
-  gate-candidate id lists and the rank evaluation's `known` cells and recommendation exclude
-  `heldout` and `heldout-retired` documents, which appear as counts only (held-out in its own row,
-  `heldout-retired` in its own bucket). `test_ledger_lists_no_heldout_ids` and
-  `test_rank_evaluation_ignores_heldout_cells` pin this.
-- **A signed audit round before anything is built on the labels.** After Task 8, a gate round
-  (the gold gate plan's G6 tooling, `packages/dojo/scripts/gate_round.py`, after G6 merges) samples
-  the `dev` split only: per transformed field, a stratified sample of `transformed_exact` cells, and
-  every `transformed_heuristic` and `unresolved_*` cell up to the round's size; the packet script
-  refuses a held-out document, with its test. The packet with values goes to the project's shared
-  files, never into git; the repository keeps ids, counts and hashes. A person reviews and signs it
-  (an agent never signs, fills in initials or marks its own output reviewed). The round passes when,
-  for every field with at least `min_audited` exact cells audited, the 95% Wilson upper bound of the
-  exact-cell error rate is at most `max_exact_error_upper`; both numbers are provisional and live in
-  `rank-evaluation.yaml` (proposed: 30 and 0.05), set by the owner. A field below `min_audited`
-  is reported, not counted. Until a signed round passes: no Task 10 selection, no
-  `derive_schemas.py --calibrate` run and no fit reads the `transformed` set, and the headline and
-  fit readers keep reading the `current` set. Task 6 adds
-  `test_current_set_holds_no_unaudited_transformed_snapshot`: the `current` set (the set field
-  evidence, headlines and fits read) holds no `transformed` snapshot, and a set may add one only
-  with an `audit_round: <round id>` key naming a signed round (a positive control: a set with that
-  key is accepted). Until the round passes, the report step of Tasks 7 and 9 writes the `transformed`-set
-  report beside a `current`-set one, and `derive_schemas.py`'s `--report` default, its lineages and
-  `--calibrate` stay on the `current`-set report; Task 10 moves them to the `transformed` set after
-  the round passes. An exact-cell disagreement found by the audit stops the build and goes to the
-  owner with the affected rule.
+  per non-held-out split set (`pool`, `calibration`, `dev`) with sample sizes and Wilson intervals.
+  No agreement, disagreement or contradiction is computed on `heldout` or `heldout-retired` cells:
+  they appear only as outcome counts (held-out in its own row, `heldout-retired` in its own bucket),
+  and the gate-candidate id lists and the rank evaluation's `known` cells and recommendation leave
+  them out. `test_ledger_lists_no_heldout_ids` (no held-out or retired id, and no agreement or
+  disagreement figure, for either bucket) and `test_rank_evaluation_ignores_heldout_cells` pin this.
+- **A signed audit round before anything decides on the labels.** After Task 8 and Task 8a, a
+  gate round on the gold gate plan's G6 tooling (`packages/dojo/scripts/gate_round.py`; G6 reads its
+  policy from `config/thresholds.yaml`, so the round waits on G6 and on PR #61) audits the
+  `transformed` snapshot on the `dev` split only. The packet script refuses a `heldout` or
+  `heldout-retired` document, with its test.
+  - *What the packet holds.* G6 builds cells from label-set rows (`build_cells(label_set, split)`),
+    so a packet holds written rows only: a sample of `transformed_exact` cells and every
+    `transformed_heuristic` cell on `dev`. An `unresolved_*` or `unlabelled_source` outcome writes
+    no row and is not in the packet; the ledger (Task 8) lists their `dev` ids and counts as
+    candidates for a later gold gate round on those fields, which needs its own go-ahead.
+  - *The sample.* Per class (`merger_agreement`, `contract`), G6's allocation over the class's `dev`
+    exact cells: `gold_gate.audit_rate` (0.10) or `gold_gate.audit_min_per_class` (59), whichever is
+    larger, stratified per field; each transformed field also gets at least
+    `transform_audit.min_audited_per_field` audited exact cells, or all of its `dev` exact cells
+    when it has fewer. All three are provisional `policy` entries in `config/thresholds.yaml` (the
+    first two are G6's, the third is new, proposed 5, set by the owner); none is in code or in
+    `rank-evaluation.yaml`.
+  - *The one pass rule, per class.* A class passes when the one-sided Clopper-Pearson upper 95%
+    bound of the error rate over its audited exact cells, pooled across its fields, is at most
+    `gold_gate.gate_wrong_accept_upper_95` (0.05): G6's own bound and bar, so a transform audit
+    and a gold gate round are judged alike. With no error the bound is 0.0495 at 59 audited cells
+    (0.0503 at 58; 0.095 at 30); one error needs 93 cells and two need 124. The pooled sample is
+    drawable on `dev`, which holds 59 `merger_agreement` and 247 `contract` documents
+    (`splits/runbook-v2/assignments.jsonl`), each with several transformed fields (inferred: the
+    per-field `dev` exact counts come from Task 8's ledger). A per-field bar is not: a merger field
+    has at most 59 `dev` cells, and the 95% Wilson bound an earlier draft used needs 73 clean cells
+    (0.1135 at 30, 0.0611 at 59), so no merger field could pass it.
+  - *Coverage, not a second bar.* Per field the round records `audited` and `errors` and the bound
+    for information. A field with fewer audited exact cells than its floor (possible only when it
+    has fewer `dev` exact cells than that) is recorded `not_audited` for its class, and no deciding
+    reader reads that class's cells of it until the owner decides on it.
+  - *Errors are findings.* Each audited exact cell the reviewer marks wrong counts in the bound and
+    goes to the owner as a finding naming its field, rule and `transform_hash`; no other stop rule
+    applies. A class that fails is read by no deciding reader; the owner decides whether the rule
+    changes (a new transform file, so a new snapshot id, snapshot and round) or the field drops.
+  - *Tiers.* A confirmed exact cell keeps tier ground truth (the round writes no row for it); a
+    corrected one becomes gold through the round's signed gate row (design section 7, ADR-0011),
+    like any cell a signed round corrects. Heuristic cells are reviewed as their own stratum and
+    never count in the bound; a confirmed one stays silver, and `transformed:heuristic` moves up the
+    precedence only by the owner's decision after Task 8's rank evaluation.
+  - *Who computes the verdict.* Task 8a extends G6's `gold_gate/outcome.py` and round file with the
+    per-class verdict (bound, audited cells, errors, `pass` or `fail`) and the per-field record,
+    with its tests.
+  - *Signing.* The packet with values goes to the project's shared files, never into git; the
+    repository keeps ids, counts and hashes. A person reviews and signs (`gate_round.py sign
+    --initials`); an agent never signs, fills in initials or marks its own output reviewed.
+  - *What waits for it.* Until a signed round passes for a class, no deciding reader reads that
+    class's transformed rows: Task 10's selection, `derive_schemas.py` (its lineages, `--check` and
+    `--calibrate`), the threshold fit and any headline. The guard is Task 6's
+    `labelset.require_audited`: a deciding reader given a set that holds a `transformed` snapshot
+    refuses it unless the set's `audit_round` names a round folder under
+    `config/clients/mailroom-dataset/gate-rounds/<round_id>/` that is signed, names that snapshot
+    and records a passing class; it then keeps only the passing classes' rows, less the fields
+    recorded `not_audited`. Until then the report step of Tasks 7 and 9 writes the
+    `transformed`-set report beside the `current`-set one, and `derive_schemas.py`'s `--report`
+    default, its lineages and `--calibrate` stay on the `current`-set report; Task 10 moves them
+    after the round passes.
+  - *Scope of the gate.* The owner is asked whether the audit gates selection (Task 10 and
+    `derive_schemas.py`) or only fits and headlines. Until the answer, the plan keeps the stricter
+    gate. Relaxing it is one change: drop `derive_schemas.py` from `require_audited`'s callers and
+    Task 10's dependency on the round; the fit and headline readers keep the guard either way.
 - **Review of the build.** Each task's pull request gets the one fresh Opus pre-PR review the PR
-  flow requires. Tasks 5, 6 and 8 (the transform, the snapshot and the evaluation) get an
-  adversarial Opus review instead, which re-runs the rebuild and the evaluation and tries to break
-  the reproducibility and alignment claims above. Every task merges only with the owner's
+  flow requires. Tasks 5, 6, 8 and 8a (the transform, the snapshot, the evaluation and the audit
+  verdict) get an adversarial Opus review instead, which re-runs the rebuild and the evaluation
+  and tries to break the reproducibility and alignment claims above. Every task merges only with the owner's
   go-ahead, and its shipped evidence goes on tracker #21 and the evidence map #45.
 
 ## Deviations from the design (recorded)
 
 - **The audit round (approval condition C).** Design section 7 samples transformed cells at the
-  class's rate and lets confirmed exact cells stay ground truth like Hub cells. This plan samples
-  per field (a stratified sample of exact cells plus every heuristic and unresolved cell, `dev`
-  only), sets a pass bar, and lets nothing (selection, calibration, fit, headline) read the
-  `transformed` set until a signed round passes. The owner's approval conditions of 2026-12-04 ask
-  for it.
-
+  class's rate inside the ordinary gold gate rounds; confirmed exact cells stay ground truth and
+  corrected ones become gold. This plan keeps the per-class rate, bound and bar of G6 and the
+  tiers, and adds: a dedicated `dev`-only round over the transformed snapshot before anything
+  decides on it, a per-field floor of audited exact cells, every heuristic cell in the packet (not
+  counted in the bound), and a guard that keeps selection, calibration, fits and headlines off a
+  class's transformed rows until its round passes. The owner's approval conditions of 2026-12-04
+  ask for it.
 - The ordinal scorer's type is `matching_right_period_ordinal`, not `ordinal`: a plug-in type is
   registered by name, and its scale is a constant the Dojo pins to the vocabulary file (the Dojo
   does not import the dictionaries package).
@@ -256,15 +322,16 @@ On top of that:
   (a script never rewrites that hand-written, commented file).
 - The family layer and its calibration (design 10.3) were built by G2 (#29), not by this plan; Task
   10 is the merger and contract selection on it.
-- The build is eleven pull requests, not the design's five steps: the design's step 1 is split into
-  Tasks 1 and 4 to 8, its step 2 into Tasks 2 and 3, and the field contracts (Task 9) come before
-  the selection (Task 10), which refuses an add without a contract.
+- The build is twelve pull requests, not the design's five steps: the design's step 1 is split into
+  Tasks 1 and 4 to 8, its step 2 into Tasks 2 and 3, Task 8a extends G6 for condition C's audit
+  round, and the field contracts (Task 9) come before the selection (Task 10), which refuses an add
+  without a contract.
 
 ## Not in this plan
 
 - The master-design amendment: owner sign-off first, then the mirror into `docs/specs/`.
 - Building the gate round tooling (the gold gate plan's G6); this plan uses it for condition C's
-  audit round.
+  audit round, and Task 8a only extends its outcome and round file.
 - Headline and silver Dojo rows for transformed labels (design 10.5): after the audit round passes,
   on G3's tier split (on `main` since #53).
 - The design's follow-ups (section 9): the mixed MAUD sub-questions, the `per_share_cash_amount`
@@ -284,9 +351,9 @@ status-word copy left behind (dictionary, glossary, Dojo constant, README list) 
 the parser slow. Task 2. 7. A heuristic cell can never reach a headline, and an exact cell is
 reported under `ground_truth` (condition A, Task 1). 8. A fresh build in a fresh clone gives the
 committed snapshot's bytes, and the test suite fails on drift (condition B, Task 6). 9. A written row
-outside its field's vocabulary fails the ledger, no held-out id reaches a decision list, and nothing
-reads the `transformed` set for selection, calibration, fit or headline before a signed `dev` audit
-round passes (condition C, Tasks 6 and 8).
+outside its field's vocabulary fails the ledger, no held-out id or agreement figure reaches a
+decision list, and no deciding reader reads a class's transformed rows before a signed `dev` audit
+round passes for that class under G6's bound (condition C, Tasks 6, 8 and 8a).
 
 ---
 
@@ -306,13 +373,14 @@ round passes (condition C, Tasks 6 and 8).
   `packages/dictionaries/scripts/render_glossary.py`
 - Modify: `packages/dojo/src/mailroom_dojo/measures/measure.py` (`LABEL_STATUS_WORDS` and
   `STATUS_TIER`, approval condition A),
-  `labels_interface/__init__.py` (the `status` docstring), `packages/dojo/README.md` (layer kinds)
+  `labels_interface/__init__.py` (`LABEL_STATUSES` and the `status` docstring),
+  `packages/dojo/README.md` (layer kinds)
 - Modify: `packages/labels/tests/labels_testkit.py` (`transformed_row(...)`)
 - Create: `docs/adr/0017-transformed-labels-from-expert-label-sets.md`; modify `docs/adr/README.md`
 - The report step (global constraints): the regenerated profile changes the report's header.
 - Test: `test_profile.py`, `test_layers.py`, `test_labelset.py`, `test_status_copies.py` (labels);
   `packages/dictionaries/tests/test_shipped.py` (`test_label_status_words_are_exact` gains both
-  words); `packages/dojo/tests/test_measure.py`
+  words); `packages/dojo/tests/test_measure.py`, `test_extraction_scoring.py`
 
 **Interfaces:**
 - `STATUS_WORDS` gains `transformed_exact`, `transformed_heuristic`; `LAYERS` and `SNAPSHOT_KINDS`
@@ -337,12 +405,13 @@ round passes (condition C, Tasks 6 and 8).
   `test_transformed_kind_is_not_read_as_review`. In `test_labelset.py`: two `transformed` snapshots
   in one set are refused. In `test_measure.py`: a measure over one `transformed_exact` and one
   `transformed_heuristic` cell has `label_status == "mixed"`;
-  `test_transformed_heuristic_never_reaches_a_headline` and
-  `test_transformed_exact_reports_as_ground_truth` (approval condition A). The existing copy tests go red once
+  `test_transformed_heuristic_never_reaches_a_headline`. In `test_extraction_scoring.py`:
+  `test_transformed_exact_reports_as_ground_truth`, driven through `expected_values` on the
+  regenerated committed profile (approval condition A). The existing copy tests go red once
   `models.py` changes alone.
 - [ ] **Step 2: Run** the labels and Dojo suites -> the new tests FAIL.
 - [ ] **Step 3: Change `models.py`, then every copy** (dictionary ranks, glossary order and its
-  render, lock, Dojo constant, docstring, README), the reader and `SINGLE_SNAPSHOT_KINDS`, then
+  render, lock, the two Dojo constants, docstring, README), the reader and `SINGLE_SNAPSHOT_KINDS`, then
   `build_profile.py`, then regenerate the profile with `--reuse-sources`, then the report step.
 - [ ] **Step 4: Run** the labels, dictionaries and Dojo suites -> PASS; `render_glossary.py --check`
   and `build_profile.py --reuse-sources ... --check` exit 0. Mutation: drop `transformed_heuristic`
@@ -599,14 +668,26 @@ round passes (condition C, Tasks 6 and 8).
 **Files:**
 - Create: `packages/labels/src/mailroom_labels/importers/transformed.py`
 - Modify: `importers/__init__.py`, `cli.py` (`import-transformed` with `--check` through
-  `_run_import`, and `trace`), `config/clients/mailroom-dataset/label-sets.yaml` (a `transformed`
-  set: the `current` members plus the new snapshot), `labels/README.md`, `packages/labels/README.md`
-  (both commands)
+  `_run_import`, and `trace`), `config/clients/mailroom-dataset/label-sets.yaml` (schema
+  `mailroom-labels/label-sets/v2`; a `transformed` set: the `current` members plus the new
+  snapshot, with no `audit_round` yet), `labels/README.md`, `packages/labels/README.md` (both
+  commands, the guard)
+- Modify (condition C's guard): `packages/labels/src/mailroom_labels/labelset.py`
+  (`LABEL_SETS_SCHEMA` becomes `mailroom-labels/label-sets/v2`; `load_label_set_names`, which today
+  allows only `description` and `snapshots` in a set, also accepts an optional `audit_round`;
+  `require_audited`, below), `packages/labels/scripts/field_evidence_report.py` (calls it; a
+  `transformed` set without a passed round is counted only with `--unaudited`, and the report's
+  header records `audit` as the round id or `none`), `packages/labels/scripts/derive_schemas.py`
+  (refuses a `--report` whose header records a counted `transformed` snapshot with `audit: none`,
+  for the lineages, `--check` and `--calibrate`); the report step (the report's header gains
+  `audit`)
 - Create (by the command, never by hand): `labels/transformed-hub-ccd040f6-t<8 hex>/`
-- Test: `packages/labels/tests/test_import_transformed.py` (with `test_transform_runs_isolated` and
-  `test_current_set_holds_no_unaudited_transformed_snapshot`, conditions B and C), `test_cli.py`,
+- Test: `packages/labels/tests/test_import_transformed.py` (with `test_transform_runs_isolated`,
+  condition B), `test_labelset.py` (the guard's tests, condition C), `test_evidence.py` and
+  `test_extraction_schema.py` (the two readers refuse an unaudited set), `test_cli.py`,
   `test_real_snapshots.py` (with `test_committed_transformed_snapshot_is_current`, condition B)
-  (`SNAPSHOTS` gains the snapshot), `test_label_sets.py` (`test_the_committed_sets` gains the set)
+  (`SNAPSHOTS` gains the snapshot), `test_label_sets.py` (`test_the_committed_sets` gains the set
+  and reads v2)
 
 **Interfaces:**
 - `build_transformed(hub_dir, transform_dir, profile_path, out_dir) -> SnapshotManifest` (each a
@@ -618,6 +699,17 @@ round passes (condition C, Tasks 6 and 8).
   hashes only the MAUD file, the CUAD file and the gazetteer of `transform_dir`.
 - `mailroom-labels trace <doc_id> <field> --label-set <name>` prints the winning label's rank and
   trace (hashes and offsets only).
+- `require_audited(label_set: LabelSet, audit_round: str | None, rounds_root: Path) ->
+  AuditedScope`: a set with no `transformed` snapshot passes unchanged. Otherwise it raises
+  `UnauditedTransformedError` when `audit_round` is missing, or the folder
+  `<rounds_root>/<audit_round>/` is missing, unsigned, names another snapshot id or records no
+  passing class; else it returns the passing classes and, per class, the fields not recorded
+  `not_audited`, and the caller drops every other transformed row. The keys it reads in the round
+  file (`snapshot`, the signature, the per-class verdict and the per-field record) are the ones
+  Task 8a writes; Task 6's tests build that file in `tmp_path`. Every deciding reader calls it:
+  the two scripts above, and any Dojo reader that loads a label set for a fit or a headline (none
+  on `main` today; whichever task first makes the threshold fit of PR #67, or a headline report,
+  load a label set adds the call and its test).
 
 - [ ] **Step 1: Write the failing tests:** `test_rebuild_is_byte_identical` (two `tmp_path` builds,
   compare trees); `test_id_changes_with_each_input` (the MAUD file, the CUAD file, the gazetteer and
@@ -626,12 +718,23 @@ round passes (condition C, Tasks 6 and 8).
   `test_profile_change_keeps_the_bytes` (a profile copy with an unrelated field added builds
   identical bytes); `test_check_mode_detects_drift`; `test_trace_prints_no_text`; in
   `test_real_snapshots.py`, the committed snapshot verifies against its manifest and every trace
-  resolves to a Hub row, its `content_sha256` and its span hashes.
+  resolves to a Hub row, its `content_sha256` and its span hashes. Condition tests, each with its
+  mutation in Step 4: `test_transform_runs_isolated` with its two positive controls (condition B);
+  `test_committed_transformed_snapshot_is_current` (condition B); in `test_labelset.py`, refusals
+  of a `transformed` set with no `audit_round`, with a round folder that is missing, unsigned,
+  names another snapshot or records only failing classes, and acceptance of a signed round that
+  passes one class (only that class's rows are kept, less a field recorded `not_audited`), plus
+  `test_a_set_with_an_unknown_key_is_still_refused` (v2 adds only `audit_round`);
+  `test_an_unaudited_transformed_report_needs_the_flag` (`test_evidence.py`) and
+  `test_derive_schemas_refuses_an_unaudited_transformed_report` (`test_extraction_schema.py`).
 - [ ] **Step 2: Run** -> FAIL.
 - [ ] **Step 3: Implement**, build the real snapshot with
   `.venv/bin/mailroom-labels import-transformed` and commit it with the label-set entry.
-- [ ] **Step 4: Run** the labels suite -> PASS; `import-transformed --check` exits 0. Mutation:
-  leave `TRANSFORM_VERSION` out of the id hash -> `test_id_changes_with_each_input` red; restore.
+- [ ] **Step 4: Run** the labels suite -> PASS; `import-transformed --check` exits 0. Mutations,
+  each restored: leave `TRANSFORM_VERSION` out of the id hash -> `test_id_changes_with_each_input`
+  red; let `build_transformed` read `os.environ.get("TZ", "")` -> `test_transform_runs_isolated` red;
+  point the drift test at a `tmp_path` copy of the committed snapshot with one byte flipped -> red;
+  skip the signature check in `require_audited` -> the unsigned-round refusal red.
 - [ ] **Step 5: Commit** (`feat(labels): import the transformed MAUD and CUAD snapshot`).
 
 ### Task 7: Presence counting in the field evidence
@@ -639,58 +742,80 @@ round passes (condition C, Tasks 6 and 8).
 **Files:**
 - Modify: `config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml` (a top-level
   `valued_values: {clause_presence: [yes]}`; version bump),
-  `packages/labels/src/mailroom_labels/evidence.py`, `evidence_rules.py`; the report step, with
-  `--label-set transformed` (the script already takes it), and `test_evidence.py`
-  `committed_inputs_report` (`label_set="transformed"`)
-- Test: `packages/labels/tests/test_evidence.py`, `test_evidence_rules.py`
+  `packages/labels/src/mailroom_labels/evidence.py`, `evidence_rules.py`,
+  `packages/labels/scripts/field_evidence_report.py` (a set other than `current` writes
+  `field-evidence-<set>-<date>.{json,md}`, so two sets counted on one date never overwrite each
+  other; `current` keeps `field-evidence-<date>`, so no committed file moves); the report step for
+  both sets (`--label-set transformed --unaudited` for the second; the script already takes
+  `--label-set`). `test_evidence.py`'s `committed_inputs_report` stays on `current`, which the
+  readers keep reading until condition C's round passes.
+- Test: `packages/labels/tests/test_evidence.py` (with
+  `test_the_committed_transformed_report_matches_a_fresh_build`, a separate rebuild of the
+  `transformed`-set report, and `test_a_non_current_set_report_names_its_set`),
+  `test_evidence_rules.py`
 
 **Interfaces:**
 - A field whose vocabulary has `valued_values` counts `valued` only for those values; a `no` is
   still labelled and counts in the dominant share. A vocabulary the profile lacks, or a listed value
   outside it, is a `ConfigError` when the evidence is computed. Family numbers are not computed
   here: G2's `family_numbers` reads the report's `by_subclass` rows.
-- Each `by_subclass` row gains `labelled_by_set` (split set -> labelled document count), as the
-  class rows carry on the family-layer review branch (`claude/project-thread-tujkjj`). The subclass
-  held-out check uses it when present, which makes that check exact instead of spreading the
-  class's labelled count over the subclass's sets by document share.
+- `by_subclass` rows already carry `labelled_by_set` (on `main` since #29, `5b481c0`: `evidence.py`
+  writes it and `test_subclass_names.py`'s
+  `test_a_subclass_row_counts_its_labelled_documents_per_set` pins it); this task adds nothing
+  there. With presence counting, `labelled_by_set` counts a `no` as labelled and an unannotated
+  contract as not.
 
 - [ ] **Step 1: Write the failing tests:** `test_presence_field_counts_yes_only` (10 yes, 30 no ->
   valued 10, labelled 40, dominant share 0.75); `test_valued_values_unknown_vocabulary_refused`;
   `test_unannotated_contracts_are_not_labelled` (a subclass row with 10 annotated contracts, 8
-  `yes`, and 10 unannotated ones -> documents 20, labelled 10, valued 8);
-  `test_subclass_rows_count_labelled_by_set` (a subclass with 6 labelled documents in `dev` and 4 in
-  `calibration`, and 5 unlabelled in `dev` -> `labelled_by_set` `{dev: 6, calibration: 4}`, other
-  sets 0; the held-out set is counted, never sampled).
+  `yes`, and 10 unannotated ones -> documents 20, labelled 10, valued 8, and the row's
+  `labelled_by_set` counts the 10); `test_a_non_current_set_report_names_its_set` (a run with
+  `--label-set transformed` in `tmp_path` writes `field-evidence-transformed-<date>.json` and
+  leaves a `field-evidence-<date>.json` already there untouched);
+  `test_the_committed_transformed_report_matches_a_fresh_build`.
 - [ ] **Step 2: Run** -> FAIL.
-- [ ] **Step 3: Implement**; the report step (the report now counts the `transformed` set).
-- [ ] **Step 4: Run** the labels suite -> PASS. Mutation: drop the `valued_values` read ->
-  `test_presence_field_counts_yes_only` red; restore.
+- [ ] **Step 3: Implement**; the report step: a new `current`-set report, which the readers read,
+  and the first `transformed`-set report beside it, which no reader reads until the round passes.
+- [ ] **Step 4: Run** the labels suite -> PASS. Mutations, each restored: drop the `valued_values`
+  read -> `test_presence_field_counts_yes_only` red; drop the set from the file name ->
+  `test_a_non_current_set_report_names_its_set` red.
 - [ ] **Step 5: Commit** (`feat(labels): count presence fields by yes`).
 
 ### Task 8: The transform ledger, the evidence report and the rank evaluation
 
 **Files:**
 - Create: `config/clients/mailroom-dataset/label-transforms/rank-evaluation.yaml` (`min_known: 30`,
-  `interval: wilson_95`; not part of the snapshot id)
+  `interval: wilson_95`; not part of the snapshot id); register `min_known` in
+  `config/thresholds.yaml` with `source` and `key`, as the registry does for a number another
+  config file holds (after PR #61 merges)
 - Create: `packages/labels/src/mailroom_labels/transforms/ledger.py`, `evaluate.py`;
   `packages/labels/scripts/transform_ledger.py`, `maud_cuad_evidence.py`
 - Create (by the scripts): `docs/reports/labels/transform-ledger-<date>.{json,md}`,
   `docs/reports/labels/maud-cuad-evidence-<date>.{json,md}`
-- Test: `packages/labels/tests/test_transform_ledger.py` (with the schema section, the independent
-  reconciliation and `test_ledger_lists_no_heldout_ids`, conditions B and C),
+- Test: `packages/labels/tests/test_transform_ledger.py` (with `test_ledger_refuses_a_misaligned_row`,
+  `test_reconciliation_matches_an_independent_count`, `test_reconciliation_flags_a_missing_outcome`
+  and `test_ledger_lists_no_heldout_ids`, conditions B and C),
   `test_rank_evaluation.py` (with `test_rank_evaluation_ignores_heldout_cells`);
   `packages/dojo/tests/test_transformed_label_scoring.py` (the scoring
   alignment test, condition C)
 
 **Interfaces:**
-- `build_ledger(outcomes: Sequence[Outcome], documents: Mapping[str, DocumentLabels]) -> dict`:
-  outcome counts per class, field and set; the heuristic and unresolved cells (document ids and
-  counts, as gate candidates); every cell where a transform value (either grade) differs from a
+- `build_ledger(outcomes: Sequence[Outcome], documents: Mapping[str, DocumentLabels], hub:
+  LabelSnapshot, specs: Sequence[TransformSpec], splits: SplitAssignments, profile: ClientProfile)
+  -> dict` (`splits` from `mailroom_labels.splits.load_splits` on
+  `config/clients/mailroom-dataset/splits/runbook-v2/`; its `set_of` and `is_retired` place every
+  document in a set or in the `heldout-retired` bucket): outcome counts per class, field and set,
+  with the independent count of condition B beside them; the schema section of condition C; the
+  heuristic and unresolved cells of `pool`, `calibration` and `dev` (document ids and counts, as
+  gate candidates); every non-held-out cell where a transform value (either grade) differs from a
   silver layer's value; where the 32 interim `parties` corrections differ from the transform; the
-  consideration contradictions. Counts and ids only.
-- `evaluate_heuristic_rank(outcomes, hub, specs, gazetteer, documents, settings) -> dict` (a
-  `LabelSnapshot`, Task 4's specs and `Gazetteer`, a `Mapping[str, DocumentLabels]` and a
-  `RankEvaluationSettings`). It re-reads span texts from the Hub snapshot (outcomes carry hashes
+  consideration contradictions. Held-out and retired documents enter the outcome counts only.
+  Counts and ids only. `transform_ledger.py` exits 1 on a schema failure or a reconciliation
+  mismatch.
+- `evaluate_heuristic_rank(outcomes, hub, specs, gazetteer, documents, settings, splits) -> dict`
+  (a `LabelSnapshot`, Task 4's specs and `Gazetteer`, a `Mapping[str, DocumentLabels]`, a
+  `RankEvaluationSettings` and the `SplitAssignments`; a `heldout` or retired document's cells are
+  skipped before anything is counted). It re-reads span texts from the Hub snapshot (outcomes carry hashes
   only). The silver value of a cell is its highest-ranked silver `LayerFact` (from `DocumentLabels`)
   other than a transformed one. Per field, `known` counts the exact cells that have a silver value;
   `heuristic_agree` and `silver_agree` are both over those `known` cells (one denominator), with 95%
@@ -700,10 +825,20 @@ round passes (condition C, Tasks 6 and 8).
   the pooled agreement over those fields is higher for the heuristic; else `stay` with a `reason`.
   `RankEvaluationSettings` is read from `rank-evaluation.yaml`.
 
-- [ ] **Step 1: Write the failing tests** (synthetic outcomes, marker span texts): the counts add up
-  to the considered cells; a silver value equal to the transform value is not listed; an interim
+- [ ] **Step 1: Write the failing tests** (synthetic outcomes, marker span texts, a synthetic
+  `SplitAssignments` with documents in every set and one retired): the counts add up to the
+  considered cells; a silver value equal to the transform value is not listed; an interim
   correction differing from the transform is listed; the markdown holds no marker; two runs give
-  identical bytes. Evaluation: `test_wilson_interval` (8 of 10 -> 0.490 to 0.943, three decimals);
+  identical bytes. Condition tests: `test_ledger_refuses_a_misaligned_row` (one row each with a
+  field outside the profile, a value outside its vocabulary or type, and an unknown presence word
+  -> exit 1; a clean set -> exit 0); `test_reconciliation_matches_an_independent_count` (All Cash,
+  All Stock, Mixed Cash/Stock, the election answer, an unanswered deal point and an unparsable
+  row: the expected counts of condition B's formula equal the outcome counts);
+  `test_reconciliation_flags_a_missing_outcome` (one outcome dropped -> exit 1, naming its class,
+  field and set); `test_ledger_lists_no_heldout_ids`; `test_rank_evaluation_ignores_heldout_cells`
+  (a held-out heuristic cell that disagrees changes no count); in
+  `packages/dojo/tests/test_transformed_label_scoring.py`, condition C's scoring alignment.
+  Evaluation: `test_wilson_interval` (8 of 10 -> 0.490 to 0.943, three decimals);
   `test_stay_when_any_field_worse` (40 known cells each; field A heuristic 40/40 vs silver 34/40,
   field B 32/40 vs 34/40: pooled 0.90 vs 0.85 favours the heuristic, but B is worse -> `stay`);
   `test_stay_when_not_higher_overall` (both fields 34/40 vs 34/40); `test_move_up` (both 36/40 vs
@@ -715,8 +850,12 @@ round passes (condition C, Tasks 6 and 8).
   every clause category's yes-count, share (yes / labelled), rest share, lift, member coverage and
   dev count, and per MAUD deal point the answered, transformed, ambiguous and dominant-share
   numbers.
-- [ ] **Step 4: Run** -> PASS (mutation: compare pooled agreement only ->
-  `test_stay_when_any_field_worse` red; restore). Run both scripts on the committed snapshots and
+- [ ] **Step 4: Run** -> PASS. Mutations, each restored: compare pooled agreement only ->
+  `test_stay_when_any_field_worse` red; skip the vocabulary check ->
+  `test_ledger_refuses_a_misaligned_row` red; count every consideration answer as considered in the
+  independent count -> `test_reconciliation_matches_an_independent_count` red; drop the
+  `is_retired` check -> `test_ledger_lists_no_heldout_ids` red; condition C's two scoring
+  mutations. Run both scripts on the committed snapshots and
   check the design's numbers (509 and 91 contracts; 347, 11 and 111 agreement dates; 139, 89 and 99
   deal-point cells; every family add's share and lift). Where a number differs, the report wins:
   record it in the PR body, and if a family add or core field no longer passes, stop and tell the
@@ -724,6 +863,45 @@ round passes (condition C, Tasks 6 and 8).
   list, Task 1's precedence test, an ADR-0017 entry).
 - [ ] **Step 5: Commit**
   (`feat(labels): report the transform ledger and the MAUD and CUAD evidence`).
+
+### Task 8a: The transform audit outcome (Dojo, after G6 and PR #61)
+
+Condition C's verdict, computed and recorded by G6's own tooling. This task starts only once the
+gold gate plan's G6 and PR #61 are on `main`; if G6's round file or `class_outcome` differ from
+what the gold gate plan names today, this task follows `main` and Task 6's reader moves with it.
+
+**Files:**
+- Modify: `packages/dojo/src/mailroom_dojo/gold_gate/outcome.py` (`transform_audit_outcome`),
+  `round.py` (writes it into the round file), `packages/dojo/scripts/gate_round.py` (`outcome
+  --transform-audit`), `config/thresholds.yaml` (the `policy` entry
+  `transform_audit.min_audited_per_field`, 5, `provisional: true`, with its reason)
+- Test: `packages/dojo/tests/test_gold_gate_transform_audit.py`; Task 6's guard tests in
+  `packages/labels/tests/test_labelset.py` re-run on a round file this task writes
+
+**Interfaces:**
+- `transform_audit_outcome(audited: Sequence[AuditedCell], registry: Registry) ->
+  TransformAuditOutcome` (the registry from `mailroom_common.thresholds.load_registry`): per
+  class, the one-sided Clopper-Pearson upper 95% bound of the error rate over the audited exact
+  cells pooled across fields, the cell and error counts, and `pass`
+  when the bound is at most `gold_gate.gate_wrong_accept_upper_95`; per field, `audited`, `errors`,
+  the bound for information, and `not_audited` below `transform_audit.min_audited_per_field`;
+  the list of wrong exact cells as findings (document id, field, rule, `transform_hash`).
+  Heuristic cells are recorded with their review result and never enter the bound. The round file
+  gains `snapshot` and this outcome; the signature covers both.
+
+- [ ] **Step 1: Write the failing tests:** `test_59_clean_cells_pass` (bound 0.0495) and
+  `test_58_clean_cells_fail` (bound 0.0503); `test_one_error_needs_93_cells` (92 fail, 93 pass);
+  `test_a_field_below_its_floor_is_not_audited`; `test_heuristic_cells_never_enter_the_bound`;
+  `test_a_wrong_exact_cell_is_a_finding`; `test_the_bar_is_read_from_the_registry` (a `tmp_path`
+  registry with a 0.10 bar turns the 30-cell fail into a pass); `test_an_unsigned_round_passes_no_class`
+  (Task 6's guard refuses it); `test_a_heldout_cell_is_refused` (the packet script, `heldout` and
+  `heldout-retired`).
+- [ ] **Step 2: Run** -> FAIL.
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: Run** the Dojo and labels suites -> PASS. Mutations, each restored: use the 95%
+  Wilson bound or the point estimate -> `test_59_clean_cells_pass` or `test_58_clean_cells_fail`
+  red; count heuristic cells in the bound -> `test_heuristic_cells_never_enter_the_bound` red.
+- [ ] **Step 5: Commit** (`feat(dojo): record the transform audit outcome in a gate round`).
 
 ### Task 9: Field contracts for the new fields
 
@@ -740,6 +918,15 @@ also modifies `packages/labels/src/mailroom_labels/contracts.py`: `_scale` reads
 ()`; `Scale.credit` gives an expected exact term 1.0 against itself and 0.0 against anything else,
 and an exact term predicted against a scale level 0.0. The report step.
 
+Condition C's field-contract check also lands here, since the contracts exist only from this
+task: modify `packages/labels/src/mailroom_labels/transforms/ledger.py` (the schema section gains a
+contract check: every written row's field has a contract, and its value is one the contract allows,
+a scale or exact term for `matching_right_period`, a plain decimal for `exchange_ratio`, `yes` or
+`no` for a `has_*` field) and `packages/labels/tests/test_transform_ledger.py`
+(`test_ledger_refuses_a_row_outside_its_field_contract`: a `tmp_path` contract set missing one
+field's contract, and a row whose `exchange_ratio` is a range, each -> exit 1; the committed set
+-> exit 0). Then re-run `transform_ledger.py` on the committed snapshots and quote its exit code.
+
 - [ ] **Step 1:** Write each contract: what the field is, where the value comes from in a document
   (never the CUAD or MAUD wording as the question), what `no` or empty means, the normalisation. Add
   `test_matching_right_period_scale_is_the_vocabulary_order` to `test_contracts.py` (the contract's
@@ -751,9 +938,11 @@ and an exact term predicted against a scale level 0.0. The report step.
   `packages/dojo/tests/test_ordinal_scorer.py`, `test_ordinal_credits_equal_the_field_contract`
   (the Dojo's `MATCHING_RIGHT_PERIOD_CREDITS`, scale and exact terms equal the committed contract's,
   read through `mailroom_labels.contracts.load_contracts`; the Dojo already depends on labels).
-- [ ] **Step 2:** Run `test_contracts.py`, `test_ordinal_scorer.py` and the labels suite -> PASS;
-  the report step. Mutations: swap two scale keys in a `tmp_path` copy -> the scale-order test red;
-  set the contract's second credit to 0.6667 in a `tmp_path` copy -> the tie test red; restore.
+- [ ] **Step 2:** Run `test_contracts.py`, `test_ordinal_scorer.py`, `test_transform_ledger.py`
+  and the labels suite -> PASS; the report step; `transform_ledger.py` -> exit 0. Mutations: swap
+  two scale keys in a `tmp_path` copy -> the scale-order test red; set the contract's second credit
+  to 0.6667 in a `tmp_path` copy -> the tie test red; skip the contract check in the ledger ->
+  `test_ledger_refuses_a_row_outside_its_field_contract` red; restore each.
 - [ ] **Step 3: Commit** (`docs(labels): field contracts for the MAUD and CUAD fields`).
 
 ### Task 10: The merger and contract selections (after Task 9)
@@ -769,13 +958,15 @@ are never resampled whole); a family add rendered with `owner_ruling {date, text
 `not_signed_off`, `no_contract`);
 `rationale` and `signed_off` (a date) on a subclass add; `derive_schemas.py --calibrate` writing
 `schema-calibration-<date>.{json,md}`; and
-`test_the_committed_policy_matches_the_committed_calibration`. The family layer's review fixes
-(branch `claude/project-thread-tujkjj`; this task starts after they reach `main`) add three rules:
-a family needs at least two members (the parser refuses one), a family add must reach the member
-share in at least `family_min_members_reaching: 2` members, and it must be chosen in at least
-`calibration.min_stability: 0.80` of the resamples or it is blocked as `unstable`. This task adds
-only the merger and contract selection, the files the scripts write from it, and the tests that
-pin them.
+`test_the_committed_policy_matches_the_committed_calibration`; `calibration.min_stability` 0.80
+and the `unstable` blocker are on `main` too (`derivation-rules.yaml`, `extraction_schema.py`). The
+family layer's review fixes (branch `claude/project-thread-tujkjj`, head `c02c6bf`, not on `main`;
+this task starts after they reach it) add two rules: a family needs at least two members (the
+selection parser refuses one), and a family add must reach the member share in at least
+`family_min_members_reaching: 2` members. This task adds the merger and contract selection, the
+files the scripts write from it, condition C's last alignment checks, the reader move to the
+audited `transformed` set, and the tests that pin them. It starts only after condition C's round
+has passed for both classes.
 
 **Files:**
 - Modify: `config/clients/mailroom-dataset/extraction-schema/schema-selection.yaml` (version bump).
@@ -799,9 +990,25 @@ pin them.
 - Create (by the scripts): `docs/reports/labels/schema-calibration-<date>.{json,md}`;
   `extraction-schema/<class>/core.v<N>.yaml`, `<class>/families/<family>.v1.yaml`, the subclass
   files and their admission-log entries
+- Modify (condition C, the move to the audited set): `config/clients/mailroom-dataset/label-sets.yaml`
+  (the `transformed` set gains `audit_round: <round id>`); `packages/labels/scripts/derive_schemas.py`
+  (`--report` default: the `transformed`-set report counted under the passed round); the three
+  report readers (`test_evidence.py` `REPORT_DATE` and `committed_inputs_report`, which now counts
+  the `transformed` set, `test_evidence_rules.py` `REPORT_JSON`, `test_contracts.py`
+  `REPORT_JSON`); the report step on the audited set, without `--unaudited`
+- Modify (condition C, alignment): `packages/labels/src/mailroom_labels/transforms/ledger.py` (the
+  effective-schema listing: rows whose field the document's new effective schema does not request,
+  counted per class, subclass and field, ids for non-held-out documents only)
 - Test: `packages/labels/tests/test_extraction_schema.py` (replace
   `test_the_committed_merger_and_contract_selections_are_placeholders` with
-  `test_the_committed_merger_and_contract_selections_are_derived`)
+  `test_the_committed_merger_and_contract_selections_are_derived`;
+  `test_the_readers_read_the_audited_transformed_report`: the `--report` default is a
+  `transformed`-set report whose header records the passed round's id);
+  `test_transform_ledger.py` (`test_ledger_lists_rows_outside_the_effective_schema`);
+  `packages/dojo/tests/test_transformed_label_scoring.py`
+  (`test_transformed_labels_score_on_the_committed_lineages`: condition C's scoring alignment, now
+  on the committed merger and contract lineages, each document scored under its effective schema
+  as G3's scoring reads it, with no `PlaceholderSchemaError`)
 
 `derivation-rules.yaml` does not name the calibration report or its hash (the policy test compares
 values), so copying values in does not loop: after a copy, re-run `--calibrate` with the same date
@@ -822,17 +1029,26 @@ so the report records the new rules hash and `current_matches_chosen` is true.
   `test_a_ruled_field_that_misses_is_a_candidate` (a `tmp_path` selection ruling `exchange_ratio`
   into `cash_paying` derives without error and lists it with `blocked_by`); `test_schema_counts` (below).
 - [ ] **Step 2: Run** -> FAIL (the selection is still the placeholder).
-- [ ] **Step 3: Edit the selection**; run `derive_schemas.py --calibrate --date <today>`; if the
+- [ ] **Step 3: Move the readers to the audited set** (the files above; `require_audited` accepts
+  the set), **edit the selection**; run `derive_schemas.py --calibrate --date <today>`; if the
   chosen values moved, copy them into `derivation-rules.yaml` by hand and re-run `--calibrate`; run
-  `derive_schemas.py --date <today>`, then `--check` -> exit 0.
+  `derive_schemas.py --date <today>`, then `--check` -> exit 0. Re-run `transform_ledger.py` -> exit
+  0, with the effective-schema listing; quote it. List each new merger and contract subclass in the
+  pull request with its labelled count per split set from the audited report's `by_subclass`
+  `labelled_by_set` (`heldout` as a count only, `heldout-retired` in its own bucket) and whether its
+  judge band is fitted on its own rows or pooled within its class (condition A); the registry
+  entries follow as condition A says.
 - [ ] **Step 4: Run** the labels suite -> PASS. `test_schema_counts` pins, before any sign-off, 6
   distinct contract schemas (the core alone for the partnership members and
   non_compete_no_solicit, and five family schemas), 25 of 25 schema subclasses (26 of 26 profile subclasses) with no add of
   their own, and 2 distinct merger schemas (the core; the core plus `per_share_cash_amount`); once
   all six proposed adds are signed off, 12 distinct contract schemas and 19 of 25 (20 of 26) with no
   add. If the calibration moves these counts, the test pins the new ones and the admission log and
-  the calibration report say why. Mutation: move `joint_venture` out of `partnership` in the
-  selection -> the derived test goes red; restore.
+  the calibration report say why. Mutations, each restored: move `joint_venture` out of
+  `partnership` in the selection -> the derived test goes red; let the ledger skip the
+  effective-schema lookup -> `test_ledger_lists_rows_outside_the_effective_schema` red; switch
+  `exchange_ratio` to an exact scorer -> `test_transformed_labels_score_on_the_committed_lineages`
+  red.
 - [ ] **Step 5: Commit** (`feat(labels): select the MAUD and CUAD merger and contract schemas`).
 
 ### Task 11: The parties support measure (Dojo)
@@ -869,9 +1085,11 @@ also needs the family layer's review fixes (branch `claude/project-thread-tujkjj
 needs only the Dojo; Task 3 needs Task 2's plug-ins (the scoring profile names them) and a full
 profile build; Tasks 4 to 6 need Task 3's vocabularies and fields (the transform refuses a target
 the profile lacks, and the quality gate refuses rows for unknown fields); Task 7 needs Task 6's
-label set; Task 8 needs Tasks 5 to 7. Task 9 needs Task 2's ordinal constants, Task 3's fields and
-Task 7's report (the evidence rules read a contract's scale). Task 10 needs Tasks 7 and 9: G2
-refuses an add without a contract, and the `has_*` evidence comes from the `transformed` set. Task
-10, and any calibration run on the `transformed` set, also need condition C's signed audit round to
-pass (which needs the gold gate plan's G6 on `main`) and the owner's answer on #69's pooled held-out
-counts (condition A). Task 11 reads only the Hub snapshot and needs nothing from the other tasks.
+label set; Task 8 needs Tasks 5 to 7. Task 8a needs Task 8, the gold gate plan's G6 and PR #61
+(the registry G6 reads) on `main`; condition C's audit round runs after it. Task 9 needs Task 2's
+ordinal constants, Task 3's fields and Task 7's report (the evidence rules read a contract's
+scale), and Task 8's ledger. Task 10 needs Tasks 7, 8 and 9: G2 refuses an add without a contract,
+and the `has_*` evidence comes from the `transformed` set. Task 10, and any calibration, fit or
+headline on the `transformed` set, also need condition C's signed audit round to pass for the class
+(after Task 8a) and the owner's answer on #69's pooled held-out counts (condition A). Task 11 reads
+only the Hub snapshot and needs nothing from the other tasks.
