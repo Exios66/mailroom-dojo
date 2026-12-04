@@ -476,7 +476,12 @@ def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str
     clash = sorted(set(inputs) & {"registry", "rows", "code"})
     if clash:
         raise ConfigError("these input names are the fit's own", names=clash)
+    # Hash the registry on both sides of the read, so the hash recorded is that of the bytes
+    # the settings were parsed from (rows are hashed from the parsed rows themselves).
+    registry_hash = registry_sha256(registry_path)
     registry = load_registry(registry_path)
+    if registry_sha256(registry_path) != registry_hash:
+        raise ConfigError("the registry changed while the fit read it", path=str(registry_path))
     rows = read_fit_rows(rows_path)
     _admit(rows)
     costs_used = {name: _entry(registry, f"costs.{name}") for name in COST_IDS}
@@ -555,7 +560,7 @@ def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str
     return {
         "schema": SCHEMA,
         "inputs": {
-            "registry": registry_sha256(registry_path),
+            "registry": registry_hash,
             "rows": rows_sha256(rows),
             "code": code_sha256(),
             **dict(inputs),

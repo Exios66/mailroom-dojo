@@ -538,6 +538,22 @@ def test_cli_refuses_a_report_at_the_fitted_file(workspace, capsys, spelling):
     assert not out.exists()
 
 
+def test_a_registry_edited_while_it_is_read_is_refused(workspace, monkeypatch):
+    """Regression (PR #67 review): the registry was parsed, then hashed from a second read, so an
+    edit in between paired the old settings with the new hash and `--check` called it current."""
+    real_load = fit_module.load_registry
+
+    def load_then_edit(path):
+        registry = real_load(path)
+        with Path(path).open("a", encoding="utf-8") as handle:
+            handle.write("# edited while the fit ran\n")
+        return registry
+
+    monkeypatch.setattr(fit_module, "load_registry", load_then_edit)
+    with pytest.raises(ConfigError, match="the registry changed while the fit read it"):
+        fit(workspace["registry"], workspace["rows"], inputs={})
+
+
 def set_registry_value(registry: Path, key: str, value: str) -> None:
     """Set one registry entry's ``value`` in the copied registry's text (inline or wrapped form)."""
     text = registry.read_text(encoding="utf-8")
