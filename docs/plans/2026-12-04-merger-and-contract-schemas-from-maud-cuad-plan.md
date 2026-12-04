@@ -28,7 +28,10 @@ plan and the design differ, the design wins, except for the deviations listed be
 ## Global constraints
 
 - No task starts until the owner has approved this plan; approval of the design is not approval of
-  the plan.
+  the plan. The owner approved it on 2026-12-04 on three conditions, which "Approval conditions"
+  below turns into binding steps: the plan stays aligned with the current schema and scoring work,
+  the transform is cleanly executed and reproducible, and the transformed labels are evaluated for
+  alignment and thoroughly reviewed before anything is built on them.
 - Every threshold is provisional and lives in config, never in code or in a signature default. The
   family rules are G2's: `derivation-rules.yaml` on `main` holds `family_min_share_gap` 0.15,
   `family_min_lift` 1.5, `family_member_min_share` 0.30, `family_member_quorum` 0.67,
@@ -94,6 +97,105 @@ plan and the design differ, the design wins, except for the deviations listed be
   checks that `test_the_committed_policy_matches_the_committed_calibration` passes; if the chosen
   values moved, stop and tell the owner (a person copies them). Tasks 1, 3, 7 and 9 carry this step.
 
+## Approval conditions (owner, 2026-12-04)
+
+These bind every task below and win over a task's own text where they are stricter. Each condition
+names the task that carries it and the evidence its pull request shows.
+
+### A. Aligned with the schema and scoring work on `main` and in review
+
+State of `main` at `208f8b1` (2026-12-04), and what each piece means for this plan:
+
+- **Label tiers in the Dojo (G3, #53, `abc20b2`).** `Measure` carries `label_tiers`; a labelled
+  headline takes gold and ground truth only and raises `SilverInHeadlineError` otherwise;
+  `score_extraction` reports `overall_by_tier` with silver kept apart. So the "label_tier split"
+  this plan's constraints wait for exists. Task 1 adds `transformed_exact` (tier `ground_truth`) and
+  `transformed_heuristic` (tier `silver`) to the profile's tier map that G3 reads, with a test
+  that a heuristic cell can never reach a headline (`SilverInHeadlineError`) and that an exact cell
+  is reported under `ground_truth`. The constraint "no task adds a headline Dojo row for a
+  transformed field" still holds: a headline row waits for condition C's audit round.
+- **Effective schemas (G3).** Scoring reads each document's effective extraction schema (its
+  subclass lineage, else the class core with a `schema_warnings` entry). Task 10's selections are
+  new lineages, so its pull request shows `derive_schemas.py --check` exit 0 and one Dojo test that
+  scores a synthetic merger and a synthetic contract document against the new lineage (requested
+  fields scored, not-requested fields left out).
+- **Review cause families (#60, `44336b3`) and stage contracts (#65, `90651bc`).** No change: this
+  plan adds no review cause and no pipeline stage. If a task adds a review cause, it adds it to the
+  `review_causes` dictionary with its family, because the `legacy` stage contract zeroes any cause
+  outside that dictionary.
+- **Threshold registry, fit and judge band (PRs #61, #67 and #68, open).** The owner's rulings on
+  #68 (judge band fitted per class and per subclass, a 10% miss-rate bar per subclass, a small
+  subclass borrows its own class's band, a subclass with no signal goes to human review while
+  keeping that queue small) apply to the merger and contract subclasses Task 10 creates. Task 10
+  therefore lists each new subclass with its labelled count per split set and says whether it gets
+  its own band or borrows its class's (after #61, #67 and #68 merge; if they have not merged when
+  Task 10 starts, it records the list and the registry entries follow in the threshold plan's
+  next task). Fitting reads gold and ground truth only (ADR-0011): heuristic cells never feed a fit.
+- **The held-out replication test (#69, open; `derivation-rules.yaml` `heldout_set: heldout`).**
+  Task 10's sweep keeps it: a subclass add must replicate on the held-out set alone. That check is
+  the one sanctioned held-out use; no task samples, reviews or tunes on held-out cells, and Task 7's
+  `labelled_by_set` counts held-out documents without reading their values.
+- **Specialist prompts generated from schemas and field contracts (#32, open; ADR-0018 and
+  ADR-0019 proposed).** If #32 is on `main` when Task 9 or Task 10 lands, that task regenerates the
+  prompts and shows the drift check clean (`make prompts`, after PR #32 merges).
+- **Before each task starts,** its thread re-reads `docs/plans/README.md`, tracker #21's live-work
+  table and the open pull requests (`.claude/rules/parallel-work.md`), and records in its pull
+  request any merged work that changed an input this plan names. A change that moves a family add,
+  a core field or a threshold stops the task and goes to the owner.
+
+### B. A clean, reproducible transform
+
+Tasks 4 to 6 already make the transform deterministic (versioned rule files, a pinned Hub snapshot,
+`TRANSFORM_VERSION` with a golden test, a content-addressed snapshot id, byte-identical rebuilds).
+On top of that:
+
+- **Inputs are pinned and listed.** The snapshot manifest names the Hub snapshot id and manifest
+  hash, the three transform file hashes, `TRANSFORM_VERSION` and the outcome counts (Task 6). The
+  pull request also names the commit the snapshot was built on and the exact command.
+- **Anyone can rebuild it.** Task 6 adds the rebuild to `make check` through
+  `mailroom-labels import-transformed --check` (exit 0 when the committed snapshot equals a fresh
+  build, non-zero with the first differing file otherwise), so drift fails the gate in every pull
+  request, not only in Task 6's.
+- **A second, independent rebuild.** Before Task 6 merges, its reviewer rebuilds the snapshot in a
+  fresh clone at the pull request's head, in a new virtual environment, and compares the tree hash
+  with the committed one. The pull request quotes both hashes.
+- **Nothing outside the files.** The transform reads no clock, environment variable, network or
+  model; Task 5 adds a test that runs `transform_hub` with the clock, `os.environ` reads and sockets
+  made to raise, and gets the same rows.
+- **Every outcome is accounted for.** The ledger (Task 8) shows, per class, field and split set,
+  that `transformed_exact + transformed_heuristic + unresolved_ambiguous + unresolved_parse +
+  unlabelled_source` equals the considered cells, and the pull request quotes those totals.
+
+### C. The transformed labels are evaluated for alignment and reviewed
+
+- **Schema alignment (Task 8).** The ledger gains a schema section: every written row's field is in
+  the profile, its value is in the field's closed vocabulary or passes its type and field contract
+  (Task 9's contracts once they exist), and its presence word is a known one. Any row that fails is
+  a hard failure of the script (exit 1), not a count. Rows whose field the document's effective
+  schema does not request are counted and listed, so a reviewer sees what the Dojo will leave out.
+- **Scoring alignment (Task 8).** A test builds a synthetic run whose predictions equal the
+  transformed labels for a handful of synthetic documents and scores it with the Dojo: exact cells
+  score 1.0 under `ground_truth`, heuristic cells under `silver`, kept apart in `overall_by_tier`,
+  and the `ratio` and `matching_right_period_ordinal` scorers are the ones applied to their fields.
+  One deliberate mutation (a heuristic cell read as ground truth) turns it red.
+- **Agreement with existing labels (Task 8).** The rank evaluation (heuristic against silver) and
+  the ledger's disagreement lists (transform against every silver layer, the 32 interim `parties`
+  corrections, the consideration contradictions) are the measured alignment. Each number is
+  reported per tier and per split set, with its sample size and Wilson interval.
+- **A reviewed audit sample before any headline use.** After Task 8, the gold gate plan's round
+  tooling prepares a packet from the `dev` split only: a stratified sample of `transformed_exact`
+  cells per field and every `transformed_heuristic` and `unresolved_*` cell up to the round's size.
+  The packet with values goes to the project's shared files, never into git; the repository keeps
+  ids, counts and hashes. A person reviews and signs it (an agent never signs, fills in initials or
+  marks its own output reviewed). Until a signed round passes, transformed cells feed no headline
+  row and no fit, and an exact-cell disagreement found by the audit stops the build and goes to
+  the owner with the affected rule.
+- **Review of the build.** Each task's pull request gets the one fresh Opus pre-PR review the PR
+  flow requires. Tasks 5, 6 and 8 (the transform, the snapshot and the evaluation) get an
+  adversarial Opus review instead, which re-runs the rebuild and the evaluation and tries to break
+  the reproducibility and alignment claims above. Every task merges only with the owner's
+  go-ahead, and its shipped evidence goes on tracker #21 and the evidence map #45.
+
 ## Deviations from the design (recorded)
 
 - The ordinal scorer's type is `matching_right_period_ordinal`, not `ordinal`: a plug-in type is
@@ -130,7 +232,11 @@ the gazetteer or `TRANSFORM_VERSION` changes the snapshot id; editing none rebui
 a change to the written bytes without a version bump fails the golden test. Tasks 5 and 6. 5. A
 status-word copy left behind (dictionary, glossary, Dojo constant, README list) fails a test. Task
 1. 6. An exchange ratio given as a range or a collar never scores as either end, and no input makes
-the parser slow. Task 2.
+the parser slow. Task 2. 7. A heuristic cell can never reach a headline, and an exact cell is
+reported under `ground_truth` (condition A, Task 1). 8. A fresh build in a fresh clone gives the
+committed snapshot's bytes, and `make check` fails on drift (condition B, Task 6). 9. A written row
+outside its field's vocabulary or contract fails the ledger, and no transformed cell feeds a headline
+or a fit before a signed `dev` audit round (condition C, Task 8).
 
 ---
 
@@ -393,7 +499,8 @@ the parser slow. Task 2.
 
 **Files:**
 - Create: `packages/labels/src/mailroom_labels/transforms/apply.py`
-- Test: `packages/labels/tests/test_transform_apply.py`
+- Test: `packages/labels/tests/test_transform_apply.py` (with the no-clock, no-environment,
+  no-network test of condition B)
 
 **Interfaces:**
 - Consumes: Task 4's specs, gazetteer and parsers; the Hub snapshot's rows via
@@ -440,7 +547,7 @@ the parser slow. Task 2.
 **Files:**
 - Create: `packages/labels/src/mailroom_labels/importers/transformed.py`
 - Modify: `importers/__init__.py`, `cli.py` (`import-transformed` with `--check` through
-  `_run_import`, and `trace`), `config/clients/mailroom-dataset/label-sets.yaml` (a `transformed`
+  `_run_import`, and `trace`), `Makefile` (`make check` runs `import-transformed --check`; condition B), `config/clients/mailroom-dataset/label-sets.yaml` (a `transformed`
   set: the `current` members plus the new snapshot), `labels/README.md`, `packages/labels/README.md`
   (both commands)
 - Create (by the command, never by hand): `labels/transformed-hub-ccd040f6-t<8 hex>/`
@@ -515,7 +622,9 @@ the parser slow. Task 2.
   `packages/labels/scripts/transform_ledger.py`, `maud_cuad_evidence.py`
 - Create (by the scripts): `docs/reports/labels/transform-ledger-<date>.{json,md}`,
   `docs/reports/labels/maud-cuad-evidence-<date>.{json,md}`
-- Test: `packages/labels/tests/test_transform_ledger.py`, `test_rank_evaluation.py`
+- Test: `packages/labels/tests/test_transform_ledger.py` (with the schema section, condition C),
+  `test_rank_evaluation.py`; `packages/dojo/tests/test_transformed_label_scoring.py` (the scoring
+  alignment test, condition C)
 
 **Interfaces:**
 - `build_ledger(outcomes: Sequence[Outcome], documents: Mapping[str, DocumentLabels]) -> dict`:
