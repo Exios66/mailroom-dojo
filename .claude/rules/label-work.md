@@ -47,21 +47,22 @@ The runbook-v2 split assignments (`pool`, `calibration`, `dev`, `heldout`, plus 
   rounds, each opened by the owner.
 - The held-out split is read only when the owner calls a milestone check over a schema
   version (core extraction schema design, the admission gate).
-- **One standing exception: schema evidence and derivation.** The field evidence report
+- **Schema evidence and derivation read held-out counts.** The field evidence report
   (`packages/labels/scripts/field_evidence_report.py`), schema derivation
   (`packages/labels/scripts/derive_schemas.py`) and its `--calibrate` sweep read held-out
-  label counts and value tallies (no document text). Two parts differ in standing:
-  - **Owner-ruled (2026-12-04, confirmed again the same day):** a subclass `add` must also
+  label counts and value tallies (no document text). Only the first part below is a
+  sanctioned exception:
+  - **The one exception, owner-ruled (2026-12-04, confirmed again the same day):** a subclass `add` must also
     replicate on the set that `heldout_set` names in
     `config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml` (blockers
     `heldout_share_gap`, `heldout_lift` and `heldout_too_few`; the bar is written in the
     MAUD and CUAD design, "What each level must show", item 2, and the code applies it to
     every class). Within a derivation replication only adds blockers, never an add; through
     `--calibrate` it is one input to the chosen family thresholds.
-  - **On `main`, not yet ruled on:** the evidence counts and verdicts behind core, family and
-    subclass decisions pool every split, held-out included, although the core extraction
-    schema design says held-out is not read for admissions. Treat it as an open owner
-    question; do not widen it.
+  - **Not an exception, an open owner question:** on `main` the evidence counts and verdicts
+    behind core, family and subclass decisions pool every split, held-out included, although
+    the core extraction schema design says held-out is not read for admissions. Nothing may
+    rely on it or widen it until the owner rules.
   Nothing else may read `heldout`: no sampling, packet, threshold fit, prompt change or
   admission outside these scripts, and a change to how they use it is the owner's call.
 - `heldout-retired` documents are counted in their own bucket, never folded into `heldout`

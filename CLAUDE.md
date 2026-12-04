@@ -50,9 +50,9 @@ tools must read them):
   regular can both navigate: where each kind of file goes, names, READMEs, how to move
   things, and a regular tidy review logged in `docs/file-organization-log.md`.
 - `label-work.md`: tiers (only a signed gold gate round makes gold), never sample or decide
-  on the held-out split (schema evidence and derivation excepted), label values and
-  document text stay out of git, progress goes to the tracking issues (#21 schemas, #25
-  labels).
+  on the held-out split (the owner-ruled subclass replication check excepted), label
+  values and document text stay out of git, progress goes to the tracking issues (#21
+  schemas, #25 labels).
 - `roadmap-trackers.md`: read the step's roadmap tracker (#21, #25, #52 or #37) and its live-work table before you start; claim
   your step's row before you start work and read it back; when it ships, tick it and add a dated entry with
   the PR, squash sha, pinned links and gate evidence, and drop the row.
@@ -186,7 +186,8 @@ Not hook-enforced but equally binding: a committed label snapshot is never edite
   `.circleci/check_no_session_links.sh` yourself.
 - **Never sample from the held-out split**, for a gold gate packet, an admission, a fit or a
   quick look, unless the owner opens a held-out round or calls a milestone check
-  (`.claude/rules/label-work.md`; its one exception is schema evidence and derivation).
+  (`.claude/rules/label-work.md`; its one exception is the owner-ruled
+  subclass replication check in schema derivation).
   The first gate rounds cover `dev` only.
 - **Owner review is not gold.** Only a signed gold gate round makes gold (ADR-0011), apart
   from the 8 pinned `legacy_gold_reviews` decisions; count anything else as silver.
