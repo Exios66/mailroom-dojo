@@ -33,7 +33,7 @@ from mailroom_labels.splits import SplitAssignments
 ROOT = Path(__file__).resolve().parents[3]
 CLIENT = ROOT / "config/clients/mailroom-dataset"
 REPORTS = ROOT / "docs/reports/labels"
-REPORT_DATE = "2026-12-03"
+REPORT_DATE = "2026-12-04"
 TIER_OF = {"hub": "ground_truth", "near_gold": "silver", "interim": "silver", "gold": "gold"}
 
 PROFILE = parse_profile(
@@ -332,6 +332,7 @@ def committed_inputs_report() -> dict[str, Any]:
         labels_root=ROOT / "labels",
         splits=CLIENT / "splits/runbook-v2",
         scoring=CLIENT / "scoring.yaml",
+        subclass_names=CLIENT / "extraction-schema/subclass-names.yaml",
     )
 
 
@@ -415,6 +416,8 @@ def test_the_cli_writes_the_report(tmp_path: Path) -> None:
         str(CLIENT / "scoring.yaml"),
         "--rules",
         str(CLIENT / "extraction-schema/evidence-rules.yaml"),
+        "--subclass-names",
+        str(CLIENT / "extraction-schema/subclass-names.yaml"),
         "--json-out",
         str(tmp_path / "e.json"),
         "--md-out",

@@ -41,7 +41,7 @@ from mailroom_labels.evidence_rules import (
 ROOT = Path(__file__).resolve().parents[3]
 CLIENT = ROOT / "config/clients/mailroom-dataset"
 RULES_FILE = CLIENT / "extraction-schema/evidence-rules.yaml"
-REPORT_JSON = ROOT / "docs/reports/labels/field-evidence-2026-12-03.json"
+REPORT_JSON = ROOT / "docs/reports/labels/field-evidence-2026-12-04.json"
 
 
 def scaled(share: float, floor: int, cap: int) -> dict[str, Any]:
