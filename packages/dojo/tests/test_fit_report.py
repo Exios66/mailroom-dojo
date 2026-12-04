@@ -134,13 +134,22 @@ def test_report_says_which_numbers_are_out_of_fold(fitted):
 
 def test_wrong_rate_is_shown_beside_its_archive_count(fitted):
     """Regression (PR #67 bot review): the wrong rate is per archive, so each class row shows the
-    archived count, the rate's denominator, beside the scorable count."""
+    archived count, the rate's denominator, beside the scorable count. The rate's cell shows its
+    upper bound, not the rate twice (PR #67 adversarial review, finding 2)."""
     point = fitted["fitted"]["route.archive_cutoff"]
-    point["letter"] = {**point["letter"], "n": 40, "archived": 17, "wrong": 2}
+    point["letter"] = {
+        **point["letter"],
+        "n": 40,
+        "archived": 17,
+        "wrong": 2,
+        "wrong_rate": 2 / 17,
+        "wrong_rate_upper": 0.3,
+    }
     report = render_report(fitted)
     assert "| Class | Basis | Cutoff | n | Archived | Unscorable | Wrong rate per archive |" in report
     row = next(line for line in report.splitlines() if line.startswith("| letter |"))
     assert row.split(" | ")[3:5] == ["40", "17"]
+    assert row.split(" | ")[6] == "0.1176 (upper 0.3000)"
 
 
 def test_sweep_rows_show_the_rates_denominators(fitted):

@@ -305,17 +305,24 @@ def test_a_class_with_nothing_safe_to_archive_is_review_all():
 
 
 def test_rates_carry_clopper_pearson_bounds():
-    """Wrong rate is per archive and review rate per document, each with its exact upper bound."""
-    rows = [row(f"r{i:03d}", 0.9) for i in range(100)] + [
-        row(f"w{i:03d}", 0.2, wrong=True) for i in range(20)
-    ]
+    """Wrong rate is per archive and review rate per document, each with its exact upper bound;
+    the out-of-fold archives' missed key fields are counted, and the mean cost carries the spend.
+
+    100 safe rows and 10 that each miss two key fields sit at 0.9; 20 wrong rows at 0.2. Every
+    row spends 0.75 USD. Every fold archives the 110 rows at 0.9: 20 missed fields at 2 units
+    and 20 reviews, plus 0.75 / 1.5 = 0.5 units of spend per document (PR #67 adversarial
+    review, finding 2: neither the spend in the mean cost nor the missed count was pinned)."""
+    rows = [row(f"r{i:03d}", 0.9, spend=0.75) for i in range(100)]
+    rows += [row(f"x{i:03d}", 0.9, missed=2, spend=0.75) for i in range(10)]
+    rows += [row(f"w{i:03d}", 0.2, wrong=True, spend=0.75) for i in range(20)]
     fit = by_class(cross_fit_by_class(rows, COSTS, **FIT))["letter"]
-    assert (fit.archived, fit.wrong, fit.reviewed) == (100, 0, 20)
+    assert (fit.archived, fit.wrong, fit.reviewed, fit.missed_key_fields) == (110, 0, 20, 20)
     assert fit.wrong_rate == 0.0
-    assert fit.wrong_rate_upper == clopper_pearson_upper(0, 100, confidence=0.95)
-    assert fit.review_rate == 20 / 120
-    assert fit.review_rate_upper == clopper_pearson_upper(20, 120, confidence=0.95)
-    assert fit.mean_cost == pytest.approx(20 / 120)
+    assert fit.wrong_rate_upper == clopper_pearson_upper(0, 110, confidence=0.95)
+    assert fit.review_rate == 20 / 130
+    assert fit.review_rate_upper == clopper_pearson_upper(20, 130, confidence=0.95)
+    assert fit.mean_cost == pytest.approx((20 + 20 * 2) / 130 + 0.5)
+    assert fit.mean_spend_usd == pytest.approx(0.75)
 
 
 def test_row_order_does_not_change_the_result():
