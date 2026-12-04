@@ -79,7 +79,9 @@ a container (``getattr(builtins, 'setattr')``,
 to a name from a loader call are followed. A name rebound through ``global`` from
 another module, ``exec``, ``eval`` or ``compile``, ``gc.get_referents`` and other
 reflection. A ``self`` that is not the instance: ``self`` rebound inside a method, or bound
-inside a classmethod-like function, to something else (``self = json``), a classmethod or
+inside a classmethod-like function, to something else (``self = json``), a parameter named
+``self`` that is not the first positional one (``def m(this, self)``, or ``def m(cls, self)``
+in a classmethod), a classmethod or
 staticmethod made other than by a decorator (``f = classmethod(f)``) or behind another
 decorator's name, or a method of a metaclass. A
 symlink above a scanned root, or a root that is itself a symlink. The names are per file,

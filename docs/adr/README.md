@@ -44,8 +44,9 @@ Take the next number free across every branch, not only `main` (as of 2026-12-04
 0016 are reserved for the archive integration design
 (`docs/plans/2026-12-03-archive-integration-design.md`, its step AR0), 0017 is reserved for the MAUD and CUAD transform layer
 (`docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md`; no pull request yet, it comes with that design's first build step), and 0018 and
-0019 are claimed by the specialist prompt work in pull request #32 (not in its diff yet). Check the open pull requests before you
-take a number.
+0019 are claimed by the specialist prompt work in pull request #32 (not in its diff yet), 0020 is
+proposed by `docs/plans/2026-12-04-mailroom-mcp-gateway-design.md`, and 0021 is claimed by the CI
+promotion pipeline in pull request #63. Check the open pull requests before you take a number.
 
 ## Status values
 

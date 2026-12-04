@@ -319,7 +319,7 @@ wrong-archive number; delivery figures are their own rows (section 6).
 
 | Failure | Detection | Recovery |
 |:--|:--|:--|
-| Carrier down | breaker opens after repeated `transient` errors | documents wait; backoff capped (registry `policy`); backlog age alerts and pages. A `transient` error, and any wait while the breaker is open, never counts toward the attempt limit, so an outage never sends a document to the desk (A8) |
+| Carrier down | breaker opens after repeated `transient` or `in_doubt` errors (a carrier that is down mostly times out) | documents wait; backoff capped (registry `policy`); backlog age alerts and pages. A `transient` or `in_doubt` error, and any wait while the breaker is open, never counts toward the attempt limit, so an outage never sends a document to the desk (A8) |
 | Receipt lost after the carrier wrote | retry with the same key; `lookup` | the carrier returns the first receipt for the key, or `lookup` finds it (5.1, "Recovering a receipt") |
 | Read-back differs | `decision` with `mismatch` | one re-delivery with the same key; a second mismatch goes to the desk with cause `delivery_mismatch` (planned in `config/review/`) and pages |
 | Attempts exhausted | count of `rejected` and `conflict` errors, limit from the registry | the desk, cause `delivery_dead_letter`. A document that keeps failing with `transient` errors while others deliver stays pending and shows on the backlog-age alert |
@@ -410,6 +410,7 @@ AR1 and B1 can start as soon as RF1 lands; nothing in AR0 to B2 waits for the en
 | A repeat cycle is a no-op | count writes | drop the "already present" check |
 | The carrier being down never marks a delivery done | `down` | swallow the error |
 | A carrier outage never dead-letters | `down` past the attempt limit | count `transient` errors toward the limit |
+| A timeout storm opens the breaker | the carrier times out every call | open the breaker on `transient` errors only |
 | A lost receipt does not duplicate | `ack_lost_after_commit` | drop the idempotency key |
 | A receipt is recovered after a crash | crash between acceptance and read-back | skip `lookup` and the resend |
 | An accepted version is never missing from the record | crash after the carrier accepted, before the `output` event | write the `handoff` event after the `deliver` call |
