@@ -365,6 +365,17 @@ def test_pooled_class_uses_the_pooled_signal():
     assert (fits["small"].positives, fits["small"].negatives) == (fits["big"].positives + 10, 13)
 
 
+def test_small_class_without_a_pooled_signal_gets_no_cutoff():
+    """Regression (fit review 2, finding 3): a class below min_documents is pooled only when the
+    pooled rows carry a signal; flat scores everywhere leave it with no cutoff, even though
+    archiving at the flat score is the cheapest choice on those rows."""
+    flat = [row(f"a{i:03d}", 0.7, wrong=i < 2, doc_class="big") for i in range(100)]
+    small = [row(f"s{i:03d}", 0.7, wrong=i == 0, doc_class="small") for i in range(20)]
+    assert cutoff_at_min_cost(flat + small, COSTS) == 0.7
+    fits = by_class(cross_fit_by_class(flat + small, COSTS, **FIT))
+    assert (fits["small"].basis, fits["small"].cutoff, fits["small"].archived) == ("no_signal", None, 0)
+
+
 # --- The review ceiling (predecessor lessons design, section 1e) ---------------------------------
 
 
