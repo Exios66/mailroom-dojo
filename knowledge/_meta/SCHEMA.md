@@ -168,6 +168,7 @@ branch, otherwise in a small `docs(wiki)` pull request soon after):
 | A pull request merges into `main` | Ingest (workflow 1), the synthesis pages its row names, move the row out of [[syn-work-in-progress]], a log entry |
 | A schema version, contract or schema rollout step is finished | [[syn-core-extraction-schemas]]: the path, the branch or merged commit, and the step moved from "ahead" to "done"; and the tracking issue #21 (a dated round-log entry with the evidence and the pinned link to the new version; `.claude/rules/roadmap-trackers.md`), which sandbox maintainers read |
 | A label-repair step or gold gate round ships | The tracking issue #25 (a dated log entry with the evidence, the roadmap ticked, the live-work row removed; `.claude/rules/roadmap-trackers.md`); [[syn-work-in-progress]] as for any merged PR |
+| A scoring refactor or MCP gateway step ships | Its tracker, #52 or #37 (the step ticked with the squash commit and evidence, the live-work row removed; `.claude/rules/roadmap-trackers.md`); a row on the evidence map #45; [[syn-work-in-progress]] as for any merged PR |
 | A doc, ADR or plan the wiki cites is renamed, moved or superseded | Ingest; fix the synthesis pages that named it |
 | A synthesis statement turns out wrong | Fix the page (or the source doc, in its own PR, when the source is wrong), bump `updated` |
 

@@ -115,7 +115,7 @@ past earlier multi-round reviews.
    values are fine); a committed snapshot is not edited in place; a dated build names its
    pinned inputs. n/a when the change touches no labels, schemas or gate material.
 15. **Roadmap trackers** (`.claude/rules/roadmap-trackers.md`). If the change is a step on
-   #21 or #25, the step was not owned by another thread in the tracker's live-work table,
+   its roadmap tracker, the step was not owned by another thread in the tracker's live-work table,
    and the PR description says what its tracker entry will record on merge (the step, the
    evidence). A PR that claims a step done that its tracker does not list is a finding.
 16. **Lessons from bot reviews** (below): check each one.

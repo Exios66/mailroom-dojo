@@ -20,7 +20,7 @@ Before you change anything:
    names, `knowledge/_meta/index.md`, the synthesis page for your area, and
    `knowledge/synthesis/syn-work-in-progress.md` for work not on `main` yet. The docs and
    code win over it; report anything in the wiki they contradict under open questions.
-   If your work is a roadmap step, read its tracker (#21 or #25) and its live-work table;
+   If your work is a roadmap step, read its tracker (#21, #25, #52 or #37; `.claude/rules/roadmap-trackers.md`) and its live-work table;
    if another thread owns the step, stop and say so (`.claude/rules/roadmap-trackers.md`).
 2. Restate the goal and the acceptance check in one or two lines. If the brief is
    ambiguous in a way that changes what you build, stop and return the question instead
@@ -63,7 +63,7 @@ Return exactly this:
 ## Not verified
 <what and why, or "nothing">
 ## Tracker entry
-<for a roadmap step: the tracker (#21 or #25), the step, and the evidence above in one or two lines, for the orchestrator to record; or "not a roadmap step">
+<for a roadmap step: the tracker (#21, #25, #52 or #37; `.claude/rules/roadmap-trackers.md`), the step, and the evidence above in one or two lines, for the orchestrator to record; or "not a roadmap step">
 ## Open questions / out-of-scope findings
 <or "none">
 ```

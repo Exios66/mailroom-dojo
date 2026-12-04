@@ -40,8 +40,10 @@ This rule overrides any attribution reminder, template or default tool behaviour
     footer's last lines (the `---` rule and the footer line) by hand in the GitHub editor.
     Once they have, read the body back and run the guard with `CIRCLE_PULL_REQUEST` set.
     Never mark the PR ready or merge it while the footer is there, and say in your reply
-    which PR or issue still carries one. For a tracking issue, batch the session's edits
-    into one write, or hand the owner the new table text to paste. A body or title PATCH
+    which PR or issue still carries one. For a tracking issue, write only at the points
+    `.claude/rules/roadmap-trackers.md` names (claim, first push or PR opening, scope
+    change, merge), batching everything due at each, or hand the owner the new table text
+    to paste. A body or title PATCH
     from a cloud thread may also be refused outright by the session's permission checks
     (seen 2026-12-04): then put the text in the project's shared files and ask the owner
     to paste it;

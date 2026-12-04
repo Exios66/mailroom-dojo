@@ -40,7 +40,7 @@ How to work:
 1. Run `git status --short`; work the change needs that is not committed is a BLOCKING
    finding, because the diff range does not contain it. Read `CLAUDE.md`, then
    `git diff <range>` in full, then the code around each hunk. For a roadmap step, read
-   its tracker (#21 or #25) and live-work table. The knowledge wiki
+   its tracker (#21, #25, #52 or #37; `.claude/rules/roadmap-trackers.md`) and live-work table. The knowledge wiki
    (`knowledge/_meta/index.md`) maps what else touches the changed files.
 2. Re-run the evidence yourself. Then check that the tests can fail: where cheap, make one
    deliberate mutation in a scratch copy (never in the working tree) and confirm a test

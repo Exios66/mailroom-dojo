@@ -73,6 +73,6 @@ Session links: `CIRCLE_PULL_REQUEST=<this PR's URL> bash .circleci/check_no_sess
 - [ ] No document text, client names or tokens in the numbers, report or this description
 - [ ] Every paid run named was started by the owner
 - [ ] Knowledge wiki: the page `.claude/rules/wiki-upkeep.md` names for this change is updated, or no wiki page is affected
-- [ ] Roadmap step: `<#21 or #25 and the step>`, not owned by another thread in its live-work table; on merge its tracker gets an entry (PR, squash sha, pinned links, gate evidence; `.claude/rules/roadmap-trackers.md`). Or: not a roadmap step
+- [ ] Roadmap step: `<tracker #N and the step>`, not owned by another thread in its live-work table; on merge its tracker gets an entry (PR, squash sha, pinned links, gate evidence; `.claude/rules/roadmap-trackers.md`). Or: not a roadmap step
 - [ ] No session links or Claude Code footers in commits or this description
 - [ ] Squash-merge message drafted above

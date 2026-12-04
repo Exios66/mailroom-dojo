@@ -93,9 +93,9 @@ plans say. What stays out of git:
   finishes, with the evidence of what shipped. How, and what an entry carries:
   `.claude/rules/roadmap-trackers.md`. Edit the issue body (its tables are the source of
   truth); do not post comments from a cloud session (`.claude/rules/pr-flow.md`, step 0).
-  Every body write in a cloud session gets the tool footer appended: batch your tracker
-  edits into one write near the end of your session, except the live-work claim, which
-  goes in before you start the step (`.claude/rules/roadmap-trackers.md`), and follow step 0's fallback.
+  Every body write in a cloud session gets the tool footer appended: write only at the
+  points `.claude/rules/roadmap-trackers.md` names (the claim before you start, the first
+  push or PR opening, a scope change, the merge), and follow step 0's fallback.
 - A pending owner ruling blocks the work that depends on it. Ask once, keep working on the
   recommended option where it can be undone, and label results that depend on it.
 
