@@ -94,7 +94,7 @@ hypothesis.
 - [x] **Step 5: Workspace test** `tests/test_thresholds_registry.py`: the committed registry
   loads, `check_sources` is empty, and every numeric leaf in the two named config files is
   registered (a new number added there without a registry entry fails).
-  *As built (2026-12-04):* the test covers three files, not two: the scoring profile, `config/review/default.yaml` and the evidence rules file.
+  *As built (2026-12-04):* the test covers four files, not two: the scoring profile, `config/review/default.yaml`, the evidence rules file and the derivation rules file (`config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml`, whose three subclass numbers and eight family and calibration numbers are read from there; its calibration grids, seed and resample count are exempt as method inputs). The per-cause SLA hours of the review policy stay exempt, an open question.
 - [x] **Step 6: Run** both test files and `make lint typecheck spell`. Expected: PASS; quote each exit code.
 - [x] **Step 7: Commit** `feat(common): the threshold registry and its first entries`.
 

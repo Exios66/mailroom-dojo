@@ -70,11 +70,15 @@ def test_owner_set_entry_without_reason_is_refused(
 
 
 def test_provisional_ids_lists_marked_entries(tmp_path: Path) -> None:
-    """Only marked entries, from every owner-set section, sorted by id (not by section)."""
+    """Only marked entries, from every owner-set section, sorted by id (not by section).
+
+    An entry with no ``provisional`` key is not provisional (``scoring.c``): the default is false.
+    """
     registry = _load(
         tmp_path,
         method={"seed": {"value": 42, "reason": "r", "provisional": True}},
         measures={
+            "scoring.c": {"value": 0.5, "reason": "r"},
             "scoring.a": {"value": 0.6, "reason": "r", "provisional": False},
             "scoring.b": {"value": 0.7, "reason": "r", "provisional": True},
         },

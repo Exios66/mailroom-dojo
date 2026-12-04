@@ -24,7 +24,11 @@ TUNED_FILES = (
     "config/clients/mailroom-dataset/scoring.yaml",
     "config/review/default.yaml",
     "config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml",
+    "config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml",
 )
+
+_DERIVATION = "config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml"
+_GRID = "a value grid the calibration sweeps, not a value in force"
 
 # Numeric leaves that are not decision numbers, or that have no clean dotted key yet. ``[]``
 # stands for "any item of this list". Each must still exist (a stale exemption fails).
@@ -36,6 +40,15 @@ NOT_REGISTERED = {
     ("config/review/default.yaml", "causes[].sla_hours"): (
         "per-cause SLA hours sit in a list keyed by token, with no clean dotted key; an open question"
     ),
+    (_DERIVATION, "calibration.resamples"): "bootstrap draws of the sweep, a method input",
+    (_DERIVATION, "calibration.seed"): "the sweep's seed, not a decision",
+    (_DERIVATION, "calibration.grid.family_min_share_gap"): _GRID,
+    (_DERIVATION, "calibration.grid.family_min_lift"): _GRID,
+    (_DERIVATION, "calibration.grid.family_member_min_share"): _GRID,
+    (_DERIVATION, "calibration.grid.family_member_quorum"): _GRID,
+    (_DERIVATION, "calibration.grid.family_member_min_docs"): _GRID,
+    (_DERIVATION, "calibration.grid.family_max_adds"): _GRID,
+    (_DERIVATION, "calibration.grid.subclass_max_adds"): _GRID,
 }
 
 

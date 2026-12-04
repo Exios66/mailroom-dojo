@@ -136,7 +136,8 @@ policy:
     {value: -0.02, provisional: true, reason: "no existing field's paired delta may have a lower bound below this", source_doc: docs/plans/2026-12-03-core-extraction-schema-design.md}
 
   # The gold gate and the subclass schema derivation (gold gate design, sections 1 and 3); ids
-  # use the design's own names. No config file holds them yet.
+  # use the design's own names. The audit and gate numbers have no config file yet; the three
+  # subclass derivation numbers live in the derivation rules (#29) and are read from there.
   gold_gate.audit_rate:
     {value: 0.10, provisional: true, reason: "share of a class's model-accepted cells a person audits (owner decision)", source_doc: docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md}
   gold_gate.audit_min_per_class:
@@ -148,11 +149,31 @@ policy:
   gold_gate.audit_rate_on_fail:
     {value: 0.30, provisional: true, reason: "the raised audit rate for strata that failed the previous round", source_doc: docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md}
   gold_gate.subclass_exclude_valued_share:
-    {value: 0.10, provisional: true, reason: "a core field valued below this share in a subclass is excluded from it", source_doc: docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md}
+    {value: 0.10, provisional: true, reason: "a core field valued below this share in a subclass is excluded from it", source: config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml, key: subclass_exclude_valued_share}
   gold_gate.subclass_min_docs:
-    {value: 10, provisional: true, reason: "the fewest subclass documents the exclusion share is judged on", source_doc: docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md}
+    {value: 10, provisional: true, reason: "the fewest subclass documents the exclusion share is judged on", source: config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml, key: subclass_min_docs}
   gold_gate.subclass_max_adds:
-    {value: 1, provisional: true, reason: "at most one added field per subclass, as approved; raising it is an admission", source_doc: docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md}
+    {value: 1, provisional: true, reason: "at most one added field per subclass, as approved; raising it is an admission", source: config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml, key: subclass_max_adds}
+
+  # The family layer and the subclass add bar of the schema derivation (merger and contract
+  # design, section 2; gold gate design, section 1), read from the derivation rules. Each is
+  # provisional until the threshold method refits it; the file's header says what each does.
+  schema_derivation.family_min_share_gap:
+    {value: 0.15, provisional: true, reason: "a field unites a family when its valued share there beats the rest of the class by this", source: config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml, key: family_min_share_gap}
+  schema_derivation.family_min_lift:
+    {value: 1.5, provisional: true, reason: "and when the family's valued share is at least this multiple of the rest of the class", source: config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml, key: family_min_lift}
+  schema_derivation.family_member_min_share:
+    {value: 0.30, provisional: true, reason: "the valued share a family member must reach for the field", source: config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml, key: family_member_min_share}
+  schema_derivation.family_member_quorum:
+    {value: 0.67, provisional: true, reason: "the share of eligible members that must reach it; copied from the calibration (version 2026-12-04.3)", source: config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml, key: family_member_quorum}
+  schema_derivation.family_member_min_docs:
+    {value: 3, provisional: true, reason: "a member counts toward the quorum only with at least this many documents", source: config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml, key: family_member_min_docs}
+  schema_derivation.family_max_adds:
+    {value: 3, provisional: true, reason: "at most this many added fields per family", source: config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml, key: family_max_adds}
+  schema_derivation.heldout_min_labelled:
+    {value: 10, provisional: true, reason: "labelled documents the held-out set must hold before a subclass add can replicate there; set equal to subclass_min_docs", source: config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml, key: heldout_min_labelled}
+  schema_derivation.calibration.min_stability:
+    {value: 0.80, provisional: true, reason: "a calibration setting is chosen only if every add is selected in at least this share of the bootstrap resamples", source: config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml, key: calibration.min_stability}
 
 # Empty until the owner sets targets from a measured baseline (design, section 5).
 targets: {}
