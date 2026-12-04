@@ -22,7 +22,7 @@
 # Status: provisional until the owner approves the wording. Text marked "Guess:" in an open
 # question is an inference from the labels, not from a written rule.
 schema: mailroom-labels/field-contracts/v1
-version: "2026-12-04.6"
+version: "2026-12-04.7"
 status: provisional
 design: docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md
 sources:
@@ -358,7 +358,7 @@ contracts:
     what: The agreement's stated monetary consideration.
     source: The consideration, price or fee clause of this agreement.
     empty: When the agreement states no monetary consideration. Hold rather than answer when the value is a schedule or conditional amount one figure cannot represent.
-    normalisation: A plain dollar figure the money scorer parses ("$2,000,000"), a scale word written out, no currency code, no rate ("per month" dropped). Never computed.
+    normalisation: One number, as the money rule says (2000000 for "$2,000,000" or "$2 million"). A rate or an instalment ("$5,000 per month") is not the agreement's value; hold unless the agreement states the total. Never computed.
     lessons:
       - lesson: Do not pick one instalment, a price component, a support fee beside other purchases or a minimum-purchase floor as the agreement's value.
         source: guide
@@ -576,7 +576,7 @@ contracts:
     what: The stated cash paid per target share.
     source: The merger consideration clause.
     empty: When the consideration is all stock (no cash per share). The all-stock subclass excludes the field.
-    normalisation: The plain dollar figure, with a dollar marker in the source.
+    normalisation: One number per share, as the money rule says, taken only from an amount the document marks in dollars.
     lessons:
       - lesson: Not the aggregate equity or debt value.
         source: guide
@@ -587,7 +587,7 @@ contracts:
     what: The termination fee payable by the target.
     source: The termination fees section.
     empty: When the agreement sets no fee payable by the target.
-    normalisation: The plain dollar figure. Hold, rather than choose, among conditional fees one figure cannot represent.
+    normalisation: One number, as the money rule says. Hold, rather than choose, among conditional fees one figure cannot represent.
     lessons:
       - lesson: Distinguish the target's fee from the parent's reverse fee and from expense caps.
         source: guide

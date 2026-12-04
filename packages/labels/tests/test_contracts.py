@@ -248,6 +248,15 @@ def test_prompt_facing_text_names_no_provider_model_or_path(committed_profile: C
     assert [t for t in texts if PATH_LIKE.search(t)] == []
 
 
+def test_every_money_contract_defers_to_the_money_rule(committed_profile: ClientProfile) -> None:
+    """A prompt gets one money normalisation: each money field's own text points to the shared
+    rule instead of restating it in another form."""
+    contracts = load_contracts(CONTRACTS_FILE, committed_profile)
+    money = [c for c in contracts.contracts.values() if c.type == "money"]
+    assert money
+    assert [c.key for c in money if "as the money rule says" not in c.normalisation] == []
+
+
 def test_the_word_check_sees_a_planted_name() -> None:
     """Positive control: the forbidden-word and path patterns match what they are for."""
     planted = "Ask " + FORBIDDEN_WORDS[2].capitalize() + " to read docs/x.md"
