@@ -1,7 +1,7 @@
 {
   "stats": {
     "nodes": 143,
-    "edges": 1090,
+    "edges": 1101,
     "communities": 5,
     "dangling": 0,
     "relations_total": 174,
@@ -294,7 +294,7 @@
       "subtype": null,
       "title": "ADR-0010: A core schema per class and a derived schema per subclass, each in its own lineage",
       "status": "draft",
-      "community": 0
+      "community": 4
     },
     {
       "id": "src-adr-0011-label-tiers-gold-ground-truth-silver",
@@ -790,7 +790,7 @@
       "subtype": null,
       "title": "Core extraction schemas",
       "status": "draft",
-      "community": 1
+      "community": 4
     },
     {
       "id": "syn-dojo",
@@ -838,7 +838,7 @@
       "subtype": null,
       "title": "Work in progress",
       "status": "draft",
-      "community": 1
+      "community": 4
     },
     {
       "id": "syn-workspace-overview",
@@ -6737,6 +6737,34 @@
     },
     {
       "source": "syn-core-extraction-schemas",
+      "target": "src-adr-0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-core-extraction-schemas",
+      "target": "src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 2
+    },
+    {
+      "source": "syn-core-extraction-schemas",
+      "target": "src-adr-0011-label-tiers-gold-ground-truth-silver",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-core-extraction-schemas",
+      "target": "src-adr-0012-the-gold-gate-and-the-labeling-benchmark",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-core-extraction-schemas",
       "target": "term-client-profile",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -6786,7 +6814,42 @@
     },
     {
       "source": "syn-core-extraction-schemas",
+      "target": "src-plans-readme",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-core-extraction-schemas",
+      "target": "src-reports-labels-field-evidence-2026-12-03",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-core-extraction-schemas",
       "target": "src-specs-2026-11-18-lean-rewrite-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-core-extraction-schemas",
+      "target": "src-plans-2026-12-03-core-extraction-schema-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-core-extraction-schemas",
+      "target": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-core-extraction-schemas",
+      "target": "src-handoff-2026-12-03-core-schema-inputs",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -7653,7 +7716,7 @@
       "target": "syn-core-extraction-schemas",
       "relation_type": "wikilink",
       "confidence": "extracted",
-      "weight": 6
+      "weight": 4
     },
     {
       "source": "syn-work-in-progress",
@@ -7706,6 +7769,13 @@
     },
     {
       "source": "syn-work-in-progress",
+      "target": "src-plans-readme",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-work-in-progress",
       "target": "src-plans-2026-11-18-review-desk-plan",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -7713,7 +7783,14 @@
     },
     {
       "source": "syn-work-in-progress",
-      "target": "src-plans-2026-11-18-labels-plan",
+      "target": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-work-in-progress",
+      "target": "src-plans-2026-12-03-threshold-method-plan",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -8981,14 +9058,14 @@
       "degree": 50
     },
     {
+      "id": "src-plans-readme",
+      "type": "source",
+      "degree": 46
+    },
+    {
       "id": "src-plans-2026-11-18-workspace-port-design",
       "type": "source",
       "degree": 45
-    },
-    {
-      "id": "src-plans-readme",
-      "type": "source",
-      "degree": 44
     },
     {
       "id": "pkg-dojo",
@@ -9021,11 +9098,6 @@
       "degree": 36
     },
     {
-      "id": "src-plans-2026-11-18-labels-plan",
-      "type": "source",
-      "degree": 35
-    },
-    {
       "id": "src-plans-2026-12-03-core-extraction-schema-plan",
       "type": "source",
       "degree": 35
@@ -9033,6 +9105,11 @@
     {
       "id": "planned-engine",
       "type": "entity",
+      "degree": 34
+    },
+    {
+      "id": "req-r6",
+      "type": "concept",
       "degree": 34
     }
   ],
@@ -9161,12 +9238,12 @@
   "communities": [
     {
       "community": 0,
-      "size": 47,
+      "size": 46,
       "label": "Workspace port: system design for the r…",
       "by_type": {
         "entity": 9,
         "concept": 5,
-        "source": 31,
+        "source": 30,
         "synthesis": 2
       },
       "members": [
@@ -9185,7 +9262,6 @@
         "req-r8",
         "req-r9",
         "src-adr-0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring",
-        "src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass",
         "src-adr-0011-label-tiers-gold-ground-truth-silver",
         "src-adr-0012-the-gold-gate-and-the-labeling-benchmark",
         "src-handoff-2026-11-18-dojo-scoring-core",
@@ -9221,20 +9297,17 @@
     },
     {
       "community": 1,
-      "size": 36,
+      "size": 34,
       "label": "Lean Mailroom Rewrite Design",
       "by_type": {
         "concept": 32,
-        "source": 2,
-        "synthesis": 2
+        "source": 2
       },
       "members": [
         "req-r1",
         "req-r3",
         "src-glossary",
         "src-specs-2026-11-18-lean-rewrite-design",
-        "syn-core-extraction-schemas",
-        "syn-work-in-progress",
         "term-backend",
         "term-blob",
         "term-client-profile",
@@ -9354,13 +9427,17 @@
     },
     {
       "community": 4,
-      "size": 1,
-      "label": "Field evidence: mailroom-dataset",
+      "size": 4,
+      "label": "Core extraction schemas",
       "by_type": {
-        "source": 1
+        "source": 2,
+        "synthesis": 2
       },
       "members": [
-        "src-reports-labels-field-evidence-2026-12-03"
+        "src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass",
+        "src-reports-labels-field-evidence-2026-12-03",
+        "syn-core-extraction-schemas",
+        "syn-work-in-progress"
       ]
     }
   ]
