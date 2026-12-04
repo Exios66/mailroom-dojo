@@ -35,7 +35,7 @@ departs from an approved design, or from an accepted record, gets a record of it
 | [0010](0010-core-schema-per-class-and-derived-schema-per-subclass.md) | A core schema per class and a derived schema per subclass, each in its own lineage | Accepted | [gold gate](../plans/2026-12-03-gold-gate-and-subclass-schemas-design.md) |
 | [0011](0011-label-tiers-gold-ground-truth-silver.md) | Labels carry a tier (gold, ground truth, silver); rc.19 is a staged layer above the Hub | Accepted | [gold gate](../plans/2026-12-03-gold-gate-and-subclass-schemas-design.md) |
 | [0012](0012-the-gold-gate-and-the-labeling-benchmark.md) | The gold gate: model review, a person on disagreements, a stratified blind audit, and a published benchmark | Accepted | [gold gate](../plans/2026-12-03-gold-gate-and-subclass-schemas-design.md) |
-| [0022](0022-review-feedback-drives-bot-rules-and-project-memory.md) | Review feedback is logged, and a regular round refines the bot rules and project memory from it | Accepted | none (governance: `.claude/rules/review-feedback.md`) |
+| [0022](0022-review-feedback-drives-bot-rules-and-project-memory.md) | Review feedback is logged, and a regular round refines the bot rules and project memory from it | Proposed | none (governance: `.claude/rules/review-feedback.md`) |
 
 ## Numbers taken on open branches
 

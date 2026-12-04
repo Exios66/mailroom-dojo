@@ -9,13 +9,20 @@ Run it from the repository root::
 
     .venv/bin/python scripts/check_review_feedback.py            # check every line
     .venv/bin/python scripts/check_review_feedback.py --digest   # check, then counts and triggers
+    .venv/bin/python scripts/check_review_feedback.py --digest --since 2026-12-05
+    .venv/bin/python scripts/check_review_feedback.py --digest --until 2026-12-05
 
-Exit status: 0 clean, 1 problems found, 2 when the log is missing.
+``--since`` (inclusive) and ``--until`` (exclusive) narrow the digest and its triggers to a
+window of ``date``s, so a round reads only what is new since the last round, and compares a
+changed rule's counts before and after the change. Every line is checked either way.
+
+Exit status: 0 clean, 1 problems found, 2 when the log is missing or a date flag is bad.
 """
 
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import re
 import sys
@@ -24,7 +31,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-__all__ = ["DEFAULT_LOG", "Trigger", "check_lines", "digest", "fired_triggers", "main"]
+__all__ = ["DEFAULT_LOG", "Trigger", "check_lines", "digest", "fired_triggers", "in_window", "main"]
 
 DEFAULT_LOG = Path("docs/review-feedback/observations.jsonl")
 
@@ -39,11 +46,18 @@ VERDICTS = frozenset(
 NOISE_VERDICTS = frozenset({"invalid", "owner-ruling"})
 NOTE_MAX = 200
 
-_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-_SHA = re.compile(r"^(?:[0-9a-f]{7,12})?$")
-_SLUG = re.compile(r"^(?:[a-z0-9][a-z0-9-]{0,59})?$")
-# Our own tokens only: no links, no session ids, no addresses in a note.
-_FORBIDDEN_NOTE = re.compile(r"(?i)https?://|www\.|session_[0-9a-z]|@[a-z0-9-]+\.[a-z]")
+_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+_SHA = re.compile(r"(?:[0-9a-f]{7,12})?")
+_SLUG = re.compile(r"(?:[a-z0-9][a-z0-9-]{0,59})?")
+# Our own tokens only. Refused in a note: a URL scheme, a bare host with a path
+# (github.com/x), a session id shape and an email address. Names and handles are the
+# author's to keep out; no pattern tells them from ordinary words.
+_FORBIDDEN_NOTE = re.compile(
+    r"(?i)[a-z][a-z0-9+.-]*://"
+    r"|\b(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|io|ai|dev|app|co)/"
+    r"|\bsession_[0-9a-z]{20,}"
+    r"|[\w.+-]+@[a-z0-9-]+\.[a-z]{2,}"
+)
 
 # Trigger thresholds (.claude/rules/review-feedback.md, "Triggers"); a round may tune them.
 FALSE_POSITIVE_MIN_LINES = 3
@@ -61,6 +75,16 @@ class Trigger:
     key: str
     lines: int
     prs: tuple[int, ...]
+
+
+def _is_date(text: str) -> bool:
+    if not _DATE.fullmatch(text):
+        return False
+    try:
+        dt.date.fromisoformat(text)
+    except ValueError:
+        return False
+    return True
 
 
 def _check_record(record: object) -> list[str]:
@@ -84,15 +108,15 @@ def _check_record(record: object) -> list[str]:
             problems.append(f"{field} must be {expected.__name__}")
     if problems:
         return problems
-    if not _DATE.match(record["date"]):
-        problems.append("date must be YYYY-MM-DD")
+    if not _is_date(record["date"]):
+        problems.append("date must be a real YYYY-MM-DD date")
     if record["pr"] < 1:
         problems.append("pr must be a positive PR number")
     for field in ("head", "fix"):
-        if not _SHA.match(record[field]):
+        if not _SHA.fullmatch(record[field]):
             problems.append(f"{field} must be a short lowercase sha (7 to 12 hex) or empty")
     for field in ("rule", "topic"):
-        if not _SLUG.match(record[field]):
+        if not _SLUG.fullmatch(record[field]):
             problems.append(f"{field} must be a lowercase kebab-case token (at most 60) or empty")
     if not record["topic"]:
         problems.append("topic must not be empty")
@@ -112,6 +136,8 @@ def _check_record(record: object) -> list[str]:
         problems.append(f"a {kind} line has verdict n/a")
     if kind == "finding" and verdict == "n/a":
         problems.append("a finding needs a verdict other than n/a")
+    if kind == "mistake" and not record["rule"]:
+        problems.append("a mistake line names the rule it broke")
     if kind == "mistake" and source != "agent":
         problems.append("a mistake line has source agent")
     if source == "agent" and kind != "mistake":
@@ -133,6 +159,9 @@ def check_lines(lines: Sequence[str]) -> tuple[list[dict[str, object]], list[str
             record = json.loads(raw)
         except json.JSONDecodeError as exc:
             problems.append(f"line {number}: not JSON ({exc.msg})")
+            continue
+        except (ValueError, RecursionError):
+            problems.append(f"line {number}: not JSON (too large or too deeply nested)")
             continue
         found = _check_record(record)
         if found:
@@ -198,9 +227,21 @@ def fired_triggers(records: Sequence[dict[str, object]]) -> list[Trigger]:
     return fired
 
 
-def digest(records: Sequence[dict[str, object]]) -> str:
-    """The round's digest: counts per source and verdict, per kind, and the fired triggers."""
-    out = [f"{len(records)} observations over {len({r['pr'] for r in records})} PRs"]
+def in_window(
+    records: Sequence[dict[str, object]], since: str | None = None, until: str | None = None
+) -> list[dict[str, object]]:
+    """The records dated on or after ``since`` and before ``until`` (ISO dates sort as text)."""
+    return [
+        r
+        for r in records
+        if (since is None or str(r["date"]) >= since) and (until is None or str(r["date"]) < until)
+    ]
+
+
+def digest(records: Sequence[dict[str, object]], window: str = "all dates") -> str:
+    """The round's digest: counts per source, kind and verdict, and the fired triggers."""
+    prs = len({r["pr"] for r in records})
+    out = [f"{len(records)} observations over {prs} PRs ({window})"]
     by_source: dict[str, Counter[str]] = defaultdict(Counter)
     for record in records:
         by_source[str(record["source"])][f"{record['kind']}:{record['verdict']}"] += 1
@@ -219,12 +260,26 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--log", type=Path, default=DEFAULT_LOG, help="the observations file")
     parser.add_argument("--digest", action="store_true", help="print counts and triggers")
+    parser.add_argument("--since", help="digest only lines dated on or after YYYY-MM-DD")
+    parser.add_argument("--until", help="digest only lines dated before YYYY-MM-DD")
     args = parser.parse_args(argv)
     log: Path = args.log
+    since: str | None = args.since
+    until: str | None = args.until
+    for flag, value in (("--since", since), ("--until", until)):
+        if value is not None and not _is_date(value):
+            print(f"review-feedback: {flag} must be a real YYYY-MM-DD date", file=sys.stderr)
+            return 2
     if not log.is_file():
         print(f"review-feedback: {log} not found", file=sys.stderr)
         return 2
-    records, problems = check_lines(log.read_text(encoding="utf-8").splitlines())
+    try:
+        text = log.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        print(f"{log}: not UTF-8 text", file=sys.stderr)
+        print("review-feedback: 1 problems", file=sys.stderr)
+        return 1
+    records, problems = check_lines(text.splitlines())
     for problem in problems:
         print(f"{log}: {problem}", file=sys.stderr)
     if problems:
@@ -232,7 +287,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1
     print(f"review-feedback: {len(records)} lines OK")
     if args.digest:
-        print(digest(records))
+        window = f"since {since or 'the start'}, until {until or 'now'}"
+        print(digest(in_window(records, since, until), window if since or until else "all dates"))
     return 0
 
 

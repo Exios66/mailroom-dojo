@@ -50,7 +50,8 @@ This workspace replaces three older repositories with packages around one run re
   cross-repo impact, where "none" needs a reason); the named docs and stage-gate
   templates keep their own sections. Then fill in Evidence with the commit sha and raw
   output, Not verified, and the Review log (with the model and effort of each review,
-  and what was done with each CodeRabbit or CodeAnt finding).
+  and what was done with each CodeRabbit, CodeAnt or Bugbot finding, logged in
+  `docs/review-feedback/observations.jsonl`).
 - **No session links, ever.** No claude.ai link, session trailer or Claude Code footer in
   a commit, PR title, PR body, comment, tag or release note. In cloud sessions the PR
   creation and comment tools append one on the server side, where no hook sees it, so

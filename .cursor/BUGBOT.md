@@ -23,6 +23,9 @@ cells twice. Spend the review on logic that moves a number:
 
 ## Not findings here
 
+Precautionary: the log holds no Bugbot false positives yet, so these come from the other
+bots' noise and the repository's rules. A round removes or sharpens them on the evidence.
+
 - Style that ruff, mypy `--strict` (on the packages it covers) or codespell already enforce.
 - Generated files: wiki pages under `knowledge/sources/`, `knowledge/entities/`,
   `knowledge/concepts/`, `knowledge/_meta/index.md`, `knowledge/_meta/graph/`, and reports

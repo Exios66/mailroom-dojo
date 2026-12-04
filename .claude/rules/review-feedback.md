@@ -39,13 +39,15 @@ What gets a line:
 When: append the lines in the same commit as your last fix for the PR's review findings, so
 they merge with the PR and do not trigger an extra bot run. Lines for a PR that is already
 merged go into the next round's pull request. `.gitattributes` gives this file the union merge
-driver, so parallel PRs that each append lines merge without a conflict; check the result with
-`make review-feedback` after any merge of `origin/main`.
+driver, so a local `git merge origin/main` keeps both sides' appended lines (GitHub's own
+conflict check may still show a conflict; resolve it the same way, keeping every line). Check
+the result with `make review-feedback` after any merge.
 
 What a line never holds: bot or model text (paraphrase in your own words, at most 200
 characters), document text, label values, names or handles, secrets, machine paths or links of
-any kind. The checker refuses links, session ids and over-long notes; the rest is yours to keep
-out (`CLAUDE.md`, "Hard rules").
+any kind. The checker refuses URLs, bare hosts with a path, session ids, email addresses and
+notes over 200 characters; names, handles and the rest are yours to keep out (`CLAUDE.md`,
+"Hard rules").
 
 The PR body's review log still says what was done with each bot finding
 (`.github/pull_request_template.md`); the observation lines are the same facts in a form a
@@ -66,17 +68,21 @@ the open pull requests for a branch or title naming a review-feedback round
    `.../pulls/<n>/reviews`, filtered to bot logins, in one scratch script). Add the missing
    lines, taking each verdict from the PR body's review log and the resolved threads. Where
    the verdict is not recorded, use `unknown`; never guess one.
-2. Run the digest: `.venv/bin/python scripts/check_review_feedback.py --digest`. It prints the
-   counts per source and verdict, and every trigger that fired.
+2. Run the digest over the lines dated since the last round:
+   `.venv/bin/python scripts/check_review_feedback.py --digest --since <last round's date>`.
+   It prints the counts per source, kind and verdict, and every trigger that fired in that
+   window. A trigger is read over the window, so a pattern that a refinement fixed stops firing;
+   run it without `--since` too when a slow pattern needs the whole history.
 3. Decide each fired trigger (the table below): refine, record why not, or name a follow-up.
 4. Measure the last round's refinements: for each rule changed, compare its `invalid` and
-   `valid-fixed` counts before and after the change. A refinement that did not lower the noise,
+   `valid-fixed` counts before the change (`--until <the change's merge date>`) and after it
+   (`--since <that date>`). A refinement that did not lower the noise,
    or after which a class of valid findings stopped appearing, is reverted or redone.
 5. Record the round in `docs/review-feedback/rounds.md`: the date, the commit, the window, the
    digest's counts, the triggers and what was decided for each, and the pull request that
    carries the changes.
 
-**Triggers** (the digest computes them over the whole log; thresholds are a starting point
+**Triggers** (the digest computes them over the window it is given; thresholds are a starting point
 that a round may tune, with its reason in the round entry):
 
 | Trigger | Fires when | Usual refinement |
@@ -97,8 +103,11 @@ that a round may tune, with its reason in the round entry):
 
 Each round's changes go in **one pull request of their own** under the normal flow
 (`.claude/rules/pr-flow.md`), titled `chore(review-feedback): round <date>`, citing the digest
-counts behind each change. A change to `.claude/`, `.circleci/` or `tools/governance/` gets the
-`adversarial-reviewer` (`.claude/rules/orchestration.md`). The owner merges it.
+counts behind each change. It gets the one pre-PR review like any PR; a change to a
+governance guard (`.claude/hooks/`, `.claude/settings.json`, either
+`check_no_session_links.sh`, `tools/governance/`) gets the `adversarial-reviewer` instead
+(`.claude/rules/orchestration.md`). It merges only with the owner's go-ahead (`pr-flow.md`,
+step 7).
 
 ## Safeguards
 
