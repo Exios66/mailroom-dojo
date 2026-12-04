@@ -82,6 +82,12 @@ policy:
     reason: "set by hand before the threshold method; review at the baseline"
     source: config/review/default.yaml
     key: sample.rate
+  # The review desk's claim lease (#18): how long a claim holds a case, and the longest a
+  # reviewer may ask for.
+  desk.lease.minutes:
+    {value: 30, provisional: true, reason: "set by hand with the desk's case actions; review at the baseline", source: config/review/default.yaml, key: lease.minutes}
+  desk.lease.max_minutes:
+    {value: 480, provisional: true, reason: "set by hand with the desk's case actions; review at the baseline", source: config/review/default.yaml, key: lease.max_minutes}
 
   # Core extraction: the evidence rules (core extraction schema design, section 2, as scaled by
   # the owner's rulings of 2026-12-03). They live in the evidence rules file; ids follow its keys,
