@@ -247,9 +247,9 @@
     }
   ],
   "layer_schema": "mailroom-interim-labels/v1",
-  "manifest_hash": "ef6271c8aa680e2dacd4a74b4d477683de7fe64b10acf856a5d50bd8b35ff8a8",
+  "manifest_hash": "e13f04d2bb86b1b924502eb8a04b0a10b1e19a278df738cbc1e424b99dda2e18",
   "manifest_schema": "mailroom-labels/manifest/v1",
-  "snapshot_id": "near-gold-2026-11-30-r3",
+  "snapshot_id": "near-gold-2026-11-30-r4",
   "source": {
     "builder": {
       "name": "mailroom_labels.importers.near_gold",
@@ -261,11 +261,6 @@
       "chars_after": 947538,
       "chars_before": 1162667,
       "excerpts": 13570,
-      "full_excerpts_also_at": {
-        "commit": "5529a2a6e0a36ee1ade374c65bb707cfdfe2d127",
-        "path": "labels/near-gold-2026-11-30/",
-        "repository": "this repository"
-      },
       "marker": "…",
       "max_chars": 240,
       "policy": {

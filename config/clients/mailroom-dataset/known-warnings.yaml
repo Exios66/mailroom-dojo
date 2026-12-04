@@ -74,7 +74,7 @@ interim-2026-11-01:
   reason: 'the interim label was built at dataset revision bc9eab28 when this document was filed as other;
     Hub ccd040f6 files it as articles_of_incorporation. The label is stale: never truth, and the document
     is unverified (not scored) until the interim overlay is rebuilt on ccd040f6.'
-near-gold-2026-11-30-r3:
+near-gold-2026-11-30-r4:
 - doc: DOC-0f56fe8db6df01bd
   field: null
   kind: subclass_mismatch
