@@ -72,5 +72,6 @@ Session links: `CIRCLE_PULL_REQUEST=<this PR's URL> bash .circleci/check_no_sess
 - [ ] The report under `docs/reports/` was written by the script, not by hand
 - [ ] No document text, client names or tokens in the numbers, report or this description
 - [ ] Every paid run named was started by the owner
+- [ ] Knowledge wiki: the page `.claude/rules/wiki-upkeep.md` names for this change is updated, or no wiki page is affected
 - [ ] No session links or Claude Code footers in commits or this description
 - [ ] Squash-merge message drafted above

@@ -1,0 +1,126 @@
+---
+title: Wiki log
+type: synthesis
+created: '2026-12-03'
+updated: '2026-12-03'
+status: draft
+author: llm
+summary: Append-only record of ingests, queries, lint passes and graph builds.
+---
+
+# Wiki log
+
+Append-only. Newest entries at the bottom; never rewrite an entry. Format and workflows:
+[[SCHEMA]].
+
+## [2026-12-03] ingest | initial ingest of origin/main
+
+- Ref `origin/main` at `bbe0d05` (`tools/wiki/build_wiki.py --ref origin/main`).
+- 56 committed Markdown documents read; 118 pages written: 56 source, 14 entity, 48 concept.
+- 499 wikilinks; 153 typed relations, 17 of them `mentions` edges marked `inferred`.
+- No undeclared package imports; no unresolved relative links.
+- Five source pages have no incoming edge: three hand-offs, `labels/README.md` and the
+  labels coverage report.
+- Safety scan (session links, machine paths): none.
+
+## [2026-12-03] synthesis | first synthesis layer
+
+- Six draft pages written by an agent from the generated pages and the docs they cite:
+  [[syn-workspace-overview]], [[syn-package-architecture]], [[syn-run-record]],
+  [[syn-review-desk]], [[syn-dojo]], [[syn-requirements-map]].
+
+## [2026-12-03] lint | first lint pass
+
+- `tools/wiki/wiki.py lint`: 127 pages found, `Total: 0 issue(s) found`.
+- Every page is `status: draft`; inference rate 11% (17 of 153 relations).
+
+## [2026-12-03] graph | first graph build
+
+- `tools/wiki/wiki.py graph`: 124 nodes (48 concept, 14 entity, 56 source, 6 synthesis),
+  854 edges, 0 dangling, 5 communities, 15 god nodes, 4 bridges.
+- Wrote `graph.json`, `graph.graphml`, `GRAPH_REPORT.md` and `graph.html` under
+  `knowledge/_meta/graph/`.
+
+## [2026-12-03] ingest | re-ingest of origin/main after the review fixes
+
+- Ref `origin/main` at `bbe0d05` (`git fetch origin main`, then `make wiki`), with the
+  generator fixed after the pre-PR review.
+- 56 documents read; 118 pages written: 56 source, 14 entity, 48 concept. 499 wikilinks.
+- 152 generated typed relations (was 153): `req-r8 -> pkg-record` (`involves`, read from a
+  file name in the spec table's Where cell) is gone; five `documents` edges are now
+  `inferred` (four hand-offs and `src-test-strategy-desk -> pkg-record`, where the package
+  appears below the title and first paragraph). 22 inferred: 17 `mentions`, 5 `documents`.
+- Synthesis: [[syn-run-record]] now carries its three inferred `serves` links
+  (R4, R7, R8, through the record plan) as `relations`; [[syn-requirements-map]] agrees
+  with it; [[syn-dojo]] no longer says the Dojo imports the record or labels today;
+  [[syn-package-architecture]] checks the four `depends-on` edges against the table.
+- `tools/wiki/wiki.py lint`: 127 pages, `Total: 0 issue(s) found`; inference rate 16%
+  (25 of 155 relations, 3 of them from synthesis).
+- `tools/wiki/wiki.py graph`: 124 nodes, 858 edges, 0 dangling, 5 communities.
+- Safety scan: none.
+
+## [2026-12-03] ingest | re-ingest of origin/main after the second review
+
+- Ref `origin/main` at `bbe0d05` (`git fetch origin main`, then `make wiki`), with the
+  generator fixed after the second pre-PR review (every rule now has a test that a mutation
+  turns red; slug clashes, bad TOML and bad synthesis YAML are one-line input errors).
+- 56 documents read; 118 pages written: 56 source, 14 entity, 48 concept. 499 wikilinks.
+  No slug changed (no two documents on the ref share a short slug).
+- 152 generated typed relations (unchanged count): `src-plans-2026-11-18-labels-plan` to
+  [[req-r2]] and [[req-r3]] (`serves`) are now `inferred`, because the plan's Serves line
+  names them only in a parenthetical that calls them indirect. 24 inferred: 17 `mentions`,
+  5 `documents`, 2 `serves`.
+- Synthesis: [[syn-run-record]] names R4, R7 and R8 in its "Inferred" sentence without
+  wikilinks, so its three inferred `serves` relations are no longer shadowed by extracted
+  wikilink edges, and says no record ADR (0001 to 0006) names a requirement (ADR-0007 cites
+  R4 and R9). [[syn-requirements-map]] marks the labels plan's R2 and R3 inferred and names
+  every table heading the generator reads.
+- Inferred pairs that still also carry a wikilink: 7 (the 5 inferred `documents` edges,
+  whose docs name the package, and the 2 indirect `serves` edges, whose doc names the
+  requirement). The wikilinks have their own evidence; SCHEMA says why they stay.
+- `tools/wiki/wiki.py lint`: 127 pages, `Total: 0 issue(s) found`; inference rate 17%
+  (27 of 155 relations, 3 of them from synthesis).
+- `tools/wiki/wiki.py graph`: 124 nodes, 855 edges (was 858: the three synthesis wikilinks
+  above), 0 dangling, 5 communities.
+- Safety scan: none.
+
+## [2026-12-04] synthesis | work in progress and the core extraction schemas
+
+- Two draft pages written by an agent from the open pull requests (#16, #17, #18, #19, #20)
+  and the unmerged branches at their head shas: [[syn-work-in-progress]] and
+  [[syn-core-extraction-schemas]]. Neither branch content is on `main`, so both name
+  branch paths in backticks, not wikilinks.
+- `SCHEMA.md` gains "Keeping the wiki current" (events, the regular check, repairs);
+  `.claude/rules/wiki-upkeep.md` makes the wiki every agent's first resource reference.
+
+## [2026-12-04] ingest | re-ingest of origin/main for the new synthesis pages
+
+- Ref `origin/main` at `bbe0d05` (`git fetch origin main`, then `make wiki`); `main` has not
+  moved since the last ingest, so only the index changed (two synthesis rows).
+- 56 documents read; 118 pages written: 56 source, 14 entity, 48 concept. 499 wikilinks.
+- `tools/wiki/wiki.py lint`: 129 pages, `Total: 0 issue(s) found`.
+- `tools/wiki/wiki.py graph`: 126 nodes (8 synthesis), 0 dangling; 155 typed relations,
+  inference rate 17%.
+- Safety scan: none.
+
+## [2026-12-04] lint | status pages checked against GitHub after the pre-PR review
+
+- Fetched every branch and listed the open PRs from GitHub: #16, #17, #18, #19, #20, #22.
+- [[syn-work-in-progress]]: #20 at `a5a813c` (near-gold r4), #22 added (MAUD and CUAD
+  design, draft, stacked on `claude/gallant-knuth-pt23ag`), #16 waits on its archive design
+  and review, G2 branch at `1d0e6fd`, tracking issue #21 named.
+- [[syn-core-extraction-schemas]]: heads updated, #21 named as the authoritative roadmap,
+  #22 path added, r3 follow-ups removed. [[syn-workspace-overview]] names the status pages.
+- `make wiki` from `origin/main` at `bbe0d05`: lint `Total: 0 issue(s) found` (129 pages);
+  graph 126 nodes, 879 edges, 0 dangling.
+
+## [2026-12-04] ingest | re-ingest after #19 merged
+
+- #19 squash-merged as `03fd30d`; this branch merged `origin/main`.
+- Ref `origin/main` at `03fd30d` (`git fetch origin main`, then `make wiki`).
+- 57 documents read; 119 pages written: 57 source, 14 entity, 48 concept. 518 wikilinks.
+  New: `src-tools-wiki-readme` (`tools/wiki/README.md` is on `main` now). The other
+  generated pages change only in the commit they name.
+- [[syn-work-in-progress]]: the #19 row is gone; #23 has a row.
+- `tools/wiki/wiki.py lint`: `Total: 0 issue(s) found`. Graph: 127 nodes, 0 dangling.
+- Safety scan: none.
