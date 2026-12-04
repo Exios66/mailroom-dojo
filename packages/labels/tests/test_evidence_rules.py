@@ -41,7 +41,7 @@ from mailroom_labels.evidence_rules import (
 ROOT = Path(__file__).resolve().parents[3]
 CLIENT = ROOT / "config/clients/mailroom-dataset"
 RULES_FILE = CLIENT / "extraction-schema/evidence-rules.yaml"
-REPORT_JSON = ROOT / "docs/reports/labels/field-evidence-2026-12-03.json"
+REPORT_JSON = ROOT / "docs/reports/labels/field-evidence-2026-12-04.json"
 
 
 def scaled(share: float, floor: int, cap: int) -> dict[str, Any]:
@@ -716,7 +716,7 @@ def test_the_design_worked_cases_get_their_failing_rules() -> None:
     expected = {
         ("merger_agreement", "effective_date"): ["unconfirmed_by_truth"],  # 11.5 weighted >= 11
         ("merger_agreement", "per_share_cash_amount"): ["unconfirmed_by_truth"],
-        ("correspondence", "urgency"): ["needs_contract", "unconfirmed_by_truth"],
+        ("correspondence", "urgency"): ["unconfirmed_by_truth"],  # its contract defines the scale
         ("insurance_claim", "claim_type"): ["fixed_by_subclass"],
         ("insurance_claim", "coverage_determination"): ["fixed_by_subclass"],
         ("correspondence", "communication_type"): ["unconfirmed_by_truth", "fixed_by_subclass"],
@@ -730,7 +730,7 @@ def test_the_design_worked_cases_get_their_failing_rules() -> None:
     got = {key: c[key[0]]["fields"][key[1]]["evidence"]["failing"] for key in expected}
     assert got == expected
     assert "per_share_cash_amount" in c["merger_agreement"]["unconfirmed_only_fields"]
-    assert "urgency" not in c["correspondence"]["unconfirmed_only_fields"]
+    assert "urgency" in c["correspondence"]["unconfirmed_only_fields"]
 
 
 def test_status_in_the_header_follows_the_file(tmp_path: Path) -> None:

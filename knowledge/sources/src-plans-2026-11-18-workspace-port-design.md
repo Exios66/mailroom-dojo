@@ -2,7 +2,7 @@
 title: 'Workspace port: system design for the remaining packages'
 type: source
 created: '2026-11-19'
-updated: '2026-11-19'
+updated: '2026-12-04'
 status: draft
 author: llm
 generated: true
@@ -56,11 +56,11 @@ relations:
 
 # Workspace port: system design for the remaining packages
 
-Repository path: `docs/plans/2026-11-18-workspace-port-design.md` (at `03fd30d`).
+Repository path: `docs/plans/2026-11-18-workspace-port-design.md` (at `551bcad`).
 
 Status line: proposed, for the owner's review
 
-First paragraph: Date: 2026-11-18. Status: proposed, for the owner's review. Serves the master design `docs/specs/2026-11-18-lean-rewrite-design.md` (R1 to R10, "Build order and proof gates", "Systems review"). Where this document and the master design disagree, the master design wins and this document is wrong, except where section 10 records an owner decision that changes it.
+First paragraph: **Decision records:** ADR-0006, ADR-0007.
 
 ## Links (evidence in the repository)
 
@@ -82,11 +82,15 @@ First paragraph: Date: 2026-11-18. Status: proposed, for the owner's review. Ser
 - [[req-r7]] (requirement reference)
 - [[req-r8]] (requirement reference)
 - [[req-r9]] (requirement reference)
+- [[src-adr-0006-importing-sandbox-runs]] (markdown link, mentions ADR-0006)
+- [[src-adr-0007-shared-leaf-packages]] (markdown link, mentions ADR-0007)
 - [[src-agents]] (backticked repo path)
 - [[src-claude]] (backticked repo path)
 - [[src-plans-2026-11-18-dojo-d2-measures-plan]] (backticked repo path)
 - [[src-plans-2026-11-18-launcher-inventory]] (backticked repo path)
 - [[src-plans-2026-11-18-workspace-port-inventory]] (backticked repo path)
+- [[src-plans-2026-12-03-core-extraction-schema-design]] (backticked repo path)
+- [[src-plans-2026-12-03-core-extraction-schema-plan]] (backticked repo path)
 - [[src-specs-2026-11-18-lean-rewrite-design]] (backticked repo path)
 - [[src-test-strategy-dojo-core]] (backticked repo path)
 - [[src-test-strategy-record]] (backticked repo path)

@@ -1,0 +1,38 @@
+# Schema subclass names of the mailroom-dataset client (read by
+# mailroom_labels.subclass_names). The client profile lists each class's subclasses as the
+# dataset files them; the schemas, the field evidence report and the lineage files use the
+# canonical name on the right instead. The right-hand names are the keys of the Dojo scoring
+# profile's subclass catalog for the class (scoring.yaml, classes.contract.subclasses), the 25
+# canonical CUAD subclasses of the merger and contract design (PR #22, section 4b): the raw
+# "Joint Venture _ Filing" folds into joint_venture. A class named here must map every subclass
+# the profile lists for it; a class not named keeps the profile's names (they are already
+# canonical).
+schema: mailroom-labels/subclass-names/v1
+classes:
+  contract:
+    Affiliate_Agreements: affiliate
+    Agency Agreements: agency
+    Co_Branding: co_branding
+    Collaboration: collaboration
+    Consulting Agreements: consulting
+    Development: development
+    Distributor: distributor
+    Endorsement: endorsement
+    Franchise: franchise
+    Hosting: hosting
+    IP: ip
+    Joint Venture: joint_venture
+    Joint Venture _ Filing: joint_venture
+    License_Agreements: license
+    Maintenance: maintenance
+    Manufacturing: manufacturing
+    Marketing: marketing
+    Non_Compete_Non_Solicit: non_compete_no_solicit
+    Outsourcing: outsourcing
+    Promotion: promotion
+    Reseller: reseller
+    Service: service
+    Sponsorship: sponsorship
+    Strategic Alliance: strategic_alliance
+    Supply: supply
+    Transportation: transportation

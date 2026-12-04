@@ -14,7 +14,7 @@ Rules:
 - Run commands from the repository root. Use the virtual environment (`.venv/bin/python`)
   when it exists. The governance tests run with
   `PYTHONDONTWRITEBYTECODE=1 python -m pytest tools/governance/tests -q --import-mode=importlib -p no:cacheprovider`
-  (no caches left in the tree until PR #2's `.gitignore` is on `main`).
+  (no caches left in the tree).
 - Never run a real model, a paid run, `--real` or `--live` flags, `modal deploy` or
   `modal run`, or anything that writes to a hosted service. Never push, open PRs,
   comment on GitHub, or edit `.env` files or stored run data.

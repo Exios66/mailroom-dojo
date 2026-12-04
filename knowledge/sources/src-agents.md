@@ -24,7 +24,7 @@ relations:
 
 # AGENTS.md: mailroom-dojo manual
 
-Repository path: `AGENTS.md` (at `03fd30d`).
+Repository path: `AGENTS.md` (at `551bcad`).
 
 First paragraph: The long-form manual for any agent tool (Claude Code, Cursor, Codex, OpenCode and others) working in this repository. `CLAUDE.md` is the short version that Claude Code loads every session; the binding rules are in `.claude/rules/`. Read the section you need, when you need it.
 
@@ -41,6 +41,9 @@ First paragraph: The long-form manual for any agent tool (Claude Code, Cursor, C
 - [[req-r7]] (requirement reference)
 - [[req-r8]] (requirement reference)
 - [[req-r9]] (requirement reference)
+- [[src-adr-0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring]] (mentions ADR-0009)
+- [[src-adr-0011-label-tiers-gold-ground-truth-silver]] (mentions ADR-0011)
+- [[src-adr-0012-the-gold-gate-and-the-labeling-benchmark]] (mentions ADR-0012)
 - [[src-claude]] (backticked repo path)
 - [[src-claude-agents-adversarial-reviewer]] (backticked repo path)
 - [[src-claude-agents-implementer]] (backticked repo path)
@@ -49,13 +52,23 @@ First paragraph: The long-form manual for any agent tool (Claude Code, Cursor, C
 - [[src-claude-agents-scoped-worker]] (backticked repo path)
 - [[src-claude-rules-code-mode]] (backticked repo path)
 - [[src-claude-rules-evidence-contract]] (backticked repo path)
+- [[src-claude-rules-file-organization]] (backticked repo path)
+- [[src-claude-rules-label-work]] (backticked repo path)
 - [[src-claude-rules-orchestration]] (backticked repo path)
+- [[src-claude-rules-parallel-work]] (backticked repo path)
 - [[src-claude-rules-pr-flow]] (backticked repo path)
+- [[src-claude-rules-test-suite-upkeep]] (backticked repo path)
+- [[src-claude-rules-wiki-upkeep]] (backticked repo path)
+- [[src-file-organization-log]] (backticked repo path)
 - [[src-github-contributing]] (backticked repo path)
 - [[src-github-pull-request-template]] (backticked repo path)
 - [[src-github-pull-request-template-docs]] (backticked repo path)
 - [[src-github-pull-request-template-stage-gate]] (backticked repo path)
+- [[src-glossary]] (backticked repo path)
+- [[src-labels-readme]] (backticked repo path)
+- [[src-plans-readme]] (backticked repo path)
 - [[src-readme]] (backticked repo path)
 - [[src-specs-2026-11-18-lean-rewrite-design]] (backticked repo path)
 - [[src-test-strategy-record]] (backticked repo path)
+- [[src-test-suite-log]] (backticked repo path)
 - [[src-tools-governance-readme]] (backticked repo path)

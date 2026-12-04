@@ -2,7 +2,7 @@
 
 What the record package must prove, how each claim is tested, and which plan task owns the
 test. The decisions being tested are in `docs/adr/`; the tasks are in
-`docs/plans/2026-11-18-record-and-store-plan.md`.
+`docs/plans/archive/2026-11-18-record-and-store-plan.md`.
 
 ## Principles
 

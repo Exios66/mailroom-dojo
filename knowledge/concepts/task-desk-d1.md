@@ -2,7 +2,7 @@
 title: 'Desk D1: Package skeleton; models; review policy and reviewer registry...'
 type: concept
 created: '2026-11-19'
-updated: '2026-11-19'
+updated: '2026-12-04'
 status: draft
 author: llm
 generated: true
