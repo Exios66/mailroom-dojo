@@ -631,7 +631,9 @@ def build(repo: Path, ref: str, out: Path) -> dict[str, Any]:  # noqa: C901 - on
             for p2, s2 in path_to_slug.items():
                 if p2.startswith(pre):
                     w.link(s, s2, f"mentions ADR-{int(n):04d}")
-        for r in req_numbers(txt):
+        # a requirement id inside a file name or path (`R8-checklist.md`) is not a reference
+        prose = re.sub(r"`[^`\s]*[/.][^`\s]*`|\S*/\S*|\S+\.(?:md|py|toml|ya?ml|json|txt)\b", " ", txt)
+        for r in req_numbers(prose):
             if f"R{r}" in req_slugs:
                 w.link(s, req_slugs[f"R{r}"], "requirement reference")
         for p, info in pkg_info.items():

@@ -466,3 +466,12 @@ def test_a_mailto_link_is_not_an_unresolved_relative_link(tmp_path: Path) -> Non
 
     assert result.returncode == 0, result.stdout + result.stderr
     assert "docs with unresolved relative links: none" in result.stdout
+
+
+def test_a_requirement_id_inside_a_file_name_is_not_a_requirement_link(
+    built: tuple[subprocess.CompletedProcess[str], Path],
+) -> None:
+    _, out = built
+    plan = (out / "sources" / "src-plans-2026-11-18-dojo-plan.md").read_text(encoding="utf-8")
+    assert "[[req-r1]]" in plan  # the positive control: a requirement the prose names
+    assert "[[req-r8]]" not in plan  # only inside `R8-checklist.md`
