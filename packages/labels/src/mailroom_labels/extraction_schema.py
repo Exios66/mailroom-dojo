@@ -717,7 +717,10 @@ def check_inputs_agree(inputs: DerivationInputs) -> None:
 
 
 def _summary(row: Mapping[str, Any]) -> dict[str, Any]:
-    """The evidence numbers a lineage entry records: counts per tier, no values."""
+    """The evidence numbers a lineage entry records: counts per tier, no values. ``valued_dev``
+    is the count in the ``dev`` set, the one set the evidence rules' ``valued_in_set`` bars name
+    (``evidence-rules.yaml``); the key is part of the v1 file format, so naming another set
+    would re-version every lineage file and needs a new format version."""
     return {
         "labelled": row["labelled"],
         "valued": row["valued"],

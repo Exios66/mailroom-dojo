@@ -64,8 +64,6 @@ def settings(grid: Mapping[str, Sequence[Any]]) -> list[dict[str, Any]]:
 class _Family:
     name: str
     members: tuple[str, ...]
-    others: tuple[str, ...]
-    ruled: frozenset[str]
     excluded: frozenset[str]
     #: entries[k]: the family's candidate entries on view k (0 observed, 1.. resamples).
     entries: list[list[FamilyEntry]]
@@ -138,7 +136,7 @@ def _model(inputs: DerivationInputs, cls: str) -> _Class:
                     )
                 )
             entries.append(view_entries)
-        families[fam] = _Family(fam, members, others, frozenset(fsel.rulings), excluded, entries)
+        families[fam] = _Family(fam, members, excluded, entries)
     sub_excluded: dict[str, frozenset[str]] = {}
     for sub in subs:
         out = set()
