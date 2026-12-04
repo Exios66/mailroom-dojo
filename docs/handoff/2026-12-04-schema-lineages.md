@@ -75,3 +75,23 @@ contract `contract_value`, `dispute_forum` (unconfirmed only), `effective_date`.
 - The MAUD and CUAD design threads replace the two placeholder selections; the re-derivation
   writes v2 of those lineages.
 - G3 reads the effective schemas in the Dojo.
+
+## Work in progress: the family layer (checkpoint, 2026-12-04)
+
+This checkpoint commit is unfinished and does not pass the gates. State:
+
+- New modules `packages/labels/src/mailroom_labels/schema_families.py` (family rules, subclass-add
+  checks, bootstrap resamples) and `schema_calibration.py` (the policy sweep); the derivation in
+  `extraction_schema.py` writes `<class>/families/<family>.v<N>.yaml` and bases member subclasses
+  on their family. `derive_schemas.py --calibrate --date D` writes the calibration report.
+- Selection gains families: insurance `property_casualty` (auto, property) and `medicare`
+  (carrier, inpatient, outpatient, pde); corporate `certified_records` (bylaws,
+  officer_certificate); correspondence none; merger and contract are left to the merger and
+  contract thread (PR #22), which agreed this shape.
+- Subclass adds stay `proposed` until stable, replicated on the held-out set, failing their
+  family's rules, contracted and signed off (owner ruling, 2026-12-04).
+- Not done: the lineage files and log are not regenerated (the committed v1 files are stale
+  against this code; plan: regenerate v1 before the first PR), the tests in
+  `packages/labels/tests/test_extraction_schema.py` are not updated (they fail on the new rule
+  keys), no tests yet for the two new modules, ruff reports 22 findings, the calibration report is
+  not committed, docs and READMEs not updated, no review run.

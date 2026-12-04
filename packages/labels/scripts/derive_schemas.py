@@ -1,8 +1,11 @@
-"""Derive the client's extraction schema lineages: one core schema per class and one schema per
-subclass (gold gate plan, step G2; ``mailroom_labels.extraction_schema``).
+"""Derive the client's extraction schema lineages: one core schema per class, one per family of
+subclasses and one per subclass (gold gate plan, step G2; ``mailroom_labels.extraction_schema``),
+and calibrate the family policy (``mailroom_labels.schema_calibration``).
 
     python packages/labels/scripts/derive_schemas.py --date 2026-12-04   # write new versions
     python packages/labels/scripts/derive_schemas.py --check             # compare only
+    python packages/labels/scripts/derive_schemas.py --calibrate --date 2026-12-04          # write
+    python packages/labels/scripts/derive_schemas.py --calibrate --date 2026-12-04 --check  # compare
 
 Reads ``config/clients/mailroom-dataset/extraction-schema/`` (``schema-selection.yaml``,
 ``derivation-rules.yaml``, ``evidence-rules.yaml`` and ``contracts.yaml`` when it exists), the
@@ -10,11 +13,13 @@ client profile (the subclasses of each class) and the committed field evidence r
 have been judged by the current evidence rules and contracts file. Writes
 ``<class>/core.v<N>.yaml`` and ``<class>/<subclass>.v<N>.yaml`` beside them, only for a lineage
 whose derivation differs from its latest version, each as the next version with an entry in
-``admission-log.jsonl``. A committed lineage file is never rewritten. The output holds field
-names, counts and hashes only.
+``admission-log.jsonl`` (family files under ``<class>/families/``). A committed lineage file is
+never rewritten. ``--calibrate`` writes ``docs/reports/labels/schema-calibration-<date>.json`` and
+``.md`` instead (copy its chosen values into ``derivation-rules.yaml`` by hand). The output holds
+field names, counts and hashes only.
 
 Exit 0: written (or, under ``--check``, every lineage current, every file logged with its sha256
-and the log's chain intact); 1: an input is invalid, an add has no evidence or no contract, or
+and the log's chain intact, or the calibration report identical); 1: an input is invalid, or
 (``--check``) any problem; 2: usage.
 """
 
@@ -38,6 +43,7 @@ from mailroom_labels.extraction_schema import (
     write_lineages,
 )
 from mailroom_labels.profile import load_profile
+from mailroom_labels.schema_calibration import calibrate, to_json, to_markdown
 
 CLIENT = Path("config/clients/mailroom-dataset")
 
@@ -49,7 +55,36 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--report", type=Path, default=Path("docs/reports/labels/field-evidence-2026-12-03.json"))
     p.add_argument("--date", help="the date of the log entries (YYYY-MM-DD); required unless --check")
     p.add_argument("--check", action="store_true", help="compare with the committed lineages; write nothing")
+    p.add_argument("--calibrate", action="store_true", help="sweep the family policy and write its report")
+    p.add_argument(
+        "--reports", type=Path, default=Path("docs/reports/labels"), help="where --calibrate writes"
+    )
     return p
+
+
+def run_calibration(args: argparse.Namespace) -> int:
+    report = calibrate(load_inputs(args), date=args.date)
+    outputs = {
+        args.reports / f"schema-calibration-{args.date}.json": to_json(report),
+        args.reports / f"schema-calibration-{args.date}.md": to_markdown(report),
+    }
+    if args.check:
+        stale = [p for p, text in outputs.items() if not p.exists() or p.read_text(encoding="utf-8") != text]
+        for p in stale:
+            print(f"stale: {p}; run with --calibrate --date {args.date}")
+        print(f"calibration: {'identical' if not stale else f'{len(stale)} files differ'}")
+        return 1 if stale else 0
+    for p, text in outputs.items():
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text, encoding="utf-8")
+        print(f"wrote {p}")
+    chosen = report["chosen"]
+    print(
+        f"calibration: {len(report['settings'])} settings, chosen "
+        f"{chosen['values'] if chosen else None}, current policy "
+        f"{'matches' if report['current_matches_chosen'] else 'differs'}"
+    )
+    return 0
 
 
 def load_inputs(args: argparse.Namespace) -> DerivationInputs:
@@ -74,9 +109,11 @@ def load_inputs(args: argparse.Namespace) -> DerivationInputs:
 
 def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
-    if not args.check and not args.date:
-        parser().error("--date is required unless --check")
+    if (args.calibrate or not args.check) and not args.date:
+        parser().error("--date is required unless --check (and always with --calibrate)")
     try:
+        if args.calibrate:
+            return run_calibration(args)
         planned = plan_lineages(load_inputs(args), args.schema_dir)
         if args.check:
             problems = check_lineages(planned, args.schema_dir)
