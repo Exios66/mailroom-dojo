@@ -523,6 +523,30 @@ def test_a_corrupt_correction_blob_is_unreadable_not_fatal(
     ]
 
 
+def test_a_correction_state_check_that_fails_is_unreadable_not_fatal(
+    env: SimpleNamespace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression (PR 18 review): ``BlobStore.exists`` (a ``Path.exists`` that can raise
+    ``PermissionError``) ran outside the export's ``OSError`` handling, so one unreadable
+    shard aborted the whole export. It is now that document's ``unreadable``."""
+    broken = decide(env.desk, "d1", "correct", correction("kind_a", "accept", fix("f_name", "Lost")))
+    decide(env.desk, "d2", "correct", correction("kind_a", "accept", fix("f_name", "Kept")))
+    assert broken.correction is not None
+    real_exists = env.desk.blobs.exists
+
+    def exists(sha256: str) -> str:
+        if sha256 == broken.correction.sha256:
+            raise PermissionError("synthetic: shard not readable")
+        return real_exists(sha256)
+
+    monkeypatch.setattr(env.desk.blobs, "exists", exists)
+    result = env.desk.export_labels(tmp_path / "snap")
+    assert [r["doc_id"] for r in rows_of(tmp_path / "snap")] == ["d2"]
+    assert ("unreadable", "d1", "PermissionError") in [
+        (n.reason, n.doc_id, n.problem) for n in result.not_exported
+    ]
+
+
 def test_an_overlapping_export_never_replaces_a_finished_snapshot(
     env: SimpleNamespace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

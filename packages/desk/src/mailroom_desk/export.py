@@ -255,7 +255,10 @@ def _counted(
     refs = [r for r in latest.outputs if r.role == _CORRECTION_ROLE]
     if len(refs) != 1:
         raise _Skip("unreadable", "the resolution does not have exactly one correction blob")
-    state = blobs.exists(refs[0].sha256)
+    try:
+        state = blobs.exists(refs[0].sha256)
+    except OSError as exc:  # a shard that cannot be read (PermissionError, ...)
+        raise _Skip("unreadable", type(exc).__name__) from None
     if state != "present":
         raise _Skip("correction_tombstoned" if state == "tombstoned" else "correction_missing")
     try:
