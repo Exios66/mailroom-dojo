@@ -39,6 +39,7 @@ table, which says which work thread owns which branch.
 
 | PR | Branch (head) | What it holds | Waits on |
 |:---|:---|:---|:---|
+| #61 | `claude/project-thread-36za03-thresholds` (see the PR for its head) | Threshold method task 1, taken over from the stalled `claude/affectionate-noether-h53ah7-thresholds` (`8d52d05`, unchanged) with `main` merged in: `mailroom_common.thresholds` and `config/thresholds.yaml` (49 entries, 44 provisional) | A first-pass and an adversarial review, then the owner's merge go-ahead; tasks 2 to 6 (`dojo fit`) and the L3 signal check (#57) follow on this branch |
 | #35 | `claude/project-thread-x3dsfb` (`a71b10f`) | The MAUD and CUAD build plan, tasks 1 to 11 (`docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan.md`) and its row in `docs/plans/README.md` | A merge conflict with `main` in `docs/plans/README.md` since #33 merged; then the owner's merge go-ahead |
 | #34 | `claude/project-thread-tosj5e` (`7e35462`) | A binding rule `.claude/rules/roadmap-trackers.md` (read #21 or #25 and its live-work table first, claim a step, record shipped work with evidence) and pointers to it in `CLAUDE.md`, `AGENTS.md` and other agent files | Merges with `main` cleanly (`git merge-tree`); the owner's merge go-ahead |
 | #32 | `claude/project-thread-cnejpb` (`a6eaa7d`) | 27 specialist prompts generated from the v1 core schemas and field contracts (`config/prompts/core_v1/`), the builder and `make prompts` drift check, ADR-0018 and ADR-0019 (proposed), draft MAUD and CUAD field contracts | Merge conflicts with `main` in `docs/adr/README.md` and `docs/plans/README.md` since #33 merged, and in this page once the wiki refresh after #33 lands; the owner's call on ADR-0018 and ADR-0019 and the subclass descriptions |
@@ -54,7 +55,6 @@ uses 0013 and 0014, #32 uses 0018 and 0019.
 
 | Branch (head) | What it holds | State |
 |:---|:---|:---|
-| `claude/affectionate-noether-h53ah7-thresholds` (`8d52d05`) | Threshold method task 1: `mailroom_common.thresholds` and `config/thresholds.yaml` (49 entries, 44 provisional) | Fixing its final review's MAJOR findings, then a draft PR; merges with `main` cleanly (`git merge-tree`); G6 waits on it |
 | `claude/project-thread-83eej0` (`0c8bcd2`) | The earlier core specialist prompts checkpoint, built on the superseded G2 branch | Conflicts widely with `main` (`git merge-tree`: 71 conflicting files, mostly schema files); #32 says this branch is superseded by its generated set if ADR-0018 is accepted; ADR-0018 is still proposed, and the branch had commits at 05:18 UTC (its owner not asked) |
 | `claude/project-thread-x3dsfb-plan` (`f234237`) | The first cut of the MAUD and CUAD build plan | Superseded by #35 (inferred: same plan, same thread); conflicts with `main` in 4 files |
 
