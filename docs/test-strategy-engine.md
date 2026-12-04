@@ -25,10 +25,10 @@ mutation evidence, as `docs/test-strategy-desk.md` does for D1 to D3.
   non-JSON body, truncated body, code defect, cap reached, a too-long input (HF-009), `NotRecorded`) has a
   test that asserts the exact type and the event it writes, not just "it failed".
 - **Failures are classified for the Dojo** (updated 2026-12-04, MCP gateway design on `main`,
-  section 3). Each recorded failure also carries its class (`integrity` for a broken record,
-  `output` for a bad model output), its stage and a reason token, and each node checks the
-  `engine` stage contract lineage before it writes (`mailroom_common.contracts`). Planned tests
-  assert the class, stage and token, and that a contract violation writes nothing.
+  section 3). Each node checks the `engine` stage contract lineage before it writes
+  (`mailroom_common.contracts`); the class (`integrity` or `output`) comes from the violated
+  rule, with its stage and reason token. Provider errors (E4) keep their own cause token and
+  carry no class. The planned tests are in the E2 table.
 - **Faults are real.** Killed workers are real killed processes (`kill -9` on a child
   process), leases expire on an injected clock, and disk faults are injected the way
   `docs/test-strategy-record.md` does it.
@@ -69,6 +69,9 @@ Each row names the step that writes the test. None of these test files exists ye
 | The `legacy` skeleton's topology | equals the vendored `ROUTE_SPECS` and `PLAIN_EDGES` capture (11 conditional routes plus the entry route, 3 plain edges) | `test_legacy_topology.py` (planned) |
 | Policy hash | stable under key order and reload; changes with any rule; the threshold registry and fitted-threshold hashes (ADR-0013) recorded beside it | property test in `test_policy_compiler.py` (planned) |
 | Toggles (G5 to G7) | schema and `toggles.yaml` agree both ways; a past-`expires` experimental toggle fails on an injected clock; a promoted toggle whose key remains is refused; the experimental cap and the per-node cap hold | `test_toggle_registry.py` (planned) |
+| A contract violation before a write (MCP gateway design, 3.2 and 3.3) | the write is refused; the failure carries the rule's class, the stage and the reason token | `test_engine_contracts.py` (planned) |
+| A numeric literal in a policy (integration Q1) | refused at compile time; a policy names registry ids only | `test_policy_compiler.py` (planned) |
+| The judge band in a new arm (integration section 11, S5; after PR #68 merges) | the compiled policy reads `route.judge_band` per (class, subclass); a `decision` event at the band carries the subclass, the judge's verdict and its spend | `test_decision_events.py` (planned) |
 | Every edge goes through the policy router (G4) | a walk of the compiled graph finds no other edge function; `mailroom_engine.__all__` has no rule-registration function | `test_policy_compiler.py` (planned) |
 
 ### E3: node registry and typed handoffs
@@ -106,6 +109,7 @@ Each row names the step that writes the test. None of these test files exists ye
 |:---|:---|:---|
 | Each hotfix family row has its native home | one test per row of the plan's behaviour inventory, in the node or policy that owns it (for example HF-033 over HF-003 in the intake rows) | per-node test files (planned) |
 | Rendered prompts match the old code (E6a) | the rendered prompts are byte-identical to the old code's with the `legacy` hotfixes on (capture script run in the sandbox, never in CI) | the capture comparison test (planned) |
+| The specialist asks for the effective schema (integration section 11, S2 and S3) | a document's request lists its class core plus its subclass or family fields; a subclass-only field (merger `exchange_ratio`) is never asked of a subclass whose schema lacks it | `test_effective_schema_request.py` (planned) |
 | A new document type needs no engine edit (R4) | a synthetic type runs end to end from a profile entry, a schema and a prompt, and no engine source names it | `test_synthetic_document_type.py` (planned) |
 | Router replay against stored runs | for each stored document-run, the path of handoffs and the final outcome are identical to the stored run under the policy its lock names; every mismatch listed | the replay script and its test (planned) |
 | Mock end to end (E7) | the fixture set gives the same outcomes on the old pipeline in mock mode and on the new engine with the fake model | the mock parity test (planned) |

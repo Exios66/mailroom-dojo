@@ -59,10 +59,13 @@ requirements that came after it; for the engine they mean, without rewriting the
   merges). A `decision` event at that point also carries the subclass, the judge's verdict and
   its spend.
 - **Failures are classified.** Engine nodes check the `engine` stage contract lineage before each
-  write (`mailroom_common.contracts`, on `main`; MCP gateway design, section 3.2), and every
-  failure the model client and nodes raise carries a kind, the stage and a reason token, so the
-  Dojo can leave out a broken record (`integrity`) and score a bad model output as 0 (`output`).
-  Affects E4's error taxonomy and E2.
+  write (`mailroom_common.contracts`, on `main`; MCP gateway design, section 3.2). The class
+  (`integrity` for a broken record, `output` for a bad model output) belongs to the contract rule,
+  and the checker attaches it, with the stage and a reason token, to each failure it reports
+  (gateway design, 3.3), so the Dojo can leave out a broken record and score a bad output as 0.
+  E4's provider errors (timeout, rate limit, repair) are neither: they keep their own cause token
+  and stage, and gain no second class field. Affects E2, which writes the `engine` lineage's
+  rules.
 - **The registry** is `config/thresholds.yaml` with `mailroom_common.thresholds` (after PR #61
   merges).
 - **The owner's targets** are the cost at about 20 million documents and a small human-review

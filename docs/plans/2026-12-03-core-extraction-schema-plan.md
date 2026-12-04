@@ -4,7 +4,7 @@
 
 > **Amended 2026-12-03.** `2026-12-03-gold-gate-and-subclass-schemas-design.md` changes steps 0.1, 3 and 4: schema files become per-class and per-subclass lineages, the `staged` rc.19 snapshot is imported, and admission reads gold and ground truth. Do not build steps 3 and 4 from this plan alone; the gold gate build plan (to follow) restates them. See `docs/plans/README.md` for what is current.
 
-> **Update 2026-12-04.** Every integration call is now decided by the owner, and the integration's section 11 lists the later scoring requirements: subclass-only fields stay out of every class core (owner, 2026-12-04); F15 (Q9) is decided but not built, since `main`'s evidence counts still pool every split until the code change the MAUD and CUAD plan schedules (after PR #35 merges); and a key field is a field of the document's effective schema (core plus subclass) with valued gold or ground truth.
+> **Update 2026-12-04.** Every integration call is now decided by the owner, and the integration's section 11 lists the later scoring requirements: subclass-only fields stay out of every class core (owner, 2026-12-04); F15 (Q9) is decided but not built, since `main`'s evidence counts still pool every split until the code change the MAUD and CUAD plan schedules (after PR #35 merges); and a key field is a field of the document's effective schema (core plus subclass) with valued gold or ground truth (Q4's "gold" read under ADR-0011; a reading, not an owner call).
 
 Date: 2026-12-03. Design: `docs/plans/2026-12-03-core-extraction-schema-design.md` (approved by
 the owner on 2026-12-03, every threshold in it provisional). Serves R2, R4, R6, R8 and R9 of

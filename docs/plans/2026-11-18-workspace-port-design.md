@@ -52,8 +52,10 @@ it. Nothing below is rewritten until the owner confirms.
 
 **Update 2026-12-04:** the owner confirmed those calls on 2026-12-04 (integration Q5, Q7 and Q8, as
 proposed; Q7's pins move only if engine open question 1 is accepted). The integration's section 11
-lists the scoring requirements that came later, among them schemas per class and subclass, which
-D3a's `extracted` versions follow.
+lists the scoring requirements that came later, among them schemas per class and subclass (D3a's
+`extracted` versions would follow them: inferred, no source states it yet). The confirmed calls
+supersede the body below where they touch it: D3a's `legacy` field list, X2 and row 17 (Q7, with
+engine open question 1), R-H's widening (Q5) and decision 8 (Q8).
 
 ## 1. Scope
 

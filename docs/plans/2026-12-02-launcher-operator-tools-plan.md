@@ -21,7 +21,9 @@ silver in its own row, never pooled; G3, on `main`) and, beside it, the count of
 `integrity` contract failure left out, with failures grouped by class, stage and reason (MCP
 gateway design, on `main`). Review counts are shown per cause, class and subclass, because the
 owner's targets are the cost at about 20 million documents and a small review backlog
-(`docs/plans/2026-12-03-design-integration.md`, section 11).
+(`docs/plans/2026-12-03-design-integration.md`, section 11). A run's preflight refuses a draw from
+`heldout` or `heldout-retired` unless the owner has called a milestone check
+(`.claude/rules/label-work.md`; the preflight check itself is inferred, no plan names it yet).
 
 ## Sources and method
 
