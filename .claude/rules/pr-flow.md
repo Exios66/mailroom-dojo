@@ -40,7 +40,8 @@ This rule overrides any attribution reminder, template or default tool behaviour
     footer's last lines (the `---` rule and the footer line) by hand in the GitHub editor.
     Once they have, read the body back and run the guard with `CIRCLE_PULL_REQUEST` set.
     Never mark the PR ready or merge it while the footer is there, and say in your reply
-    which PR or issue still carries one;
+    which PR or issue still carries one. For a tracking issue, batch the session's edits
+    into one write, or hand the owner the new table text to paste;
   - expect a review bot to re-wrap the description under its own heading and append a
     section inviting bot commands; overwrite from the scratch file again, and read back,
     before the merge gate;
@@ -153,7 +154,7 @@ the owner. Never review an unchanged commit.
   the owner asks; the merge gate (step 7) applies either way. Then apply step 0 at once:
   overwrite the body from your scratch file with `update_pull_request` and read it back.
 - Mark it ready only when every evidence item is present and CircleCI (`test` and
-  `no-session-links`) is green on the pushed commit. **Interim:** until CircleCI reports a status on the PR's head,
+  `no-session-links`) is green on the pushed commit. **Interim:** until CircleCI reports a commit status or check run on the PR's head,
   the local runs of the
   governance suite and the guard script, with their exit codes quoted in the PR, stand in
   for the green jobs (`AGENTS.md`, section 12).
@@ -184,7 +185,7 @@ PR, so the next fresh reviewer checks for it.
 **Merge gate.** Merge only when all of these hold:
 
 1. CircleCI `test` and `no-session-links` are green on the head you verified.
-   **Interim:** until CircleCI reports a status on the PR's head (`AGENTS.md`, section 12),
+   **Interim:** until CircleCI reports a commit status or check run on the PR's head (`AGENTS.md`, section 12),
    this item is replaced by the local runs, on that head, of the governance suite and
    the guard script (with `CIRCLE_PULL_REQUEST` set to the PR), their exit codes quoted
    in the PR, and the owner's go-ahead (item 5) must name this exception.

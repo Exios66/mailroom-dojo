@@ -19,8 +19,9 @@ agent that starts work meant for a pull request.
    live-work table on the tracker issue for your area (#25 for labels, #21 for schemas;
    `.claude/rules/label-work.md`). The table can be newer than the wiki; the newest commit on
    the named branch is newer than both.
-3. **If your step is owned**, continue on that branch with its owner, or wait. Do not open a
-   parallel branch or PR for the same step, and never push to another thread's branch.
+3. **If your step is owned**, coordinate with its owner: build on or stack over their
+   branch, or wait. Do not open a parallel branch or PR for the same step, and never push
+   to another thread's branch.
 4. **If your work touches the same files as an open PR**, list them:
 
    ```bash

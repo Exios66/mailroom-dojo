@@ -59,18 +59,18 @@ This workspace replaces three older repositories with packages around one run re
 
 ## Merging
 
-- CircleCI is the only CI (`test` and `no-session-links`). GitHub Actions are not used.
-  Until the wiring follow-up lands, those jobs do not run the guard script or the
-  governance tests; the local runs above are the evidence.
+- CircleCI is the only CI (`test` on Python 3.11 to 3.13, `lint` and `no-session-links`).
+  GitHub Actions are not used. Until the wiring follow-up lands, `no-session-links` runs
+  only the narrow `scripts/check_no_session_links.sh` (no PR text) and no job runs the
+  governance tests; the local runs above, with the full guard, are the evidence.
   Lint, type and spelling gates: `make lint`, `make typecheck` (mypy strict over the packages
   in `[tool.mypy] files`) and `make spell`; quote what each printed, and claim no more.
-- **Interim:** until CircleCI reports a status on the PR's head (none reported on `main` as of 2026-12-04,
-  although `.circleci/config.yml` is there). Until then
-  "both jobs green" is replaced by the local runs of the governance suite and the guard
+- **Interim:** `.circleci/config.yml` is on `main`, but no job had reported on `main` as of
+  2026-12-04. Until CircleCI reports a commit status or check run on the PR's head, "the
+  jobs green" is replaced by the local runs of the governance suite and the full guard
   script on the verified head, with exit codes quoted in the PR, and the owner's go-ahead
-  must name this exception (`AGENTS.md`, section 12). The governance PR merges
-  independently of PRs #1 to #3 (no overlapping files); the wiring follow-up comes after.
-- Merge only when both jobs are green on the verified head, every review thread is
+  must name this exception (`AGENTS.md`, section 12).
+- Merge only when every reporting job is green on the verified head, every review thread is
   handled, the one independent review has run and its fixes are verified, a final sweep
   for session links is clean, and the owner has given the go-ahead (unless the owner has durably said otherwise).
 - **Squash-merge** with a hand-written title (`type(scope): summary (#N)`) and body (what

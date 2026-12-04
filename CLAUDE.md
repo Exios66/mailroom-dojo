@@ -69,7 +69,8 @@ PYTHONDONTWRITEBYTECODE=1 python -m pytest tools/governance/tests -q --import-mo
 bash .circleci/check_no_session_links.sh   # the full session-link guard (fetches origin/main when on a branch)
 ```
 
-Each package README documents its own install and test command. Tests must pass in any order and under
+Each package README must document its own install and test command (`packages/record/README.md`
+still lacks its test command). Tests must pass in any order and under
 `pytest-xdist` (`-n auto`); CI currently runs serially, and the wiring follow-up
 (`AGENTS.md`, section 12) adds `-n auto`.
 
@@ -157,8 +158,8 @@ Not hook-enforced but equally binding: a committed label snapshot is never edite
   fails, stop and report; never disable it.
 - The guard and hook patterns must not match their own source. Write forbidden strings
   with bracket letters in patterns and in words in prose; tests build them from parts.
-- CI does not run the guard script, check PR descriptions or run the governance tests
-  until the wiring follow-up in `AGENTS.md` section 12 lands; until then the local
+- CI does not run the full guard script (`.circleci/check_no_session_links.sh`), check PR
+  descriptions or run the governance tests until the wiring follow-up in `AGENTS.md` section 12 lands; until then the local
   `bash .circleci/check_no_session_links.sh` run and a manual read-back of the PR title
   and body are the evidence. Once it lands, the description check runs once per build and
   CircleCI does not rebuild on body edits: re-run the `no-session-links` job after opening
@@ -166,14 +167,15 @@ Not hook-enforced but equally binding: a committed label snapshot is never edite
 - Tests that write files use `tmp_path`, never a shared `/tmp` path, and resolve patched
   dependencies at call time.
 - **CircleCI does not report yet.** `.circleci/config.yml` is on `main`, but as of
-  2026-12-04 no job posted a status on `main`'s head, so the interim merge gate applies
-  (`AGENTS.md`, section 12). There are two guard scripts: CI and `make session-links` run
+  2026-12-04 no job posted a status or check run on `main`'s head. Until one reports on a
+  PR's head, the interim merge gate applies to that PR (`AGENTS.md`, section 12). There are two guard scripts: CI and `make session-links` run
   the narrow `scripts/check_no_session_links.sh` (no PR text); run the full
   `.circleci/check_no_session_links.sh` yourself.
 - **Never sample from the held-out split**, for a gold gate packet, an admission, a fit or a
-  quick look (`.claude/rules/label-work.md`). The first gate rounds cover `dev` only.
-- **Owner review is not gold.** Only a signed gold gate round makes gold (ADR-0011); count
-  anything else as silver.
+  quick look, unless the owner opens a held-out round or calls a milestone check
+  (`.claude/rules/label-work.md`). The first gate rounds cover `dev` only.
+- **Owner review is not gold.** Only a signed gold gate round makes gold (ADR-0011), apart
+  from the 8 pinned `legacy_gold_reviews` decisions; count anything else as silver.
 - **Parallel agents.** Other threads work here at the same time. Check open PRs, drafts
   included, and their file lists before you start and again before you push; the
   `README.md` layout map, `knowledge/_meta/log.md` and the work-in-progress page conflict

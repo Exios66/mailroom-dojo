@@ -108,10 +108,12 @@ past earlier multi-round reviews.
    commit, and `git grep` on the old path finds no stale reference. Flag scratch files,
    root clutter, `utils`-style names and drive-by moves.
 14. **Label work** (`.claude/rules/label-work.md`). Nothing reads, samples or decides on the
-   `heldout` split; nothing calls a value gold that no signed gate round made gold, and
-   every count or score names its tier; no label value, document excerpt or filled review
-   packet is committed; a committed snapshot is not edited in place; a dated build names
-   its pinned inputs. n/a when the change touches no labels, schemas or gate material.
+   `heldout` split outside an owner-opened round or milestone check; nothing calls a value
+   gold that neither a signed gate round nor the pinned `legacy_gold_reviews` made gold, and
+   every count or score names its tier; no new document text, filled review packet,
+   reviewer answers or queue of unpublished values is committed (snapshots of published
+   values are fine); a committed snapshot is not edited in place; a dated build names its
+   pinned inputs. n/a when the change touches no labels, schemas or gate material.
 15. **Lessons from bot reviews** (below): check each one.
 
 Return exactly this:
@@ -157,8 +159,8 @@ each one. The orchestrator adds a line when a new one gets through
   MCP `update_pull_request` tool, from a scratch copy, then read the body back. No hook can
   see a footer appended server side. Where that tool is missing, the PR stays a draft until
   the owner has removed the footer by hand (`.claude/rules/pr-flow.md`, step 0).
-- A claim that CircleCI reported or passed, with no commit status on that head to show it
-  (none reported on `main` as of 2026-12-04), or a claim that CI checks PR text: its job
+- A claim that CircleCI reported or passed, with no commit status or check run on that
+  head to show it (none reported on `main` as of 2026-12-04), or a claim that CI checks PR text: its job
   runs the narrow `scripts/check_no_session_links.sh`.
 - A claim that CI runs a check it does not run yet (the guard script, the PR description
   check, the governance tests), without "once the wiring follow-up lands".

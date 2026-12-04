@@ -18,11 +18,13 @@ Sources: ADR-0011 (tiers) and ADR-0012 (the gold gate and the labeling benchmark
 
 - Every label carries one tier: **gold**, **ground truth** or **silver** (ADR-0011). Report
   every count and score per tier, and say which tier a number rests on.
-- **Gold comes only from a signed gold gate round** (ADR-0011, ADR-0012). Ground truth is
-  the published Hub value. Everything else is silver: rc.19, interim, near-gold, model-only
-  reviews, a person's review outside a gate (an owner review cell included), two agreeing
-  models, or a desk decision made outside a round. Count them as silver until a round signs
-  them.
+- **Gold comes only from a signed gold gate round** (ADR-0011, ADR-0012), with one pinned
+  exception: the 8 pre-gate human desk decisions in the review snapshot the client profile
+  pins under `legacy_gold_reviews` read as gold with `basis: legacy_human` (gold gate
+  design, section 2; `labels/README.md`). Ground truth is the published Hub value.
+  Everything else is silver (ADR-0011): rc.19, interim, near-gold, model-only reviews and a
+  person's review outside a gate. An owner review cell outside a round falls under that last
+  item, and so (inferred, not stated in the ADR) do agreeing model labels.
 - Headline scores, fitted thresholds and calibration read gold and ground truth only. Silver
   is reported in its own rows, never pooled into a headline. A field admission uses silver
   only through a recorded consensus or bypass with a person's initials (ADR-0011).
@@ -35,11 +37,14 @@ Sources: ADR-0011 (tiers) and ADR-0012 (the gold gate and the labeling benchmark
 ## Splits: never look at the held-out set
 
 The runbook-v2 split assignments (`pool`, `calibration`, `dev`, `heldout`, plus the
-`heldout-retired` bucket) are committed with the labels.
+`heldout-retired` bucket) are committed in `config/clients/mailroom-dataset/splits/runbook-v2/`
+(`assignments.jsonl`, `heldout-retired.ids`, `manifest.json`).
 
-- **Never sample, harvest, tune, admit or decide on `heldout`.** Not for a gold gate packet,
-  a field admission, a threshold fit, a prompt change or "just a look". The first gold gate
-  rounds cover `dev` only; calibration and held-out come in later rounds the plan names.
+- **Never sample, harvest, tune, admit or decide on `heldout`** unless the owner opens a
+  held-out gate round or calls a milestone check. Not for a gold gate packet, a field
+  admission, a threshold fit, a prompt change or "just a look". The first gold gate rounds
+  cover `dev` only; the plan schedules calibration, held-out and test sets for later
+  rounds, each opened by the owner.
 - The held-out split is read only when the owner calls a milestone check over a schema
   version (core extraction schema design, the admission gate).
 - `heldout-retired` documents are counted in their own bucket, never folded into `heldout`
@@ -51,9 +56,12 @@ The runbook-v2 split assignments (`pool`, `calibration`, `dev`, `heldout`, plus 
 
 - A committed label snapshot under `labels/<snapshot>/` is never edited in place. A change
   is a new snapshot with its own manifest.
-- A one-off build (a gap catalog, a review packet) lives in a dated folder such as
-  `docs/label-roadmap/<date>/` or `docs/gold-gate/<date>-round-<n>/`, with a README that
-  names its pinned inputs (commit shas, snapshot ids) and the command that ran it
+- Gate round files live where the gold gate plan puts them:
+  `config/clients/mailroom-dataset/gate-rounds/<round_id>/` (written by
+  `packages/dojo/scripts/gate_round.py` once it is built).
+- A one-off build (a gap catalog, a working packet) lives in a dated folder such as
+  `docs/label-roadmap/<date>/` (arrives with #27), with a README that names its pinned
+  inputs (commit shas, snapshot ids) and the command that ran it
   (`.claude/rules/file-organization.md`).
 - Inputs from another repository are pinned by commit sha and repository name. If an input
   is outside this project's GitHub access, say so in the README and in the PR; never guess
@@ -61,12 +69,18 @@ The runbook-v2 split assignments (`pool`, `calibration`, `dev`, `heldout`, plus 
 
 ## What stays out of this public repository
 
-- **Label values and document text are not committed.** A cell-level queue, a review packet
-  with values filled in, a reviewer's answers or any excerpt of a document goes to the
-  project's shared files, not to git. The repository keeps counts, ids, hashes, the scripts
-  and the README that says where the private part lives.
-- A reviewer prompt or contract quotes field definitions, never example values taken from
-  real documents.
+The gold gate plan's rule: snapshots and reports carry tokens, hashes and values the
+public dataset already publishes, and no new document text, names or local paths. So label
+snapshots (the planned `staged` import and gold snapshots included) are committed as the
+plans say. What stays out of git:
+
+- new document text: excerpts beyond what a committed snapshot already carries;
+- a review packet with values filled in, a reviewer's answers, and cell-level queues of
+  values the dataset does not publish. These go to the project's shared files; the
+  repository keeps counts, ids, hashes, the scripts and a README that says where the
+  private part lives;
+- example values in a reviewer prompt or contract taken from documents rather than from the
+  public dataset.
 
 ## Trackers: where progress goes
 
@@ -78,7 +92,8 @@ The runbook-v2 split assignments (`pool`, `calibration`, `dev`, `heldout`, plus 
 - Update the tracker when a PR for its work opens, changes scope or merges, and when a round
   finishes. Edit the issue body (its tables are the source of truth); do not post comments
   from a cloud session (`.claude/rules/pr-flow.md`, step 0). Every body write in a cloud
-  session gets the tool footer appended: follow step 0's fallback.
+  session gets the tool footer appended: batch your tracker edits into one write near the
+  end of your session and follow step 0's fallback.
 - A pending owner ruling blocks the work that depends on it. Ask once, keep working on the
   recommended option where it can be undone, and label results that depend on it.
 

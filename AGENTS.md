@@ -285,7 +285,7 @@ The full flow is `.claude/rules/pr-flow.md`. The points that matter most:
   and never reply to a bot by comment.
 - **Merge gate:** CircleCI `test` and `no-session-links` green on the verified head, every
   review thread handled, the PR's one independent Opus review with its fixes verified on
-  the final head, a clean final sweep for session links, and the owner's go-ahead (unless the owner has durably said otherwise). Until CircleCI reports a status on the PR's head (section 12), gate item 1 is replaced by the local runs of the governance suite and the guard script, with their exit codes quoted in the PR, and the owner's go-ahead must name this exception. (Section 12.)
+  the final head, a clean final sweep for session links, and the owner's go-ahead (unless the owner has durably said otherwise). Until CircleCI reports a commit status or check run on the PR's head (section 12), gate item 1 is replaced by the local runs of the governance suite and the guard script, with their exit codes quoted in the PR, and the owner's go-ahead must name this exception. (Section 12.)
 - **Squash-merge** with a hand-written title (`type(scope): summary (#N)`) and body (what,
   why, `Fixes #N`, optional `Co-Authored-By`), pinned to the verified head sha: pass
   `commit_title` and `commit_message` explicitly, so neither GitHub's default nor the PR
@@ -378,15 +378,21 @@ account. `.circleci/config.yml` is on `main` (since #2). Its `checks` workflow r
   `origin/main` and tracked files, not PR titles or descriptions.
 
 There are two guard scripts. `scripts/check_no_session_links.sh` (also `make
-session-links` and the commit-msg hook) is the narrow one CI runs today;
+session-links` and the commit-msg hook) is the narrow one the CI config names;
 `.circleci/check_no_session_links.sh` is the full guard, with PR text and the footer
 variants. Run the full one before every push.
 
 **CircleCI does not report yet.** As checked on 2026-12-04, `main`'s head carried no commit
 status and no check run, so the jobs above do not gate anything until the owner finishes
-the CircleCI project setup (below). Check a PR's head with
-`gh api repos/Exios66/mailroom-dojo/commits/<sha>/status --jq '.statuses[].context'`; an
-empty answer means no job reported.
+the CircleCI project setup (below). Check a PR's head with both:
+
+```bash
+gh api repos/<owner>/<repo>/commits/<sha>/status --jq '.statuses[].context'
+gh api repos/<owner>/<repo>/commits/<sha>/check-runs --jq '.check_runs[] | "\(.name) \(.conclusion)"'
+```
+
+Only when both print nothing has no job reported. The merge gate covers every job that
+reports (`test` on each Python version, `lint`, `no-session-links`).
 
 **Until the wiring follow-up below lands, CI does not run
 `.circleci/check_no_session_links.sh`, does not read PR titles or descriptions and does
@@ -394,7 +400,7 @@ not run the governance tests.** Until then the evidence is a local
 `bash .circleci/check_no_session_links.sh` run (exit 0) on the final commit and a manual
 read-back of the PR title and body after the last edit.
 
-**Interim merge gate.** Until CircleCI reports a status on a PR's head, for that PR
+**Interim merge gate.** Until CircleCI reports a commit status or check run on a PR's head, for that PR
 merge-gate item 1 (CircleCI green) is replaced by the local runs, on the verified head, of
 `PYTHONDONTWRITEBYTECODE=1 python -m pytest tools/governance/tests -q --import-mode=importlib -p no:cacheprovider`
 and `CIRCLE_PULL_REQUEST=<the PR's URL> bash .circleci/check_no_session_links.sh`, with
@@ -406,14 +412,14 @@ A local run checks PR text only when you name the PR: `CIRCLE_PULL_REQUEST=https
 ### Merge order and the wiring follow-up
 
 The governance PR touches no file that PR #1, #2 or #3 touch (checked with
-`git diff --name-only` on each), so it merged independently of them. Both are on `main` now;
-one small follow-up PR is still to come:
+`git diff --name-only` on each), so it merged independently of them. It and #2 are both on
+`main` now; one small follow-up PR is still to come:
 
 1. Point the `no-session-links` job at `bash .circleci/check_no_session_links.sh` instead of
    the narrow `scripts/check_no_session_links.sh`. The full guard adds what the narrow one lacks:
    PR titles and descriptions, case-insensitive matching, the trailer, id and footer
-   variants, merge commits on `main`, shallow-clone handling, fail-closed handling when
-   `origin/main` cannot be fetched, and logs that never print the matched text.
+   variants, merge commits on `main`, shallow-clone handling, and logs that never print
+   the matched text.
 2. Add `python -m pytest tools/governance/tests -q --import-mode=importlib` to the `test`
    job, and `-n auto` to the package suites.
 3. (Done: `README.md`'s layout map has lines for `.claude/`, `.github/` and `tools/`.)
@@ -424,7 +430,9 @@ The owner sets, in the service settings:
   without rate limits (with the token set, an unreadable PR fails the job; without it, the
   job only warns);
 - branch protection on `main` requiring `ci/circleci: test` and
-  `ci/circleci: no-session-links`.
+  `ci/circleci: no-session-links` (unverified: `test` is a matrix over three Python
+  versions, so CircleCI may report one context per version; require the names it actually
+  emits).
 
 CircleCI does not rebuild when a PR description is edited. Re-run the `no-session-links`
 job after opening the PR and after every body edit.
