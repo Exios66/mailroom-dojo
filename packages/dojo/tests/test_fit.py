@@ -13,6 +13,7 @@ import yaml
 from dojo_testkit import REPOSITORY_ROOT, synthetic_rows, write_rows
 from mailroom_common.errors import ConfigError
 from mailroom_dojo import cli
+from mailroom_dojo import fit as fit_module
 from mailroom_dojo.fit import check, fit, read_fit_rows, write_fitted
 from mailroom_dojo.statistics.calibration import clopper_pearson_upper
 
@@ -192,6 +193,39 @@ def test_check_names_the_moved_input(workspace, moved):
     else:
         inputs["labels_manifest"] = "0" * 64
     assert check(workspace["out"], workspace["registry"], workspace["rows"], inputs=inputs) == [moved]
+
+
+def test_code_hash_covers_the_modules_that_decide_the_fit():
+    """Shrinking CODE_FILES would let a change to the cost search or a bound leave a fitted file "current"."""
+    assert set(fit_module.CODE_FILES) >= {
+        "fit.py",
+        "statistics/cost.py",
+        "statistics/signal_check.py",
+        "statistics/calibration.py",
+    }
+
+
+@pytest.mark.parametrize("changed", fit_module.CODE_FILES)
+def test_a_change_to_any_fit_module_makes_check_name_the_code(workspace, tmp_path, monkeypatch, changed):
+    """A byte change to any CODE_FILES module (in a scratch copy) changes code_sha256; --check names it."""
+    assert run(workspace) == 0
+    labels = {
+        "labels_manifest": yaml.safe_load(workspace["out"].read_text(encoding="utf-8"))["inputs"][
+            "labels_manifest"
+        ]
+    }
+    copy = tmp_path / "code"
+    for name in fit_module.CODE_FILES:
+        (copy / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(fit_module.CODE_ROOT / name, copy / name)
+    original = fit_module.code_sha256()
+    monkeypatch.setattr(fit_module, "CODE_ROOT", copy)
+    assert fit_module.code_sha256() == original
+    assert check(workspace["out"], workspace["registry"], workspace["rows"], inputs=labels) == []
+    with (copy / changed).open("a", encoding="utf-8") as stream:
+        stream.write("\n# changed\n")
+    assert fit_module.code_sha256() != original
+    assert check(workspace["out"], workspace["registry"], workspace["rows"], inputs=labels) == ["code"]
 
 
 def test_check_without_a_fitted_file_names_it(workspace):

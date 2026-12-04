@@ -91,6 +91,8 @@ METHOD_IDS = (
 POLICY_IDS = ("review_ceiling_share",)
 #: The modules whose code decides the fitted values; their bytes are hashed into ``inputs``.
 CODE_FILES = ("fit.py", "statistics/cost.py", "statistics/signal_check.py", "statistics/calibration.py")
+#: Where ``CODE_FILES`` are read from (this package's folder), looked up at call time.
+CODE_ROOT = Path(__file__).resolve().parent
 #: The shape of a class id or split name: the ids ``config/`` uses all match it, and it keeps
 #: free text (a pipe, a newline) out of the report's tables.
 TOKEN = re.compile(r"[a-z0-9][a-z0-9_.-]*")
@@ -204,9 +206,8 @@ def rows_sha256(rows: Sequence[FitRow]) -> str:
 
 
 def code_sha256() -> str:
-    """The hash of the modules that decide the fitted values."""
-    root = Path(__file__).resolve().parent
-    return hash_obj({name: sha256_hex((root / name).read_bytes()) for name in CODE_FILES})
+    """The hash of the modules that decide the fitted values (``CODE_FILES`` under ``CODE_ROOT``)."""
+    return hash_obj({name: sha256_hex((CODE_ROOT / name).read_bytes()) for name in CODE_FILES})
 
 
 def _admit(rows: Sequence[FitRow]) -> None:
