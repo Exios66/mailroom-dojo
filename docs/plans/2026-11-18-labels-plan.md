@@ -1,5 +1,7 @@
 # Project 2: the labels package and the EDA move
 
+**Decision records:** [ADR-0009](../adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md) (amends this plan).
+
 > **Amended 2026-12-03.** `2026-12-03-gold-gate-and-subclass-schemas-design.md` (ADR-0011) adds the `staged` snapshot kind, rank and status, label tiers, review rows v2 and the rule that only a signed gate round makes gold. Decisions 1 and 2 here are read with those changes. See `docs/plans/README.md` for what is current.
 
 Serves requirements R4, R6, R8 and R9 of `docs/specs/2026-11-18-lean-rewrite-design.md`

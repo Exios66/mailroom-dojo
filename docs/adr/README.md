@@ -7,27 +7,45 @@ weighed, the decision and its consequences. 0001 to 0006 cover the `mailroom_rec
 the engine (project 5).
 
 The decisions come from the master design, `docs/specs/2026-11-18-lean-rewrite-design.md`, and
-the designs in `docs/plans/`. `docs/plans/README.md` says which design is current; the engine's
-build plan is `docs/plans/2026-12-02-engine-plan.md`.
+the designs in `docs/plans/`. `docs/plans/README.md` says which design is current, and which
+documents are archived in `docs/plans/archive/`.
+
+## Links between records and designs
+
+Every record names the design it comes from on a `**Design:**` line under its title (with the
+plan that built it, where one exists), and the other designs and plans it changes or constrains on a `**Related:**` line. Every design and plan
+in `docs/plans/` names its records on a `**Decision records:**` line under its title, and
+`docs/plans/README.md` lists them in its Records column. A new record updates all three in the
+same change: its own header, the design's line and the two README tables. A design change that
+departs from an approved design, or from an accepted record, gets a record of its own.
 
 ## Records
 
-| ADR | Decision | Status |
-|:---|:---|:---|
-| [0001](0001-event-log-is-the-only-truth.md) | The append-only event log is the only source of truth; the index and column files are derived | Accepted |
-| [0002](0002-per-document-hash-chains-and-chained-seals.md) | One hash chain per document, committed by chained seals | Accepted |
-| [0003](0003-content-addressed-blobs-with-tombstones.md) | Content lives in compressed, content-addressed blobs; deletion leaves a tombstone | Accepted |
-| [0004](0004-storage-formats.md) | JSONL segments per writer, Parquet at seal, SQLite (WAL) index, DuckDB for analysis | Accepted |
-| [0005](0005-schema-versions-and-read-time-upgrades.md) | Every stored object carries `schema_version`; old data is upgraded on read, never rewritten | Accepted |
-| [0006](0006-importing-sandbox-runs.md) | Sandbox run folders import as records; absent fields stay absent and labels stay out | Accepted |
-| [0007](0007-shared-leaf-packages.md) | Shared plumbing lives in `common` and vocabularies in `dictionaries`, two leaf packages every package may use | Accepted |
-| [0008](0008-review-desk-is-event-sourced-on-the-record.md) | The review desk is event-sourced on the run record; decisions export as label candidates | Accepted; amended by 0011 and 0012 (gold only inside a signed gate round) |
-| [0009](0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md) | This workspace is the source of truth for extraction schemas and scoring alignment; the sandbox follows | Accepted |
-| [0010](0010-core-schema-per-class-and-derived-schema-per-subclass.md) | A core schema per class and a derived schema per subclass, each in its own lineage | Accepted |
-| [0011](0011-label-tiers-gold-ground-truth-silver.md) | Labels carry a tier (gold, ground truth, silver); rc.19 is a staged layer above the Hub | Accepted |
-| [0012](0012-the-gold-gate-and-the-labeling-benchmark.md) | The gold gate: model review, a person on disagreements, a stratified blind audit, and a published benchmark | Accepted |
-| [0013](0013-the-policy-file-is-the-graph.md) | One closed, hashed policy file is the engine's whole graph: routes are data evaluated by one evaluator, with no Python router and no runtime rule registry | Proposed |
-| [0014](0014-no-patch-layer.md) | No layer patches workspace code at run time; a fix goes in the node that owns it, an experiment is a policy toggle with an owner, a test and an expiry | Proposed |
+| ADR | Decision | Status | Design (the record's Design line; its Related line lists the rest) |
+|:---|:---|:---|:---|
+| [0001](0001-event-log-is-the-only-truth.md) | The append-only event log is the only source of truth; the index and column files are derived | Accepted | [master](../specs/2026-11-18-lean-rewrite-design.md); [record plan (archived)](../plans/archive/2026-11-18-record-and-store-plan.md) |
+| [0002](0002-per-document-hash-chains-and-chained-seals.md) | One hash chain per document, committed by chained seals | Accepted | [master](../specs/2026-11-18-lean-rewrite-design.md); [record plan (archived)](../plans/archive/2026-11-18-record-and-store-plan.md) |
+| [0003](0003-content-addressed-blobs-with-tombstones.md) | Content lives in compressed, content-addressed blobs; deletion leaves a tombstone | Accepted | [master](../specs/2026-11-18-lean-rewrite-design.md); [record plan (archived)](../plans/archive/2026-11-18-record-and-store-plan.md) |
+| [0004](0004-storage-formats.md) | JSONL segments per writer, Parquet at seal, SQLite (WAL) index, DuckDB for analysis | Accepted | [master](../specs/2026-11-18-lean-rewrite-design.md); [record plan (archived)](../plans/archive/2026-11-18-record-and-store-plan.md) |
+| [0005](0005-schema-versions-and-read-time-upgrades.md) | Every stored object carries `schema_version`; old data is upgraded on read, never rewritten | Accepted | [master](../specs/2026-11-18-lean-rewrite-design.md); [record plan (archived)](../plans/archive/2026-11-18-record-and-store-plan.md) |
+| [0006](0006-importing-sandbox-runs.md) | Sandbox run folders import as records; absent fields stay absent and labels stay out | Accepted | [master](../specs/2026-11-18-lean-rewrite-design.md); [record plan (archived)](../plans/archive/2026-11-18-record-and-store-plan.md); [workspace port](../plans/2026-11-18-workspace-port-design.md) |
+| [0007](0007-shared-leaf-packages.md) | Shared plumbing lives in `common` and vocabularies in `dictionaries`, two leaf packages every package may use | Accepted | [master](../specs/2026-11-18-lean-rewrite-design.md); [workspace port](../plans/2026-11-18-workspace-port-design.md) |
+| [0008](0008-review-desk-is-event-sourced-on-the-record.md) | The review desk is event-sourced on the run record; decisions export as label candidates | Accepted; amended by 0011 and 0012 (gold only inside a signed gate round) | [master](../specs/2026-11-18-lean-rewrite-design.md); [review desk plan](../plans/2026-11-18-review-desk-plan.md) |
+| [0009](0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md) | This workspace is the source of truth for extraction schemas and scoring alignment; the sandbox follows | Accepted | [gold gate](../plans/2026-12-03-gold-gate-and-subclass-schemas-design.md) |
+| [0010](0010-core-schema-per-class-and-derived-schema-per-subclass.md) | A core schema per class and a derived schema per subclass, each in its own lineage | Accepted | [gold gate](../plans/2026-12-03-gold-gate-and-subclass-schemas-design.md) |
+| [0011](0011-label-tiers-gold-ground-truth-silver.md) | Labels carry a tier (gold, ground truth, silver); rc.19 is a staged layer above the Hub | Accepted | [gold gate](../plans/2026-12-03-gold-gate-and-subclass-schemas-design.md) |
+| [0012](0012-the-gold-gate-and-the-labeling-benchmark.md) | The gold gate: model review, a person on disagreements, a stratified blind audit, and a published benchmark | Accepted | [gold gate](../plans/2026-12-03-gold-gate-and-subclass-schemas-design.md) |
+| [0013](0013-the-policy-file-is-the-graph.md) | One closed, hashed policy file is the engine's whole graph: routes are data evaluated by one evaluator, with no Python router and no runtime rule registry | Proposed | [engine plan](../plans/2026-12-02-engine-plan.md) |
+| [0014](0014-no-patch-layer.md) | No layer patches workspace code at run time; a fix goes in the node that owns it, an experiment is a policy toggle with an owner, a test and an expiry | Proposed | [engine plan](../plans/2026-12-02-engine-plan.md) |
+
+## Numbers taken on open branches
+
+Take the next number free across every branch, not only `main` (as of 2026-12-04): 0015 and
+0016 are reserved for the archive integration design
+(`docs/plans/2026-12-03-archive-integration-design.md`, its step AR0), 0017 is reserved for the MAUD and CUAD transform layer
+(`docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md`; no pull request yet, it comes with that design's first build step), and 0018 and
+0019 are claimed by the specialist prompt work in pull request #32 (not in its diff yet). Check the open pull requests before you
+take a number.
 
 ## Status values
 

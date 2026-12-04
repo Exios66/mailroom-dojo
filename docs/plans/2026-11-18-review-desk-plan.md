@@ -1,5 +1,7 @@
 # Project 7: the human review desk
 
+**Decision records:** [ADR-0008](../adr/0008-review-desk-is-event-sourced-on-the-record.md), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md) (amends this plan), [ADR-0012](../adr/0012-the-gold-gate-and-the-labeling-benchmark.md) (amends this plan).
+
 > **Amended 2026-12-03.** `2026-12-03-gold-gate-and-subclass-schemas-design.md` (ADR-0012): a desk decision is gold only inside a signed gate round, and a field-level label-review run with a stratified sampler is a new follow-up. See `docs/plans/README.md` for what is current.
 
 Serves R1 (auditability, less human review), R4, R5, R6, R7, R8, R9 and R10 of
@@ -15,8 +17,10 @@ alone with everything else too."
 
 The whole review tray is managed from this workspace: documents enter review by configured rules,
 are assigned and claimed, are reviewed in a CLI, an HTTP API (and, in the next chunk, a web desk and
-a TUI), and every outcome is written to the run record as events and blobs and becomes a gold label
-candidate carrying the reviewer's identity. The desk has no LLM, names no provider and no document
+a TUI), and every outcome is written to the run record as events and blobs carrying the reviewer's
+identity. Only the confirmed and corrected fields of a decision the export counts ("Decisions become label candidates" in
+the design below) become silver label candidates (gold only through a signed gold gate round,
+ADR-0011); a rejection yields none. The desk has no LLM, names no provider and no document
 class, and fits the HTTP API, Docker Compose and Modal launch paths because it only needs a record
 root directory.
 
@@ -53,8 +57,8 @@ Queue state is a fold over a document's `review` events since its last non-revie
 |---|---|---|
 | enqueue | `kind="review"`, `node="human_review"`, `cause=<primary cause>`, `payload={action:"enqueue", causes, rule, priority, sla_hours, queue, required_role, prefill_ref, sampled, policy_name, policy_hash, requested_by, class_hint, confidence_hint}`, `inputs` = blobs shown. D1 extended the first draft (`causes, rule, priority, sla_hours, queue, requested_by, sampled?`) with `required_role`, `prefill_ref`, `policy_name`, `policy_hash`, `class_hint` and `confidence_hint`, so the event records everything the routing read and decided. `requested_by`, `class_hint` and `prefill_ref` are references (ASCII letters, digits and `_ . : - /`, at most 128 characters: no whitespace, controls or non-ASCII, bounded; a short label or a path-like string still fits, so free text goes in blobs). `prefill_ref` is an opaque name: D3 looks it up by name and never uses it as a filesystem path | yes |
 | assign, claim, release, escalate, defer, reopen, comment-free state changes | `kind="review"`, `payload={action, actor, ...}` | yes |
-| resolve (approve_as_is, correct, reclassify) | `kind="output"`, `decision={resolution, route}`, `outputs=[human_correction blob]`, `payload={reviewer, ...}` | no |
-| resolve (reject) | `kind="decision"`, `cause=<reject reason token>`, `outputs=[human_correction blob]` | no |
+| resolve (approve_as_is, correct, reclassify) | `kind="output"`, `decision={resolution, route}`, `outputs=[human_correction blob]`, `payload={action:"resolve", reviewer, resolution, route, client_ref, profile_hash, case_seq, fields_accepted, fields_corrected}` | no |
+| resolve (reject) | `kind="decision"`, `cause=<reject reason token>`, `decision={resolution, route}` (route `reject`), `outputs=[human_correction blob]`, and the same `payload` as the other resolutions (D2 code: `Desk.resolve`, `ResolutionPayload`) | no |
 
 This matches the record index's rule (a document is in review exactly when its head event is a
 `review`), so `Index.review_queue()` and the desk's fold must agree; a test asserts it on every
@@ -105,11 +109,22 @@ shape: `{field, verdict: accept|correct, entry: {value, evidence?, absent?}, not
 decision, the reviewer and the versions shown. Only fields the reviewer confirmed or corrected are
 candidates (a bulk "confirm shown fields" action lists them explicitly; nothing is confirmed by
 omission). `desk export-labels` scans resolution events, writes `decisions.jsonl` rows in
-`mailroom-labels/review/v1` with `reviewer={model:"human", role:"desk:<id>"}` and builds a review
-snapshot with `mailroom_labels.importers.review.build_review`, so human decisions are `gold`
-(`review:gold`) with the reviewer recorded and the labels precedence is untouched. The export is
+the `mailroom-labels/review/v1` decision-file shape (the built snapshot is `review/v2`, `gate`
+null) with `reviewer={model:"human", role:"desk:<id>"}` and builds a review
+snapshot with `mailroom_labels.importers.review.build_review`, so human decisions are labels
+with the reviewer recorded and the labels precedence is untouched (silver, `near_gold`, since
+ADR-0011: only a signed gold gate round makes gold). The export is
 derived and repeatable: the record stays the truth. Class decisions are listed as not exported until
 the labels package has a class layer (follow-up).
+
+D3 settled the details (`packages/desk/src/mailroom_desk/export.py`): the latest resolution of a
+document in a run counts and an earlier one is `superseded`; a document back in review gives no row
+until it is resolved again; a reject exports nothing; a tombstoned or missing correction blob is
+skipped and listed, never replaced by an older decision; every left-out decision is listed with a
+reason in the result and in the snapshot manifest (`source.desk_export`). Each export writes a new
+snapshot directory (a non-empty target is refused) and reads no clock, so the same record and the
+same snapshot id give byte-identical files (the id is in the manifest and defaults to the target
+directory's name, so another name gives another manifest). Across runs, `build_review`'s own rule (latest `reviewed_at` per field) applies.
 
 ### Surfaces
 
@@ -129,16 +144,16 @@ failures (R8); `docs/test-strategy-desk.md` has the matrix.
 |---|---|---|
 | D0 | This plan, ADR-0008, test strategy, README layout line | done |
 | D1 | Package skeleton; models; review policy and reviewer registry (load, validate, hash); `enqueue` with rules and sampling; queue fold; agreement with `Index.review_queue()` | done |
-| D2 | assign, claim, release, lease expiry, escalate, defer, reopen; resolve (4 resolutions) with correction blob, validation against the client profile, optimistic concurrency; multi-process tests | not started |
-| D3 | Case view (version chain by blob role, capped text, no server path; `prefill_ref` resolved by name only, never as a path); `export-labels` through `build_review`; round trip through `mailroom_labels.resolve` shows gold with the reviewer | not started |
-| D4 | `human_review` node, `Disposition`, entry-point registration, a fake engine loop test (park, wait, resume) over a real record; CLI | not started |
-| D5 | HTTP API with old-shape compatibility routes and token identity | not started |
+| D2 | assign, claim, release, lease expiry, escalate, defer, reopen; resolve (4 resolutions) with correction blob, validation against the client profile, optimistic concurrency; multi-process tests | done (the caller passes the client's `ClientProfile` to `resolve`; the lease length is the policy's `lease` section) |
+| D3 | Case view (version chain by blob role, capped text, no server path; `prefill_ref` resolved by name only, never as a path); `export-labels` through `build_review`; round trip through `mailroom_labels.resolve` shows the label with the reviewer (silver, `near_gold`, since ADR-0011) | done (Python API `Desk.view` and `Desk.export_labels`; the `export-labels` CLI command is D4; the text cap is the policy's `view` section, which changed every policy hash once) |
+| D4 | `human_review` node, `Disposition`, entry-point registration, a fake engine loop test (park, wait, resume) over a real record; CLI; **before the `export-labels` CLI ships:** a split filter in the export that refuses documents in `heldout` and `heldout-retired` (runbook-v2 assignments through `mailroom_labels.splits`), listed as a `not_exported` reason, with a test that a held-out document is refused (`.claude/rules/label-work.md`) | not started |
+| D5 | HTTP API with old-shape compatibility routes and token identity; size caps in config for correction text and for blobs the view reads (known gap after D3: a 50 MB note is stored and the view reads whole blobs before capping) | not started |
 | D6 | Web desk UI (rebuild of the sandbox desk on case data, evidence quotes, structured edits, identity, audit panel) | not started (a later chunk) |
 | D7 | Terminal TUI (Textual) and Compose wiring example | not started (a later chunk) |
 
 ## Follow-ups owned by other threads (not edited here)
 
-1. Engine: load nodes from the entry-point group `mailroom.nodes`; route on `Disposition`; wait, never write, while a document is in review; outage means wait.
+1. Engine: load nodes from the entry-point group `mailroom.nodes`; route on `Disposition`; wait, never write, while a document is in review; outage means wait. D4's contract must also close the reopen window: a reviewer `reopen` of a resolved document the engine may be processing again hands it to the desk with no hand-off, so a reopen is allowed only after the engine has released the document (`mailroom_desk.desk`, module doc).
 2. Record: a decision on whether `kind="review"` payload actions need a registered vocabulary; appending to a sealed run (the desk refuses it). The record has no public "is this run closed" call or closing lock: the desk applies `verify`'s rule (an experiment run with a `seals/<n>.json`) and, for an experiment run, holds `runs/<run_id>/seals/.lock` (the lock `seal_run` takes) between its check and its append; a test pins that layout. A public API would remove the coupling.
 3. Labels: an explicit reviewer id field (today `reviewer` is exactly `{model, role}`, so the desk uses `role="desk:<id>"`); a class layer for human class decisions.
 4. Shared tooling: add `mailroom_desk` to the `WORKSPACE` tuple of the record and labels boundary tests and the dependency rule line in `README.md` and spec R9; add the desk tests to the root `pyproject.toml` `testpaths` and `.circleci/config.yml` (this PR makes the minimal edits it needs and says so).

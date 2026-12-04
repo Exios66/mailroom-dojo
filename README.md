@@ -132,13 +132,15 @@ mailroom-dojo/
 ├── labels/                    README.md, and one committed label snapshot per <snapshot>/ with its manifest (project 2)
 ├── docs/
 │   ├── specs/                 the design (the master plan)
-│   ├── plans/                 one build plan per project, dated
+│   ├── plans/                 designs and build plans, dated; README.md says which are current
+│   │   └── archive/           designs and plans that no longer guide work (built or taken over), kept as history
 │   ├── adr/                   architecture decision records
 │   ├── test-strategy-*.md     a package's test strategy, where it has one
 │   ├── *-log.md               upkeep logs: test-suite-log.md (suite reviews), file-organization-log.md (tidy reviews)
 │   ├── glossary.md            the glossary, generated from mailroom_dictionaries
 │   ├── handoff/               dated notes handing a chunk of work to the next session
 │   ├── gold-gate/             one dated folder per gold gate round: its cell packet, reviewer prompt and build script, with a README
+│   ├── label-roadmap/         dated label coverage catalogs behind the label repair and revision roadmap issue
 │   └── reports/               gate reports, written by scripts
 │       └── labels/            label data-quality, coverage, field evidence and sandbox cross-check reports
 ├── scripts/                   workspace checks: dependency boundaries, no patch layer, this layout map, session links, dictionary sources

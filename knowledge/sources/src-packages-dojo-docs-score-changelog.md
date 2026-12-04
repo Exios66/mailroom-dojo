@@ -20,7 +20,7 @@ relations:
 
 # Score changelog
 
-Repository path: `packages/dojo/docs/score-changelog.md` (at `35e744a`).
+Repository path: `packages/dojo/docs/score-changelog.md` (at `551bcad`).
 
 First paragraph: Every way `mailroom_dojo` scores differently from the old Dojo (llm-dojo-scoring 0.30.1, commit `23f8234c`), and every old behaviour that looks wrong but was kept on purpose.
 

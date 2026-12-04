@@ -1,5 +1,7 @@
 # Threshold method: design
 
+**Decision records:** [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md) (limits fitting to gold and ground truth), [ADR-0012](../adr/0012-the-gold-gate-and-the-labeling-benchmark.md) (adds the gate's numbers to the registry as policy entries). The registry and fit method have no decision record of their own yet.
+
 > **Amended 2026-12-03.** `2026-12-03-gold-gate-and-subclass-schemas-design.md` adds policy entries to the registry: the audit rate and minimum, the gate's wrong-accept bar and the subclass derivation limits. `dojo fit` reads gold and ground truth labels only (ADR-0011). See `docs/plans/README.md` for what is current.
 
 Status: approved by the owner (2026-12-03). The cost values in it are provisional by the

@@ -20,9 +20,9 @@ relations:
 
 # CLAUDE.md: mailroom-dojo
 
-Repository path: `CLAUDE.md` (at `35e744a`).
+Repository path: `CLAUDE.md` (at `551bcad`).
 
-First paragraph: Workspace for the lean Mailroom rewrite: installable packages around one append-only, hash-chained run record. The engine and launcher write records; the Dojo only reads them and is the one place a run is scored. Python 3.11 or later. The design (the master plan, with requirements R1 to R10) is `docs/specs/2026-11-18-lean-rewrite-design.md`; each project has a dated build plan in `docs/plans/`. (Both arrive with PR #2.) **Read `docs/plans/README.md` before any design or plan:** it says which...
+First paragraph: Workspace for the lean Mailroom rewrite: installable packages around one append-only, hash-chained run record. The engine and launcher write records; the Dojo only reads them and is the one place a run is scored. Python 3.11 or later. The design (the master plan, with requirements R1 to R10) is `docs/specs/2026-11-18-lean-rewrite-design.md`; each project has a dated build plan in `docs/plans/`. **Read `docs/plans/README.md` before any design or plan:** it says which design is current and...
 
 ## Links (evidence in the repository)
 
@@ -38,12 +38,18 @@ First paragraph: Workspace for the lean Mailroom rewrite: installable packages a
 - [[req-r8]] (requirement reference)
 - [[req-r9]] (requirement reference)
 - [[src-adr-0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring]] (mentions ADR-0009)
+- [[src-adr-0011-label-tiers-gold-ground-truth-silver]] (mentions ADR-0011)
 - [[src-adr-0012-the-gold-gate-and-the-labeling-benchmark]] (mentions ADR-0012)
 - [[src-agents]] (backticked repo path)
 - [[src-claude-rules-evidence-contract]] (backticked repo path)
+- [[src-claude-rules-file-organization]] (backticked repo path)
+- [[src-claude-rules-label-work]] (backticked repo path)
 - [[src-claude-rules-orchestration]] (backticked repo path)
+- [[src-claude-rules-parallel-work]] (backticked repo path)
 - [[src-claude-rules-pr-flow]] (backticked repo path)
+- [[src-file-organization-log]] (backticked repo path)
 - [[src-packages-record-readme]] (backticked repo path)
 - [[src-plans-readme]] (backticked repo path)
 - [[src-readme]] (backticked repo path)
 - [[src-specs-2026-11-18-lean-rewrite-design]] (backticked repo path)
+- [[src-test-suite-log]] (backticked repo path)

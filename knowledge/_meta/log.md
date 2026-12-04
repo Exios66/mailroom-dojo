@@ -172,3 +172,40 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
 - [[syn-core-extraction-schemas]]: the v1 files, rules, code and hand-off point at #29;
   the evidence report row names the 2026-12-04 report; the add status says what each
   candidate waits on.
+
+## [2026-12-04] ingest | main after #26, #28, #29 and #30
+
+- #26 squash-merged as `d9a38e5`, #28 as `b56b57e`, #30 as `93bb5bf` and #29 as `5b481c0`;
+  the last ingest was at `35e744a`.
+- Ref `origin/main` at `5b481c0` (`git fetch origin main`, then `make wiki`).
+- 84 documents read; 148 generated pages: 84 source, 16 entity, 48 concept. 785 wikilinks.
+  New: source pages for the file-organization, label-work, parallel-work and test-suite
+  rules, the two upkeep logs, the round-one gold gate packet README and reviewer prompt,
+  the schema-lineages hand-off, and the 2026-12-04 field evidence and schema calibration
+  reports.
+- `tools/wiki/wiki.py lint`: 0 issues, no orphan pages; 159 pages. Safety scan: none.
+- Open PRs listed from GitHub at about 04:45 UTC: #16, #17, #18, #27. `git merge-tree` against
+  `main`: #16 and #27 conflict (#27 in `README.md` only, since #28), #17 and #18 merge cleanly.
+- [[syn-work-in-progress]]: the #29 row is gone; #27 at `22c2967` with its conflict; the
+  specialist prompts and MAUD and CUAD plan branches marked as conflicting with `main`.
+- [[syn-core-extraction-schemas]]: the v1 files, rules, code, reports and hand-off point at
+  `main` (`5b481c0`); the four open defaults from #29 named; the round-one packet draft (#28).
+- [[syn-workspace-overview]]: all eight binding rules and the six label snapshots.
+
+## [2026-12-04] ingest | main after #27 and #33
+
+- Ref `origin/main` at `551bcad` (`git fetch origin main`, then `make wiki`).
+- The generator now keeps only the text of a relative Markdown link it quotes (the headers
+  #33 added to ADRs and plans carried about 70 that broke on wiki pages).
+- `make wiki` from `origin/main` at `551bcad`: 2 new source pages (the label roadmap
+  catalog README from #27, and the record and store plan at its archived path from #33,
+  replacing the page for its old path); the ADR, plan and test-strategy pages #33 edited
+  refreshed. Lint: 0 issues, no orphan pages; 160 pages. Safety scan: none.
+- [[syn-run-record]] and [[syn-requirements-map]] link the record and store plan at its
+  archived path; [[syn-run-record]] says it is finished and archived.
+- Open PRs listed from GitHub at about 05:50 UTC: #16, #17, #18, #32, #34, #35. `git
+  merge-tree` against `main`: #16, #32 and #35 conflict in `docs/adr/README.md` or
+  `docs/plans/README.md` since #33; #17, #18 and #34 merge cleanly.
+- [[syn-work-in-progress]]: the #27 row is gone; rows for #32, #34 and #35; #16 at
+  `aa68d12`; the first MAUD and CUAD plan branch marked as superseded by #35
+  (inferred); the prompts checkpoint branch superseded only if ADR-0018 is accepted (#32).

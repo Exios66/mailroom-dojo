@@ -2,7 +2,7 @@
 title: 'Test strategy: `mailroom_record` (project 1)'
 type: source
 created: '2026-11-18'
-updated: '2026-11-18'
+updated: '2026-12-04'
 status: draft
 author: llm
 generated: true
@@ -20,13 +20,13 @@ relations:
 
 # Test strategy: `mailroom_record` (project 1)
 
-Repository path: `docs/test-strategy-record.md` (at `35e744a`).
+Repository path: `docs/test-strategy-record.md` (at `551bcad`).
 
-First paragraph: What the record package must prove, how each claim is tested, and which plan task owns the test. The decisions being tested are in `docs/adr/`; the tasks are in `docs/plans/2026-11-18-record-and-store-plan.md`.
+First paragraph: What the record package must prove, how each claim is tested, and which plan task owns the test. The decisions being tested are in `docs/adr/`; the tasks are in `docs/plans/archive/2026-11-18-record-and-store-plan.md`.
 
 ## Links (evidence in the repository)
 
 - [[pkg-record]] (backticked repo path, names the package)
 - [[src-adr-0004-storage-formats]] (mentions ADR-0004)
 - [[src-adr-0005-schema-versions-and-read-time-upgrades]] (mentions ADR-0005)
-- [[src-plans-2026-11-18-record-and-store-plan]] (backticked repo path)
+- [[src-plans-archive-2026-11-18-record-and-store-plan]] (backticked repo path)
