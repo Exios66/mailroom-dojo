@@ -833,6 +833,20 @@ def test_a_correction_model_error_never_echoes_its_input() -> None:
         assert MARKER not in str(info.value) and MARKER not in repr(info.value)
 
 
+def test_every_name_the_profile_accepts_can_be_decided(env: SimpleNamespace) -> None:
+    """Regression (PR 18 review): the desk capped class and field names at 200 characters,
+    which the profile parser does not, so a field with a longer name loaded but no verdict
+    on it could be recorded. The profile bounds the names; the desk takes any it defines."""
+    cls, field = "k" * 201, "f" * 201
+    prof = profile(classes={cls: {"fields": {field: {"type": "name"}}}})
+    opened(env)
+    done = resolve(
+        env, resolution="correct", corr=correction(cls, "accept", fix(field, "Synthetic")), prof=prof
+    )
+    blob = _blob(env, done)
+    assert (blob["doc_class"]["value"], blob["fields"][0]["field"]) == (cls, field)
+
+
 def test_resolve_argument_checks(env: SimpleNamespace) -> None:
     opened(env)
     before = segment_files(env.root)

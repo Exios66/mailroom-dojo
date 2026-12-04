@@ -167,10 +167,11 @@ def _check_ref(value: str) -> str:
 
 
 def _check_name(value: str) -> str:
-    """A profile name (class or field): non-empty, no surrounding blanks, at most 200
-    characters (the labels package's rule, bounded)."""
-    if value == "" or value.strip() != value or len(value) > _MAX_TOKEN:
-        raise ValueError("not a name (non-empty, no surrounding blanks, at most 200 characters)")
+    """A profile name (class or field): non-empty, no surrounding blanks, the rule of
+    ``mailroom_labels.profile`` (which sets no length limit), so every name a profile
+    defines can be decided on. Whether the name is in the profile is ``check_correction``'s."""
+    if value == "" or value.strip() != value:
+        raise ValueError("not a name (non-empty, no surrounding blanks)")
     return value
 
 
