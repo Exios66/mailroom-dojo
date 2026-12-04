@@ -423,6 +423,8 @@ def cross_fit_by_class(
     min_documents = validate_count(min_documents, "min_documents")
     confidence = validate_confidence(confidence)
     signal_min = _finite_real(signal_min_auroc_lower, "signal_min_auroc_lower")
+    if not 0.0 <= signal_min <= 1.0:
+        raise ValueError(f"signal_min_auroc_lower must be in [0, 1]; got {signal_min_auroc_lower!r}")
     ceiling = _check_ceiling(review_ceiling_share)
     _check_costs(costs)
     seen: set[str] = set()
