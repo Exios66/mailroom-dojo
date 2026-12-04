@@ -135,13 +135,17 @@ def test_ties_go_to_the_more_conservative_action(wrong, expected):
     assert band_at_min_cost([row("d1", 0.5, wrong=wrong)], COSTS) == expected
 
 
-def test_band_rates_are_out_of_fold():
-    """A planted row that alone opens the in-sample band is reviewed in its own fold."""
+def test_band_rates_and_the_judge_bar_are_out_of_fold():
+    """A planted safe row that alone opens the in-sample band is never judged in its own fold, so
+    the judge has no out-of-fold pass to vouch for it: no evidence means no judge step
+    (``judge_unproven``, the archive cutoff alone), and the planted row is reviewed out of fold."""
     rows = [row(f"w{i:03d}", 0.1 + i / 1000, wrong=True) for i in range(80)]
     planted = row("planted", 0.99)
     fit = keyed(cross_fit_band([*rows, planted], COSTS, **FIT))[("letter", "notice")]
     assert band_at_min_cost(rows, COSTS) == Band(None, None)
-    assert (fit.low, fit.high, fit.basis) == (0.99, None, "fitted")  # fitted on every row
+    assert band_at_min_cost([*rows, planted], COSTS) == Band(0.99, None)  # in sample it judges the plant
+    assert (fit.gate_passes, fit.gate_misses, fit.gate_miss_rate_upper) == (0, 0, None)
+    assert (fit.low, fit.high, fit.basis) == (0.99, 0.99, "judge_unproven")  # fitted on every row
     assert (fit.judged, fit.archived, fit.reviewed, fit.n) == (0, 0, 81, 81)  # its fold never saw it
 
 
@@ -207,6 +211,35 @@ def test_judge_quality_bar_collapses_the_band(bar, basis):
         assert (fit.judged, fit.low) == (0, fit.high)
 
 
+def unproven_rows() -> list[FitRow]:
+    """60 safe high-score rows, 25 mid-score rows of which 3 are wrong and flagged by the judge,
+    and 30 wrong low-score rows: the judge never misses, but on only 18 out-of-fold passes."""
+    rows = [row(f"h{i:03d}", 0.9 + i / 10000, judge_spend=0.01) for i in range(60)]
+    rows += [row(f"m{i:03d}", 0.5 + i / 10000, wrong=i % 12 == 0, judge_spend=0.01) for i in range(25)]
+    rows += [row(f"l{i:03d}", 0.1 + i / 10000, wrong=True, judge_spend=0.01) for i in range(30)]
+    return rows
+
+
+@pytest.mark.parametrize(("bar", "basis"), [(1.0, "fitted"), (0.10, "judge_unproven")])
+def test_a_clean_judge_needs_enough_passes_to_keep_its_step(bar, basis):
+    """0 misses in 18 out-of-fold passes bounds the miss rate at about 0.153 (95%), above a bar
+    of 0.10: the judge is unproven, not unreliable, and the band keeps the archive cutoff alone. A
+    bar exactly at the bound keeps the judge step (the bar is "at most")."""
+    fit = keyed(cross_fit_band(unproven_rows(), COSTS, **{**FIT, "judge_max_miss_rate_upper": bar}))[
+        ("letter", "notice")
+    ]
+    assert (fit.gate_passes, fit.gate_misses) == (18, 0)
+    assert fit.gate_miss_rate_upper is not None and 0.15 < fit.gate_miss_rate_upper < 0.16
+    assert fit.basis == basis
+    if basis == "fitted":
+        assert fit.judged > 0 and fit.low is not None and fit.high is not None and fit.low < fit.high
+        at_bound = {**FIT, "judge_max_miss_rate_upper": fit.gate_miss_rate_upper}
+        edge = keyed(cross_fit_band(unproven_rows(), COSTS, **at_bound))[("letter", "notice")]
+        assert (edge.basis, edge.low, edge.high) == ("fitted", fit.low, fit.high)
+    else:
+        assert (fit.judged, fit.low) == (0, fit.high)
+
+
 def test_no_signal_gives_no_band():
     """Scores that rank nothing (the wrong rows score highest) get no band, though judging looks cheap."""
     rows = [row(f"d{i:03d}", 0.9 if i % 2 else 0.1, wrong=bool(i % 2)) for i in range(80)]
@@ -237,7 +270,9 @@ def test_a_row_without_its_judge_fields_is_refused():
 
 
 @pytest.mark.parametrize("floor", [-1.0, 2.0], ids=["auroc-floor-below-0", "auroc-floor-above-1"])
-@pytest.mark.parametrize("fit_band", [cross_fit_band, cross_fit_band_with_actions], ids=["band", "with-actions"])
+@pytest.mark.parametrize(
+    "fit_band", [cross_fit_band, cross_fit_band_with_actions], ids=["band", "with-actions"]
+)
 def test_an_auroc_floor_outside_0_1_is_refused(fit_band, floor):
     """A negative floor would let a reversed score pass the signal check and get a band, as for
     the cutoff's cross-fit (commit 1a0e2d0)."""

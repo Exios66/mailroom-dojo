@@ -90,7 +90,7 @@ policy:
   judge_band_class_pool:
     {value: 1, provisional: true, reason: "1 gives a small subclass the band fitted on its own class's rows, 0 reviews it all; the owner's choice is pending", source_doc: docs/plans/2026-12-04-judge-band-per-class-design.md}
   judge_max_miss_rate_upper:
-    {value: 0.10, provisional: true, reason: "no judge step where the upper bound on the share of the judge's passes that are unsafe is above this", source_doc: docs/plans/2026-12-04-judge-band-per-class-design.md}
+    {value: 0.10, provisional: true, reason: "no judge step unless the out-of-fold upper bound on the share of the judge's passes that are unsafe exists and is at most this", source_doc: docs/plans/2026-12-04-judge-band-per-class-design.md}
 
   # The review desk's QA spot check.
   desk.sample.rate:

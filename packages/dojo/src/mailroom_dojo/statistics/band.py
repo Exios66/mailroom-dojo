@@ -28,10 +28,12 @@ the score's signal is checked on the fitting rows (L3): none gives ``no_signal``
 A subclass with no correct document to archive is ``review_all``.
 
 The judge's quality bar: on the fitting rows, out of fold, the share of the judge's passes
-that are unsafe (a wrong archive or a missed key field) has a Clopper-Pearson upper bound; when
-it is above ``judge_max_miss_rate_upper`` the judge is not trusted there, the band is refitted
-with no judge step (``low == high``) and the basis is ``judge_unreliable``. With no judge pass
-there is no miss to bound and the bar holds.
+that are unsafe (a wrong archive or a missed key field) has a Clopper-Pearson upper bound. A
+band keeps its judge step only when that bound exists and is at most
+``judge_max_miss_rate_upper``. Otherwise the band is refitted with no judge step (``low ==
+high``, the cheapest archive cutoff alone): ``judge_unreliable`` when the judge missed at least
+once, ``judge_unproven`` when it never missed but has too few passes to prove the bar (no pass at
+all included). No evidence means no judge step.
 
 :func:`judge_quality` gives the judge's miss and false-alarm rates per class over every
 scorable row: the judge is not fitted, so its verdicts are not tuned to these rows.
@@ -178,7 +180,9 @@ def band_at_min_cost(rows: Sequence[FitRow], costs: Costs, *, judge: bool = True
     return Band(low=values[j - 1] if j else None, high=values[i - 1] if i else None)
 
 
-Basis = Literal["fitted", "class_pooled", "too_few", "review_all", "no_signal", "judge_unreliable"]
+Basis = Literal[
+    "fitted", "class_pooled", "too_few", "review_all", "no_signal", "judge_unreliable", "judge_unproven"
+]
 
 
 @dataclass(frozen=True)
@@ -281,9 +285,10 @@ def _fit_on(rows: Sequence[FitRow], basis: Basis, settings: _Settings) -> _Fitti
             passes += 1
             misses += _unsafe(row)
     upper = clopper_pearson_upper(misses, passes, confidence=settings.confidence)
-    if upper is not None and upper > settings.bar:
+    if upper is None or upper > settings.bar:
+        # No evidence, or not enough, for the judge: no judge step.
         return _Fitting(
-            "judge_unreliable",
+            "judge_unreliable" if misses else "judge_unproven",
             band_at_min_cost(rows, settings.costs, judge=False),
             _fold_bands(rows, settings, judge=False),
             signal,

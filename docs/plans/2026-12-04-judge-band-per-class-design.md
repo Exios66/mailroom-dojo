@@ -84,10 +84,13 @@ read as the exact decimal it is written as and compared as a fraction, so a tie 
    review-all. A (sub)class with no correct document to archive is `review_all`.
 6. **The judge's quality bar.** Out of fold, on the fitting rows the fold bands send to the
    judge, the judge's **miss rate** is the share of its passes that are unsafe, with its
-   Clopper-Pearson upper bound. When that bound is above `policy.judge_max_miss_rate_upper`, the
-   judge is not trusted there: the band collapses to no judge step (`low == high`, the cheapest
-   archive cutoff alone, which may be review-all) and the basis is `judge_unreliable`. With no
-   judge pass there is no miss to bound and the bar holds.
+   Clopper-Pearson upper bound. A band keeps its judge step only when that bound exists and is
+   at most `policy.judge_max_miss_rate_upper`. Otherwise the judge is not trusted there: the band
+   collapses to no judge step (`low == high`, the cheapest archive cutoff alone, which may be
+   review-all), with the basis `judge_unreliable` when the judge missed at least once and
+   `judge_unproven` when it never missed but its passes are too few to prove the bar (no pass at
+   all included). At the 0.10 bar and 95% confidence a clean judge needs at least 29 out-of-fold
+   passes (the bound for 0 misses in 29 is 0.0981; in 28, 0.1015).
 7. **The judge's false-alarm rate** (the predecessor's pain point) is reported per band out of
    fold (flags among the judged safe documents) and per class over every scorable row (the judge
    is not fitted, so its verdicts are not tuned to these rows), beside its miss rate.
@@ -127,7 +130,8 @@ read as the exact decimal it is written as and compared as a fraction, so a tie 
 Synthetic rows only, no model call, never a held-out row. Each behaviour named, each shown red
 under one deliberate mutation: the band minimises cost against a brute-force search
 (property); `low <= high`; ties to more review; out-of-fold rates (a planted row); the fallback
-never pools across classes; the quality bar collapses the band; refusals of missing judge keys;
+never pools across classes; the quality bar collapses the band (an unreliable or unproven
+judge); refusals of missing judge keys;
 byte determinism; the archive cutoff's fitted output is unchanged.
 
 ## Calls made without the owner (correct if wrong)
@@ -137,3 +141,7 @@ byte determinism; the archive cutoff's fitted output is unchanged.
   judged safe document.
 - No signal on the score gives review-all, even though "judge everything" needs no score signal.
 - The review ceiling is reported for bands but does not constrain them.
+- No evidence means no judge step: a judge with no out-of-fold pass, or too few to bring the
+  miss-rate bound under the bar, loses its step (`judge_unproven`), as one that misses too often
+  does (`judge_unreliable`). At the 0.10 bar and 95% confidence that takes at least 29 clean
+  out-of-fold passes in the fitting rows.
