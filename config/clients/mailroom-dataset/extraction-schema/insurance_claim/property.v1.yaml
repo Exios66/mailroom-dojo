@@ -9,7 +9,7 @@ version: 1
 family: property_casualty
 base:
   id: insurance_claim/families/property_casualty@v1
-  sha256: 076ce4a76c7af0dc92bfbfa3bcd9c479ac25ec537f12b3fde040d4deeb345a7e
+  sha256: 7f9e9cf8769c8c31dea2969c9ebf2f78771dd10fd08f1c70b2c35eac0e29584c
 hash: fd0d9a8b3f03045213e0cbbe859b99303c2206a71f7d7937055456f9c26cae67
 selection_status: selected
 derived_from:

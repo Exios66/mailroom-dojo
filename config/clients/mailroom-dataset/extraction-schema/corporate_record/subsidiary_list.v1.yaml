@@ -9,7 +9,7 @@ version: 1
 family: null
 base:
   id: corporate_record/core@v1
-  sha256: ab51014cb50eb9a22668eb0f3c7a3ca65f351e9efad575c498d86c33013aaf58
+  sha256: 5e4bf871d0a84bf8d78ce5cdae03b20eab1e043d9471011ab5c7e8deba063436
 hash: 511afb416d2d7a203358db2c971b2f13a768b28e94d1e6139041690113ad3a5e
 selection_status: selected
 derived_from:

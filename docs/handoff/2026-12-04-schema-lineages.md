@@ -111,3 +111,14 @@ spreading a subclass's labelled documents over its sets by their documents (the 
 labelled documents per set only for a class; a `labelled_by_set` on a subclass row is used when
 present); with two members, "at least half" is met by one
 member, which a quorum of 0.67 would close.
+
+## After #20 merged (2026-12-04)
+
+This branch merged #20's final head (`08de873`) and `main` (`8a54d80`). #20's r4 re-import
+changed only the label set's manifest hash in the field evidence report, so every lineage
+re-derived. Nothing from this branch had merged, so v1 was regenerated rather than released as a
+v2 that differs only in provenance (the same call as before the first pull request, above): the
+63 lineage files and the 63 log entries are identical to the previous ones once sha256 values
+are masked; only `derived_from.evidence_report.sha256` and `base.sha256` changed. The
+calibration report was rewritten by `--calibrate` (one line: its input hash) and still chooses
+the current policy.
