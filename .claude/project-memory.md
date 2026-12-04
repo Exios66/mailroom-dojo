@@ -2,8 +2,7 @@
 
 A running catalog of what agents working in this repository need to know and cannot read
 off the code: the owner's standing preferences, rulings and their status, gotchas, and where
-the open work stands. Read it at the start of any task here, after `CLAUDE.md` and before the
-knowledge wiki. It is a memory, not a source of truth: the docs, ADRs, issues and code it
+the open work stands. Read it at the start of any task here, alongside the knowledge wiki. It is a memory, not a source of truth: the docs, ADRs, issues and code it
 points to win, so check a line against its source before you act on it.
 
 Last updated: 2026-12-04, at `origin/main` 551bcad.
@@ -27,21 +26,24 @@ schema design (#21; `knowledge/synthesis/syn-core-extraction-schemas.md`).
 - **Parallel agents work here.** Check open PRs, drafts included, before you start and again
   before you push (`.claude/rules/parallel-work.md`).
 - **Progress goes on the roadmap tracking issues** (#21 schemas, #25 labels), by editing the
-  body. The owner leaves the tool footer on those issue bodies as it is; do not ask again.
+  body. The owner leaves the tool footer on those issue bodies as it is (2026-12-04): say
+  which issue carries one, but do not ask for its removal.
 - **Hand-write every squash message** (title ending in `(#N)`, a short body); never take
-  GitHub's default. Merge commits only for the planned promotion PRs (see "In flight").
+  GitHub's default. Squash is the rule today; merge commits come only with the promotion
+  pipeline, once ADR-0020 is accepted (see "In flight").
 - **Ask before pushing or opening a PR** unless the owner's request already says to.
-- **Fallback work** when every open step is owned by another thread: align the
-  `ideal-claims-machine` generator to fill the insurance label gaps, or the MCP review
+- **Fallback work** when every open step is owned by another thread: align the generator in
+  the separate `Exios66/ideal-claims-machine` repository (outside this workspace) to fill the insurance label gaps, or the MCP review
   gateway (draft design in PR #17).
 
 ## Rulings (status as of the date above)
 
 | Ruling | Status | Where |
 |:--|:--|:--|
-| `heldout_min_labelled` 10 | Kept as the current default (owner, 2026-12-04) | `config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml` |
-| `family_member_quorum` 0.67 | Kept as the current default (owner, 2026-12-04) | same file |
-| Automatic `adjuster` sign-off; sign-off format initials plus date, or date only | Kept as the current defaults (owner, 2026-12-04) | PR #29 |
+| `heldout_min_labelled` 10 | Kept as the current default (owner, 2026-12-04; stated in the project chat, no repo record yet) | `config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml` |
+| `family_member_quorum` 0.67 | Kept as the current default (as above) | same file |
+| Insurance auto `adjuster` stays `proposed`, out of the auto schema, until the owner signs off its rationale (an agent never signs) | Kept as the current default (as above) | PR #29, `docs/handoff/2026-12-04-schema-lineages.md` |
+| Sign-off format: `signed_off: YYYY-MM-DD`, date only, as the code takes it; the PR #22 plan's initials plus date is not adopted | Kept as the current default (as above) | PR #29, `packages/labels/src/mailroom_labels/extraction_schema.py` |
 | Owner review outside a gate round counts as silver (#25, ruling 2) | Pending the owner's confirmation; repository rules already read it as silver | #25, `.claude/rules/label-work.md` |
 | Promotion-candidate rule (#25, ruling 1) | Pending | #25 |
 | Drop `instrument_kind` from the sandbox's core field list (#25, ruling 3) | Pending | #25 |
@@ -52,28 +54,31 @@ schema design (#21; `knowledge/synthesis/syn-core-extraction-schemas.md`).
   `gh api` (and every other route through the cloud proxy) gets the tool's session-link
   footer appended server side; no API call removes it, and a body PATCH may be refused
   outright. Write the body once from a scratch file and keep a copy in the project's shared
-  files. The owner accepts merging with the footer on the PR page only (it never reaches the
-  squash message), and the promotion pipeline work plans a guard exemption for that exact
-  footer line (ADR-0020, in flight). Until that lands, `.claude/rules/pr-flow.md` step 0 is
-  the rule.
+  files. What to do today: follow `.claude/rules/pr-flow.md` step 0 (keep the PR a draft,
+  tell the owner it carries the footer). The owner's stated position (2026-12-04) is that a
+  merge may go ahead with the footer left on the PR page only, never in the squash message,
+  when the owner's go-ahead for that merge names it; the promotion pipeline work plans a
+  guard exemption for that exact footer line (ADR-0020, in flight).
 - **CircleCI does not report yet**, so the interim merge gate applies (`AGENTS.md`,
   section 12).
 - **Inputs outside this project's GitHub access**: the rc.19 label cut lives in a repository
-  this project cannot read; say so rather than guess its contents.
+  this project cannot read (`docs/label-roadmap/2026-12-04/README.md`); say so rather than
+  guess its contents.
 
 ## In flight
 
 The live list is GitHub's open PRs and `knowledge/synthesis/syn-work-in-progress.md`; this
 section only notes what a newcomer would otherwise ask about.
 
-- **Promotion pipeline (ADR-0020, proposed):** feature PRs land on `develop`, then `develop`
-  to `staging` to `main` by merge commit; hotfixes into `main` only with the owner's
-  `hotfix` label. Until `git ls-remote --heads origin develop` prints a line, base work on
-  `origin/main`.
+- **Promotion pipeline (ADR-0020, planned; not pushed or reserved in `docs/adr/README.md`
+  yet):** feature PRs land on `develop`, then `develop` to `staging` to `main` by merge
+  commit; hotfixes into `main` only with the owner's `hotfix` label. None of this applies
+  until the ADR is accepted and `git ls-remote --heads origin develop` prints a line; until
+  then base work on `origin/main` and squash-merge.
 - **PR #32:** generated `core_v1` specialist prompts (ADR-0018, ADR-0019).
 - **PR #34:** points every agent at the roadmap trackers. **PR #35:** plan for the MAUD and
   CUAD schema build.
-- **Merged 2026-12-04:** #26 to #31 and #33.
+- **Merged 2026-12-04, since #24:** #26 to #31 and #33.
 
 ## Updating this file
 
