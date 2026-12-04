@@ -123,6 +123,7 @@ mailroom-dojo/
 │   │       ├── extraction-schema/  evidence-rules.yaml (the provisional evidence rules a schema field must pass), contracts.yaml (the field contracts the labeler and reviewer prompts are generated from), schema-selection.yaml (the proposed fields with reasons), derivation-rules.yaml (the provisional family and subclass derivation limits and the calibration grid), subclass-names.yaml (the schema name of each dataset subclass name), admission-log.jsonl (the hash-chained log of every lineage version)
 │   │       │   └── <class>/        core.v<N>.yaml, families/<family>.v<N>.yaml and <subclass>.v<N>.yaml: the schema lineages, written by derive_schemas.py, never by hand
 │   │       └── splits/        split assignments, one folder per split (runbook-v2/: assignments.jsonl, heldout-retired.ids and the manifest, from import-splits)
+│   ├── contracts/stages/<lineage>/  stage contracts: v<N>.yaml rules for what each pipeline stage must hand on, checked by mailroom_common.contracts (legacy/ for runs imported from the old stack)
 │   ├── review/                review-desk rules (default.yaml) and the reviewer roster (reviewers.yaml)
 │   ├── policies/              routing policies (one file each; its hash is stored on every run)
 │   ├── prices/                the price sheet, read by the Dojo's cost layers and the launcher's spend gate; Dojo D5 creates it (project 3)
@@ -141,7 +142,7 @@ mailroom-dojo/
 │   ├── label-roadmap/         dated label coverage catalogs behind the label repair and revision roadmap issue
 │   └── reports/               gate reports, written by scripts
 │       └── labels/            label data-quality, coverage, field evidence and sandbox cross-check reports
-├── scripts/                   workspace checks: dependency boundaries, this layout map, session links, dictionary sources
+├── scripts/                   workspace checks: dependency boundaries, this layout map, session links, dictionary sources, stage contracts
 ├── tests/                     workspace-level tests (the dependency rule, hashing parity, the checks in scripts/, the knowledge-wiki generator)
 ├── knowledge/                 the LLM-maintained wiki and its knowledge graph (rules: `knowledge/_meta/SCHEMA.md`)
 │   ├── sources/               one generated page per committed Markdown document
