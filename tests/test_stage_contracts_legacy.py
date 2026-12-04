@@ -132,9 +132,11 @@ def test_each_rule_catches_its_break(imported: tuple[Event, list[Event]], rule_i
     report = check_run(load_contract(CONTRACT), run, broken)
     failed = {r.rule_id for r in report.results if r.failed}
     assert failed == {rule_id}
-    severity = next(r.severity for r in report.results if r.rule_id == rule_id)
-    assert report.ok is (severity == "warning")
-    assert len(report.error_documents()) == (1 if severity == "error" else 0)
+    result = next(r for r in report.results if r.rule_id == rule_id)
+    assert report.ok is (result.severity == "warning")
+    blocking = result.severity == "error"
+    assert len(report.excluded_documents()) == (1 if blocking and result.rule_class == "integrity" else 0)
+    assert len(report.zeroed_documents()) == (1 if blocking and result.rule_class == "output" else 0)
 
 
 def test_dropping_the_intake_event_fails_s0(imported: tuple[Event, list[Event]]) -> None:

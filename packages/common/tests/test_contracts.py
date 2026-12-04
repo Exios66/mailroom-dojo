@@ -46,6 +46,7 @@ RANGE: dict[str, Any] = {
     "id": "S1.range",
     "stage": "S1",
     "severity": "error",
+    "class": "output",
     "check": "number_range",
     "params": {"path": "decision[].p", "min": 0, "max": 1, "allow_null": True},
 }
@@ -100,6 +101,7 @@ def test_required_field_missing_and_null() -> None:
         "id": "S5.cause",
         "stage": "S5",
         "severity": "error",
+        "class": "integrity",
         "check": "required_field",
         "params": {"path": "cause"},
     }
@@ -128,6 +130,7 @@ def test_nonempty_when_only_applies_under_its_condition(decision: dict[str, Any]
         "id": "S6.cause",
         "stage": "S6",
         "severity": "error",
+        "class": "integrity",
         "check": "nonempty_when",
         "params": {"when_path": "decision.stage", "when_equals": "review", "path": "decision.causes"},
     }
@@ -141,6 +144,7 @@ def test_required_event_per_document_and_output_role() -> None:
         "id": "S0.intake",
         "stage": "S0",
         "severity": "error",
+        "class": "integrity",
         "check": "required_event",
         "match": {"kind": ["handoff"], "node": ["dataset"]},
         "params": {"output_role": "original"},
@@ -164,14 +168,15 @@ def test_required_event_per_document_and_output_role() -> None:
         (no_role, "output_role_absent"),
         (absent, "absent"),
     ]
-    assert report.error_documents() == {no_role, absent}
+    assert report.excluded_documents() == {no_role, absent}
+    assert not report.zeroed_documents()
 
 
 def test_warnings_never_make_a_document_unfit() -> None:
     """A failed warning rule is counted but keeps the report ok and the document in."""
     rule = {**RANGE, "severity": "warning"}
     report = check_run(_contract(rule), RUN, [_event(decision=[{"p": 2}])])
-    assert report.ok and report.results[0].failed == 1 and not report.error_documents()
+    assert report.ok and report.results[0].failed == 1 and not report.excluded_documents()
 
 
 def test_examples_are_capped_but_counts_are_not() -> None:
@@ -188,6 +193,7 @@ def test_report_never_carries_event_values() -> None:
         "id": "S6.cause",
         "stage": "S6",
         "severity": "error",
+        "class": "integrity",
         "check": "nonempty_when",
         "params": {"when_path": "decision.stage", "when_equals": "review", "path": "decision.causes"},
     }
@@ -238,3 +244,40 @@ def test_malformed_contracts_are_refused(tmp_path: Path, rules: list[dict[str, A
     )
     with pytest.raises(ContractError, match=message):
         load_contract(path)
+
+
+def test_output_failures_are_zeroed_not_excluded() -> None:
+    """Regression guard (#44 review): a model's output defect keeps the document in, scored 0.
+
+    Leaving it out would raise the headline whenever a model fails on hard documents.
+    """
+    intake = {
+        "id": "S0.intake",
+        "stage": "S0",
+        "severity": "error",
+        "class": "integrity",
+        "check": "required_event",
+        "match": {"kind": ["handoff"]},
+    }
+    broken_record, bad_output, both = "b" * 64, "c" * 64, "d" * 64
+    events = [
+        _event(0, broken_record, decision=[{"p": 0.5}]),
+        _event(0, bad_output, kind="handoff"),
+        _event(1, bad_output, decision=[{"p": 7}]),
+        _event(0, both, decision=[{"p": 7}]),
+    ]
+    report = check_run(_contract(intake, {**RANGE, "match": {"kind": ["decision"]}}), RUN, events)
+    assert report.excluded_documents() == {broken_record, both}
+    assert report.zeroed_documents() == {bad_output}
+    assert not report.ok
+    summary = report.to_dict()
+    assert (summary["excluded_documents"], summary["zeroed_documents"]) == (2, 1)
+
+
+def test_a_rule_without_a_class_is_refused() -> None:
+    """Every rule must say whether it guards the record or a model's output."""
+    import pydantic
+
+    rule = {k: v for k, v in RANGE.items() if k != "class"}
+    with pytest.raises(pydantic.ValidationError):
+        _contract(rule)

@@ -19,7 +19,8 @@ Usage::
     contract = load_contract(Path("config/contracts/stages/legacy/v1.yaml"))
     report = check_run(contract, run_header, events)   # dicts, e.g. Event.model_dump(mode="json")
     report.ok                     # no rule with severity "error" failed
-    report.error_documents()      # documents to leave out of headline scores
+    report.excluded_documents()   # integrity failures: leave these documents out of headlines
+    report.zeroed_documents()     # output failures: score the affected fields 0
     report.to_dict()              # JSON-safe, for a report file or a gateway tool
 """
 
@@ -52,6 +53,7 @@ __all__ = [
 ]
 
 Severity = Literal["error", "warning"]
+RuleClass = Literal["integrity", "output"]
 Scope = Literal["event", "document"]
 _MISSING: Any = object()
 
@@ -83,6 +85,7 @@ class Rule(ConfigModel):
     id: str = Field(pattern=r"^S[0-9]+\.[a-z0-9_]+$")
     stage: str = Field(pattern=r"^S[0-9]+$")
     severity: Severity
+    rule_class: RuleClass = Field(alias="class")
     check: str
     match: Match = Field(default_factory=Match)
     params: dict[str, Any] = Field(default_factory=dict)
@@ -120,6 +123,7 @@ class RuleResult:
     rule_id: str
     stage: str
     severity: Severity
+    rule_class: RuleClass
     scope: Scope
     checked: int
     failed: int
@@ -142,13 +146,27 @@ class ContractReport:
     def ok(self) -> bool:
         return not any(r.failed for r in self.results if r.severity == "error")
 
-    def error_documents(self) -> frozenset[str]:
-        """Documents that failed at least one ``error`` rule (left out of headline scores)."""
+    def _failed(self, rule_class: RuleClass) -> frozenset[str]:
         out: set[str] = set()
         for r in self.results:
-            if r.severity == "error":
+            if r.severity == "error" and r.rule_class == rule_class:
                 out |= r.failed_documents
         return frozenset(out)
+
+    def excluded_documents(self) -> frozenset[str]:
+        """Documents that failed an ``error`` rule of class ``integrity``: the record is broken.
+
+        A reader leaves these out of headline rows and counts them in ``contract_failures``.
+        """
+        return self._failed("integrity")
+
+    def zeroed_documents(self) -> frozenset[str]:
+        """Documents that failed an ``error`` rule of class ``output``: a model's output is bad.
+
+        A reader keeps these in headline rows and scores the affected fields 0, so a model
+        failure is never rewarded by leaving the document out (design section 3.1).
+        """
+        return self._failed("output") - self._failed("integrity")
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -158,12 +176,14 @@ class ContractReport:
             "run_id": self.run_id,
             "documents": self.documents,
             "ok": self.ok,
-            "error_documents": len(self.error_documents()),
+            "excluded_documents": len(self.excluded_documents()),
+            "zeroed_documents": len(self.zeroed_documents()),
             "rules": [
                 {
                     "rule_id": r.rule_id,
                     "stage": r.stage,
                     "severity": r.severity,
+                    "class": r.rule_class,
                     "scope": r.scope,
                     "checked": r.checked,
                     "failed": r.failed,
@@ -404,6 +424,7 @@ def check_run(
                 rule_id=rule.id,
                 stage=rule.stage,
                 severity=rule.severity,
+                rule_class=rule.rule_class,
                 scope=check.scope,
                 checked=checked[i],
                 failed=len(fails),

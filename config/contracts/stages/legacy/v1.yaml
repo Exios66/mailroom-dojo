@@ -7,8 +7,9 @@
 # (packages/record/src/mailroom_record/importer/sandbox_run.py, module docstring).
 #
 # Never edit a released version in place: a changed rule is a new version (v2.yaml).
-# "error" rules mark a document as unfit for headline scores; "warning" rules are counted
-# and reported only. Node names here are the old stack's; the engine lineage will name its own.
+# "error" rules of class "integrity" (the record is broken) leave the document out of headline
+# scores; "error" rules of class "output" (a model's output is bad) keep it in and score the
+# affected fields 0. "warning" rules are counted and reported only. Node names here are the old stack's; the engine lineage will name its own.
 
 contract: stages
 lineage: legacy
@@ -21,6 +22,7 @@ rules:
   - id: S0.intake_original
     stage: S0
     severity: error
+    class: integrity
     check: required_event
     match: {kind: [handoff], node: [dataset]}
     params: {output_role: original}
@@ -29,6 +31,7 @@ rules:
   - id: S0.draw_split
     stage: S0
     severity: warning
+    class: integrity
     check: required_field
     match: {kind: [handoff], node: [dataset]}
     params: {path: payload.split}
@@ -37,6 +40,7 @@ rules:
   - id: S1.sort_confidence_range
     stage: S1
     severity: error
+    class: output
     check: number_range
     match: {kind: [decision], node: [classify, review_classify]}
     params: {path: "decision[].p", min: 0, max: 1, allow_null: true, optional: true}
@@ -45,6 +49,7 @@ rules:
   - id: S3.extract_confidence_range
     stage: S3
     severity: error
+    class: output
     check: number_range
     match: {kind: [decision], node: [extract]}
     params: {path: "decision[].p", min: 0, max: 1, allow_null: true, optional: true}
@@ -53,6 +58,7 @@ rules:
   - id: S4.verify_confidence_range
     stage: S4
     severity: error
+    class: output
     check: number_range
     match: {kind: [decision], node: [judge_verify, arbiter]}
     params: {path: "decision[].p", min: 0, max: 1, allow_null: true, optional: true}
@@ -61,6 +67,7 @@ rules:
   - id: S5.error_has_cause
     stage: S5
     severity: error
+    class: integrity
     check: required_field
     match: {kind: [error]}
     params: {path: cause}
@@ -69,6 +76,7 @@ rules:
   - id: S5.item_stage
     stage: S5
     severity: error
+    class: integrity
     check: required_field
     match: {kind: [output, error], node: [item]}
     params: {path: decision.stage}
@@ -77,6 +85,7 @@ rules:
   - id: S5.item_class_confidence_range
     stage: S5
     severity: error
+    class: output
     check: number_range
     match: {kind: [output, error], node: [item]}
     params: {path: decision.classification_confidence, min: 0, max: 1, allow_null: true}
@@ -85,6 +94,7 @@ rules:
   - id: S5.item_extraction_confidence_range
     stage: S5
     severity: error
+    class: output
     check: number_range
     match: {kind: [output, error], node: [item]}
     params: {path: decision.extraction_confidence, min: 0, max: 1, allow_null: true}
@@ -93,6 +103,7 @@ rules:
   - id: S6.review_has_cause
     stage: S6
     severity: error
+    class: integrity
     check: nonempty_when
     match: {kind: [output], node: [item]}
     params: {when_path: decision.stage, when_equals: review, path: decision.review_causes}
@@ -101,6 +112,7 @@ rules:
   - id: S9.document_terminal
     stage: S9
     severity: warning
+    class: integrity
     check: required_event
     match: {kind: [output, error], node: [item]}
     description: Every document reached an item result (a run stopped early leaves some without).
