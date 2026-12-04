@@ -1,0 +1,106 @@
+# Stage contract, lineage "legacy", version 1: what a run imported from the old stack
+# (local-mailroom-sandbox, through mailroom_record.importer) must hold at each stage.
+#
+# Checked by mailroom_common.contracts.check_run. Design:
+# docs/plans/2026-12-04-mailroom-mcp-gateway-design.md, section 3 (stage names S0 to S9 are
+# its section 1). The shapes come from the importer's documented mapping
+# (packages/record/src/mailroom_record/importer/sandbox_run.py, module docstring).
+#
+# Never edit a released version in place: a changed rule is a new version (v2.yaml).
+# "error" rules mark a document as unfit for headline scores; "warning" rules are counted
+# and reported only. Node names here are the old stack's; the engine lineage will name its own.
+
+contract: stages
+lineage: legacy
+version: 1
+origins: [imported_sandbox]
+run_doc_ids: [_run]
+max_examples: 20
+
+rules:
+  - id: S0.intake_original
+    stage: S0
+    severity: error
+    check: required_event
+    match: {kind: [handoff], node: [dataset]}
+    params: {output_role: original}
+    description: Every document has its dataset intake event carrying the original blob.
+
+  - id: S0.draw_split
+    stage: S0
+    severity: warning
+    check: required_field
+    match: {kind: [handoff], node: [dataset]}
+    params: {path: payload.split}
+    description: The intake event names the split the document was drawn from.
+
+  - id: S1.sort_confidence_range
+    stage: S1
+    severity: error
+    check: number_range
+    match: {kind: [decision], node: [classify, review_classify]}
+    params: {path: "decision[].p", min: 0, max: 1, allow_null: true, optional: true}
+    description: A sorter or sorter-review probability, when given, is a finite number in 0 to 1.
+
+  - id: S3.extract_confidence_range
+    stage: S3
+    severity: error
+    check: number_range
+    match: {kind: [decision], node: [extract]}
+    params: {path: "decision[].p", min: 0, max: 1, allow_null: true, optional: true}
+    description: An extraction confidence, when given, is a finite number in 0 to 1.
+
+  - id: S4.verify_confidence_range
+    stage: S4
+    severity: error
+    check: number_range
+    match: {kind: [decision], node: [judge_verify, arbiter]}
+    params: {path: "decision[].p", min: 0, max: 1, allow_null: true, optional: true}
+    description: A judge or arbiter probability, when given, is a finite number in 0 to 1.
+
+  - id: S5.error_has_cause
+    stage: S5
+    severity: error
+    check: required_field
+    match: {kind: [error]}
+    params: {path: cause}
+    description: Every error event names its cause token.
+
+  - id: S5.item_stage
+    stage: S5
+    severity: error
+    check: required_field
+    match: {kind: [output, error], node: [item]}
+    params: {path: decision.stage}
+    description: Every item result names the stage the document ended at.
+
+  - id: S5.item_class_confidence_range
+    stage: S5
+    severity: error
+    check: number_range
+    match: {kind: [output, error], node: [item]}
+    params: {path: decision.classification_confidence, min: 0, max: 1, allow_null: true}
+    description: The item's classification confidence is null or a finite number in 0 to 1.
+
+  - id: S5.item_extraction_confidence_range
+    stage: S5
+    severity: error
+    check: number_range
+    match: {kind: [output, error], node: [item]}
+    params: {path: decision.extraction_confidence, min: 0, max: 1, allow_null: true}
+    description: The item's extraction confidence is null or a finite number in 0 to 1.
+
+  - id: S6.review_has_cause
+    stage: S6
+    severity: error
+    check: nonempty_when
+    match: {kind: [output], node: [item]}
+    params: {when_path: decision.stage, when_equals: review, path: decision.review_causes}
+    description: A document that ended in review names at least one review cause.
+
+  - id: S9.document_terminal
+    stage: S9
+    severity: warning
+    check: required_event
+    match: {kind: [output, error], node: [item]}
+    description: Every document reached an item result (a run stopped early leaves some without).

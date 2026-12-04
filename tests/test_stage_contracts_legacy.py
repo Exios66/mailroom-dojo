@@ -1,0 +1,148 @@
+"""The legacy stage contract over a real import of the record's synthetic sandbox fixture.
+
+Imports the fixture folder with mailroom_record's importer, checks it against
+``config/contracts/stages/legacy/v1.yaml``, then breaks one event per rule and checks that
+exactly that rule fails, so every rule in the shipped contract is shown able to fail.
+"""
+
+from __future__ import annotations
+
+import copy
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from mailroom_common.contracts import check_run, load_contract
+from mailroom_record.blobs import BlobStore
+from mailroom_record.importer.sandbox_run import import_sandbox_run
+from mailroom_record.log import EventLog
+
+ROOT = Path(__file__).resolve().parents[1]
+CONTRACT = ROOT / "config/contracts/stages/legacy/v1.yaml"
+FIXTURE = ROOT / "packages/record/tests/fixtures/sandbox_run_min"
+
+Event = dict[str, Any]
+
+
+@pytest.fixture(scope="module")
+def imported(tmp_path_factory: pytest.TempPathFactory) -> tuple[Event, list[Event]]:
+    base = tmp_path_factory.mktemp("record")
+    blobs = BlobStore(base)
+    log = EventLog(base, blobs)
+    result = import_sandbox_run(FIXTURE, log, blobs)
+    run = log.read_run(result.run_id).model_dump(mode="json")
+    events = [e.model_dump(mode="json") for e in log.iter_events(result.run_id)]
+    return run, events
+
+
+def _first(
+    events: list[Event], kind: str, node: str, pred: Callable[[Event], bool] = lambda e: True
+) -> Event:
+    return next(e for e in events if e["kind"] == kind and e["node"] == node and pred(e))
+
+
+def _drop_intake(events: list[Event]) -> None:
+    events.remove(_first(events, "handoff", "dataset"))
+
+
+def _strip_original(events: list[Event]) -> None:
+    _first(events, "handoff", "dataset")["outputs"] = []
+
+
+def _no_split(events: list[Event]) -> None:
+    del _first(events, "handoff", "dataset")["payload"]["split"]
+
+
+def _sort_p(events: list[Event]) -> None:
+    _first(events, "decision", "classify")["decision"][0]["p"] = 1.7
+
+
+def _extract_p(events: list[Event]) -> None:
+    _first(events, "decision", "extract")["decision"][0]["p"] = -0.2
+
+
+def _arbiter_p(events: list[Event]) -> None:
+    _first(events, "decision", "arbiter")["decision"][0]["p"] = "high"
+
+
+def _error_cause(events: list[Event]) -> None:
+    _first(events, "error", "extract")["cause"] = None
+
+
+def _item_stage(events: list[Event]) -> None:
+    del _first(events, "output", "item")["decision"]["stage"]
+
+
+def _item_class_p(events: list[Event]) -> None:
+    _first(events, "output", "item")["decision"]["classification_confidence"] = float("inf")
+
+
+def _item_extraction_p(events: list[Event]) -> None:
+    _first(events, "output", "item")["decision"]["extraction_confidence"] = 3
+
+
+def _review_cause(events: list[Event]) -> None:
+    _first(events, "output", "item", lambda e: e["decision"]["stage"] == "review")["decision"][
+        "review_causes"
+    ] = []
+
+
+def _no_terminal(events: list[Event]) -> None:
+    target = _first(events, "output", "item")["doc_id"]
+    events[:] = [e for e in events if not (e["doc_id"] == target and e["node"] == "item")]
+
+
+BREAKS: dict[str, Callable[[list[Event]], None]] = {
+    "S0.intake_original": _strip_original,
+    "S0.draw_split": _no_split,
+    "S1.sort_confidence_range": _sort_p,
+    "S3.extract_confidence_range": _extract_p,
+    "S4.verify_confidence_range": _arbiter_p,
+    "S5.error_has_cause": _error_cause,
+    "S5.item_stage": _item_stage,
+    "S5.item_class_confidence_range": _item_class_p,
+    "S5.item_extraction_confidence_range": _item_extraction_p,
+    "S6.review_has_cause": _review_cause,
+    "S9.document_terminal": _no_terminal,
+}
+
+
+def test_imported_fixture_meets_the_legacy_contract(imported: tuple[Event, list[Event]]) -> None:
+    """A clean import passes every rule, and every rule looked at something."""
+    run, events = imported
+    report = check_run(load_contract(CONTRACT), run, events)
+    assert report.ok, report.to_dict()
+    assert report.documents == 3
+    assert all(r.failed == 0 and r.checked > 0 for r in report.results), report.to_dict()
+
+
+def test_every_shipped_rule_has_a_break_case() -> None:
+    """A rule added to the contract without a break case here fails this test."""
+    assert {r.id for r in load_contract(CONTRACT).rules} == set(BREAKS)
+
+
+@pytest.mark.parametrize("rule_id", sorted(BREAKS))
+def test_each_rule_catches_its_break(imported: tuple[Event, list[Event]], rule_id: str) -> None:
+    """Breaking one event for a rule fails that rule and no other."""
+    run, events = imported
+    broken = copy.deepcopy(events)
+    BREAKS[rule_id](broken)
+    report = check_run(load_contract(CONTRACT), run, broken)
+    failed = {r.rule_id for r in report.results if r.failed}
+    assert failed == {rule_id}
+    severity = next(r.severity for r in report.results if r.rule_id == rule_id)
+    assert report.ok is (severity == "warning")
+    assert len(report.error_documents()) == (1 if severity == "error" else 0)
+
+
+def test_dropping_the_intake_event_fails_s0(imported: tuple[Event, list[Event]]) -> None:
+    """A document whose intake event is missing entirely is caught too, not only a missing blob."""
+    run, events = imported
+    broken = copy.deepcopy(events)
+    _drop_intake(broken)
+    report = check_run(load_contract(CONTRACT), run, broken)
+    assert [e.reason for r in report.results if r.rule_id == "S0.intake_original" for e in r.examples] == [
+        "absent"
+    ]

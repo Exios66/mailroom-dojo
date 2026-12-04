@@ -1,0 +1,240 @@
+"""mailroom_common.contracts: each check kind, contract refusals and report hygiene."""
+
+from __future__ import annotations
+
+import math
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from mailroom_common.contracts import ContractError, StageContract, check_run, load_contract
+
+RUN = {"run_id": "r1", "origin": "imported_sandbox"}
+DOC = "a" * 64
+
+
+def _contract(*rules: dict[str, Any], **top: Any) -> StageContract:
+    body: dict[str, Any] = {
+        "contract": "stages",
+        "lineage": "test",
+        "version": 1,
+        "origins": ["imported_sandbox"],
+    }
+    body.update(top)
+    body["rules"] = list(rules)
+    return StageContract.model_validate(body)
+
+
+def _event(seq: int = 0, doc_id: str = DOC, **fields: Any) -> dict[str, Any]:
+    base: dict[str, Any] = {
+        "run_id": "r1",
+        "doc_id": doc_id,
+        "seq": seq,
+        "kind": "decision",
+        "node": "n",
+        "payload": {},
+        "decision": None,
+        "outputs": [],
+        "cause": None,
+    }
+    base.update(fields)
+    return base
+
+
+RANGE: dict[str, Any] = {
+    "id": "S1.range",
+    "stage": "S1",
+    "severity": "error",
+    "check": "number_range",
+    "params": {"path": "decision[].p", "min": 0, "max": 1, "allow_null": True},
+}
+
+
+@pytest.mark.parametrize(
+    ("decision", "reasons"),
+    [
+        ([{"p": 0.5}], []),
+        ([{"p": 0}, {"p": 1}], []),
+        ({"p": 0.5}, []),  # a lone decision object is read like a one-item list
+        ([{"p": None}], []),
+        ([{"p": 1.5}], ["out_of_range"]),
+        ([{"p": -0.1}], ["out_of_range"]),
+        ([{"p": math.nan}], ["not_finite"]),
+        ([{"p": "0.5"}], ["not_a_number"]),
+        ([{"p": True}], ["not_a_number"]),
+        ([{"q": 0.5}], ["missing"]),
+        (None, ["missing"]),
+    ],
+    ids=[
+        "mid",
+        "bounds",
+        "lone-object",
+        "null",
+        "above",
+        "below",
+        "nan",
+        "string",
+        "bool",
+        "no-key",
+        "no-decision",
+    ],
+)
+def test_number_range_flags_each_defect(decision: Any, reasons: list[str]) -> None:
+    """number_range: a probability outside 0..1, non-finite, non-numeric or missing fails with its token."""
+    report = check_run(_contract(RANGE), RUN, [_event(decision=decision)])
+    assert [f.reason for f in report.results[0].examples] == reasons
+    assert report.ok is (not reasons)
+
+
+def test_number_range_optional_and_null_switches() -> None:
+    """optional lets a missing value pass; allow_null false refuses a null."""
+    rule = {**RANGE, "params": {"path": "decision[].p", "min": 0, "max": 1, "optional": True}}
+    report = check_run(_contract(rule), RUN, [_event(decision=[{"q": 1}]), _event(1, decision=[{"p": None}])])
+    assert [f.reason for f in report.results[0].examples] == ["null"]
+
+
+def test_required_field_missing_and_null() -> None:
+    """required_field: an absent or null path fails; allow_null lets the null through."""
+    rule = {
+        "id": "S5.cause",
+        "stage": "S5",
+        "severity": "error",
+        "check": "required_field",
+        "params": {"path": "cause"},
+    }
+    events = [_event(0, cause="Timeout"), _event(1, cause=None), _event(2)]
+    del events[2]["cause"]
+    report = check_run(_contract(rule), RUN, events)
+    assert [(f.seq, f.reason) for f in report.results[0].examples] == [(1, "null"), (2, "missing")]
+    lenient = {**rule, "params": {"path": "cause", "allow_null": True}}
+    assert [f.reason for f in check_run(_contract(lenient), RUN, events).results[0].examples] == ["missing"]
+
+
+@pytest.mark.parametrize(
+    ("decision", "reasons"),
+    [
+        ({"stage": "review", "causes": ["low"]}, []),
+        ({"stage": "archived", "causes": []}, []),
+        ({"stage": "review", "causes": []}, ["empty"]),
+        ({"stage": "review"}, ["missing"]),
+        ({"stage": "review", "causes": 3}, ["wrong_type"]),
+    ],
+    ids=["has-cause", "not-review", "empty", "absent", "wrong-type"],
+)
+def test_nonempty_when_only_applies_under_its_condition(decision: dict[str, Any], reasons: list[str]) -> None:
+    """nonempty_when: a document that ended in review must name a cause; others are not checked."""
+    rule = {
+        "id": "S6.cause",
+        "stage": "S6",
+        "severity": "error",
+        "check": "nonempty_when",
+        "params": {"when_path": "decision.stage", "when_equals": "review", "path": "decision.causes"},
+    }
+    report = check_run(_contract(rule), RUN, [_event(kind="output", decision=decision)])
+    assert [f.reason for f in report.results[0].examples] == reasons
+
+
+def test_required_event_per_document_and_output_role() -> None:
+    """required_event: each document needs a matching event, with the named output role when set."""
+    rule = {
+        "id": "S0.intake",
+        "stage": "S0",
+        "severity": "error",
+        "check": "required_event",
+        "match": {"kind": ["handoff"], "node": ["dataset"]},
+        "params": {"output_role": "original"},
+    }
+    good, no_role, absent = "a" * 64, "b" * 64, "c" * 64
+    events = [
+        _event(
+            0,
+            good,
+            kind="handoff",
+            node="dataset",
+            outputs=[{"role": "original", "sha256": "0" * 64, "size": 1}],
+        ),
+        _event(0, no_role, kind="handoff", node="dataset", outputs=[]),
+        _event(0, absent, kind="decision", node="classify"),
+        _event(0, "_run", kind="handoff", node="start"),  # run-level events are not documents
+    ]
+    report = check_run(_contract(rule), RUN, events)
+    assert report.documents == 3
+    assert [(f.doc_id, f.reason) for f in report.results[0].examples] == [
+        (no_role, "output_role_absent"),
+        (absent, "absent"),
+    ]
+    assert report.error_documents() == {no_role, absent}
+
+
+def test_warnings_never_make_a_document_unfit() -> None:
+    """A failed warning rule is counted but keeps the report ok and the document in."""
+    rule = {**RANGE, "severity": "warning"}
+    report = check_run(_contract(rule), RUN, [_event(decision=[{"p": 2}])])
+    assert report.ok and report.results[0].failed == 1 and not report.error_documents()
+
+
+def test_examples_are_capped_but_counts_are_not() -> None:
+    """max_examples caps the listed failures; failed counts every one."""
+    events = [_event(i, decision=[{"p": 9}]) for i in range(5)]
+    report = check_run(_contract(RANGE, max_examples=2), RUN, events)
+    assert report.results[0].failed == 5 and len(report.results[0].examples) == 2
+
+
+def test_report_never_carries_event_values() -> None:
+    """Regression guard: no value read from an event (document or model text) reaches the report."""
+    marker = "SECRET-MARKER-7f3a"
+    rule = {
+        "id": "S6.cause",
+        "stage": "S6",
+        "severity": "error",
+        "check": "nonempty_when",
+        "params": {"when_path": "decision.stage", "when_equals": "review", "path": "decision.causes"},
+    }
+    events = [
+        _event(
+            kind="output", decision={"stage": "review", "causes": "", "note": marker}, payload={"t": marker}
+        ),
+        _event(1, decision=[{"p": marker}]),
+    ]
+    report = check_run(_contract(rule, {**RANGE, "match": {"kind": ["decision"]}}), RUN, events)
+    assert report.results[0].failed == 1 and report.results[1].failed == 1
+    assert marker not in repr(report.to_dict()) and marker not in repr(report)
+
+
+def test_wrong_origin_is_refused() -> None:
+    """A contract only checks runs from the origins it covers (engine runs need their own lineage)."""
+    with pytest.raises(ContractError, match="origin"):
+        check_run(_contract(RANGE), {"run_id": "r1", "origin": "engine"}, [])
+
+
+@pytest.mark.parametrize(
+    ("rules", "message"),
+    [
+        ([{**RANGE, "check": "no_such_check"}], "unknown check kind"),
+        ([{**RANGE, "params": {"path": "decision[].p"}}], "invalid rule params"),
+        ([{**RANGE, "params": {**RANGE["params"], "extra": 1}}], "invalid rule params"),
+        ([{**RANGE, "params": {**RANGE["params"], "path": "Decision..p"}}], "invalid rule params"),
+        ([RANGE, RANGE], "duplicate rule id"),
+        ([{**RANGE, "stage": "S2"}], "must start with its stage"),
+    ],
+    ids=["unknown-check", "missing-param", "extra-param", "bad-path", "duplicate-id", "stage-mismatch"],
+)
+def test_malformed_contracts_are_refused(tmp_path: Path, rules: list[dict[str, Any]], message: str) -> None:
+    """load_contract validates every rule's parameters up front, not at check time."""
+    import json
+
+    path = tmp_path / "v1.json"
+    path.write_text(
+        json.dumps(
+            {
+                "contract": "stages",
+                "lineage": "t",
+                "version": 1,
+                "origins": ["imported_sandbox"],
+                "rules": rules,
+            }
+        )
+    )
+    with pytest.raises(ContractError, match=message):
+        load_contract(path)
