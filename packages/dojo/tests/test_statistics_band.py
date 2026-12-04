@@ -353,18 +353,20 @@ def test_no_signal_gives_no_band():
 
 
 def test_judge_quality_counts_misses_per_pass_and_false_alarms_per_safe_document():
-    """Known answer: of two passes one is wrong; of two safe documents one is flagged."""
-    rows = [
-        row("p-safe", 0.5, judge_pass=True),
-        row("p-wrong", 0.5, wrong=True, judge_pass=True),
+    """Known answer, asymmetric so a swapped numerator or denominator shows (PR #68 adversarial
+    review): of five passes two are unsafe (0.4); of four safe documents one is flagged (0.25),
+    while three are passed (0.75 if the false alarms counted passes)."""
+    rows = [row(f"p-safe{i}", 0.5, judge_pass=True) for i in range(3)]
+    rows += [row(f"p-wrong{i}", 0.5, wrong=True, judge_pass=True) for i in range(2)]
+    rows += [
         row("f-safe", 0.5, judge_pass=False),
         row("f-missed", 0.5, missed=1, judge_pass=False),
         row("f-wrong", 0.5, wrong=True, judge_pass=False),
         row("unscorable", 0.5, judge_pass=False, scorable=False),
     ]
     (quality,) = judge_quality(rows, confidence=0.95)
-    assert (quality.n, quality.passes, quality.misses, quality.safe, quality.false_alarms) == (5, 2, 1, 2, 1)
-    assert quality.miss_rate == quality.false_alarm_rate == 0.5
+    assert (quality.n, quality.passes, quality.misses, quality.safe, quality.false_alarms) == (8, 5, 2, 4, 1)
+    assert (quality.miss_rate, quality.false_alarm_rate) == (0.4, 0.25)
 
 
 @pytest.mark.parametrize("field", ["judge_pass", "judge_spend_usd", "doc_subclass"])
