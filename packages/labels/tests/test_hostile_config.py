@@ -16,7 +16,8 @@ import yaml
 from mailroom_labels.errors import ConfigError
 from mailroom_labels.evidence import read_scoring_fields
 from mailroom_labels.evidence_rules import load_evidence_rules
-from mailroom_labels.labelset import label_set_directories
+from mailroom_labels.importers.overlay import load_excerpt_policy
+from mailroom_labels.labelset import label_set_directories, load_label_set_names
 from mailroom_labels.splits import load_splits
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -94,3 +95,27 @@ def test_a_split_copies_deep_copies_and_pickles() -> None:
     assert json.dumps(pickle.loads(pickle.dumps(split)).counts(), sort_keys=True) == json.dumps(
         split.counts(), sort_keys=True
     )
+
+
+_DEEP_YAML = "[" * 100_000 + "]" * 100_000
+
+
+def _deep(tmp_path: Path, name: str) -> Path:
+    path = tmp_path / name
+    path.write_text(_DEEP_YAML, encoding="utf-8")
+    return path
+
+
+def test_a_deeply_nested_scoring_profile_is_a_config_error(tmp_path: Path) -> None:
+    with pytest.raises(ConfigError, match="cannot read"):
+        read_scoring_fields(_deep(tmp_path, "scoring.yaml"))
+
+
+def test_a_deeply_nested_label_sets_file_is_a_config_error(tmp_path: Path) -> None:
+    with pytest.raises(ConfigError, match="cannot read"):
+        load_label_set_names(_deep(tmp_path, "label-sets.yaml"))
+
+
+def test_a_deeply_nested_excerpt_policy_is_a_config_error(tmp_path: Path) -> None:
+    with pytest.raises(ConfigError, match="cannot read"):
+        load_excerpt_policy(_deep(tmp_path, "overlay-import.yaml"))
