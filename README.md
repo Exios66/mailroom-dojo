@@ -131,6 +131,7 @@ mailroom-dojo/
 │   ├── test-strategy-*.md     a package's test strategy, where it has one
 │   ├── glossary.md            the glossary, generated from mailroom_dictionaries
 │   ├── handoff/               dated notes handing a chunk of work to the next session
+│   ├── label-roadmap/         dated label coverage catalogs behind the label repair and revision roadmap issue
 │   └── reports/               gate reports, written by scripts
 │       └── labels/            label data-quality, coverage and sandbox cross-check reports
 ├── scripts/                   workspace checks: dependency boundaries, this layout map, session links, dictionary sources
