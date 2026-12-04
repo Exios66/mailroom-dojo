@@ -3,6 +3,7 @@ plan, task 5, with the predecessor lessons' L3 additions). Every row here is syn
 
 from __future__ import annotations
 
+import os
 import random
 import shutil
 from pathlib import Path
@@ -362,3 +363,42 @@ def test_cli_bad_rows_exit_2(workspace, capsys):
     assert run(workspace) == 2
     assert "error:" in capsys.readouterr().err
     assert not workspace["out"].exists()
+
+
+def test_fitted_file_and_report_are_synced_before_the_rename(workspace, tmp_path, monkeypatch):
+    """Crash safety (fit review, finding 7): each file's bytes reach the disk before it replaces the old one.
+
+    The fitted file and the ``--report`` file both go through the atomic write: a temporary file,
+    flushed and fsynced, then ``os.replace``; a replace that fails leaves the old file and no
+    temporary file behind.
+    """
+    events: list[tuple[str, int]] = []
+    real_fsync, real_replace = os.fsync, os.replace
+
+    def fsync(descriptor):
+        events.append(("fsync", os.fstat(descriptor).st_ino))
+        return real_fsync(descriptor)
+
+    def replace(source, target):
+        events.append((f"replace {Path(target).name}", os.stat(source).st_ino))
+        return real_replace(source, target)
+
+    monkeypatch.setattr(os, "fsync", fsync)
+    monkeypatch.setattr(os, "replace", replace)
+    report = tmp_path / "report.md"
+    assert run(workspace, "--report", str(report)) == 0
+    for name in (workspace["out"].name, report.name):
+        [(index, inode)] = [(i, ino) for i, (event, ino) in enumerate(events) if event == f"replace {name}"]
+        assert ("fsync", inode) in events[:index], f"{name} was renamed before its bytes were synced"
+
+    report.write_text("old report\n", encoding="utf-8")
+    fitted_before = workspace["out"].read_bytes()
+
+    def refuse(source, target):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(os, "replace", refuse)
+    assert run(workspace, "--report", str(report)) == 2
+    assert workspace["out"].read_bytes() == fitted_before
+    assert report.read_text(encoding="utf-8") == "old report\n"
+    assert not [path.name for path in tmp_path.iterdir() if path.name.endswith(".tmp")]

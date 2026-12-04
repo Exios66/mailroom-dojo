@@ -69,6 +69,7 @@ __all__ = [
     "read_fit_rows",
     "rows_sha256",
     "write_fitted",
+    "write_text_atomic",
 ]
 
 SCHEMA = "mailroom.thresholds_fitted/v1"
@@ -417,18 +418,41 @@ def dumps_fitted(doc: Mapping[str, Any]) -> str:
     return HEADER + body
 
 
-def write_fitted(doc: Mapping[str, Any], path: str | Path) -> None:
-    """Write the fitted document atomically (a temporary file in the same folder, then a rename)."""
+def write_text_atomic(text: str, path: str | Path) -> None:
+    """Replace ``path`` with ``text`` so a crash leaves the old file or the new one, never a torn one.
+
+    The text goes to a temporary file in the same folder, which is flushed and fsynced, then
+    moved over ``path`` with ``os.replace``; the folder is then fsynced so the rename lasts. If
+    anything fails before the rename, the temporary file is removed and the old file is kept.
+    """
     target = Path(path)
-    text = dumps_fitted(doc)
     handle, temporary = tempfile.mkstemp(dir=target.parent, prefix=f".{target.name}.", suffix=".tmp")
     try:
         with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as stream:
             stream.write(text)
+            stream.flush()
+            os.fsync(stream.fileno())
         os.replace(temporary, target)
     except BaseException:
         Path(temporary).unlink(missing_ok=True)
         raise
+    _fsync_folder(target.parent)
+
+
+def _fsync_folder(folder: Path) -> None:
+    try:
+        descriptor = os.open(folder, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+    except OSError:  # a platform that cannot open a folder (Windows): the rename is all we have
+        return
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
+def write_fitted(doc: Mapping[str, Any], path: str | Path) -> None:
+    """Write the fitted document atomically (:func:`write_text_atomic`)."""
+    write_text_atomic(dumps_fitted(doc), path)
 
 
 def check(
