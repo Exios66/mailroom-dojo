@@ -25,6 +25,7 @@ from mailroom_dojo.measures import (
     LABEL_STATUSES,
     LABEL_TIERS,
     PROVENANCE_KEYS,
+    STATUS_TIER,
     ConfidenceInterval,
     IncomparableMeasuresError,
     Measure,
@@ -83,7 +84,12 @@ def subjects(draw: st.DrawFn) -> Subject:
 @st.composite
 def valid_measures(draw: st.DrawFn) -> Measure:
     label_status = draw(verified_statuses)
-    no_labels = label_status == "none"
+    if label_status == "none":
+        tiers: frozenset[str] = frozenset()
+    elif label_status in STATUS_TIER:
+        tiers = draw(st.sampled_from([frozenset(), frozenset({STATUS_TIER[label_status]})]))
+    else:
+        tiers = draw(st.frozensets(st.sampled_from(LABEL_TIERS)))
     return Measure(
         value=draw(finite | st.integers(min_value=-(10**6), max_value=10**6)),
         n=draw(counts),
@@ -93,7 +99,7 @@ def valid_measures(draw: st.DrawFn) -> Measure:
         ci=draw(st.none() | intervals()),
         subject=draw(subjects()),
         provenance=draw(provenances()),
-        label_tiers=frozenset() if no_labels else draw(st.frozensets(st.sampled_from(LABEL_TIERS))),
+        label_tiers=tiers,
     )
 
 
@@ -537,7 +543,7 @@ def test_provenance_keys_are_the_old_keys_less_metric_id() -> None:
 )
 def test_label_tier_reads_the_tiers_as_one_word(tiers: set[str], word: str) -> None:
     """One tier is named; several are mixed; none is none. The set travels in to_dict, sorted."""
-    measure = _measure(label_tiers=frozenset(tiers))
+    measure = _measure(label_status="mixed", label_tiers=frozenset(tiers))
     assert measure.label_tier == word
     assert measure.to_dict()["label_tier"] == word
     assert measure.to_dict()["label_tiers"] == sorted(tiers)
@@ -559,6 +565,18 @@ def test_a_measure_on_no_labels_has_no_tiers() -> None:
 def test_measures_on_different_tiers_are_not_comparable() -> None:
     """A gold number and a silver number of the same metric are never compared."""
     gold = _measure(label_tiers=frozenset({"gold"}))
-    silver = _measure(label_tiers=frozenset({"silver"}))
+    silver = _measure(label_status="near_gold", label_tiers=frozenset({"silver"}))
     assert any(problem.startswith("label_tier_mismatch") for problem in comparability_problems(gold, silver))
     assert comparability_problems(gold, _measure(label_tiers=frozenset({"gold"}))) == ()
+
+
+@pytest.mark.parametrize(
+    ("status", "tiers"),
+    [("hub", {"gold"}), ("near_gold", {"gold"}), ("gold", {"gold", "silver"}), ("staged", {"ground_truth"})],
+)
+def test_one_status_word_states_only_its_own_tier(status: str, tiers: set[str]) -> None:
+    """Labels that all carry one status word cannot claim another tier, so silver cannot be passed
+    off as gold or ground truth in a headline."""
+    with pytest.raises(MeasureError, match=f"all {status!r} are"):
+        _measure(label_status=status, label_tiers=frozenset(tiers))
+    assert _measure(label_status=status, label_tiers=frozenset({STATUS_TIER[status]})).label_tiers

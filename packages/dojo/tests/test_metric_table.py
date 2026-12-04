@@ -1317,18 +1317,35 @@ def test_a_design_id_is_its_own_and_only_a_design_rows(
 def test_a_headline_over_silver_or_unstated_labels_is_refused(tiers: frozenset[str]) -> None:
     """A labelled headline (accuracy) refuses a measure that rests on silver or states no tier."""
     with pytest.raises(SilverInHeadlineError, match="accuracy"):
-        load_metric_table().check(_measure("accuracy", label_tiers=tiers))
+        load_metric_table().check(_measure("accuracy", label_status="mixed", label_tiers=tiers))
 
 
 @pytest.mark.parametrize("tiers", [{"gold"}, {"ground_truth"}, {"gold", "ground_truth"}])
 def test_a_headline_over_gold_and_ground_truth_is_accepted(tiers: set[str]) -> None:
-    assert load_metric_table().check(_measure("accuracy", label_tiers=frozenset(tiers))).headline
+    assert (
+        load_metric_table()
+        .check(_measure("accuracy", label_status="mixed", label_tiers=frozenset(tiers)))
+        .headline
+    )
 
 
 def test_silver_is_reported_in_its_own_non_headline_row() -> None:
     """A labelled non-headline row takes silver, and a missing headline value (no value, no claim) passes."""
     table = load_metric_table()
-    row = table.check(_measure("judge_verdict_accuracy", label_tiers=frozenset({"silver"})))
+    row = table.check(
+        _measure("judge_verdict_accuracy", label_status="near_gold", label_tiers=frozenset({"silver"}))
+    )
     assert not row.headline
     assert table.check(Measure.missing(method="accuracy", reason="gt_missing")).headline
     assert table.check(_measure("ttft_seconds", value=0.2, label_status="none")).headline
+
+
+def test_an_optional_labels_headline_measured_without_labels_is_not_refused() -> None:
+    """A headline whose ground truth is optional takes a label-free measure (label_status 'none',
+    no tiers); the same row measured on silver labels is still refused."""
+    raw = _raw()
+    _set("accuracy", "ground_truth", "optional")(raw)
+    table = load_metric_table(raw)
+    assert table.check(_measure("accuracy", label_status="none")).headline
+    with pytest.raises(SilverInHeadlineError):
+        table.check(_measure("accuracy", label_status="near_gold", label_tiers=frozenset({"silver"})))

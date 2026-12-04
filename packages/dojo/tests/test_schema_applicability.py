@@ -209,3 +209,60 @@ def test_a_not_requested_field_needs_no_tier(mailroom_profile):
         mailroom_profile, "insurance_claim", EXPECTED, EXPECTED, schema=INSURANCE_CORE, expected_tiers=tiers
     )
     assert result.overall_by_tier == {"gold": 1.0}
+
+
+# Row variants inside the schema (the CMS DE-SynPUF variant of insurance_claim)
+
+CMS_EXPECTED = {"claim_number": "C-1", "cms_source_table": "carrier"}
+
+
+def test_a_variant_field_the_schema_does_not_request_is_not_requested(mailroom_profile):
+    """On the core schema, the variant's documented-absent adjuster and its marker are not requested:
+    the variant rules apply inside the schema only."""
+    predicted = {"claim_number": "C-1", "adjuster": "Someone", "claim_type": "carrier"}
+    result = score_extraction(
+        mailroom_profile, "insurance_claim", predicted, CMS_EXPECTED, schema=INSURANCE_CORE
+    )
+    assert result.field_scores == {"claim_number": 1.0}
+    assert result.not_requested_fields == ("adjuster", "cms_source_table")
+
+
+def test_a_schema_that_requests_variant_fields_scores_them_by_the_variant_rules(mailroom_profile):
+    """A variant-added field (cms_source_table) is a declared field for the schema check, and a
+    documented-absent field the schema requests scores 0.0 when the prediction states it."""
+    schema = replace(
+        INSURANCE_CORE,
+        fields=(
+            FakeSchemaField("claim_number", "id"),
+            FakeSchemaField("adjuster", "name"),
+            FakeSchemaField("cms_source_table", "label"),
+        ),
+    )
+    assert check_scoring_schema(mailroom_profile, "insurance_claim", schema) == {
+        "claim_number",
+        "adjuster",
+        "cms_source_table",
+    }
+    predicted = {"claim_number": "C-1", "adjuster": "Someone", "cms_source_table": "carrier"}
+    result = score_extraction(mailroom_profile, "insurance_claim", predicted, CMS_EXPECTED, schema=schema)
+    assert result.field_scores == {"claim_number": 1.0, "adjuster": 0.0, "cms_source_table": 1.0}
+
+
+def test_a_documented_absent_addition_takes_the_tier_of_the_variant_marker(mailroom_profile):
+    """adjuster is not in the expected labels; the variant adds it because the prediction states it,
+    so its score rests on the marker's label and takes the marker's tier."""
+    predicted = {"claim_number": "C-1", "adjuster": "Someone", "cms_source_table": "carrier"}
+    tiers = {"claim_number": "ground_truth", "cms_source_table": "silver"}
+    result = score_extraction(
+        mailroom_profile, "insurance_claim", predicted, CMS_EXPECTED, expected_tiers=tiers
+    )
+    assert result.field_scores["adjuster"] == 0.0
+    assert result.field_tiers["adjuster"] == "silver"
+    with pytest.raises(MissingTierError, match="has no label tier"):
+        score_extraction(
+            mailroom_profile,
+            "insurance_claim",
+            predicted,
+            CMS_EXPECTED,
+            expected_tiers={"claim_number": "gold"},
+        )

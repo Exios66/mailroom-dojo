@@ -44,6 +44,8 @@ function, the chunk that owns it or why it was dropped.
    metric that needs labels takes only gold and ground truth:
    :meth:`~mailroom_dojo.measures.MetricTable.check` refuses silver there with
    :class:`SilverInHeadlineError`, so silver results are reported in their own rows.
+   Tiers are stated by the caller (from ``ExpectedValues.field_tier``); a measure whose
+   labels all carry one status word must state that word's tier (:data:`STATUS_TIER`).
 
 Rules that depend on the metric (a rate lies in ``[0, 1]``, a count is an integer, an
 interval lies in the unit's range and contains its value, a metric that needs labels
@@ -55,16 +57,19 @@ from __future__ import annotations
 
 import math
 import numbers
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Any
 
 __all__ = [
     "COST_BASES",
+    "HEADLINE_TIERS",
     "LABEL_STATUSES",
     "LABEL_STATUS_WORDS",
     "LABEL_TIERS",
     "PROVENANCE_KEYS",
+    "STATUS_TIER",
     "ConfidenceInterval",
     "IncomparableMeasuresError",
     "Measure",
@@ -74,7 +79,7 @@ __all__ = [
     "Subject",
     "assert_comparable",
     "combined_label_status",
-    "label_tier_word",
+    "combined_label_tier",
     "comparability_problems",
 ]
 
@@ -101,6 +106,18 @@ LABEL_STATUSES: tuple[str, ...] = (*LABEL_STATUS_WORDS, "mixed", "none", "unveri
 #: ``silver`` is everything else. Repeated here for the same reason as the status words; a test
 #: checks that the two lists agree.
 LABEL_TIERS: tuple[str, ...] = ("gold", "ground_truth", "silver")
+
+#: The tier of each status word (gold gate design, section 2; the client profile's ``tiers``).
+#: A measure whose labels all carry one status word rests on that word's tier only.
+STATUS_TIER: Mapping[str, str] = MappingProxyType(
+    {
+        "gold": "gold",
+        "hub": "ground_truth",
+        "interim": "silver",
+        "near_gold": "silver",
+        "staged": "silver",
+    }
+)
 
 #: The tiers a headline number may rest on (gold gate design, section 2).
 HEADLINE_TIERS: frozenset[str] = frozenset({"gold", "ground_truth"})
@@ -130,7 +147,7 @@ class SilverInHeadlineError(MeasureError):
     tier); silver is reported in its own rows, never pooled into a headline (ADR-0011)."""
 
 
-def label_tier_word(tiers: Iterable[str]) -> str:
+def combined_label_tier(tiers: Iterable[str]) -> str:
     """One tier when ``tiers`` holds exactly one, ``mixed`` for several, ``none`` for none."""
     distinct = set(tiers)
     if not distinct:
@@ -326,12 +343,18 @@ class Measure:
             raise MeasureError(f"{self.method}: a confidence interval needs a value")
         if self.label_status == "none" and self.label_tiers:
             raise MeasureError(f"{self.method}: label_status 'none' rests on no labels, so it has no tiers")
+        status_tier = STATUS_TIER.get(self.label_status)
+        if status_tier is not None and self.label_tiers and self.label_tiers != {status_tier}:
+            raise MeasureError(
+                f"{self.method}: labels that are all {self.label_status!r} are {status_tier!r}, "
+                f"not {', '.join(sorted(self.label_tiers))}"
+            )
 
     @property
     def label_tier(self) -> str:
         """``gold``, ``ground_truth`` or ``silver`` when one tier is behind the value, ``mixed`` for
         several, ``none`` for none."""
-        return label_tier_word(self.label_tiers)
+        return combined_label_tier(self.label_tiers)
 
     @classmethod
     def missing(

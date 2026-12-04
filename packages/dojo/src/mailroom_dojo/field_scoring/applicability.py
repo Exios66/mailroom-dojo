@@ -15,8 +15,15 @@ carried: an error there is a zero, never an unscored row.
 
 :func:`check_scoring_schema` refuses, with a named error, a schema the profile cannot
 score: another class, a placeholder selection (contract and merger until the MAUD and
-CUAD build replaces them), a field the class does not declare, or a field whose schema
-type differs from the profile's type for it.
+CUAD build replaces them), a field the class does not declare (as a field or as a field
+one of its row variants adds), or a field whose schema type differs from the profile's
+type for it.
+
+Row variants apply inside the schema only: a field a variant adds, documents as absent or
+retypes is scored when the schema requests it, and is not requested otherwise. On the v1
+schemas, for example, no ``insurance_claim`` schema requests ``cms_source_table``,
+``adjuster`` or ``denial_reasons``, so a CMS DE-SynPUF row scored on its schema is scored on
+the five core fields only.
 """
 
 from __future__ import annotations
@@ -104,7 +111,10 @@ def check_scoring_schema(profile: ScoringProfile, class_key: str, schema: Scorin
             f"schema {schema.id!r} is {schema.selection_status!r}: no score is built on it until "
             f"its class's core is selected"
         )
-    profile_types = spec.field_types()
+    profile_types = {
+        added.name: added.field_type for variant in spec.variants for added in variant.added_fields
+    }
+    profile_types.update(spec.field_types())
     names: list[str] = []
     for schema_field in schema.fields:
         profile_type = profile_types.get(schema_field.name)

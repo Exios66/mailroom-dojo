@@ -13,6 +13,7 @@ from .measure import (
     LABEL_STATUSES,
     LABEL_TIERS,
     PROVENANCE_KEYS,
+    STATUS_TIER,
     ConfidenceInterval,
     IncomparableMeasuresError,
     Measure,
@@ -23,7 +24,7 @@ from .measure import (
     assert_comparable,
     combined_label_status,
     comparability_problems,
-    label_tier_word,
+    combined_label_tier,
 )
 from .table import (
     AGENT_STATUSES,
@@ -52,6 +53,7 @@ __all__ = [
     "PAIRING_METHODS",
     "PROVENANCE_KEYS",
     "READERS",
+    "STATUS_TIER",
     "AgentEntry",
     "ConfidenceInterval",
     "DefaultView",
@@ -68,7 +70,7 @@ __all__ = [
     "assert_comparable",
     "combined_label_status",
     "comparability_problems",
-    "label_tier_word",
+    "combined_label_tier",
     "load_metric_table",
     "metric_table_canonical_form",
 ]

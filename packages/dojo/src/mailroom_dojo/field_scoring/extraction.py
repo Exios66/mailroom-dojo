@@ -321,8 +321,10 @@ def score_extraction(
     selected, every field declared with the same type). An expected field outside it is
     not requested: listed in ``not_requested_fields``, never scored or audited, and no
     part of ``overall_score``. A field inside it is scored as usual, so a prediction that
-    omits it (a misrouted document, for example) scores 0.0. Without a schema every
-    expected field is scored, as in the old Dojo.
+    omits it (a misrouted document, for example) scores 0.0. Row variants apply inside
+    the schema only: a documented-absent or variant-added field the schema does not
+    request is not requested either. Without a schema every expected field is scored, as
+    in the old Dojo.
 
     **Tiers** (ADR-0011). ``expected_tiers`` maps each expected field to its label tier
     (``gold``, ``ground_truth`` or ``silver``; ``ExpectedValues.field_tier``). The result

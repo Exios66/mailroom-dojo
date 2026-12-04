@@ -572,7 +572,8 @@ and reliability functions keep the old lenient reading (`bool(correct)`, and onl
 
 ## Intended additions (G3: effective schemas and label tiers)
 
-Nothing here changes a score for a caller that passes neither a schema nor tiers: the
+Nothing here changes a score for a caller that passes neither a schema nor tiers (the one
+tightened contract is listed below): the
 differential and golden corpora pass unchanged, and `ExtractionScoreResult.to_dict()` keeps
 its old keys.
 
@@ -587,12 +588,28 @@ its old keys.
   field the class does not declare, or a field typed differently. A placeholder schema
   (`contract`, `merger_agreement` until the MAUD and CUAD build) raises
   `PlaceholderSchemaError`: no score is built on it.
+- **Row variants apply inside the schema only.** A documented-absent or variant-added field
+  the schema does not request is not requested either; `check_scoring_schema` accepts a
+  variant-added field (`cms_source_table`) as declared. No v1 `insurance_claim` schema
+  requests `cms_source_table`, `adjuster` or `denial_reasons`, so a CMS DE-SynPUF row scored
+  on its schema is scored on the five core fields.
+- **A label without a valid tier is refused (a tightened contract).** `expected_values` now
+  raises `ValueError` for any labelled field, scorable or not, whose `tier` is missing or
+  outside `gold`, `ground_truth`, `silver`, as it already did for an unknown status. The
+  labels package's `FieldLabel` carries a tier since G1 (#20), so no workspace caller is
+  affected; an older stand-in without `tier` is.
 - **Tiers (ADR-0011).** `expected_values` carries `field_tier`; `score_extraction(expected_tiers=...)`
   reports `field_tiers` and `overall_by_tier`, and refuses a scored field with no tier
   (`MissingTierError`). A marker derived from the subclass takes the lowest tier of the
   document's scored labels.
+- **A measure's tiers agree with its status.** When every label behind it carries one status
+  word, `label_tiers` may only be that word's tier (`STATUS_TIER`: `gold` to gold, `hub` to
+  ground truth, `interim`, `near_gold` and `staged` to silver); tiers are otherwise stated by
+  the caller, from `ExpectedValues.field_tier`. A headline whose ground truth is optional
+  still takes a label-free measure (`label_status: none`).
 - **`Measure.label_tiers`** (and `label_tier`: one tier, `mixed` or `none`) joins the measure and
   its comparability rule. `MetricTable.check` refuses a labelled headline whose measure has a
   value but rests on silver or states no tier (`SilverInHeadlineError`). This replaces the
   2026-11-18 decision that gold comes from every layer, for headlines; the per-tier
-  `*_vs_gold` rows of `metrics.yaml` are a follow-up.
+  `*_vs_gold` rows of `metrics.yaml` are a follow-up (#47). `Measure.to_dict()` gains
+  `label_tier` and `label_tiers`, so a serialized measure has two more keys.
