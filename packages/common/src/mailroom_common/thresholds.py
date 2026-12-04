@@ -74,10 +74,10 @@ Values = Annotated[tuple[Number, ...], Field(min_length=1)]
 
 
 def _relative_path(text: str, what: str) -> str:
-    """A non-empty relative POSIX path that never climbs out of its root."""
+    """A non-empty relative POSIX path that never climbs out of its root and holds no NUL."""
     parts = PurePosixPath(text).parts
-    if not text or "\\" in text or PurePosixPath(text).is_absolute() or ".." in parts:
-        raise ValueError(f"{what} {text!r} must be a non-empty relative POSIX path without '..'")
+    if not text or "\\" in text or "\x00" in text or PurePosixPath(text).is_absolute() or ".." in parts:
+        raise ValueError(f"{what} {text!r} must be a non-empty relative POSIX path without '..' or NUL")
     return text
 
 
@@ -251,7 +251,8 @@ _UNREADABLE = object()
 def _read_source(path: Path) -> Any:
     try:
         return loads_yaml(path.read_text(encoding="utf-8"), source=str(path))
-    except (OSError, UnicodeDecodeError, RecursionError, ConfigError):
+    except (OSError, UnicodeDecodeError, RecursionError, ValueError, ConfigError):
+        # ValueError: the YAML loader's int() refuses an integer past Python's digit limit
         return _UNREADABLE
 
 
@@ -321,7 +322,7 @@ def check_sources(registry: Registry, root: Path) -> list[str]:
             continue
         try:
             path = (root / entry.source).resolve()
-        except (OSError, RuntimeError):  # a link loop: RuntimeError before Python 3.13
+        except (OSError, RuntimeError, ValueError):  # a link loop (RuntimeError before 3.13), a NUL
             messages.append(f"{entry_id}: cannot read {entry.source}")
             continue
         if not path.is_relative_to(top):
