@@ -276,7 +276,7 @@ the TUI all call. Requests to the package owners:
 | Package | Needs | State | Who |
 |:--|:--|:--|:--|
 | `record` | run list from the index, a public "is this run closed" call, `replay` per document | index and replay exist; the closed-run call is follow-up RF1 in the archive integration design | record work |
-| `dojo` | `score_run(record_root, run_id, snapshot, measures) -> Scorecard`: reads a run from the record, checks the stage contract first, returns per-tier rows with sample sizes and the provenance in section 4.3; `compare_runs`; the measure catalogue as data | the Dojo does not read records yet (no `mailroom_record` import in `packages/dojo/src`); the scoring refactor thread owns this | scoring refactor |
+| `dojo` | `score_run` as agreed with the scoring refactor (issue #48, tracker #52): it takes objects, not paths (a sealed-run reader from `mailroom_record`, a label source, the scoring profile, a schema provider with `effective_schema(class, subclass)`, which the labels package's lineages already are, and the metric table); the stage contract checker is an optional argument with a policy (exclude and count, or refuse the run), and without one the scorecard records "contracts not checked"; the scorecard carries the run id and hash, the snapshot id and manifest hash, every schema id and hash used, the scoring profile and metric table content hashes, the contract version, and the backend as a column. The gateway's adapter resolves a record root, run id and snapshot id into those objects | the Dojo does not read records yet (no `mailroom_record` import in `packages/dojo/src`); per-document scoring by schema and tier is G3 (#46) | scoring refactor |
 | `labels` | snapshot metadata, field contracts as data | exist | labels work |
 | `desk` | the D2 to D5 actions | D2 and D3 in PR #18 | desk work |
 | `engine` | write-time contract checks; stage and node role names in events | planned (PR #16) | engine work |
@@ -336,7 +336,8 @@ The sandbox side (a `sandbox` command that reaches the gateway) follows M5, as a
 3. **Contract lineages.** Start with `legacy` for imported sandbox runs (recommended: the only
    runs that exist), then `engine` with E2.
 4. **Read-time policy.** On an `error` rule, the Dojo excludes the document from headline rows
-   and reports it (recommended), or refuses the whole run.
+   and reports it (recommended), or refuses the whole run. Per #48 this is a configured policy
+   of `score_run`, so the answer sets the default, not code.
 5. **Evidence checks.** Whether the evidence-span rule (section 2, reads blob content) runs by
    default in the Dojo, or only on request, given its cost on large runs.
 6. **Archive tools.** Whether `archive_restore_drill` is offered through the gateway at all, or
@@ -347,6 +348,7 @@ The sandbox side (a `sandbox` command that reaches the gateway) follows M5, as a
 - No gateway, checker or contract file exists; tool shapes and rule ids are proposals.
 - The engine, the launcher and the replica do not exist; their APIs named here follow their
   draft designs on PR #16's branch and may change there.
-- The Dojo's `score_run` is a request to the scoring refactor thread, not an agreed interface.
+- The Dojo's `score_run` shape is agreed in issue #48 but not built; its argument names may
+  still change there.
 - Which MCP features (structured output, elicitation, resources) each client supports today was
   not checked, as in PR #17.
