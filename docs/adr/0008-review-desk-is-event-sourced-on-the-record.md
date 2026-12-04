@@ -1,6 +1,7 @@
 # ADR-0008: The review desk is event-sourced on the run record
 
-**Status:** Accepted
+**Status:** Accepted; amended 2026-12-03 by ADR-0011 and ADR-0012 (a desk decision is gold only
+inside a signed gold gate round; any other desk decision exports as a silver label candidate)
 **Date:** 2026-11-18
 **Deciders:** JJB (requirement: the human review tray is managed from this workspace alone, as its
 own node, enhanced beyond the previous pipeline)

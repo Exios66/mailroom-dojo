@@ -1,5 +1,7 @@
 # Threshold method: design
 
+> **Amended 2026-12-03.** `2026-12-03-gold-gate-and-subclass-schemas-design.md` adds policy entries to the registry: the audit rate and minimum, the gate's wrong-accept bar and the subclass derivation limits. `dojo fit` reads gold and ground truth labels only (ADR-0011). See `docs/plans/README.md` for what is current.
+
 Status: approved by the owner (2026-12-03). The cost values in it are provisional by the
 owner's decision; they are chosen after the first baseline run (section 4). The build plan is
 `2026-12-03-threshold-method-plan.md`. It proposes an

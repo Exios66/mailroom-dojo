@@ -14,10 +14,14 @@ Rules:
 - Run commands from the repository root. Use the virtual environment (`.venv/bin/python`)
   when it exists. The governance tests run with
   `PYTHONDONTWRITEBYTECODE=1 python -m pytest tools/governance/tests -q --import-mode=importlib -p no:cacheprovider`
-  (no caches left in the tree until PR #2's `.gitignore` is on `main`).
+  (no caches left in the tree).
 - Never run a real model, a paid run, `--real` or `--live` flags, `modal deploy` or
   `modal run`, or anything that writes to a hosted service. Never push, open PRs,
   comment on GitHub, or edit `.env` files or stored run data.
+- To find a file, doc or term, look in the knowledge wiki first
+  (`knowledge/_meta/index.md`, or `.venv/bin/python tools/wiki/wiki.py graph search <term>`).
+  Report a wiki page that points at something missing under Notes; do not edit `knowledge/`
+  unless the brief names the file.
 - For an edit, change only the lines the brief names. If the edit needs judgement (the
   code is not what the brief described, a test fails, there is more than one reasonable
   change), **stop and report** instead of improvising.

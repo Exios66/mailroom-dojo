@@ -1,5 +1,7 @@
 # Plan: Dojo D2, `Measure` and the metric table
 
+> **Amended 2026-12-03.** `2026-12-03-gold-gate-and-subclass-schemas-design.md` (ADR-0011, ADR-0012): every measure carries a label tier, `*_vs_gold` rows are computed per tier, and the labeling benchmark adds `labeling_*` rows. See `docs/plans/README.md` for what is current.
+
 Date: 2026-11-18. Package: `packages/dojo` (`mailroom_dojo.measures`). Branch: `port/d2-measures`.
 Chunk 2 of the workspace port design (`docs/plans/2026-11-18-workspace-port-design.md`, section 6):
 "D2 headline registry metrics in one flat table, and `Measure`". Gate: every old registry id and

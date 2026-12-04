@@ -13,6 +13,7 @@ from labels_testkit import PROFILE_PATH, hub_row, make_snapshot, near_gold_row
 from mailroom_labels.coverage import coverage
 from mailroom_labels.errors import ProfileError
 from mailroom_labels.layers import corpus_index, read_layers
+from mailroom_labels.models import STATUS_WORDS, TIERS
 from mailroom_labels.profile import FIELD_TYPES, load_profile, parse_profile
 from mailroom_labels.quality import check
 from mailroom_labels.resolve import resolve
@@ -87,6 +88,9 @@ def _mutate(path: str, value: object) -> dict:
         ("extra_top", 1, "unknown key 'extra_top'"),
         ("classes.letter.fields.urgency.vocabulary", ["urgency"], "vocabulary must be a name"),
         ("classes.letter.fields.urgency.vocabulary", {"a": 1}, "vocabulary must be a name"),
+        ("legacy_gold_reviews", ["review-x"], "legacy_gold_reviews must be a mapping"),
+        ("legacy_gold_reviews", {"review-x": "ABC"}, "64 lowercase hex manifest hash"),
+        ("legacy_gold_reviews", {" padded ": "0" * 64}, "not a name"),
     ],
 )
 def test_invalid_profile_is_refused_with_the_reason(path: str, value: object, expected: str) -> None:
@@ -196,3 +200,68 @@ def test_invalid_utf8_is_a_profile_error(tmp_path: Path) -> None:
     path.write_bytes(PROFILE_PATH.read_bytes() + b"# \xff\xfe\n")
     with pytest.raises(ProfileError, match="profile.yaml"):
         load_profile(path)
+
+
+# --- G1: label tiers ----------------------------------------------------------------------
+
+
+def test_every_status_maps_to_exactly_one_tier() -> None:
+    prof = load_profile(PROFILE_PATH)
+    assert TIERS == ("gold", "ground_truth", "silver")
+    assert {s: prof.tier_of(s) for s in STATUS_WORDS} == {
+        "gold": "gold",
+        "hub": "ground_truth",
+        "interim": "silver",
+        "near_gold": "silver",
+        "staged": "silver",
+    }
+    assert "silver" not in STATUS_WORDS  # a tier, never a status word
+    assert "staged" in prof.scorable_statuses
+
+
+@pytest.mark.parametrize(
+    ("tiers", "expected"),
+    [
+        (
+            {"gold": ["gold"], "ground_truth": ["hub"], "silver": ["interim", "near_gold"]},
+            "'staged' is in no tier",
+        ),
+        (
+            {"gold": ["gold"], "ground_truth": ["hub"], "silver": ["interim", "near_gold", "staged", "hub"]},
+            "'hub' is in more than one tier",
+        ),
+        (
+            {
+                "gold": ["gold"],
+                "ground_truth": ["hub"],
+                "silver": ["interim", "near_gold", "staged", "silver"],
+            },
+            "unknown status 'silver'",
+        ),
+        (
+            {
+                "gold": ["gold"],
+                "ground_truth": ["hub"],
+                "silver": ["interim", "near_gold", "staged"],
+                "bronze": [],
+            },
+            "unknown tier 'bronze'",
+        ),
+        (
+            {"gold": ["gold"], "silver": ["hub", "interim", "near_gold", "staged"]},
+            "lacks tier 'ground_truth'",
+        ),
+        (["gold"], "tiers must be a mapping"),
+        (KeyError, "missing key 'tiers'"),
+    ],
+)
+def test_an_unmapped_or_badly_mapped_status_fails_the_profile_load(tiers: object, expected: str) -> None:
+    with pytest.raises(ProfileError) as info:
+        parse_profile(_mutate("tiers", tiers))
+    assert any(expected in p for p in info.value.problems), info.value.problems
+
+
+def test_legacy_gold_reviews_is_optional_and_pins_id_to_hash() -> None:
+    assert parse_profile(raw()).legacy_gold_reviews == {}
+    pinned = parse_profile({**raw(), "legacy_gold_reviews": {"review-x": "a" * 64}})
+    assert pinned.legacy_gold_reviews == {"review-x": "a" * 64}

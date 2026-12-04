@@ -112,12 +112,20 @@ AGENT_STATUSES: tuple[str, ...] = (
 )
 #: The label layers a default view reads its gold from: the labels package's layer kinds
 #: (``mailroom_labels.models.LAYERS``: the dataset ground truth ``hub``, the generated
-#: ``interim`` and ``near_gold`` labels, and the review desk's ``review`` gold), then
+#: ``interim`` and ``near_gold`` labels, the review desk's ``review`` rows, and the
+#: ``staged`` values of a staged overlay cut), then
 #: ``derived_gold``, computed deterministically from those layers' class and field labels
 #: for the decision agents (the row's ``status_reason`` gives the rule). A copy, so the
 #: table loads without the labels package; a test pins it to the source. Not ``derived``:
 #: the labels package uses that word for an interim truth status.
-LABEL_LAYERS: tuple[str, ...] = ("hub", "interim", "near_gold", "review", "derived_gold")
+LABEL_LAYERS: tuple[str, ...] = (
+    "hub",
+    "interim",
+    "near_gold",
+    "review",
+    "staged",
+    "derived_gold",
+)
 #: The layer computed from the others, listed alone.
 _DERIVED_LAYER = "derived_gold"
 #: Where a row comes from: the old registry, the old golden baseline, or a need the master

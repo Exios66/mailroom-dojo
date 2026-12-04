@@ -1,5 +1,9 @@
 # Core extraction schema and field admission: design
 
+> **Amended 2026-12-04 for `contract` and `merger_agreement`.** `2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md` builds both classes' cores and subclass families from labels transformed from MAUD and CUAD, adds a family layer between core and subclass schemas, and adds two status words and ranks for transformed labels. Where this document differs for those two classes, that one wins.
+
+> **Amended 2026-12-03.** `2026-12-03-gold-gate-and-subclass-schemas-design.md` (ADR-0010, ADR-0011) replaces the single schema file of section 3 with one lineage per class core and one per subclass, adds the `staged` rc.19 import to section 0, and limits admission (section 5) to gold and ground truth, with silver only by recorded consensus or bypass. Where this document differs, that one wins. See `docs/plans/README.md` for what is current.
+
 Status: approved by the owner (2026-12-03), with every threshold in it provisional. The
 numbers in the evidence rules and the admission bars (30 and 10 valued, 15 and 8, 0.90, 0.80,
 -0.02) are placeholders until the workspace's threshold method (a separate design, to follow)
@@ -162,6 +166,13 @@ Rules live in a versioned policy file in the client config, not in code. Default
 | Not near-constant | `dominant_share < 0.90` | same | Blocks "answer none and win" |
 | Not fixed by subclass | `within_subclass_dominant_share < 0.90` | n/a | Blocks "echo the subclass and win": CMS claims are all `health` and all `approved` |
 
+**Amended 2026-12-03 (owner rulings, rules schema v2).** The "enough truth" bars are scaled to
+the class's (or subclass's) documents, `clamp(ceil(share x documents), floor, cap)`, so large
+classes keep 30/10 (subclasses 15/8) and a small class gets lower bars; silver counts at half
+weight; a field needs a minimum of gold or ground truth of its own (`unconfirmed_by_truth`), and a
+field listed as needing a contract (correspondence `urgency`) fails until its contract defines an
+ordered scale (`needs_contract`). The numbers are in `evidence-rules.yaml`.
+
 The rules **gate**; they do not pick. A field that fails cannot enter the core or be admitted.
 Which passing fields form the core is an explicit choice with a reason (section 3). This removes
 the tie-break problem a ranked cap has (nine insurance fields tie at 1,100 labels).
@@ -203,6 +214,8 @@ articles_of_incorporation `registered_agent`; powers_of_attorney `principal`. By
 amendment, board resolution and certificate of formation get none (too little non-empty truth).
 Contract and merger subclasses have no fields of their own (their "salient" lists are CUAD and
 MAUD categories), and insurance and correspondence subclasses have none either.
+
+**Amended 2026-12-04 (owner ruling).** rights_instrument `instrument_kind` is removed from the add-ons and has no field contract: it has silver values only (no gold or Hub label), fails the evidence rules, and many of its values hold a full title rather than the kind. Five corporate add-ons remain. It can return through an admission once it has verified coverage and a kind-only relabel (`docs/handoff/2026-12-04-field-contracts.md`, ruling 4).
 
 ### 4. Field contracts
 

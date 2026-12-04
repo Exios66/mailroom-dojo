@@ -74,10 +74,11 @@ __all__ = [
 #: a metered figure). ``none``: the number has no cost in it.
 COST_BASES: tuple[str, ...] = ("busy_window", "billed_incl_cold", "token_price_estimate", "none")
 
-#: The status words a resolved label carries in ``mailroom_labels`` (``STATUS_WORDS``),
-#: from least to most trusted. Repeated here because the Dojo does not import the labels
-#: package; a test checks that the two lists agree.
-LABEL_STATUS_WORDS: tuple[str, ...] = ("hub", "interim", "near_gold", "gold")
+#: The status words a resolved label carries in ``mailroom_labels`` (``STATUS_WORDS``), in
+#: its order: the first four from least to most trusted, then ``staged`` (ADR-0011). Repeated
+#: here because the Dojo does not import the labels package; a test checks that the two
+#: lists agree.
+LABEL_STATUS_WORDS: tuple[str, ...] = ("hub", "interim", "near_gold", "gold", "staged")
 
 #: A measure's label status: one status word when every label behind it has it,
 #: ``mixed`` when the labels have several, ``none`` when the metric uses no labels

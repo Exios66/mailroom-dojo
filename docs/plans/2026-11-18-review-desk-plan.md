@@ -1,5 +1,7 @@
 # Project 7: the human review desk
 
+> **Amended 2026-12-03.** `2026-12-03-gold-gate-and-subclass-schemas-design.md` (ADR-0012): a desk decision is gold only inside a signed gate round, and a field-level label-review run with a stratified sampler is a new follow-up. See `docs/plans/README.md` for what is current.
+
 Serves R1 (auditability, less human review), R4, R5, R6, R7, R8, R9 and R10 of
 `docs/specs/2026-11-18-lean-rewrite-design.md`. Package: `packages/desk/` (`mailroom_desk`).
 Decision record: `docs/adr/0008-review-desk-is-event-sourced-on-the-record.md`.

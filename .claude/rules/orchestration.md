@@ -67,7 +67,8 @@ by `.claude/rules/pr-flow.md` step 3. Every other brief includes:
 - **Goal:** the owner's request, quoted verbatim or summarised (internal briefs are not
   public text), plus the slice this subagent owns.
 - **Context it cannot discover cheaply:** files and functions involved, decisions already
-  made, rules from `CLAUDE.md` that apply, what was already tried.
+  made, rules from `CLAUDE.md` that apply, what was already tried, and the knowledge wiki
+  pages for its slice (`.claude/rules/wiki-upkeep.md`).
 - **Boundaries:** files it may change, files it must not touch, commands it must not run.
 - **Done means:** the acceptance check and the evidence it must return
   (`.claude/rules/evidence-contract.md`).

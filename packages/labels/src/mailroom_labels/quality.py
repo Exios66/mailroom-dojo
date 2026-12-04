@@ -11,7 +11,13 @@ Checks against the corpus index (the Hub snapshot): unknown document, class and 
 disagreement, stale content hash, Hub text not verified, a document indexed twice. Within
 and across layers: duplicate (document, field) in one layer (review decisions per rank),
 a status the layer does not allow, a truth flag that contradicts the status, a review
-decision aimed at a label no layer has, a decision that contradicts a human decision.
+decision aimed at a label no layer has, two signed gate decisions that disagree, a decision
+made outside a gate round that contradicts a person's decision also made outside one.
+Staged snapshots that name different subclasses for one document
+(``staged_subclass_conflict``). Against the client profile's ``legacy_gold_reviews``: a
+pinned snapshot id that loads with another manifest hash or layer schema
+(``legacy_pin_mismatch``; the pinned pre-gate review snapshot is frozen, and a rebuilt one
+would silently lose its legacy gold).
 Against the client profile: unknown class, subclass or field, a value that does not have
 its field type, a closed-label value outside its vocabulary.
 """
@@ -32,7 +38,16 @@ from mailroom_labels.errors import (
     UnknownSnapshotSchema,
 )
 from mailroom_labels.findings import finding
-from mailroom_labels.layers import LayerRead, corpus_index, hash_matches, read_layer, supports
+from mailroom_labels.layers import (
+    REVIEW_V1_SCHEMA,
+    LayerRead,
+    corpus_index,
+    corrected_subclasses,
+    hash_matches,
+    is_legacy_gold,
+    read_layer,
+    supports,
+)
 from mailroom_labels.models import DROPPED_SOURCE_KEYS, Finding, LayerRecord
 from mailroom_labels.profile import ClientProfile
 from mailroom_labels.snapshot import LabelSnapshot, load_snapshot
@@ -187,7 +202,8 @@ def _check_record(r: LayerRecord, index: dict, profile: ClientProfile, have_hub:
                 ),
                 ("class_mismatch", r.document_id, r.snapshot_id, r.file),
             )
-        if r.subclass is not None and r.subclass != entry.subclass:
+        # a staged subclass is the sandbox's reviewed correction, not a disagreement
+        if r.subclass is not None and r.subclass != entry.subclass and r.layer != "staged":
             out.add(
                 finding(
                     "subclass_mismatch",
@@ -210,7 +226,7 @@ def _check_record(r: LayerRecord, index: dict, profile: ClientProfile, have_hub:
                 ("stale_content_hash", r.document_id, r.snapshot_id, r.file),
             )
     doc_class = entry.doc_class if entry is not None else r.doc_class
-    subclass = entry.subclass if entry is not None else r.subclass
+    subclass = entry.subclass if entry is not None and r.layer != "staged" else r.subclass
     spec = profile.classes.get(doc_class) if doc_class is not None else None
     if spec is None:
         if doc_class is not None:
@@ -298,7 +314,12 @@ def _check_duplicates(records: Sequence[LayerRecord], out: _Once) -> None:
 
 
 def _check_decisions(records: Sequence[LayerRecord], out: _Once) -> None:
+    """Orphan decisions, and decisions on one cell that contradict each other. A conflict is
+    between two signed gate decisions (``review:gold``) or between two decisions made outside
+    a gate round, one of them a person's. A gate decision supersedes every non-gate decision on
+    its cell (a person's silver desk decision included), so those never conflict with it."""
     labelled = {(r.document_id, r.field) for r in records if r.layer != "review"}
+    gate: dict[tuple, list[LayerRecord]] = defaultdict(list)
     human: dict[tuple, list[LayerRecord]] = defaultdict(list)
     others: dict[tuple, list[LayerRecord]] = defaultdict(list)
     for r in records:
@@ -316,21 +337,101 @@ def _check_decisions(records: Sequence[LayerRecord], out: _Once) -> None:
                     detail="no layer labels this field",
                 ),
             )
-        (human if r.rank == "review:gold" else others)[key].append(r)
-    for key, decisions in sorted(human.items()):
-        values = {canonical_json(d.value) for d in decisions}
-        for r in sorted(decisions[1:] + others.get(key, []), key=_where):
+        if r.rank == "review:gold":
+            gate[key].append(r)
+        elif (r.reviewer or "").startswith("human:"):
+            human[key].append(r)
+        else:
+            others[key].append(r)
+
+    def report(decided: list[LayerRecord], rest: list[LayerRecord], what: str) -> None:
+        values = {canonical_json(d.value) for d in decided}
+        for r in sorted(decided[1:] + rest, key=_where):
             if canonical_json(r.value) not in values or len(values) > 1:
                 out.add(
                     finding(
                         "conflicting_decision",
-                        doc=key[0],
-                        field=key[1],
+                        doc=r.document_id,
+                        field=r.field,
                         layer="review",
                         location=_where(r),
-                        detail=f"{r.reviewer} disagrees with a human decision",
+                        detail=f"{r.reviewer} disagrees with {what}",
                     ),
                 )
+
+    for _, decisions in sorted(gate.items()):
+        report(decisions, [], "another signed gate decision")
+    for key, decisions in sorted(human.items()):
+        report(decisions, others.get(key, []), "a human decision made outside a gate round")
+
+
+def _check_staged_subclasses(records: Sequence[LayerRecord], index: dict, out: _Once) -> None:
+    """Staged snapshots that name different subclasses for one document: the resolver trusts
+    none of them (the document is unverified), and the gate names the document and every
+    snapshot on each side. A staged row whose hash or class disagrees with the index is
+    already stale and is left out, as the resolver does."""
+    named: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+    for r in records:
+        if r.layer != "staged" or r.subclass is None:
+            continue
+        entry = index.get(r.document_id)
+        if entry is not None and (
+            not hash_matches(r.content_sha256, entry.content_sha256)
+            or (r.doc_class is not None and r.doc_class != entry.doc_class)
+        ):
+            continue
+        named[r.document_id][r.subclass].add(r.snapshot_id)
+    for doc, by_subclass in sorted(named.items()):
+        if len(by_subclass) > 1:
+            sides = "; ".join(
+                f"{sub!r} in {', '.join(sorted(ids))}" for sub, ids in sorted(by_subclass.items())
+            )
+            out.add(
+                finding(
+                    "staged_subclass_conflict",
+                    doc=doc,
+                    layer="staged",
+                    detail=f"staged snapshots disagree on the subclass: {sides}",
+                )
+            )
+
+
+def _check_subclass_corrections(read: LayerRead, index: dict, profile: ClientProfile, out: _Once) -> None:
+    """Reviewed subclass corrections against the index and the profile: one that does not fit
+    the index is a warning (the resolver ignores it), two that disagree are an error (neither
+    applies), and a corrected subclass the profile does not know is an ``unknown_subclass``."""
+    answer = corrected_subclasses(read.subclass_corrections, index)
+    for c, why in answer.mismatched:
+        out.add(
+            finding(
+                "subclass_correction_mismatch",
+                doc=c.document_id,
+                layer="subclass_correction",
+                detail=f"reviewed subclass {c.subclass!r} not applied: {why}",
+                location=c.location,
+            )
+        )
+    for doc, subs in answer.conflicts.items():
+        out.add(
+            finding(
+                "subclass_correction_conflict",
+                doc=doc,
+                layer="subclass_correction",
+                detail=f"reviewed corrections name different subclasses: {', '.join(map(repr, subs))}",
+            )
+        )
+    for doc, sub in answer.applied.items():
+        spec = profile.classes.get(index[doc].doc_class)
+        if spec is not None and sub not in spec.subclasses:
+            out.add(
+                finding(
+                    "unknown_subclass",
+                    doc=doc,
+                    layer="subclass_correction",
+                    detail=f"reviewed subclass {sub!r} is not a subclass of {index[doc].doc_class!r}",
+                ),
+                ("unknown_subclass", doc),
+            )
 
 
 def _text_unverified_owners(snapshots: Sequence[LabelSnapshot]) -> dict[str, str]:
@@ -401,6 +502,8 @@ def check_read(
         _check_record(r, index, profile, have_hub, out)
     _check_duplicates(read.records, out)
     _check_decisions(read.records, out)
+    _check_staged_subclasses(read.records, index, out)
+    _check_subclass_corrections(read, index, profile, out)
 
     items = [
         f.model_copy(update={"known": True}) if known_entry(f, snapshots) is not None else f
@@ -416,7 +519,7 @@ def check(snapshots: Sequence[LabelSnapshot], profile: ClientProfile) -> Quality
     extra = []
     for snap in snapshots:
         try:
-            part = read_layer(snap)
+            part = read_layer(snap, legacy_gold_reviews=profile.legacy_gold_reviews)
             snap.check_manifest()  # the manifest is read after the data: it may have been replaced
         except UnknownSnapshotSchema as exc:
             extra.append(finding("unknown_schema", layer=snap.kind, location=str(exc.path), detail=str(exc)))
@@ -433,6 +536,20 @@ def check(snapshots: Sequence[LabelSnapshot], profile: ClientProfile) -> Quality
             continue
         read.extend(part)
     for snap in snapshots:
+        pin = profile.legacy_gold_reviews.get(snap.snapshot_id)
+        if pin is not None and not is_legacy_gold(snap, profile.legacy_gold_reviews):
+            # a rebuilt pre-gate snapshot would silently turn its legacy gold into near_gold
+            extra.append(
+                finding(
+                    "legacy_pin_mismatch",
+                    layer=snap.kind,
+                    location=snap.snapshot_id,
+                    detail=f"the profile pins {snap.snapshot_id!r} at manifest {pin} as a "
+                    f"{REVIEW_V1_SCHEMA} review snapshot; it loaded as a {snap.kind} snapshot "
+                    f"({snap.manifest.layer_schema}) with manifest {snap.manifest_hash}: "
+                    "the pinned snapshot is frozen and never rebuilt",
+                )
+            )
         text_check = snap.manifest.source.get("text_check")
         if snap.kind == "hub" and not (isinstance(text_check, Mapping) and text_check.get("run") is True):
             extra.append(

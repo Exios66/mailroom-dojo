@@ -548,3 +548,24 @@ which is dropped and counted; text such as `"no"` or a number is a `TypeError` n
 row) and reads NumPy confidences (`float32`, integers) as numbers. The ported ECE, Brier
 and reliability functions keep the old lenient reading (`bool(correct)`, and only `int` or
 `float` confidences), for parity.
+
+## Intended additions (core extraction schema, step 0.3)
+
+- **`merger_agreement` declares `agreement_date` as a `date` field.** The sandbox's near-gold
+  merger labels (imported as `labels/near-gold-2026-11-30-r4/`) carry it, and it is one of the
+  proposed core merger fields (`docs/plans/2026-12-03-core-extraction-schema-design.md`,
+  section 0). A merger run can now be scored on it as a declared field of the class: it is
+  part of the class's field list and its type comes from the profile, not from the field name.
+  Under the mailroom profile's `unmapped_fields: heuristic` an expected `agreement_date` key
+  was already typed `date` by its name, so the score of that field on a row does not move;
+  what changes is that the field is declared (a profile with `skip` or `error` would now score
+  it rather than skip or refuse it) and the profile's content hash. No golden or differential
+  parity case moves (`tests/test_golden_parity.py`, `tests/test_differential_*_parity.py`
+  unchanged).
+- The frozen old registry (`tests/fixtures/old_registry_field_types.json`) is not edited: the
+  addition is listed with its reason in `tests/fixtures/intended_field_additions.json`, and
+  `test_every_class_field_type_equals_the_frozen_old_registry` fails on an unlisted
+  difference and on a listed addition that no longer occurs.
+- Scoring profile `version` `2026-11-18` to `2026-12-03`; content hash
+  `606528b88e228a07f181191524b23461cd3f449456cbd8a794260fd02537e970` before,
+  `afe8350d668d6289e1ac180d4b6482be5b430188e76c51811daec4d8da913199` after.

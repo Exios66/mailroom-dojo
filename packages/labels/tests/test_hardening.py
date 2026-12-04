@@ -449,8 +449,8 @@ def test_a_manifest_replaced_between_reading_and_checking_is_a_finding(
 
     real_layer = quality.read_layer
 
-    def read_then_replace(snap: object):  # the data is read, then the manifest changes underneath
-        result = real_layer(snap)  # type: ignore[arg-type]
+    def read_then_replace(snap: object, **kw: object):  # the data is read, then the manifest changes
+        result = real_layer(snap, **kw)  # type: ignore[arg-type]
         manifest = snap.directory / "manifest.json"  # type: ignore[attr-defined]
         manifest.write_text(
             manifest.read_text(encoding="utf-8").replace('"builder"', '"builder_x"', 1), encoding="utf-8"

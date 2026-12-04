@@ -1,5 +1,7 @@
 # Project 2: the labels package and the EDA move
 
+> **Amended 2026-12-03.** `2026-12-03-gold-gate-and-subclass-schemas-design.md` (ADR-0011) adds the `staged` snapshot kind, rank and status, label tiers, review rows v2 and the rule that only a signed gate round makes gold. Decisions 1 and 2 here are read with those changes. See `docs/plans/README.md` for what is current.
+
 Serves requirements R4, R6, R8 and R9 of `docs/specs/2026-11-18-lean-rewrite-design.md`
 (R2 and R3 indirectly: every extraction and classification score is only as good as these
 labels). Package: `packages/labels/` (`mailroom_labels`). Committed data: `labels/<snapshot>/`

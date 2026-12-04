@@ -4,8 +4,9 @@ The v1 analysis found 8 of 25 documents unscorable because only one field was la
 which hid every change in those specialists. This report makes that visible: for each
 class it counts documents (all, verified, with at least one scorable field) and, for every
 field the profile defines (a field with no labels shows zeros), the scorable labels by
-effective status and by the rank that won. A class the profile does not know is listed
-too (with no scorable field), so no labelled document is silently dropped.
+effective status, by the rank that won and by tier (gold, ground_truth, silver). A class
+the profile does not know is listed too (with no scorable field), so no labelled document
+is silently dropped.
 
 ``coverage`` returns plain JSON; ``render_markdown`` renders it. Keys and rows are sorted,
 so two reports over the same input are byte-identical and diffs show real changes.
@@ -16,7 +17,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
-from mailroom_labels.models import RANKS, STATUS_WORDS, DocumentLabels
+from mailroom_labels.models import RANKS, STATUS_WORDS, TIERS, DocumentLabels
 from mailroom_labels.profile import ClientProfile
 
 __all__ = ["coverage", "render_markdown"]
@@ -25,7 +26,12 @@ _UNKNOWN = "(unknown)"
 
 
 def _empty_field() -> dict[str, Any]:
-    return {"scorable": 0, "by_status": {s: 0 for s in STATUS_WORDS}, "by_rank": {r: 0 for r in RANKS}}
+    return {
+        "scorable": 0,
+        "by_status": {s: 0 for s in STATUS_WORDS},
+        "by_rank": {r: 0 for r in RANKS},
+        "by_tier": {t: 0 for t in TIERS},
+    }
 
 
 def coverage(
@@ -61,6 +67,7 @@ def coverage(
             cell["scorable"] += 1
             cell["by_status"][label.status] += 1
             cell["by_rank"][label.rank] += 1
+            cell["by_tier"][label.tier] += 1
 
     totals = {
         "documents": sum(c["documents"] for c in classes.values()),
@@ -110,13 +117,17 @@ def render_markdown(report: Mapping[str, Any]) -> str:
             + " | ".join(f"status {s}" for s in STATUS_WORDS)
             + " | "
             + " | ".join(f"rank {r}" for r in RANKS)
+            + " | "
+            + " | ".join(f"tier {t}" for t in TIERS)
             + " |",
-            "| --- | ---: | " + " | ".join("---:" for _ in (*STATUS_WORDS, *RANKS)) + " |",
+            "| --- | ---: | " + " | ".join("---:" for _ in (*STATUS_WORDS, *RANKS, *TIERS)) + " |",
         ]
         for fname, cell in c["fields"].items():
-            nums = [str(cell["by_status"][s]) for s in STATUS_WORDS] + [
-                str(cell["by_rank"][r]) for r in RANKS
-            ]
+            nums = (
+                [str(cell["by_status"][s]) for s in STATUS_WORDS]
+                + [str(cell["by_rank"][r]) for r in RANKS]
+                + [str(cell["by_tier"][t]) for t in TIERS]
+            )
             lines.append(f"| {_cell(fname)} | {cell['scorable']} | " + " | ".join(nums) + " |")
         lines.append("")
     return "\n".join(lines)

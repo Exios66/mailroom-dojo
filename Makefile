@@ -20,7 +20,7 @@ TYPED_PACKAGES := $(foreach p,common dictionaries engine,$(if $(wildcard package
 DEV_TOOLS := ruff==0.17.5 mypy==2.4.1 codespell==2.4.3 pre-commit==4.7.0 types-PyYAML pytest-xdist
 
 .DEFAULT_GOAL := help
-.PHONY: help install test test-fast lint format typecheck spell boundaries no-patch-layer layout session-links check hooks
+.PHONY: help install test test-fast lint format typecheck spell boundaries no-patch-layer layout session-links check hooks wiki wiki-check
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-15s %s\n", $$1, $$2}'
@@ -76,3 +76,16 @@ check: lint typecheck spell boundaries no-patch-layer layout session-links test 
 
 hooks: ## Install the pre-commit and commit-msg hooks
 	$(BIN)/pre-commit install
+
+# The knowledge wiki (knowledge/_meta/SCHEMA.md). WIKI_REF is the committed state it is built from.
+# Offline: `make wiki` never fetches; run `git fetch origin main` first for the latest main.
+WIKI_REF ?= origin/main
+
+wiki: ## Regenerate the knowledge wiki from WIKI_REF, lint it and rebuild its graph
+	$(PYTHON) tools/wiki/build_wiki.py --ref $(WIKI_REF)
+	$(PYTHON) tools/wiki/wiki.py lint
+	$(PYTHON) tools/wiki/wiki.py graph
+
+wiki-check: ## Lint the committed wiki and test its generator (no files changed)
+	$(PYTHON) tools/wiki/wiki.py lint
+	$(PYTHON) -m pytest -q tests/test_knowledge_wiki.py tests/test_wiki_generator_rules.py

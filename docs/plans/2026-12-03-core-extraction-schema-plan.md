@@ -1,5 +1,7 @@
 # Plan: core extraction schema and field admission
 
+> **Amended 2026-12-03.** `2026-12-03-gold-gate-and-subclass-schemas-design.md` changes steps 0.1, 3 and 4: schema files become per-class and per-subclass lineages, the `staged` rc.19 snapshot is imported, and admission reads gold and ground truth. Do not build steps 3 and 4 from this plan alone; the gold gate build plan (to follow) restates them. See `docs/plans/README.md` for what is current.
+
 Date: 2026-12-03. Design: `docs/plans/2026-12-03-core-extraction-schema-design.md` (approved by
 the owner on 2026-12-03, every threshold in it provisional). Serves R2, R4, R6, R8 and R9 of
 `docs/specs/2026-11-18-lean-rewrite-design.md`. Packages: `packages/labels/` (`mailroom_labels`)
@@ -72,14 +74,19 @@ code.
    `config/splits/runbook-v2/assignments.jsonl` from the sandbox once, with the sandbox commit, the
    source file's sha256, the dataset revision it was drawn on (`ff4ca546`, from the sandbox
    split manifest) and the seed, into a `manifest.json` beside it. Nothing reads the sandbox
-   at run or test time. Only `assignments.jsonl` is copied: the sandbox's `.ids` files are views
-   of it.
+   at run or test time. Only `assignments.jsonl` and the retired lists (`heldout-retired.ids`:
+   10 exposed held-out documents the sandbox retired from its sealed set) are copied: the
+   sandbox's other `.ids` files are views of them. A retired document keeps its set and is
+   counted apart (`heldout-retired`) in the field evidence report.
 5. **Evidence uses the runbook-v2 sets** (`pool`, `calibration`, `dev`, `heldout`), not the Hub's
    `train` and `test`. The Hub split stays in the snapshot rows and in the coverage report.
 6. **The rules gate; a person picks.** The rules file holds every threshold, marked
    `status: provisional` with a pointer to the threshold-method design; the evidence report
    prints that status in its header. Which passing fields form v1 is written in `v1.yaml` with a
-   reason per field.
+   reason per field. The owner's rulings of 2026-12-03 (rules schema v2) scale each truth bar to
+   the scope's documents (`clamp(ceil(share x documents), floor, cap)`), weight silver at half,
+   fail a field with too little gold or ground truth (`unconfirmed_by_truth`), and fail
+   correspondence `urgency` until a field contract defines its ordered scale (`needs_contract`).
 7. **The admission log is hash-chained.** Each JSONL entry carries the canonical hash
    (`mailroom_record.hashing`) of the entry before it, so an edit or a dropped line fails a
    test. The first entry records the v1 core itself (evidence report hash, rules hash, snapshot
