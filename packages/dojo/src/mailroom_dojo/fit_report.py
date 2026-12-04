@@ -28,8 +28,8 @@ def _number(value: Any, places: int = 4) -> str:
     return f"{value:.{places}f}"
 
 
-def _bounded(value: Any, upper: Any) -> str:
-    return f"{_number(value)} (upper {_number(upper)})" if value is not None else "n/a"
+def _bounded(value: Any, upper: Any, places: int = 4) -> str:
+    return f"{_number(value, places)} (upper {_number(upper, places)})" if value is not None else "n/a"
 
 
 def _cutoff(value: Any) -> str:
@@ -111,7 +111,7 @@ def render_report(fitted: Mapping[str, Any]) -> str:
                 _number(item["documents"]),
                 _number(item["scorable_share"]),
                 _bounded(item["reviews_per_million"], item["reviews_per_million_upper"]),
-                _number(item["spend_per_million_usd"], 2),
+                _bounded(item["spend_per_million_usd"], item["spend_per_million_usd_upper"], 2),
             ]
             for name, item in [*sorted(projection["classes"].items()), ("all classes", projection["total"])]
         ]

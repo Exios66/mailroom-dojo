@@ -29,6 +29,7 @@ method:
   seed: {value: 42, reason: "fixed so the same inputs give the same folds and byte-identical fitted output"}
   confidence: {value: 0.95, reason: "the level of the Clopper-Pearson bounds on every out-of-fold rate (design, section 3)"}
   min_documents: {value: 60, provisional: true, reason: "below this a class is not fitted on its own and takes the pooled cutoff"}
+  spend_bootstrap_resamples: {value: 2000, reason: "bootstrap draws behind the upper bound on projected model spend per document; fixed so the fitted bytes repeat"}
   signal_min_auroc_lower: {value: 0.5, reason: "no cutoff on a score whose AUROC lower bound is not above chance: the old sorter's confidence ranked nothing (#57, L3)"}
 
 fitted:

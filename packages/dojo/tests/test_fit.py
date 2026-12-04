@@ -123,6 +123,33 @@ def test_projections_count_unscorable_documents(workspace):
     assert total["spend_per_million_usd"] == pytest.approx(totals["spend"] / 160 * 1_000_000)
 
 
+def test_spend_per_million_carries_a_seeded_bootstrap_upper_bound(workspace):
+    """Spend per million has a percentile-bootstrap upper bound on the mean spend per document,
+    seeded from ``method.seed``: at or above the mean, equal to it when spend never varies, and
+    moved by the seed."""
+    rows = synthetic_rows()
+    for index, item in enumerate(rows):
+        item["spend_usd"] = 0.0001 * (index * 37 % 61)
+    write_rows(workspace["rows"], rows)
+    doc = fit(workspace["registry"], workspace["rows"], inputs={})
+    assert doc["method"]["spend_bootstrap_resamples"]["value"] > 0
+    items = doc["projections"]["route.archive_cutoff"]
+    for item in [*items["classes"].values(), items["total"]]:
+        assert item["spend_per_million_usd_upper"] > item["spend_per_million_usd"]
+        assert item["spend_per_million_usd_upper"] < 0.006 * 1_000_000
+    text = workspace["registry"].read_text(encoding="utf-8")
+    workspace["registry"].write_text(text.replace("seed: {value: 42", "seed: {value: 43"), encoding="utf-8")
+    reseeded = fit(workspace["registry"], workspace["rows"], inputs={})["projections"]["route.archive_cutoff"]
+    assert reseeded["total"]["spend_per_million_usd_upper"] != items["total"]["spend_per_million_usd_upper"]
+    for item in rows:
+        item["spend_usd"] = 0.005
+    write_rows(workspace["rows"], rows)
+    flat = fit(workspace["registry"], workspace["rows"], inputs={})["projections"]["route.archive_cutoff"][
+        "total"
+    ]
+    assert flat["spend_per_million_usd_upper"] == pytest.approx(flat["spend_per_million_usd"])
+
+
 def test_a_binding_ceiling_is_listed_with_what_it_cost(workspace):
     """A tight ceiling that moves a cutoff is listed in ``ceiling_binding`` with its extra wrong archives."""
     text = workspace["registry"].read_text(encoding="utf-8")

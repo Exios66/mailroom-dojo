@@ -17,7 +17,8 @@ Lines file, and returns the fitted document:
   included, since they still pass the decision point and cost spend): ``documents``,
   ``scorable_share``, projected reviews per million (the scorable rows' out-of-fold reviews
   plus the unscorable rows the final cutoff reviews, over every row, with a Clopper-Pearson
-  upper bound on that count) and model spend per million (mean spend times a million). They
+  upper bound on that count) and model spend per million (mean spend times a million, with a
+  seeded percentile-bootstrap upper bound, ``method.spend_bootstrap_resamples`` draws). They
   are projections, not measurements: one document mix, one set of prices, no queueing;
 - ``ceiling_binding``: every fitted id and class whose cutoff the review ceiling moved, with
   the extra wrong archives and extra mean cost (review units per document) it caused on the
@@ -39,6 +40,7 @@ import dataclasses
 import math
 import numbers
 import os
+import random
 import tempfile
 from collections import Counter
 from collections.abc import Mapping, Sequence
@@ -53,6 +55,7 @@ from mailroom_common.jsonl import iter_jsonl
 from mailroom_common.thresholds import Registry, load_registry, registry_sha256
 from mailroom_common.yamlio import load_yaml
 
+from .statistics.bootstrap import percentile_indices, resample_means
 from .statistics.calibration import clopper_pearson_upper
 from .statistics.cost import ClassFit, Costs, FitRow, cross_fit_by_class, sweep
 
@@ -76,7 +79,14 @@ FIT_SPLIT = "dev"
 PER_MILLION = 1_000_000
 ROW_FIELDS = tuple(field.name for field in dataclasses.fields(FitRow))
 COST_IDS = ("wrong_archive", "missed_key_field", "dollars_per_review")
-METHOD_IDS = ("folds", "seed", "confidence", "min_documents", "signal_min_auroc_lower")
+METHOD_IDS = (
+    "folds",
+    "seed",
+    "confidence",
+    "min_documents",
+    "signal_min_auroc_lower",
+    "spend_bootstrap_resamples",
+)
 POLICY_IDS = ("review_ceiling_share",)
 #: The modules whose code decides the fitted values; their bytes are hashed into ``inputs``.
 CODE_FILES = ("fit.py", "statistics/cost.py", "statistics/signal_check.py", "statistics/calibration.py")
@@ -197,13 +207,34 @@ def _fit_dict(fit: ClassFit) -> dict[str, Any]:
     return {key: value for key, value in dataclasses.asdict(fit).items() if key != "doc_class"}
 
 
-def _projection(fits: Sequence[ClassFit], rows: Sequence[FitRow], confidence: float) -> dict[str, Any]:
+@dataclasses.dataclass(frozen=True)
+class _SpendBound:
+    """How the spend bound is drawn: the method's seed, resample count and confidence."""
+
+    seed: int
+    resamples: int
+    confidence: float
+
+
+def _spend_upper(rows: Sequence[FitRow], bound: _SpendBound) -> float | None:
+    """The one-sided percentile-bootstrap upper bound on the mean spend per document, at
+    ``bound.confidence``; ``None`` below two documents. Rows are taken in document id order and
+    the generator is seeded from ``method.seed``, so the same inputs give the same number."""
+    if len(rows) < 2:
+        return None
+    spend = [row.spend_usd for row in sorted(rows, key=lambda row: row.doc_id)]
+    means = sorted(resample_means(spend, bound.resamples, random.Random(bound.seed)))
+    return means[percentile_indices(bound.resamples, 2 * (1 - bound.confidence))[1]]
+
+
+def _projection(fits: Sequence[ClassFit], rows: Sequence[FitRow], bound: _SpendBound) -> dict[str, Any]:
     """Reviews and spend per million documents over ``rows`` (every row of ``fits``' classes).
 
     An unscorable row still passes the decision point and still costs spend: it is reviewed when
     its score is below its class's final cutoff (or the class has none), else archived. Reviews
     are the scorable rows' out-of-fold reviews plus those, over every row, with a
-    Clopper-Pearson upper bound on that combined count.
+    Clopper-Pearson upper bound on that combined count. Spend per million carries a seeded
+    percentile-bootstrap upper bound on the mean spend per document.
     """
     cutoffs = {fit.doc_class: fit.cutoff for fit in fits}
     documents = len(rows)
@@ -215,13 +246,15 @@ def _projection(fits: Sequence[ClassFit], rows: Sequence[FitRow], confidence: fl
     )
     reviewed = sum(fit.reviewed for fit in fits) + unscorable_reviewed
     spend = math.fsum(row.spend_usd for row in rows)
-    upper = clopper_pearson_upper(reviewed, documents, confidence=confidence)
+    upper = clopper_pearson_upper(reviewed, documents, confidence=bound.confidence)
+    spend_upper = _spend_upper(rows, bound)
     return {
         "documents": documents,
         "scorable_share": scorable / documents if documents else None,
         "reviews_per_million": reviewed / documents * PER_MILLION if documents else None,
         "reviews_per_million_upper": upper * PER_MILLION if upper is not None else None,
         "spend_per_million_usd": spend / documents * PER_MILLION if documents else None,
+        "spend_per_million_usd_upper": spend_upper * PER_MILLION if spend_upper is not None else None,
     }
 
 
@@ -255,6 +288,15 @@ def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str
         "signal_min_auroc_lower": float(method["signal_min_auroc_lower"]["value"]),
         "review_ceiling_share": float(policy["review_ceiling_share"]["value"]),
     }
+    bound = _SpendBound(
+        seed=arguments["seed"],
+        resamples=_whole(method["spend_bootstrap_resamples"]["value"], "method.spend_bootstrap_resamples"),
+        confidence=arguments["confidence"],
+    )
+    if bound.resamples < 1:
+        raise ConfigError(
+            "the spend bound needs at least one resample", entry="method.spend_bootstrap_resamples"
+        )
     registered = [entry_id.removeprefix("fitted.") for entry_id in registry.fitted_ids()]
     unknown = sorted({row.decision_point for row in rows} - set(registered))
     if unknown:
@@ -280,11 +322,11 @@ def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str
                 fit.doc_class: _projection(
                     [fit],
                     [row for row in point_rows if row.doc_class == fit.doc_class],
-                    arguments["confidence"],
+                    bound,
                 )
                 for fit in fits
             },
-            "total": _projection(fits, point_rows, arguments["confidence"]),
+            "total": _projection(fits, point_rows, bound),
         }
         breaches += [{"id": point, "class": fit.doc_class} for fit in fits if fit.ceiling_breached]
         binding += [
