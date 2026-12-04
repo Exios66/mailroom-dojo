@@ -99,7 +99,7 @@ def test_the_committed_sets() -> None:
         "current": (
             "hub-ccd040f6",
             "interim-2026-11-01",
-            "near-gold-2026-11-30-r3",
+            "near-gold-2026-11-30-r4",
             "gold-review-2026-11-18-r2",
             "subclass-corrections-df4dfd1",
         ),

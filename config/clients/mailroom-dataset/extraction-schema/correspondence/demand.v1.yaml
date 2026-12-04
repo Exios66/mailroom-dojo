@@ -9,7 +9,7 @@ version: 1
 family: null
 base:
   id: correspondence/core@v1
-  sha256: 36e1203913db61ce31eb30bb79501f02642fb3ac73cbd5f60b1669d3d8aa9781
+  sha256: 28471911b9792dfdaf7daab26ef291be45f33bb4c836ec9ac640521f234010a7
 hash: c6bbed868eadb1d4450ef73cf0a70997f32b556d5caf2e7efed8696bf3d2dabd
 selection_status: selected
 derived_from:

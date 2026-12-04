@@ -1,6 +1,6 @@
 """Extraction schema lineages: one versioned core schema per class, one per family of subclasses
-and one per subclass (gold gate design, section 1; merger and contract design, section 2; plan,
-step G2; ADR-0010).
+and one per subclass (gold gate design, section 1; merger and contract design, section 2, after
+PR #22 merges; plan, step G2; ADR-0010).
 
 Files, all in a client's ``extraction-schema/`` folder:
 
@@ -49,12 +49,14 @@ selection, writes a new version of every lineage it reaches, even when no field 
 file is written under a temporary ``.partial`` name and renamed into place (the next write removes
 a stale one), and the log is appended after the files. A run whose process stops in between
 leaves unlogged files: the next run logs each one it derives byte for byte, and replaces one its
-changed inputs derive differently, under the same version number. A process that stops mid-append
+changed inputs derive differently, under the same version number. An unlogged file is taken for
+such output only when it is the version after the lineage's last logged one; any other is a
+stray every run refuses, since a lineage's versions run from v1 without a gap. A process that stops mid-append
 leaves a torn last log line, which every later write refuses until a person removes that line (it
 carries no committed version). Nothing is fsynced, so a power loss is not covered. Writes are not
 locked: run one derivation at a time. ``check_lineages`` lists every problem: a broken log chain,
-a lineage file with no matching entry, an entry with no matching file, an invalid lineage file,
-and a lineage whose derivation is stale.
+a lineage file with no matching entry, an entry with no matching file, a gap in a lineage's
+versions, an invalid lineage file, and a lineage whose derivation is stale.
 """
 
 from __future__ import annotations
@@ -127,7 +129,7 @@ GENERATED_HEADER = (
 )
 _FILE_RE = re.compile(r"^(?P<slug>[a-z0-9_]+)\.v(?P<version>[1-9][0-9]*)\.yaml$")
 _NAME_RE = re.compile(r"^[a-z][a-z0-9_]*$")
-_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_DATE_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")  # ASCII digits only
 _STATUSES = ("provisional", "approved")
 
 
@@ -190,8 +192,8 @@ def _is_count(value: Any) -> bool:
 @dataclass(frozen=True)
 class Calibration:
     """How ``derive_schemas.py --calibrate`` sweeps the policy (merger and contract design,
-    section 2): the values tried for each policy key, the resamples, the seed and the stability
-    an add must keep."""
+    section 2, after PR #22 merges): the values tried for each policy key, the resamples, the
+    seed and the stability an add must keep."""
 
     resamples: int
     min_stability: Fraction
@@ -246,9 +248,12 @@ def _policy_value_problem(key: str, value: Any) -> str | None:
     if key in SHARE_KEYS and not _is_share(value):
         return f"{key} must be a share in (0, 1]"
     if key in LIFT_KEYS and not (
-        isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 1
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(value)
+        and value >= 1
     ):
-        return f"{key} must be a number of at least 1"
+        return f"{key} must be a finite number of at least 1"
     if key in COUNT_KEYS and not _is_count(value):
         return f"{key} must be a whole number of at least 0"
     if key in ("family_member_min_docs", "family_min_members_reaching") and _is_count(value) and value < 1:
@@ -279,7 +284,7 @@ def _parse_calibration(raw: Any, current: Mapping[str, Any], problems: list[str]
             bad = [v for v in values if _policy_value_problem(key, v) is not None]
             if bad:
                 problems.append(f"calibration.grid.{key}: invalid values {bad}")
-                continue
+                continue  # an invalid value may be unhashable: no set() over it
             if len(set(values)) != len(values):
                 problems.append(f"calibration.grid.{key} lists a value twice")
             if key in current and current[key] not in values:
@@ -457,7 +462,7 @@ def _picks(
         signed = item.get("signed_off")
         if isinstance(signed, date):
             signed = signed.isoformat()
-        if signed is not None and not (isinstance(signed, str) and _DATE_RE.match(signed)):
+        if signed is not None and not (isinstance(signed, str) and _DATE_RE.fullmatch(signed)):
             problems.append(f"{where}[{i}]: signed_off must be the sign-off date, YYYY-MM-DD")
             continue
         if signed is not None and rationale is None:
@@ -515,12 +520,16 @@ def _families(
         if not _one_line(body["reason"]):
             problems.append(f"{fwhere}.reason: must be one non-empty line")
         rulings: dict[str, tuple[str, str]] = {}
-        for i, r in enumerate(body.get("rulings") or []):
+        rulings_raw = body.get("rulings") or []
+        if not isinstance(rulings_raw, list):
+            problems.append(f"{fwhere}.rulings: must be a list")
+            rulings_raw = []
+        for i, r in enumerate(rulings_raw):
             if not isinstance(r, dict) or set(r) != {"field", "date", "ruling"}:
                 problems.append(f"{fwhere}.rulings[{i}]: must be exactly {{field, date, ruling}}")
                 continue
             when = r["date"].isoformat() if isinstance(r["date"], date) else r["date"]
-            if not isinstance(when, str) or not _DATE_RE.match(when):
+            if not isinstance(when, str) or not _DATE_RE.fullmatch(when):
                 problems.append(f"{fwhere}.rulings[{i}]: date must be the ruling's date, YYYY-MM-DD")
             elif not isinstance(r["field"], str) or not _NAME_RE.fullmatch(r["field"]):
                 problems.append(f"{fwhere}.rulings[{i}]: field must be a field name")
@@ -618,6 +627,8 @@ def parse_selection(
             if in_core:
                 problems.append(f"{swhere}: add names core fields {in_core}")
             subs[sub] = SubclassSelection(add=add, candidates=cand)
+        if problems:
+            continue  # the slice hash reads only a valid body (a key of another type cannot sort)
         classes[cls] = ClassSelection(
             core=core,
             candidates=candidates,
@@ -727,7 +738,10 @@ def check_inputs_agree(inputs: DerivationInputs) -> None:
 
 
 def _summary(row: Mapping[str, Any]) -> dict[str, Any]:
-    """The evidence numbers a lineage entry records: counts per tier, no values."""
+    """The evidence numbers a lineage entry records: counts per tier, no values. ``valued_dev``
+    is the count in the ``dev`` set, the one set the evidence rules' ``valued_in_set`` bars name
+    (``evidence-rules.yaml``); the key is part of the v1 file format, so naming another set
+    would re-version every lineage file and needs a new format version."""
     return {
         "labelled": row["labelled"],
         "valued": row["valued"],
@@ -1577,16 +1591,26 @@ _BASE_RE = re.compile(r"(?P<cls>[a-z0-9_]+)/(?P<lineage>core|families/[a-z0-9_]+
 
 
 def load_lineages(schema_dir: Path | str) -> Lineages:
-    """Read and validate every lineage file under ``schema_dir/<class>/``: each file's own
-    structure and hash, each family file's derivation from the core version it names, and each
-    subclass file's from the core or family version it names. Raises ``ConfigError`` on the
-    first invalid file."""
+    """Read and validate every lineage file under ``schema_dir/<class>/``: each lineage's versions
+    run from v1 without a gap, and each file's own structure and hash, each family file's
+    derivation from the core version it names, and each subclass file's from the core or family
+    version it names. Raises ``ConfigError`` on the first invalid file."""
     schema_dir = Path(schema_dir)
     files: dict[str, dict[str, dict[int, LineageFile]]] = {}
     raws: list[tuple[LineageFile, dict[str, Any], Path]] = []
     for cls_dir in sorted(p for p in schema_dir.iterdir() if p.is_dir()):
         cls = cls_dir.name
-        for path, lineage in _lineage_paths(cls_dir):
+        paths = _lineage_paths(cls_dir)
+        found: dict[str, list[int]] = {}
+        for path, lineage in paths:
+            m = _FILE_RE.match(path.name)
+            assert m is not None
+            found.setdefault(lineage, []).append(int(m["version"]))
+        for lineage, versions in sorted(found.items()):
+            gap = _version_gap(f"{cls}/{lineage}", versions)
+            if gap is not None:
+                raise ConfigError(cls_dir, [gap])
+        for path, lineage in paths:
             rel = path.relative_to(schema_dir).as_posix()
             m = _FILE_RE.match(path.name)
             assert m is not None
@@ -1629,14 +1653,26 @@ def effective_schema(doc_class: str, subclass: str | None, *, schema_dir: Path |
 
 
 def read_log(path: Path) -> tuple[list[dict[str, Any]], list[str]]:
-    """The log's entries and every chain problem: a line that is not canonical JSON, a ``seq``
-    out of order, or a ``prev`` that is not the sha256 of the line before it."""
+    """The log's entries and every chain problem: a torn last line (a file that does not end in a
+    newline, left by a process that stopped mid-append), a line that is not canonical JSON, a
+    ``seq`` out of order, or a ``prev`` that is not the sha256 of the line before it."""
     if not path.exists():
         return [], []
     entries: list[dict[str, Any]] = []
     problems: list[str] = []
+    try:
+        text = path.read_bytes().decode("ascii")  # canonical JSON is ASCII
+    except UnicodeDecodeError:
+        return [], [f"{path.name}: not ASCII, so not canonical JSON lines"]
+    lines = text.split("\n")
+    tail = lines.pop()  # empty when the file ends in a newline
+    if tail:
+        problems.append(
+            f"{path.name} line {len(lines) + 1}: torn (no trailing newline); a person must remove "
+            "that line before any write"
+        )
     prev: str | None = None
-    for i, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+    for i, line in enumerate(lines, start=1):
         try:
             entry = json.loads(line)
         except json.JSONDecodeError:
@@ -1700,16 +1736,41 @@ def _latest_version(schema_dir: Path, cls: str, lineage: str) -> int:
     return max(versions, default=0)
 
 
+def _version_gap(lineage: str, versions: Iterable[int]) -> str | None:
+    """The problem with a lineage whose versions do not run from v1 without a gap, else None."""
+    present = set(versions)
+    missing = sorted(set(range(1, max(present, default=0) + 1)) - present)
+    if not missing:
+        return None
+    listed = ", ".join(f"v{v}" for v in missing)
+    return f"{lineage}: versions must run from v1 without a gap; missing {listed}"
+
+
 def _choose(
     schema_dir: Path, cls: str, lineage: str, render: Callable[[int], str], logged: frozenset[str]
 ) -> tuple[int, str, bool, bool]:
     """Keep the latest version when the derivation renders it byte for byte; otherwise the next.
-    A latest version that is not in the log was written by a run that stopped before logging it:
-    it is not committed, so a changed derivation takes its number (and replaces it)."""
+    A latest version that is not in the log, and is the one after the last logged version, was
+    written by a run that stopped before logging it: it is not committed, so a changed derivation
+    takes its number (and replaces it). An unlogged latest version any higher is a stray, refused."""
     latest = _latest_version(schema_dir, cls, lineage)
     if latest:
-        text = render(latest)
         rel = f"{cls}/{lineage}.v{latest}.yaml"
+        if rel not in logged:
+            prefix = f"{cls}/{lineage}.v"
+            numbers = [
+                r[len(prefix) : -len(".yaml")] for r in logged if r.startswith(prefix) and r.endswith(".yaml")
+            ]
+            last_logged = max((int(n) for n in numbers if n.isdigit()), default=0)
+            if latest != last_logged + 1:
+                raise ConfigError(
+                    schema_dir / rel,
+                    [
+                        f"unlogged and not the next version after the last logged v{last_logged}; "
+                        "a person must remove it (a lineage's versions run from v1 without a gap)"
+                    ],
+                )
+        text = render(latest)
         if (schema_dir / rel).read_text(encoding="utf-8") == text:
             return latest, text, False, False
         if rel not in logged:
@@ -1721,11 +1782,16 @@ def _previous_fields(schema_dir: Path, cls: str, lineage: str, version: int) -> 
     path = schema_dir / cls / f"{lineage}.v{version - 1}.yaml"
     if version <= 1 or not path.is_file():
         return None  # a missing older version is the check's to report, never a crash here
-    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-    if not isinstance(raw, dict):
-        return None
+    raw, _ = _read_yaml(path)  # refuses a key given twice, as every other read does
     key = "fields" if lineage == CORE else "effective"
-    return {f["name"]: f["status"] for f in raw.get(key) or []}
+    entries = raw.get(key) if isinstance(raw, dict) else None
+    if not isinstance(entries, list) or not all(
+        isinstance(f, dict) and isinstance(f.get("name"), str) and isinstance(f.get("status"), str)
+        for f in entries
+    ):
+        rel = path.relative_to(schema_dir).as_posix()
+        raise ConfigError(path, [f"{rel}: {key} must list fields with a name and a status"])
+    return {f["name"]: f["status"] for f in entries}
 
 
 def _change(previous: dict[str, str] | None, current: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
@@ -1745,7 +1811,7 @@ def plan_lineages(inputs: DerivationInputs, schema_dir: Path | str) -> list[Plan
     check_inputs_agree(inputs)
     try:
         return _plan(inputs, Path(schema_dir))
-    except (TypeError, KeyError, AttributeError) as exc:
+    except (TypeError, KeyError, AttributeError, ValueError) as exc:  # ValueError: a NaN or inf count
         raise ConfigError(
             None, [f"the evidence report is malformed: {exc.__class__.__name__} {exc}"]
         ) from exc
@@ -1848,7 +1914,7 @@ def _plan(inputs: DerivationInputs, schema_dir: Path) -> list[PlannedFile]:
 def write_lineages(planned: Sequence[PlannedFile], schema_dir: Path | str, *, date: str) -> list[PlannedFile]:
     """Write every changed lineage file as a new version and append its log entry. Never
     overwrites a committed file. Returns what was written."""
-    if not _DATE_RE.match(date):
+    if not _DATE_RE.fullmatch(date):
         raise ValueError("date must be YYYY-MM-DD")
     schema_dir = Path(schema_dir)
     log = schema_dir / LOG_NAME
@@ -1896,6 +1962,15 @@ def check_lineages(planned: Sequence[PlannedFile], schema_dir: Path | str) -> li
         for path in sorted(cls_dir.rglob("*")):
             if path.is_file():
                 on_disk[path.relative_to(schema_dir).as_posix()] = sha256(path.read_bytes()).hexdigest()
+    versions: dict[str, list[int]] = {}
+    for rel in on_disk:
+        head, _, name = rel.rpartition("/")
+        if m := _FILE_RE.fullmatch(name):
+            versions.setdefault(f"{head}/{m['slug']}", []).append(int(m["version"]))
+    for lineage, found in sorted(versions.items()):
+        gap = _version_gap(lineage, found)
+        if gap is not None:
+            problems.append(gap)
     logged: dict[str, str] = {}
     for e in entries:
         if e.get("kind") != "derive":

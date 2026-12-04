@@ -14,13 +14,15 @@ lineages) reads. Nothing here builds a schema file, a lineage or an admission.
 
 ## Step 0.1: the 2026-11-30 near-gold labels
 
-- `labels/near-gold-2026-11-30-r3/`: the sandbox's `data/labels/gold-overlay` at
+- `labels/near-gold-2026-11-30-r4/`: the sandbox's `data/labels/gold-overlay` at
   `df4dfd1abdf40df875454a04371a83ac3d35a831`, imported with `import-near-gold` (command in
   `packages/labels/README.md`, "Rebuild the committed snapshots"). 1,922 rows: contract 413,
   corporate_record 447, correspondence 1,000, merger_agreement 62. It replaces two imports of the
   same overlay that were never merged: `near-gold-2026-11-30` (its 31 known-warning reasons said
-  "stale: never truth", which was wrong) and `near-gold-2026-11-30-r2` (head-cut excerpts, no
-  pointer to the full span).
+  "stale: never truth", which was wrong), `near-gold-2026-11-30-r2` (head-cut excerpts, no
+  pointer to the full span) and `near-gold-2026-11-30-r3` (the same rows, byte for byte, but its
+  manifest also pointed at a branch commit holding the full excerpts, which a squash merge drops;
+  r4 drops that pointer).
 - The 31 rows that name another subclass than the Hub index are documents whose Hub subclass a
   sandbox review corrected (`data/labels/review/subclass_corrections.jsonl` at `df4dfd1`, verdict
   `correct`). `labels/subclass-corrections-df4dfd1/` (kind `subclass_correction`, 67 decisions:
@@ -31,8 +33,8 @@ lineages) reads. Nothing here builds a schema file, a lineage or an admission.
   contract documents move between subclasses. The 31 warnings stay known, with that reason.
 - Evidence excerpts longer than 240 characters (`overlay-import.yaml`) are replaced by a concise
   excerpt centred on the label value, which is the evidence of record; a `full_span` pointer
-  (no text) names the full excerpt at `df4dfd1` and the window's offsets in it, and the full
-  excerpts are also in this repository's history at commit `5529a2a`. Of 13,570 excerpts, 646
+  (no text) names the full excerpt at `df4dfd1` and the window's offsets in it; the sandbox at
+  that commit is where the full excerpts live. Of 13,570 excerpts, 646
   were shortened: value inside the window 123, list partly inside 148, value not found in the
   full excerpt either 335, value longer than the cap 40. `mailroom-labels check-full-spans`
   re-derived all 646 from the sandbox files at `df4dfd1` (646 agree).

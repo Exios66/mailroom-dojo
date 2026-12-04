@@ -1,7 +1,7 @@
 # Hand-off: schema lineages (gold gate plan, step G2)
 
-Branch `claude/project-thread-tujkjj`, built on `claude/gallant-knuth-pt23ag` (core plan steps 0.1
-to 2 and G1). Plan: `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-plan.md`, step G2.
+Branch `claude/project-thread-tujkjj`, built on `main` after #20 (core plan steps 0.1 to 2 and
+G1) squash-merged as `8a54d80`. Plan: `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-plan.md`, step G2.
 
 ## What is here
 
@@ -9,8 +9,9 @@ to 2 and G1). Plan: `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-plan.m
   fields per class and the subclass add candidates, each with a reason (hand-written).
 - `derivation-rules.yaml` beside it: `subclass_exclude_valued_share` 0.10,
   `subclass_min_docs` 10, `subclass_max_adds` 1 and `provisional_rules: [unconfirmed_by_truth]`,
-  all provisional until the threshold method moves them into `config/thresholds.yaml`.
-- 60 lineage files, version 1 (5 cores, 55 subclasses), and `admission-log.jsonl` with one
+  all provisional until the threshold method moves them into `config/thresholds.yaml`
+  (threshold method task 1, not on main yet).
+- 63 lineage files, version 1 (5 cores, 3 families, 55 subclasses), and `admission-log.jsonl` with one
   `derive` entry each, written by `python packages/labels/scripts/derive_schemas.py --date
   2026-12-04` from the committed `field-evidence-2026-12-03` report.
 - `mailroom_labels.extraction_schema`: `load_lineages`, `Lineages.effective_schema`,
@@ -52,10 +53,14 @@ contract `contract_value`, `dispute_forum` (unconfirmed only), `effective_date`.
   `profile.yaml`: the profile's sha256 is in the evidence report's header and the report's
   sha256 is in every core file, so writing the schemas into the profile would make the three
   chase each other. G3 decides how the Dojo's scoring profile takes it.
-- Every core file records the sha256 of each input (selection, both rule files, contracts file,
-  report) and each subclass file its core file's sha256, so any byte change to an input, a
+- Every core file records the sha256 of each input (its class's slice of the selection, both rule
+  files, contracts file, report), each family file its core file's sha256 and each subclass file
+  its base's sha256, so any byte change to a rule file, the contracts file or the report, a
   comment included, writes a new version of every lineage it reaches, even when no field list
-  moves. Nothing changes silently, at the price of version churn.
+  moves. Nothing changes silently, at the price of version churn. The selection is hashed per
+  class from its parsed data, so a comment in it, or an edit to another class, moves no lineage;
+  the calibration report records the whole selection file's sha256, so any byte change to it
+  does change that report.
 - The design writes `base: <class>/core@v<N>#<hash>`; the files write `base: {id, sha256}` with
   the core **file's** sha256 (not the schema hash), so any change to the core file, reasons and
   evidence included, is caught.
@@ -115,3 +120,15 @@ spreading a subclass's labelled documents over its sets by their documents (the 
 labelled documents per set only for a class; a `labelled_by_set` on a subclass row is used when
 present), so the held-out check is an estimate until the evidence report carries that count; with two
 members the two-member floor, not the quorum, is what binds.
+
+## After #20 merged (2026-12-04)
+
+This branch merged #20's final head (`08de873`) and `main` (`8a54d80`). #20's r4 re-import
+changed only the label set's manifest hash in the field evidence report, so every lineage
+re-derived. Nothing from this branch had merged, so v1 was regenerated rather than released as a
+v2 that differs only in provenance (the same call as before the first pull request, above): the
+63 lineage files and the 63 log entries are identical to the previous ones once sha256 values
+are masked; only `derived_from.evidence_report.sha256` and `base.sha256` changed. The
+calibration report was rewritten by `--calibrate` (one line: its input hash) and still chooses
+the current policy. The family-layer review fixes that followed dropped the `property_casualty`
+family, so the lineage count is now 62, and re-derived v1 once more for the same reason.

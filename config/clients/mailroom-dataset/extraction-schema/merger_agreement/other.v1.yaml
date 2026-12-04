@@ -9,7 +9,7 @@ version: 1
 family: null
 base:
   id: merger_agreement/core@v1
-  sha256: 63725de19a0a4dd19e27917daaecb6ef86844535a1e7926957d45f2427cdb35a
+  sha256: f62c031d84923ac2536d7dcf534f9cada6a89adf19e5dce9267d59b21a4b1224
 hash: 5b53be271ba689f564415a2fa4a05e30151cf59e4885a76681584b4358ed03cb
 selection_status: placeholder
 selection_note: 'Held until the MAUD-grounded merger design replaces it (owner direction, 2026-12-04):

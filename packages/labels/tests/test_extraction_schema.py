@@ -304,15 +304,20 @@ def test_derivation_is_byte_identical_across_runs(tmp_path: Path) -> None:
     assert tree(tmp_path / "a") == a
 
 
-def test_committed_lineages_are_current(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
+def _script() -> Any:
     import importlib.util
 
     spec = importlib.util.spec_from_file_location("derive_schemas_script", SCRIPT)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    return module
+
+
+def test_committed_lineages_are_current(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    module = _script()
     monkeypatch.chdir(ROOT)
     assert module.main(["--check"]) == 0, capsys.readouterr().out
     lineages = load_lineages(SCHEMA_DIR)
@@ -639,8 +644,14 @@ def test_a_hand_edited_hash_fails_the_load(tmp_path: Path) -> None:
         load_lineages(tmp_path)
 
 
-@pytest.mark.parametrize("edit", ["edit", "drop", "swap"])
+@pytest.mark.parametrize("edit", ["edit", "drop", "swap", "renumber"])
 def test_the_log_chain_detects_an_edited_dropped_or_reordered_line(tmp_path: Path, edit: str) -> None:
+    """``renumber`` gives line 3 the wrong seq and re-chains every prev, so only seq can tell."""
+    import json as _json
+    from hashlib import sha256 as _sha256
+
+    from mailroom_labels.extraction_schema import canonical_json
+
     derive_into(tmp_path)
     log = tmp_path / LOG_NAME
     lines = log.read_text().splitlines()
@@ -649,13 +660,53 @@ def test_the_log_chain_detects_an_edited_dropped_or_reordered_line(tmp_path: Pat
         lines[2] = lines[2].replace('"date":"2026-12-04"', '"date":"2026-12-03"')
     elif edit == "drop":
         del lines[2]
-    else:
+    elif edit == "swap":
         lines[1], lines[2] = lines[2], lines[1]
+    else:
+        prev = None
+        for i, line in enumerate(lines):
+            entry = {**_json.loads(line), "prev": prev}
+            if i == 2:
+                entry["seq"] = 9
+            lines[i] = canonical_json(entry)
+            prev = _sha256(lines[i].encode()).hexdigest()
     log.write_text("\n".join(lines) + "\n")
     assert read_log(log)[1], "the chain must break"
     assert check_lineages(plan_lineages(inputs(), tmp_path), tmp_path)
     with pytest.raises(ConfigError):
         write_lineages([], tmp_path, date="2026-12-05")
+
+
+@pytest.mark.parametrize("cut", [10, 1], ids=["mid_line", "at_the_newline"])
+def test_a_torn_last_log_line_is_refused_and_never_appended_to(tmp_path: Path, cut: int) -> None:
+    """Regression (G2 review, finding 1): a log torn exactly at its final newline read as intact,
+    and the next write appended onto that line, corrupting a committed entry."""
+    derive_into(tmp_path)
+    log = tmp_path / LOG_NAME
+    torn = log.read_bytes()[:-cut]
+    log.write_bytes(torn)
+    assert any("torn" in p for p in read_log(log)[1])
+    sel = copy.deepcopy(SELECTION_RAW)
+    sel["classes"]["letter"]["core"] = sel["classes"]["letter"]["core"][:2]
+    with pytest.raises(ConfigError, match="torn"):
+        write_lineages(plan_lineages(inputs(selection=sel), tmp_path), tmp_path, date="2026-12-05")
+    assert log.read_bytes() == torn
+
+
+def test_a_stray_file_above_the_next_version_is_refused_not_adopted(tmp_path: Path) -> None:
+    """Regression (G2 review, finding 2): an unlogged email.v5 beside a logged v1 was taken for a
+    crashed run's output and replaced at v5; versions must run from v1 without a gap."""
+    derive_into(tmp_path)
+    (tmp_path / "letter/email.v5.yaml").write_text("stray\n")
+    sel = copy.deepcopy(SELECTION_RAW)
+    sel["classes"]["letter"]["core"] = sel["classes"]["letter"]["core"][:2]
+    with pytest.raises(ConfigError, match="not the next version"):
+        plan_lineages(inputs(selection=sel), tmp_path)
+    assert (tmp_path / "letter/email.v5.yaml").read_text() == "stray\n"
+    gap = "letter/email: versions must run from v1 without a gap; missing v2, v3, v4"
+    assert gap in check_lineages([], tmp_path)
+    with pytest.raises(ConfigError, match="without a gap"):
+        load_lineages(tmp_path)
 
 
 def test_a_lineage_file_with_no_log_entry_fails_the_check(tmp_path: Path) -> None:
@@ -809,9 +860,17 @@ def test_subclasses_sharing_a_file_name_are_refused(tmp_path: Path) -> None:
         plan_lineages(DerivationInputs(**{**inp.__dict__, "profile": clashing}), tmp_path)
 
 
-def test_a_bad_date_is_refused(tmp_path: Path) -> None:
+@pytest.mark.parametrize("bad", ["4 Dec 2026", "2026-12-04\n", "../../2026-12-04"])
+def test_a_bad_date_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, bad: str) -> None:
+    """Regression (G2 review, finding 9): a date with a trailing newline passed the ``$`` match,
+    and ``--calibrate --date`` went unchecked into the report's file name."""
     with pytest.raises(ValueError, match="YYYY-MM-DD"):
-        write_lineages(plan_lineages(inputs(), tmp_path), tmp_path, date="4 Dec 2026")
+        write_lineages(plan_lineages(inputs(), tmp_path), tmp_path, date=bad)
+    module = _script()
+    monkeypatch.setattr(module, "run_calibration", lambda _args: 0)  # never reached
+    with pytest.raises(SystemExit) as exit_info:
+        module.main(["--calibrate", "--date", bad, "--reports", str(tmp_path)])
+    assert exit_info.value.code == 2
 
 
 def test_a_logged_but_missing_file_and_a_double_entry_fail_the_check(tmp_path: Path) -> None:
@@ -877,6 +936,22 @@ def test_a_missing_older_version_is_listed_not_raised(tmp_path: Path) -> None:
     assert "letter/email.v1.yaml: logged but missing" in problems
 
 
+@pytest.mark.parametrize("edit", ["not_a_field_entry", "duplicate_key"])
+def test_a_malformed_previous_version_is_named_when_a_change_is_logged(tmp_path: Path, edit: str) -> None:
+    """Regression (G2 review, finding 14): the log's ``change`` read the previous version with a
+    loader that takes the last of two equal keys and reported a bad entry as a malformed report."""
+    derive_into(tmp_path)
+    path = tmp_path / "letter/email.v1.yaml"
+    if edit == "not_a_field_entry":
+        _rewrite(path, lambda raw: raw.update(effective=[5]))
+    else:
+        path.write_text(path.read_text() + "effective: []\n")
+    rep = report()
+    rep["classes"]["letter"]["fields"]["sent_on"]["by_subclass"]["email"] = sub_row(0, 40)
+    with pytest.raises(ConfigError, match="letter/email.v1.yaml"):
+        plan_lineages(inputs(rep=rep), tmp_path)
+
+
 @pytest.mark.parametrize("block", ["evidence_rules", "contracts", "profile"])
 def test_a_report_header_that_is_not_a_mapping_is_a_config_error(tmp_path: Path, block: str) -> None:
     rep = report(profile={"name": "profile.yaml", "sha256": "a" * 64})
@@ -887,6 +962,38 @@ def test_a_report_header_that_is_not_a_mapping_is_a_config_error(tmp_path: Path,
     inp = inputs(rep=rep)
     with pytest.raises(ConfigError, match="malformed"):
         plan_lineages(DerivationInputs(**{**inp.__dict__, "profile_sha256": "a" * 64}), tmp_path)
+
+
+def _hostile(case: str) -> Any:
+    """Parse or plan one hostile input; each must end in ``ConfigError``, never a raw error."""
+    rules = copy.deepcopy(DERIVATION_RAW)
+    sel = copy.deepcopy(SELECTION_RAW)
+    if case == "unhashable_grid_value":
+        rules["calibration"]["grid"]["family_member_quorum"] = [0.5, [1]]
+    elif case == "infinite_lift":
+        rules["family_min_lift"] = float("inf")
+        rules["calibration"]["grid"]["family_min_lift"] = [float("inf")]
+    elif case == "rulings_not_a_list":
+        sel = with_family(rulings=5)
+    elif case == "mixed_key_types":
+        sel["classes"]["letter"][1] = "x"
+    if case in ("unhashable_grid_value", "infinite_lift"):
+        return parse_derivation_rules(rules, name="d", digest="d")
+    if case != "nan_dominant_share":
+        return parse_selection(sel, name="s", digest="s", profile=synthetic_profile())
+    rep = report()
+    rep["classes"]["filing"]["fields"]["signers"]["by_subclass"]["amendment"]["dominant_share"] = float("nan")
+    return plan_lineages(inputs(rep=rep, selection=with_family()), Path("unused-never-written"))
+
+
+@pytest.mark.parametrize(
+    "case",
+    ["unhashable_grid_value", "infinite_lift", "rulings_not_a_list", "mixed_key_types", "nan_dominant_share"],
+)
+def test_hostile_config_and_report_values_are_config_errors(case: str) -> None:
+    """The CLI catches only ``LabelsError``, ``OSError`` and ``ValueError`` (G2 review, finding 8)."""
+    with pytest.raises(ConfigError):
+        _hostile(case)
 
 
 def test_a_report_row_missing_a_key_is_a_config_error(tmp_path: Path) -> None:
@@ -1075,7 +1182,7 @@ def test_the_script_picks_a_family_add_and_members_derive_from_the_family(tmp_pa
     ]
     assert fam["add"][0]["family_measures"]["lift"] is None  # nothing outside is valued
     assert fam["add"][0]["stability"] == 1.0
-    assert "reaching 0.3 in 2 of 2 members" in fam["add"][0]["reason"]
+    assert "reaching 0.3 in 2 of 2 members" in fam["add"][0]["reason"]  # a decimal, never "3/10"
     lineages = load_lineages(tmp_path)
     eff = lineages.effective_schema("filing", "amendment")
     assert eff.family == "amended"
@@ -1310,6 +1417,51 @@ def test_uniting_rules_at_and_around_each_threshold() -> None:
     assert uniting_failing(_numbers("0.5", "0", [(10, "0.5"), (10, "0.4")]), floor) == []
 
 
+def _entry(name: str, share: str, *, failing: tuple[str, ...] = (), ruled: bool = False) -> Any:
+    from mailroom_labels.schema_families import FamilyEntry, field_meta
+
+    meta = field_meta("filing", name, field_row("name", [], {"amendment": sub_row(10, 10)}))
+    return FamilyEntry(meta, _numbers(share, "0", [(10, share), (10, share)]), failing, True, ruled)
+
+
+@pytest.mark.parametrize(
+    ("entries", "max_adds", "adds", "candidates"),
+    [
+        pytest.param(
+            [_entry("a", "0.9", failing=("free_text",), ruled=True)],
+            3,
+            [],
+            [("a", ("free_text",))],
+            id="a_ruling_never_covers_a_rule_outside_family_ruling_rules",
+        ),
+        pytest.param(
+            [_entry("a", "0.9"), _entry("b", "0.5", ruled=True)],
+            1,
+            [("b", "confirmed")],
+            [("a", ("family_max_adds",))],
+            id="ruled_adds_rank_first_under_the_cap",
+        ),
+    ],
+)
+def test_family_add_choice(entries: list[Any], max_adds: int, adds: list[Any], candidates: list[Any]) -> None:
+    from mailroom_labels.schema_families import choose_family_adds
+
+    policy = derivation_rules(family_max_adds=max_adds).policy
+    ruling_rules = frozenset(DERIVATION_RAW["family_ruling_rules"])
+    choice = choose_family_adds(entries, policy, ruling_rules)
+    assert [(e.meta.name, status) for e, status in choice.adds] == adds
+    assert [(e.meta.name, blocked) for e, blocked in choice.candidates] == candidates
+
+
+def test_family_evidence_says_not_offered_when_no_member_offers_the_field() -> None:
+    """Not ``no_truth``: the field cannot be asked of these members at all."""
+    from mailroom_labels.schema_families import family_evidence, field_meta
+
+    row = filing_fields()["signers"]  # offered by amendment only
+    meta = field_meta("filing", "signers", row)
+    assert family_evidence(meta, row["by_subclass"], ["annual"], RULES, frozenset()) == ["not_offered"]
+
+
 def test_a_family_exclude_needs_every_member_to_lack_the_field() -> None:
     from mailroom_labels.schema_families import family_excludes, field_meta
 
@@ -1425,7 +1577,7 @@ def test_derivation_rules_refuse_a_grid_without_the_current_value() -> None:
     cal["grid"]["family_min_lift"] = [2.0]
     with pytest.raises(ConfigError, match="must include the current value"):
         parse_derivation_rules({**DERIVATION_RAW, "calibration": cal}, name="d", digest="d")
-    with pytest.raises(ConfigError, match="family_min_lift must be a number of at least 1"):
+    with pytest.raises(ConfigError, match="family_min_lift must be a finite number of at least 1"):
         derivation_rules(family_min_lift=0.5)
 
 
@@ -1549,3 +1701,36 @@ def test_calibrate_refuses_a_date_that_is_not_a_date(tmp_path: Path) -> None:
     with pytest.raises(SystemExit):
         module.main(["--calibrate", "--date", "x/../../esc", "--reports", str(tmp_path / "r")])
     assert not list(tmp_path.rglob("*.json"))
+
+
+def test_the_calibration_never_chooses_a_setting_with_an_unstable_add() -> None:
+    """At a member share of 0.30 signers (92 of 300 in each member) must reach the share in both
+    members, which it does in well under 0.80 of the resamples; the setting at 0.05 keeps it in
+    all of them. Both give the same number of schemas, so without the stability rule the current
+    (nearer) setting would win."""
+    from mailroom_labels.schema_calibration import calibrate
+
+    grid = {**DERIVATION_RAW["calibration"]["grid"], "family_member_min_share": [0.30, 0.05]}
+    rep = family_report()
+    for member in ("amendment", "restated"):
+        rep["classes"]["filing"]["fields"]["signers"]["by_subclass"][member] = sub_row(
+            92, 300, documents=300, gt=92, heldout=(150, 46)
+        )
+    cal = {**DERIVATION_RAW["calibration"], "grid": grid}
+    inp = family_inputs(rep=rep, contracts=frozenset({"filing.signers"}), calibration=cal)
+    out = calibrate(inp, date="2026-12-04")
+    by_value = {r["values"]["family_member_min_share"]: r for r in out["settings"]}
+    assert by_value[0.30]["distinct_schemas"] == by_value[0.05]["distinct_schemas"]
+    assert by_value[0.30]["stable"] is False and by_value[0.05]["stable"] is True
+    assert out["chosen"]["values"]["family_member_min_share"] == 0.05
+
+
+def test_the_calibration_counts_at_most_subclass_max_adds_per_subclass() -> None:
+    from mailroom_labels.schema_calibration import calibrate
+
+    rep = report()
+    fields = rep["classes"]["filing"]["fields"]
+    fields["seal"] = copy.deepcopy(fields["signers"])  # a second add that passes every check
+    inp = inputs(rep=rep, selection=with_add("signers", "amendment", "filing", "seal"))
+    out = calibrate(inp, date="2026-12-04")
+    assert [r["subclass_adds"] for r in out["settings"]] == [1]

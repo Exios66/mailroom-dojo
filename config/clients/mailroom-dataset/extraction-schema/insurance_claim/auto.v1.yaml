@@ -9,7 +9,7 @@ version: 1
 family: null
 base:
   id: insurance_claim/core@v1
-  sha256: b794fe88ace6a1f31ce6b347de92d86f9871840d6a664a7d8c14e1310f6086b6
+  sha256: 035df0745637d56ea5ab7f92c159a9c6fec2a90734f67871d6accf0348502dcd
 hash: fd0d9a8b3f03045213e0cbbe859b99303c2206a71f7d7937055456f9c26cae67
 selection_status: selected
 derived_from:

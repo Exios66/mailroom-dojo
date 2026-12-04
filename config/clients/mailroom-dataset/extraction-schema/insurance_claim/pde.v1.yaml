@@ -9,7 +9,7 @@ version: 1
 family: medicare
 base:
   id: insurance_claim/families/medicare@v1
-  sha256: d8eef0701e608834cb87f5c0f165102c6a88a675b6b058e2712ea8aebe56edf7
+  sha256: 7e7c3a7cf13f7f9830d7f681f93f33436b5238955109c683e4f9c4d6e995adda
 hash: fd0d9a8b3f03045213e0cbbe859b99303c2206a71f7d7937055456f9c26cae67
 selection_status: selected
 derived_from:

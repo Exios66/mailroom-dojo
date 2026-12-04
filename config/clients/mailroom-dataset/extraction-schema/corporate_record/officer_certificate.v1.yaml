@@ -9,7 +9,7 @@ version: 1
 family: certified_records
 base:
   id: corporate_record/families/certified_records@v1
-  sha256: 571d3aa6b20d22866e8f8a973c02406da2b0945cf15d7e0993a91c0e26d1686e
+  sha256: 3142ce45de6a5e7f9d76e87eb892d269022bbcba951b6d09077486fb56c1cd5e
 hash: de1a8f4631f47eec9d54798526cffde7fde47495efbb647ee325edd6a97954b5
 selection_status: selected
 derived_from:
