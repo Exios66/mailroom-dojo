@@ -1,5 +1,7 @@
 # Plan: Dojo scoring core (project 3, chunk 1)
 
+**Decision records:** [ADR-0009](../adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md).
+
 Date: 2026-11-18. Package: `packages/dojo` (`mailroom_dojo`). Branch: `claude/project-thread-fmjkqn`,
 built on the run-record branch (`claude/project-thread-h3rj4z`); the labels package is built on
 `claude/project-thread-pbvxf9` and lands separately.
