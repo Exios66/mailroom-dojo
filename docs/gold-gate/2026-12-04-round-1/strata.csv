@@ -1,0 +1,43 @@
+doc_class,subclass,field,documents,eligible_documents,quota,primary_documents,primary_populated,primary_absent,reserve_documents,meets_quota,note
+correspondence,attorney_demand,sender,3,2,5,2,2,0,0,no,stratum runs out: 2 populated candidates in 2 eligible documents
+correspondence,attorney_demand,recipient,3,2,5,2,2,0,0,no,stratum runs out: 2 populated candidates in 2 eligible documents
+correspondence,attorney_demand,communication_date,3,2,5,2,2,0,0,no,stratum runs out: 2 populated candidates in 2 eligible documents
+correspondence,demand,sender,66,43,7,7,7,0,3,yes,
+correspondence,demand,recipient,66,43,7,7,7,0,3,yes,
+correspondence,demand,communication_date,66,43,7,7,7,0,3,yes,
+correspondence,email,sender,557,453,10,10,10,0,3,yes,
+correspondence,email,recipient,557,453,10,10,10,0,3,yes,
+correspondence,email,communication_date,557,453,10,10,10,0,3,yes,
+correspondence,letter,sender,79,53,8,8,8,0,3,yes,
+correspondence,letter,recipient,79,53,8,8,8,0,3,yes,
+correspondence,letter,communication_date,79,53,8,8,8,0,3,yes,
+correspondence,meeting_request,sender,53,32,6,6,6,0,2,yes,
+correspondence,meeting_request,recipient,53,32,6,6,6,0,2,yes,
+correspondence,meeting_request,communication_date,53,32,6,6,6,0,2,yes,
+correspondence,memo,sender,83,60,9,10,9,1,3,yes,
+correspondence,memo,recipient,83,60,9,10,10,0,3,yes,
+correspondence,memo,communication_date,83,60,9,10,10,0,3,yes,
+correspondence,notice,sender,81,58,9,9,9,0,3,yes,
+correspondence,notice,recipient,81,58,9,9,9,0,3,yes,
+correspondence,notice,communication_date,81,58,9,9,9,0,3,yes,
+correspondence,press_release,sender,78,50,8,8,8,0,3,yes,
+correspondence,press_release,recipient,78,50,8,8,8,0,3,yes,
+correspondence,press_release,communication_date,78,50,8,8,8,0,3,yes,
+corporate_record,articles_of_incorporation,effective_date,64,44,7,13,7,6,3,yes,
+corporate_record,articles_of_incorporation,jurisdiction,64,44,7,13,13,0,3,yes,
+corporate_record,board_resolution,effective_date,17,1,5,1,1,0,0,no,stratum runs out: 1 populated candidates in 1 eligible documents
+corporate_record,board_resolution,jurisdiction,17,1,5,1,1,0,0,no,stratum runs out: 1 populated candidates in 1 eligible documents
+corporate_record,bylaws,effective_date,39,21,5,7,5,2,2,yes,
+corporate_record,bylaws,jurisdiction,39,21,5,7,6,1,2,yes,
+corporate_record,charter_amendment,effective_date,84,63,9,10,10,0,3,yes,
+corporate_record,charter_amendment,jurisdiction,84,63,9,10,9,0,3,yes,
+corporate_record,indenture,effective_date,57,37,6,8,6,2,2,yes,
+corporate_record,indenture,jurisdiction,57,37,6,8,7,0,2,yes,
+corporate_record,officer_certificate,effective_date,59,39,6,8,6,2,2,yes,
+corporate_record,officer_certificate,jurisdiction,59,39,6,8,8,0,2,yes,
+corporate_record,powers_of_attorney,effective_date,26,15,5,12,12,0,2,yes,
+corporate_record,powers_of_attorney,jurisdiction,26,15,5,12,5,7,2,yes,
+corporate_record,rights_instrument,effective_date,48,25,5,6,5,1,2,yes,
+corporate_record,rights_instrument,jurisdiction,48,25,5,6,5,1,2,yes,
+corporate_record,subsidiary_list,effective_date,53,0,0,,,,,excluded,jurisdiction is core_excluded_here (core fields v1) and the effective_date contract says the subclass excludes it (2 of 53 valued)
+corporate_record,subsidiary_list,jurisdiction,53,0,0,,,,,excluded,jurisdiction is core_excluded_here (core fields v1) and the effective_date contract says the subclass excludes it (2 of 53 valued)

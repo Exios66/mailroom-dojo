@@ -134,6 +134,7 @@ mailroom-dojo/
 │   ├── test-strategy-*.md     a package's test strategy, where it has one
 │   ├── glossary.md            the glossary, generated from mailroom_dictionaries
 │   ├── handoff/               dated notes handing a chunk of work to the next session
+│   ├── gold-gate/             one dated folder per gold gate round: its cell packet, reviewer prompt and build script, with a README
 │   └── reports/               gate reports, written by scripts
 │       └── labels/            label data-quality, coverage, field evidence and sandbox cross-check reports
 ├── scripts/                   workspace checks: dependency boundaries, this layout map, session links, dictionary sources
