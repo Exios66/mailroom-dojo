@@ -4,15 +4,20 @@ Status: **approved by the owner (2026-12-04)**, after a builder check. The owner
 approach (section 1, a transformed label snapshot) first, then approved the design as written,
 including the calls then listed in its last section.
 
-**Changed after approval (2026-12-04), awaiting the owner's confirmation.** The pre-PR reviews
-found that the approved text contradicted its own rules in places. These changes were made after
-the approval: (1) `per_share_cash_amount` stays in the merger core and the stock family excludes
-it, instead of moving to the cash and mixed families; (2) `exchange_ratio` is a stock and mixed
-family candidate of type `id`, and the scorer plug-in option is dropped; (3) the heuristic rank's
-place above the near-gold and interim fill layers is stated as a call; (4) an annotated CUAD
+**Changed after approval (2026-12-04), then answered by the owner.** The pre-PR reviews found
+that the approved text contradicted its own rules in places, so five changes were made after the
+approval and put to the owner: (1) `per_share_cash_amount` stays in the merger core and the stock
+family excludes it, instead of moving to the cash and mixed families; (2) `exchange_ratio` is a
+stock and mixed family candidate; (3) the place of the heuristic rank; (4) an annotated CUAD
 contract with no span for a field is a documented absence, and that absence outranks silver
-values; (5) only `yes` counts toward the enough-truth bars for presence fields. Everything else
-changed since approval is a correction of counts or wording.
+values; (5) only `yes` counts toward the enough-truth bars for presence fields. The owner's
+answers (2026-12-04): (4) confirmed; on (2), a new scorer is added wherever a field needs one, so
+`exchange_ratio` gets a `ratio` scorer and `matching_right_period` an `ordinal` one (section 5a);
+on (3), the rank is evaluated before it is fixed, and until then the heuristic rank is the lowest
+(section 1e); on (5), the family and subclass derivation is calibrated to the number of
+subclasses (section 2), with yes-only counting kept as part of it. (1) drew no comment and stands
+unless the owner says otherwise. Everything else changed since approval is a correction of counts
+or wording.
 
 It extends
 `2026-12-03-core-extraction-schema-design.md` and `2026-12-03-gold-gate-and-subclass-schemas-design.md`
@@ -104,8 +109,9 @@ result.
 
 - Asking any specialist MAUD's questions or for CUAD clause text. The MAUD question track stays
   its own track, as the approved design says.
-- Changing the Dojo's field scorers or adding a scorer plug-in. New fields use existing types
-  (`name`, `date`, `money`, `id`, `label`, `entity_list:name`).
+- Changing the Dojo's existing field scorers. New fields use the existing types (`name`, `date`,
+  `money`, `label`, `entity_list:name`) where those score them correctly, and get a new scorer
+  where they do not (section 5a; owner, 2026-12-04).
 - New labeling. Gate rounds over the candidate cells are separate work with their own go-ahead.
 - Re-importing MAUD or CUAD from outside the workspace. Everything in v1 reads the committed Hub
   snapshot. Recovering the mixed MAUD sub-questions from the public MAUD release is a follow-up
@@ -238,13 +244,34 @@ dictionary and the glossary's label-status entry in `packages/dictionaries`; and
 `LABEL_STATUS_WORDS` (`measures/measure.py`), its labels-interface docstring and its README's
 list of layer kinds. Existing tests pin these copies to each other
 (`packages/labels/tests/test_status_copies.py`, `packages/dojo/tests/test_measure.py`). The
-precedence gains two ranks: `transformed:exact` just above `staged` (an expert answer outranks the
-rc.19 vote on the same cell) and below `interim:correction`, and `transformed:heuristic` just
-below `hub`. Gold gate decisions stay on top. The Hub has no value for any of the new fields, so
-nothing published is overridden. Silver layers below the new ranks do change: the heuristic rank
-sits above `review:near_gold`, interim fills and near-gold, so on contract cells near-gold values
-(agreement_date 147 populated, parties 65, document_name 49, governing_law 28) give way to the
-transform where both exist, and the ledger lists every difference. This includes absences:
+precedence gains two ranks. `transformed:exact` sits just above `staged` (an expert answer
+outranks the rc.19 vote on the same cell) and below `interim:correction`. Gold gate decisions stay
+on top. The Hub has no value for any of the new fields, so nothing published is overridden.
+
+**Where the heuristic rank goes is evaluated, not assumed** (owner, 2026-12-04). Until the
+evaluation is done, `transformed:heuristic` is the lowest rank, below `near_gold`: it fills cells
+no other layer has and changes no existing silver value. The candidate higher place is just below
+`hub`, above `review:near_gold`, the interim fills and near-gold; there, on contract cells,
+near-gold values (agreement_date 147 populated, parties 65, document_name 49, governing_law 28)
+would give way to the transform where both exist. The evidence report (section 8) carries the
+evaluation, from committed labels only:
+
+- **Accuracy on known cells.** On every cell where an exact rule fired, the field's heuristic rule
+  also runs on the same spans, and both the heuristic value and the existing silver value
+  (near-gold or an interim fill) are compared with the exact label. Per field: the cell count,
+  each source's agreement and its 95% Wilson interval.
+- **Disagreement on heuristic cells.** On cells that are heuristic only, the report counts where
+  the silver value agrees and where it differs. The differences are listed as gate candidates,
+  since only a gate decision settles which side was right.
+- **The rule put to the owner.** Move the heuristic rank up only if, on every field with at least
+  30 known cells, the heuristic agreement is at least the silver agreement, and it is higher over
+  all fields. The report states the limit: exact cells are the easier ones, so the first measure
+  overstates the heuristic's accuracy on heuristic-only cells until gate decisions on the listed
+  differences exist. The owner decides the move; it changes the rank list and gets its own ADR
+  entry.
+
+Wherever the heuristic rank sits, the ledger lists every difference between the transform and the
+silver layers. Absences follow the exact rank (confirmed by the owner, 2026-12-04):
 unlike a Hub absence, which ranks low (`hub:absent`), a CUAD absence is an exhaustive expert
 annotation, so a `transformed_exact` absence outranks a populated silver value. Today that touches
 4 cells (near-gold `agreement_date` populated where CUAD has no Agreement Date span); the ledger
@@ -294,6 +321,30 @@ The approved lineage design has a class core and subclass schemas, with at most 
   mean nothing. Today's evidence code counts any populated value (`mailroom_labels.evidence`), so
   the rule set gains a per-vocabulary setting for it, a build step.
 
+**Calibrated to the number of subclasses** (owner, 2026-12-04). The aim is one core that unites
+every contract, families that carry what groups of subclasses share, and a subclass add only for
+a granular difference the evidence shows, never one schema per subclass. So the derivation
+thresholds (`family_min_share_gap`, `family_min_lift`, `family_member_min_share`, the
+half-of-members rule, `family_max_adds` and `subclass_max_adds`) are calibrated, not fixed:
+
+- `derive_schemas.py` runs a small sweep around the values above. For each setting it reports how
+  many distinct effective schemas result, how many subclasses need an add of their own, which
+  family adds survive, and how stable each add is: the share of 200 bootstrap resamples of
+  documents (drawn within each subclass) that select it.
+- The chosen setting is the one with the fewest distinct effective schemas that keeps every add
+  selected in at least 80% of the resamples; an add below 80% stays a candidate. The sweep and the
+  choice go into the evidence report, and the chosen values into the policy entries.
+- The bars scale to each subclass's documents, so a small subclass (non_compete_no_solicit has 3
+  documents in the Hub snapshot) cannot earn an add of its own and uses its family's schema.
+- The calibration re-runs whenever the subclass list or the labels change (a gate round, a
+  subclass correction, the consideration labeling of the `other` mergers).
+
+With the values above, the 25 contract subclasses resolve to 12 distinct effective schemas (the
+core alone for collaboration, joint_venture and non_compete_no_solicit; five family schemas; six
+subclass variants), and 19 of the 25 subclasses carry no add of their own. The mergers form four
+consideration families with two distinct effective schemas today (the core, and the core without
+`per_share_cash_amount` for the stock family). The sweep may move these counts.
+
 ### 3. Merger agreement schema v1
 
 **3a. Core.** Five entity fields and three deal terms.
@@ -305,7 +356,7 @@ The approved lineage design has a class core and subclass schemas, with at most 
 | target_termination_fee | money | silver until gated (provisional) | 44 valued, 43 in dev |
 | outside_date | date | silver until gated (provisional) | 31 valued, 31 in dev |
 | per_share_cash_amount | money | silver until gated (provisional) | 31 valued, 29 in dev |
-| matching_right_period | label | MAUD "matching rights in connection with COR", exact | 139 transformed, 55 in dev, dominant share 0.68 |
+| matching_right_period | ordinal | MAUD "matching rights in connection with COR", exact | 139 transformed, 55 in dev, dominant share 0.68 |
 | no_shop_standard | label | MAUD "No-Shop", exact | 89 transformed (45 ambiguous), 38 in dev, dominant 0.58 |
 | fiduciary_out_standard | label | MAUD "Fiduciary exception to COR covenant", exact | 99 transformed (50 ambiguous), 40 in dev, dominant 0.47 |
 
@@ -316,7 +367,8 @@ not used in v1.
 Vocabularies (new closed vocabularies in the dictionaries package):
 
 - `matching_right_period`: continuous, le_2_business_days, 3_business_days, 4_business_days,
-  5_business_days, none (the answers the COR deal point uses).
+  5_business_days, none (the answers the COR deal point uses; the four business-day values are
+  ordered, for the `ordinal` scorer).
 - `no_shop_standard`: strict_liability, reasonable_standard.
 - `fiduciary_out_standard`: inconsistent, reasonably_likely_inconsistent, breach_or_violation (the
   five breach and violation wordings folded together), none, other (MAUD's own "None" and "Other
@@ -338,7 +390,8 @@ core fields only. The stock family excludes it instead (3b).
 | none | other | none | none | Consideration unanswered by MAUD: the subclass is unknown, so only the core is asked |
 
 `exchange_ratio` is `free_text` in today's profile and so fails the evidence rules. It becomes
-type `id` with a contract that normalises it to a plain decimal (for example `0.4512`). It is a
+type `ratio`, scored by a new `ratio` scorer (section 5a), with a contract that asks for a plain
+decimal (for example `0.4512`). It is a
 family add candidate, not an add: with 7 silver values in the stock family (bar 8) and 4 in the
 mixed family (bar 6) it does not pass yet, and it needs a field contract (G5). More labels, or a
 gate round, decide it.
@@ -416,10 +469,10 @@ labels exist, and every measure states it.
 
 ### 5. Scoring and the trace back to MAUD and CUAD
 
-- The Dojo reads transformed rows through the labels interface like any label row. No scorer
-  changes. The labels interface and `Measure.label_status` pick up the two new status words
-  through `LABEL_STATUS_WORDS` (section 1e); `label_tier` is the gold gate plan's addition and has
-  not landed.
+- The Dojo reads transformed rows through the labels interface like any label row; the existing
+  scorers do not change (new ones are in 5a). The labels interface and `Measure.label_status` pick
+  up the two new status words through `LABEL_STATUS_WORDS` (section 1e); `label_tier` is the gold
+  gate plan's addition and has not landed.
 - Each per-cell score row already names its label row; the trace in that row leads to the deal
   point or category, the span offsets and the rule. A `trace` command (labels package CLI) prints
   that chain for any (document, field), with hashes, not text.
@@ -437,6 +490,26 @@ labels exist, and every measure states it.
 - **Silver audit for free**: the ledger compares every silver label with the transformed exact label
   on the same cell (55 of 60 near-gold agreement dates agree today) and lists contradictions as
   gate priorities.
+
+**5a. New scorers** (owner, 2026-12-04: add a scorer wherever a new field needs one). Each new
+field was checked against the existing scorers; two need new ones. Both ship as bundled Dojo
+plug-ins (`field_scoring/plugins/`, enabled by name in the profile's `scorer_plugins`), each with
+a score-changelog entry:
+
+- **`ratio`** for `exchange_ratio`. It reads a decimal, a fraction (`3/4`) or a decimal with a
+  unit word (`0.4512 shares`, `1.25x`), and scores 1 when the two values are equal at the
+  precision the label gives, else 0. There is no partial credit: a near miss is a different price,
+  as with `money`. A range or a collar (two ratios) does not parse: it scores 0 as a prediction and
+  is unresolved as a label. Under `id`, a correct `0.45120` would fail against `0.4512`.
+- **`ordinal`** for `matching_right_period`, whose business-day values are ordered
+  (`le_2_business_days` < `3_business_days` < `4_business_days` < `5_business_days`). A near miss
+  earns distance-based partial credit, 1 minus the step distance over the scale's three steps, as
+  the owner ruled for urgency; `continuous` and `none` sit outside the scale and score exactly.
+  Under `label`, a 4-day answer against 5 days scores the same as `none`.
+
+`no_shop_standard`, `fiduciary_out_standard` and the `has_*` presence flags are unordered labels
+and stay on `label`; dates, money, names and parties keep their scorers. A field added later is
+checked the same way.
 
 ### 6. Vocabularies, profile and evidence report
 
@@ -465,7 +538,12 @@ transform's error rate too.
 - A survey script (`packages/labels/scripts/maud_cuad_evidence.py`) writes the family and deal
   point report under `docs/reports/labels/`; the numbers in this design are re-derived there.
 - The lineage derivation: family files derive from the core; effective schemas match section 3
-  and 4 or differ with a logged reason.
+  and 4 or differ with a logged reason. The calibration sweep is deterministic for a fixed seed,
+  and its choice is written into the evidence report by the script.
+- The heuristic-rank evaluation (section 1e) is written into the evidence report by
+  `maud_cuad_evidence.py`, never by hand.
+- The two scorers: unit tests for each parse form and each step distance, and one deliberate
+  mutation (the `ordinal` scorer giving every miss 0) turns a test red.
 
 ### 9. Follow-ups this design names
 
@@ -480,9 +558,11 @@ transform's error rate too.
 1. Labels package, on the schema groundwork branch: the transform files, `import-transformed`, the
    two status words, ranks and the `transformed` layer kind with every copy of them across labels,
    dictionaries and the Dojo (section 1e, with the ADR), the transformed snapshot, the ledger and
-   the survey script. This needs nothing from the lineage work.
-2. Dictionaries and profiles: the new vocabularies, fields and the score-changelog entry.
-3. Once the G2 lineage work has landed: the family layer in `derive_schemas.py`, the family
+   the survey script with the heuristic-rank evaluation. This needs nothing from the lineage work.
+2. Dictionaries, profiles and scorers: the new vocabularies and fields, the `ratio` and `ordinal`
+   scorer plug-ins, and the score-changelog entry.
+3. Once the G2 lineage work has landed: the family layer and its calibration sweep in
+   `derive_schemas.py`, the family
    policy entries (in `evidence-rules.yaml` until the threshold registry exists), and the
    selection edit that replaces the merger and contract placeholders and writes their next
    versions.
@@ -499,7 +579,7 @@ Each step is its own pull request with its own review.
 | Core schema design, section 3 | Contract and merger subclasses have no fields of their own; contract core includes signatories | Families and subclass adds as in sections 3 and 4; the merger core gains three MAUD deal terms; signatories is a class candidate |
 | Core schema design, amendment item 3 | A MAUD answer joins the extraction schema only through admission | The question track stays separate; MAUD-derived deal terms are simple fields of the merger core, chosen by the same evidence rules |
 | Gold gate design, section 1 | Subclass schemas derive directly from the core, one add each | A family layer between core and subclass, up to three family adds; the subclass cap stays one |
-| Gold gate design, section 2 | Precedence and tiers as listed | `transformed:exact` above `staged`, `transformed:heuristic` below `hub`; two new status words, `transformed_exact` (tier ground truth) and `transformed_heuristic` (silver) |
+| Gold gate design, section 2 | Precedence and tiers as listed | `transformed:exact` above `staged`; `transformed:heuristic` lowest until the evaluation in section 1e places it; two new status words, `transformed_exact` (tier ground truth) and `transformed_heuristic` (silver) |
 | Gold gate design, section 6 | Contract row (core with signatories, most subclasses equal the core) and merger row (core and the all_stock exclude only) | Sections 3 and 4 here; the all_stock exclude now sits on the stock family |
 | Master design (`docs/specs/2026-11-18-lean-rewrite-design.md`), R6 and the labels section | `staged` is the one new status word and rank | See "Amendment to the master design" below |
 
@@ -510,12 +590,13 @@ request does not edit the spec):
 
 1. **R6 and the labels section, status words and ranks**: add `transformed_exact` (tier ground
    truth) and `transformed_heuristic` (silver), the labels a versioned transform derives from an
-   expert label set; `transformed:exact` ranks just above `staged`, `transformed:heuristic` just
-   below the Hub.
+   expert label set; `transformed:exact` ranks just above `staged`; `transformed:heuristic` ranks
+   lowest until an evaluation against the exact labels places it.
 2. **Labels and mergers, schema**: the merger core carries simple deal-term fields derived from
    MAUD answers; the MAUD question track stays separate and is never asked of the specialist.
 3. **Extension points, extraction schemas**: a schema per class starts from the core; families of
-   subclasses share up to three further fields; a subclass may add one.
+   subclasses share up to three further fields; a subclass may add one. The thresholds that decide
+   these are calibrated to the number of subclasses.
 
 ## Left to the builder
 
@@ -528,16 +609,22 @@ request does not edit the spec):
 
 - Transformed exact labels are tier ground truth (status `transformed_exact`), and heuristic ones
   silver (`transformed_heuristic`).
-- The rank of `transformed:exact` above `staged` (and below `interim:correction`), and of
-  `transformed:heuristic` just below `hub`, above the near-gold and interim fill layers.
+- The rank of `transformed:exact` above `staged` (and below `interim:correction`). The heuristic
+  rank is the owner's to set after the evaluation; that evaluation's rule (30 known cells, not
+  worse on any field, better over all) is a call.
 - An annotated CUAD contract with no span for a field is a documented absence (ground truth), and
-  it outranks a populated silver value (4 cells today).
+  it outranks a populated silver value (4 cells today). Confirmed by the owner, 2026-12-04.
+- The calibration's stability rule (200 bootstrap resamples, an add kept at 80%) and choosing the
+  setting with the fewest distinct effective schemas.
+- The two new scorers: `ratio` strict, `ordinal` with step-distance partial credit; the other new
+  fields stay on the existing scorers.
 - For presence fields, only `yes` counts as valued in the enough-truth bars.
 - A family layer, rather than raising the one-add cap per subclass; up to three family adds.
 - The seven contract families and their members; the consideration families for mergers, with
   `other` as a core-only family.
 - The merger core: five provisional entity fields (per_share_cash_amount stays, excluded by the
-  stock family) plus three MAUD deal terms; exchange_ratio a stock and mixed family candidate.
+  stock family) plus three MAUD deal terms; exchange_ratio a stock and mixed family candidate of
+  type `ratio`.
 - The contract core: document_name, parties, agreement_date, governing_law; signatories out.
 - Clause features as yes/no presence labels, without asking the model for the clause.
 - Unanswered MAUD deal points and unannotated contracts are unlabelled, never "no".
