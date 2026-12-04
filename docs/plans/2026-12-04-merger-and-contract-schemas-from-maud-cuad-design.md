@@ -4,20 +4,22 @@ Status: **approved by the owner (2026-12-04)**, after a builder check. The owner
 approach (section 1, a transformed label snapshot) first, then approved the design as written,
 including the calls then listed in its last section.
 
-**Changed after approval (2026-12-04), then answered by the owner.** The pre-PR reviews found
-that the approved text contradicted its own rules in places, so five changes were made after the
+**Changed after approval (2026-12-04), then answered by the owner.** The pre-PR reviews found that
+the approved text contradicted its own rules in places, so five changes were made after the
 approval and put to the owner: (1) `per_share_cash_amount` stays in the merger core and the stock
-family excludes it, instead of moving to the cash and mixed families; (2) `exchange_ratio` is a
-stock and mixed family candidate; (3) the place of the heuristic rank; (4) an annotated CUAD
-contract with no span for a field is a documented absence, and that absence outranks silver
-values; (5) only `yes` counts toward the enough-truth bars for presence fields. The owner's
-answers (2026-12-04): (4) confirmed; on (2), a new scorer is added wherever a field needs one, so
-`exchange_ratio` gets a `ratio` scorer and `matching_right_period` an `ordinal` one (section 5a);
-on (3), the rank is evaluated before it is fixed, and until then the heuristic rank is the lowest
-(section 1e); on (5), the family and subclass derivation is calibrated to the number of
-subclasses (section 2), with yes-only counting kept as part of it. (1) drew no comment and stands
-unless the owner says otherwise. Everything else changed since approval is a correction of counts
-or wording.
+family excludes it; (2) `exchange_ratio` is a stock and mixed family candidate; (3) the place of
+the heuristic rank; (4) an annotated CUAD contract with no span for a field is a documented
+absence, and that absence outranks silver values; (5) only `yes` counts toward the enough-truth
+bars for presence fields. The owner's answers (2026-12-04): (4) confirmed; on (2), a new scorer is
+added wherever a field needs one, so `exchange_ratio` gets a `ratio` scorer and
+`matching_right_period` an `ordinal` one (section 5a); on (3), the rank is evaluated before it is
+fixed, and until then the heuristic rank is the lowest (section 1e); on (5), the family and
+subclass derivation is calibrated to the number of subclasses (section 2), with yes-only counting
+kept as part of it. On (1), the owner chose the other way: `per_share_cash_amount` leaves the core
+and is a provisional add of the cash and mixed families (section 3b), since the core holds only
+what the large majority of a class shares. The owner also asked that every subclass add be
+validated and justified before it enters (section 2, "What each level must show"). Everything else
+changed since approval is a correction of counts or wording.
 
 It extends
 `2026-12-03-core-extraction-schema-design.md` and `2026-12-03-gold-gate-and-subclass-schemas-design.md`
@@ -210,10 +212,10 @@ exactly as a presence flag gets `no`.
 
 **1c. The transformed snapshot.** A new labels importer, `import-transformed`, reads the committed
 Hub snapshot and the transform files and writes a new snapshot of kind `transformed`
-(`labels/transformed-<hub-snapshot>-t<hash, 8 chars>/`, the hash taken over the hashes of every file that decides the bytes, in a fixed order: the MAUD
-and CUAD transform files, then the jurisdiction gazetteer; layer schema
-`mailroom-labels/transformed/v1`), with the Hub snapshot's manifest hash and those file hashes in
-its manifest. Each row carries:
+(`labels/transformed-<hub-snapshot>-t<hash, 8 chars>/`, the hash taken over the hashes of every
+file that decides the bytes, in a fixed order: the MAUD and CUAD transform files, then the
+jurisdiction gazetteer; layer schema `mailroom-labels/transformed/v1`), with the Hub snapshot's
+manifest hash and those file hashes in its manifest. Each row carries:
 
 ```json
 {"doc_id": "DOC-…", "field": "agreement_date", "value": "2010-01-01", "presence": "populated",
@@ -345,15 +347,33 @@ half-of-members rule, `family_max_adds` and `subclass_max_adds`) are calibrated,
 - The calibration re-runs whenever the subclass list or the labels change (a gate round, a
   subclass correction, the consideration labeling of the `other` mergers).
 
+**What each level must show** (owner, 2026-12-04). The core holds only fields that the large
+majority of a class's documents share. A field that only some subclasses have goes to the family
+it unites. A subclass add is the exception, and passing the bars is not enough for one. Each
+subclass add must also:
+
+1. hold up in the calibration (selected in at least 80% of the resamples);
+2. replicate outside the documents that chose it: its share and lift, measured on the held-out
+   split alone, still pass the family gap and lift rules;
+3. not be better placed in the family: it fails the family rules for its family, so it does not
+   unite the members;
+4. carry a written rationale in the selection (what in that kind of agreement makes the clause
+   characteristic, in a sentence or two, with the evidence numbers), which the owner signs off.
+
+Until all four hold, an add is `proposed`: listed in the subclass file's candidates, not asked of
+the model. The six subclass adds in section 4c are proposed on this basis.
+
 With the values above, the 25 contract subclasses resolve to 12 distinct effective schemas (the
 core alone for collaboration, joint_venture and non_compete_no_solicit; five family schemas; six
-subclass variants), and 19 of the 25 subclasses carry no add of their own. The mergers form four
-consideration families with two distinct effective schemas today (the core, and the core without
-`per_share_cash_amount` for the stock family). The sweep may move these counts.
+subclass variants, once their proposed adds are signed off), and 19 of the 25 subclasses carry no
+add of their own. The mergers form four consideration families with two distinct effective schemas
+today (the core for the stock and `other` families, and the core plus `per_share_cash_amount` for
+the cash and mixed families). The sweep may move these counts.
 
 ### 3. Merger agreement schema v1
 
-**3a. Core.** Five entity fields and three deal terms.
+**3a. Core.** Four entity fields and three deal terms, all shared by merger agreements whatever
+the consideration.
 
 | Field | Type | Truth | Evidence (merger bars: 11 valued, 5 in dev) |
 |:--|:--|:--|:--|
@@ -361,7 +381,7 @@ consideration families with two distinct effective schemas today (the core, and 
 | agreement_date | date | silver until gated (provisional) | 43 valued, 43 in dev |
 | target_termination_fee | money | silver until gated (provisional) | 44 valued, 43 in dev |
 | outside_date | date | silver until gated (provisional) | 31 valued, 31 in dev |
-| per_share_cash_amount | money | silver until gated (provisional) | 31 valued, 29 in dev |
+
 | matching_right_period | ordinal | MAUD "matching rights in connection with COR", exact | 139 transformed, 55 in dev, dominant share 0.68 |
 | no_shop_standard | label | MAUD "No-Shop", exact | 89 transformed (45 ambiguous), 38 in dev, dominant 0.58 |
 | fiduciary_out_standard | label | MAUD "Fiduciary exception to COR covenant", exact | 99 transformed (50 ambiguous), 40 in dev, dominant 0.47 |
@@ -380,20 +400,27 @@ Vocabularies (new closed vocabularies in the dictionaries package):
   five breach and violation wordings folded together), none, other (MAUD's own "None" and "Other
   specified standard" answers).
 
-MAUD cannot confirm the entity fields (it holds no names, dates or amounts). They stay
-provisional and go through the gold gate, as the owner ruled. `per_share_cash_amount` stays in the
-core: it passes the class bars (31 valued against 11), and at family scope it would not (11
-silver values in the cash family against a bar of 15), while the owner's provisional ruling covers
-core fields only. The stock family excludes it instead (3b).
+MAUD cannot confirm the entity fields (it holds no names, dates or amounts). They stay provisional
+and go through the gold gate, as the owner ruled. `per_share_cash_amount` is not in the core: an
+all-stock deal has no cash price, so the field does not belong to the class as a whole (section
+3b).
 
 **3b. Families by consideration.** The consideration type decides which price fields exist.
 
-| Family | Members | Exclude | Add candidate | Why |
+| Family | Members | Add | Add candidate | Why |
 |:--|:--|:--|:--|:--|
-| cash | all_cash | none | none | per_share_cash_amount valued in 11 of 11 near-gold all_cash documents |
-| stock | all_stock | per_share_cash_amount | exchange_ratio | per_share_cash_amount valued in 0 of 12 all_stock; exchange_ratio in 7 of 7 all_stock, 0 of 20 all_cash |
-| mixed | mixed_cash_stock, mixed_cash_stock_election | none | exchange_ratio | Both price fields valued in mixed deals (5 of 5; 3 of 4) |
+| cash | all_cash | per_share_cash_amount (provisional) | none | per_share_cash_amount valued in 11 of 11 near-gold all_cash documents |
+| stock | all_stock | none | exchange_ratio | per_share_cash_amount valued in 0 of 12 all_stock; exchange_ratio in 7 of 7 all_stock, 0 of 20 all_cash |
+| mixed | mixed_cash_stock, mixed_cash_stock_election | per_share_cash_amount (provisional) | exchange_ratio | Both price fields valued in mixed deals (5 of 5; 3 of 4) |
 | none | other | none | none | Consideration unanswered by MAUD: the subclass is unknown, so only the core is asked |
+
+**`per_share_cash_amount` is a provisional family add by the owner's ruling (2026-12-04).** It
+unites the cash and mixed families and is absent by definition from the stock family, but its
+silver values fall short of the family volume bars today (11 in the cash family against a bar of
+15, 5 in the mixed family against 6), and none is confirmed by truth. The owner extended the
+provisional ruling to this one family add: it enters v1 marked `provisional`, and a gold gate
+round on cash and mixed deals confirms or evicts it through the admission log (section 9). The
+family rules otherwise stay as they are: no other family add is provisional.
 
 `exchange_ratio` is `free_text` in today's profile and so fails the evidence rules. It becomes
 type `ratio`, scored by a new `ratio` scorer (section 5a), with a contract that asks for a plain
@@ -405,8 +432,8 @@ gate round, decide it.
 **MAUD presence rules** (exact): the consideration type sets presence for the price fields:
 all_cash means `exchange_ratio` is documented absent; all_stock means `per_share_cash_amount` is
 documented absent. These rows are complete truth (absence is a value). They let the ledger flag
-every silver price value that contradicts the consideration type, and they back the stock
-family's exclude with expert evidence.
+every silver price value that contradicts the consideration type, and they back the price fields'
+family placement with expert evidence.
 
 **3c. Candidates and gaps.**
 
@@ -461,13 +488,15 @@ has_audit_rights, has_renewal_term, has_warranty_duration.
 **4c. Subclass nuance** (at most one add each, passing the subclass bars, distinct within the
 family): distributor has_warranty_duration (19 of 32), endorsement has_volume_restriction (15 of
 24), ip has_affiliate_license_licensee (12 of 17), development has_joint_ip_ownership (11 of 28),
-strategic_alliance has_no_solicit_of_employees (14 of 32), franchise has_covenant_not_to_sue (9
-of 15). Others carry none in v1. Two more are strong within the CUAD contracts but fail the bars,
-which scale to all of a subclass's documents, CUAD or not: consulting has_no_solicit_of_employees
-(6 valued against a bar of 15: on the resolved subclass consulting has 47 documents, 36 of them
-without CUAD answers) and supply has_warranty_duration (11 against 15; it stays a supply_chain
-family candidate). Counts here are `yes` counts (section 2). They stay candidates. No core exclusions are needed (no
-core field is under 10% in any subclass of ten or more CUAD contracts).
+strategic_alliance has_no_solicit_of_employees (14 of 32), franchise has_covenant_not_to_sue (9 of
+15). They are proposed adds until the checks in section 2 ("What each level must show") pass and
+the owner signs off each one. Others carry none in v1. Two more are strong within the CUAD
+contracts but fail the bars, which scale to all of a subclass's documents, CUAD or not: consulting
+has_no_solicit_of_employees (6 valued against a bar of 15: on the resolved subclass consulting has
+47 documents, 36 of them without CUAD answers) and supply has_warranty_duration (11 against 15; it
+stays a supply_chain family candidate). Counts here are `yes` counts (section 2). They stay
+candidates. No core exclusions are needed (no core field is under 10% in any subclass of ten or
+more CUAD contracts).
 
 **4d. The 91 non-CUAD contracts** are classified and asked for their effective schema like any
 other contract. They have no transformed truth, so their cells count only where silver or later gold
@@ -559,6 +588,8 @@ transform's error rate too.
 - Recover the mixed MAUD sub-questions (the bare Yes and No answers) from the public MAUD release,
   imported as a new snapshot with its source hashes. It would add about 45 no-shop, 50
   fiduciary-out and 76 superior-offer cells. It needs a download, so it is its own task.
+- A gold gate round on `per_share_cash_amount` over cash and mixed deals, which confirms or evicts
+  the provisional family add (only 57 of the 152 mergers have a value today, 7 of them held out).
 - Label the consideration type of the 57 `other` mergers (a subclass labeling round), which would
   move them into the cash, stock or mixed families.
 
@@ -589,7 +620,7 @@ Each step is its own pull request with its own review.
 | Core schema design, amendment item 3 | A MAUD answer joins the extraction schema only through admission | The question track stays separate; MAUD-derived deal terms are simple fields of the merger core, chosen by the same evidence rules |
 | Gold gate design, section 1 | Subclass schemas derive directly from the core, one add each | A family layer between core and subclass, up to three family adds; the subclass cap stays one |
 | Gold gate design, section 2 | Precedence and tiers as listed | `transformed:exact` above `staged`; `transformed:heuristic` lowest until the evaluation in section 1e places it; two new status words, `transformed_exact` (tier ground truth) and `transformed_heuristic` (silver) |
-| Gold gate design, section 6 | Contract row (core with signatories, most subclasses equal the core) and merger row (core and the all_stock exclude only) | Sections 3 and 4 here; the all_stock exclude now sits on the stock family |
+| Gold gate design, section 6 | Contract row (core with signatories, most subclasses equal the core) and merger row (core and the all_stock exclude only) | Sections 3 and 4 here; `per_share_cash_amount` leaves the merger core and is a provisional add of the cash and mixed families, so no exclude is needed |
 | Master design (`docs/specs/2026-11-18-lean-rewrite-design.md`), R6 and the labels section | `staged` is the one new status word and rank | See "Amendment to the master design" below |
 
 ## Amendment to the master design
@@ -604,8 +635,8 @@ request does not edit the spec):
 2. **Labels and mergers, schema**: the merger core carries simple deal-term fields derived from
    MAUD answers; the MAUD question track stays separate and is never asked of the specialist.
 3. **Extension points, extraction schemas**: a schema per class starts from the core; families of
-   subclasses share up to three further fields; a subclass may add one. The thresholds that decide
-   these are calibrated to the number of subclasses.
+   subclasses share up to three further fields; a subclass may add one, once it is validated and
+   justified. The thresholds that decide these are calibrated to the number of subclasses.
 
 ## Left to the builder
 
@@ -631,9 +662,9 @@ request does not edit the spec):
 - A family layer, rather than raising the one-add cap per subclass; up to three family adds.
 - The seven contract families and their members; the consideration families for mergers, with
   `other` as a core-only family.
-- The merger core: five provisional entity fields (per_share_cash_amount stays, excluded by the
-  stock family) plus three MAUD deal terms; exchange_ratio a stock and mixed family candidate of
-  type `ratio`.
+- The merger core: four provisional entity fields plus three MAUD deal terms
+  (per_share_cash_amount a provisional cash and mixed family add, the owner's ruling);
+  exchange_ratio a stock and mixed family candidate of type `ratio`.
 - The contract core: document_name, parties, agreement_date, governing_law; signatories out.
 - Clause features as yes/no presence labels, without asking the model for the clause.
 - Unanswered MAUD deal points and unannotated contracts are unlabelled, never "no".
