@@ -24,6 +24,11 @@ reading widely: `knowledge/_meta/index.md`, the synthesis page for your area,
 The docs and code it points to win over it. Keeping it current is binding
 (`wiki-upkeep.md` below).
 
+**Project memory.** `.claude/project-memory.md` is the running catalog of the owner's
+standing preferences, rulings and their status, gotchas and work in flight. Read it at the
+start of every task, and update it in the PR that changes one of its lines (its last
+section says how).
+
 **Binding on every task** (`.claude/rules/`; Claude Code loads these automatically, other
 tools must read them):
 
