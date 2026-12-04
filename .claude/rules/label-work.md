@@ -47,6 +47,16 @@ The runbook-v2 split assignments (`pool`, `calibration`, `dev`, `heldout`, plus 
   rounds, each opened by the owner.
 - The held-out split is read only when the owner calls a milestone check over a schema
   version (core extraction schema design, the admission gate).
+- **One standing exception: schema derivation** (owner ruling, 2026-12-04, confirmed again
+  the same day). `packages/labels/scripts/derive_schemas.py` and its calibration read the
+  per-split counts of the field evidence report, held-out included: the subclass evidence
+  rules count valued and labelled documents over every set, and a subclass `add` must also
+  replicate on the set that `heldout_set` names in
+  `config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml` (blockers
+  `heldout_share_gap`, `heldout_lift` and `heldout_too_few`). These are counts, not document
+  reads, and replication can only block an add, never propose one. Nothing else may follow
+  from this: no sampling, packet, threshold fit, prompt change or admission outside
+  derivation reads `heldout`, and a change to how derivation uses it is the owner's call.
 - `heldout-retired` documents are counted in their own bucket, never folded into `heldout`
   or into any other split.
 - A sampling or packet script states the split it draws from in its README and refuses any
