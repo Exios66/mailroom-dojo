@@ -115,3 +115,15 @@ def test_cli_writes_the_report(tmp_path):
     assert report.read_text(encoding="utf-8") == render_report(
         yaml.safe_load(out.read_text(encoding="utf-8"))
     )
+
+
+def test_report_says_which_numbers_are_out_of_fold(fitted):
+    """Regression (fit review 2, finding 9): the report called every number out of fold, but the
+    signal check and the ceiling costs are on the fitting rows and unscorable documents follow
+    the final cutoff."""
+    report = render_report(fitted)
+    assert "Every count, rate and cost is out of fold" not in report
+    assert (
+        "Rates and costs in the class tables are out of fold; the signal check and the ceiling costs "
+        "are on the fitting rows. Unscorable documents in the projections follow the final cutoff."
+    ) in report

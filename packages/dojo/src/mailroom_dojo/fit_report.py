@@ -79,7 +79,12 @@ def render_report(fitted: Mapping[str, Any]) -> str:
             "final: " + ", ".join(f"`{entry_id}`" for entry_id in provisional) + ".",
             "",
         ]
-    lines += [f"Schema `{fitted['schema']}`. Every count, rate and cost is out of fold.", ""]
+    lines += [
+        f"Schema `{fitted['schema']}`. Rates and costs in the class tables are out of fold; the signal "
+        "check and the ceiling costs are on the fitting rows. Unscorable documents in the projections "
+        "follow the final cutoff.",
+        "",
+    ]
     inputs = [[name, f"`{value[:12]}`"] for name, value in sorted(fitted["inputs"].items())]
     lines += ["## Inputs", "", *_table(["Input", "sha256 (first 12)"], inputs), ""]
     lines += _values("Costs (review units)", fitted["costs"])
