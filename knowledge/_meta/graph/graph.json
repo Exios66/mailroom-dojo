@@ -1,7 +1,7 @@
 {
   "stats": {
     "nodes": 156,
-    "edges": 1200,
+    "edges": 1207,
     "communities": 5,
     "dangling": 0,
     "relations_total": 175,
@@ -134,7 +134,7 @@
       "subtype": null,
       "title": "mailroom_launcher (the launcher, planned)",
       "status": "draft",
-      "community": 1
+      "community": 0
     },
     {
       "id": "req-r1",
@@ -8763,6 +8763,20 @@
     },
     {
       "source": "syn-workspace-overview",
+      "target": "labels-near-gold-2026-11-30-r4",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-workspace-overview",
+      "target": "labels-subclass-corrections-df4dfd1",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-workspace-overview",
       "target": "src-agents",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -8792,6 +8806,41 @@
     {
       "source": "syn-workspace-overview",
       "target": "src-claude-rules-code-mode",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-workspace-overview",
+      "target": "src-claude-rules-test-suite-upkeep",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-workspace-overview",
+      "target": "src-claude-rules-file-organization",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-workspace-overview",
+      "target": "src-claude-rules-label-work",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-workspace-overview",
+      "target": "src-claude-rules-parallel-work",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-workspace-overview",
+      "target": "src-claude-rules-wiki-upkeep",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -9861,6 +9910,11 @@
       "degree": 49
     },
     {
+      "id": "syn-workspace-overview",
+      "type": "synthesis",
+      "degree": 46
+    },
+    {
       "id": "pkg-dojo",
       "type": "entity",
       "degree": 45
@@ -9884,11 +9938,6 @@
       "id": "pkg-record",
       "type": "entity",
       "degree": 40
-    },
-    {
-      "id": "syn-workspace-overview",
-      "type": "synthesis",
-      "degree": 39
     },
     {
       "id": "req-r4",
@@ -10048,10 +10097,10 @@
   "communities": [
     {
       "community": 0,
-      "size": 37,
+      "size": 38,
       "label": "Lean Mailroom Rewrite Design",
       "by_type": {
-        "entity": 3,
+        "entity": 4,
         "concept": 10,
         "source": 22,
         "synthesis": 2
@@ -10060,6 +10109,7 @@
         "cfg-clients-mailroom-dataset",
         "pkg-dojo",
         "pkg-labels",
+        "planned-launcher",
         "req-r1",
         "req-r10",
         "req-r2",
@@ -10098,17 +10148,16 @@
     },
     {
       "community": 1,
-      "size": 32,
+      "size": 31,
       "label": "AGENTS.md: mailroom-dojo manual",
       "by_type": {
-        "entity": 3,
+        "entity": 2,
         "source": 27,
         "synthesis": 2
       },
       "members": [
         "pkg-common",
         "pkg-dictionaries",
-        "planned-launcher",
         "src-adr-0007-shared-leaf-packages",
         "src-agents",
         "src-claude",

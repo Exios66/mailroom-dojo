@@ -184,9 +184,10 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   the schema-lineages hand-off, and the 2026-12-04 field evidence and schema calibration
   reports.
 - `tools/wiki/wiki.py lint`: 0 issues, no orphan pages; 159 pages. Safety scan: none.
-- Open PRs listed from GitHub at 04:50 UTC: #16, #17, #18, #27. `git merge-tree` against
-  `main`: #16 and #27 conflict (#27 in `README.md` only), #18 merges cleanly.
+- Open PRs listed from GitHub at about 04:45 UTC: #16, #17, #18, #27. `git merge-tree` against
+  `main`: #16 and #27 conflict (#27 in `README.md` only, since #28), #17 and #18 merge cleanly.
 - [[syn-work-in-progress]]: the #29 row is gone; #27 at `22c2967` with its conflict; the
   specialist prompts and MAUD and CUAD plan branches marked as conflicting with `main`.
 - [[syn-core-extraction-schemas]]: the v1 files, rules, code, reports and hand-off point at
-  `main` (`5b481c0`); the four open defaults from #29 named.
+  `main` (`5b481c0`); the four open defaults from #29 named; the round-one packet draft (#28).
+- [[syn-workspace-overview]]: all eight binding rules and the six label snapshots.

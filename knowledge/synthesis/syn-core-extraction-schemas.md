@@ -51,7 +51,7 @@ exactly those. The designs are [[src-plans-2026-12-03-core-extraction-schema-des
 | What | Path | Branch (head) |
 |:---|:---|:---|
 | Designs and plans (read `docs/plans/README.md` first) | `docs/plans/2026-12-03-core-extraction-schema-design.md`, `...-gold-gate-and-subclass-schemas-design.md`, `...-threshold-method-design.md` and their `-plan.md` files | `main` (`8a54d80`, from #20); [[src-plans-readme]] |
-| Evidence rules and the field evidence report | `config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml`, `docs/reports/labels/field-evidence-2026-12-03.md` | `main`: `field-evidence-2026-12-04.md` (`5b481c0`, from #29; counts contracts by schema subclass name and adds `labelled_by_set` to each subclass row), [[src-reports-labels-field-evidence-2026-12-04]]; it supersedes [[src-reports-labels-field-evidence-2026-12-03]] |
+| Evidence rules and the field evidence report | `config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml`, `docs/reports/labels/field-evidence-2026-12-04.md` (supersedes `field-evidence-2026-12-03.md`) | `main`: `field-evidence-2026-12-04.md` (`5b481c0`, from #29; counts contracts by schema subclass name and adds `labelled_by_set` to each subclass row), [[src-reports-labels-field-evidence-2026-12-04]]; it supersedes [[src-reports-labels-field-evidence-2026-12-03]] |
 | **v1 schema files** (5 cores, 3 families, 54 subclasses) | `config/clients/mailroom-dataset/extraction-schema/<class>/core.v1.yaml`, `<class>/<family>.v1.yaml` and `<class>/<subclass>.v1.yaml` | `main` (`5b481c0`, from #29). Derived afresh as v1; the older `claude/project-thread-tujkjj` files never reached `main` and are superseded |
 | Selection, derivation rules, admission log, subclass names | `schema-selection.yaml`, `derivation-rules.yaml` (`heldout_min_labelled` 10 and `family_member_quorum` 0.67, both open defaults for the owner to keep or change), `admission-log.jsonl`, `subclass-names.yaml` (the 26 CUAD folder spellings onto 25 contract schema names) in the same folder | `main` (`5b481c0`) |
 | Loader, family rules, calibration and derivation script | `packages/labels/src/mailroom_labels/extraction_schema.py`, `schema_families.py`, `schema_calibration.py`, `subclass_names.py`, `packages/labels/scripts/derive_schemas.py` (`--check` verifies the committed files; `--calibrate` writes `docs/reports/labels/schema-calibration-<date>.md`) | `main` (`5b481c0`); [[src-reports-labels-schema-calibration-2026-12-04]] |
@@ -87,7 +87,8 @@ ADR-0012; core plan steps 0.1 to 2 (the near-gold import as r4, split sets, merg
 `agreement_date`, the field evidence report, the provisional evidence rules); gold gate G1
 (label tiers and the `staged` rank). Done on `main` since: G5 part 1 (field contracts, #24, `558c8b0`) and the MAUD and CUAD design
 (#22, `35e744a`), and G2 (the v1 lineages, the family layer and the calibration, #29,
-`5b481c0`). Done on branches: threshold method task 1, the registry
+`5b481c0`). The G9 round-one review packet is drafted on `main` (#28, `b56b57e`,
+`docs/gold-gate/2026-12-04-round-1/`), not run. Done on branches: threshold method task 1, the registry
 (`claude/affectionate-noether-h53ah7-thresholds` at `8d52d05`, in review fixes).
 
 Ahead, in the plans' order: the evidence rules counting only `pool`, `calibration` and `dev`;
