@@ -126,6 +126,11 @@ result.
   contract placeholders through a selection edit and a re-derivation, never a hand edit.
 - Owner ruling of 2026-12-04: a core field that fails only `unconfirmed_by_truth` enters as
   `provisional`.
+- Files named here that do not exist yet: `schema-selection.yaml`, `derive_schemas.py` and the
+  `extraction-schema/<class>/` lineage files come from the G2 lineage work (not yet merged);
+  `contracts.yaml` from G5 (not yet merged); `config/thresholds.yaml` from the threshold method
+  plan (not started). The transform files, the transformed snapshot, the ledger, the family files
+  and `maud_cuad_evidence.py` are new files this design proposes.
 
 ## Approaches considered
 
