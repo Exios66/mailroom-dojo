@@ -108,7 +108,8 @@ past earlier multi-round reviews.
    commit, and `git grep` on the old path finds no stale reference. Flag scratch files,
    root clutter, `utils`-style names and drive-by moves.
 14. **Label work** (`.claude/rules/label-work.md`). Nothing reads, samples or decides on the
-   `heldout` split outside an owner-opened round or milestone check; nothing calls a value
+   `heldout` split outside an owner-opened round, a milestone check or the schema evidence
+   and derivation exception that `label-work.md` names; nothing calls a value
    gold that neither a signed gate round nor the pinned `legacy_gold_reviews` made gold, and
    every count or score names its tier; no new document text, filled review packet,
    reviewer answers or queue of unpublished values is committed (snapshots of published

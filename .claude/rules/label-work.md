@@ -10,7 +10,7 @@ gets fixed.
 Sources: ADR-0011 (tiers) and ADR-0012 (the gold gate and the labeling benchmark) in
 `docs/adr/`; `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md` and its plan;
 `docs/plans/2026-12-03-core-extraction-schema-design.md` (amended by the gold gate design;
-`docs/plans/README.md` says what still holds); `labels/README.md`; the wiki pages
+`docs/plans/README.md` says what still holds); `docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md` (the held-out replication bar); `labels/README.md`; the wiki pages
 `knowledge/synthesis/syn-core-extraction-schemas.md` and
 `knowledge/synthesis/syn-work-in-progress.md`.
 
@@ -47,16 +47,23 @@ The runbook-v2 split assignments (`pool`, `calibration`, `dev`, `heldout`, plus 
   rounds, each opened by the owner.
 - The held-out split is read only when the owner calls a milestone check over a schema
   version (core extraction schema design, the admission gate).
-- **One standing exception: schema derivation** (owner ruling, 2026-12-04, confirmed again
-  the same day). `packages/labels/scripts/derive_schemas.py` and its calibration read the
-  per-split counts of the field evidence report, held-out included: the subclass evidence
-  rules count valued and labelled documents over every set, and a subclass `add` must also
-  replicate on the set that `heldout_set` names in
-  `config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml` (blockers
-  `heldout_share_gap`, `heldout_lift` and `heldout_too_few`). These are counts, not document
-  reads, and replication can only block an add, never propose one. Nothing else may follow
-  from this: no sampling, packet, threshold fit, prompt change or admission outside
-  derivation reads `heldout`, and a change to how derivation uses it is the owner's call.
+- **One standing exception: schema evidence and derivation.** The field evidence report
+  (`packages/labels/scripts/field_evidence_report.py`), schema derivation
+  (`packages/labels/scripts/derive_schemas.py`) and its `--calibrate` sweep read held-out
+  label counts and value tallies (no document text). Two parts differ in standing:
+  - **Owner-ruled (2026-12-04, confirmed again the same day):** a subclass `add` must also
+    replicate on the set that `heldout_set` names in
+    `config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml` (blockers
+    `heldout_share_gap`, `heldout_lift` and `heldout_too_few`; the bar is written in the
+    MAUD and CUAD design, "What each level must show", item 2, and the code applies it to
+    every class). Within a derivation replication only adds blockers, never an add; through
+    `--calibrate` it is one input to the chosen family thresholds.
+  - **On `main`, not yet ruled on:** the evidence counts and verdicts behind core, family and
+    subclass decisions pool every split, held-out included, although the core extraction
+    schema design says held-out is not read for admissions. Treat it as an open owner
+    question; do not widen it.
+  Nothing else may read `heldout`: no sampling, packet, threshold fit, prompt change or
+  admission outside these scripts, and a change to how they use it is the owner's call.
 - `heldout-retired` documents are counted in their own bucket, never folded into `heldout`
   or into any other split.
 - A sampling or packet script states the split it draws from in its README and refuses any
