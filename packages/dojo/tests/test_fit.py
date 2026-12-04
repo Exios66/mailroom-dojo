@@ -610,3 +610,22 @@ def test_atomic_write_keeps_the_old_mode_or_gives_0644(tmp_path):
     fit_module.write_text_atomic("new\n", kept)
     assert stat.S_IMODE(kept.stat().st_mode) == 0o640
     assert kept.read_text(encoding="utf-8") == "new\n"
+
+
+def test_a_report_that_fails_to_render_leaves_the_fitted_file_untouched(workspace, tmp_path, monkeypatch):
+    """Regression (fit review 2, finding 11): the fitted file was written before the report was
+    rendered, so a report failure left a new fitted file beside an old report. Both are rendered
+    first; a failure writes neither."""
+    assert run(workspace) == 0
+    before = workspace["out"].read_bytes()
+    text = workspace["registry"].read_text(encoding="utf-8")
+    workspace["registry"].write_text(text.replace("seed: {value: 42", "seed: {value: 43"), encoding="utf-8")
+
+    def fail(doc):
+        raise ValueError("the report could not be rendered")
+
+    monkeypatch.setattr(cli, "render_report", fail)
+    report = tmp_path / "report.md"
+    assert run(workspace, "--report", str(report)) == 2
+    assert workspace["out"].read_bytes() == before
+    assert not report.exists()

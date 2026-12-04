@@ -58,9 +58,13 @@ def _fit(arguments: argparse.Namespace) -> int:
         print(f"current: {arguments.out}")
         return 0
     doc = fitting.fit(arguments.registry, arguments.rows, inputs=inputs)
-    fitting.write_fitted(doc, arguments.out)
-    if arguments.report is not None:
-        fitting.write_text_atomic(render_report(doc), arguments.report)
+    # Render both texts before writing either, so a report that fails to render leaves the
+    # fitted file as it was.
+    fitted_text = fitting.dumps_fitted(doc)
+    report_text = None if arguments.report is None else render_report(doc)
+    fitting.write_text_atomic(fitted_text, arguments.out)
+    if report_text is not None:
+        fitting.write_text_atomic(report_text, arguments.report)
     provisional = ", ".join(doc["provisional"]) or "none"
     print(
         f"wrote {arguments.out}: {len(doc['fitted'])} fitted ids, "
