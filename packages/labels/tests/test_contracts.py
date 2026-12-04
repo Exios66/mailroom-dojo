@@ -237,14 +237,7 @@ def test_scoring_needs_a_known_method_a_status_and_a_calibration(committed_profi
 def test_prompt_facing_text_names_no_provider_model_or_path(committed_profile: ClientProfile) -> None:
     """What the prompts are generated from holds no provider or model name and no repository
     path; a lesson's source id points to a path, the lesson text never does."""
-    contracts = load_contracts(CONTRACTS_FILE, committed_profile)
-    texts = list(contracts.type_rules.values())
-    for c in contracts.contracts.values():
-        texts += [c.what, c.source, c.empty, c.normalisation, *c.by_subclass.values()]
-        texts += [lesson.text for lesson in c.lessons]
-        if c.scale:
-            texts += [c.scale.rating_method]
-            texts += [part for level in c.scale.levels for part in (level.definition, *level.flags)]
+    texts = contract_texts(load_contracts(CONTRACTS_FILE, committed_profile))
     found = [
         (word, text)
         for text in texts
