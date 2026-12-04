@@ -33,8 +33,10 @@ __all__ = [
     "expected_values",
 ]
 
-#: Label statuses in precedence order, lowest first.
-LABEL_STATUSES = ("hub", "interim", "near_gold", "gold")
+#: Label statuses: the labels package's status words (``STATUS_WORDS``), in its order. The
+#: first four run from least to most trusted; ``staged`` (a staged overlay cut, ADR-0011) was
+#: added last. A label's tier (gold, ground_truth, silver) is not a status.
+LABEL_STATUSES = ("hub", "interim", "near_gold", "gold", "staged")
 
 
 class PresenceExpectation(TypedDict):
@@ -57,7 +59,7 @@ class FieldLabel(Protocol):
 
     @property
     def status(self) -> str:
-        """``hub``, ``interim``, ``near_gold`` or ``gold``."""
+        """``hub``, ``interim``, ``near_gold``, ``gold`` or ``staged``."""
 
     @property
     def source(self) -> str:

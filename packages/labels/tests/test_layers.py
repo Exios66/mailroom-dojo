@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from labels_testkit import (
+    OMIT,
     hub_row,
     interim_row,
     make_snapshot,
@@ -15,11 +16,21 @@ from labels_testkit import (
     profile,
     rehash_manifest,
     review_row,
+    review_row_v2,
+    staged_row,
     text_hash,
 )
 from mailroom_labels import layers
 from mailroom_labels.errors import UnknownSnapshotSchema
-from mailroom_labels.layers import corpus_index, hash_matches, read_layer, read_layers
+from mailroom_labels.layers import (
+    CURRENT_LAYER_SCHEMA,
+    REVIEW_V1_SCHEMA,
+    UPGRADES,
+    corpus_index,
+    hash_matches,
+    read_layer,
+    read_layers,
+)
 from mailroom_labels.resolve import resolve
 from mailroom_labels.snapshot import load_snapshot, load_snapshot_set
 
@@ -106,7 +117,7 @@ def test_near_gold_labels_are_near_gold_whatever_the_native_status(tmp_path: Pat
     }
 
 
-def test_review_human_is_gold_and_claude_is_near_gold(tmp_path: Path) -> None:
+def test_review_v1_human_and_claude_are_near_gold_outside_a_pinned_snapshot(tmp_path: Path) -> None:
     out = read(
         tmp_path,
         "review",
@@ -119,7 +130,11 @@ def test_review_human_is_gold_and_claude_is_near_gold(tmp_path: Path) -> None:
     assert out.findings == []
     got = {(r.document_id, r.field): r for r in out.records}
     human = got[("D1", "sender")]
-    assert (human.rank, human.reviewer, human.source) == ("review:gold", "human:desk", "review:human-desk")
+    assert (human.rank, human.reviewer, human.source) == (
+        "review:near_gold",
+        "human:desk",
+        "review:human-desk",
+    )
     audit = got[("D1", "action_items")]
     assert (audit.rank, audit.presence, audit.source) == (
         "review:near_gold",
@@ -288,7 +303,7 @@ def test_review_provenance_keys_are_read_and_checked(tmp_path: Path) -> None:
     bad_origin = {**review_row("D2", "sender", "Bo"), "origin": "desk.jsonl:4"}
     bad_time = {**review_row("D3", "sender", "Cy"), "reviewed_at": 17}
     read = read_layer(load_snapshot(make_snapshot(tmp_path, "review", [good, bad_origin, bad_time])))
-    assert [(r.document_id, r.rank, r.value) for r in read.records] == [("D1", "review:gold", "Ann")]
+    assert [(r.document_id, r.rank, r.value) for r in read.records] == [("D1", "review:near_gold", "Ann")]
     assert sorted((f.kind, f.doc) for f in read.findings) == [
         ("malformed_record", "D2"),
         ("malformed_record", "D3"),
@@ -349,3 +364,228 @@ def test_a_near_gold_label_marked_unlabeled_is_refused(tmp_path: Path) -> None:
     assert "unknown presence" in out.findings[0].detail
     assert "unlabeled" not in out.findings[0].detail  # a finding never repeats the supplied value
     assert [(r.document_id, r.field) for r in out.records] == [("D9", "sender")]
+
+
+# --- G1: the staged layer and review rows v2 (gate-only gold) ---------------------------------
+
+V2 = CURRENT_LAYER_SCHEMA["review"]
+
+
+def read_v2(tmp_path: Path, rows: list[dict]):
+    return read(tmp_path, "review", rows, layer_schema=V2)
+
+
+def test_staged_rows_become_staged_labels(tmp_path: Path) -> None:
+    out = read(
+        tmp_path,
+        "staged",
+        [staged_row("D1", {"sender": "Ann", "recipient": None, "amount": (None, "not_applicable")})],
+    )
+    assert out.findings == [] and out.corpus == []
+    got = {(r.field, r.rank, r.native_status, r.presence, r.value) for r in out.records}
+    assert got == {
+        ("sender", "staged", "staged", "populated", "Ann"),
+        ("recipient", "staged", "staged", "schema_documented_absence", None),
+        ("amount", "staged", "staged", "not_applicable", None),
+    }
+    assert {(r.content_sha256, r.doc_class, r.subclass) for r in out.records} == {
+        (text_hash("D1"), "letter", "email")
+    }
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        {**staged_row("X1", {"sender": "Ann"}), "extra": 1},
+        staged_row("X2", {"sender": "Ann"}, sha="ABC"),
+        staged_row("X3", {"sender": ("Ann", "unlabeled")}),
+        staged_row("X4", {"sender": (None, "populated")}),
+        {**staged_row("X5", {}), "fields": {"sender": {"value": "Ann"}}},
+    ],
+)
+def test_malformed_staged_rows_are_findings(tmp_path: Path, row: dict) -> None:
+    out = read(tmp_path, "staged", [staged_row("OK", {"sender": "Ann"}), row])
+    assert [f.kind for f in out.findings] == ["malformed_record"]
+    assert {r.document_id for r in out.records} == {"OK"}
+
+
+def test_review_v2_is_current_and_v1_upgrades_to_it() -> None:
+    assert V2 == "mailroom-labels/review/v2"
+    target, step = UPGRADES[("review", REVIEW_V1_SCHEMA)]
+    assert target == V2
+    human = step(review_row("D1", "sender", "Ann", human=True))
+    assert human["reviewer"] == {"model": "human", "role": "desk", "id": None, "initials": None}
+    assert human["gate"] == {"round_id": None, "basis": "legacy_human", "signed_by": None}
+    assert step(review_row("D1", "sender", "Ann"))["gate"] is None
+
+
+@pytest.mark.parametrize("gate", [OMIT, None])
+def test_a_v2_human_row_with_no_gate_block_is_near_gold(tmp_path: Path, gate: object) -> None:
+    out = read_v2(tmp_path, [review_row_v2("D1", "sender", "Ann", gate=gate)])
+    assert out.findings == []
+    (rec,) = out.records
+    assert rec.rank == "review:near_gold"
+
+
+@pytest.mark.parametrize("signed_by", [None])
+@pytest.mark.parametrize("basis", ["human_decision", "human_audit", "legacy_human"])
+def test_a_v2_row_with_an_empty_signature_is_never_gold(
+    tmp_path: Path, signed_by: object, basis: str
+) -> None:
+    gate = {"round_id": "round-synthetic-1", "basis": basis, "signed_by": signed_by}
+    out = read_v2(tmp_path, [review_row_v2("D1", "sender", "Ann", gate=gate)])
+    assert out.findings == []
+    assert [r.rank for r in out.records] == ["review:near_gold"]
+
+
+def test_a_native_v2_legacy_human_claim_is_not_gold_even_when_signed(tmp_path: Path) -> None:
+    gate = {"round_id": "round-synthetic-1", "basis": "legacy_human", "signed_by": "XY"}
+    out = read_v2(tmp_path, [review_row_v2("D1", "sender", "Ann", gate=gate)])
+    assert [r.rank for r in out.records] == ["review:near_gold"]
+
+
+def test_a_v2_row_with_no_round_id_is_never_gold(tmp_path: Path) -> None:
+    gate = {"round_id": None, "basis": "human_decision", "signed_by": "XY"}
+    out = read_v2(tmp_path, [review_row_v2("D1", "sender", "Ann", gate=gate)])
+    assert [r.rank for r in out.records] == ["review:near_gold"]
+
+
+def test_signed_gate_rows_are_gold(tmp_path: Path) -> None:
+    model_gate = {"round_id": "round-synthetic-1", "basis": "model_accept_in_passed_round", "signed_by": "XY"}
+    out = read_v2(
+        tmp_path,
+        [
+            review_row_v2("D1", "sender", "Ann"),
+            review_row_v2(
+                "D1",
+                "recipient",
+                "Bob",
+                gate={"round_id": "round-synthetic-1", "basis": "human_audit", "signed_by": "XY"},
+            ),
+            review_row_v2("D1", "sent_on", "2020-01-02", human=False, gate=model_gate, verdict="accept"),
+        ],
+    )
+    assert out.findings == []
+    assert {r.field: r.rank for r in out.records} == {
+        "sender": "review:gold",
+        "recipient": "review:gold",
+        "sent_on": "review:gold",
+    }
+
+
+@pytest.mark.parametrize(
+    ("human", "gate"),
+    [
+        (True, {"round_id": "r1", "basis": "promoted", "signed_by": "XY"}),  # unknown basis
+        (True, {"round_id": "r1", "basis": "human_decision"}),  # a key missing
+        (True, {"round_id": "r1", "basis": "human_decision", "signed_by": "XY", "extra": 1}),
+        (True, {"round_id": 7, "basis": "human_decision", "signed_by": "XY"}),
+        (True, "signed"),
+        (False, {"round_id": "r1", "basis": "human_decision", "signed_by": "XY"}),  # a model is not a person
+        (True, {"round_id": "r1", "basis": "model_accept_in_passed_round", "signed_by": "XY"}),
+    ],
+)
+def test_a_malformed_or_inconsistent_gate_block_is_a_finding(
+    tmp_path: Path, human: bool, gate: object
+) -> None:
+    out = read_v2(tmp_path, [review_row_v2("D1", "sender", "Ann", human=human, gate=gate)])
+    assert [f.kind for f in out.findings] == ["malformed_record"]
+    assert out.records == []
+
+
+@pytest.mark.parametrize(
+    "reviewer",
+    [
+        {"model": "human", "role": "desk", "id": "", "initials": "XY"},
+        {"model": "human", "role": "desk", "id": "r1", "initials": 3},
+        {"model": "human", "role": "desk", "id": "r1", "initials": "XY", "email": "x"},
+    ],
+)
+def test_a_v2_reviewer_must_have_named_or_null_id_and_initials(tmp_path: Path, reviewer: dict) -> None:
+    row = review_row_v2("D1", "sender", "Ann")
+    row["reviewer"] = reviewer
+    out = read_v2(tmp_path, [row])
+    assert [f.kind for f in out.findings] == ["malformed_record"]
+
+
+def test_v1_shape_rows_with_a_gate_key_are_refused_in_a_v1_snapshot(tmp_path: Path) -> None:
+    """A v1 snapshot cannot smuggle a gate block in: the upgrade sets the gate itself."""
+    row = review_row("D1", "sender", "Ann")
+    row["gate"] = {"round_id": "r1", "basis": "model_accept_in_passed_round", "signed_by": "XY"}
+    out = read(tmp_path, "review", [row])
+    assert out.records == [] and [f.kind for f in out.findings] == ["malformed_record"]
+
+
+# --- G1 fix: legacy_human gold only for the pinned pre-gate review snapshots ----------------
+
+
+def test_a_v1_human_row_outside_the_pinned_snapshots_is_near_gold(tmp_path: Path) -> None:
+    out = read(tmp_path, "review", [review_row("D1", "sender", "Ann", human=True)])
+    assert out.findings == []
+    assert [r.rank for r in out.records] == ["review:near_gold"]
+
+
+def test_a_v1_human_row_in_a_pinned_snapshot_is_gold_legacy_human(tmp_path: Path) -> None:
+    snap = load_snapshot(make_snapshot(tmp_path, "review", [review_row("D1", "sender", "Ann", human=True)]))
+    pinned = {snap.snapshot_id: snap.manifest_hash}
+    assert [r.rank for r in read_layer(snap, legacy_gold_reviews=pinned).records] == ["review:gold"]
+    wrong_hash = {snap.snapshot_id: "0" * 64}
+    assert [r.rank for r in read_layer(snap, legacy_gold_reviews=wrong_hash).records] == ["review:near_gold"]
+    # a model's v1 decision is never gold, pinned or not
+    model = load_snapshot(
+        make_snapshot(tmp_path, "review", [review_row("D2", "sender", "Bo")], snapshot_id="model-v1")
+    )
+    pins = {model.snapshot_id: model.manifest_hash}
+    assert [r.rank for r in read_layer(model, legacy_gold_reviews=pins).records] == ["review:near_gold"]
+
+
+# --- G1 fix: initials are 2 to 6 capital letters; a gold person row carries them ------------
+
+
+@pytest.mark.parametrize("signed_by", ["", "xy", "X", "ABCDEFG", "X Y", "XY\n", 3])
+def test_a_signature_that_is_not_initials_is_malformed(tmp_path: Path, signed_by: object) -> None:
+    gate = {"round_id": "round-synthetic-1", "basis": "human_decision", "signed_by": signed_by}
+    out = read_v2(tmp_path, [review_row_v2("D1", "sender", "Ann", gate=gate)])
+    assert out.records == [] and [f.kind for f in out.findings] == ["malformed_record"]
+
+
+@pytest.mark.parametrize("initials", ["", "xy", "X", "ABCDEFG", "Ann Smith"])
+def test_reviewer_initials_that_are_not_initials_are_malformed(tmp_path: Path, initials: str) -> None:
+    row = review_row_v2("D1", "sender", "Ann", gate=None)
+    row["reviewer"] = {**row["reviewer"], "initials": initials}
+    out = read_v2(tmp_path, [row])
+    assert out.records == [] and [f.kind for f in out.findings] == ["malformed_record"]
+
+
+@pytest.mark.parametrize("basis", ["human_decision", "human_audit"])
+def test_a_gold_person_row_without_reviewer_initials_is_malformed(tmp_path: Path, basis: str) -> None:
+    gate = {"round_id": "round-synthetic-1", "basis": basis, "signed_by": "XY"}
+    row = review_row_v2("D1", "sender", "Ann", gate=gate)
+    row["reviewer"] = {**row["reviewer"], "initials": None}
+    out = read_v2(tmp_path, [row])
+    assert out.records == [] and [f.kind for f in out.findings] == ["malformed_record"]
+
+
+def test_initials_of_two_to_six_capital_letters_are_gold(tmp_path: Path) -> None:
+    gate = {"round_id": "round-synthetic-1", "basis": "human_decision", "signed_by": "ABCDEF"}
+    row = review_row_v2("D1", "sender", "Ann", gate=gate)
+    row["reviewer"] = {**row["reviewer"], "initials": "AB"}
+    out = read_v2(tmp_path, [row])
+    assert out.findings == [] and [r.rank for r in out.records] == ["review:gold"]
+
+
+@pytest.mark.parametrize(
+    "extra", [{"id": "", "initials": 3}, {"id": "reviewer-01", "initials": "XY"}, {"initials": None}]
+)
+@pytest.mark.parametrize("pinned", [False, True])
+def test_the_v1_upgrade_never_launders_reviewer_id_or_initials(
+    tmp_path: Path, extra: dict, pinned: bool
+) -> None:
+    """A v1 row has no reviewer id or initials: one that carries either stays malformed, the
+    upgrade never overwrites them with nulls (adversarial review finding 9)."""
+    row = review_row("D1", "sender", "Ann", human=True)
+    row["reviewer"] = {**row["reviewer"], **extra}
+    snap = load_snapshot(make_snapshot(tmp_path, "review", [row]))
+    pins = {snap.snapshot_id: snap.manifest_hash} if pinned else None
+    out = read_layer(snap, legacy_gold_reviews=pins)
+    assert out.records == [] and [f.kind for f in out.findings] == ["malformed_record"]

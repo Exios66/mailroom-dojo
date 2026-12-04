@@ -1,5 +1,7 @@
 # Project 2: the labels package and the EDA move
 
+> **Amended 2026-12-03.** `2026-12-03-gold-gate-and-subclass-schemas-design.md` (ADR-0011) adds the `staged` snapshot kind, rank and status, label tiers, review rows v2 and the rule that only a signed gate round makes gold. Decisions 1 and 2 here are read with those changes. See `docs/plans/README.md` for what is current.
+
 Serves requirements R4, R6, R8 and R9 of `docs/specs/2026-11-18-lean-rewrite-design.md`
 (R2 and R3 indirectly: every extraction and classification score is only as good as these
 labels). Package: `packages/labels/` (`mailroom_labels`). Committed data: `labels/<snapshot>/`
@@ -8,6 +10,29 @@ and `config/clients/<client>/profile.yaml`.
 The owner's request (2026-11-18), in summary: every score is still built from the Mailroom
 dataset and the interim gold labels, which move into this repository too, at the highest data
 quality, for experimental runs, testing and calibration.
+
+## Update 2026-12-03: core extraction schema
+
+The owner approved `docs/plans/2026-12-03-core-extraction-schema-design.md` (every threshold
+in it provisional); its build plan is `docs/plans/2026-12-03-core-extraction-schema-plan.md`.
+
+What changes for this project (nothing above is rewritten; decisions 1 to 9 stand):
+
+- **A second near-gold import.** The sandbox's current `data/labels/gold-overlay/` comes in as a
+  new snapshot `labels/near-gold-<overlay build date>/` (to be created) through the existing
+  `import-near-gold`, and replaces `labels/near-gold-2026-11-17/` in the active snapshot set,
+  which a new `config/clients/mailroom-dataset/label-sets.yaml` names (to be created). The old
+  snapshot stays committed and unchanged.
+- **The profile gains merger `agreement_date`** first, through a new generator input,
+  `config/clients/mailroom-dataset/profile-extensions.yaml` (to be created), read by
+  `packages/labels/scripts/build_profile.py`; the profile is still never hand-edited.
+- **Split assignments** (the sandbox's runbook-v2 `pool`, `calibration`, `dev`, `heldout`) become
+  a committed, hashed file with provenance under `config/clients/mailroom-dataset/splits/runbook-v2/`
+  and a loader in this package (to be created).
+- **New outputs:** the field evidence report and the evidence rules, the core schema v1 loader and
+  its re-check test, and the gaps list (plan steps 1, 2, 3 and 5). The public surface (decision
+  8) gains the split loader and the evidence modules; the Dojo reads them, this package never
+  imports the Dojo (decision 9).
 
 ## Goal
 

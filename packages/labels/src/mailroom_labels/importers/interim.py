@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from mailroom_labels.importers.overlay import build_overlay
+from mailroom_labels.importers.overlay import ExcerptPolicy, build_overlay
 from mailroom_labels.models import SnapshotManifest
 
 __all__ = ["build_interim"]
@@ -26,6 +26,8 @@ def build_interim(
     snapshot_id: str | None = None,
     known_warnings: Sequence[Mapping[str, str | None]] = (),
     allow_rejected: bool = False,
+    excerpt_policy: ExcerptPolicy | None = None,
+    full_excerpts_also_at: Mapping[str, str] | None = None,
 ) -> SnapshotManifest:
     """Write the interim snapshot (see ``overlay.build_overlay``)."""
     return build_overlay(
@@ -39,4 +41,6 @@ def build_interim(
         snapshot_id=snapshot_id,
         known_warnings=known_warnings,
         allow_rejected=allow_rejected,
+        excerpt_policy=excerpt_policy,
+        full_excerpts_also_at=full_excerpts_also_at,
     )
