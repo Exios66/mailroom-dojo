@@ -20,11 +20,7 @@ TYPED_PACKAGES := $(foreach p,common dictionaries,$(if $(wildcard packages/$(p)/
 DEV_TOOLS := ruff==0.17.5 mypy==2.4.1 codespell==2.4.3 pre-commit==4.7.0 types-PyYAML pytest-xdist
 
 .DEFAULT_GOAL := help
-<<<<<<< HEAD
-.PHONY: help install test test-fast lint format typecheck spell boundaries layout prompts session-links check hooks
-=======
-.PHONY: help install test test-fast lint format typecheck spell boundaries layout session-links check hooks wiki wiki-check
->>>>>>> origin/claude/project-thread-tujkjj
+.PHONY: help install test test-fast lint format typecheck spell boundaries layout prompts session-links check hooks wiki wiki-check
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-11s %s\n", $$1, $$2}'
