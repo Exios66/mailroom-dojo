@@ -36,7 +36,7 @@ that were run.
 5. Grade each finding:
    - **BLOCKING:** wrong behaviour, data loss, a broken record or chain, a broken package
      boundary, the original problem not solved, a session link or tool footer anywhere
-     (except the one exact tool footer line in a PR description, ADR-0020), or evidence that does not hold up.
+     (except the one exact tool footer line in a PR description, ADR-0021), or evidence that does not hold up.
    - **MAJOR:** a likely bug, a missing test for changed behaviour, a test that cannot
      fail, a false claim in docs or the PR description.
    - **MINOR:** clarity, naming, small inconsistencies.
@@ -158,12 +158,12 @@ each one. The orchestrator adds a line when a new one gets through
   comment, reply, or the REST PATCH path in cloud sessions). Overwrite bodies only with the
   MCP `update_pull_request` tool, from a scratch copy, then read the body back. No hook can
   see a footer appended server side. Where that tool is missing, the guard skips only the
-  one exact footer line in a PR description (ADR-0020); anything else keeps the PR a draft
+  one exact footer line in a PR description (ADR-0021); anything else keeps the PR a draft
   until the owner removes it (`.claude/rules/pr-flow.md`, step 0).
 - A claim that CircleCI reported or passed, with no commit status or check run on that
   head to show it (none reported on `main` as of 2026-12-04).
 - A claim that CI runs a check it does not run yet (`-n auto` for the package suites).
-- A feature PR whose base is not `develop` after the ADR-0020 cutover, or a promotion PR
+- A feature PR whose base is not `develop` after the ADR-0021 cutover, or a promotion PR
   merged by squash.
 - A guard or report prints the text it matched into a public CI log. Name the commit, PR
   or file only.

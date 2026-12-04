@@ -473,7 +473,7 @@ def test_dirty_pr_fails_without_echoing_it(repo: Repo, tmp_path: Path, pr: dict[
     assert_no_leak(result)
 
 
-# ADR-0020: the exact footer line the cloud GitHub tools append to a PR body.
+# ADR-0021: the exact footer line the cloud GitHub tools append to a PR body.
 TOOL_FOOTER = "_" + "Gene" + "rated by [Claude Code](https://" + DOT_AI + "/code)_"
 
 

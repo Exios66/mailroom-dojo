@@ -181,7 +181,7 @@ reviews:
           session trailer line, or a footer that credits the Claude Code tool. Two
           exceptions: a Co-Authored-By trailer, and one description line that is exactly
           the footer the cloud GitHub tools append (an underscore-wrapped credit line
-          linking the Claude Code product page, no session id; ADR-0020). That same line
+          linking the Claude Code product page, no session id; ADR-0021). That same line
           in the title or a commit, any other footer form, or anything else on its line
           still fails.
       - name: "No real model calls or paid runs"

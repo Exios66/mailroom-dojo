@@ -53,7 +53,7 @@ This workspace replaces three older repositories with packages around one run re
   keep the body in a scratch file, overwrite the body from it right after creating the PR
   (MCP `update_pull_request`), read it back, and do not post comments from those
   sessions. Where that tool is missing, every body write re-appends the footer; the guard
-  skips that one exact line in a PR description (ADR-0020), and anything else still fails
+  skips that one exact line in a PR description (ADR-0021), and anything else still fails
   (`.claude/rules/pr-flow.md`, step 0). `bash .circleci/check_no_session_links.sh` checks commits, PR text and
   tracked files; CircleCI's `no-session-links` job runs it on every build (re-run it after
   editing a PR body). A local run checks PR text only when you name the PR: `CIRCLE_PULL_REQUEST=https://github.com/<owner>/<repo>/pull/<n> bash .circleci/check_no_session_links.sh`. Without it the script prints "no pull request for this build yet" and exits 0, which proves nothing about the PR title or body.
@@ -63,7 +63,7 @@ This workspace replaces three older repositories with packages around one run re
 - CircleCI is the only CI (`test` on Python 3.11 to 3.13, `lint` with the governance
   tests, `no-session-links` with the full guard, and `promotion-path`). GitHub Actions are
   not used.
-- **Base branch:** `main` until the ADR-0020 cutover, then `develop`. Promotions to
+- **Base branch:** `main` until the ADR-0021 cutover, then `develop`. Promotions to
   `staging` and `main` follow `.claude/rules/promotion-flow.md` and
   `.github/PULL_REQUEST_TEMPLATE/promotion.md`, and use a merge commit; feature PRs are
   squashed.
@@ -81,7 +81,7 @@ This workspace replaces three older repositories with packages around one run re
   and why, `Fixes #N`, optional `Co-Authored-By`). Never accept GitHub's concatenated
   default or the PR body as the message. End the title with `(#N)` yourself (GitHub adds
   no suffix when a title is given). Pin the verified head sha. Squash every feature PR;
-  promotion PRs and hotfix back-merges use a merge commit (ADR-0020); ask the owner before
+  promotion PRs and hotfix back-merges use a merge commit (ADR-0021); ask the owner before
   any other merge commit.
 - Never force-push or rewrite pushed history. For a stacked PR, retarget it to the base
   branch (`main`, or `develop` after the cutover) after its base merges, merge that branch

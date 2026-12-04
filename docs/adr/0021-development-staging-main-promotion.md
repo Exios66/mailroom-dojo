@@ -1,4 +1,4 @@
-# ADR-0020: Changes land on develop, are promoted to staging, then to main
+# ADR-0021: Changes land on develop, are promoted to staging, then to main
 
 **Status:** Accepted. The cutover is pending: the owner creates the branches and settings
 listed at the end.

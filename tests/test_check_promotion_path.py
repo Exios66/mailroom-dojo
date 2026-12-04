@@ -1,4 +1,4 @@
-"""The promotion path check (ADR-0020): which branch a pull request into main or staging may come from."""
+"""The promotion path check (ADR-0021): which branch a pull request into main or staging may come from."""
 
 from __future__ import annotations
 

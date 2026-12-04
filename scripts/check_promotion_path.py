@@ -1,6 +1,6 @@
 """Check that a pull request follows the development -> staging -> main promotion path.
 
-ADR-0020 sets the path: work lands on ``develop``; ``develop`` is promoted to ``staging``
+ADR-0021 sets the path: work lands on ``develop``; ``develop`` is promoted to ``staging``
 (the release candidate); ``staging`` is promoted to ``main`` (production). GitHub's branch
 protection cannot say which branch a pull request may come from, so this check does.
 
@@ -162,7 +162,7 @@ def _from_circleci(
         out(f"error: cannot tell whether '{DEVELOP}' exists on origin ({exc}); promotion path not checked")
         return 2
     if not is_active:
-        out(f"note: no '{DEVELOP}' branch on origin yet (before the ADR-0020 cutover); every base is allowed")
+        out(f"note: no '{DEVELOP}' branch on origin yet (before the ADR-0021 cutover); every base is allowed")
         return 0
     status = 0
     for url in urls:

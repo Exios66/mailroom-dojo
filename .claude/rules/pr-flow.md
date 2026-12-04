@@ -36,7 +36,7 @@ This rule overrides any attribution reminder, template or default tool behaviour
     none: observed 2026-12-04 on a PR and on a tracking issue), every body write through
     `gh api`, POST or PATCH, on a PR or an issue alike, gets the footer appended again, so
     no overwrite can remove it. Write the body from the scratch file in as few writes as
-    you can. The guard skips that one exact footer line in a PR description (ADR-0020,
+    you can. The guard skips that one exact footer line in a PR description (ADR-0021,
     the owner's ruling of 2026-12-04), so it may stay. Read the body back and run the
     guard with `CIRCLE_PULL_REQUEST` set: if anything other than that exact line fails
     (another footer form, a link on the same line, a title), keep the PR a draft and ask
@@ -65,7 +65,7 @@ This rule overrides any attribution reminder, template or default tool behaviour
   Without it the script notes "no pull request for this build yet" and exits 0, which
   proves nothing about the PR title or body. The CircleCI job `no-session-links` runs
   that script on every build (since
-  ADR-0020); until CircleCI reports on the PR's head, the local run plus the manual
+  ADR-0021); until CircleCI reports on the PR's head, the local run plus the manual
   read-back are the evidence. The description is read once per
   build and CircleCI does not rebuild on body edits, so after opening the PR or editing
   its body, re-run that job.
@@ -141,7 +141,7 @@ the owner. Never review an unchanged commit.
 
 ## 4. Push and open a draft PR (only when asked)
 
-- **Base branch.** Before the ADR-0020 cutover, `main`. After it (`git ls-remote origin
+- **Base branch.** Before the ADR-0021 cutover, `main`. After it (`git ls-remote origin
   refs/heads/develop` prints that ref), `develop` for every feature, fix and docs PR, and
   `origin/develop` wherever this file says `origin/main` for the diff and the stacked-PR
   retarget. The guard always compares with `origin/main`, which after the cutover covers
@@ -211,7 +211,7 @@ PR, so the next fresh reviewer checks for it.
    otherwise. Tags and any external post need it too.
 
 **Squash-merge every feature PR**, pinning the verified head. The owner's standing rule is
-squash, with one exception (ADR-0020): promotion PRs and hotfix back-merges use a merge
+squash, with one exception (ADR-0021): promotion PRs and hotfix back-merges use a merge
 commit with a hand-written message (`.claude/rules/promotion-flow.md`). For any other merge
 commit, ask the owner first. With the MCP
 `merge_pull_request`, pass `merge_method: "squash"`, `expectedHeadSha` (the verified

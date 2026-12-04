@@ -265,7 +265,7 @@ The full flow is `.claude/rules/pr-flow.md`. The points that matter most:
 - **Templates:** `.github/pull_request_template.md` by default;
   `.github/PULL_REQUEST_TEMPLATE/docs.md` for specs, plans, ADRs and guidance;
   `.github/PULL_REQUEST_TEMPLATE/stage-gate.md` for a project stage gate;
-  `.github/PULL_REQUEST_TEMPLATE/promotion.md` for a promotion (ADR-0020).
+  `.github/PULL_REQUEST_TEMPLATE/promotion.md` for a promotion (ADR-0021).
   `.github/CONTRIBUTING.md` is the one-page guide.
 - **Executive summary, never a transcript:** no direct quotes of the requester, no names,
   handles, credentials, local paths or document text, except the one-line attribution
@@ -282,8 +282,8 @@ The full flow is `.claude/rules/pr-flow.md`. The points that matter most:
   the first line when you overwrite the body, and add nothing that links back. The MCP
   comment and review tools are denied in `.claude/settings.json` for this reason. The
   guard skips one exact line, the footer those tools append, in a PR description
-  (ADR-0020, the owner's ruling of 2026-12-04); never write it, or any other footer, yourself.
-- **Base branch and promotion (ADR-0020):** before the cutover, PRs target `main`. After it
+  (ADR-0021, the owner's ruling of 2026-12-04); never write it, or any other footer, yourself.
+- **Base branch and promotion (ADR-0021):** before the cutover, PRs target `main`. After it
   (`git ls-remote origin refs/heads/develop` prints that ref), feature, fix and docs PRs target
   `develop`; `develop` is promoted to `staging`, and `staging` to `main`, by promotion PRs
   (`.github/PULL_REQUEST_TEMPLATE/promotion.md`) with the whole gate re-run on the merged
@@ -301,7 +301,7 @@ The full flow is `.claude/rules/pr-flow.md`. The points that matter most:
   `commit_title` and `commit_message` explicitly, so neither GitHub's default nor the PR
   body becomes the squash message. End `commit_title` with `(#N)` yourself: GitHub adds
   no suffix when a title is given. Squash every feature PR. Promotion PRs and hotfix
-  back-merges use a merge commit with a hand-written message (ADR-0020); for any other
+  back-merges use a merge commit with a hand-written message (ADR-0021); for any other
   merge commit, ask the owner first.
 - **Never force-push** or rewrite pushed history. Deleting a PR's branch or emptying it
   closes the PR, and a closed PR whose head was force-pushed has not been reopenable here;
@@ -389,7 +389,7 @@ account. `.circleci/config.yml` is on `main` (since #2). Its `checks` workflow r
   commits, PR titles and descriptions, and tracked files.
 - `promotion-path`: `scripts/check_promotion_path.py --from-circleci` fails a PR into
   `main` that does not come from `staging` (or carry the owner's `hotfix` label), and a PR
-  into `staging` that does not come from `develop` or `main` (ADR-0020). It passes
+  into `staging` that does not come from `develop` or `main` (ADR-0021). It passes
   everything before the cutover (no `develop` on the remote). It sees only the PRs that
   exist when the build runs, and CircleCI does not rebuild when a PR is opened later
   (unless the project builds pull requests only), nor on a base or label change: re-run it,
@@ -429,7 +429,7 @@ A local run checks PR text only when you name the PR: `CIRCLE_PULL_REQUEST=https
 
 The governance PR touches no file that PR #1, #2 or #3 touch (checked with
 `git diff --name-only` on each), so it merged independently of them. It and #2 are both on
-`main` now. The wiring follow-up is done except one item (ADR-0020):
+`main` now. The wiring follow-up is done except one item (ADR-0021):
 
 1. (Done.) The `no-session-links` job runs `bash .circleci/check_no_session_links.sh`. The
    full guard adds what the narrow one lacks: PR titles and descriptions, case-insensitive
@@ -444,13 +444,13 @@ The owner sets, in the service settings:
 - a **read-only `GITHUB_TOKEN`** in the CircleCI project, so the PR check can read PRs
   without rate limits (with the token set, an unreadable PR fails the job; without it, the
   job only warns);
-- the ADR-0020 cutover: `develop` and `staging` created from `main`, `develop` made the
+- the ADR-0021 cutover: `develop` and `staging` created from `main`, `develop` made the
   default branch, the `hotfix` label, rebase merging off, and a ruleset on `main`,
   `staging` and `develop` (pull request required, no force push or deletion, and the CI
   contexts required once they report: `lint`, `no-session-links`, `promotion-path` and the
   `test` matrix; unverified: CircleCI may report one `test` context per Python version, so
   require the names it actually emits), CircleCI's "Only build pull requests" setting, and
-  the default squash and merge commit messages set to the PR title. ADR-0020 lists the
+  the default squash and merge commit messages set to the PR title. ADR-0021 lists the
   steps.
 
 CircleCI does not rebuild when a PR description is edited. Re-run the `no-session-links`
@@ -473,7 +473,7 @@ job after opening the PR and after every body edit.
   handed to `curl` on stdin, never on its command line;
 - every tracked text file in the final tree.
 
-One exception (ADR-0020, the owner's ruling of 2026-12-04): a PR-description line that is
+One exception (ADR-0021, the owner's ruling of 2026-12-04): a PR-description line that is
 exactly the footer the cloud GitHub tools append (after trimming trailing spaces and a
 carriage return) is skipped. The same footer in a title, commit or file still fails, as do
 other footer forms and any link on that line or another.
@@ -535,7 +535,7 @@ folder (`.claude/`, `.github/`, `.circleci/`, `tools/governance/`).
 | `.claude/rules/wiki-upkeep.md` | The knowledge wiki as the first resource reference; its regular check and repairs. |
 | `.claude/rules/label-work.md` | Label tiers, the gold gate, never reading the held-out split, what stays out of the public repository, and the tracking issues. |
 | `.claude/rules/parallel-work.md` | Working beside other agents: who owns a step, open-PR and file-overlap checks, and the files that conflict most. |
-| `.claude/rules/promotion-flow.md` | The develop, staging and main pipeline (ADR-0020): base branches, promotion and release steps, hotfixes, the exempt footer line. |
+| `.claude/rules/promotion-flow.md` | The develop, staging and main pipeline (ADR-0021): base branches, promotion and release steps, hotfixes, the exempt footer line. |
 | `.claude/agents/implementer.md` | Opus subagent for heavy lifting. |
 | `.claude/agents/scoped-worker.md` | Sonnet subagent (effort high) for tightly scoped tasks. |
 | `.claude/agents/runner.md` | Haiku subagent for fetches, commands and mechanical edits. |

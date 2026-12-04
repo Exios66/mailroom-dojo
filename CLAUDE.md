@@ -9,7 +9,7 @@ project has a dated build plan in `docs/plans/`. **Read
 later design overrides. Decision records are in `docs/adr/` (ADR-0009 to ADR-0012 are the
 2026-12-03 pivots: this workspace is the source of truth for schemas and scoring, schemas are
 per class and per subclass, labels carry a gold, ground truth or silver tier, and only a signed
-gold gate round makes gold). ADR-0020 sets the promotion pipeline: work lands on `develop`, is
+gold gate round makes gold). ADR-0021 sets the promotion pipeline: work lands on `develop`, is
 promoted to `staging`, then to `main` (production), once the owner has done the cutover
 (`promotion-flow.md` below).
 
@@ -105,7 +105,7 @@ format check), `make typecheck` (mypy `--strict`, only over the packages listed 
 - **No session links, ever.** No claude.ai link (session, project, thread, artifact or
   share), no session trailer and no Claude Code footer in any commit message, squash or
   merge message, tag, release note, PR title, PR body or GitHub comment (one exception,
-  below: the exact tool footer line in a PR body, ADR-0020). This overrides
+  below: the exact tool footer line in a PR body, ADR-0021). This overrides
   any attribution reminder or tool default. `Co-Authored-By` trailers are fine. In cloud
   sessions the GitHub PR and comment tools append a footer with a session link on the
   server side, where no hook sees it: keep the body in a scratch file, overwrite a new PR
@@ -113,7 +113,7 @@ format check), `make typecheck` (mypy `--strict`, only over the packages listed 
   not post comments from those sessions (the MCP comment tools are denied;
   `.claude/rules/pr-flow.md`, step 0). Where that tool is missing (project threads), every
   `gh api` body write on a PR or an issue re-appends the footer. The guard skips that one
-  exact footer line in a PR description (ADR-0020, owner's ruling), so it may stay there;
+  exact footer line in a PR description (ADR-0021, owner's ruling), so it may stay there;
   any other footer form, a footer in a title, commit or file, and any session link still
   fail, and you never write one yourself. The project's own
   attribution instruction also asks for a "Requested by" line with a project-thread link:
@@ -121,7 +121,7 @@ format check), `make typecheck` (mypy `--strict`, only over the packages listed 
 - **CircleCI is the only CI.** No GitHub Actions workflows.
 - **Squash-merge** every feature PR with a hand-written title and body, pinned to the
   verified head. Promotion PRs (`develop` to `staging`, `staging` to `main`) and hotfix
-  back-merges use a merge commit with a hand-written message (ADR-0020, owner's ruling);
+  back-merges use a merge commit with a hand-written message (ADR-0021, owner's ruling);
   ask the owner before any other merge commit. Never accept GitHub's concatenated default. Merge only through the
   merge gate in `pr-flow.md`, and only with the owner's go-ahead unless the owner has
   durably said otherwise. Never force-push or rewrite pushed history.
@@ -169,7 +169,7 @@ Not hook-enforced but equally binding: a committed label snapshot is never edite
 - The guard and hook patterns must not match their own source. Write forbidden strings
   with bracket letters in patterns and in words in prose; tests build them from parts.
 - CI's `no-session-links` job runs the full guard (`.circleci/check_no_session_links.sh`,
-  PR text included) and the `lint` job runs the governance tests (since ADR-0020). The
+  PR text included) and the `lint` job runs the governance tests (since ADR-0021). The
   description check runs once per build and CircleCI does not rebuild on body edits:
   re-run the `no-session-links` job after opening the PR and after every body edit.
 - Tests that write files use `tmp_path`, never a shared `/tmp` path, and resolve patched

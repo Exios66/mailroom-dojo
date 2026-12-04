@@ -1,6 +1,6 @@
 <!--
 Promotion PR: develop -> staging (release candidate) or staging -> main (release), per
-.claude/rules/promotion-flow.md and ADR-0020. Merged with a merge commit, never squashed.
+.claude/rules/promotion-flow.md and ADR-0021. Merged with a merge commit, never squashed.
 An executive summary, never a transcript: no direct quotes, names, handles, credentials,
 local paths or document text, and no claude.ai link, session trailer or tool footer
 written by you anywhere (.claude/rules/pr-flow.md).

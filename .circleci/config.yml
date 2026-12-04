@@ -68,7 +68,7 @@ jobs:
     steps:
       - checkout
       - run:
-          name: A PR into main or staging comes from the branch ADR-0020 allows
+          name: A PR into main or staging comes from the branch ADR-0021 allows
           # Standard library only, so no install. Passes with a note before the cutover
           # (no develop branch on origin). Re-run it after changing a PR's base or labels.
           command: python3 scripts/check_promotion_path.py --from-circleci

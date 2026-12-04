@@ -2,7 +2,7 @@
 
 Changes land on `develop`, are promoted to `staging` as a release candidate, and reach
 `main` (production) only after the merged whole has been checked and the owner agrees
-(ADR-0020). This rule binds every agent that opens, merges or promotes a pull request. It
+(ADR-0021). This rule binds every agent that opens, merges or promotes a pull request. It
 adds to `.claude/rules/pr-flow.md` and loosens nothing there.
 
 ## Is the pipeline live?
@@ -106,7 +106,7 @@ Only for a defect in production that cannot wait for the next release.
 ## The PR-description footer
 
 The cloud GitHub tools append one fixed footer line to every PR description they write. The
-guard skips that exact line in a PR description (ADR-0020, the owner's ruling of
+guard skips that exact line in a PR description (ADR-0021, the owner's ruling of
 2026-12-04), so it no longer has to be deleted by hand. Everything else in `pr-flow.md`,
 step 0, still holds: never write any footer or link yourself, keep the body in a scratch
 file, and write the squash or merge message by hand so the description never reaches
