@@ -930,6 +930,38 @@ def test_a_report_header_that_is_not_a_mapping_is_a_config_error(tmp_path: Path,
         plan_lineages(DerivationInputs(**{**inp.__dict__, "profile_sha256": "a" * 64}), tmp_path)
 
 
+def _hostile(case: str) -> Any:
+    """Parse or plan one hostile input; each must end in ``ConfigError``, never a raw error."""
+    rules = copy.deepcopy(DERIVATION_RAW)
+    sel = copy.deepcopy(SELECTION_RAW)
+    if case == "unhashable_grid_value":
+        rules["calibration"]["grid"]["family_member_quorum"] = [0.5, [1]]
+    elif case == "infinite_lift":
+        rules["family_min_lift"] = float("inf")
+        rules["calibration"]["grid"]["family_min_lift"] = [float("inf")]
+    elif case == "rulings_not_a_list":
+        sel = with_family(rulings=5)
+    elif case == "mixed_key_types":
+        sel["classes"]["letter"][1] = "x"
+    if case in ("unhashable_grid_value", "infinite_lift"):
+        return parse_derivation_rules(rules, name="d", digest="d")
+    if case != "nan_dominant_share":
+        return parse_selection(sel, name="s", digest="s", profile=synthetic_profile())
+    rep = report()
+    rep["classes"]["filing"]["fields"]["signers"]["by_subclass"]["amendment"]["dominant_share"] = float("nan")
+    return plan_lineages(inputs(rep=rep, selection=with_family()), Path("unused-never-written"))
+
+
+@pytest.mark.parametrize(
+    "case",
+    ["unhashable_grid_value", "infinite_lift", "rulings_not_a_list", "mixed_key_types", "nan_dominant_share"],
+)
+def test_hostile_config_and_report_values_are_config_errors(case: str) -> None:
+    """The CLI catches only ``LabelsError``, ``OSError`` and ``ValueError`` (G2 review, finding 8)."""
+    with pytest.raises(ConfigError):
+        _hostile(case)
+
+
 def test_a_report_row_missing_a_key_is_a_config_error(tmp_path: Path) -> None:
     rep = report()
     del rep["classes"]["letter"]["fields"]["sender"]["by_subclass"]
@@ -1426,7 +1458,7 @@ def test_derivation_rules_refuse_a_grid_without_the_current_value() -> None:
     cal["grid"]["family_min_lift"] = [2.0]
     with pytest.raises(ConfigError, match="must include the current value"):
         parse_derivation_rules({**DERIVATION_RAW, "calibration": cal}, name="d", digest="d")
-    with pytest.raises(ConfigError, match="family_min_lift must be a number of at least 1"):
+    with pytest.raises(ConfigError, match="family_min_lift must be a finite number of at least 1"):
         derivation_rules(family_min_lift=0.5)
 
 

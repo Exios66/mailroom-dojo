@@ -62,6 +62,7 @@ versions, an invalid lineage file, and a lineage whose derivation is stale.
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -244,9 +245,9 @@ def _policy_value_problem(key: str, value: Any) -> str | None:
     if key in SHARE_KEYS and not _is_share(value):
         return f"{key} must be a share in (0, 1]"
     if key in LIFT_KEYS and not (
-        isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 1
+        isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value >= 1
     ):
-        return f"{key} must be a number of at least 1"
+        return f"{key} must be a finite number of at least 1"
     if key in COUNT_KEYS and not _is_count(value):
         return f"{key} must be a whole number of at least 0"
     if key == "family_member_min_docs" and _is_count(value) and value < 1:
@@ -277,6 +278,7 @@ def _parse_calibration(raw: Any, current: Mapping[str, Any], problems: list[str]
             bad = [v for v in values if _policy_value_problem(key, v) is not None]
             if bad:
                 problems.append(f"calibration.grid.{key}: invalid values {bad}")
+                continue  # an invalid value may be unhashable: no set() over it
             if len(set(values)) != len(values):
                 problems.append(f"calibration.grid.{key} lists a value twice")
             if key in current and current[key] not in values:
@@ -507,7 +509,11 @@ def _families(
         if not _one_line(body["reason"]):
             problems.append(f"{fwhere}.reason: must be one non-empty line")
         rulings: dict[str, tuple[str, str]] = {}
-        for i, r in enumerate(body.get("rulings") or []):
+        rulings_raw = body.get("rulings") or []
+        if not isinstance(rulings_raw, list):
+            problems.append(f"{fwhere}.rulings: must be a list")
+            rulings_raw = []
+        for i, r in enumerate(rulings_raw):
             if not isinstance(r, dict) or set(r) != {"field", "date", "ruling"}:
                 problems.append(f"{fwhere}.rulings[{i}]: must be exactly {{field, date, ruling}}")
                 continue
@@ -600,6 +606,8 @@ def parse_selection(
             if in_core:
                 problems.append(f"{swhere}: add names core fields {in_core}")
             subs[sub] = SubclassSelection(add=add, candidates=cand)
+        if problems:
+            continue  # the slice hash reads only a valid body (a key of another type cannot sort)
         classes[cls] = ClassSelection(
             core=core,
             candidates=candidates,
@@ -1746,7 +1754,7 @@ def plan_lineages(inputs: DerivationInputs, schema_dir: Path | str) -> list[Plan
     check_inputs_agree(inputs)
     try:
         return _plan(inputs, Path(schema_dir))
-    except (TypeError, KeyError, AttributeError) as exc:
+    except (TypeError, KeyError, AttributeError, ValueError) as exc:  # ValueError: a NaN or inf count
         raise ConfigError(
             None, [f"the evidence report is malformed: {exc.__class__.__name__} {exc}"]
         ) from exc
