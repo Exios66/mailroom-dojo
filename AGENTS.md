@@ -21,10 +21,11 @@ need it.
 12. Continuous integration
 13. Cross-repo rules
 14. Governance files
+15. Resources and references
 
 ## 1. Start here
 
-1. Read `CLAUDE.md` and the five files in `.claude/rules/`. Tools other than Claude Code
+1. Read `CLAUDE.md` and every file in `.claude/rules/`. Tools other than Claude Code
    do not load them automatically; they bind you all the same.
 2. Orient with the knowledge wiki, the repository's resource reference: start at
    `knowledge/_meta/index.md` or the synthesis page for your area, and read
@@ -35,8 +36,7 @@ need it.
    especially "Requirements added 2026-11-18" (R1 to R10), "Constraints" and "Build order
    and proof gates". Then read `docs/plans/README.md` (which design is current, and what a
    later design overrides; decision records are in `docs/adr/`) and the plan for the project
-   you are working on in `docs/plans/` and its test strategy (`docs/test-strategy-<package>.md`). These arrive
-   with PR #2.
+   you are working on in `docs/plans/` and its test strategy (`docs/test-strategy-<package>.md`).
 4. Check the actual state before trusting any doc: `git status --short`,
    `git log --oneline -5`, and the files you are about to change. If a doc and the code
    disagree, the code is the fact; fix the doc in the same PR or report it.
@@ -95,7 +95,7 @@ Dependencies point one way, and a test in each package enforces it:
 - `launcher` may import all of them; it is the only package that composes the others.
 
 The record package's boundary test parses every module with `ast` and fails on an import
-of a sibling package (`packages/record/tests/test_boundaries.py`, after PR #2 merges). A
+of a sibling package (`packages/record/tests/test_boundaries.py`). A
 new package copies that test with its own forbidden list. The engine and launcher write
 records; the Dojo only reads records and label files. That is what keeps the Dojo
 installable alone and stops the old multi-repo dependency mess from growing back: no
@@ -216,8 +216,7 @@ each later package writes its own.
 - Stage gates run end to end on the stored runs through a script; the script writes the
   report.
 - The governance tests (`tools/governance/tests`) need only the standard library, git, bash
-  and pytest. Until PR #2's `.gitignore` is on `main`, run them without leaving caches in
-  the tree:
+  and pytest. Run them without leaving caches in the tree:
   `PYTHONDONTWRITEBYTECODE=1 python -m pytest tools/governance/tests -q --import-mode=importlib -p no:cacheprovider`.
 
 Lint, type and spelling gates (owner decision, 2026-11-18): `make lint` (ruff check and
@@ -232,9 +231,9 @@ commit, with the reason in the message.
 
 ## 7. Commits
 
-Commit messages follow `.gitmessage` (added by PR #2; enable it once per clone with
+Commit messages follow `.gitmessage` (enable it once per clone with
 `git config commit.template .gitmessage`). A richer, commented version of that file is a
-follow-up on it once PR #2 merges: a 72-character subject limit, `Testing: not run:
+follow-up: a 72-character subject limit, `Testing: not run:
 <reason>` when nothing could run, a warning against session links and footers, and the
 enable line above. The shape:
 
@@ -286,7 +285,7 @@ The full flow is `.claude/rules/pr-flow.md`. The points that matter most:
   and never reply to a bot by comment.
 - **Merge gate:** CircleCI `test` and `no-session-links` green on the verified head, every
   review thread handled, the PR's one independent Opus review with its fixes verified on
-  the final head, a clean final sweep for session links, and the owner's go-ahead (unless the owner has durably said otherwise). Until `.circleci/config.yml` is on `main` no CircleCI job reports, so gate item 1 is replaced by the local runs of the governance suite and the guard script, with their exit codes quoted in the PR, and the owner's go-ahead must name this exception. (Section 12.)
+  the final head, a clean final sweep for session links, and the owner's go-ahead (unless the owner has durably said otherwise). Until CircleCI reports a commit status or check run on the PR's head (section 12), gate item 1 is replaced by the local runs of the governance suite and the guard script, with their exit codes quoted in the PR, and the owner's go-ahead must name this exception. (Section 12.)
 - **Squash-merge** with a hand-written title (`type(scope): summary (#N)`) and body (what,
   why, `Fixes #N`, optional `Co-Authored-By`), pinned to the verified head sha: pass
   `commit_title` and `commit_message` explicitly, so neither GitHub's default nor the PR
@@ -369,12 +368,31 @@ screenshots; never read or edit `.env` files (only `.env.example` may be tracked
 ## 12. Continuous integration
 
 CircleCI is the only CI. GitHub Actions are not used: they cannot run on the owner's
-account. `.circleci/config.yml` arrives with PR #2, not with the governance change. Its
-workflow runs two jobs:
+account. `.circleci/config.yml` is on `main` (since #2). Its `checks` workflow runs:
 
-- `test`: installs the record package and runs its suite, serially.
-- `no-session-links`: an inline step that greps commit messages on the branch and tracked
-  files for a narrower pattern than the guard script.
+- `test`: `make install` and `make test` (every package's suite and the workspace tests,
+  serially) on Python 3.11, 3.12 and 3.13.
+- `lint`: `make lint`, `make typecheck`, `make spell`, `make boundaries` and `make layout`.
+- `no-session-links`: `scripts/check_no_session_links.sh --require-base`, a short script
+  with a narrower pattern than the full guard. It checks commit messages since
+  `origin/main` and tracked files, not PR titles or descriptions.
+
+There are two guard scripts. `scripts/check_no_session_links.sh` (also `make
+session-links` and the commit-msg hook) is the narrow one the CI config names;
+`.circleci/check_no_session_links.sh` is the full guard, with PR text and the footer
+variants. Run the full one before every push.
+
+**CircleCI does not report yet.** As checked on 2026-12-04, `main`'s head carried no commit
+status and no check run, so the jobs above do not gate anything until the owner finishes
+the CircleCI project setup (below). Check a PR's head with both:
+
+```bash
+gh api repos/<owner>/<repo>/commits/<sha>/status --jq '.statuses[].context'
+gh api repos/<owner>/<repo>/commits/<sha>/check-runs --jq '.check_runs[] | "\(.name) \(.conclusion)"'
+```
+
+Only when both print nothing has no job reported. The merge gate covers every job that
+reports (`test` on each Python version, `lint`, `no-session-links`).
 
 **Until the wiring follow-up below lands, CI does not run
 `.circleci/check_no_session_links.sh`, does not read PR titles or descriptions and does
@@ -382,8 +400,7 @@ not run the governance tests.** Until then the evidence is a local
 `bash .circleci/check_no_session_links.sh` run (exit 0) on the final commit and a manual
 read-back of the PR title and body after the last edit.
 
-**Interim merge gate.** `.circleci/config.yml` is not on `main` yet (nor on the governance
-branch), so for a PR merged before it lands no CircleCI job reports at all. For such a PR,
+**Interim merge gate.** Until CircleCI reports a commit status or check run on a PR's head, for that PR
 merge-gate item 1 (CircleCI green) is replaced by the local runs, on the verified head, of
 `PYTHONDONTWRITEBYTECODE=1 python -m pytest tools/governance/tests -q --import-mode=importlib -p no:cacheprovider`
 and `CIRCLE_PULL_REQUEST=<the PR's URL> bash .circleci/check_no_session_links.sh`, with
@@ -395,17 +412,17 @@ A local run checks PR text only when you name the PR: `CIRCLE_PULL_REQUEST=https
 ### Merge order and the wiring follow-up
 
 The governance PR touches no file that PR #1, #2 or #3 touch (checked with
-`git diff --name-only` on each), so it merges independently of them, before or after. Once it and PR #2
-are both on `main`, one small follow-up PR comes next:
+`git diff --name-only` on each), so it merged independently of them. It and #2 are both on
+`main` now; one small follow-up PR is still to come:
 
-1. Replace the inline `no-session-links` step with
-   `bash .circleci/check_no_session_links.sh`. The script adds what the inline step lacks:
+1. Point the `no-session-links` job at `bash .circleci/check_no_session_links.sh` instead of
+   the narrow `scripts/check_no_session_links.sh`. The full guard adds what the narrow one lacks:
    PR titles and descriptions, case-insensitive matching, the trailer, id and footer
-   variants, merge commits on `main`, shallow-clone handling, fail-closed handling when
-   `origin/main` cannot be fetched, and logs that never print the matched text.
+   variants, merge commits on `main`, shallow-clone handling, and logs that never print
+   the matched text.
 2. Add `python -m pytest tools/governance/tests -q --import-mode=importlib` to the `test`
    job, and `-n auto` to the package suites.
-3. Add README layout-map lines for `.claude/`, `.github/` and `tools/` (section 14).
+3. (Done: `README.md`'s layout map has lines for `.claude/`, `.github/` and `tools/`.)
 
 The owner sets, in the service settings:
 
@@ -413,7 +430,9 @@ The owner sets, in the service settings:
   without rate limits (with the token set, an unreadable PR fails the job; without it, the
   job only warns);
 - branch protection on `main` requiring `ci/circleci: test` and
-  `ci/circleci: no-session-links`.
+  `ci/circleci: no-session-links` (unverified: `test` is a matrix over three Python
+  versions, so CircleCI may report one context per version; require the names it actually
+  emits).
 
 CircleCI does not rebuild when a PR description is edited. Re-run the `no-session-links`
 job after opening the PR and after every body edit.
@@ -463,18 +482,21 @@ regex spells out a link path.
   them.
 - Never copy `vendor/` trees or integration-hub trees into this repository, and never patch
   those repositories from here. A fix they need is made there, through their own flow.
-- The open Dojo issues are owned by an external agent that logs progress on the sandbox
-  repository's master tracker. Project threads here do not work them.
+- The open Dojo issues on the older repositories are owned by an external agent that logs
+  progress on the sandbox repository's master tracker. Project threads here do not work
+  them. This repository's own tracking issues (#21 for schemas, #25 for labels) are worked
+  and updated here (`.claude/rules/label-work.md`).
+- Inputs read from the sandbox or another repository (subclass schemas, split assignments,
+  staged overlays) are pinned by repository and commit sha. A repository outside this
+  project's GitHub access is named as unread, never guessed at.
 - Other Dojo users (the visualizer, the EDA repository, eval-environment, mailroom-ml, the
   hub) stay on the commit they pin until they choose to move.
 - Every PR states its cross-repo and downstream impact. "None" is a claim: say why.
 
 ## 14. Governance files
 
-Every file the governance PR adds, and what it is for. `README.md`'s layout map lives in
-another PR; once that lands it needs matching lines for `.claude/` (agent rules, subagents
-and hooks), `.github/` (PR templates and contributing guide) and `tools/governance/`
-(tests for the guard and hooks).
+Every governance file, and what it is for. `README.md`'s layout map has a line for each
+folder (`.claude/`, `.github/`, `.circleci/`, `tools/governance/`).
 
 | Path | Purpose |
 |:---|:---|
@@ -487,6 +509,8 @@ and hooks), `.github/` (PR templates and contributing guide) and `tools/governan
 | `.claude/rules/test-suite-upkeep.md` | The bar a test must meet, and the regular suite review for speed, effectiveness and bloat. |
 | `.claude/rules/file-organization.md` | Where each kind of file goes, names, READMEs, moves, and the regular tidy review. |
 | `.claude/rules/wiki-upkeep.md` | The knowledge wiki as the first resource reference; its regular check and repairs. |
+| `.claude/rules/label-work.md` | Label tiers, the gold gate, never reading the held-out split, what stays out of the public repository, and the tracking issues. |
+| `.claude/rules/parallel-work.md` | Working beside other agents: who owns a step, open-PR and file-overlap checks, and the files that conflict most. |
 | `.claude/agents/implementer.md` | Opus subagent for heavy lifting. |
 | `.claude/agents/scoped-worker.md` | Sonnet subagent (effort high) for tightly scoped tasks. |
 | `.claude/agents/runner.md` | Haiku subagent for fetches, commands and mechanical edits. |
@@ -554,3 +578,31 @@ overwrite-and-read-back step and the guard script are what catch those.
 Claude Code searches each hook matcher as a regular expression, so the matchers in
 `settings.json` are anchored (`^(...)$`); `tools/governance/tests/test_settings.py`
 checks the matchers, the hook files and these lists.
+
+## 15. Resources and references
+
+Where to look first, by question. The docs and code win over any summary of them, the wiki
+included.
+
+| Question | Look at |
+|:---|:---|
+| What relates to what; what is on `main` | `knowledge/_meta/index.md`; `.venv/bin/python tools/wiki/wiki.py graph neighbors <slug>` |
+| What is open or unmerged | `knowledge/synthesis/syn-work-in-progress.md`, then the open PRs from GitHub (`.claude/rules/parallel-work.md`) |
+| Where each schema version lives | `knowledge/synthesis/syn-core-extraction-schemas.md`; tracking issue #21 |
+| Label repair, gold gate rounds, live work, pending owner rulings | Tracking issue #25; `.claude/rules/label-work.md` |
+| Which design is current | `docs/plans/README.md`; decisions in `docs/adr/` (ADR-0009 to ADR-0012 for schemas and labels) |
+| What a term means | `docs/glossary.md` |
+| How a package is tested | `docs/test-strategy-<package>.md`; `docs/test-suite-log.md` |
+| Where a thread stopped | `docs/handoff/`, and the "Hand-off" section of its PR |
+| Every gate command | `make help` (`make check` runs them in CI order) |
+| Label snapshots and their manifests | `labels/README.md` |
+| Review bots | `.coderabbit.yaml`, `.codeant/review.json` (section 14) |
+
+From `local-mailroom-sandbox`, read-only (never patch it from here; section 13): its
+near-gold labeling playbook (`docs/gold-labels/NEAR_GOLD_PLAYBOOK.md`) and the
+`near-gold-labels` skill (`.cursor/skills/near-gold-labels/SKILL.md`) describe how the silver
+labels this repository imports were made. They are background, not this repository's rules:
+here only a signed gold gate round makes gold (ADR-0011).
+
+Private material (label values, filled review packets, cell-level queues) lives in the
+project's shared files, never in git (`.claude/rules/label-work.md`).

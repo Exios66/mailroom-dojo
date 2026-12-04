@@ -8,7 +8,7 @@ This workspace replaces three older repositories with packages around one run re
 
 1. **One concern per PR.** A package feature, a fix, a docs change or a stage gate, not a
    mix.
-2. **Commit in the `.gitmessage` shape** (added by PR #2): `type(scope): imperative
+2. **Commit in the `.gitmessage` shape** (at the repository root): `type(scope): imperative
    summary`, a blank line, then `Why:`, `What changed:`, `Testing: <command> -> <summary
    line>` and `Refs:`. A `Co-Authored-By` trailer is fine.
 3. **Vet it for bugs.** Every behaviour change has a test; every bug fix has a test that
@@ -52,23 +52,25 @@ This workspace replaces three older repositories with packages around one run re
   creation and comment tools append one on the server side, where no hook sees it, so
   keep the body in a scratch file, overwrite the body from it right after creating the PR
   (MCP `update_pull_request`), read it back, and do not post comments from those
-  sessions. `bash .circleci/check_no_session_links.sh` checks commits, PR text and
+  sessions. Where that tool is missing, every body write re-appends the footer and the
+  owner removes it by hand (`.claude/rules/pr-flow.md`, step 0). `bash .circleci/check_no_session_links.sh` checks commits, PR text and
   tracked files; once the wiring follow-up in `AGENTS.md` section 12 lands, CircleCI's
   `no-session-links` job runs it on every build (re-run it after editing a PR body). A local run checks PR text only when you name the PR: `CIRCLE_PULL_REQUEST=https://github.com/<owner>/<repo>/pull/<n> bash .circleci/check_no_session_links.sh`. Without it the script prints "no pull request for this build yet" and exits 0, which proves nothing about the PR title or body.
 
 ## Merging
 
-- CircleCI is the only CI (`test` and `no-session-links`). GitHub Actions are not used.
-  Until the wiring follow-up lands, those jobs do not run the guard script or the
-  governance tests; the local runs above are the evidence.
+- CircleCI is the only CI (`test` on Python 3.11 to 3.13, `lint` and `no-session-links`).
+  GitHub Actions are not used. Until the wiring follow-up lands, `no-session-links` runs
+  only the narrow `scripts/check_no_session_links.sh` (no PR text) and no job runs the
+  governance tests; the local runs above, with the full guard, are the evidence.
   Lint, type and spelling gates: `make lint`, `make typecheck` (mypy strict over the packages
   in `[tool.mypy] files`) and `make spell`; quote what each printed, and claim no more.
-- **Interim:** until `.circleci/config.yml` is on `main`, no CircleCI job reports. Then
-  "both jobs green" is replaced by the local runs of the governance suite and the guard
+- **Interim:** `.circleci/config.yml` is on `main`, but no job had reported on `main` as of
+  2026-12-04. Until CircleCI reports a commit status or check run on the PR's head, "the
+  jobs green" is replaced by the local runs of the governance suite and the full guard
   script on the verified head, with exit codes quoted in the PR, and the owner's go-ahead
-  must name this exception (`AGENTS.md`, section 12). The governance PR merges
-  independently of PRs #1 to #3 (no overlapping files); the wiring follow-up comes after.
-- Merge only when both jobs are green on the verified head, every review thread is
+  must name this exception (`AGENTS.md`, section 12).
+- Merge only when every reporting job is green on the verified head, every review thread is
   handled, the one independent review has run and its fixes are verified, a final sweep
   for session links is clean, and the owner has given the go-ahead (unless the owner has durably said otherwise).
 - **Squash-merge** with a hand-written title (`type(scope): summary (#N)`) and body (what
