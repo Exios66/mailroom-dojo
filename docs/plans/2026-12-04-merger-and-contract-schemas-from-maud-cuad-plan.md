@@ -1,5 +1,7 @@
 # Plan: merger and contract schemas built from MAUD and CUAD
 
+**Decision records:** [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md) (this plan's family layer extends it for contract and merger), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md). ADR-0017 (the transform layer) is pending: Task 1 writes it.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:subagent-driven-development
 > (recommended) or superpowers:executing-plans to build this plan task by task. Each task is one
 > pull request. Read `docs/plans/README.md` first. Steps use checkbox (`- [ ]`) syntax.
@@ -25,6 +27,8 @@ plan and the design differ, the design wins, except for the deviations listed be
 
 ## Global constraints
 
+- No task starts until the owner has approved this plan; approval of the design is not approval of
+  the plan.
 - Every threshold is provisional and lives in config, never in code or in a signature default. The
   family rules are G2's: `derivation-rules.yaml` on `main` holds `family_min_share_gap` 0.15,
   `family_min_lift` 1.5, `family_member_min_share` 0.30, `family_member_quorum` 0.67,
