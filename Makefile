@@ -20,7 +20,7 @@ TYPED_PACKAGES := $(foreach p,common dictionaries,$(if $(wildcard packages/$(p)/
 DEV_TOOLS := ruff==0.17.5 mypy==2.4.1 codespell==2.4.3 pre-commit==4.7.0 types-PyYAML pytest-xdist
 
 .DEFAULT_GOAL := help
-.PHONY: help install test test-fast lint format typecheck spell boundaries layout session-links check hooks wiki wiki-check
+.PHONY: help install test test-fast lint format typecheck spell boundaries layout session-links check hooks wiki wiki-check review-feedback
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-11s %s\n", $$1, $$2}'
@@ -82,6 +82,9 @@ wiki: ## Regenerate the knowledge wiki from WIKI_REF, lint it and rebuild its gr
 	$(PYTHON) tools/wiki/build_wiki.py --ref $(WIKI_REF)
 	$(PYTHON) tools/wiki/wiki.py lint
 	$(PYTHON) tools/wiki/wiki.py graph
+
+review-feedback: ## Check the review-feedback log and print its digest (.claude/rules/review-feedback.md)
+	$(PYTHON) scripts/check_review_feedback.py --digest
 
 wiki-check: ## Lint the committed wiki and test its generator (no files changed)
 	$(PYTHON) tools/wiki/wiki.py lint

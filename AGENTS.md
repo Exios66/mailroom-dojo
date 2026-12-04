@@ -511,6 +511,7 @@ folder (`.claude/`, `.github/`, `.circleci/`, `tools/governance/`).
 | `.claude/rules/wiki-upkeep.md` | The knowledge wiki as the first resource reference; its regular check and repairs. |
 | `.claude/rules/label-work.md` | Label tiers, the gold gate, never reading the held-out split, what stays out of the public repository, and the tracking issues. |
 | `.claude/rules/parallel-work.md` | Working beside other agents: who owns a step, open-PR and file-overlap checks, and the files that conflict most. |
+| `.claude/rules/review-feedback.md` | The self-improvement loop: log bot findings, bot silences and agent mistakes; a regular round refines the bot rules, reviewer lessons and project memory (ADR-0022). |
 | `.claude/agents/implementer.md` | Opus subagent for heavy lifting. |
 | `.claude/agents/scoped-worker.md` | Sonnet subagent (effort high) for tightly scoped tasks. |
 | `.claude/agents/runner.md` | Haiku subagent for fetches, commands and mechanical edits. |
@@ -525,6 +526,7 @@ folder (`.claude/`, `.github/`, `.circleci/`, `tools/governance/`).
 | `.github/CONTRIBUTING.md` | One-page PR guidance. |
 | `.coderabbit.yaml` | CodeRabbit settings: path rules from this file, generated files filtered out, summary kept out of the PR description, no commits or chat replies from the bot. |
 | `.codeant/review.json` | CodeAnt custom review rules drawn from CLAUDE.md's hard rules and this manual (boundaries, configuration, record, scoring, tests, public-repository hygiene). |
+| `.cursor/BUGBOT.md` | Cursor Bugbot's rules: where to look hardest (logic that moves a number), what is not a finding. Refined by the review-feedback round. |
 | `.circleci/check_no_session_links.sh` | The session-link guard (section 12). |
 | `tools/governance/README.md` | What the governance tests cover and how to run them. |
 | `tools/governance/tests/` | Tests for the guard and both hooks, on real temporary git repositories. |
@@ -596,7 +598,7 @@ included.
 | Where a thread stopped | `docs/handoff/`, and the "Hand-off" section of its PR |
 | Every gate command | `make help` (`make check` runs them in CI order) |
 | Label snapshots and their manifests | `labels/README.md` |
-| Review bots | `.coderabbit.yaml`, `.codeant/review.json` (section 14) |
+| Review bots | `.coderabbit.yaml`, `.codeant/review.json`, `.cursor/BUGBOT.md` (section 14); their findings over time in `docs/review-feedback/` (`.claude/rules/review-feedback.md`) |
 
 From `local-mailroom-sandbox`, read-only (never patch it from here; section 13): its
 near-gold labeling playbook (`docs/gold-labels/NEAR_GOLD_PLAYBOOK.md`) and the

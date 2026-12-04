@@ -66,7 +66,7 @@ Commit: `<short sha>`
 
 - Review (`pre-pr-reviewer` or `adversarial-reviewer`, model, effort, on `<sha>`): `<verdict>`, findings `<B BLOCKING / M MAJOR / m MINOR>`
 - Fixes verified on `<sha>`: `<finding -> commit, red-then-green test or probe re-run>` or none needed
-- Review bots (CodeRabbit, CodeAnt): `<valid findings fixed in <sha> / not valid, and why>`
+- Review bots (CodeRabbit, CodeAnt, Bugbot): `<valid findings fixed in <sha> / not valid, and why; lines added to docs/review-feedback/observations.jsonl>`
 
 ## Risks and rollback
 
