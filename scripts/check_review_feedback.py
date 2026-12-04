@@ -29,9 +29,7 @@ __all__ = ["DEFAULT_LOG", "Trigger", "check_lines", "digest", "fired_triggers", 
 DEFAULT_LOG = Path("docs/review-feedback/observations.jsonl")
 
 FIELDS = ("date", "pr", "head", "source", "kind", "rule", "topic", "verdict", "fix", "note")
-SOURCES = frozenset(
-    {"coderabbit", "codeant", "bugbot", "circleci", "pre-pr-reviewer", "owner", "agent"}
-)
+SOURCES = frozenset({"coderabbit", "codeant", "bugbot", "circleci", "pre-pr-reviewer", "owner", "agent"})
 BOTS = frozenset({"coderabbit", "codeant", "bugbot"})
 KINDS = frozenset({"finding", "limit", "skip", "absent", "mistake"})
 SILENT_KINDS = frozenset({"limit", "skip", "absent"})
@@ -161,9 +159,7 @@ def _group(
 
 def fired_triggers(records: Sequence[dict[str, object]]) -> list[Trigger]:
     """Every trigger of the loop that the records fire, in a stable order."""
-    rules: tuple[
-        tuple[str, tuple[str, ...], Callable[[dict[str, object]], bool], int, int], ...
-    ] = (
+    rules: tuple[tuple[str, tuple[str, ...], Callable[[dict[str, object]], bool], int, int], ...] = (
         (
             "recurring-false-positive",
             ("source", "rule"),

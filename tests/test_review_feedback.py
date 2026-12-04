@@ -120,9 +120,7 @@ def test_main_exit_codes_and_digest(tmp_path: Path, capsys: pytest.CaptureFixtur
     assert main(["--log", str(log)]) == 2
     log.write_text(json.dumps(line(source="nobody")) + "\n", encoding="utf-8")
     assert main(["--log", str(log)]) == 1
-    log.write_text(
-        "".join(json.dumps(line(pr=n)) + "\n" for n in (1, 2, 3)), encoding="utf-8"
-    )
+    log.write_text("".join(json.dumps(line(pr=n)) + "\n" for n in (1, 2, 3)), encoding="utf-8")
     capsys.readouterr()
     assert main(["--log", str(log), "--digest"]) == 0
     out = capsys.readouterr().out
