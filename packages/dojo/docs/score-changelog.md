@@ -569,3 +569,21 @@ and reliability functions keep the old lenient reading (`bool(correct)`, and onl
 - Scoring profile `version` `2026-11-18` to `2026-12-03`; content hash
   `606528b88e228a07f181191524b23461cd3f449456cbd8a794260fd02537e970` before,
   `afe8350d668d6289e1ac180d4b6482be5b430188e76c51811daec4d8da913199` after.
+
+## New (threshold fit and the L3 signal check)
+
+Not a score change: no measure, scorer or reported rate of a run moves. `mailroom-dojo fit`
+(`mailroom_dojo.fit`, `statistics/cost.py`, `statistics/signal_check.py`) is new, so it is
+not a difference from the old Dojo either. It reads gold and ground-truth dev rows only
+(silver and every other split are refused; the test split never feeds it) and writes
+fitted routing cutoffs, which nothing reads until the engine does. What the fit decides,
+and where its method lives:
+
+- A document is safe to archive when it is not a wrong archive and missed no key field;
+  this is the threshold method design's definition of a correct archive, not a tunable.
+- Each class's cutoff minimises expected cost (the registry's `costs.*`), cross-fitted by
+  class with out-of-fold rates and Clopper-Pearson upper bounds (each with its sample size).
+- A class gets no cutoff unless its score ranks safe documents above unsafe ones: the
+  AUROC's one-sided lower bound must be above `method.signal_min_auroc_lower`.
+- An owner-set review ceiling (`policy.review_ceiling_share`) can lower a cutoff; the
+  fitted file flags when it binds and the extra wrong archives it forces.
