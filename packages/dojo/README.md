@@ -3,10 +3,10 @@
 The `mailroom_dojo` package: the pure scoring layers of the Mailroom Dojo, driven by a
 per-client **scoring profile**. It decides what "correct" means for one extracted field,
 one label or one document class. It holds no global state, reads no environment
-variable or clock, and opens no network connection. It depends on no other workspace
-package today (it may import `mailroom_record` and `mailroom_labels`; the label interface
-is structural, so no import is needed) and nothing from any engine or
-from `llm_dojo_scoring`.
+variable or clock, and opens no network connection. It imports `mailroom_common` (the
+threshold registry, strict YAML and JSON Lines, hashing), may import `mailroom_record` and
+`mailroom_labels` (the label interface is structural, so no import is needed today), and
+imports nothing from any engine or from `llm_dojo_scoring`.
 
 ```bash
 .venv/bin/pip install -e "packages/dojo[dev]"
@@ -35,6 +35,11 @@ from `llm_dojo_scoring`.
 | `classification/` | `ClassLabelSet.from_profile(profile)` and the classification metrics: `normalize_label`, `exact_match`, `accuracy`, `fbeta`, `per_class_stats`, `macro_accuracy`, `macro_prf`, `confusion_matrix`, `top_confusions`, `binary_metrics`, `class_distribution`. The class set, its match order and retired classes come from the profile. |
 | `measures/` | `Measure(value, n, cost_basis, label_status, method, ci=None, reason=None, subject=Subject(), provenance=None)`: an immutable number that carries its sample size, cost basis (closed vocabulary), label status, subject (agent, class, field) and provenance (the old provenance keys), validated when built, plus `comparability_problems` / `assert_comparable` (same method, subject, cost basis, label status and provenance; `vary` for the compared axis) and `combined_label_status`. `load_metric_table()` reads the metric table (`measures/metrics.yaml`, package data) into a `MetricTable` identified by `content_hash`; `MetricTable.check(measure)` applies the per-metric rules (unit range, whole counts, interval in range and around the value, labels required, cost basis, and a subject agent the row targets); `MetricTable.default_view(agent)` gives the agent's one default number. |
 | `statistics/` | `bootstrap_ci`, `delta_significance` (unpaired), `wilson_ci`, `wilson_bounds`; calibration and risk: `clopper_pearson_upper`, `required_samples`, `cutoff_at_target`, `cross_fit_cutoffs`, `cutoff_for_precision`, `expected_calibration_error`, `brier_score`, `reliability_bins`, `auroc` (ranking power), `spearman`, and `calibration_by_group` (per agent and class). Paired run comparison, over `{document id: value}` mappings paired by id (unpaired documents refused unless `allow_unpaired=True`): `paired_bootstrap_delta` (per-document score differences) and `outcome_flip_test` (exact McNemar). Seeds are arguments; results are frozen dataclasses whose `to_dict()` is the old Dojo's dictionary. |
+| `statistics/cost.py` | the threshold method's fit: `FitRow`, `Costs`, `doc_cost`, `cutoff_at_min_cost` (lowest mean cost in review units, ties to the higher cutoff, exact fractions), `cutoff_within_ceiling` (the cheapest cutoff within a review-share ceiling, or a flagged breach), `cross_fit_by_class` (per-class cutoffs with out-of-fold counts, rates and Clopper-Pearson bounds; `fitted`, `pooled`, `review_all` or `no_signal`) and `sweep` (one cost changed at a time). |
+| `statistics/signal_check.py` | the check before a cutoff is fitted: `rank_auroc` (exact Mann-Whitney, ties half), `hanley_mcneil_se`, `signal_check` (the one-sided lower bound) and `has_signal`. |
+| `fit.py` | `read_fit_rows`, `fit`, `write_fitted`, `check`: from the registry and a rows file to the fitted document (see "The threshold fit" below). |
+| `fit_report.py` | `render_report`: the fitted document as a markdown report (provisional banner, class tables, projections, breaches, sweep tables); no document id or text. |
+| `cli.py` | the `mailroom-dojo` console script: `mailroom-dojo fit` and `fit --check`. |
 | `labels_interface/` | structural Protocols (`LabelSource`, `ExpectedDocument`, `PresenceExpectation`) meant to match the labels package's shapes (tested with stand-ins; not yet checked against `mailroom_labels`, where `doc_class` and `content_sha256` may be None), `expected_values(...)` (keeps scorable fields only; refuses or flags unverified documents), and `hub_rows.py`, a reference adapter for Hub rows that is meant to move to `mailroom_labels`. |
 
 ## The scoring profile
@@ -143,6 +148,40 @@ without a version bump fails a test.
 `tests/fixtures/measures/old_metric_registry.json`, which
 `scripts/capture_old_metric_registry.py` captures from an old checkout (commit recorded in
 the file); the tests never read an old checkout.
+
+## The threshold fit
+
+`mailroom-dojo fit` fits every cutoff the threshold registry (`config/thresholds.yaml`) names
+under `fitted`, from a rows file, and writes `config/thresholds-fitted.yaml` (threshold method
+design, section 3; predecessor lessons design, L3). The rows file is JSON Lines, one object per
+document and decision point, with exactly the `FitRow` keys: `doc_id`, `doc_class`, `score`,
+`archive_wrong`, `missed_key_fields`, `spend_usd`, `scorable`, `label_tier` (`gold`,
+`ground_truth` or `silver`), `split` and `decision_point` (a fitted id without `fitted.`).
+Until the outcome layer (D6) produces these rows from sealed records, they come from a file.
+
+```bash
+mailroom-dojo fit --rows <rows.jsonl> [--registry config/thresholds.yaml] \
+    [--labels-manifest <manifest>] [--out config/thresholds-fitted.yaml] [--report <report.md>]
+mailroom-dojo fit --check --rows <rows.jsonl> [--labels-manifest <manifest>]   # exit 1 names each moved input
+```
+
+- **What it refuses.** A silver row (fitting reads gold and ground truth only, ADR-0011), a row
+  of any split but `dev` (the test split never feeds a fit; the held-out split is never read),
+  a row with an unknown or missing key, and a decision point the registry does not hold, each
+  with its count or row number.
+- **Per class.** The signal check first: the AUROC of the score for "safe to archive" (not a
+  wrong archive, no missed key field) and its one-sided lower bound (Hanley-McNeil, at
+  `method.confidence`); a bound not above `method.signal_min_auroc_lower`, or no AUROC at all,
+  gives `no_signal` and no cutoff. Then the cheapest cutoff within `policy.review_ceiling_share`,
+  cross-fitted over `method.folds` with `method.seed`; below `method.min_documents` a class takes
+  the pooled cutoff; a class with nothing correct to archive is `review_all`.
+- **Out.** Out-of-fold counts and rates with bounds, the signal check, ceiling breaches,
+  projected reviews and model spend per million documents (labelled as projections from the
+  fitted rows), the sweep over every provisional cost, and the sha256 of the registry, the rows
+  (order-independent), the fit code and the labels manifest. The same inputs give the same bytes.
+
+The fitted file is written only by the command, never by hand; none is committed until there are
+real dev rows. Tests call `mailroom_dojo.cli.main(argv)` directly.
 
 ## Tests
 

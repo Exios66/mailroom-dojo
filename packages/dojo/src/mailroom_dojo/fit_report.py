@@ -1,0 +1,141 @@
+"""The fit report: a fitted document (:func:`mailroom_dojo.fit.fit`) rendered as markdown.
+
+What the owner reads to choose the costs and set targets (threshold method design, sections 4
+and 5): a banner listing every provisional value the fit used; the inputs' hashes; per fitted
+id, a table of each class's basis, cutoff, out-of-fold rates with their upper bounds, mean cost
+and signal check; reviews and model spend per million documents, labelled as projections; the
+review ceiling's breaches; and one sweep table per provisional cost. It carries counts, rates,
+hashes and class names only, never a document id or text. ``mailroom-dojo fit --report <path>``
+writes it; the owner points it under ``docs/reports/``.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
+__all__ = ["render_report"]
+
+
+def _number(value: Any, places: int = 4) -> str:
+    if value is None:
+        return "n/a"
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    if isinstance(value, int):
+        return str(value)
+    return f"{value:.{places}f}"
+
+
+def _bounded(value: Any, upper: Any) -> str:
+    return f"{_number(value)} (upper {_number(upper)})" if value is not None else "n/a"
+
+
+def _cutoff(value: Any) -> str:
+    return "none (review all)" if value is None else repr(float(value))
+
+
+def _table(header: list[str], rows: list[list[str]]) -> list[str]:
+    lines = ["| " + " | ".join(header) + " |", "|" + "|".join(":--" for _ in header) + "|"]
+    return lines + ["| " + " | ".join(row) + " |" for row in rows]
+
+
+def _values(title: str, entries: Mapping[str, Any]) -> list[str]:
+    rows = [
+        [name, _number(entry["value"]), "provisional" if entry["provisional"] else "set"]
+        for name, entry in sorted(entries.items())
+    ]
+    return [f"## {title}", "", *_table(["Entry", "Value", "Status"], rows), ""]
+
+
+def render_report(fitted: Mapping[str, Any]) -> str:
+    """The fitted document as a markdown report; the same document always gives the same text."""
+    lines = ["# Threshold fit report", ""]
+    provisional = list(fitted.get("provisional", []))
+    if provisional:
+        lines += [
+            "> **Provisional.** This fit used provisional values, so its cutoffs and rates are not "
+            "final: " + ", ".join(f"`{entry_id}`" for entry_id in provisional) + ".",
+            "",
+        ]
+    lines += [f"Schema `{fitted['schema']}`. Every count, rate and cost is out of fold.", ""]
+    inputs = [[name, f"`{value[:12]}`"] for name, value in sorted(fitted["inputs"].items())]
+    lines += ["## Inputs", "", *_table(["Input", "sha256 (first 12)"], inputs), ""]
+    lines += _values("Costs (review units)", fitted["costs"])
+    lines += _values("Method", fitted["method"])
+    lines += _values("Policy", fitted["policy"])
+    for point, classes in sorted(fitted["fitted"].items()):
+        lines += [f"## `{point}`", ""]
+        rows = [
+            [
+                name,
+                fit["basis"],
+                _cutoff(fit["cutoff"]),
+                _number(fit["n"]),
+                _number(fit["unscorable"]),
+                _bounded(fit["wrong_rate"], fit["wrong_rate_upper"]),
+                _bounded(fit["review_rate"], fit["review_rate_upper"]),
+                _number(fit["mean_cost"]),
+                _bounded(fit["auroc"], fit["auroc_lower"]).replace("upper", "lower"),
+                f"{fit['positives']} / {fit['negatives']}",
+                "breached" if fit["ceiling_breached"] else "held",
+            ]
+            for name, fit in sorted(classes.items())
+        ]
+        header = [
+            "Class",
+            "Basis",
+            "Cutoff",
+            "n",
+            "Unscorable",
+            "Wrong rate per archive",
+            "Review rate",
+            "Mean cost",
+            "AUROC (lower bound)",
+            "Safe / not",
+            "Ceiling",
+        ]
+        lines += [*_table(header, rows), ""]
+        projection = fitted["projections"][point]
+        projected = [
+            [
+                name,
+                _number(item["n"]),
+                _bounded(item["reviews_per_million"], item["reviews_per_million_upper"]),
+                _number(item["spend_per_million_usd"], 2),
+            ]
+            for name, item in [*sorted(projection["classes"].items()), ("all classes", projection["total"])]
+        ]
+        lines += [
+            "Per million documents: projections from the fitted rows (their document mix and "
+            "prices), not measurements.",
+            "",
+            *_table(
+                ["Class", "Fitted rows", "Reviews per million", "Model spend per million (USD)"], projected
+            ),
+            "",
+        ]
+        for cost, values in sorted(fitted["sweep"].get(point, {}).items()):
+            lines += [f"### Sweep: `costs.{cost}` (provisional)", ""]
+            rows = [
+                [
+                    _number(step["value"]),
+                    name,
+                    fit["basis"],
+                    _cutoff(fit["cutoff"]),
+                    _bounded(fit["wrong_rate"], fit["wrong_rate_upper"]),
+                    _bounded(fit["review_rate"], fit["review_rate_upper"]),
+                    _number(fit["mean_cost"]),
+                ]
+                for step in values
+                for name, fit in sorted(step["classes"].items())
+            ]
+            header = ["Value", "Class", "Basis", "Cutoff", "Wrong rate", "Review rate", "Mean cost"]
+            lines += [*_table(header, rows), ""]
+    breaches = fitted.get("ceiling_breaches", [])
+    lines += ["## Review ceiling breaches", ""]
+    lines += [f"- `{item['id']}`, class {item['class']}" for item in breaches] or ["None."]
+    unfitted = fitted.get("unfitted", [])
+    lines += ["", "## Not fitted (no rows)", ""]
+    lines += [f"- `{point}`" for point in unfitted] or ["None."]
+    return "\n".join(lines) + "\n"

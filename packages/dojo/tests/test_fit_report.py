@@ -1,0 +1,78 @@
+"""The fit report (threshold method plan, task 6): what the owner reads to choose the costs.
+Every row here is synthetic."""
+
+from __future__ import annotations
+
+import shutil
+from pathlib import Path
+
+import pytest
+import yaml
+
+from dojo_testkit import REPOSITORY_ROOT
+from mailroom_dojo import cli
+from mailroom_dojo.fit import dumps_fitted, fit
+from mailroom_dojo.fit_report import render_report
+from test_fit import synthetic_rows, write_rows
+
+
+@pytest.fixture
+def fitted(tmp_path: Path) -> dict:
+    registry = tmp_path / "thresholds.yaml"
+    shutil.copyfile(REPOSITORY_ROOT / "config" / "thresholds.yaml", registry)
+    rows = write_rows(tmp_path / "rows.jsonl", synthetic_rows())
+    return fit(registry, rows, inputs={"labels_manifest": "ab" * 32})
+
+
+def test_report_shows_provisional_banner(fitted):
+    """Every provisional value the fit used is named in a banner at the top."""
+    report = render_report(fitted)
+    banner = report.splitlines()[2]
+    assert banner.startswith("> **Provisional.**")
+    for entry_id in ("costs.wrong_archive", "method.min_documents", "policy.review_ceiling_share"):
+        assert f"`{entry_id}`" in banner
+    without = render_report({**fitted, "provisional": []})
+    assert "**Provisional.**" not in without
+
+
+def test_report_has_no_document_ids(fitted):
+    """The report carries class names, counts and rates, never a document id."""
+    report = render_report(fitted)
+    assert "doc-0" not in report
+    assert "contract" in report and "letter" in report
+
+
+def test_report_is_deterministic(fitted):
+    """The same document gives the same text, also after a round trip through the fitted file."""
+    reloaded = yaml.safe_load(dumps_fitted(fitted))
+    assert render_report(fitted) == render_report(fitted) == render_report(reloaded)
+
+
+def test_report_labels_projections_and_lists_breaches(fitted):
+    """Per-million figures are called projections, and each ceiling breach and unfitted id is listed."""
+    report = render_report(fitted)
+    assert "projections from the fitted rows" in report
+    assert "## Review ceiling breaches\n\nNone." in report
+    breached = {**fitted, "ceiling_breaches": [{"id": "route.archive_cutoff", "class": "letter"}]}
+    assert "- `route.archive_cutoff`, class letter" in render_report(breached)
+    assert "- `route.judge_band`" in report
+
+
+def test_report_shows_a_no_signal_class_as_review_all(fitted):
+    """A class with no signal shows its basis and no cutoff."""
+    point = fitted["fitted"]["route.archive_cutoff"]
+    point["letter"] = {**point["letter"], "basis": "no_signal", "cutoff": None}
+    assert "| letter | no_signal | none (review all) |" in render_report(fitted)
+
+
+def test_cli_writes_the_report(tmp_path):
+    """`mailroom-dojo fit --report` writes the rendered report beside the fitted file."""
+    registry = tmp_path / "thresholds.yaml"
+    shutil.copyfile(REPOSITORY_ROOT / "config" / "thresholds.yaml", registry)
+    rows = write_rows(tmp_path / "rows.jsonl", synthetic_rows())
+    out, report = tmp_path / "fitted.yaml", tmp_path / "report.md"
+    arguments = ["fit", "--registry", str(registry), "--rows", str(rows), "--out", str(out)]
+    assert cli.main([*arguments, "--report", str(report)]) == 0
+    assert report.read_text(encoding="utf-8") == render_report(
+        yaml.safe_load(out.read_text(encoding="utf-8"))
+    )

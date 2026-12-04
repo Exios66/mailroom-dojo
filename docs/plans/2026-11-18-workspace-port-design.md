@@ -273,6 +273,14 @@ Dojo chunk D3a, and it unblocks the engine's specialists, the prompt sets and th
 
 ### 4.2 The Dojo's remaining layers
 
+> **Update 2026-12-04 (threshold method).** `mailroom_dojo.statistics.cost`,
+> `statistics.signal_check`, `fit` and `cli` (`mailroom-dojo fit`) are built (threshold method
+> plan, tasks 2 to 6). Until the outcome layer exists, the fit reads its `FitRow`s from a JSON
+> Lines file. D5's schema gates and D6's outcomes (archive gate, wrong archives, missed key
+> fields, spend) are what produce `FitRow`s from sealed records, one per document and decision
+> point, with the label tier and split; D7's comparison holds the owner's `targets` with the
+> paired statistics. Fitted cutoffs replace hand-set routing thresholds (P5 refits through it).
+
 The master design's "What it scores" table is the module layout. Each layer is a pure function
 from typed inputs to `Measure` values; the record reader is the only place that touches storage.
 These folder names are the ones both inventories use.
@@ -427,6 +435,13 @@ Key decisions:
   kind and its metrics; a new agent needs a profile entry, not a new class.
 
 ### 4.3 The engine (stage 3, after the go or no-go gate)
+
+> **Update 2026-12-04 (threshold method).** The engine reads every decision number through the
+> threshold registry (`config/thresholds.yaml`) and refuses at start-up a decision point with
+> no registry entry. A run spec pins the sha256 of `config/thresholds-fitted.yaml`; the engine
+> refuses a run whose pin does not match or whose fitted file fails `mailroom-dojo fit --check`,
+> unless the spec says `thresholds: unfitted` (a baseline run only). The record stores both
+> hashes (threshold method design, section 6).
 
 | Concern | Design |
 | --- | --- |

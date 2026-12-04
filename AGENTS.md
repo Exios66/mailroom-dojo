@@ -90,7 +90,7 @@ Dependencies point one way, and a test in each package enforces it:
 - `record` imports nothing of ours.
 - `labels` imports `record`.
 - `desk` imports `record` and `labels`.
-- `dojo` imports `record` and `labels`, and **never** imports `engine` or `desk`.
+- `dojo` imports `common`, `record` and `labels`, and **never** imports `engine` or `desk`.
 - `engine` imports `record` and reads client profiles from `config/`.
 - `launcher` may import all of them; it is the only package that composes the others.
 
@@ -123,6 +123,18 @@ Tuning is configuration and data, versioned in this repository and hashed into e
 (R4, R9, R10). A goal change is a config change and a measured run, never a code fork.
 These directories arrive with project 2 and later; the shapes below are what the design
 fixes, and the exact file formats are the builders' call in each plan.
+
+### Decision numbers: the threshold registry and the fit
+
+Every number the workspace decides with is registered once in `config/thresholds.yaml`
+(`mailroom_common.thresholds`), with a reason and, until the owner chooses it after a
+baseline, `provisional: true`. A number another config file holds stays there and the
+registry points at it (`source`, `key`); a test fails on an unregistered numeric leaf of a
+tuned config file. Cutoffs are never set by hand: `mailroom-dojo fit` fits each `fitted` entry
+by minimising expected cost, out of fold on dev gold and ground-truth rows, after checking the
+score ranks anything at all, and writes `config/thresholds-fitted.yaml` with the hash of every
+input; `mailroom-dojo fit --check` names a stale input. Never edit the fitted file by hand
+(`packages/dojo/README.md`, "The threshold fit").
 
 ### Adding a document type
 

@@ -125,6 +125,7 @@ mailroom-dojo/
 │   │       └── splits/        split assignments, one folder per split (runbook-v2/: assignments.jsonl, heldout-retired.ids and the manifest, from import-splits)
 │   ├── review/                review-desk rules (default.yaml) and the reviewer roster (reviewers.yaml)
 │   ├── thresholds.yaml        the threshold registry: every decision number, with its reason and source (threshold method)
+│   ├── thresholds-fitted.yaml the fitted cutoffs, their out-of-fold rates and input hashes (written by `mailroom-dojo fit`; not yet produced)
 │   ├── policies/              routing policies (one file each; its hash is stored on every run)
 │   ├── prices/                the price sheet, read by the Dojo's cost layers and the launcher's spend gate; Dojo D5 creates it (project 3)
 │   └── prompts/<prompt_set>/  prompt sets; variants are overlays on the default set

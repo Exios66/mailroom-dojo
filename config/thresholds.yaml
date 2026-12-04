@@ -12,8 +12,8 @@
 #   or when a numeric leaf of a tuned config file is not registered.
 # - A number a design sets, with no config file holding it yet, names that design in
 #   `source_doc`. When a config file takes it over, the entry switches to `source` and `key`.
-# - Fitted entries hold no value: `mailroom-dojo fit` (threshold method task 5; not built yet) will
-#   write config/thresholds-fitted.yaml.
+# - Fitted entries hold no value: `mailroom-dojo fit` (packages/dojo/README.md, "The threshold
+#   fit") writes them to config/thresholds-fitted.yaml, never by hand.
 #
 # Change a value here (or in its source file, keeping both equal) with a new reason; never in code.
 schema: mailroom.thresholds/v1

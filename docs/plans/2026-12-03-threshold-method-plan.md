@@ -117,18 +117,18 @@ hypothesis.
     the distinct scores plus "above every score" (returned as `None`, meaning review all); a row
     is archived when `score >= cutoff`; the lowest mean cost wins, ties to the higher cutoff.
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_known_answer`: five rows with scores 0.9 (right), 0.8 (right), 0.7 (wrong), 0.6 (right), 0.5 (wrong), costs 20/2/1.5 and no spend. The answer is 0.8.
   - `test_tie_goes_to_higher_cutoff`.
   - `test_no_correct_archive_returns_none`.
   - `test_all_equal_scores_is_deterministic`.
   - `test_spend_adds_the_same_to_every_cutoff`: spend never moves the cutoff.
   - A hypothesis property: the chosen cutoff's mean cost is no greater than any candidate's.
-- [ ] **Step 2: Run** `.venv/bin/python -m pytest packages/dojo/tests/test_statistics_cost.py -q`. Expected: FAIL.
-- [ ] **Step 3: Implement** with one sorted pass (cumulative sums from the top score down), not
+- [x] **Step 2: Run** `.venv/bin/python -m pytest packages/dojo/tests/test_statistics_cost.py -q`. Expected: FAIL.
+- [x] **Step 3: Implement** with one sorted pass (cumulative sums from the top score down), not
   a loop over candidates times rows.
-- [ ] **Step 4: Run** the test, then mutate: flip the tie rule. `test_tie_goes_to_higher_cutoff` must go red. Restore it.
-- [ ] **Step 5: Commit** `feat(dojo): the cost-minimising cutoff`.
+- [x] **Step 4: Run** the test, then mutate: flip the tie rule. `test_tie_goes_to_higher_cutoff` must go red. Restore it.
+- [x] **Step 5: Commit** `feat(dojo): the cost-minimising cutoff`.
 
 ### Task 3: Cross-fit, pooling and bounds
 
@@ -142,16 +142,16 @@ hypothesis.
   - `ClassFit` (frozen): `doc_class`, `cutoff: float | None`, `basis: Literal["fitted", "pooled", "review_all"]`, `n`, `archived`, `wrong`, `reviewed`, `missed_key_fields`, `mean_cost`, `wrong_rate`, `wrong_rate_upper`, `review_rate`, `review_rate_upper`.
   - `cross_fit_by_class(rows, costs, *, folds, seed, confidence, min_documents) -> list[ClassFit]`, sorted by class. All counts and rates are out of fold. Rows are sorted by `doc_id` before a `random.Random(seed)` shuffle. Unscorable rows are excluded and counted separately (`unscorable`).
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_rates_are_out_of_fold`: a planted row that alone would move the in-sample cutoff does not change its own fold's decision.
   - `test_small_class_uses_pooled_cutoff` (59 rows, then 60).
   - `test_class_with_no_correct_archive_is_review_all`.
   - `test_row_order_does_not_change_the_result`.
   - `test_unscorable_rows_are_counted_not_scored`.
-- [ ] **Step 2: Run** and expect FAIL.
-- [ ] **Step 3: Implement.** The final per-class cutoff is fitted on all of that class's rows (or on all rows for `pooled`), while the reported rates come from the folds.
-- [ ] **Step 4: Run** the tests. Mutate: fit each fold on all rows. `test_rates_are_out_of_fold` must go red. Restore it.
-- [ ] **Step 5: Commit** `feat(dojo): cross-fitted cost cutoffs by class`.
+- [x] **Step 2: Run** and expect FAIL.
+- [x] **Step 3: Implement.** The final per-class cutoff is fitted on all of that class's rows (or on all rows for `pooled`), while the reported rates come from the folds.
+- [x] **Step 4: Run** the tests. Mutate: fit each fold on all rows. `test_rates_are_out_of_fold` must go red. Restore it.
+- [x] **Step 5: Commit** `feat(dojo): cross-fitted cost cutoffs by class`.
 
 ### Task 4: The cost sweep
 
@@ -162,11 +162,11 @@ hypothesis.
 **Interfaces:**
 - Produces: `sweep(rows, costs, sweeps: Mapping[str, Sequence[float]], **fit_args) -> dict[str, list[tuple[float, list[ClassFit]]]]`, keyed by cost name. For each value, that one cost is changed (the others are held) and `cross_fit_by_class` is rerun.
 
-- [ ] **Step 1: Failing tests:** `test_sweep_row_at_current_value_equals_main_fit`,
+- [x] **Step 1: Failing tests:** `test_sweep_row_at_current_value_equals_main_fit`,
   `test_zero_missed_field_cost_is_allowed`, `test_higher_wrong_archive_cost_never_lowers_the_cutoff`
   (monotonic on a fixed fixture).
-- [ ] **Step 2–4:** Run red, implement, run green.
-- [ ] **Step 5: Commit** `feat(dojo): the cost sweep`.
+- [x] **Step 2–4:** Run red, implement, run green.
+- [x] **Step 5: Commit** `feat(dojo): the cost sweep`.
 
 ### Task 5: The fitted file, `fit` and `fit --check`
 
@@ -190,14 +190,14 @@ hypothesis.
     `mailroom-dojo fit --check --registry R --rows F [--out O]` (exit 1 with the stale names).
     Both default to `config/thresholds.yaml` and `config/thresholds-fitted.yaml`.
 
-- [ ] **Step 1: Failing tests:**
+- [x] **Step 1: Failing tests:**
   - `test_same_inputs_give_identical_bytes`.
   - `test_check_names_the_moved_input` (registry, rows and labels each separately).
   - `test_provisional_costs_are_marked_in_the_output`.
   - `test_unknown_key_in_rows_is_refused`.
   - `test_cli_fit_then_check_passes`, `test_cli_check_fails_after_registry_edit` (exit 1, names it).
-- [ ] **Step 2–4:** Run red, implement, run green. Run the dojo boundary test (`packages/dojo/tests/test_boundaries.py`); it must allow `mailroom_common`.
-- [ ] **Step 5: Commit** `feat(dojo): mailroom-dojo fit and fit --check`.
+- [x] **Step 2–4:** Run red, implement, run green. Run the dojo boundary test (`packages/dojo/tests/test_boundaries.py`); it must allow `mailroom_common`.
+- [x] **Step 5: Commit** `feat(dojo): mailroom-dojo fit and fit --check`.
 
 ### Task 6: The fit report and the docs
 
@@ -218,11 +218,49 @@ hypothesis.
   includes document ids or text. `mailroom-dojo fit --report <path>` writes it (the owner
   points it under `docs/reports/`).
 
-- [ ] **Step 1: Failing tests:** `test_report_shows_provisional_banner`,
+- [x] **Step 1: Failing tests:** `test_report_shows_provisional_banner`,
   `test_report_has_no_document_ids`, `test_report_is_deterministic`.
-- [ ] **Step 2–4:** Run red, implement, run green.
-- [ ] **Step 5: Docs.** Every path and command named exists or is marked "(after D6)". Quote the probe.
-- [ ] **Step 6: Commit** `feat(dojo): the fit report; docs for the threshold method`.
+- [x] **Step 2–4:** Run red, implement, run green.
+- [x] **Step 5: Docs.** Every path and command named exists or is marked "(after D6)". Quote the probe.
+- [x] **Step 6: Commit** `feat(dojo): the fit report; docs for the threshold method`.
+
+### As built (2026-12-04): tasks 2 to 6 and the L3 amendments
+
+Built on branch `claude/project-thread-36za03-fit`, stacked on the registry (#61). Where the
+build differs from the tasks above:
+
+- **`FitRow` has three more fields**: `label_tier` (`gold`, `ground_truth`, `silver`), `split`
+  and `decision_point` (a fitted id without `fitted.`). `fit` refuses silver rows (ADR-0011) and
+  any split but `dev`, with the counts, so the test split never feeds a fit and the held-out
+  split is never read; rows for several decision points share one file, and a decision point
+  the registry does not hold is refused. `fitted.route.judge_band` is fitted as a single cutoff
+  like the archive cutoff; a band (two cutoffs) is an open question for the engine plan.
+- **The signal check** (predecessor lessons design, L3; `statistics/signal_check.py`). Before a
+  class's cutoff is fitted, the AUROC of its score for "safe to archive" (not a wrong archive and
+  no missed key field) is measured on the rows the cutoff would be fitted on, with a one-sided
+  Hanley-McNeil lower bound at `method.confidence`. A bound not above
+  `method.signal_min_auroc_lower` (0.5), or an undefined AUROC, gives `basis: no_signal`, no
+  cutoff and review-all rates. A class with nothing correct to archive stays `review_all`.
+- **The review ceiling** (`policy.review_ceiling_share`, 1.0, provisional): the cheapest cutoff
+  whose review share on the fitting rows is within it; if none is, the least-review cutoff and
+  `ceiling_breached`. A `no_signal` class is never fitted through it, and any class whose
+  out-of-fold review rate is above it is flagged. The report lists every breach.
+- **Projections per million documents**, per class and in total: reviews (out-of-fold review rate
+  times a million, with its Clopper-Pearson upper bound) and model spend (mean `spend_usd` times a
+  million), labelled as projections from the fitted rows.
+- **Inputs**: the rows hash is over the rows sorted by decision point and document id, so a
+  reordered file gives the same bytes (review focus 4); the fit code's own hash is an input, so
+  `--check` also names a code change. `check` takes the caller's input hashes (`labels_manifest`)
+  like `fit`.
+- **The sweep** is per fitted id and covers every provisional cost; each step keeps a class's
+  basis, cutoff, rates and mean cost, not the whole `ClassFit`.
+- **Docs**: `config/thresholds-fitted.yaml` is not committed (no real rows yet); the layout map
+  marks it "not yet produced". `.claude/hooks/guard_paths.py` lists stored runs, `.env` files and
+  script-written reports but no generated config, so the fitted file is not hook-guarded yet: a
+  governance change left to the owner.
+- **Engine requirement** (not built here): the engine refuses a decision number that is not in
+  the registry, and a run whose fitted-file pin does not match; the workspace-port design's
+  section 4.3 carries it.
 
 ## Not in this plan (owned elsewhere)
 

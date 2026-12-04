@@ -5,11 +5,12 @@
 (threshold method design, sections 3 and 6)::
 
     mailroom-dojo fit --rows <rows.jsonl> [--registry config/thresholds.yaml]
-        [--labels-manifest <manifest>] [--out config/thresholds-fitted.yaml]
+        [--labels-manifest <manifest>] [--out config/thresholds-fitted.yaml] [--report <report.md>]
     mailroom-dojo fit --check --rows <rows.jsonl> [--registry ...] [--labels-manifest ...] [--out ...]
 
 Exit status: 0 done (or the fitted file is current), 1 an input moved (``--check``), 2 a bad
-input (the message names it). Paths are relative to the working directory.
+input (the message names it). Paths are relative to the working directory. ``--report`` also
+writes the fit report (:mod:`mailroom_dojo.fit_report`).
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from mailroom_common.errors import ConfigError
 from mailroom_common.hashing import sha256_file
 
 from . import fit as fitting
+from .fit_report import render_report
 
 __all__ = ["main"]
 
@@ -38,6 +40,7 @@ def _parser() -> argparse.ArgumentParser:
     command.add_argument("--labels-manifest", help="the label snapshot manifest, hashed into the inputs")
     command.add_argument("--out", default=DEFAULT_FITTED, help="the fitted file to write or check")
     command.add_argument("--check", action="store_true", help="name moved inputs; write nothing")
+    command.add_argument("--report", help="also write the fit report (markdown) here")
     return parser
 
 
@@ -56,6 +59,9 @@ def _fit(arguments: argparse.Namespace) -> int:
         return 0
     doc = fitting.fit(arguments.registry, arguments.rows, inputs=inputs)
     fitting.write_fitted(doc, arguments.out)
+    if arguments.report is not None:
+        with open(arguments.report, "w", encoding="utf-8", newline="\n") as stream:
+            stream.write(render_report(doc))
     provisional = ", ".join(doc["provisional"]) or "none"
     print(
         f"wrote {arguments.out}: {len(doc['fitted'])} fitted ids, "

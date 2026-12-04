@@ -48,6 +48,12 @@ completion (D5), outcomes, behaviour and the archive gate (D6), comparison and t
 (D7), the transcribers (deferred by the owner) and generating additional gold (a paid run
 behind the spend gate).
 
+> **Update 2026-12-04 (threshold method).** The wrong-archive and review rates this table plans
+> are also what `mailroom-dojo fit` reports per class, out of fold with Clopper-Pearson bounds
+> (threshold method plan, tasks 2 to 6). D5's schema gates and D6's outcomes produce the fit's
+> `FitRow`s from sealed records; D7's comparison holds the targets the owner sets from the
+> baseline fit.
+
 ## Decisions
 
 1. **Values are data, rules are code.** Default views, the roster and every direction live in
