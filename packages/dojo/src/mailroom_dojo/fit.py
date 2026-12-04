@@ -54,6 +54,7 @@ import tempfile
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 
 import yaml
@@ -120,10 +121,12 @@ CODE_FILES = (
     "mailroom_dojo/values/summation.py",
 )
 #: Where each package in ``CODE_FILES`` is read from, looked up at call time.
-CODE_ROOTS: dict[str, Path] = {
-    "mailroom_dojo": Path(__file__).resolve().parent,
-    "mailroom_common": Path(mailroom_common.__file__).resolve().parent,
-}
+CODE_ROOTS: Mapping[str, Path] = MappingProxyType(
+    {
+        "mailroom_dojo": Path(__file__).resolve().parent,
+        "mailroom_common": Path(mailroom_common.__file__).resolve().parent,
+    }
+)
 #: The shape of a class id, split name or decision point: the ids ``config/`` uses all match it,
 #: and it keeps free text (a pipe, a newline) out of the report's tables and error messages.
 TOKEN = re.compile(r"[a-z0-9][a-z0-9_.-]*")
@@ -350,7 +353,9 @@ def _whole(value: Any, entry_id: str, *, at_least: int | None = None) -> int:
     return int(value)
 
 
-_HOLDS = {"at least": operator.ge, "above": operator.gt, "at most": operator.le, "below": operator.lt}
+_HOLDS = MappingProxyType(
+    {"at least": operator.ge, "above": operator.gt, "at most": operator.le, "below": operator.lt}
+)
 
 
 def _real(
@@ -378,11 +383,13 @@ def _real(
 
 
 #: Each cost's domain: what :class:`~mailroom_dojo.statistics.cost.Costs` accepts.
-COST_DOMAINS: dict[str, dict[str, float]] = {
-    "wrong_archive": {"at_least": 0.0},
-    "missed_key_field": {"at_least": 0.0},
-    "dollars_per_review": {"above": 0.0},
-}
+COST_DOMAINS: Mapping[str, tuple[str, float]] = MappingProxyType(
+    {
+        "wrong_archive": ("at_least", 0.0),
+        "missed_key_field": ("at_least", 0.0),
+        "dollars_per_review": ("above", 0.0),
+    }
+)
 
 
 _NOT_FINITE = "a fitted value is not finite: spend_usd or a cost is too large to compute with"
@@ -466,7 +473,7 @@ def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str
     policy = {name: _entry(registry, f"policy.{name}") for name in POLICY_IDS}
     costs = Costs(
         **{
-            name: _real(entry["value"], f"costs.{name}", **COST_DOMAINS[name])
+            name: _real(entry["value"], f"costs.{name}", **dict([COST_DOMAINS[name]]))
             for name, entry in costs_used.items()
         }
     )
@@ -498,7 +505,7 @@ def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str
         raise ConfigError("rows name a decision point the registry does not hold", decision_points=unknown)
     sweeps = {
         name: [
-            _real(value, f"costs.{name}", **COST_DOMAINS[name])
+            _real(value, f"costs.{name}", **dict([COST_DOMAINS[name]]))
             for value in registry.costs.entries[name].sweep
         ]
         for name in COST_IDS
