@@ -6,3 +6,6 @@ __pycache__/
 build/
 dist/
 .hypothesis/
+
+# Label campaign working file: holds raw label values, never commit
+docs/label-roadmap/**/silver_promotion_queue.csv

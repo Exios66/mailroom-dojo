@@ -6,25 +6,43 @@ staged label overlay rc.19, the tier of each value, how well its silver values a
 and how many gold values the provisional evidence rules still need. It holds counts, field names
 and types only, never values or document text.
 
-## Inputs (read-only, pinned)
+## Inputs (read-only)
 
 | Input | Source | sha256 (first 12) |
 |:--|:--|:--|
 | rc.19 cell provenance and label table | mailroom-issues `d78b29b7`, `mailroom_cache/v9.3.0/pre-release/v9.3.1-rc.19/master/` | `fd31b6a84206`, `315aadb41099` |
-| Subclass schemas (which fields each subclass offers) | local-mailroom-sandbox `jjb-staging` `12c5528`, `config/extraction/subclass_schemas.json` | see `inputs` in that file |
+| Subclass schemas (which fields each subclass offers) | local-mailroom-sandbox, the sandbox's staging branch at `12c5528`, `config/extraction/subclass_schemas.json` | see `inputs` in that file |
 | Core fields v1 (core, subclass add and exclude) | local-mailroom-sandbox PR #603, `config/extraction/core_fields_v1.json` | `cfba06133372` |
-| Runbook-v2 split sets | local-mailroom-sandbox `jjb-staging`, `config/splits/runbook-v2/assignments.jsonl` | `9fa6fa5b4c57` |
-| Field types | this repository's client profile, `config/clients/mailroom-dataset/profile.yaml` (on `main` since #20) | |
+| Runbook-v2 split sets | local-mailroom-sandbox, the sandbox's staging branch, `config/splits/runbook-v2/assignments.jsonl` | `9fa6fa5b4c57` |
+| Field types | this repository's client profile, `config/clients/mailroom-dataset/profile.yaml` | none recorded |
+| Bars and thresholds | `config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml`, version `2026-12-03.2` | copied into the script, see below |
+
+The field types came from the profile on #20's branch at build time (the profile is on `main`
+since #20); no hash was recorded and the commit is not known. A rebuild should pin the profile's
+sha256 here. The bars, the simple types, the descriptive fields and the 0.90 near-constant
+threshold are copied into the script from `evidence-rules.yaml` version `2026-12-03.2`, not read
+from it: a rebuild after that file changes must update them in the script first.
 
 Built with `python3 -I silver_catalog.py <subclass_schemas.json> <core_fields_v1.json>
 <provenance.csv> <labels.csv> <assignments.jsonl> <profile.yaml> <out_dir>`. Contract subclasses
 are folded from the dataset's folder names (`Joint Venture _ Filing` to `joint_venture`) to the
-schema keys; the script stops if any document's subclass is not a schema key.
+schema keys; the script stops if any document's subclass is not a schema key or its class is not a
+schema class. `out_dir` must be outside every git repository: the script refuses one inside.
+
+The script writes a second file, `silver_promotion_queue.csv`, one row per promotion candidate. It
+holds document ids and the raw label value of each cell, which is document content. It is a local
+working file: never commit it (`.gitignore` lists it as a backstop). Only
+`silver_gap_catalog.csv` is committed.
 
 ## Tiers and the promotion rule
 
-- **ground truth:** chosen source `hub_v9.3`. **gold:** `owner_review`. Everything else is
-  **silver** (near-gold, interim, generated or rule-derived, other reviews).
+- **ground truth:** chosen source `hub_v9.3`. **gold:** this catalog counts `owner_review` cells
+  as gold. Everything else is **silver** (near-gold, interim, generated or rule-derived, other
+  reviews).
+- Under ADR-0011 only a signed gold gate round makes gold, plus the profile's pinned legacy
+  `r2` decisions (`legacy_gold_reviews`). Counting every `owner_review` cell as gold is this
+  catalog's own simplification. Its effect: 7 gold values in 5 rows, no `gap_status` changes, and
+  5 `gold_needed_to_confirm` values that would rise if those cells were counted as silver.
 - A silver value is a **promotion candidate** when it has no conflict, is not flagged for a
   person, and either two or more sources agree on it unanimously or it is a near-gold label
   (reviewed, or two independent passes that agreed). Candidates still need the gold gate.
@@ -32,15 +50,21 @@ schema keys; the script stops if any document's subclass is not a schema key.
 ## Columns that decide the gap
 
 - `bar_valued`, `bar_dev`, `bar_confirming`: the provisional subclass bars of
-  `config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml` (on `main` since #20), scaled to the
-  subclass's documents. `gold_needed_to_confirm` is the confirming bar minus the gold and ground
-  truth values it already has.
-- `gap_status`, first match wins: `no_documents`; `out_of_scope_type` (free text or a
-  descriptive field); `confirmed_by_truth`; `near_constant` (one value, often empty, at 0.90 or
-  more); `promote_ready` (promotion candidates meet the valued and dev bars); `silver_thin`
-  (some candidates, under the bars); `silver_unvetted` (silver values, none corroborated);
-  `no_values`.
+  `config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml` (on `main` since #20),
+  scaled to the subclass's documents. The numbers (0.3 of the documents, clamped to 6 to 15 for
+  valued; 0.3 of the dev documents, 3 to 8; 0.1 of the documents, 5 to 10 for confirming) are
+  copied into the script from that file's version `2026-12-03.2`; update them there if the file
+  changes. `gold_needed_to_confirm` is the confirming bar minus the gold and ground truth values
+  it already has.
+- `gap_status`, first match wins: `no_documents`; `out_of_scope_type` (the field is not a simple
+  type, that is free text, `entity_list`, or `unknown` when neither the schema nor the profile
+  gives a type, or it is a descriptive field); `confirmed_by_truth`; `near_constant` (one value,
+  often empty, at 0.90 or more); `promote_ready` (promotion candidates meet the valued and dev
+  bars); `silver_thin` (some candidates, under the bars); `silver_unvetted` (silver values, none
+  corroborated); `no_values`.
 - `core_role`: `core`, `subclass_add`, `core_excluded_here` or `not_in_schema`, from core fields v1.
 
 The rules and bars are provisional (threshold method design). The owner removed
-`instrument_kind` from the rights_instrument add-ons on 2026-12-04; PR #603 still lists it.
+`instrument_kind` from the rights_instrument add-ons on 2026-12-04; PR #603 still lists it. The
+CSV row `corporate_record/rights_instrument/instrument_kind` (`subclass_add`, `promote_ready`) is
+stale and must be ignored.

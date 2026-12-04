@@ -1,7 +1,13 @@
 """Catalog silver-label coverage gaps per class, subclass and field, from rc.19 cell provenance.
 
-Read-only. Writes silver_gap_catalog.csv (one row per class x subclass x applicable field) and
-silver_promotion_queue.csv (one row per silver cell that meets the promotion-candidate rule).
+Read-only. Writes two files into out_dir:
+
+- silver_gap_catalog.csv (one row per class x subclass x applicable field): counts, field names and
+  types only, no values and no document text. This is the file to commit.
+- silver_promotion_queue.csv (one row per silver cell that meets the promotion-candidate rule): a
+  local working file. It holds document ids and the raw label value of each cell, which is document
+  content, so it must never be committed. The script refuses an out_dir inside a git repository.
+
 No evidence text or document previews are copied.
 """
 
@@ -15,8 +21,41 @@ import sys
 
 import yaml
 
+USAGE = (
+    "usage: python3 -I silver_catalog.py <subclass_schemas.json> <core_fields_v1.json>"
+    " <provenance.csv> <labels.csv> <assignments.jsonl> <profile.yaml> <out_dir>"
+)
+if len(sys.argv) != 8:
+    sys.exit(USAGE)
 ss_json, core_json, prov_csv, labels_csv, splits_jsonl, profile_yaml, out = sys.argv[1:8]
 csv.field_size_limit(10**9)
+
+
+def git_root(start):
+    """The nearest folder at or above `start` that holds a .git entry, or None."""
+    here = os.path.realpath(start)
+    while True:
+        if os.path.exists(os.path.join(here, ".git")):
+            return here
+        parent = os.path.dirname(here)
+        if parent == here:
+            return None
+        here = parent
+
+
+def inside(path, root):
+    return os.path.commonpath([os.path.realpath(path), root]) == root
+
+
+# The queue file holds raw label values (document content), so the output folder must be outside
+# every git repository: the one this script sits in and any one that contains out_dir.
+for root in {git_root(os.path.dirname(os.path.abspath(__file__))), git_root(out)} - {None}:
+    if inside(out, root):
+        sys.exit(
+            f"refusing out_dir {out!r}: it is inside a git repository. The promotion queue holds"
+            " label values and must stay out of version control. Use a folder outside the"
+            " repository, then copy only silver_gap_catalog.csv in."
+        )
 
 
 def read_json(path):
@@ -33,6 +72,9 @@ ss = read_json(ss_json)
 core = read_json(core_json)
 with open(profile_yaml, encoding="utf-8") as fh:
     prof = yaml.safe_load(fh)
+# Copied from config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, version
+# 2026-12-03.2: the simple types, the descriptive fields, the bars (clamp calls below) and the
+# 0.90 near-constant threshold. Update them by hand if that file changes, then rebuild.
 SIMPLE = {"name", "date", "money", "id", "label", "entity_list:name"}
 DESCRIPTIVE = {"intent", "keywords", "subject_matter"}
 TRUTH = {"hub_v9.3": "ground_truth", "owner_review": "gold"}
@@ -56,8 +98,11 @@ def fold_sub(cls, sub):
 docs = {
     r["document_id"]: (r["doc_class"], fold_sub(r["doc_class"], r["subclass"])) for r in read_csv(labels_csv)
 }
-unknown = sorted({v for v in docs.values() if v[1] not in ss["classes"][v[0]]["subclasses"]})
-assert not unknown, unknown
+unknown = sorted(
+    {v for v in docs.values() if v[0] not in ss["classes"] or v[1] not in ss["classes"][v[0]]["subclasses"]}
+)
+if unknown:
+    sys.exit(f"documents with a class or subclass that is not in the subclass schemas: {unknown}")
 with open(splits_jsonl, encoding="utf-8") as fh:
     sets = {row["id"]: row["set"] for row in map(json.loads, fh)}
 ndocs = collections.Counter(docs.values())
@@ -91,7 +136,6 @@ for cls, cv in ss["classes"].items():
                 "type": t,
                 "scope": "class" if offered[f] == nsub else "subclass_only",
                 "subclasses_offering": offered[f],
-                "guide": None,
             }
 
 
@@ -183,6 +227,7 @@ for (cls, sub, f), ap in sorted(applic.items()):
     n, nd = ndocs[(cls, sub)], ndev[(cls, sub)]
     tot = sum(v.values())
     dom = round(v.most_common(1)[0][1] / tot, 3) if tot else None
+    # Bars and threshold: see the note at SIMPLE (evidence-rules.yaml, version 2026-12-03.2).
     bar_v = clamp(0.3, n, 6, 15)
     bar_dev = clamp(0.3, nd, 3, 8)
     bar_conf = clamp(0.1, n, 5, 10)
@@ -244,12 +289,26 @@ for (cls, sub, f), ap in sorted(applic.items()):
         }
     )
 os.makedirs(out, exist_ok=True)
-with open(os.path.join(out, "silver_gap_catalog.csv"), "w", newline="") as fh:
+with open(os.path.join(out, "silver_gap_catalog.csv"), "w", newline="", encoding="utf-8") as fh:
     w = csv.DictWriter(fh, list(rows[0]))
     w.writeheader()
     w.writerows(rows)
-with open(os.path.join(out, "silver_promotion_queue.csv"), "w", newline="") as fh:
-    w = csv.DictWriter(fh, list(queue[0]))
+QUEUE_FIELDS = [
+    "doc_id",
+    "doc_class",
+    "subclass",
+    "field",
+    "runbook_v2_set",
+    "value",
+    "chosen_source",
+    "agreeing_sources",
+    "agreement",
+    "n_sources",
+    "core_role",
+    "reason",
+]
+with open(os.path.join(out, "silver_promotion_queue.csv"), "w", newline="", encoding="utf-8") as fh:
+    w = csv.DictWriter(fh, QUEUE_FIELDS)
     w.writeheader()
     w.writerows(sorted(queue, key=lambda q: (q["doc_class"], q["subclass"], q["field"], q["doc_id"])))
 
