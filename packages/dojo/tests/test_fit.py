@@ -374,6 +374,19 @@ def test_cli_refuses_an_integer_too_large_for_a_float(workspace, capsys, field):
     assert f"{field} must be a finite number" in err and "row=5" in err
 
 
+def test_cli_refuses_an_integer_score_a_float_cannot_hold(workspace, capsys):
+    """Regression (PR #67 review): an integer score past 2**53 became a cutoff that merged it with
+    its neighbour; refused with its row number. 2**53 itself is exact and still read."""
+    rows = synthetic_rows()
+    rows[4]["score"] = 2**53 + 1
+    write_rows(workspace["rows"], rows)
+    assert run(workspace) == 2
+    err = capsys.readouterr().err
+    assert "score must be a number a float holds exactly" in err and "row=5" in err
+    rows[4]["score"] = 2**53
+    assert read_fit_rows(write_rows(workspace["rows"], rows))[4].score == 2**53
+
+
 def test_cli_refuses_a_document_twice_at_one_decision_point(workspace, capsys):
     """Regression (fit review, finding 3): a repeated doc_id at one decision point was a raw ValueError."""
     rows = synthetic_rows()
@@ -517,6 +530,34 @@ def test_fitted_file_and_report_are_synced_before_the_rename(workspace, tmp_path
     assert not [path.name for path in tmp_path.iterdir() if path.name.endswith(".tmp")]
 
 
+@pytest.mark.parametrize("spelling", ["same", "via-parent"])
+def test_cli_refuses_a_report_at_the_fitted_file(workspace, capsys, spelling):
+    """Regression (PR #67 review): --report at the --out path overwrote the fitted file with the
+    report and still said it wrote it; refused before anything is written, however spelled."""
+    out = workspace["out"]
+    report = out if spelling == "same" else out.parent / ".." / out.parent.name / out.name
+    assert run(workspace, "--report", str(report)) == 2
+    err = capsys.readouterr().err
+    assert "--out and --report name the same file" in err
+    assert not out.exists()
+
+
+def test_a_registry_edited_while_it_is_read_is_refused(workspace, monkeypatch):
+    """Regression (PR #67 review): the registry was parsed, then hashed from a second read, so an
+    edit in between paired the old settings with the new hash and `--check` called it current."""
+    real_load = fit_module.load_registry
+
+    def load_then_edit(path):
+        registry = real_load(path)
+        with Path(path).open("a", encoding="utf-8") as handle:
+            handle.write("# edited while the fit ran\n")
+        return registry
+
+    monkeypatch.setattr(fit_module, "load_registry", load_then_edit)
+    with pytest.raises(ConfigError, match="the registry changed while the fit read it"):
+        fit(workspace["registry"], workspace["rows"], inputs={})
+
+
 def set_registry_value(registry: Path, key: str, value: str) -> None:
     """Set one registry entry's ``value`` in the copied registry's text (inline or wrapped form)."""
     text = registry.read_text(encoding="utf-8")
@@ -534,6 +575,7 @@ def set_registry_value(registry: Path, key: str, value: str) -> None:
         ("method.confidence", "1.0"),
         ("method.min_documents", "-1"),
         ("method.signal_min_auroc_lower", "1.5"),
+        ("method.spend_bootstrap_resamples", "100001"),  # PR #67 review: one mean per draw is held
         ("costs.wrong_archive", "-1"),
         ("costs.missed_key_field", "-0.5"),
         ("costs.dollars_per_review", "0"),

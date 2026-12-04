@@ -128,12 +128,15 @@ def test_cli_writes_the_report(tmp_path):
 def test_report_says_which_numbers_are_out_of_fold(fitted):
     """Regression (fit review 2, finding 9): the report called every number out of fold, but the
     signal check and the ceiling costs are on the fitting rows and unscorable documents follow
-    the final cutoff."""
+    the final cutoff. Updated (PR #67 review): each fold is also gated on its own training rows."""
     report = render_report(fitted)
     assert "Every count, rate and cost is out of fold" not in report
     assert (
-        "Rates and costs in the class tables are out of fold; the signal check and the ceiling costs "
-        "are on the fitting rows. Unscorable documents in the projections follow the final cutoff."
+        "Rates and costs in the class tables are out of fold; the basis, the signal check and the "
+        "ceiling costs are on all the fitting rows. When that signal check fails every row is "
+        "reviewed in every fold (a cautious direction, so those rates are not strictly out of fold); "
+        "when it passes, each fold is also gated on its own training rows. Unscorable documents in "
+        "the projections follow the final cutoff."
     ) in report
 
 

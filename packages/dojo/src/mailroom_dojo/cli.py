@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 
 from mailroom_common.errors import ConfigError
 from mailroom_common.hashing import sha256_file
@@ -57,6 +58,9 @@ def _fit(arguments: argparse.Namespace) -> int:
             return 1
         print(f"current: {arguments.out}")
         return 0
+    if arguments.report is not None and Path(arguments.report).resolve() == Path(arguments.out).resolve():
+        # The report would overwrite the fitted file it was rendered from.
+        raise ConfigError("--out and --report name the same file")
     doc = fitting.fit(arguments.registry, arguments.rows, inputs=inputs)
     # Render both texts before writing either, so a report that fails to render leaves the
     # fitted file as it was.

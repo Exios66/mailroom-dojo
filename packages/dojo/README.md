@@ -172,22 +172,30 @@ mailroom-dojo fit --check --rows <rows.jsonl> [--labels-manifest <manifest>]   #
 - **What it refuses.** A silver row (fitting reads gold and ground truth only, ADR-0011), a row
   of any split but `dev` (the test split never feeds a fit; the held-out split is never read),
   a row with an unknown or missing key (named only when it is a token), a value of the wrong type
-  or past the float range, a `doc_class`, `split` or `decision_point` that is not a token
+  or past the float range, an integer score a float cannot hold exactly (past 2**53), a `doc_class`, `split` or `decision_point` that is not a token
   (`[a-z0-9][a-z0-9_.-]*`), a `doc_id` that is not UTF-8 text, a row nested too deeply to read, a
   document given twice at one decision point, and a decision point the registry does not hold,
   each with its count or row number. A registry value outside its domain (a cost or sweep value
-  below 0, `dollars_per_review` not above 0, `folds` below 2, `confidence` outside (0, 1), the
+  below 0, `dollars_per_review` not above 0, `folds` below 2, `spend_bootstrap_resamples` below
+  1 or above 100000 (a memory guard: one mean is held per draw), `confidence` outside (0, 1), the
   ceiling or the AUROC floor outside [0, 1]) is refused naming the entry, and a fit whose numbers
   would not be finite (spend near the float maximum) naming the decision point. Every refusal
   is exit 2 with a message; an input error no check names prints only its kind, never the raw
-  input. The report is rendered before either file is written, and a rewritten file keeps the
+  input. `--out` and `--report` naming the same file is refused before anything is written, and
+  a registry whose bytes change while the fit reads it is refused, so the recorded hash is
+  always that of the settings used.
+  The report is rendered before either file is written, and a rewritten file keeps the
   old one's mode (`0644` when new).
 - **Per class.** The signal check first: the AUROC of the score for "safe to archive" (not a
   wrong archive, no missed key field) and its one-sided lower bound (from the larger of the
   Hanley-McNeil error and the no-signal (null) error, at `method.confidence`); a bound not above
   `method.signal_min_auroc_lower`, or no AUROC at all, gives `no_signal` and no cutoff. Then the cheapest cutoff within `policy.review_ceiling_share`,
   cross-fitted over `method.folds` with `method.seed`; below `method.min_documents` a class takes
-  the pooled cutoff; a class with nothing correct to archive is `review_all`.
+  the pooled cutoff; a class with nothing correct to archive is `review_all`. The basis and the
+  signal check use all the class's fitting rows (every class's when pooled); when that check
+  fails every row is reviewed in every fold (a cautious direction, so those figures are not
+  strictly out of fold); when it passes each fold is also gated on its own training rows, and a
+  fold whose training rows fail it reviews its held-out rows.
 - **Per class and subclass, at a judge band point** (`docs/plans/2026-12-04-judge-band-per-class-design.md`).
   Archive at or above `high`, judge from `low` up to `high`, review below `low`, cut to
   minimise exact cost, cross-fitted like the cutoff. A subclass below `method.min_documents`

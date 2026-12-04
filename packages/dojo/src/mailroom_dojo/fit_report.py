@@ -290,9 +290,11 @@ def render_report(fitted: Mapping[str, Any]) -> str:
             "",
         ]
     lines += [
-        f"Schema `{fitted['schema']}`. Rates and costs in the class tables are out of fold; the signal "
-        "check and the ceiling costs are on the fitting rows. Unscorable documents in the projections "
-        "follow the final cutoff.",
+        f"Schema `{fitted['schema']}`. Rates and costs in the class tables are out of fold; the basis, "
+        "the signal check and the ceiling costs are on all the fitting rows. When that signal check "
+        "fails every row is reviewed in every fold (a cautious direction, so those rates are not "
+        "strictly out of fold); when it passes, each fold is also gated on its own training rows. "
+        "Unscorable documents in the projections follow the final cutoff.",
         "",
     ]
     inputs = [[name, f"`{value[:12]}`"] for name, value in sorted(fitted["inputs"].items())]

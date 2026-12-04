@@ -24,7 +24,10 @@ score ranks "safe to archive" at all on the rows the cutoff would be fitted on (
 own, or every class's when pooled): a scorable row is safe when it is not a wrong archive and
 misses no key field. When the AUROC's one-sided lower bound at ``confidence`` is not above
 ``signal_min_auroc_lower``, or the AUROC is undefined, the class gets no cutoff and reviews
-everything (``no_signal``), and its rates are those of reviewing all.
+everything (``no_signal``), and its rates are those of reviewing all (a cautious direction, so
+those rates are not strictly out of fold). When the check passes, each fold is also gated on its
+own training rows: a fold whose training rows fail it gets no cutoff and reviews its held-out
+rows, so a held-out row's own label never passes the gate for its fold.
 
 The review ceiling (``review_ceiling_share``, an owner-set policy) limits the share of a
 class's fitting rows a cutoff may send to review: the cheapest cutoff within it wins. Some
@@ -127,7 +130,9 @@ def _check_costs(costs: Costs) -> None:
 
 
 def _check_row(row: FitRow) -> None:
-    _finite_real(row.score, f"score of {row.doc_id}")
+    score = _finite_real(row.score, f"score of {row.doc_id}")
+    if score != row.score:  # an integer past 2**53: its cutoff would merge it with a neighbour
+        raise ValueError(f"score of {row.doc_id} must be a number a float holds exactly; got {row.score!r}")
     if _finite_real(row.spend_usd, f"spend_usd of {row.doc_id}") < 0:
         raise ValueError(f"spend_usd of {row.doc_id} must not be negative")
     missed = row.missed_key_fields
@@ -298,7 +303,8 @@ class ClassFit:
     per document, each with its one-sided upper bound; ``mean_cost`` is in review units per
     document, spend included, and ``mean_spend_usd`` the mean model spend. A rate with no
     denominator is ``None``. ``auroc``, ``auroc_lower``, ``positives`` and ``negatives`` are the
-    signal check on the rows the cutoff is fitted on.
+    signal check on all the rows the cutoff is fitted on; each fold is also gated on its own
+    training rows when that check passes.
 
     ``ceiling_binds`` is true when the review ceiling moved the cutoff away from the
     unconstrained cost-optimal one; ``ceiling_extra_wrong`` and ``ceiling_extra_mean_cost``
@@ -398,13 +404,23 @@ def _class_fit(
 
 
 def _fold_cutoffs(
-    rows: Sequence[FitRow], fold_of: dict[str, int], folds: int, costs: Costs, ceiling: Fraction
+    rows: Sequence[FitRow],
+    fold_of: dict[str, int],
+    folds: int,
+    costs: Costs,
+    ceiling: Fraction,
+    confidence: float,
+    signal_min: float,
 ) -> list[float | None]:
-    """Each fold's cutoff, fitted on the rows of every other fold."""
-    return [
-        _within_ceiling([row for row in rows if fold_of[row.doc_id] != fold], costs, ceiling).cutoff
-        for fold in range(folds)
-    ]
+    """Each fold's cutoff, fitted on the rows of every other fold. A fold whose training rows
+    fail the signal check gets none (its rows are reviewed), so a held-out row's own label
+    never passes the gate for its fold."""
+    out: list[float | None] = []
+    for fold in range(folds):
+        train = [row for row in rows if fold_of[row.doc_id] != fold]
+        gated = has_signal(_signal(train, confidence), signal_min)
+        out.append(_within_ceiling(train, costs, ceiling).cutoff if gated else None)
+    return out
 
 
 def cross_fit_by_class(
@@ -451,7 +467,11 @@ def cross_fit_by_class(
     pooled_signal = _signal(scorable, confidence)
     pooled_signal_ok = has_signal(pooled_signal, signal_min)
     pooled_choice = _within_ceiling(scorable, costs, ceiling)
-    pooled_folds = _fold_cutoffs(scorable, fold_of, folds, costs, ceiling) if pooled_signal_ok else None
+    pooled_folds = (
+        _fold_cutoffs(scorable, fold_of, folds, costs, ceiling, confidence, signal_min)
+        if pooled_signal_ok
+        else None
+    )
     out: list[ClassFit] = []
     for doc_class in classes:
         own = own_rows[doc_class]
@@ -468,7 +488,7 @@ def cross_fit_by_class(
                 basis = "fitted"
                 choice = _within_ceiling(own, costs, ceiling)
                 cutoff = choice.cutoff
-                decide = _fold_cutoffs(own, fold_of, folds, costs, ceiling)
+                decide = _fold_cutoffs(own, fold_of, folds, costs, ceiling, confidence, signal_min)
             else:
                 basis, cutoff, decide = "no_signal", None, None
         else:

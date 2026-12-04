@@ -206,6 +206,15 @@ def _number(value: Any, name: str, where: dict[str, Any]) -> float:
     return value
 
 
+def _score(value: Any, where: dict[str, Any]) -> float:
+    """A score is also a cutoff, which is a float: an integer past 2**53 would become a cutoff
+    that merges it with its neighbour, so it is refused."""
+    score = _number(value, "score", where)
+    if float(score) != score:
+        raise ConfigError("score must be a number a float holds exactly", **where)
+    return score
+
+
 def _flag(value: Any, name: str, where: dict[str, Any]) -> bool:
     if not isinstance(value, bool):
         raise ConfigError(f"{name} must be true or false", **where)
@@ -248,7 +257,7 @@ def _row(data: Any, where: dict[str, Any]) -> FitRow:
     return FitRow(
         doc_id=doc_id,
         doc_class=_token(data["doc_class"], "doc_class", where),
-        score=_number(data["score"], "score", where),
+        score=_score(data["score"], where),
         archive_wrong=_flag(data["archive_wrong"], "archive_wrong", where),
         missed_key_fields=missed,
         spend_usd=spend,
@@ -398,15 +407,23 @@ def _projection(fits: Sequence[ClassFit], rows: Sequence[FitRow], bound: _SpendB
     }
 
 
-def _whole(value: Any, entry_id: str, *, at_least: int | None = None) -> int:
+def _whole(value: Any, entry_id: str, *, at_least: int | None = None, at_most: int | None = None) -> int:
     if isinstance(value, bool) or not isinstance(value, numbers.Integral):
         raise ConfigError("the fit needs a whole number here", entry=entry_id)
     if at_least is not None and value < at_least:
         raise ConfigError(
             f"the fit needs a whole number of at least {at_least} here", entry=entry_id, value=value
         )
+    if at_most is not None and value > at_most:
+        raise ConfigError(
+            f"the fit needs a whole number of at most {at_most} here", entry=entry_id, value=value
+        )
     return int(value)
 
+
+#: A guard, not a tuning value: the spend bound holds one mean per bootstrap draw in memory, so
+#: a registry value past this is refused rather than allowed to exhaust it.
+MAX_SPEND_RESAMPLES = 100_000
 
 _HOLDS = MappingProxyType(
     {"at least": operator.ge, "above": operator.gt, "at most": operator.le, "below": operator.lt}
@@ -663,7 +680,12 @@ def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str
     clash = sorted(set(inputs) & {"registry", "rows", "code"})
     if clash:
         raise ConfigError("these input names are the fit's own", names=clash)
+    # Hash the registry on both sides of the read, so the hash recorded is that of the bytes
+    # the settings were parsed from (rows are hashed from the parsed rows themselves).
+    registry_hash = registry_sha256(registry_path)
     registry = load_registry(registry_path)
+    if registry_sha256(registry_path) != registry_hash:
+        raise ConfigError("the registry changed while the fit read it", path=str(registry_path))
     rows = read_fit_rows(rows_path)
     _admit(rows)
     costs_used = {name: _entry(registry, f"costs.{name}") for name in COST_IDS}
@@ -693,7 +715,10 @@ def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str
     bound = _SpendBound(
         seed=arguments["seed"],
         resamples=_whole(
-            method["spend_bootstrap_resamples"]["value"], "method.spend_bootstrap_resamples", at_least=1
+            method["spend_bootstrap_resamples"]["value"],
+            "method.spend_bootstrap_resamples",
+            at_least=1,
+            at_most=MAX_SPEND_RESAMPLES,
         ),
         confidence=arguments["confidence"],
     )
@@ -773,7 +798,7 @@ def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str
     return {
         "schema": SCHEMA,
         "inputs": {
-            "registry": registry_sha256(registry_path),
+            "registry": registry_hash,
             "rows": rows_sha256(rows),
             "code": code_sha256(),
             **dict(inputs),

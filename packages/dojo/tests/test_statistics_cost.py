@@ -165,6 +165,14 @@ def test_non_finite_score_is_refused():
         cutoff_at_min_cost([row("a", float("nan"))], COSTS)
 
 
+def test_integer_score_a_float_cannot_hold_is_refused():
+    """Regression (PR #67 review): 2**53 + 1 rounds to 2**53 as a cutoff, so the cutoff could archive
+    a row the exact search kept apart; refused. 2**53 itself is exact and still fits."""
+    with pytest.raises(ValueError, match="score of b must be a number a float holds exactly"):
+        cutoff_at_min_cost([row("a", 2**53), row("b", 2**53 + 1, wrong=True)], COSTS)
+    assert cutoff_at_min_cost([row("a", 2**53), row("b", 0.1, wrong=True)], COSTS) == 2**53
+
+
 fit_rows = st.lists(
     st.tuples(
         st.sampled_from([0.1, 0.3, 0.5, 0.7, 0.9, 0.95]),
@@ -215,6 +223,16 @@ def test_rates_are_out_of_fold():
     assert fit.cutoff == 0.99  # the final cutoff is fitted on every row, the planted one included
     assert fit.basis == "fitted"
     assert (fit.archived, fit.reviewed, fit.n) == (0, 81, 81)  # its own fold never saw it
+
+
+def test_a_fold_whose_training_rows_lack_a_signal_reviews_its_rows():
+    """Regression (PR #67 review): the signal check ran on every row, so a held-out row's own label
+    could pass the gate for its fold. The one wrong row's fold trains on safe rows only (no
+    signal there), so that fold reviews all its rows; the other folds archive theirs."""
+    rows = [row(f"r{i:03d}", 0.9) for i in range(100)] + [row("w", 0.1, wrong=True)]
+    fit = by_class(cross_fit_by_class(rows, COSTS, **FIT))["letter"]
+    assert (fit.basis, fit.cutoff, fit.wrong) == ("fitted", 0.9, 0)
+    assert fit.reviewed in (20, 21) and fit.archived == 101 - fit.reviewed
 
 
 def test_small_class_uses_pooled_cutoff():
