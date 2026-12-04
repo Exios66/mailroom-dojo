@@ -145,3 +145,20 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   the MAUD and CUAD plan, the silver gap catalog).
 - [[syn-core-extraction-schemas]]: the designs, ADRs and evidence report point at `main`;
   field contracts point at #24.
+
+## [2026-12-04] ingest | re-ingest after #24 and #22 merged; #26 brought up to date with main
+
+- #24 squash-merged as `558c8b0` and #22 as `35e744a`; the last ingest was at `8a54d80`.
+  This branch merged `origin/main` (no conflicts).
+- Ref `origin/main` at `35e744a` (`git fetch origin main`, then `make wiki`).
+- 73 documents read; 137 pages written: 73 source, 16 entity, 48 concept. 710 wikilinks.
+  New: `src-handoff-2026-12-04-field-contracts` and
+  `src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design`.
+- `tools/wiki/wiki.py lint`: no orphan pages, no relation issues; 148 pages. Safety scan: none.
+- Open PRs listed from GitHub at 03:50 UTC: #16, #17, #18, #26, #27. #16 still conflicts
+  with `main` (`git merge-tree` exit 1).
+- [[syn-work-in-progress]]: the #24 and #22 rows are gone; #27 added (the silver gap
+  catalog, which had no PR before); the G2 branch at `5477cbc`; the threshold registry
+  branch added; the MAUD and CUAD plan branch now needs `main` merged in.
+- [[syn-core-extraction-schemas]]: field contracts and the MAUD and CUAD design point at
+  `main`; G2 at `5477cbc`; threshold task 1 named.

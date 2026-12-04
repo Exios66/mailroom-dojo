@@ -24,7 +24,7 @@ relations:
 
 # Plan: subclass schema lineages, label tiers, the gold gate and the labeling benchmark
 
-Repository path: `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-plan.md` (at `8a54d80`).
+Repository path: `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-plan.md` (at `35e744a`).
 
 First paragraph: **Goal:** per-class and per-subclass extraction schemas in their own lineages, every label carrying a gold, ground truth or silver tier, a gold gate that turns the rc.19 dev labels into gold, and a labeling benchmark published per gate round.
 

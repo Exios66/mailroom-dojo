@@ -20,7 +20,7 @@ relations:
 
 # Core extraction schema and field admission: design
 
-Repository path: `docs/plans/2026-12-03-core-extraction-schema-design.md` (at `8a54d80`).
+Repository path: `docs/plans/2026-12-03-core-extraction-schema-design.md` (at `35e744a`).
 
 Status line: approved by the owner (2026-12-03), with every threshold in it provisional
 
@@ -36,6 +36,8 @@ First paragraph: Status: approved by the owner (2026-12-03), with every threshol
 - [[src-adr-0011-label-tiers-gold-ground-truth-silver]] (mentions ADR-0011)
 - [[src-agents]] (backticked repo path)
 - [[src-claude]] (backticked repo path)
+- [[src-handoff-2026-12-04-field-contracts]] (backticked repo path)
 - [[src-plans-2026-12-03-gold-gate-and-subclass-schemas-design]] (backticked repo path)
+- [[src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design]] (backticked repo path)
 - [[src-plans-readme]] (backticked repo path)
 - [[src-specs-2026-11-18-lean-rewrite-design]] (backticked repo path)

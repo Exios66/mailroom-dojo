@@ -15,7 +15,7 @@ repo_path: .claude/rules/pr-flow.md
 
 # Pull request flow
 
-Repository path: `.claude/rules/pr-flow.md` (at `8a54d80`).
+Repository path: `.claude/rules/pr-flow.md` (at `35e744a`).
 
 First paragraph: Nothing is pushed for review until it has been vetted locally and by a fresh-context reviewer, and nothing is merged until it is proven safe. Run these steps in order. Steps 4 to 6 happen only when the owner asked for a push or a pull request; otherwise stop after step 3 and report the result with its evidence. Step 7 happens only when the owner asked for the merge. Local commits need no request.
 

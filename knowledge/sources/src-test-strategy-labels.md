@@ -20,7 +20,7 @@ relations:
 
 # Test strategy: `mailroom_labels` (project 2)
 
-Repository path: `docs/test-strategy-labels.md` (at `8a54d80`).
+Repository path: `docs/test-strategy-labels.md` (at `35e744a`).
 
 First paragraph: What the labels package must prove and how each claim is tested. The plan is `docs/plans/2026-11-18-labels-plan.md`; the tests are in `packages/labels/tests/`.
 

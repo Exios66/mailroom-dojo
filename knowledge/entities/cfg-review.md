@@ -14,7 +14,7 @@ lifecycle: built
 
 # config/review
 
-Repository path: `config/review/` at `8a54d80`.
+Repository path: `config/review/` at `35e744a`.
 
 Files (2):
 - `config/review/default.yaml`

@@ -52,7 +52,7 @@ relations:
 
 # Plan: core extraction schema and field admission
 
-Repository path: `docs/plans/2026-12-03-core-extraction-schema-plan.md` (at `8a54d80`).
+Repository path: `docs/plans/2026-12-03-core-extraction-schema-plan.md` (at `35e744a`).
 
 First paragraph: Date: 2026-12-03. Design: `docs/plans/2026-12-03-core-extraction-schema-design.md` (approved by the owner on 2026-12-03, every threshold in it provisional). Serves R2, R4, R6, R8 and R9 of `docs/specs/2026-11-18-lean-rewrite-design.md`. Packages: `packages/labels/` (`mailroom_labels`) and `packages/dojo/` (`mailroom_dojo`), later the engine. Committed data: a new label snapshot under `labels/`, and new files under `config/clients/mailroom-dataset/`.
 

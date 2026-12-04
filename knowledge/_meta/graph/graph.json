@@ -1,11 +1,11 @@
 {
   "stats": {
-    "nodes": 143,
-    "edges": 1101,
+    "nodes": 145,
+    "edges": 1123,
     "communities": 5,
     "dangling": 0,
-    "relations_total": 174,
-    "relations_inferred_or_ambiguous": 39
+    "relations_total": 175,
+    "relations_inferred_or_ambiguous": 40
   },
   "nodes": [
     {
@@ -497,6 +497,14 @@
       "community": 0
     },
     {
+      "id": "src-handoff-2026-12-04-field-contracts",
+      "type": "source",
+      "subtype": null,
+      "title": "Hand-off: field contracts (gold gate plan step G5, part one)",
+      "status": "draft",
+      "community": 4
+    },
+    {
       "id": "src-labels-readme",
       "type": "source",
       "subtype": null,
@@ -685,6 +693,14 @@
       "type": "source",
       "subtype": null,
       "title": "Threshold Method Implementation Plan",
+      "status": "draft",
+      "community": 4
+    },
+    {
+      "id": "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design",
+      "type": "source",
+      "subtype": null,
+      "title": "Merger and contract schemas built from MAUD and CUAD: design",
       "status": "draft",
       "community": 4
     },
@@ -3294,6 +3310,27 @@
       "weight": 1
     },
     {
+      "source": "src-handoff-2026-12-04-field-contracts",
+      "target": "cfg-clients-mailroom-dataset",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-handoff-2026-12-04-field-contracts",
+      "target": "pkg-labels",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-handoff-2026-12-04-field-contracts",
+      "target": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
       "source": "src-labels-readme",
       "target": "cfg-clients-mailroom-dataset",
       "relation_type": "wikilink",
@@ -5215,7 +5252,21 @@
     },
     {
       "source": "src-plans-2026-12-03-core-extraction-schema-design",
+      "target": "src-handoff-2026-12-04-field-contracts",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-design",
       "target": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-design",
+      "target": "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -5498,6 +5549,13 @@
     },
     {
       "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "target": "src-handoff-2026-12-04-field-contracts",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
       "target": "src-labels-readme",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -5520,6 +5578,13 @@
     {
       "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
       "target": "src-plans-2026-12-03-threshold-method-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "target": "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -5790,6 +5855,91 @@
       "weight": 1
     },
     {
+      "source": "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design",
+      "target": "labels-hub-ccd040f6",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design",
+      "target": "pkg-dictionaries",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design",
+      "target": "pkg-dojo",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design",
+      "target": "pkg-labels",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design",
+      "target": "req-r6",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design",
+      "target": "src-adr-0011-label-tiers-gold-ground-truth-silver",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design",
+      "target": "src-claude",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design",
+      "target": "src-plans-2026-12-03-core-extraction-schema-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design",
+      "target": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design",
+      "target": "src-reports-labels-field-evidence-2026-12-03",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design",
+      "target": "src-specs-2026-11-18-lean-rewrite-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design",
+      "target": "planned-engine",
+      "relation_type": "mentions",
+      "confidence": "inferred",
+      "because": "phrase 'the engine' appears 2 time(s); no import name",
+      "weight": 1
+    },
+    {
       "source": "src-plans-readme",
       "target": "req-r1",
       "relation_type": "wikilink",
@@ -5974,6 +6124,13 @@
     {
       "source": "src-plans-readme",
       "target": "src-plans-2026-12-03-threshold-method-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -6849,6 +7006,20 @@
     },
     {
       "source": "syn-core-extraction-schemas",
+      "target": "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-core-extraction-schemas",
+      "target": "src-handoff-2026-12-04-field-contracts",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-core-extraction-schemas",
       "target": "src-specs-2026-11-18-lean-rewrite-design",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -7716,7 +7887,7 @@
       "target": "syn-core-extraction-schemas",
       "relation_type": "wikilink",
       "confidence": "extracted",
-      "weight": 4
+      "weight": 2
     },
     {
       "source": "syn-work-in-progress",
@@ -9040,7 +9211,7 @@
     {
       "id": "src-specs-2026-11-18-lean-rewrite-design",
       "type": "source",
-      "degree": 81
+      "degree": 82
     },
     {
       "id": "src-glossary",
@@ -9060,7 +9231,7 @@
     {
       "id": "src-plans-readme",
       "type": "source",
-      "degree": 46
+      "degree": 47
     },
     {
       "id": "src-plans-2026-11-18-workspace-port-design",
@@ -9070,7 +9241,12 @@
     {
       "id": "pkg-dojo",
       "type": "entity",
-      "degree": 41
+      "degree": 42
+    },
+    {
+      "id": "pkg-labels",
+      "type": "entity",
+      "degree": 40
     },
     {
       "id": "pkg-record",
@@ -9088,29 +9264,24 @@
       "degree": 39
     },
     {
-      "id": "pkg-labels",
-      "type": "entity",
-      "degree": 38
-    },
-    {
       "id": "src-claude",
       "type": "source",
-      "degree": 36
+      "degree": 37
+    },
+    {
+      "id": "planned-engine",
+      "type": "entity",
+      "degree": 35
+    },
+    {
+      "id": "req-r6",
+      "type": "concept",
+      "degree": 35
     },
     {
       "id": "src-plans-2026-12-03-core-extraction-schema-plan",
       "type": "source",
       "degree": 35
-    },
-    {
-      "id": "planned-engine",
-      "type": "entity",
-      "degree": 34
-    },
-    {
-      "id": "req-r6",
-      "type": "concept",
-      "degree": 34
     }
   ],
   "bridges": [
@@ -9173,6 +9344,7 @@
         "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
         "src-plans-2026-12-03-threshold-method-design",
         "src-plans-2026-12-03-threshold-method-plan",
+        "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design",
         "src-readme",
         "src-specs-2026-11-18-lean-rewrite-design"
       ]
@@ -9199,6 +9371,7 @@
         "src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan",
         "src-plans-2026-12-03-threshold-method-design",
         "src-plans-2026-12-03-threshold-method-plan",
+        "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design",
         "src-readme",
         "src-specs-2026-11-18-lean-rewrite-design",
         "src-test-strategy-dojo-core"
@@ -9212,6 +9385,7 @@
         "src-handoff-2026-11-18-labels",
         "src-handoff-2026-11-18-review-desk-d0-d1",
         "src-handoff-2026-12-03-core-schema-inputs",
+        "src-handoff-2026-12-04-field-contracts",
         "src-labels-readme",
         "src-packages-desk-readme",
         "src-packages-dojo-readme",
@@ -9227,6 +9401,7 @@
         "src-plans-2026-12-03-core-extraction-schema-design",
         "src-plans-2026-12-03-core-extraction-schema-plan",
         "src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan",
+        "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design",
         "src-readme",
         "src-reports-labels-data-quality-2026-11-18",
         "src-specs-2026-11-18-lean-rewrite-design",
@@ -9415,12 +9590,12 @@
     },
     {
       "community": 4,
-      "size": 16,
+      "size": 18,
       "label": "Lean Mailroom Rewrite Design",
       "by_type": {
         "entity": 1,
         "concept": 2,
-        "source": 11,
+        "source": 13,
         "synthesis": 2
       },
       "members": [
@@ -9431,10 +9606,12 @@
         "src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass",
         "src-adr-0011-label-tiers-gold-ground-truth-silver",
         "src-adr-0012-the-gold-gate-and-the-labeling-benchmark",
+        "src-handoff-2026-12-04-field-contracts",
         "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
         "src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan",
         "src-plans-2026-12-03-threshold-method-design",
         "src-plans-2026-12-03-threshold-method-plan",
+        "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design",
         "src-plans-readme",
         "src-reports-labels-field-evidence-2026-12-03",
         "src-specs-2026-11-18-lean-rewrite-design",

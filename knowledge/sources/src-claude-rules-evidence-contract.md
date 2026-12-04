@@ -15,7 +15,7 @@ repo_path: .claude/rules/evidence-contract.md
 
 # Evidence contract
 
-Repository path: `.claude/rules/evidence-contract.md` (at `8a54d80`).
+Repository path: `.claude/rules/evidence-contract.md` (at `35e744a`).
 
 First paragraph: **Nothing is "done", "fixed", "passing" or "working" until you hold evidence for it.** This applies to the orchestrator, every subagent report, commit messages and PR descriptions. A claim without evidence is a guess: label it as one or drop it.
 

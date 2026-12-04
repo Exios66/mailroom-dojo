@@ -14,9 +14,10 @@ lifecycle: built
 
 # config/clients/mailroom-dataset
 
-Repository path: `config/clients/mailroom-dataset/` at `8a54d80`.
+Repository path: `config/clients/mailroom-dataset/` at `35e744a`.
 
-Files (11):
+Files (12):
+- `config/clients/mailroom-dataset/extraction-schema/contracts.yaml`
 - `config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml`
 - `config/clients/mailroom-dataset/hub-revisions.yaml`
 - `config/clients/mailroom-dataset/known-warnings.yaml`

@@ -20,7 +20,7 @@ relations:
 
 # Subclass schemas, gold and silver labels, the gold gate and the labeling benchmark: design
 
-Repository path: `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md` (at `8a54d80`).
+Repository path: `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md` (at `35e744a`).
 
 Status line: approved by the owner (2026-12-03), after a builder check and the owner's answers to it
 
@@ -35,9 +35,11 @@ First paragraph: Status: approved by the owner (2026-12-03), after a builder che
 - [[src-adr-0012-the-gold-gate-and-the-labeling-benchmark]] (mentions ADR-0012)
 - [[src-agents]] (backticked repo path)
 - [[src-claude]] (backticked repo path)
+- [[src-handoff-2026-12-04-field-contracts]] (backticked repo path)
 - [[src-labels-readme]] (backticked repo path)
 - [[src-plans-2026-12-03-core-extraction-schema-design]] (backticked repo path)
 - [[src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan]] (backticked repo path)
 - [[src-plans-2026-12-03-threshold-method-design]] (backticked repo path)
+- [[src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design]] (backticked repo path)
 - [[src-plans-readme]] (backticked repo path)
 - [[src-specs-2026-11-18-lean-rewrite-design]] (backticked repo path)

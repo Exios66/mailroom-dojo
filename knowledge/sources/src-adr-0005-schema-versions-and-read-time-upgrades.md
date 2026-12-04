@@ -15,7 +15,7 @@ repo_path: docs/adr/0005-schema-versions-and-read-time-upgrades.md
 
 # ADR-0005: Schema versions and read-time upgrades
 
-Repository path: `docs/adr/0005-schema-versions-and-read-time-upgrades.md` (at `8a54d80`).
+Repository path: `docs/adr/0005-schema-versions-and-read-time-upgrades.md` (at `35e744a`).
 
 Status line: Accepted
 

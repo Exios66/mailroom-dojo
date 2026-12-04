@@ -15,7 +15,7 @@ repo_path: docs/plans/README.md
 
 # Designs and plans: what is current
 
-Repository path: `docs/plans/README.md` (at `8a54d80`).
+Repository path: `docs/plans/README.md` (at `35e744a`).
 
 First paragraph: Read this before any design or plan in this folder. A document amended by a later one carries a note at its top; where the two differ, the later one wins. Decision records are in `docs/adr/`.
 
@@ -48,4 +48,5 @@ First paragraph: Read this before any design or plan in this folder. A document 
 - [[src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan]] (backticked repo path)
 - [[src-plans-2026-12-03-threshold-method-design]] (backticked repo path)
 - [[src-plans-2026-12-03-threshold-method-plan]] (backticked repo path)
+- [[src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design]] (backticked repo path)
 - [[src-specs-2026-11-18-lean-rewrite-design]] (backticked repo path)

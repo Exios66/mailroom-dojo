@@ -15,7 +15,7 @@ repo_path: README.md
 
 # mailroom-dojo
 
-Repository path: `README.md` (at `8a54d80`).
+Repository path: `README.md` (at `35e744a`).
 
 First paragraph: The workspace for the lean Mailroom rewrite: installable packages built around one append-only, hash-chained run record. Every package lives under `packages/`: `packages/record/` (`mailroom_record`: the run record and its blob store), `packages/labels/` (`mailroom_labels`: label snapshots, precedence, the quality gate and coverage), `packages/desk/` (`mailroom_desk`: the human review desk), and the shared libraries `packages/common/` and `packages/dictionaries/`.
 

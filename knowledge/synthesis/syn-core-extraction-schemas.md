@@ -23,8 +23,9 @@ sources:
 # Core extraction schemas
 
 Drafted by an agent on 2026-12-04 from `main` and the branches named below; not reviewed by
-a person. The groundwork (#20) is on `main` as `8a54d80` and has generated pages; the schema
-files themselves are not on `main` yet: those paths exist on the named branch at the named
+a person. The groundwork (#20) is on `main` as `8a54d80`, the field contracts (#24) as
+`558c8b0` and the MAUD and CUAD design (#22) as `35e744a`, each with generated pages; the
+schema files themselves are not on `main` yet: those paths exist on the named branch at the named
 head (as of 2026-12-04; branches move, so check the head first).
 **Tracking issue #21** is the authoritative roadmap and holds a pinned link to each finished
 schema version for the sandbox maintainers; this page is the wiki's summary of it. When the work merges, the generated pages take over and
@@ -51,12 +52,12 @@ exactly those. The designs are [[src-plans-2026-12-03-core-extraction-schema-des
 |:---|:---|:---|
 | Designs and plans (read `docs/plans/README.md` first) | `docs/plans/2026-12-03-core-extraction-schema-design.md`, `...-gold-gate-and-subclass-schemas-design.md`, `...-threshold-method-design.md` and their `-plan.md` files | `main` (`8a54d80`, from #20); [[src-plans-readme]] |
 | Evidence rules and the field evidence report | `config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml`, `docs/reports/labels/field-evidence-2026-12-03.md` | `main` (`8a54d80`); [[src-reports-labels-field-evidence-2026-12-03]] |
-| **v1 schema files** (5 cores, 55 subclasses) | `config/clients/mailroom-dataset/extraction-schema/<class>/core.v1.yaml` and `<class>/<subclass>.v1.yaml` | `claude/project-thread-tujkjj` (`f5a6292`), no PR yet. The v1 files were rewritten in place on this unmerged branch at `af91808` and `3f77dd1` (provenance `class_sha256`, `family:` keys) and three family files added; older pins such as `f806d8e` show the earlier content |
+| **v1 schema files** (5 cores, 55 subclasses) | `config/clients/mailroom-dataset/extraction-schema/<class>/core.v1.yaml` and `<class>/<subclass>.v1.yaml` | `claude/project-thread-tujkjj` (`5477cbc`), no PR yet; its pre-PR review fixes are in. The v1 files were rewritten in place on this unmerged branch at `af91808` and `3f77dd1` (provenance `class_sha256`, `family:` keys) and three family files added; older pins such as `f806d8e` show the earlier content |
 | Selection, derivation rules, admission log | `schema-selection.yaml`, `derivation-rules.yaml`, `admission-log.jsonl` in the same folder | `claude/project-thread-tujkjj` |
 | Loader and derivation script | `packages/labels/src/mailroom_labels/extraction_schema.py`, `packages/labels/scripts/derive_schemas.py` (`--check` verifies the committed files) | `claude/project-thread-tujkjj` |
 | Hand-off with the v1 field lists | `docs/handoff/2026-12-04-schema-lineages.md` | `claude/project-thread-tujkjj` |
-| Merger and contract design from MAUD and CUAD | `docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md` | `claude/project-thread-x3dsfb` (`cd4b09b`), PR #22, base `main` |
-| Field contracts | `config/clients/mailroom-dataset/extraction-schema/contracts.yaml` (45 provisional contracts), `packages/labels/src/mailroom_labels/contracts.py` | `claude/project-thread-ny2el5` (`1a9d088`), PR #24, base `main` |
+| Merger and contract design from MAUD and CUAD | `docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md` | `main` (`35e744a`, from #22); [[src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design]] |
+| Field contracts | `config/clients/mailroom-dataset/extraction-schema/contracts.yaml` (45 provisional contracts), `packages/labels/src/mailroom_labels/contracts.py` | `main` (`558c8b0`, from #24); [[src-handoff-2026-12-04-field-contracts]] |
 
 To try a schema on the full pipeline, read the files at the pinned head, for example
 `git show f5a6292:config/clients/mailroom-dataset/extraction-schema/insurance_claim/core.v1.yaml`
@@ -81,10 +82,10 @@ owner ruling of 2026-12-04); the gold gate later confirms or evicts it. No subcl
 Done on `main` (#20, `8a54d80`): the three designs approved on 2026-12-03 and ADR-0009 to
 ADR-0012; core plan steps 0.1 to 2 (the near-gold import as r4, split sets, merger
 `agreement_date`, the field evidence report, the provisional evidence rules); gold gate G1
-(label tiers and the `staged` rank). Done on branches: G2 (the v1 lineages and the family layer; gates pass on its head, PR not
-opened yet); G5
-part 1 (field contracts, PR #24); the MAUD and CUAD design (approved; later changes await the
-owner's confirmation, PR #22).
+(label tiers and the `staged` rank). Done on `main` since: G5 part 1 (field contracts, #24, `558c8b0`) and the MAUD and CUAD design
+(#22, `35e744a`). Done on branches: G2 (the v1 lineages and the family layer, at `5477cbc`
+after its review fixes; PR not opened yet); threshold method task 1, the registry
+(`claude/affectionate-noether-h53ah7-thresholds` at `8d52d05`, in review fixes).
 
 Ahead, in the plans' order: the evidence rules counting only `pool`, `calibration` and `dev`;
 G3 (the Dojo enforces subclass schemas and reports tiers); G4 (the rc.19 staged import); G5
