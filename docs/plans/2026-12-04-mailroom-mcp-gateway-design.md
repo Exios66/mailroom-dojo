@@ -170,12 +170,32 @@ The first contract lineage to write is `legacy`, checked against imported sandbo
 those runs exist now and the engine does not. The `engine` lineage follows the engine plan's
 handoff and decision shapes, written with E2 (the policy compiler) so the engine is built to it.
 
-### 3.4 Versioning
+### 3.4 Bound to the current schemas and scoring profile
+
+Contracts never restate a field list, a type, an evidence rule or a scoring rule; they point at
+the file that owns it, so a schema or scoring change reaches the contracts without editing them
+(ADR-0009: this workspace is the source of truth for schemas and scoring). On `main` today:
+
+| Contract rule family | Reads from (owner of the fact) |
+|:--|:--|
+| S2: the requested fields are exactly the document's effective schema (class core, then the subclass's `exclude` and `add`, ADR-0010) | `config/clients/mailroom-dataset/extraction-schema/schema-selection.yaml` and the `<class>/core.v1.yaml`, family and subclass files beside it |
+| S3: each value's type, allowed values and required evidence | `config/clients/mailroom-dataset/extraction-schema/contracts.yaml` (field contracts) and `evidence-rules.yaml` |
+| S3: an `add` field only where its admission passed | `config/clients/mailroom-dataset/extraction-schema/admission-log.jsonl` |
+| S9: what is scored, how labels fold, which keys are never scored | `config/clients/mailroom-dataset/scoring.yaml` (the Dojo's scoring profile) and `profile.yaml` |
+| S9: tier per label (gold, ground truth, silver) and the snapshot read | the label snapshot's manifest (ADR-0011) |
+
+A run records the hashes of the schema files and the scoring profile it used; a contract check
+reads the same files at those hashes, never the newest ones, unless the caller asks for a
+check `against` a newer version (3.5). Schema work tracked on #21, and the scoring refactor,
+therefore change what contracts enforce without a contract edit; a contract version changes
+only when a rule itself changes.
+
+### 3.5 Versioning
 
 A contract version is never edited in place once a run records its hash (like a label
 snapshot). A stricter rule is a new version; a run is always checked against the version it
 recorded, and may also be checked against a newer one on request (the gateway's `against`
-argument), which is how a tightened rule is tried on history before it is adopted.
+argument, section 4.5), which is how a tightened rule is tried on history before it is adopted.
 
 ## 4. Tools
 
@@ -266,6 +286,25 @@ the TUI all call. Requests to the package owners:
 The Dojo already may import `record` and `labels` (`AGENTS.md`, "Package boundaries"), so
 `score_run` needs no new dependency edge. The gateway sits where PR #17 section 1 puts it
 (`packages/gateway/` recommended, the launcher composition as fallback; still open there).
+
+## 5a. Swappable by design
+
+Every part of this design is meant to be replaced without touching the others (R4, R9):
+
+- **Contracts are data.** A new document class, a new subclass schema or a new pipeline
+  generation is a new file under `config/`, not checker code. Rule kinds the checker knows are
+  a small registry (like the Dojo's scorer registry): a new kind is one registered function
+  with its test, never an edit to the others.
+- **The gateway owns no logic.** Each tool calls one public function of one package, through a
+  thin adapter per package. Replacing the Dojo's scoring (the parallel refactor), the desk or
+  the engine changes that adapter only; the tool names and output schemas stay the gateway's
+  contract with its callers and are versioned.
+- **Providers and models stay in the run spec and client profile.** Switching OpenRouter for a
+  Compose service, Modal with vLLM or a local server changes a run spec, not the gateway.
+- **Auth is an interface.** Hashed bearer keys and a hosted identity provider sit behind one
+  "caller to team" function; changing provider changes that module and the team table only.
+- **Transport is an interface.** Streamable HTTP for the server, stdio for tests; the tools do
+  not know which one carried the call.
 
 ## 6. Rollout
 
