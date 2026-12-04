@@ -165,10 +165,15 @@ class Costs(ConfigModel):
 
 
 class FittedEntry(ConfigModel):
-    """A number the fit command produces: per what, by which fit, from which score."""
+    """A number the fit command produces: per what, by which fit, from which score.
 
-    per: Literal["class"]
-    fit: Literal["cost_min"]
+    ``per: class`` with ``fit: cost_min`` is one cutoff per class; ``per: subclass`` with
+    ``fit: cost_min_band`` is a two-sided band per class and subclass (judge band design). Which
+    pairings the fit accepts is the fit's business; this module only checks the words.
+    """
+
+    per: Literal["class", "subclass"]
+    fit: Literal["cost_min", "cost_min_band"]
     score: str = Field(min_length=1)
     reason: str = ""
 

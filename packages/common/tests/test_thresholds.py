@@ -114,6 +114,27 @@ def test_fitted_entry_needs_per_fit_score(tmp_path: Path, missing: str) -> None:
 
 
 @pytest.mark.parametrize(
+    ("per", "fit", "loads"),
+    [
+        ("class", "cost_min", True),
+        ("subclass", "cost_min_band", True),
+        ("document", "cost_min", False),
+        ("class", "by_hand", False),
+    ],
+)
+def test_fitted_entry_names_a_known_grain_and_fit(tmp_path: Path, per: str, fit: str, loads: bool) -> None:
+    """A fitted entry is per class or per subclass, by a cost-minimising cutoff or band (judge band
+    design, section 5); any other grain or fit is refused naming the entry."""
+    entry = {"per": per, "fit": fit, "score": "specialist_confidence"}
+    if loads:
+        assert _load(tmp_path, fitted={"route.judge_band": entry}).fitted["route.judge_band"].fit == fit
+        return
+    with pytest.raises(ConfigError) as info:
+        _load(tmp_path, fitted={"route.judge_band": entry})
+    assert "route.judge_band" in str(info.value)
+
+
+@pytest.mark.parametrize(
     "entry",
     [
         {"value": 0.6, "reason": "r", "source": "a.yaml"},
