@@ -10,7 +10,9 @@ experiments as configuration, so the old stack's pile of runtime fixes cannot gr
 **Update 2026-12-03 (proposed, for the owner):** under the threshold method, the policy keeps
 naming every threshold, cap and budget but by its registry id in `config/thresholds.yaml`
 (planned), never by value; the arm's identity is the policy, registry and fitted-file hashes
-together. See `docs/plans/2026-12-03-design-integration.md`, section 2. The decision below is otherwise unchanged.
+together. See `docs/plans/2026-12-03-design-integration.md`, section 2. On 2026-12-04 the
+arm identity was folded into the Decision ("The hashes are the identity"), Option A and the
+Consequences below; the registry-id part of this update is not folded in yet.
 
 ## Context
 
@@ -41,9 +43,13 @@ and compiled into the running graph from the same bytes. The engine plan
   an unknown field, operator, node or cause, and an unknown key anywhere in the file (G4, G9).
 - **A policy cannot reach past routing.** It cannot change schemas or prompts, and it names no
   provider and no model: the agent-to-model map lives in the run spec and client profile (R5).
-- **The hash is the identity.** The canonical hash of the policy is stored on the run
-  (`Run.policy_name`, `Run.policy_hash`), so a run is reproducible from the record and the
-  policy bytes, and two arms differ exactly by their files.
+- **The hashes are the identity.** An experiment arm is identified by three hashes together:
+  the policy's canonical hash, the threshold registry's and the fitted-threshold file's. All
+  three are stored on the run: `Run.policy_name` and `Run.policy_hash`, plus the planned
+  `thresholds_registry_hash` and `thresholds_fitted_hash` header fields (the fitted hash is
+  null for an unfitted run, and both are null for an imported run; design integration notes,
+  section 5). So a run is reproducible from the record and those files, and two arms differ
+  exactly by them: two arms that differ only by a refit differ by the fitted hash.
 - **Switches are declared.** Any key that turns a behaviour on or off is registered in
   `config/policies/toggles.yaml` (planned, E2) with an owner, a test and an expiry (G5 to G7;
   ADR-0014).
@@ -55,7 +61,8 @@ and compiled into the running graph from the same bytes. The engine plan
 ## Options considered
 
 ### A. A closed policy file compiled into the graph (chosen)
-**Pros:** one file says what runs; its hash names the arm; a new route is a reviewed data change
+**Pros:** the policy, with the registry and fitted files it names, says what runs, and their
+three hashes name the arm; a new route is a reviewed data change
 with a compile-time check; router replay can re-run any stored run against any policy.
 **Cons:** the rule language must stay small, so an unusual condition needs a new typed handoff
 field or operator (a code change with a test) rather than a quick expression.
@@ -76,7 +83,8 @@ compile time; a policy could do anything a patch could.
 
 ## Consequences
 
-- Easier: an experiment arm is one file and one hash; the Dojo compares arms by policy hash;
+- Easier: an experiment arm is one policy file plus the registry and fitted files it names, and
+  their three hashes; the Dojo compares arms by those hashes, not by the policy hash alone;
   router replay feeds stored step outputs to any policy with no model call.
 - Harder: every routing input must be a typed handoff field, so the E2 to E6 nodes have to emit
   what the rules read; a condition the operator set cannot express needs a reviewed change.

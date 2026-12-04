@@ -88,8 +88,9 @@ the cost only shows once several stack on one function.
 
 ## Consequences
 
-- Easier: reading a node tells you what it does; a run's policy hash and code version say what
-  ran; old runs stay reproducible from the record.
+- Easier: reading a node tells you what it does; a run's policy, threshold registry and fitted
+  hashes (ADR-0013) and its code version say what ran; old runs stay reproducible from the
+  record.
 - Harder: experiments have to be expressed as policy options and pay the toggle bookkeeping;
   some legitimate dynamic code (a `setattr` on an instance) needs an allowlist line with a
   reason.

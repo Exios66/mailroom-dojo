@@ -278,7 +278,9 @@ Proposed text for the port design's section 10, decision 8:
 ## 10. Review findings (2026-12-03)
 
 An automated review of these drafts found gaps in the approved documents. Their text is not
-rewritten; each affected file gets a dated pointer here. Most are plan-level details that the
+rewritten; each affected file gets a dated pointer here. The one exception: on 2026-12-04 the
+engine plan's HF-034 row and order-dependent-stacks risk were changed to read as F13 proposes
+(the F13 row below keeps the old wording it quotes). Most are plan-level details that the
 implementer of the named step settles as proposed below; F15 and F16 needed the owner; both were decided on 2026-12-03 as proposed (Q9, Q10).
 
 | # | Where | Gap | Proposed resolution | Owner call |
