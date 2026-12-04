@@ -448,6 +448,8 @@ These are re-derived by the evidence report; the table is a proposal, not a prom
 | corporate_record | entity_name, jurisdiction, effective_date | The six approved add-ons. subsidiary_list: exclude `effective_date`; add candidate `subsidiary_jurisdictions` (39 of 53) competes with `subsidiaries` under the one-add cap. indenture: `securities_series` (29 of 57) competes with `trustee` |
 | merger_agreement | parties, agreement_date, per_share_cash_amount, target_termination_fee, outside_date | all_stock: exclude `per_share_cash_amount` |
 
+**Amended 2026-12-04 (owner ruling).** rights_instrument `instrument_kind` is removed from the add-ons and has no field contract: it has silver values only (no gold or Hub label), fails the evidence rules, and many of its values hold a full title rather than the kind. The six approved add-ons below are now five. It can return through an admission once it has verified coverage and a kind-only relabel (`docs/handoff/2026-12-04-field-contracts.md`, ruling 4).
+
 Every core and add-on field gets a contract (approved design section 4): what it is, where the
 value comes from, what empty means and how it is normalised. The contracts are the single source
 for specialist guidance and labeler guidance. The sandbox regenerates its `schema_guide`

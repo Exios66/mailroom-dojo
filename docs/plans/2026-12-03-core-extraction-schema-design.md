@@ -207,6 +207,8 @@ amendment, board resolution and certificate of formation get none (too little no
 Contract and merger subclasses have no fields of their own (their "salient" lists are CUAD and
 MAUD categories), and insurance and correspondence subclasses have none either.
 
+**Amended 2026-12-04 (owner ruling).** rights_instrument `instrument_kind` is removed from the add-ons and has no field contract: it has silver values only (no gold or Hub label), fails the evidence rules, and many of its values hold a full title rather than the kind. Five corporate add-ons remain. It can return through an admission once it has verified coverage and a kind-only relabel (`docs/handoff/2026-12-04-field-contracts.md`, ruling 4).
+
 ### 4. Field contracts
 
 One short contract per core field, kept with the schema: what the field is, **where the value
