@@ -32,12 +32,16 @@ need it.
    `knowledge/synthesis/syn-work-in-progress.md` for open pull requests and unmerged
    branches. Run its regular check before a task that will open a PR
    (`.claude/rules/wiki-upkeep.md`).
-3. Read the design, `docs/specs/2026-11-18-lean-rewrite-design.md` (the master plan),
+3. Read the roadmap tracker for your area, issue #21 (core extraction schemas), #25
+   (label repair), #52 (scoring refactor) or #37 (MCP gateway), and its "Live work: in progress, do not start" table. Never start a
+   step listed there; claim yours, and record it with its evidence when it ships
+   (`.claude/rules/roadmap-trackers.md`).
+4. Read the design, `docs/specs/2026-11-18-lean-rewrite-design.md` (the master plan),
    especially "Requirements added 2026-11-18" (R1 to R10), "Constraints" and "Build order
    and proof gates". Then read `docs/plans/README.md` (which design is current, and what a
    later design overrides; decision records are in `docs/adr/`) and the plan for the project
    you are working on in `docs/plans/` and its test strategy (`docs/test-strategy-<package>.md`).
-4. Check the actual state before trusting any doc: `git status --short`,
+5. Check the actual state before trusting any doc: `git status --short`,
    `git log --oneline -5`, and the files you are about to change. If a doc and the code
    disagree, the code is the fact; fix the doc in the same PR or report it.
 
@@ -485,7 +489,7 @@ regex spells out a link path.
 - The open Dojo issues on the older repositories are owned by an external agent that logs
   progress on the sandbox repository's master tracker. Project threads here do not work
   them. This repository's own tracking issues (#21 for schemas, #25 for labels) are worked
-  and updated here (`.claude/rules/label-work.md`).
+  and updated here (`.claude/rules/roadmap-trackers.md`).
 - Inputs read from the sandbox or another repository (subclass schemas, split assignments,
   staged overlays) are pinned by repository and commit sha. A repository outside this
   project's GitHub access is named as unread, never guessed at.
@@ -510,6 +514,7 @@ folder (`.claude/`, `.github/`, `.circleci/`, `tools/governance/`).
 | `.claude/rules/file-organization.md` | Where each kind of file goes, names, READMEs, moves, and the regular tidy review. |
 | `.claude/rules/wiki-upkeep.md` | The knowledge wiki as the first resource reference; its regular check and repairs. |
 | `.claude/rules/label-work.md` | Label tiers, the gold gate, never reading the held-out split, what stays out of the public repository, and the tracking issues. |
+| `.claude/rules/roadmap-trackers.md` | The roadmap trackers (#21, #25, #52, #37) and the evidence map #45: read the tracker and its live-work table first, claim a step before starting it, record shipped work with its evidence. |
 | `.claude/rules/parallel-work.md` | Working beside other agents: who owns a step, open-PR and file-overlap checks, and the files that conflict most. |
 | `.claude/agents/implementer.md` | Opus subagent for heavy lifting. |
 | `.claude/agents/scoped-worker.md` | Sonnet subagent (effort high) for tightly scoped tasks. |
@@ -588,6 +593,7 @@ included.
 |:---|:---|
 | What relates to what; what is on `main` | `knowledge/_meta/index.md`; `.venv/bin/python tools/wiki/wiki.py graph neighbors <slug>` |
 | What is open or unmerged | `knowledge/synthesis/syn-work-in-progress.md`, then the open PRs from GitHub (`.claude/rules/parallel-work.md`) |
+| The roadmap, what shipped and with what evidence, live work | Tracking issues #21 (schemas) and #25 (labels); `.claude/rules/roadmap-trackers.md` |
 | Where each schema version lives | `knowledge/synthesis/syn-core-extraction-schemas.md`; tracking issue #21 |
 | Label repair, gold gate rounds, live work, pending owner rulings | Tracking issue #25; `.claude/rules/label-work.md` |
 | Which design is current | `docs/plans/README.md`; decisions in `docs/adr/` (ADR-0009 to ADR-0012 for schemas and labels) |
