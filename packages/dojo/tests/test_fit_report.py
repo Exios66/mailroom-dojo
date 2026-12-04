@@ -127,3 +127,14 @@ def test_report_says_which_numbers_are_out_of_fold(fitted):
         "Rates and costs in the class tables are out of fold; the signal check and the ceiling costs "
         "are on the fitting rows. Unscorable documents in the projections follow the final cutoff."
     ) in report
+
+
+def test_wrong_rate_is_shown_beside_its_archive_count(fitted):
+    """Regression (PR #67 bot review): the wrong rate is per archive, so each class row shows the
+    archived count, the rate's denominator, beside the scorable count."""
+    point = fitted["fitted"]["route.archive_cutoff"]
+    point["letter"] = {**point["letter"], "n": 40, "archived": 17, "wrong": 2}
+    report = render_report(fitted)
+    assert "| Class | Basis | Cutoff | n | Archived | Unscorable | Wrong rate per archive |" in report
+    row = next(line for line in report.splitlines() if line.startswith("| letter |"))
+    assert row.split(" | ")[3:5] == ["40", "17"]
