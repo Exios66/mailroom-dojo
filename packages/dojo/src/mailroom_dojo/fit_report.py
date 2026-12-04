@@ -282,6 +282,8 @@ def _band(point: str, fitted: Mapping[str, Any]) -> list[str]:
             _number(item["documents"]),
             _number(item["scorable_share"]),
             _bounded(item["reviews_per_million"], item["reviews_per_million_upper"]),
+            _number(item["spot_checks_per_million"]),
+            _bounded(item["human_reviews_per_million"], item["human_reviews_per_million_upper"]),
             _bounded(item["judge_calls_per_million"], item["judge_calls_per_million_upper"]),
             _bounded(item["spend_per_million_usd"], item["spend_per_million_usd_upper"], 2),
         ]
@@ -290,14 +292,20 @@ def _band(point: str, fitted: Mapping[str, Any]) -> list[str]:
     lines += [
         "Per million documents: projections from the fitted rows (their document mix and prices), "
         "not measurements. Unscorable documents follow their subclass's final band; spend includes "
-        "the judge's on the documents it sees.",
+        "the judge's on the documents it sees. Flagged reviews are the documents below Low plus "
+        "those the judge flags, all of which go to a person, and leave out the QA spot checks "
+        "(archived documents, on the score or passed by the judge, times "
+        "`policy.desk.sample.rate`); human reviews are flagged reviews plus spot checks. Judge "
+        "calls are not reviews.",
         "",
         *_table(
             [
                 "Class",
                 "Documents",
                 "Scorable share",
-                "Reviews per million",
+                "Flagged reviews per million (below Low plus judge flags, no spot checks)",
+                "QA spot checks per million",
+                "Human reviews per million (flagged plus spot checks)",
                 "Judge calls per million",
                 "Model spend per million (USD)",
             ],
@@ -487,6 +495,19 @@ def render_report(fitted: Mapping[str, Any]) -> str:
                 "Mean cost",
             ]
             lines += [*_table(header, rows), ""]
+    overlap = fitted.get("projection_overlap")
+    if overlap:
+        lines += [
+            "## Projections across decision points",
+            "",
+            "Each decision point's projections count its own rows, and its `all classes` row is "
+            "its own total: the points' reviews, spot checks and spend are not added up here, and "
+            "must not be added up by hand, because a document with rows at more than one point is "
+            "counted at each. Fitted points: "
+            + ", ".join(f"`{point}`" for point in overlap["points"])
+            + f"; documents with rows at more than one of them: {overlap['documents_at_more_than_one']}.",
+            "",
+        ]
     binding = fitted.get("ceiling_binding", [])
     lines += [
         "## Review ceilings that bind",

@@ -22,17 +22,23 @@ Lines file, and returns the fitted document:
   seeded percentile-bootstrap upper bound, ``method.spend_bootstrap_resamples`` draws), and QA
   spot checks per million (archived documents times ``policy.desk.sample.rate``) with human
   reviews per million (flagged reviews plus spot checks, bounded). ``reviews_per_million``
-  counts flagged reviews only, never spot checks. ``human_review`` says whether the documents
-  below a point's cutoff go to a person (``HUMAN_REVIEW_POINTS``); where they do not
-  (``route.judge_band``: the judge), ``reviews_per_million`` counts documents below the cutoff and
-  the spot-check and human-review figures are null. They are projections, not measurements: one
-  document mix, one set of prices, no queueing;
+  counts flagged reviews only, never spot checks. ``human_review`` says whether a point's reviews
+  go to a person: always at a band point (below ``low``, or flagged by the judge), and at a
+  cutoff point only when it is in ``HUMAN_REVIEW_POINTS``; where they do not (a cutoff point whose
+  documents below the cutoff go on to a next step), ``reviews_per_million`` counts documents
+  below the cutoff and the spot-check and human-review figures are null. Each figure is per
+  decision point, over that point's rows: a document with rows at two points is counted at each,
+  so two points' figures are never summed (``projection_overlap``). They are projections, not
+  measurements: one document mix, one set of prices, no queueing;
 - ``ceiling_binding``: every fitted id and class whose cutoff the review ceiling moved, with
   the extra wrong archives and extra mean cost (review units per document) it caused on the
   fitting rows; ``ceiling_breaches``: every fitted id and class whose out-of-fold review rate
   is above the ceiling;
 - ``sweep``: per fitted id and provisional cost, each sweep value's per-class cutoff, basis,
   rates and cost;
+- ``projection_overlap`` (only when two or more ids are fitted): the fitted ids and how many
+  documents have rows at more than one of them, whose projected reviews each of those ids
+  counts; the ids' projections are therefore never added up;
 - ``rows_by_tier``: per fitted id and class, how many ``gold`` and ``ground_truth`` rows the
   numbers rest on (the label-work rule: every count names its tiers).
 
@@ -147,10 +153,13 @@ BAND_POLICY_IDS = ("judge_band_class_pool", "judge_max_miss_rate_upper")
 FIT_KINDS: Mapping[tuple[str, str], str] = MappingProxyType(
     {("class", "cost_min"): "cutoff", ("subclass", "cost_min_band"): "band"}
 )
-#: The decision points (fitted ids without ``fitted.``) whose documents below the cutoff go to a
-#: person. At any other, such as ``route.judge_band`` (below its cutoff a document goes to the
-#: judge), those documents are not human reviews: the projections carry no spot checks or human
-#: reviews for it, and the report names that column by what it counts.
+#: The cutoff decision points (fitted ids without ``fitted.``) whose documents below the cutoff go
+#: to a person. At any other point fitted as a cutoff, those documents go on to a next step (as
+#: ``route.judge_band`` did while it was fitted as one cutoff, below which the judge decided), so
+#: they are not human reviews: its projections carry no spot checks or human reviews, and the
+#: report names that column by what it counts. A point fitted as a band is not listed: the judge
+#: is its middle zone, so its reviews (below ``low``, or flagged by the judge) always go to a
+#: person, and its projections always carry spot checks and human reviews.
 HUMAN_REVIEW_POINTS = ("route.archive_cutoff",)
 #: The modules whose code decides the fitted values, as ``<package>/<path>``; their bytes are
 #: hashed into ``inputs``. Every workspace module the fit reaches through its imports is listed
@@ -486,6 +495,32 @@ def _spend_upper(spend_by_doc: Mapping[str, float], bound: _SpendBound) -> float
     return means[percentile_indices(bound.resamples, 2 * (1 - bound.confidence))[1]]
 
 
+def _human_reviews(
+    documents: int, reviewed: int, upper: float | None, sample_rate: float | None
+) -> dict[str, float | None]:
+    """QA spot checks and human reviews per million, from ``reviewed`` flagged reviews out of
+    ``documents`` and the flagged reviews' upper bound ``upper`` (a share).
+
+    Every document a decision point does not review is archived, so the spot checks are the
+    ``documents - reviewed`` archives times ``sample_rate``; flagged reviews and spot checks never
+    share a document, so human reviews are their sum. Human reviews rise with flagged reviews, so
+    their bound is the one ``upper`` gives. All three are ``None`` when ``sample_rate`` is (the
+    reviews do not go to a person) or there is no document.
+    """
+    if sample_rate is None or not documents:
+        return dict.fromkeys(
+            ("spot_checks_per_million", "human_reviews_per_million", "human_reviews_per_million_upper")
+        )
+    spot = (documents - reviewed) * sample_rate
+    return {
+        "spot_checks_per_million": spot / documents * PER_MILLION,
+        "human_reviews_per_million": (reviewed + spot) / documents * PER_MILLION,
+        "human_reviews_per_million_upper": (
+            (upper + (1 - upper) * sample_rate) * PER_MILLION if upper is not None else None
+        ),
+    }
+
+
 def _projection(
     fits: Sequence[ClassFit], rows: Sequence[FitRow], bound: _SpendBound, sample_rate: float | None
 ) -> dict[str, Any]:
@@ -515,21 +550,12 @@ def _projection(
     spend = math.fsum(row.spend_usd for row in rows)
     upper = clopper_pearson_upper(reviewed, documents, confidence=bound.confidence)
     spend_upper = _spend_upper({row.doc_id: row.spend_usd for row in rows}, bound)
-    spot_checks = human_reviews = human_upper = None
-    if sample_rate is not None and documents:
-        spot = (documents - reviewed) * sample_rate
-        spot_checks = spot / documents * PER_MILLION
-        human_reviews = (reviewed + spot) / documents * PER_MILLION
-        if upper is not None:
-            human_upper = (upper + (1 - upper) * sample_rate) * PER_MILLION
     return {
         "documents": documents,
         "scorable_share": scorable / documents if documents else None,
         "reviews_per_million": reviewed / documents * PER_MILLION if documents else None,
         "reviews_per_million_upper": upper * PER_MILLION if upper is not None else None,
-        "spot_checks_per_million": spot_checks,
-        "human_reviews_per_million": human_reviews,
-        "human_reviews_per_million_upper": human_upper,
+        **_human_reviews(documents, reviewed, upper, sample_rate),
         "spend_per_million_usd": spend / documents * PER_MILLION if documents else None,
         "spend_per_million_usd_upper": spend_upper * PER_MILLION if spend_upper is not None else None,
     }
@@ -665,13 +691,22 @@ def _fit_point(
 
 
 def _band_projection(
-    rows: Sequence[FitRow], scorable: int, actions: Mapping[str, Action], bound: _SpendBound
+    rows: Sequence[FitRow],
+    scorable: int,
+    actions: Mapping[str, Action],
+    bound: _SpendBound,
+    sample_rate: float,
 ) -> dict[str, Any]:
-    """Reviews, judge calls and spend per million documents over ``rows`` at a band point.
+    """Reviews, QA spot checks, human reviews, judge calls and spend per million documents over
+    ``rows`` at a band point.
 
     Each row's action is out of fold when it is scorable, and by its subclass's final band when
     it is not (it still passes the decision point and costs spend). A judged row is reviewed
-    when the judge flags it, and its judge spend is added to its pipeline spend.
+    when the judge flags it, and its judge spend is added to its pipeline spend. A band's
+    reviews go to a person (the judge is the band's middle zone), so flagged reviews
+    (``reviews_per_million``: below ``low`` plus the judge's flags, no spot checks) are human
+    reviews; the archives (on the score, plus the judge's passes) draw QA spot checks at
+    ``sample_rate`` (:func:`_human_reviews`).
     """
     documents = len(rows)
     judged = [row for row in rows if actions[row.doc_id] == "judge"]
@@ -699,6 +734,7 @@ def _band_projection(
         "scorable_share": scorable / documents if documents else None,
         "reviews_per_million": reviews,
         "reviews_per_million_upper": reviews_upper,
+        **_human_reviews(documents, reviewed, review_upper, sample_rate),
         "judge_calls_per_million": calls,
         "judge_calls_per_million_upper": calls_upper,
         "spend_per_million_usd": dollars,
@@ -728,6 +764,7 @@ def _fit_band_point(
     costs: Costs,
     arguments: Mapping[str, Any],
     bound: _SpendBound,
+    sample_rate: float,
     sweeps: Mapping[str, Sequence[float]],
 ) -> dict[str, Any]:
     """One band decision point's bands per class and subclass, judge quality, projections and sweep."""
@@ -750,13 +787,14 @@ def _fit_band_point(
             for item in quality
         },
         "projections": {
+            "human_review": True,
             "classes": {
                 name: _band_projection(
-                    mine, sum(fit.n for fit in fits if fit.doc_class == name), actions, bound
+                    mine, sum(fit.n for fit in fits if fit.doc_class == name), actions, bound, sample_rate
                 )
                 for name, mine in sorted(class_rows.items())
             },
-            "total": _band_projection(point_rows, sum(fit.n for fit in fits), actions, bound),
+            "total": _band_projection(point_rows, sum(fit.n for fit in fits), actions, bound, sample_rate),
         },
         "breaches": [
             {"id": point, "class": fit.doc_class, "subclass": fit.doc_subclass}
@@ -920,7 +958,7 @@ def fit(
             continue
         try:
             if kinds[point] == "band":
-                part = _fit_band_point(point, point_rows, costs, band_arguments, bound, sweeps)
+                part = _fit_band_point(point, point_rows, costs, band_arguments, bound, sample_rate, sweeps)
                 quality[point] = part["judge_quality"]
             else:
                 part = _fit_point(point, point_rows, costs, arguments, bound, sample_rate, sweeps)
@@ -939,8 +977,11 @@ def fit(
         | {f"method.{name}" for name in METHOD_IDS}
         | {f"policy.{name}" for name in policy}
     )
-    # Only a fit with a band point carries judge_quality, so a cutoff-only fit gains no key.
-    extra = {"judge_quality": quality} if quality else {}
+    # Only a fit with a band point carries judge_quality, and only one with two or more fitted
+    # points carries projection_overlap, so a cutoff-only fit gains no key.
+    extra: dict[str, Any] = {"judge_quality": quality} if quality else {}
+    if len(fitted) > 1:
+        extra["projection_overlap"] = _overlap(rows_by_point, sorted(fitted))
     return {
         "schema": SCHEMA,
         "inputs": {
@@ -963,6 +1004,16 @@ def fit(
         "sweep": sweep_out,
         **extra,
     }
+
+
+def _overlap(rows_by_point: Mapping[str, Sequence[FitRow]], points: Sequence[str]) -> dict[str, Any]:
+    """The fitted points and how many documents have rows at more than one of them.
+
+    Each point's projections count its own rows, so such a document's reviews and spot checks are
+    counted once at each point: the points' figures are never summed, and the report says so.
+    """
+    seen = Counter(doc_id for point in points for doc_id in {row.doc_id for row in rows_by_point[point]})
+    return {"points": list(points), "documents_at_more_than_one": sum(1 for n in seen.values() if n > 1)}
 
 
 def _dump(doc: Mapping[str, Any]) -> str:

@@ -207,6 +207,22 @@ def test_report_has_a_band_table_per_class_and_subclass(band_fitted):
     assert "Judge false alarms / judged safe = false-alarm rate" in report
     assert "| contract | 132 |" in report  # the judge quality table, per class
     assert "Judge calls per million" in report
+    # PR #67 into PR #68: the band's flagged reviews, spot checks and human reviews, each named by
+    # what it counts, in that order, with the total row's own figures.
+    header = (
+        "| Class | Documents | Scorable share "
+        "| Flagged reviews per million (below Low plus judge flags, no spot checks) "
+        "| QA spot checks per million | Human reviews per million (flagged plus spot checks) "
+        "| Judge calls per million | Model spend per million (USD) |"
+    )
+    assert header in report
+    total = band_fitted["projections"]["route.judge_band"]["total"]
+    section = report.split("## `route.judge_band` (judge band)")[1]
+    row = next(line for line in section.splitlines() if line.startswith("| all classes |"))
+    assert row.split(" | ")[4:6] == [
+        f"{total['spot_checks_per_million']:.4f}",
+        f"{total['human_reviews_per_million']:.4f} (upper {total['human_reviews_per_million_upper']:.4f})",
+    ]
     assert "band-0" not in report  # no document id
     assert render_report(band_fitted) == render_report(yaml.safe_load(dumps_fitted(band_fitted)))
 

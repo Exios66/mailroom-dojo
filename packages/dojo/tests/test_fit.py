@@ -223,13 +223,23 @@ def test_projections_add_qa_spot_checks_to_human_reviews(workspace):
         assert item["human_reviews_per_million_upper"] == pytest.approx(upper + (1_000_000 - upper) * 0.1)
 
 
-def test_judge_band_projections_are_not_called_human_reviews(workspace):
-    """PR #67 adversarial review, finding 10: at ``route.judge_band`` the documents below the
-    cutoff go to the judge, not to a person, so its projections carry no spot checks or human
-    reviews, and the report calls that column documents below the cutoff, not reviews."""
+def test_a_cutoff_point_outside_the_human_review_points_has_no_human_reviews(workspace):
+    """PR #67 adversarial review, finding 10: at a cutoff point whose documents below the cutoff go
+    on to a next step (``route.judge_band`` fitted as one cutoff, as before the band: below it the
+    judge decides), its projections carry no spot checks or human reviews, and the report calls
+    that column documents below the cutoff, not reviews."""
+    text = workspace["registry"].read_text(encoding="utf-8")
+    workspace["registry"].write_text(
+        text.replace(
+            "route.judge_band: {per: subclass, fit: cost_min_band,",
+            "route.judge_band: {per: class, fit: cost_min,",
+        ),
+        encoding="utf-8",
+    )
     rows = synthetic_rows()
     write_rows(workspace["rows"], rows + [{**item, "decision_point": "route.judge_band"} for item in rows])
     doc = fit(workspace["registry"], workspace["rows"], splits_path=workspace["splits"], inputs={})
+    assert "low" not in doc["fitted"]["route.judge_band"]["letter"]  # fitted as a cutoff
     assert doc["projections"]["route.archive_cutoff"]["human_review"] is True
     band = doc["projections"]["route.judge_band"]
     assert band["human_review"] is False
@@ -1031,6 +1041,71 @@ def test_band_projections_count_reviews_and_judge_calls_of_every_row(band_worksp
     )
     spend = (0.005 * len(rows) + extra_judge_spend) / len(rows) * 1_000_000
     assert total["spend_per_million_usd"] == pytest.approx(spend)
+
+
+def test_band_projections_count_human_reviews_and_spot_checks(band_workspace):
+    """Integration of PR #67 into PR #68: a band's reviews (below ``low``, or flagged by the judge)
+    go to a person, so its projections are human reviews, and its archives (on the score, plus the
+    judge's passes) draw QA spot checks at ``policy.desk.sample.rate``. Pinned to hand counts from
+    the band's out-of-fold counts and each unscorable row by its final band; judge calls are no
+    part of them."""
+    set_registry_value(band_workspace["registry"], "desk.sample.rate", "0.1")
+    rows = synthetic_band_rows(300)
+    write_rows(band_workspace["rows"], synthetic_rows() + rows)
+    write_dev_splits(band_workspace["splits"], synthetic_rows() + rows)
+    doc = fit(
+        band_workspace["registry"], band_workspace["rows"], splits_path=band_workspace["splits"], inputs={}
+    )
+    projection = doc["projections"]["route.judge_band"]
+    assert projection["human_review"] is True
+    bands = doc["fitted"]["route.judge_band"]
+    archives = flagged = 0
+    for subclasses in bands.values():
+        for band in subclasses.values():
+            archives += band["archived"] + band["judge_passed"]
+            flagged += band["reviewed"] + band["unscorable_reviewed"]
+            archives += band["unscorable"] - band["unscorable_reviewed"]
+    assert archives + flagged == len(rows)
+    assert any(band["unscorable_reviewed"] for subclasses in bands.values() for band in subclasses.values())
+    total = projection["total"]
+    assert total["reviews_per_million"] == pytest.approx(flagged / len(rows) * 1_000_000)
+    assert total["spot_checks_per_million"] == pytest.approx(archives * 0.1 / len(rows) * 1_000_000)
+    assert total["human_reviews_per_million"] == pytest.approx(
+        (flagged + archives * 0.1) / len(rows) * 1_000_000
+    )
+    upper = clopper_pearson_upper(flagged, len(rows), confidence=doc["method"]["confidence"]["value"])
+    assert total["human_reviews_per_million_upper"] == pytest.approx((upper + (1 - upper) * 0.1) * 1_000_000)
+    for item in projection["classes"].values():
+        flagged_share = item["reviews_per_million"]
+        assert item["human_reviews_per_million"] == pytest.approx(
+            flagged_share + (1_000_000 - flagged_share) * 0.1
+        )
+
+
+def test_projection_overlap_counts_documents_at_both_points(band_workspace):
+    """Integration of PR #67 into PR #68: each point's projections count its own rows, so a
+    document with rows at both the archive cutoff and the judge band is counted at each. The
+    fitted document names the points and counts those documents, so no one adds the two points'
+    human reviews up, and the report says so; a fit of one point carries no such key."""
+    rows = synthetic_band_rows()
+    shared = [{**item, "decision_point": "route.archive_cutoff"} for item in rows[:100]]
+    write_rows(band_workspace["rows"], synthetic_rows() + shared + rows)
+    doc = fit(
+        band_workspace["registry"], band_workspace["rows"], splits_path=band_workspace["splits"], inputs={}
+    )
+    assert doc["projection_overlap"] == {
+        "points": ["route.archive_cutoff", "route.judge_band"],
+        "documents_at_more_than_one": 100,
+    }
+    report = render_report(doc)
+    assert "must not be added up by hand" in report
+    assert "documents with rows at more than one of them: 100." in report
+    write_rows(band_workspace["rows"], synthetic_rows())
+    alone = fit(
+        band_workspace["registry"], band_workspace["rows"], splits_path=band_workspace["splits"], inputs={}
+    )
+    assert "projection_overlap" not in alone
+    assert "Projections across decision points" not in render_report(alone)
 
 
 def test_a_band_ceiling_breach_is_listed_with_its_class_and_subclass(band_workspace):
