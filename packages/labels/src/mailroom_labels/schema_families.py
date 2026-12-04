@@ -34,6 +34,7 @@ FAMILY_MAX_ADDS = "family_max_adds"
 UNITES_FAMILY = "unites_family"
 HELDOUT_SHARE_GAP = "heldout_share_gap"
 HELDOUT_LIFT = "heldout_lift"
+HELDOUT_TOO_FEW = "heldout_too_few"
 NOT_OFFERED = "not_offered"
 NO_TRUTH = "no_truth"
 
@@ -345,12 +346,23 @@ def heldout_failing(
     others: Sequence[str],
     set_name: str,
     policy: FamilyPolicy,
+    min_labelled: int = 1,
 ) -> list[str]:
     """Does a subclass add replicate outside the documents that chose it? Its share on the
     held-out set alone must still clear the family gap and lift over the rest of the class on
-    that set. The share is valued over labelled documents of the set: a row's
-    ``labelled_by_set`` when the report has it, else the row's labelled documents spread over
-    its sets in proportion to their documents, so unlabelled documents do not dilute it."""
+    that set, measured on at least ``min_labelled`` labelled documents of the subclass in that
+    set (else ``heldout_too_few``: there is nothing to replicate on). The share is valued over
+    labelled documents of the set: a row's ``labelled_by_set`` when the report has it (the
+    report has counted it since 2026-12-04), else the row's labelled documents spread over its
+    sets in proportion to their documents, which an unlabelled held-out set dilutes."""
+
+    def set_labelled(r: Mapping[str, Any]) -> Fraction:
+        by_set = r.get("labelled_by_set")
+        if isinstance(by_set, Mapping):
+            return Fraction(by_set.get(set_name, 0))
+        if r["documents"]:
+            return Fraction(r["documents_by_set"].get(set_name, 0) * r["labelled"], r["documents"])
+        return Fraction(0)
 
     def set_share(rows: Iterable[Mapping[str, Any] | None]) -> Fraction | None:
         valued, labelled = 0, Fraction(0)
@@ -358,14 +370,13 @@ def heldout_failing(
             if r is None:
                 continue
             valued += r["valued_by_set"].get(set_name, 0)
-            by_set = r.get("labelled_by_set")
-            if isinstance(by_set, Mapping):
-                labelled += by_set.get(set_name, 0)
-            elif r["documents"]:
-                labelled += Fraction(r["documents_by_set"].get(set_name, 0) * r["labelled"], r["documents"])
+            labelled += set_labelled(r)
         return Fraction(valued) / labelled if labelled else None
 
-    mine = set_share([member_row(meta, by_subclass, sub)])
+    own = member_row(meta, by_subclass, sub)
+    if own is None or set_labelled(own) < min_labelled:
+        return [HELDOUT_TOO_FEW]
+    mine = set_share([own])
     rest = set_share(member_row(meta, by_subclass, s) for s in others) or Fraction(0)
     failing = []
     if mine is None or mine - rest < policy.min_share_gap:
@@ -385,15 +396,17 @@ def subclass_add_failing(
     rules: EvidenceRules,
     contracts: frozenset[str],
     heldout_set: str,
+    heldout_min_labelled: int = 1,
 ) -> list[str]:
     """The checks a subclass add must pass that the counts decide (owner ruling, 2026-12-04):
-    every evidence rule at the subclass's scope, replication on the held-out set, and, for a
-    member of a family, failing the family's rules (else it belongs in the family)."""
+    every evidence rule at the subclass's scope, replication on the held-out set (on at least
+    ``heldout_min_labelled`` labelled documents there), and, for a member of a family, failing
+    the family's rules (else it belongs in the family)."""
     if not offered(meta, sub):
         return [NOT_OFFERED]
     failing = scope_failing(meta, by_subclass.get(sub), rules, contracts)
     others = [s for s in subclasses if s != sub]
-    failing += heldout_failing(meta, by_subclass, sub, others, heldout_set, policy)
+    failing += heldout_failing(meta, by_subclass, sub, others, heldout_set, policy, heldout_min_labelled)
     if family_members is not None and len(family_members) > 1:
         rest = [s for s in subclasses if s not in family_members]
         if not uniting_failing(family_numbers(meta, by_subclass, family_members, rest), policy):
@@ -415,12 +428,15 @@ def rng_for(seed: int, *parts: str) -> random.Random:
 def resample_row(row: Mapping[str, Any], rng: random.Random) -> dict[str, Any]:
     """One bootstrap resample of a subclass row: its documents drawn with replacement, each
     document being one of: valued in a set and tier, labelled but not valued in a set, or
-    unlabelled in a set. Labelled but unvalued documents are spread over the sets in proportion
-    to the documents not valued there, since the report does not count them per set. The
-    dominant share is kept: the report holds no values to redraw it from."""
+    unlabelled in a set. The labelled but unvalued documents of a set are read from the row's
+    ``labelled_by_set`` when the report has it (and the resample then counts its own); an older
+    report without it has them spread over the sets in proportion to the documents not valued
+    there. The dominant share is kept: the report holds no values to redraw it from."""
     documents = row["documents"]
     cells: list[tuple[str, str]] = []
     weights: list[float] = []
+    by_set = row.get("labelled_by_set")
+    exact = isinstance(by_set, Mapping)
     rest_total = documents - row["valued"]
     lab_rest = row["labelled"] - row["valued"]
     p_lab = lab_rest / rest_total if rest_total > 0 else 0.0
@@ -429,29 +445,38 @@ def resample_row(row: Mapping[str, Any], rng: random.Random) -> dict[str, Any]:
             if v:
                 cells.append((set_name, f"valued:{tier}"))
                 weights.append(float(v))
-        rest = n - row["valued_by_set"].get(set_name, 0)
-        if rest > 0:
-            cells.append((set_name, "labelled"))
-            weights.append(rest * p_lab)
-            cells.append((set_name, "unlabelled"))
-            weights.append(rest * (1 - p_lab))
+        valued_here = row["valued_by_set"].get(set_name, 0)
+        rest = n - valued_here
+        if rest <= 0:
+            continue
+        if exact:
+            labelled_here = max(0, by_set.get(set_name, 0) - valued_here)
+            pairs = ((labelled_here, "labelled"), (max(0, rest - labelled_here), "unlabelled"))
+        else:
+            pairs = ((rest * p_lab, "labelled"), (rest * (1 - p_lab), "unlabelled"))
+        for weight, kind in pairs:
+            cells.append((set_name, kind))
+            weights.append(float(weight))
     out: dict[str, Any] = {
         "documents": documents,
         "labelled": 0,
         "valued": 0,
         "documents_by_set": {s: 0 for s in row["documents_by_set"]},
         "valued_by_set": {s: 0 for s in row["documents_by_set"]},
+        **({"labelled_by_set": {s: 0 for s in row["documents_by_set"]}} if exact else {}),
         "valued_by_tier": {t: 0 for t in row["valued_by_tier"]},
         "valued_by_set_by_tier": {s: {t: 0 for t in row["valued_by_tier"]} for s in row["documents_by_set"]},
         "dominant_share": row.get("dominant_share"),
     }
     if not documents or not cells or sum(weights) <= 0:
-        return {**out, "labelled": row["labelled"]}
+        return {**out, "labelled": row["labelled"], **({"labelled_by_set": dict(by_set)} if exact else {})}
     for set_name, kind in rng.choices(cells, weights=weights, k=documents):
         out["documents_by_set"][set_name] += 1
         if kind == "unlabelled":
             continue
         out["labelled"] += 1
+        if exact:
+            out["labelled_by_set"][set_name] += 1
         if kind.startswith("valued:"):
             tier = kind.split(":", 1)[1]
             out["valued"] += 1

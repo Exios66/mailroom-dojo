@@ -184,6 +184,7 @@ def _subclass_adds(
             inputs.evidence_rules,
             inputs.contracts,
             rules.heldout_set,
+            rules.heldout_min_labelled,
         )
         if not failing:
             out.append(name)

@@ -28,9 +28,10 @@ Per field (of each class the profile defines):
   subclasses of each subclass's dominant share, that is how far the subclass alone predicts
   the value;
 - ``by_subclass``: ``documents`` (and ``documents_by_set``), ``labelled``, ``valued``,
-  ``valued_by_set``, the same three tier breakdowns as the field (``labelled_by_tier``,
+  ``labelled_by_set``, ``valued_by_set``, the same three tier breakdowns as the field (``labelled_by_tier``,
   ``valued_by_tier``, ``valued_by_set_by_tier``) and ``dominant_share`` per subclass with a
-  verified document; for a subclass-scoped field the rules read these.
+  verified document; for a subclass-scoped field the rules read these. Subclasses are keyed by
+  their schema name when the report is built with ``subclass_names``.
 
 Which tiers count is a parameter (``counted_tiers``, by default every tier): the gold gate
 design (section 2) lets field evidence count silver labels, and the report states which tiers
@@ -54,6 +55,7 @@ from mailroom_labels.errors import ConfigError
 from mailroom_labels.models import TIERS, DocumentLabels
 from mailroom_labels.profile import ClientProfile, load_unique_yaml
 from mailroom_labels.splits import RETIRED_SUFFIX, SplitAssignments, load_splits
+from mailroom_labels.subclass_names import SubclassNames, load_subclass_names
 from mailroom_record.hashing import canonical_json
 
 __all__ = [
@@ -204,9 +206,13 @@ def field_evidence(
     *,
     counted_tiers: Sequence[str] = TIERS,
     header: Mapping[str, Any] | None = None,
+    subclass_names: SubclassNames | None = None,
 ) -> dict[str, Any]:
     """The field evidence report as a JSON-safe dict (see the module docstring). ``header`` is
-    copied into the report as given (the label set's and the split's identities and hashes)."""
+    copied into the report as given (the label set's and the split's identities and hashes).
+    With ``subclass_names``, documents are counted under their subclass's schema name
+    (``mailroom_labels.subclass_names``), not the dataset's."""
+    names = subclass_names or SubclassNames()
     unknown = sorted(set(counted_tiers) - set(TIERS))
     if unknown or not counted_tiers:
         raise ValueError(f"counted_tiers must name tiers of {TIERS}, got {list(counted_tiers)}")
@@ -244,7 +250,7 @@ def field_evidence(
         set_name = splits.set_of(doc.document_id) or ""
         if splits.is_retired(doc.document_id):
             set_name += RETIRED_SUFFIX
-        sub = doc.subclass or _NO_SUBCLASS
+        sub = names.schema_name(doc.doc_class, doc.subclass) or _NO_SUBCLASS
         row["documents"] += 1
         row["documents_by_set"][set_name] += 1
         row["subclass_documents"][sub] = row["subclass_documents"].get(sub, 0) + 1
@@ -281,6 +287,7 @@ def field_evidence(
                     ),
                     "labelled": st.labelled,
                     "valued": st.valued,
+                    "labelled_by_set": dict(st.labelled_by_set),
                     "valued_by_set": dict(st.valued_by_set),
                     "labelled_by_tier": dict(st.labelled_by_tier),
                     "valued_by_tier": dict(st.valued_by_tier),
@@ -379,11 +386,13 @@ def evidence_from_files(
     splits: Path | str,
     scoring: Path | str,
     counted_tiers: Sequence[str] = TIERS,
+    subclass_names: Path | str | None = None,
 ) -> dict[str, Any]:
     """Load the named label set (strictly: ``QualityGateFailed`` on any error or unknown
     warning), the split and the scoring profile, and return ``field_evidence`` with a header
     naming each input by id and hash: the label set's snapshots and their manifest hashes, the
-    split's manifest hash, and the profile's and scoring profile's sha256."""
+    split's manifest hash, the profile's and scoring profile's sha256 and, with
+    ``subclass_names``, that file's (documents are then counted by schema subclass name)."""
     from mailroom_labels.labelset import label_set_directories, load_label_set
     from mailroom_labels.profile import load_profile
 
@@ -401,6 +410,10 @@ def evidence_from_files(
         "profile": _file_ref(profile_path),
         "scoring_profile": _file_ref(scoring_path),
     }
+    names = None
+    if subclass_names is not None:
+        names = load_subclass_names(subclass_names, prof)
+        header["subclass_names"] = dict(names.ref)
     return field_evidence(
         loaded.documents(),
         prof,
@@ -408,6 +421,7 @@ def evidence_from_files(
         read_scoring_fields(scoring_path),
         counted_tiers=counted_tiers,
         header=header,
+        subclass_names=names,
     )
 
 

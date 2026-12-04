@@ -28,6 +28,8 @@
 #     they are not in any schema. Competing candidates are decided by admission.
 #   - `status: placeholder` (with a `note`) marks a class whose selection is held until another
 #     design replaces it; every lineage file of the class carries `selection_status` and the note.
+#   - subclasses (under `subclasses` and in a family's `members`) are named by their schema name
+#     (subclass-names.yaml), not by the dataset's folder name: `license`, not `License_Agreements`.
 schema: mailroom-labels/schema-selection/v1
 version: "2026-12-04.1"
 source: docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md (sections 1 and 6)

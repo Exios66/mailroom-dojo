@@ -64,6 +64,7 @@ DERIVATION_RAW: dict[str, Any] = {
     "family_member_min_docs": 3,
     "family_max_adds": 3,
     "heldout_set": "heldout",
+    "heldout_min_labelled": 1,
     "calibration": {
         "resamples": 20,
         "min_stability": 0.80,
@@ -445,13 +446,25 @@ def test_an_add_not_offered_by_the_subclass_is_proposed(tmp_path: Path) -> None:
 
 def test_an_add_that_does_not_replicate_on_the_heldout_set_is_proposed(tmp_path: Path) -> None:
     rep = report()
-    rep["classes"]["filing"]["fields"]["signers"]["by_subclass"]["amendment"] = sub_row(40, 40, gt=40)
+    # labelled held-out documents, none valued: the share does not replicate there
+    rep["classes"]["filing"]["fields"]["signers"]["by_subclass"]["amendment"] = sub_row(
+        40, 40, gt=40, heldout=(20, 0)
+    )
     derive_into(
         tmp_path, inputs(rep=rep, selection=with_add("signers"), contracts=frozenset({"filing.signers"}))
     )
     assert proposed(tmp_path, "filing", "amendment") == {
         "signers": ["heldout_share_gap", "heldout_lift", "unstable"]
     }
+
+
+def test_an_add_with_no_heldout_documents_has_nothing_to_replicate_on(tmp_path: Path) -> None:
+    rep = report()
+    rep["classes"]["filing"]["fields"]["signers"]["by_subclass"]["amendment"] = sub_row(40, 40, gt=40)
+    derive_into(
+        tmp_path, inputs(rep=rep, selection=with_add("signers"), contracts=frozenset({"filing.signers"}))
+    )
+    assert proposed(tmp_path, "filing", "amendment") == {"signers": ["heldout_too_few", "unstable"]}
 
 
 def test_a_second_add_is_refused_under_the_cap(tmp_path: Path) -> None:
@@ -476,12 +489,22 @@ def test_an_add_failing_only_confirmation_is_proposed(tmp_path: Path) -> None:
 def test_candidates_are_recorded_with_what_blocks_them(tmp_path: Path) -> None:
     derive_into(tmp_path)
     email = yaml.safe_load((tmp_path / "letter/email.v1.yaml").read_text())
+    # a candidate carries every check of the subclass-add bar it fails, as an add does
     assert [(c["field"], c["blocked_by"]) for c in email["candidates"]] == [
         (
             "action_items",
-            ["free_text", "unconfirmed_by_truth", "heldout_share_gap", "heldout_lift", "no_contract"],
+            [
+                "free_text",
+                "unconfirmed_by_truth",
+                "heldout_too_few",
+                "no_contract",
+                "unstable",
+                "no_rationale",
+                "not_signed_off",
+            ],
         )
     ]
+    assert email["candidates"][0]["stability"] == 0
     assert "action_items" not in load_lineages(tmp_path).effective_schema("letter", "email").field_names
 
 
@@ -1354,3 +1377,117 @@ def test_unlabelled_documents_do_not_dilute_a_heldout_share() -> None:
     exact = copy.deepcopy(row["by_subclass"])
     exact["sparse"]["labelled_by_set"] = {"heldout": 50}  # a report that counts them per set wins
     assert "heldout_share_gap" in heldout_failing(meta, exact, "sparse", ["rest"], "heldout", policy)
+
+
+# --- the held-out minimum, resampled per-set labels and schema subclass names ---------------
+
+
+def _heldout_row(h_labelled: int, h_valued: int) -> dict[str, Any]:
+    """A subclass valued on every labelled document, ``h_labelled`` of them in the 20 held-out
+    documents (the report counts labelled documents per set), against a rest of the class that
+    never has the value."""
+    sparse = sub_row(20 + h_valued, 20 + h_labelled, documents=40, heldout=(20, h_valued))
+    sparse["labelled_by_set"] = {"calibration": 0, "dev": 20, "heldout": h_labelled}
+    return field_row("name", [], {"sparse": sparse, "rest": sub_row(0, 40, documents=40, heldout=(20, 0))})
+
+
+@pytest.mark.parametrize(
+    ("h_labelled", "expected"), [(0, ["heldout_too_few"]), (9, ["heldout_too_few"]), (10, [])]
+)
+def test_heldout_replication_needs_its_minimum_of_labelled_documents(
+    h_labelled: int, expected: list[str]
+) -> None:
+    from mailroom_labels.schema_families import field_meta, heldout_failing
+
+    row = _heldout_row(h_labelled, h_labelled)
+    meta = field_meta("c", "f", row)
+    policy = derivation_rules().policy
+    assert heldout_failing(meta, row["by_subclass"], "sparse", ["rest"], "heldout", policy, 10) == expected
+
+
+def test_heldout_min_labelled_must_be_a_positive_count() -> None:
+    for bad in (0, -1, 2.5, "10", True):
+        with pytest.raises(ConfigError, match="heldout_min_labelled"):
+            derivation_rules(heldout_min_labelled=bad)
+    raw = copy.deepcopy(DERIVATION_RAW)
+    del raw["heldout_min_labelled"]
+    with pytest.raises(ConfigError, match="missing key 'heldout_min_labelled'"):
+        parse_derivation_rules(raw, name="derivation-rules.yaml", digest="d" * 64)
+
+
+@given(
+    valued=st.integers(0, 15),
+    extra_labelled=st.integers(0, 15),
+    unlabelled_heldout=st.integers(0, 20),
+    seed=st.integers(0, 2**16),
+)
+def test_a_resample_counts_labelled_documents_per_set_when_the_report_does(
+    valued: int, extra_labelled: int, unlabelled_heldout: int, seed: int
+) -> None:
+    """With ``labelled_by_set`` in the row, a resample draws labelled and unlabelled documents
+    per set from it and counts its own, so the held-out check sees no dilution in resamples
+    either; a set with no labelled document never gains one."""
+    from mailroom_labels.schema_families import resample_row, rng_for
+
+    labelled = valued + extra_labelled
+    documents = labelled + unlabelled_heldout
+    row = sub_row(valued, labelled, documents=documents, heldout=(unlabelled_heldout, 0))
+    row["labelled_by_set"] = {"calibration": 0, "dev": labelled, "heldout": 0}
+    a = resample_row(row, rng_for(seed, "c", "f", "s"))
+    assert a["labelled"] == sum(a["labelled_by_set"].values())
+    assert a["labelled_by_set"]["heldout"] == 0  # nothing labelled there to draw
+    assert all(a["labelled_by_set"][s] <= a["documents_by_set"][s] for s in a["documents_by_set"])
+    assert a["valued"] <= a["labelled"]
+
+
+def test_a_report_counted_by_other_subclass_names_is_refused(tmp_path: Path) -> None:
+    from mailroom_labels.subclass_names import SubclassNames
+
+    inp = inputs()
+    renamed = DerivationInputs(
+        **{
+            **inp.__dict__,
+            "subclass_names": SubclassNames(ref={"name": "subclass-names.yaml", "sha256": "n" * 64}),
+        }
+    )
+    with pytest.raises(ConfigError, match="subclass names"):
+        plan_lineages(renamed, tmp_path)
+    rep = report(subclass_names={"name": "subclass-names.yaml", "sha256": "n" * 64})
+    agreeing = DerivationInputs(**{**renamed.__dict__, "report": rep})
+    plan_lineages(agreeing, tmp_path)  # the same file on both sides is accepted
+    with pytest.raises(ConfigError, match="subclass_names is not a mapping"):
+        plan_lineages(DerivationInputs(**{**inp.__dict__, "report": report(subclass_names="x")}), tmp_path)
+
+
+def test_an_effective_schema_accepts_the_dataset_spelling(tmp_path: Path) -> None:
+    """``subclass-names.yaml`` beside the lineages lets a caller name a subclass as the dataset
+    files it: a dataset spelling reads as its schema name; an unknown spelling still falls back
+    to the core."""
+    derive_into(tmp_path)
+    (tmp_path / "subclass-names.yaml").write_text(
+        "schema: mailroom-labels/subclass-names/v1\nclasses:\n  letter:\n    E-Mail: email\n",
+        encoding="utf-8",
+    )
+    lineages = load_lineages(tmp_path)
+    eff = lineages.effective_schema("letter", "E-Mail")
+    assert eff.id == "letter/email@v1" and not eff.warnings
+    assert eff == lineages.effective_schema("letter", "email")
+    assert lineages.effective_schema("letter", "Email").warnings
+
+
+def test_the_committed_corporate_add_ons_show_every_check_they_fail() -> None:
+    """The four-check bar (merger and contract design, section 2), re-checked on the committed
+    corporate record add-ons: none has a field contract, a signed-off rationale or stability, and
+    each subclass holds too few labelled held-out documents to replicate on (0 to 8 against 10)."""
+    folder = ROOT / "config/clients/mailroom-dataset/extraction-schema/corporate_record"
+    seen = 0
+    for path in sorted(folder.glob("*.v1.yaml")):
+        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+        for cand in raw.get("candidates") or []:
+            seen += 1
+            assert {"heldout_too_few", "no_contract", "unstable", "no_rationale", "not_signed_off"} <= set(
+                cand["blocked_by"]
+            ), (path.name, cand["field"])
+            assert cand["stability"] == 0
+            assert cand["evidence"]["labelled_heldout"] < 10
+    assert seen == 8

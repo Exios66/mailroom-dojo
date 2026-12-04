@@ -9,7 +9,8 @@ Writes ``field-evidence-<date>.json`` and ``field-evidence-<date>.md``
 carries the rules' hash and status, and every field gets a verdict. Inputs default to the
 committed client configuration: ``config/clients/mailroom-dataset/`` (``profile.yaml``,
 ``label-sets.yaml``, ``scoring.yaml``, ``splits/runbook-v2/``,
-``extraction-schema/evidence-rules.yaml``) and ``labels/``. The report names every input by
+``extraction-schema/evidence-rules.yaml``, ``extraction-schema/subclass-names.yaml``) and
+``labels/``; documents are counted by schema subclass name. The report names every input by
 id and hash, never by a local path, and holds counts, field names, hashes and value tokens
 only. Never edit the report by hand.
 
@@ -41,6 +42,7 @@ def build(args: argparse.Namespace) -> tuple[str, str]:
         labels_root=args.labels_root,
         splits=args.splits,
         scoring=args.scoring,
+        subclass_names=args.subclass_names,
     )
     return report_json(report), render_evidence_markdown(report)
 
@@ -55,6 +57,12 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--labels-root", type=Path, default=Path("labels"))
     p.add_argument("--splits", type=Path, default=CLIENT / "splits/runbook-v2")
     p.add_argument("--scoring", type=Path, default=CLIENT / "scoring.yaml")
+    p.add_argument(
+        "--subclass-names",
+        type=Path,
+        default=CLIENT / "extraction-schema/subclass-names.yaml",
+        help="count documents by schema subclass name (mailroom_labels.subclass_names)",
+    )
     p.add_argument("--rules", type=Path, default=CLIENT / "extraction-schema/evidence-rules.yaml")
     p.add_argument("--check", action="store_true", help="compare with the committed report; write nothing")
     return p

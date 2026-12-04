@@ -97,6 +97,7 @@ from mailroom_labels.schema_families import (
     resamples,
     subclass_add_failing,
 )
+from mailroom_labels.subclass_names import SUBCLASS_NAMES_FILE, SubclassNames, load_subclass_names
 
 SELECTION_SCHEMA = "mailroom-labels/schema-selection/v1"
 DERIVATION_SCHEMA = "mailroom-labels/schema-derivation/v1"
@@ -211,6 +212,8 @@ class DerivationRules:
     policy: FamilyPolicy
     heldout_set: str
     calibration: Calibration
+    #: The labelled documents a subclass needs in ``heldout_set`` before an add can replicate.
+    heldout_min_labelled: int = 1
 
     @property
     def max_adds(self) -> int:
@@ -232,6 +235,7 @@ _RULE_KEYS = frozenset(
         "provisional_rules",
         "family_ruling_rules",
         "heldout_set",
+        "heldout_min_labelled",
         "calibration",
         *POLICY_KEYS,
     }
@@ -312,6 +316,8 @@ def parse_derivation_rules(raw: Any, *, name: str, digest: str, path: Path | Non
             problems.append(problem)
     if not isinstance(raw["heldout_set"], str) or not raw["heldout_set"].strip():
         problems.append("heldout_set must name a split set")
+    if not _is_count(raw["heldout_min_labelled"]) or raw["heldout_min_labelled"] < 1:
+        problems.append("heldout_min_labelled must be a whole number of at least 1")
     for key in ("provisional_rules", "family_ruling_rules"):
         names = raw[key]
         if not isinstance(names, list) or not all(isinstance(r, str) for r in names):
@@ -349,6 +355,7 @@ def parse_derivation_rules(raw: Any, *, name: str, digest: str, path: Path | Non
         family_ruling_rules=frozenset(raw["family_ruling_rules"]),
         policy=policy,
         heldout_set=raw["heldout_set"],
+        heldout_min_labelled=raw["heldout_min_labelled"],
         calibration=calibration,
     )
 
@@ -650,6 +657,9 @@ class DerivationInputs:
     profile: ClientProfile
     #: The client profile file's sha256; when given, the report must have been built on it.
     profile_sha256: str | None = None
+    #: The schema subclass names (``mailroom_labels.subclass_names``). ``profile`` must already
+    #: carry them (``SubclassNames.apply``); the report must have been counted by the same file.
+    subclass_names: SubclassNames = field(default_factory=SubclassNames)
 
 
 def check_inputs_agree(inputs: DerivationInputs) -> None:
@@ -674,6 +684,7 @@ def check_inputs_agree(inputs: DerivationInputs) -> None:
             else None,
         ),
         ("profile", report.get("profile")),
+        ("subclass_names", report.get("subclass_names")),
     ):
         if block is not None and not isinstance(block, Mapping):
             raise ConfigError(None, [f"the evidence report is malformed: {name} is not a mapping"])
@@ -690,6 +701,13 @@ def check_inputs_agree(inputs: DerivationInputs) -> None:
         problems.append(
             f"the evidence report was judged by {header.get('name')} sha256 {header.get('sha256')}, "
             f"not the current {inputs.evidence_rules.name} {inputs.evidence_rules.sha256}: rewrite the report"
+        )
+    names_block = report.get("subclass_names")
+    counted_by = names_block.get("sha256") if isinstance(names_block, Mapping) else None
+    if counted_by != inputs.subclass_names.ref.get("sha256"):
+        problems.append(
+            f"the evidence report counted subclasses by subclass names sha256 {counted_by}, the "
+            f"current file is {inputs.subclass_names.ref.get('sha256')}: rewrite the report"
         )
     reported = (header.get("contracts") or {}).get("sha256")
     if reported != inputs.contracts_ref.get("sha256"):
@@ -1007,6 +1025,7 @@ def subclass_add_stability(
             inputs.evidence_rules,
             inputs.contracts,
             rules.heldout_set,
+            rules.heldout_min_labelled,
         )
     )
     return Fraction(passed, len(draws)) if draws else Fraction(0)
@@ -1063,17 +1082,21 @@ def derive_subclass(
             inputs.evidence_rules,
             inputs.contracts,
             rules.heldout_set,
+            rules.heldout_min_labelled,
         )
         if f"{cls}.{pick.field}" not in inputs.contracts:
             failing.append(NO_CONTRACT)
         srow = row["by_subclass"].get(sub) if offered(meta, sub) else None
         summary = _summary(srow) if srow is not None else {"labelled": 0, "valued": 0}
+        if srow is not None and isinstance(srow.get("labelled_by_set"), Mapping):
+            summary[f"labelled_{rules.heldout_set}"] = srow["labelled_by_set"].get(rules.heldout_set, 0)
+            summary[f"valued_{rules.heldout_set}"] = srow["valued_by_set"].get(rules.heldout_set, 0)
         return row, failing, summary
 
-    adds: list[dict[str, Any]] = []
-    candidates: list[dict[str, Any]] = []
-    for pick in sel.add:
-        row, blocked, summary = checks(pick, f"{cls}/{sub} add")
+    def bar(pick: Pick, blocked: list[str]) -> Fraction:
+        """The rest of the subclass-add bar (owner ruling, 2026-12-04), checked for adds and
+        candidates alike so every entry shows all it lacks: calibration stability and a
+        rationale the owner signed off."""
         stability = subclass_add_stability(inputs, cls, sub, pick.field)
         if stability < rules.calibration.min_stability:
             blocked.append(UNSTABLE)
@@ -1081,6 +1104,13 @@ def derive_subclass(
             blocked.append(NO_RATIONALE)
         if pick.signed_off is None:
             blocked.append(NOT_SIGNED_OFF)
+        return stability
+
+    adds: list[dict[str, Any]] = []
+    candidates: list[dict[str, Any]] = []
+    for pick in sel.add:
+        row, blocked, summary = checks(pick, f"{cls}/{sub} add")
+        stability = bar(pick, blocked)
         pick_entry: dict[str, Any] = {
             "name" if not blocked else "field": pick.field,
             "type": row["type"],
@@ -1101,12 +1131,14 @@ def derive_subclass(
         (candidates if blocked else adds).append(pick_entry)
     for pick in sel.candidates:
         row, blocked, summary = checks(pick, f"{cls}/{sub} candidates")
+        stability = bar(pick, blocked)
         candidates.append(
             {
                 "field": pick.field,
                 "type": row["type"],
                 "reason": pick.reason,
                 "blocked_by": blocked,
+                "stability": _num(stability),
                 "evidence": summary,
             }
         )
@@ -1142,6 +1174,7 @@ def _inputs_block(inputs: DerivationInputs, cls: str) -> dict[str, Any]:
             "status": inputs.evidence_rules.status,
         },
         "contracts": dict(inputs.contracts_ref),
+        "subclass_names": dict(inputs.subclass_names.ref),
         "evidence_report": dict(inputs.report_ref),
     }
 
@@ -1464,6 +1497,9 @@ class Lineages:
 
     schema_dir: Path
     files: Mapping[str, Mapping[str, Mapping[int, LineageFile]]]
+    #: The schema subclass names beside the lineages (``subclass-names.yaml``), so a document's
+    #: subclass may be given as the dataset files it or by its schema name.
+    names: SubclassNames = field(default_factory=SubclassNames)
 
     def latest(self, doc_class: str, lineage: str) -> LineageFile | None:
         versions = self.files.get(doc_class, {}).get(lineage, {})
@@ -1478,8 +1514,10 @@ class Lineages:
     def effective_schema(self, doc_class: str, subclass: str | None) -> EffectiveSchema:
         """The latest effective schema of a document's subclass. A subclass with no lineage file
         (a new or renamed subclass, or none given) gets the class core with a warning, never an
-        error; an unknown class raises ``KeyError``."""
+        error; an unknown class raises ``KeyError``. A dataset subclass name is read as its
+        schema name first (``subclass-names.yaml``)."""
         core = self.core(doc_class)
+        subclass = self.names.schema_name(doc_class, subclass)
         lf = None
         if subclass is not None:
             try:
@@ -1570,7 +1608,7 @@ def load_lineages(schema_dir: Path | str) -> Lineages:
             _check_derivation(lf, raw, base, path)
         except (TypeError, KeyError, AttributeError) as exc:
             raise ConfigError(path, [f"malformed: {exc.__class__.__name__}"]) from exc
-    return Lineages(schema_dir, files)
+    return Lineages(schema_dir, files, load_subclass_names(schema_dir / SUBCLASS_NAMES_FILE))
 
 
 def effective_schema(doc_class: str, subclass: str | None, *, schema_dir: Path | str) -> EffectiveSchema:
