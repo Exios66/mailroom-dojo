@@ -46,6 +46,7 @@ overrides one:
 | `2026-12-03-threshold-method-plan.md` | `common`, `dojo` | [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md), [ADR-0012](../adr/0012-the-gold-gate-and-the-labeling-benchmark.md) |
 | `2026-11-18-workspace-port-inventory.md` | reference inventory for the engine and launcher chunks (the workspace port design wins where they differ) | none |
 | `2026-11-18-launcher-inventory.md` | reference inventory for the launcher chunks (the workspace port design wins where they differ) | none |
+| `2026-11-18-dojo-scoring-port-inventory.md` | reference inventory for the Dojo scoring core plan, which names it its technical reference | none |
 
 ## Archived
 
@@ -57,7 +58,6 @@ instructions, and never edit their content (only the notes at the top, and a pat
 | Document | Archived because | Read instead |
 |:--|:--|:--|
 | `archive/2026-11-18-record-and-store-plan.md` | Project 1 is built (PRs #2 and #13) | `packages/record/README.md`, `docs/test-strategy-record.md`, ADR-0001 to ADR-0006 |
-| `archive/2026-11-18-dojo-scoring-port-inventory.md` | The investigation behind the Dojo scoring core, which is built (PR #7) | `2026-11-18-dojo-scoring-core-plan.md`, `2026-12-03-core-extraction-schema-design.md` |
 
 **When to archive.** Move a design or plan here, in a commit of its own (a `git mv` only), when its project is
 built and nothing current relies on its text, or when later designs took over everything it

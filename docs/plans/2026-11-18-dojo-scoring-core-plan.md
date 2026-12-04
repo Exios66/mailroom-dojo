@@ -28,7 +28,7 @@ Port the Dojo's pure scoring layers from `llm-dojo-scoring` (at `23f8234c`, 0.30
 scorers (`scoring/field_scoring.py` and what it needs), classification metrics
 (`scoring/classification.py`) and the golden cases that exercise them. The inventory of what is
 ported, rewritten or dropped, with file and line for every hard-coded class, field and setting, is
-`docs/plans/archive/2026-11-18-dojo-scoring-port-inventory.md` (archived; the reference for what the old Dojo did). It is the technical reference for this plan.
+`docs/plans/2026-11-18-dojo-scoring-port-inventory.md`. It is the technical reference for this plan.
 
 Out of scope (later chunks): suites and tasks, metric registry, serving, cost, calibration,
 bootstrap, label policy, scorecard honesty, decision lanes, MAUD question scoring, the stage gate

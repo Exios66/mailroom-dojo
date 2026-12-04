@@ -98,7 +98,7 @@ shared leaves PR #6 are merged to `main`.
 
 ### 1a. llm-dojo-scoring
 
-Chunk ids refer to section 2. "done" = already in `packages/dojo` (see `docs/plans/archive/2026-11-18-dojo-scoring-port-inventory.md`, not redone here).
+Chunk ids refer to section 2. "done" = already in `packages/dojo` (see `docs/plans/2026-11-18-dojo-scoring-port-inventory.md`, not redone here).
 
 
 #### `llm_dojo_scoring/` top level (3 modules, 1,423 lines)

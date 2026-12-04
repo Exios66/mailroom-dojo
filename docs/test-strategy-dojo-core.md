@@ -2,7 +2,7 @@
 
 What the Dojo core must prove, how each claim is tested and where the test lives. The plan
 is `docs/plans/2026-11-18-dojo-scoring-core-plan.md`; the port inventory is
-`docs/plans/archive/2026-11-18-dojo-scoring-port-inventory.md`. This file covers task A (profile,
+`docs/plans/2026-11-18-dojo-scoring-port-inventory.md`. This file covers task A (profile,
 values, normalization, scalar scorers, scorer registry, similarity backend, CMS plug-in);
 tasks B and C and chunk D1 (statistics) add their sections.
 
