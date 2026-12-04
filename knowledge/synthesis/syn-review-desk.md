@@ -18,7 +18,7 @@ sources:
 
 # The human review desk
 
-Drafted by an agent from the committed docs at `bbe0d05`; not reviewed by a person.
+Drafted by an agent from the committed docs at `bbe0d05`, task statuses refreshed at `5a056bf`; not reviewed by a person.
 
 **Goal** ([[src-plans-2026-11-18-review-desk-plan]], project 7). The whole review tray is
 managed from this workspace: documents enter review by configured rules, are assigned and
@@ -37,7 +37,7 @@ are configuration ([[cfg-review]]), and the policy hash is recorded on each enqu
 **Package** ([[pkg-desk]], [[src-packages-desk-readme]]). It imports the record and labels
 packages only ([[syn-package-architecture]]).
 
-**Tasks, as the plan's table states at `bbe0d05`:**
+**Tasks, as the plan's table states at `5a056bf`:**
 
 | Task | Status in the plan |
 |:---|:---|

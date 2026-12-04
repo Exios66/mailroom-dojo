@@ -1,7 +1,7 @@
 {
   "stats": {
     "nodes": 159,
-    "edges": 1344,
+    "edges": 1346,
     "communities": 5,
     "dangling": 0,
     "relations_total": 184,
@@ -8758,6 +8758,13 @@
     },
     {
       "source": "syn-dojo",
+      "target": "syn-core-extraction-schemas",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-dojo",
       "target": "src-packages-dojo-docs-golden-parity",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -9511,6 +9518,13 @@
     {
       "source": "syn-work-in-progress",
       "target": "src-plans-2026-12-03-threshold-method-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 2
+    },
+    {
+      "source": "syn-work-in-progress",
+      "target": "src-claude-rules-roadmap-trackers",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 2
