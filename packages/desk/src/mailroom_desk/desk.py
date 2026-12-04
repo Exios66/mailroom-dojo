@@ -643,7 +643,11 @@ class Desk:
     ) -> Acted:
         """Set a new priority (and optionally an SLA counted from now, a queue and a required
         role); the assignment and any claim drop. Refused while another reviewer holds the
-        case (``AssignedToOther``)."""
+        case (``AssignedToOther``).
+
+        The escalator acts in the case's current ``required_role``, as a claimant does
+        (``RoleNotHeld`` otherwise), so nobody outside that role can point the case at a role
+        they hold. The new ``required_role`` need not be one the escalator holds."""
         draft = EscalatePayload(
             action="escalate",
             actor=self._who(reviewer, role, token),
@@ -655,7 +659,7 @@ class Desk:
         )
 
         def decide(case: CaseState, now: datetime) -> _Write:
-            actor = self._who(reviewer, role, token)
+            actor = self._who(reviewer, role, token, case.required_role)
             _not_held_by_other(case, actor.id)
             return _Write(payload=draft.model_copy(update={"actor": actor}).model_dump(mode="json"))
 
@@ -709,7 +713,10 @@ class Desk:
         """Put the document back in review with fresh routing for ``causes`` under ``policy``
         (as ``enqueue`` routes them). On a resolved case it opens a new episode; on a case in
         review it resets the routing and clears assignment, claim and deferral (refused while
-        another reviewer holds it). A document never in review is ``NoCase``: use ``enqueue``.
+        another reviewer holds it); there the reopener acts in the case's current
+        ``required_role`` (``RoleNotHeld`` otherwise), as for ``escalate``, so nobody outside
+        it can reroute the case. A resolved case's new episode takes the policy's routing for
+        ``causes`` whoever reopens it. A document never in review is ``NoCase``: use ``enqueue``.
 
         The new episode of a resolved case shows the reviewer what the episode it reopens
         showed: its reopen event's ``inputs`` are that episode's shown blobs, in order, each
@@ -752,11 +759,12 @@ class Desk:
         )
 
         def decide(case: CaseState, now: datetime) -> _Write:
-            actor = self._who(reviewer, role, token)
-            if case.in_review:
+            if case.in_review:  # it rewrites the routing: act in the current required role
+                actor = self._who(reviewer, role, token, case.required_role)
                 _not_held_by_other(case, actor.id)
                 carried: tuple[BlobRef, ...] = ()
             else:
+                actor = self._who(reviewer, role, token)
                 carried = tuple(r for r in shown_refs(case) if self.blobs.exists(r.sha256) == "present")
             return _Write(
                 payload=draft.model_copy(update={"actor": actor}).model_dump(mode="json"),

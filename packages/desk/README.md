@@ -151,8 +151,13 @@ Also `assign`, `release`, `escalate`, `defer` and `reopen` (see `desk.py`, "Case
   `StaleCase` (the `version` given, the case's `head_seq` the caller decided on, is not the
   current one), `AssignedToOther` (another reviewer holds a live claim or the assignment;
   `assign` is refused only by a live claim of someone other than the assignee), and
-  `RoleNotHeld` (`claim` and `resolve` act in the case's `required_role`; an assignee
-  must hold it). `version` is optional for every action and required for `resolve`.
+  `RoleNotHeld` (`claim`, `resolve`, `escalate` and a `reopen` of a case in review act in
+  the case's current `required_role`, so nobody outside it can reroute the case; the role
+  an escalation sets need not be one the escalator holds; an assignee must hold the current one).
+  `version` is optional for every action and required for `resolve`. In open mode roles
+  are self-asserted (an unlisted reviewer may name any role), so for such a reviewer the gate
+  records who claimed to act in which role; it keeps no one out. Only a strict registry
+  makes it an access check.
 - A claim's lease is `lease.minutes` of the policy by default (at most `lease.max_minutes`;
   30 and 480 when the policy has no `lease` section). A lapsed lease frees the case without
   an event; an assignment does not lapse, but another `assign` or the assignee's `release`

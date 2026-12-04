@@ -229,6 +229,27 @@ def test_claim_and_resolve_act_in_the_required_role(env: SimpleNamespace) -> Non
     assert resolve(env, reviewer="rv-b").event.payload["reviewer"]["role"] == "senior"
 
 
+def test_a_reviewer_outside_the_required_role_cannot_reroute_the_case(env: SimpleNamespace) -> None:
+    """Regression (PR 18 review): escalate, and a reopen of a case in review, rewrote
+    ``required_role`` for anyone, so rv-a (reviewer only) could point a senior case at
+    "reviewer" and then claim and resolve it. Both now act in the current required role;
+    the role they set stays free (escalating upward to a role not held is allowed)."""
+    env.desk.registry = strict_registry()
+    opened(env, "d1", "flag_high")  # required_role senior
+    before = segment_files(env.root)
+    with pytest.raises(RoleNotHeld):
+        env.desk.escalate("r1", "d1", priority="low", required_role="reviewer", reviewer="rv-a")
+    with pytest.raises(RoleNotHeld):
+        env.desk.reopen("r1", "d1", ["flag_low"], env.policy, reviewer="rv-a")
+    assert segment_files(env.root) == before
+    assert env.desk.case("r1", "d1").required_role == "senior"
+    # A holder may still hand the case on, and a reviewer may escalate upward.
+    down = env.desk.escalate("r1", "d1", priority="low", required_role="reviewer", reviewer="rv-c")
+    assert (down.case.required_role, down.event.payload["actor"]["role"]) == ("reviewer", "senior")
+    up = env.desk.escalate("r1", "d1", priority="high", required_role="senior", reviewer="rv-a")
+    assert (up.case.required_role, up.event.payload["actor"]["role"]) == ("senior", "reviewer")
+
+
 def test_release_by_the_holder_opens_the_case(env: SimpleNamespace) -> None:
     opened(env)
     env.desk.assign("r1", "d1", "rv-a", reviewer="rv-s")
