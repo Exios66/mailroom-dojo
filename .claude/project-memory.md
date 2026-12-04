@@ -2,7 +2,7 @@
 
 A running catalog of what agents working in this repository need to know and cannot read
 off the code: the owner's standing preferences, rulings and their status, gotchas, and where
-the open work stands. Read it at the start of any task here, alongside the knowledge wiki. It is a memory, not a source of truth: the docs, ADRs, issues and code it
+to find the open work. Read it at the start of any task here, alongside the knowledge wiki. It is a memory, not a source of truth: the docs, ADRs, issues and code it
 points to win, so check a line against its source before you act on it.
 
 Last updated: 2026-12-04, at `origin/main` 551bcad.
@@ -68,18 +68,18 @@ schema design (#21; `knowledge/synthesis/syn-core-extraction-schemas.md`).
 
 ## In flight
 
-The live list is GitHub's open PRs and `knowledge/synthesis/syn-work-in-progress.md`; this
-section only notes what a newcomer would otherwise ask about.
+This file does not track status. The status of record is the trackers' "Live work: in
+progress, do not start" tables (#21 schemas, #25 labels, #37 MCP gateway, #52 Dojo
+refactor) and the #45 evidence map (shipped work with its PR and squash commit, open work
+with its owner); `.claude/rules/roadmap-trackers.md` says how to read and claim them (after
+PR #34 merges). Check GitHub's open PRs too (`.claude/rules/parallel-work.md`).
 
-- **Promotion pipeline (ADR-0021, planned; not pushed or reserved in `docs/adr/README.md`
-  yet):** feature PRs land on `develop`, then `develop` to `staging` to `main` by merge
-  commit; hotfixes into `main` only with the owner's `hotfix` label. None of this applies
-  until the ADR is accepted and `git ls-remote origin refs/heads/develop` prints a line; until
-  then base work on `origin/main` and squash-merge.
-- **PR #32:** generated `core_v1` specialist prompts (ADR-0018, ADR-0019).
-- **PR #34:** points every agent at the roadmap trackers. **PR #35:** plan for the MAUD and
-  CUAD schema build.
-- **Merged 2026-12-04, since #24:** #26 to #31 and #33.
+One coming rule change a newcomer should know about: the **promotion pipeline (ADR-0021,
+planned; not pushed or reserved in `docs/adr/README.md` yet)** would land feature PRs on
+`develop`, then promote `develop` to `staging` to `main` by merge commit, with hotfixes into
+`main` only under the owner's `hotfix` label. None of this applies until the ADR is accepted
+and `git ls-remote origin refs/heads/develop` prints a line; until then base work on
+`origin/main` and squash-merge.
 
 ## Updating this file
 
