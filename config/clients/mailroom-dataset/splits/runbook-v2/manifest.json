@@ -1,0 +1,57 @@
+{
+  "builder": "mailroom-labels import-splits 0.1.0",
+  "dataset_revisions": {
+    "drawn_on": "ff4ca546d4346991628c2616ae014afc15e9fe04",
+    "index": {
+      "manifest_hash": "9b4eec64675844620d223ea5765b80174364366fffc131df9f8d5d2aa188795e",
+      "revision": "ccd040f6a1b6b414bdefd161cdc622b68f6dacf8",
+      "snapshot_id": "hub-ccd040f6"
+    }
+  },
+  "file": {
+    "bytes": 843734,
+    "path": "assignments.jsonl",
+    "rows": 3302,
+    "sha256": "9fa6fa5b4c573656f09974b60b751450100c73c671ba5d69c8debaf67c7e6d9b"
+  },
+  "index_check": {
+    "assigned_in_index": 3302,
+    "class_disagreements": 0,
+    "index_documents": 3302,
+    "missing_from_split": 0,
+    "outside_index": 0,
+    "result": "pass",
+    "subclass_disagreements": 0
+  },
+  "manifest_hash": "4c48481a551f728e1dbe1ad60e401ac1c96a4f3184e73abc342d045dafa80f13",
+  "manifest_schema": "mailroom-labels/splits/v2",
+  "retired": {
+    "heldout": {
+      "count": 10,
+      "path": "heldout-retired.ids",
+      "sha256": "7383462a35b144ce0006fce7261b0126c90fa1d459e435b953a5755a2c561691"
+    }
+  },
+  "row_schema": "mailroom.experiment_split/v1",
+  "seed": 20261118,
+  "sets": {
+    "calibration": 1000,
+    "dev": 900,
+    "heldout": 1000,
+    "pool": 402
+  },
+  "source": {
+    "commit": "df4dfd1abdf40df875454a04371a83ac3d35a831",
+    "file": {
+      "path": "config/splits/runbook-v2/assignments.jsonl",
+      "sha256": "9fa6fa5b4c573656f09974b60b751450100c73c671ba5d69c8debaf67c7e6d9b"
+    },
+    "manifest": {
+      "path": "config/splits/runbook-v2/manifest.json",
+      "sha256": "ccf453678e0e8f1e240c4ce2cbf53445164b8fe730f2e259a636ec0200e6add7"
+    },
+    "path": "config/splits/runbook-v2",
+    "repository": "Exios66/local-mailroom-sandbox"
+  },
+  "split_id": "runbook-v2"
+}

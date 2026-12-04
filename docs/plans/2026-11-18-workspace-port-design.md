@@ -10,6 +10,35 @@ The module-by-module inventories behind every number here are
 `docs/plans/2026-11-18-launcher-inventory.md` (the sandbox and mailroom-reloaded). Where an
 inventory's verdict or module name differs from this document, this document wins.
 
+## Update 2026-12-03: core extraction schema
+
+The owner approved `docs/plans/2026-12-03-core-extraction-schema-design.md` (every threshold
+in it provisional); its build plan is `docs/plans/2026-12-03-core-extraction-schema-plan.md`.
+
+What changes in this design (nothing below is rewritten; items marked "amendment" wait for the
+owner's sign-off of the design's amendment to the master design):
+
+- **Section 4.1.** Each core schema version (`core` v1, then one version per admitted field) is an
+  engine schema version of a class's `extracted` fields, beside the frozen `legacy`. Until D3a
+  lands, the versions live in `config/clients/mailroom-dataset/extraction-schema/` (to be
+  created); D3a then reads them as `extracted` versions or points at them. The D3a gate for the
+  `scored` sections and for `legacy` is unchanged.
+- **Section 4.2, D5 (amendment).** The per-field, per-class accuracy and coverage table scores the
+  fields of the run's schema version; a field the schema did not request is "not requested",
+  never a miss. The run header's `engine_schema_version` and `engine_schema_hash` (R-H) name it.
+- **Section 4.2, D7 (amendment).** The keep rule's R2 per-field guard runs over the fields of the
+  schema version both arms share. Admission is a separate, one-field gate with its own report
+  (`mailroom_dojo.admission`, to be created); it waits for D4 and the D5 run reader.
+- **Section 4.5, P1.** Specialist prompts for a core schema version are written against the field
+  contracts, and the alignment check covers that version's `extracted` fields. The design's gaps
+  list (a labels report) is separate from P1's prompt gaps file.
+- **Section 4.5, P2 (amendment).** The merger specialist starts from the core merger fields, not
+  the 21-field version 2 schema; the MAUD closed-choice questions stay a separate track, measured
+  as today, and a MAUD answer joins the extraction schema only through admission.
+- **Section 6.** The plan's labels steps (0.1, 0.2, 1, 2, 3, 5) wait for nothing in this table;
+  step 0.3 is a Dojo config change; the admission report waits for rows 5 and 6; the paired
+  admission runs wait for rows 18 to 23 and launcher L6, and start only through the spend gate.
+
 ## 1. Scope
 
 What is left to move into this workspace, after record (project 1), labels (project 2) and the

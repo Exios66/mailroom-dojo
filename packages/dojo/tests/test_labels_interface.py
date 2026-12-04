@@ -93,7 +93,7 @@ def test_the_labels_shapes_satisfy_the_protocols():
     assert isinstance(document, ExpectedDocument)
     assert isinstance(FakeLabelSet("snap-1", "abc", [document]), LabelSource)
     assert not isinstance(object(), ExpectedDocument)
-    assert LABEL_STATUSES == ("hub", "interim", "near_gold", "gold")
+    assert LABEL_STATUSES == ("hub", "interim", "near_gold", "gold", "staged")
 
 
 def test_only_scorable_fields_become_expected_values(mailroom_profile):

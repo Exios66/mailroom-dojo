@@ -484,8 +484,10 @@ def _read_manifest(directory: Path) -> SnapshotManifest:
         raise ManifestMismatch("manifest_invalid", path, f"not JSON: {exc}") from exc
     if not isinstance(raw, dict):
         raise ManifestMismatch("manifest_invalid", path, "not a JSON object")
-    if raw.get("manifest_schema") not in _KNOWN_MANIFEST_SCHEMAS:
-        raise UnknownSnapshotSchema(raw.get("manifest_schema"), path)
+    if not isinstance(raw.get("manifest_schema"), str):  # damaged, not a newer manifest
+        raise ManifestMismatch("manifest_invalid", path, "no manifest_schema")
+    if raw["manifest_schema"] not in _KNOWN_MANIFEST_SCHEMAS:
+        raise UnknownSnapshotSchema(raw["manifest_schema"], path)
     try:
         model = SnapshotManifest.model_validate_json(json.dumps(raw))
     except ValidationError as exc:

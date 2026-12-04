@@ -4,12 +4,17 @@ Vocabulary used everywhere in this package:
 
 - A **layer** is one kind of label source: ``hub`` (the dataset's own labels and corpus
   index), ``interim`` (gate-backed fills and corrections), ``near_gold`` (Claude two-pass or
-  Opus-reviewed labels) and ``review`` (review-desk and audit decisions).
+  Opus-reviewed labels), ``review`` (review-desk, audit and gate-round decisions) and
+  ``staged`` (a staged overlay cut, such as the sandbox's rc.19, imported whole).
 - A **rank** names what a label is within its layer, because precedence is finer than the
   layer: an interim ``correction`` outranks the Hub while an interim ``gap_fill`` does not.
   ``RANKS`` lists them; the client profile orders them (highest first).
 - A **status word** is what a resolved label tells a scorer about its trust: ``hub``,
-  ``interim``, ``near_gold`` or ``gold``.
+  ``interim``, ``near_gold``, ``gold`` or ``staged``.
+- A **tier** groups status words (ADR-0011): ``gold`` (passed a signed gold gate round),
+  ``ground_truth`` (the published Hub value) and ``silver`` (everything else). The client
+  profile's ``tiers`` maps every status word to exactly one tier. "silver" is a tier, never a
+  status word.
 
 No class or field name appears here (R4): classes and fields are open strings that the
 client profile defines.
@@ -33,6 +38,7 @@ __all__ = [
     "SEVERITIES",
     "SNAPSHOT_ID_PATTERN",
     "STATUS_WORDS",
+    "TIERS",
     "UNTRUSTED_RANKS",
     "CorpusEntry",
     "DocumentLabels",
@@ -42,13 +48,24 @@ __all__ = [
     "LayerRecord",
     "ManifestFile",
     "SnapshotManifest",
+    "SubclassCorrection",
 ]
 
-Layer = Literal["hub", "interim", "near_gold", "review"]
+Layer = Literal["hub", "interim", "near_gold", "review", "staged"]
 LAYERS: tuple[str, ...] = Layer.__args__  # type: ignore[attr-defined]
+#: Every snapshot kind: the label layers, and ``subclass_correction`` (reviewed subclass
+#: decisions, which yield no label).
+SnapshotKind = Literal["hub", "interim", "near_gold", "review", "staged", "subclass_correction"]
+SNAPSHOT_KINDS: tuple[str, ...] = SnapshotKind.__args__  # type: ignore[attr-defined]
 
-StatusWord = Literal["hub", "interim", "near_gold", "gold"]
+StatusWord = Literal["hub", "interim", "near_gold", "gold", "staged"]
 STATUS_WORDS: tuple[str, ...] = StatusWord.__args__  # type: ignore[attr-defined]
+
+Tier = Literal["gold", "ground_truth", "silver"]
+
+#: Where a resolved document's subclass came from (``DocumentLabels.subclass_source``).
+SubclassSource = Literal["hub", "staged", "correction", "layer"]
+TIERS: tuple[str, ...] = Tier.__args__  # type: ignore[attr-defined]
 
 Presence = Literal["populated", "schema_documented_absence", "not_applicable"]
 PRESENCES: tuple[str, ...] = Presence.__args__  # type: ignore[attr-defined]
@@ -77,10 +94,12 @@ SNAPSHOT_ID_PATTERN = r"^[a-z0-9][a-z0-9._-]*$"
 #: ``hub`` for a populated value and ``hub:absent`` for a documented absence or
 #: ``not_applicable``, because the sandbox lets interim ``gap_fill`` / ``derived`` replace a
 #: Hub absence (``interim_labels.apply_overlay`` skips only a populated Hub field) while a
-#: near_gold label never does (``gold_labels.apply_near_gold``).
+#: near_gold label never does (``gold_labels.apply_near_gold``). ``staged`` is a staged overlay
+#: cut's value (ADR-0011): one rank, just above ``hub``.
 RANK_STATUS: dict[str, str] = {
     "review:gold": "gold",
     "interim:correction": "interim",
+    "staged": "staged",
     "hub": "hub",
     "review:near_gold": "near_gold",
     "interim:gap_fill": "interim",
@@ -174,13 +193,31 @@ class CorpusEntry(BaseModel):
     text_verified: bool = True
 
 
+class SubclassCorrection(BaseModel):
+    """One reviewed subclass decision of a ``subclass_correction`` snapshot: the review found
+    the Hub's ``hub_subclass`` for ``document_id`` wrong (``verdict`` ``correct``: ``subclass``
+    is right) or upheld it (``rejected``). ``location`` is ``<snapshot>/<file>:<line>``."""
+
+    model_config = _FROZEN
+
+    document_id: str
+    doc_class: str
+    hub_subclass: str | None
+    subclass: str
+    verdict: Literal["correct", "rejected"]
+    snapshot_id: str
+    location: str
+
+
 class FieldLabel(BaseModel):
-    """The effective label of one field: the winning layer's value, plus every layer seen."""
+    """The effective label of one field: the winning layer's value, plus every layer seen.
+    ``tier`` is the profile's tier of ``status``."""
 
     model_config = _FROZEN
 
     value: JsonValue
     status: StatusWord
+    tier: Tier
     presence: Presence
     source: str
     reviewer: str | None = None
@@ -196,6 +233,10 @@ class DocumentLabels(BaseModel):
     disagrees with it; ``unverified_reasons`` says which. An unverified document keeps its
     resolved labels (so a reviewer can see them) but ``scorable_fields`` is empty.
     ``untrusted`` holds fields that only untrusted or stale layers labelled.
+    ``subclass_source`` says where ``subclass`` came from: ``hub`` (the corpus index),
+    ``staged`` (a staged snapshot's reviewed correction, ADR-0011), ``correction`` (a reviewed
+    subclass correction of a ``subclass_correction`` snapshot that fits the index), ``layer``
+    (no index entry: the first layer row that names one) or None when there is no subclass.
     """
 
     model_config = _FROZEN
@@ -203,6 +244,7 @@ class DocumentLabels(BaseModel):
     document_id: str
     doc_class: str | None
     subclass: str | None = None
+    subclass_source: SubclassSource | None = None
     content_sha256: str | None = None
     verified: bool
     unverified_reasons: tuple[str, ...] = ()
@@ -226,6 +268,12 @@ class DocumentLabels(BaseModel):
     def _sorted_fields(self, value: frozenset[str]) -> list[str]:
         """Sorted, so a dump is the same bytes whatever the process's hash seed."""
         return sorted(value)
+
+    @property
+    def fields_by_tier(self) -> dict[str, frozenset[str]]:
+        """The resolved fields of each tier (every tier is a key). Scorability is separate:
+        intersect with ``scorable_fields``; silver stays scorable."""
+        return {t: frozenset(n for n, label in self.fields.items() if label.tier == t) for t in TIERS}
 
     # A ``MappingProxyType`` neither pickles nor deep-copies, so the state carries plain
     # dicts and ``__setstate__`` wraps them in read-only views again.
@@ -303,7 +351,7 @@ class SnapshotManifest(BaseModel):
 
     manifest_schema: str
     snapshot_id: str = Field(pattern=SNAPSHOT_ID_PATTERN)
-    kind: Layer
+    kind: SnapshotKind
     layer_schema: str
     stored_source: Mapping[str, JsonValue] = Field(alias="source", repr=False)
     builder: str

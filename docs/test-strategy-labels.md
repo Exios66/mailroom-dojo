@@ -48,3 +48,137 @@ What the labels package must prove and how each claim is tested. The plan is
   string it prints as and supersede a valid decision (`test_hardening.py`).
 - **Dumps do not depend on the hash seed.** Set-valued fields dump the same bytes in
   subprocesses under eight `PYTHONHASHSEED` values (`test_labelset.py`).
+
+## Reviewed subclass corrections (core schema review, finding 1)
+
+`mailroom_labels.importers.subclass_corrections`, the `subclass_correction` layer reader,
+`layers.corrected_subclasses`, the resolver and the gate; tests in `test_subclass_corrections.py`
+and the `test_quality.py` contract table.
+
+| Claim | Test |
+| --- | --- |
+| Without a correction a row on another subclass is stale | `test_without_a_correction_a_row_on_another_subclass_is_stale` |
+| A row on the reviewed subclass counts and the document takes that subclass (source `correction`) | `test_a_row_on_the_reviewed_subclass_counts_and_the_document_takes_it`, `test_a_correction_moves_the_subclass_even_when_no_layer_carries_it` |
+| A third subclass is still stale; a staged subclass wins over a correction | `test_a_row_on_a_third_subclass_is_still_stale`, `test_a_staged_subclass_wins_over_a_correction` |
+| A rejected decision, or one that does not fit the index, is inert and a warning | `test_a_correction_that_does_not_fit_the_index_is_inert`, `test_a_correction_that_does_not_fit_the_index_is_a_warning` |
+| Disagreeing corrections are an error and neither applies; an unknown corrected subclass is `unknown_subclass` | `test_two_corrections_that_disagree_are_an_error_and_both_inert`, `test_a_correction_to_a_subclass_the_profile_lacks_is_an_unknown_subclass` |
+| The import keeps the decision only (no evidence quote, note or run text) and refuses what it cannot read | `test_the_import_keeps_the_decision_and_drops_every_text`, `test_the_import_refuses_a_row_it_cannot_read`, `test_the_import_refuses_a_document_corrected_twice`, `test_the_cli_imports_and_checks` |
+
+Mutation shown red: staleness that ignores the corrected subclass
+(`test_a_row_on_the_reviewed_subclass_counts_and_the_document_takes_it`).
+
+## Split assignments (core extraction schema plan, step 0.2)
+
+`mailroom_labels.splits` and `mailroom-labels import-splits`; tests in `test_splits.py`.
+
+| Claim | Test |
+| --- | --- |
+| The import copies the source file byte for byte, with its provenance and both dataset revisions | `test_a_clean_split_loads_and_records_its_provenance`, `test_a_rebuild_is_byte_identical` |
+| A source file whose sha256 is not the one its manifest lists, or whose set sizes differ, is refused | `test_the_import_refuses_a_file_that_is_not_the_one_its_manifest_lists`, `test_the_import_refuses_set_sizes_that_differ_from_the_source_manifest` |
+| Every corpus document has exactly one set; each refusal names its document | `test_the_import_refuses_naming_the_document` (duplicate, unknown set, outside the index, class disagrees, index document missing, bad line, no id) |
+| Loading verifies the manifest first, as snapshots do | `test_load_refuses_a_changed_file`, `..._a_missing_file`, `..._an_extra_file`, `..._an_edited_manifest` |
+| Rows are checked even when a hand-written manifest matches | `test_load_refuses_a_duplicate_even_when_the_manifest_matches` |
+| The mapping does not depend on row order (property) | `test_the_loaded_mapping_does_not_depend_on_row_order` |
+| The committed split covers the Hub index once, with its source commit, hashes and revisions | `test_the_committed_split_covers_the_index_once` |
+| Retired members (the sandbox's `<set>-retired.ids`) are copied, verified and marked, keeping their set | `test_retired_members_keep_their_set_and_are_marked`, `test_a_split_without_retired_members_says_so`, `test_the_committed_split_carries_the_ten_retired_heldout_documents` |
+| A retired list outside its set, with the wrong count or not the one the source lists is refused; a changed or missing one fails the load | `test_the_import_refuses_a_bad_retired_list`, `test_the_import_refuses_a_retired_file_its_manifest_does_not_list`, `test_load_refuses_a_changed_retired_list`, `test_load_refuses_a_missing_retired_list` |
+
+Fault matrix: corrupt line, missing id, duplicate id, unknown set, id outside the index, class
+disagreement, indexed document with no set, changed, missing or extra file, edited manifest.
+Mutation shown red: drop the duplicate check (`[duplicate]` and the hand-written-manifest test).
+A subclass that differs from the index is counted in the manifest, not refused: the split keeps
+the subclass it was drawn with, and subclasses are revised by review.
+
+## Field evidence (core extraction schema plan, step 1)
+
+`mailroom_labels.evidence`, `scripts/field_evidence_report.py` and `mailroom-labels evidence`;
+tests in `test_evidence.py`, on a synthetic class built from `DocumentLabels` directly and on the
+committed `current` set.
+
+| Claim | Test |
+| --- | --- |
+| Valued (non-empty truth) is counted apart from labelled, per set | `test_valued_is_counted_apart_from_labelled` |
+| A field with fewer than 20 values still gets a dominant share (no minimum) | `test_a_field_with_few_values_gets_a_dominant_share_with_no_minimum` |
+| A field fixed by subclass shows a within-subclass share of 1 | `test_a_field_fixed_by_subclass_has_a_within_subclass_share_of_one` |
+| A subclass-only field is reported per offering subclass | `test_a_subclass_only_field_is_reported_per_offering_subclass` |
+| Unverified documents are counted and listed, never used | `test_unverified_documents_are_counted_and_listed_never_used` |
+| A document with no set is an error, not a skip | `test_a_document_missing_from_the_split_is_an_error_not_a_skip` |
+| A retired member is counted under `<set>-retired`, never in its set | `test_retired_members_are_counted_apart_from_their_set` |
+| The counted tiers decide what each count rests on; the by-tier columns show every tier | `test_counted_tiers_choose_what_the_counts_rest_on` |
+| Every per-set count and every by_subclass row carries a tier breakdown that sums to it | `test_set_and_subclass_counts_carry_a_tier_breakdown` |
+| The committed JSON is compact (small mappings on one line), parses back and is stable | `test_the_report_json_is_compact_and_parses_back` |
+| Same bytes under shuffled documents and split rows (property) | `test_the_report_does_not_depend_on_input_order` |
+| No value text in the report (sentinel with a positive control) | `test_no_value_text_reaches_the_report`, `test_the_value_token_is_the_labels_reports_token` |
+| The committed report is a fresh build; its header names the set, snapshot and split hashes | `test_the_committed_report_matches_a_fresh_build`, `test_the_report_header_names_the_current_set_and_every_input_hash` |
+| The design's worked cases on the committed data | `test_the_design_worked_cases_on_the_committed_data` |
+| Every reported type equals the scoring profile's where it declares the field | `test_every_reported_type_equals_the_scoring_profiles_type` |
+
+Mutation shown red: count every scorable label as valued (five tests fail).
+
+## Evidence rules (core extraction schema plan, step 2)
+
+`mailroom_labels.evidence_rules` and `config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml`
+(schema v2: scaled bars, tier weights, `unconfirmed_by_truth`, `needs_contract`); tests in
+`test_evidence_rules.py`. The boundary cases use synthetic rules, so retuning the committed
+(provisional) file moves only the committed-file tests.
+
+| Claim | Test |
+| --- | --- |
+| A scaled bar is clamped to its floor and cap, uses the written decimal, never falls as documents grow, and is scaled to its own scope | `test_a_scaled_bar_is_clamped_to_its_floor_and_cap`, `test_a_scaled_bar_uses_the_share_as_written_not_a_binary_float`, `test_a_scaled_bar_is_bounded_and_never_falls_as_documents_grow`, `test_the_bars_of_a_scope_are_scaled_to_its_own_documents` |
+| Tier weights apply to the valued counts, not to confirming; silver alone never confirms | `test_tier_weights_apply_to_the_valued_count_and_not_to_confirming`, `test_silver_counts_half_against_the_bar`, `test_silver_alone_never_confirms_a_field_however_much_there_is` |
+| Each bar at, just below and just above its threshold (weighted valued and dev, confirming, near-constant, fixed by subclass, no truth) | `test_valued_bar_boundaries`, `test_dev_bar_boundaries`, `test_confirming_bar_boundaries`, `test_near_constant_boundaries`, `test_fixed_by_subclass_boundaries`, `test_no_truth_boundary` |
+| A field that requires a contract fails until one defines a scale of at least two distinct levels; the contracts file is read or absent | `test_a_field_that_requires_a_contract_fails_until_one_defines_its_scale`, `test_a_contract_defines_a_scale_with_at_least_two_distinct_levels`, `test_an_absent_contracts_file_defines_no_scale`, `test_an_unreadable_contracts_file_is_a_config_error` |
+| Fields failing only confirmation are listed apart; the header names the contracts file | `test_a_field_failing_only_confirmation_is_listed_apart`, `test_the_header_names_the_contracts_file` |
+| Only simple Dojo types pass; a field the scoring profile does not declare fails `free_text` | `test_only_simple_types_pass` |
+| Descriptive fields fail by name; no labels fail no share rule; fixed by subclass is class-only | `test_a_descriptive_field_fails_by_name`, `test_no_labels_fail_no_share_rule`, `test_fixed_by_subclass_does_not_apply_to_a_subclass_field` |
+| Every failing rule is named, in the closed-set order | `test_every_failing_rule_is_named_in_the_closed_set_order` |
+| More truth or more variety never adds a failing rule (property) | `test_more_truth_or_more_variety_never_adds_a_failing_rule` |
+| A subclass-scoped field passes when one offering subclass passes; otherwise it names the union | `test_a_subclass_field_passes_when_one_offering_subclass_passes`, `test_a_subclass_field_failing_everywhere_names_the_union_in_order` |
+| A report counted on other tiers, or rules naming an unknown set, are refused | `test_a_report_counted_on_other_tiers_is_refused`, `test_rules_naming_a_set_the_report_lacks_are_refused` |
+| The loader refuses every malformed file | `test_the_loader_refuses_each_problem`, `test_the_loader_refuses_a_duplicate_key_and_names_the_file` |
+| No threshold, simple type or descriptive field name is a literal in the code | `test_no_threshold_type_or_field_name_appears_in_the_code` |
+| One number changed in a `tmp_path` copy moves a verdict; a contract in a copy clears `needs_contract`; `count_tiers` in a copy changes what the counts rest on | `test_changing_one_number_in_a_copy_moves_the_verdict`, `test_a_contract_with_a_scale_in_a_copy_clears_needs_contract`, `test_count_tiers_in_a_copy_change_what_the_counts_rest_on` |
+| The report header carries `provisional` while the file says so | `test_status_in_the_header_follows_the_file`, `test_the_committed_report_carries_the_rules_hash_and_status` |
+| The committed file holds the chosen numbers; large classes keep 30/10 and merger gets lower bars; the worked cases get their failing rules | `test_the_committed_rules_are_the_chosen_numbers`, `test_large_classes_keep_the_earlier_bars_and_merger_gets_lower_ones`, `test_the_design_worked_cases_get_their_failing_rules` |
+
+Mutations shown red (each turns a test red): disable the near-constant rule; a scaled bar ignoring
+its cap or its floor; the share read as a binary float; tier weights ignored; confirming counting
+silver; `needs_contract` ignoring contracts or never failing; `unconfirmed_only_fields` listing
+every field that fails it.
+
+## Evidence excerpt cap (owner ruling on the near-gold re-import)
+
+`mailroom_labels.importers.overlay` (`shorten_excerpt`, `load_excerpt_policy`, `--excerpt-policy`)
+and `config/clients/mailroom-dataset/overlay-import.yaml`; tests in `test_excerpt_cap.py`.
+
+| Claim | Test |
+| --- | --- |
+| At the cap unchanged; one over cut at a word boundary with the marker; a long word cut inside | `test_text_at_the_cap_is_unchanged`, `test_one_over_the_cap_is_cut_at_a_word_boundary_with_the_marker`, `test_a_word_longer_than_the_cap_is_cut_inside_it` |
+| A multi-byte character at the cut stays whole | `test_a_multibyte_character_at_the_cut_stays_whole` |
+| Deterministic, bounded, a prefix of the excerpt (property) | `test_the_cut_is_deterministic_bounded_and_a_prefix` |
+| The policy file is checked; the committed one caps at 240 | `test_the_policy_loader_refuses_a_bad_file`, `test_the_committed_policy_caps_at_240` |
+| The import cuts excerpts, never values, and records counts only; no policy copies as given | `test_the_import_cuts_excerpts_never_values_and_records_counts`, `test_without_a_policy_the_import_copies_excerpts_unchanged` |
+| The committed near-gold r3 excerpts are at most 240 characters; every shortened one has a pointer and the per-status counts match its manifest | `test_the_committed_near_gold_r3_excerpts_are_capped`, `test_every_shortened_r3_excerpt_carries_a_pointer_and_the_counts_add_up` |
+
+Mutation shown red: the word-boundary back-up disabled.
+
+### Value-centred concise excerpts and their pointer
+
+`mailroom_labels.importers.excerpts` (`window_excerpt`, `locate`, `full_span_pointer`,
+`check_full_spans`; `mailroom-labels check-full-spans`); tests in `test_excerpt_window.py`, on
+synthetic text. The concise excerpt is the evidence of record; nothing that resolves, gates or
+reports reads the pointer.
+
+| Claim | Test |
+| --- | --- |
+| The window holds the value at the start, middle and end, centred, found ignoring case and whitespace runs | `test_the_window_holds_the_value_wherever_it_is`, `test_a_middle_value_is_centred`, `test_the_value_is_found_ignoring_case_and_whitespace_runs` |
+| A multi-byte character at the window edge stays whole | `test_a_multibyte_character_at_the_window_edge_stays_whole` |
+| A list value covers as many elements as fit and counts them | `test_a_list_value_covers_as_many_elements_as_fit`, `test_a_list_whose_found_elements_all_fit_is_inside` |
+| A value longer than the cap starts the window and is flagged; a value not found keeps the head cut | `test_a_value_longer_than_the_cap_starts_the_window`, `test_a_value_not_in_the_excerpt_keeps_the_head_cut`, `test_a_value_longer_than_the_cap_is_flagged_on_the_row` |
+| Deterministic, bounded and reproduced by its offsets (property) | `test_the_window_is_deterministic_bounded_and_reproducible` |
+| Only shortened excerpts carry a text-free pointer; the manifest states the authority, counts and second place; the import is deterministic | `test_only_shortened_excerpts_carry_a_pointer_with_no_text`, `test_the_manifest_states_authority_counts_and_the_second_place`, `test_the_import_is_deterministic` |
+| Resolution does not read through the pointer | `test_resolution_does_not_read_through_the_pointer` |
+| The check re-derives every concise excerpt, refuses a source at another commit and names each disagreement | `test_the_check_rederives_every_concise_excerpt`, `test_the_check_refuses_a_source_at_another_commit`, `test_a_pointer_that_disagrees_is_named` |
+
+Mutations shown red: no centring (11 tests fail), the pointer's start off by one (2), the check
+skipping the sha256 (1). No check in the workspace reads an excerpt's text against the document.

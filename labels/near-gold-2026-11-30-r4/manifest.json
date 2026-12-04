@@ -1,0 +1,360 @@
+{
+  "builder": "mailroom-labels import-near-gold 0.1.0",
+  "files": [
+    {
+      "bytes": 2150334,
+      "path": "contract.jsonl",
+      "rows": 413,
+      "sha256": "e226a997010e74178ae78eaa805673e0633f55debf8e2b781679f1c6fcc6d2db"
+    },
+    {
+      "bytes": 1415294,
+      "path": "corporate_record.jsonl",
+      "rows": 447,
+      "sha256": "49294e090330f90c9ac6dddf579731f7774707fb442a53b65a332c394cf20a7d"
+    },
+    {
+      "bytes": 4305673,
+      "path": "correspondence.jsonl",
+      "rows": 1000,
+      "sha256": "f208c153438e58ea89f8bc4df3101ab94bd2349159e39723712e16c731a7fd1a"
+    },
+    {
+      "bytes": 471127,
+      "path": "merger_agreement.jsonl",
+      "rows": 62,
+      "sha256": "f0ec211e5ef16143b098363be6be6344145e2fade905ef5c67998349a7d2daaa"
+    }
+  ],
+  "kind": "near_gold",
+  "known_warnings": [
+    {
+      "doc": "DOC-0f56fe8db6df01bd",
+      "field": null,
+      "file": "corporate_record.jsonl",
+      "kind": "subclass_mismatch",
+      "reason": "Hub ccd040f6 files this document as other, which a reviewed subclass correction (sandbox data/labels/review/subclass_corrections.jsonl at df4dfd1, verdict correct; snapshot subclass-corrections-df4dfd1) found wrong; the near-gold overlay carries the corrected subclass articles_of_incorporation. The row is not stale: the resolver takes the reviewed subclass and its labels count. The index keeps the Hub subclass until the staged import (gold gate step G4)."
+    },
+    {
+      "doc": "DOC-152016a62cdf4812",
+      "field": null,
+      "file": "corporate_record.jsonl",
+      "kind": "subclass_mismatch",
+      "reason": "Hub ccd040f6 files this document as charter_amendment, which a reviewed subclass correction (sandbox data/labels/review/subclass_corrections.jsonl at df4dfd1, verdict correct; snapshot subclass-corrections-df4dfd1) found wrong; the near-gold overlay carries the corrected subclass articles_of_incorporation. The row is not stale: the resolver takes the reviewed subclass and its labels count. The index keeps the Hub subclass until the staged import (gold gate step G4)."
+    },
+    {
+      "doc": "DOC-18f2fafa6d8fd491",
+      "field": null,
+      "file": "corporate_record.jsonl",
+      "kind": "subclass_mismatch",
+      "reason": "Hub ccd040f6 files this document as board_resolution, which a reviewed subclass correction (sandbox data/labels/review/subclass_corrections.jsonl at df4dfd1, verdict correct; snapshot subclass-corrections-df4dfd1) found wrong; the near-gold overlay carries the corrected subclass charter_amendment. The row is not stale: the resolver takes the reviewed subclass and its labels count. The index keeps the Hub subclass until the staged import (gold gate step G4)."
+    },
+    {
+      "doc": "DOC-18f682a3054d35c5",
+      "field": null,
+      "file": "corporate_record.jsonl",
+      "kind": "subclass_mismatch",
+      "reason": "Hub ccd040f6 files this document as charter_amendment, which a reviewed subclass correction (sandbox data/labels/review/subclass_corrections.jsonl at df4dfd1, verdict correct; snapshot subclass-corrections-df4dfd1) found wrong; the near-gold overlay carries the corrected subclass articles_of_incorporation. The row is not stale: the resolver takes the reviewed subclass and its labels count. The index keeps the Hub subclass until the staged import (gold gate step G4)."
+    },
+    {
+      "doc": "DOC-19866f91da21f20d",
+      "field": null,
+      "file": "corporate_record.jsonl",
+      "kind": "subclass_mismatch",
+      "reason": "Hub ccd040f6 files this document as other, which a reviewed subclass correction (sandbox data/labels/review/subclass_corrections.jsonl at df4dfd1, verdict correct; snapshot subclass-corrections-df4dfd1) found wrong; the near-gold overlay carries the corrected subclass articles_of_incorporation. The row is not stale: the resolver takes the reviewed subclass and its labels count. The index keeps the Hub subclass until the staged import (gold gate step G4)."
+    },
+    {
+      "doc": "DOC-3c328f7374a079a9",
+      "field": null,
+      "file": "corporate_record.jsonl",
+      "kind": "subclass_mismatch",
+      "reason": "Hub ccd040f6 files this document as charter_amendment, which a reviewed subclass correction (sandbox data/labels/review/subclass_corrections.jsonl at df4dfd1, verdict correct; snapshot subclass-corrections-df4dfd1) found wrong; the near-gold overlay carries the corrected subclass articles_of_incorporation. The row is not stale: the resolver takes the reviewed subclass and its labels count. The index keeps the Hub subclass until the staged import (gold gate step G4)."
+    },
+    {
+      "doc": "DOC-4a77d0b316e1cc01",
+      "field": null,
+      "file": "corporate_record.jsonl",
+      "kind": "subclass_mismatch",
+      "reason": "Hub ccd040f6 files this document as charter_amendment, which a reviewed subclass correction (sandbox data/labels/review/subclass_corrections.jsonl at df4dfd1, verdict correct; snapshot subclass-corrections-df4dfd1) found wrong; the near-gold overlay carries the corrected subclass articles_of_incorporation. The row is not stale: the resolver takes the reviewed subclass and its labels count. The index keeps the Hub subclass until the staged import (gold gate step G4)."
+    },
+    {
+      "doc": "DOC-4afb96e7104c4749",
+      "field": null,
+      "file": "corporate_record.jsonl",
+      "kind": "subclass_mismatch",
+      "reason": "Hub ccd040f6 files this document as board_resolution, which a reviewed subclass correction (sandbox data/labels/review/subclass_corrections.jsonl at df4dfd1, verdict correct; snapshot subclass-corrections-df4dfd1) found wrong; the near-gold overlay carries the corrected subclass charter_amendment. The row is not stale: the resolver takes the reviewed subclass and its labels count. The index keeps the Hub subclass until the staged import (gold gate step G4)."
+    },
+    {
+      "doc": "DOC-4c0c7ee8ce424215",
+      "field": null,
+      "file": "corporate_record.jsonl",
+      "kind": "subclass_mismatch",
+      "reason": "Hub ccd040f6 files this document as charter_amendment, which a reviewed subclass correction (sandbox data/labels/review/subclass_corrections.jsonl at df4dfd1, verdict correct; snapshot subclass-corrections-df4dfd1) found wrong; the near-gold overlay carries the corrected subclass articles_of_incorporation. The row is not stale: the resolver takes the reviewed subclass and its labels count. The index keeps the Hub subclass until the staged import (gold gate step G4)."
+    },
+    {
+      "doc": "DOC-4c27875ffea162d4",
+      "field": null,
+      "file": "merger_agreement.jsonl",
+      "kind": "subclass_mismatch",
+      "reason": "Hub ccd040f6 files this document as other, which a reviewed subclass correction (sandbox data/labels/review/subclass_corrections.jsonl at df4dfd1, verdict correct; snapshot subclass-corrections-df4dfd1) found wrong; the near-gold overlay carries the corrected subclass mixed_cash_stock. The row is not stale: the resolver takes the reviewed subclass and its labels count. The index keeps the Hub subclass until the staged import (gold gate step G4)."
+    },
+    {
+      "doc": "DOC-512450d428967187",
+      "field": null,
+      "file": "corporate_record.jsonl",
+      "kind": "subclass_mismatch",
+      "reason": "Hub ccd040f6 files this document as charter_amendment, which a reviewed subclass correction (sandbox data/labels/review/subclass_corrections.jsonl at df4dfd1, verdict correct; snapshot subclass-corrections-df4dfd1) found wrong; the near-gold overlay carries the corrected subclass articles_of_incorporation. The row is not stale: the resolver takes the reviewed subclass and its labels count. The index keeps the Hub subclass until the staged import (gold gate step G4)."
+    },
+    {
+      "doc": "DOC-565a3f2fcfc0e5e7",
+      "field": null,
+      "file": "corporate_record.jsonl",
+      "kind": "subclass_mismatch",
+      "reason": "Hub ccd040f6 files this document as board_resolution, which a reviewed subclass correction (sandbox data/labels/review/subclass_corrections.jsonl at df4dfd1, verdict correct; snapshot subclass-corrections-df4dfd1) found wrong; the near-gold overlay carries the corrected subclass charter_amendment. The row is not stale: the resolver takes the reviewed subclass and its labels count. The index keeps the Hub subclass until the staged import (gold gate step G4)."
+    },
+    {
+      "doc": "DOC-59d072355f2c3b14",
+      "field": null,
+      "file": "corporate_record.jsonl",
+      "kind": "subclass_mismatch",
+      "reason": "Hub ccd040f6 files this document as board_resolution, which a reviewed subclass correction (sandbox data/labels/review/subclass_corrections.jsonl at df4dfd1, verdict correct; snapshot subclass-corrections-df4dfd1) found wrong; the near-gold overlay carries the corrected subclass charter_amendment. The row is not stale: the resolver takes the reviewed subclass and its labels count. The index keeps the Hub subclass until the staged import (gold gate step G4)."
+    },
+    {
+      "doc": "DOC-64af9a1b82bf5de2",
+      "field": null,
+      "file": "corporate_record.jsonl",
+      "kind": "subclass_mismatch",
+      "reason": "Hub ccd040f6 files this document as board_resolution, which a reviewed subclass correction (sandbox data/labels/review/subclass_corrections.jsonl at df4dfd1, verdict correct; snapshot subclass-corrections-df4dfd1) found wrong; the near-gold overlay carries the corrected subclass charter_amendment. The row is not stale: the resolver takes the reviewed subclass and its labels count. The index keeps the Hub subclass until the staged import (gold gate step G4)."
+    },
+    {
+      "doc": "DOC-7ca9eefc5f17d24f",
+      "field": null,
+      "file": "corporate_record.jsonl",
+      "kind": "subclass_mismatch",
+      "reason": "Hub ccd040f6 files this document as board_resolution, which a reviewed subclass correction (sandbox data/labels/review/subclass_corrections.jsonl at df4dfd1, verdict correct; snapshot subclass-corrections-df4dfd1) found wrong; the near-gold overlay carries the corrected subclass charter_amendment. The row is not stale: the resolver takes the reviewed subclass and its labels count. The index keeps the Hub subclass until the staged import (gold gate step G4)."
+    },
+    {
+      "doc": "DOC-7eb0c4c573a4595d",
+      "field": null,
+      "file": "corporate_record.jsonl",
+      "kind": "subclass_mismatch",
+      "reason": "Hub ccd040f6 files this document as board_resolution, which a reviewed subclass correction (sandbox data/labels/review/subclass_corrections.jsonl at df4dfd1, verdict correct; snapshot subclass-corrections-df4dfd1) found wrong; the near-gold overlay carries the corrected subclass charter_amendment. The row is not stale: the resolver takes the reviewed subclass and its labels count. The index keeps the Hub subclass until the staged import (gold gate step G4)."
+    },
+    {
+      "doc": "DOC-8b2aaa4b6ea655be",
+      "field": null,
+      "file": "corporate_record.jsonl",
+      "kind": "subclass_mismatch",
+      "reason": "Hub ccd040f6 files this document as articles_of_incorporation, which a reviewed subclass correction (sandbox data/labels/review/subclass_corrections.jsonl at df4dfd1, verdict correct; snapshot subclass-corrections-df4dfd1) found wrong; the near-gold overlay carries the corrected subclass bylaws. The row is not stale: the resolver takes the reviewed subclass and its labels count. The index keeps the Hub subclass until the staged import (gold gate step G4)."
+    },
+    {
+      "doc": "DOC-8de72b7f93fda86c",
+      "field": null,
+      "file": "corporate_record.jsonl",
+      "kind": "subclass_mismatch",
+      "reason": "Hub ccd040f6 files this document as board_resolution, which a reviewed subclass correction (sandbox data/labels/review/subclass_corrections.jsonl at df4dfd1, verdict correct; snapshot subclass-corrections-df4dfd1) found wrong; the near-gold overlay carries the corrected subclass charter_amendment. The row is not stale: the resolver takes the reviewed subclass and its labels count. The index keeps the Hub subclass until the staged import (gold gate step G4)."
+    },
+    {
+      "doc": "DOC-a8c0f3d975e591d3",
+      "field": null,
+      "file": "corporate_record.jsonl",
+      "kind": "subclass_mismatch",
+      "reason": "Hub ccd040f6 files this document as articles_of_incorporation, which a reviewed subclass correction (sandbox data/labels/review/subclass_corrections.jsonl at df4dfd1, verdict correct; snapshot subclass-corrections-df4dfd1) found wrong; the near-gold overlay carries the corrected subclass charter_amendment. The row is not stale: the resolver takes the reviewed subclass and its labels count. The index keeps the Hub subclass until the staged import (gold gate step G4)."
+    },
+    {
+      "doc": "DOC-b152fb9e1eedb88f",
+      "field": null,
+      "file": "corporate_record.jsonl",
+      "kind": "subclass_mismatch",
+      "reason": "Hub ccd040f6 files this document as board_resolution, which a reviewed subclass correction (sandbox data/labels/review/subclass_corrections.jsonl at df4dfd1, verdict correct; snapshot subclass-corrections-df4dfd1) found wrong; the near-gold overlay carries the corrected subclass bylaws. The row is not stale: the resolver takes the reviewed subclass and its labels count. The index keeps the Hub subclass until the staged import (gold gate step G4)."
+    },
+    {
+      "doc": "DOC-c4c9c37a96291975",
+      "field": null,
+      "file": "corporate_record.jsonl",
+      "kind": "subclass_mismatch",
+      "reason": "Hub ccd040f6 files this document as board_resolution, which a reviewed subclass correction (sandbox data/labels/review/subclass_corrections.jsonl at df4dfd1, verdict correct; snapshot subclass-corrections-df4dfd1) found wrong; the near-gold overlay carries the corrected subclass charter_amendment. The row is not stale: the resolver takes the reviewed subclass and its labels count. The index keeps the Hub subclass until the staged import (gold gate step G4)."
+    },
+    {
+      "doc": "DOC-ce2e65d67f477467",
+      "field": null,
+      "file": "corporate_record.jsonl",
+      "kind": "subclass_mismatch",
+      "reason": "Hub ccd040f6 files this document as board_resolution, which a reviewed subclass correction (sandbox data/labels/review/subclass_corrections.jsonl at df4dfd1, verdict correct; snapshot subclass-corrections-df4dfd1) found wrong; the near-gold overlay carries the corrected subclass charter_amendment. The row is not stale: the resolver takes the reviewed subclass and its labels count. The index keeps the Hub subclass until the staged import (gold gate step G4)."
+    },
+    {
+      "doc": "DOC-cf1ba08690065ad0",
+      "field": null,
+      "file": "merger_agreement.jsonl",
+      "kind": "subclass_mismatch",
+      "reason": "Hub ccd040f6 files this document as other, which a reviewed subclass correction (sandbox data/labels/review/subclass_corrections.jsonl at df4dfd1, verdict correct; snapshot subclass-corrections-df4dfd1) found wrong; the near-gold overlay carries the corrected subclass all_cash. The row is not stale: the resolver takes the reviewed subclass and its labels count. The index keeps the Hub subclass until the staged import (gold gate step G4)."
+    },
+    {
+      "doc": "DOC-d0c4e19a245f71a3",
+      "field": null,
+      "file": "corporate_record.jsonl",
+      "kind": "subclass_mismatch",
+      "reason": "Hub ccd040f6 files this document as officer_certificate, which a reviewed subclass correction (sandbox data/labels/review/subclass_corrections.jsonl at df4dfd1, verdict correct; snapshot subclass-corrections-df4dfd1) found wrong; the near-gold overlay carries the corrected subclass articles_of_incorporation. The row is not stale: the resolver takes the reviewed subclass and its labels count. The index keeps the Hub subclass until the staged import (gold gate step G4)."
+    },
+    {
+      "doc": "DOC-d2969f9629acc901",
+      "field": null,
+      "file": "corporate_record.jsonl",
+      "kind": "subclass_mismatch",
+      "reason": "Hub ccd040f6 files this document as board_resolution, which a reviewed subclass correction (sandbox data/labels/review/subclass_corrections.jsonl at df4dfd1, verdict correct; snapshot subclass-corrections-df4dfd1) found wrong; the near-gold overlay carries the corrected subclass charter_amendment. The row is not stale: the resolver takes the reviewed subclass and its labels count. The index keeps the Hub subclass until the staged import (gold gate step G4)."
+    },
+    {
+      "doc": "DOC-db84eb3d59faee66",
+      "field": null,
+      "file": "corporate_record.jsonl",
+      "kind": "subclass_mismatch",
+      "reason": "Hub ccd040f6 files this document as board_resolution, which a reviewed subclass correction (sandbox data/labels/review/subclass_corrections.jsonl at df4dfd1, verdict correct; snapshot subclass-corrections-df4dfd1) found wrong; the near-gold overlay carries the corrected subclass charter_amendment. The row is not stale: the resolver takes the reviewed subclass and its labels count. The index keeps the Hub subclass until the staged import (gold gate step G4)."
+    },
+    {
+      "doc": "DOC-e366f6c8f425cd09",
+      "field": null,
+      "file": "corporate_record.jsonl",
+      "kind": "subclass_mismatch",
+      "reason": "Hub ccd040f6 files this document as charter_amendment, which a reviewed subclass correction (sandbox data/labels/review/subclass_corrections.jsonl at df4dfd1, verdict correct; snapshot subclass-corrections-df4dfd1) found wrong; the near-gold overlay carries the corrected subclass articles_of_incorporation. The row is not stale: the resolver takes the reviewed subclass and its labels count. The index keeps the Hub subclass until the staged import (gold gate step G4)."
+    },
+    {
+      "doc": "DOC-f217dc5aa6f34cb2",
+      "field": null,
+      "file": "corporate_record.jsonl",
+      "kind": "subclass_mismatch",
+      "reason": "Hub ccd040f6 files this document as board_resolution, which a reviewed subclass correction (sandbox data/labels/review/subclass_corrections.jsonl at df4dfd1, verdict correct; snapshot subclass-corrections-df4dfd1) found wrong; the near-gold overlay carries the corrected subclass bylaws. The row is not stale: the resolver takes the reviewed subclass and its labels count. The index keeps the Hub subclass until the staged import (gold gate step G4)."
+    },
+    {
+      "doc": "DOC-f6290c30b4790653",
+      "field": null,
+      "file": "corporate_record.jsonl",
+      "kind": "subclass_mismatch",
+      "reason": "Hub ccd040f6 files this document as charter_amendment, which a reviewed subclass correction (sandbox data/labels/review/subclass_corrections.jsonl at df4dfd1, verdict correct; snapshot subclass-corrections-df4dfd1) found wrong; the near-gold overlay carries the corrected subclass articles_of_incorporation. The row is not stale: the resolver takes the reviewed subclass and its labels count. The index keeps the Hub subclass until the staged import (gold gate step G4)."
+    },
+    {
+      "doc": "DOC-fbcdd16e24f143ac",
+      "field": null,
+      "file": "corporate_record.jsonl",
+      "kind": "subclass_mismatch",
+      "reason": "Hub ccd040f6 files this document as board_resolution, which a reviewed subclass correction (sandbox data/labels/review/subclass_corrections.jsonl at df4dfd1, verdict correct; snapshot subclass-corrections-df4dfd1) found wrong; the near-gold overlay carries the corrected subclass charter_amendment. The row is not stale: the resolver takes the reviewed subclass and its labels count. The index keeps the Hub subclass until the staged import (gold gate step G4)."
+    },
+    {
+      "doc": "DOC-ff5ae81f25794ea3",
+      "field": null,
+      "file": "corporate_record.jsonl",
+      "kind": "subclass_mismatch",
+      "reason": "Hub ccd040f6 files this document as officer_certificate, which a reviewed subclass correction (sandbox data/labels/review/subclass_corrections.jsonl at df4dfd1, verdict correct; snapshot subclass-corrections-df4dfd1) found wrong; the near-gold overlay carries the corrected subclass articles_of_incorporation. The row is not stale: the resolver takes the reviewed subclass and its labels count. The index keeps the Hub subclass until the staged import (gold gate step G4)."
+    }
+  ],
+  "layer_schema": "mailroom-interim-labels/v1",
+  "manifest_hash": "e13f04d2bb86b1b924502eb8a04b0a10b1e19a278df738cbc1e424b99dda2e18",
+  "manifest_schema": "mailroom-labels/manifest/v1",
+  "snapshot_id": "near-gold-2026-11-30-r4",
+  "source": {
+    "builder": {
+      "name": "mailroom_labels.importers.near_gold",
+      "version": "0.1.0"
+    },
+    "commit": "df4dfd1abdf40df875454a04371a83ac3d35a831",
+    "excerpts": {
+      "authority": "The concise excerpt is the evidence of record. full_span is a reference only: it names where the full excerpt is and never overrides the concise one; no check reads through it.",
+      "chars_after": 947538,
+      "chars_before": 1162667,
+      "excerpts": 13570,
+      "marker": "…",
+      "max_chars": 240,
+      "policy": {
+        "name": "overlay-import.yaml",
+        "sha256": "4ed979031f583982166e20ed9f6f6f6111343c14fdd707a2c978f23b96aeb1a8"
+      },
+      "shortened": 646,
+      "shortened_by_value": {
+        "value_exceeds_cap": 40,
+        "value_inside": 123,
+        "value_no_value": 0,
+        "value_not_found": 335,
+        "value_partial": 148
+      },
+      "window": "centred on the label value (importers/excerpts.py); head cut when not found"
+    },
+    "files": [
+      {
+        "path": "data/labels/gold-overlay/contract.jsonl",
+        "rows": 413,
+        "sha256": "43f78e04248653bbe48b79886eaf95e16cb6979c9a5d69a6681ea31d09190851"
+      },
+      {
+        "path": "data/labels/gold-overlay/corporate_record.jsonl",
+        "rows": 447,
+        "sha256": "ea1808f56ba58221dacda7a4673d4f8569183d1667e4ddc596b34253e91f243e"
+      },
+      {
+        "path": "data/labels/gold-overlay/correspondence.jsonl",
+        "rows": 1000,
+        "sha256": "55dc2afac2ddba9052fef80cbac69accdd5cb5fa8ca419834c41a21a42a28aad"
+      },
+      {
+        "path": "data/labels/gold-overlay/merger_agreement.jsonl",
+        "rows": 62,
+        "sha256": "8f038ff111bf35d183a9231e2ecdfd238eb2e79d000a3b85dee2bb8537d04f44"
+      }
+    ],
+    "label_counts": {
+      "contract": {
+        "near_gold:opus_reviewed_accept": 519,
+        "near_gold:opus_reviewed_accept_check": 65,
+        "near_gold:opus_reviewed_correct": 146,
+        "near_gold:reviewed_accept": 292,
+        "near_gold:reviewed_correct": 21,
+        "near_gold:two_pass_agree": 2505
+      },
+      "corporate_record": {
+        "near_gold:opus_reviewed_accept": 1169,
+        "near_gold:opus_reviewed_accept_check": 12,
+        "near_gold:opus_reviewed_correct": 21,
+        "near_gold:reviewed_accept": 4,
+        "near_gold:reviewed_accept_check": 3,
+        "near_gold:reviewed_correct": 5,
+        "near_gold:two_pass_agree": 1103
+      },
+      "correspondence": {
+        "near_gold:opus_reviewed_accept": 1380,
+        "near_gold:opus_reviewed_accept_check": 16,
+        "near_gold:opus_reviewed_correct": 2508,
+        "near_gold:reviewed_accept": 1,
+        "near_gold:reviewed_correct": 835,
+        "near_gold:two_pass_agree": 2259
+      },
+      "merger_agreement": {
+        "near_gold:opus_reviewed_accept": 112,
+        "near_gold:opus_reviewed_accept_check": 5,
+        "near_gold:opus_reviewed_correct": 5,
+        "near_gold:reviewed_accept": 5,
+        "near_gold:reviewed_accept_check": 2,
+        "near_gold:two_pass_agree": 580
+      }
+    },
+    "native": {
+      "builder": "scripts/gold_labels.py overlay",
+      "built_at": "2026-11-30T23:56:49Z",
+      "catalog_manifest_sha256": "7404af71889bb73b59f9cb481d461e402ea7ce2fef20d6fde17e681d38e99910",
+      "gate_run": "gold-labels-7404af71889b",
+      "rules": {
+        "exported_statuses": [
+          "near_gold"
+        ],
+        "near_empty_chars": 200,
+        "truth_statuses": []
+      },
+      "schema": "mailroom-interim-labels/v1",
+      "status": "near-gold candidates for the Mailroom-Corpus-EDA master copy; gold only with a reviewer's initials there (EDA #65)"
+    },
+    "path": "data/labels/gold-overlay",
+    "rejected_lines": [],
+    "repository": "Exios66/local-mailroom-sandbox",
+    "source_manifest": {
+      "path": "data/labels/gold-overlay/MANIFEST.json",
+      "sha256": "e5ebdb7b90b4115448bbb979d5deff54eac67a13b0b527738e9d20ee9ae72c69"
+    }
+  }
+}

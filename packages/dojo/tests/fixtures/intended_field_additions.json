@@ -1,0 +1,12 @@
+{
+  "description": "Fields the scoring profile declares on purpose beyond the frozen old registry (old_registry_field_types.json, which is never edited). Each entry: class, field, type, reason, changelog (the score-changelog section that records it). test_profile_loading.py fails on a declared field that differs from the frozen registry and is not listed here, and on a listed addition that no longer occurs or has another type.",
+  "additions": [
+    {
+      "class": "merger_agreement",
+      "field": "agreement_date",
+      "type": "date",
+      "reason": "Core extraction schema plan, step 0.3 (decision 2): the sandbox's near-gold merger labels carry agreement_date, a proposed core merger field, and the labels profile gains it through profile-extensions.yaml; the scoring profile must declare it so a merger run is scored on it as a date.",
+      "changelog": "Intended additions (core extraction schema, step 0.3)"
+    }
+  ]
+}

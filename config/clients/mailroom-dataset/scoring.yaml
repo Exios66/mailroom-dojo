@@ -13,7 +13,7 @@
 
 profile_format: 1
 client: mailroom-dataset
-version: "2026-11-18"
+version: "2026-12-03"
 
 # The residual label: what a subclass that folds onto nothing becomes.
 unknown_label: other
@@ -501,6 +501,9 @@ classes:
       target: name
       merger_sub: entity_list:name
       signatories: entity_list:name
+      # Added 2026-12-03 (core extraction schema plan, step 0.3): the sandbox's
+      # near-gold labels carry it; listed in tests/fixtures/intended_field_additions.json.
+      agreement_date: date
       effective_date: date
       effective_time: free_text
       governing_law: name

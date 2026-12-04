@@ -26,7 +26,7 @@ from mailroom_dictionaries import load_dictionary, parse_field_type, shipped_dic
 urgency = load_dictionary("urgency")
 urgency.require("Time Sensitive")        # "time-sensitive"; raises VocabularyError if unknown
 urgency.normalize("soon")                # None
-load_dictionary("label_statuses").rank("gold")   # 1: gold wins over hub, interim, near_gold
+load_dictionary("label_statuses").rank("gold")   # 1: gold wins over staged, hub, interim, near_gold
 parse_field_type("entity_list:name")     # FieldType(base="entity_list", element="name")
 shipped_dictionaries().manifest()        # {name: {"version", "hash", "origin"}}: pin it on a run
 ```

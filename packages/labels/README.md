@@ -15,6 +15,10 @@ PyPI, where no such package of ours is published.
 mailroom-labels verify [--strict] --profile config/clients/<client>/profile.yaml labels/<snapshot>...
 mailroom-labels coverage --profile ... --json-out c.json --md-out c.md labels/<snapshot>...
 mailroom-labels import-hub|import-interim|import-near-gold|import-review --out labels/<snapshot> ... [--check]
+mailroom-labels import-subclass-corrections --out labels/<snapshot> --source-file ... --source-path ... \
+    --repository ... --commit <40-hex> [--check]
+mailroom-labels import-splits --out config/clients/<client>/splits/<split> --source-file ... --source-manifest ... \
+    --source-path ... --repository ... --commit <40-hex> --index labels/<hub snapshot> [--check]
 ```
 
 `verify` exits 0 with no error and 1 with any error; warnings fail it only under
@@ -29,26 +33,43 @@ profile errors exit 2. The importers read parquet, so they need the `import` ext
 
 | Module | What it does |
 | --- | --- |
-| `models.py` | Frozen models: `LayerRecord`, `LayerFact`, `CorpusEntry`, `FieldLabel`, `DocumentLabels`, `Finding`, `SnapshotManifest`; the ranks and status words |
-| `errors.py` | Typed errors: `ManifestMissing`, `ManifestMismatch` (with `kind`), `UnknownSnapshotSchema`, `CorruptLine` (file and line), `DuplicateSnapshot`, `ProfileError` |
-| `profile.py` | `ClientProfile` and `load_profile`: classes, fields, Dojo field types, vocabularies, precedence |
+| `models.py` | Frozen models: `LayerRecord`, `LayerFact`, `CorpusEntry`, `FieldLabel` (with its `tier`), `DocumentLabels` (with `fields_by_tier`), `Finding`, `SnapshotManifest`; the ranks, status words and tiers |
+| `errors.py` | Typed errors: `ManifestMissing`, `ManifestMismatch` (with `kind`), `UnknownSnapshotSchema`, `CorruptLine` (file and line), `DuplicateSnapshot`, `ProfileError`, `ConfigError` (label sets and other client config files, every problem listed) |
+| `profile.py` | `ClientProfile` and `load_profile`: classes, fields, Dojo field types, vocabularies, precedence, tiers (`tier_of`) |
 | `snapshot.py` | `write_snapshot`, `build_manifest`, `load_snapshot` (verifies before reading), `load_snapshot_set`, `snapshot_refs`, `label_snapshot_ids`; `LabelSnapshot.rows()` streams the raw native rows |
-| `labelset.py` | `load_label_set`, `LabelSet`, `QualityGateFailed`: the set-level surface a scorer uses |
-| `layers.py` | Readers for the four native snapshot kinds (`hub`, `interim`, `near_gold`, `review`) and read-time upgrades |
-| `resolve.py` | `resolve`: the precedence, staleness and scorability rules |
+| `labelset.py` | `load_label_set`, `LabelSet`, `QualityGateFailed`: the set-level surface a scorer uses; `load_label_set_names` and `label_set_directories` read the client's named sets (`label-sets.yaml`) |
+| `layers.py` | Readers for the five native snapshot kinds (`hub`, `interim`, `near_gold`, `review`, `staged`), read-time upgrades (review v1 to v2) and the gate-only gold rule |
+| `resolve.py` | `resolve`: the precedence, staleness and scorability rules; a reviewed subclass correction that fits the index (`layers.corrected_subclasses`) is the document's subclass, and a label made for it is not stale |
 | `quality.py` | `check`, `check_dirs`, `verify`: typed findings for every data-quality check |
 | `findings.py` | Finding kinds and their severities |
-| `coverage.py` | Scorable documents and fields per class, by status and rank; JSON and Markdown |
-| `importers/` | `hub.py`, `interim.py`, `near_gold.py` (both on `overlay.py`), `review.py`, `common.py`: pure, deterministic builders from files already on disk |
-| `cli.py` | `mailroom-labels verify`, `coverage` and the four `import-*` commands |
+| `coverage.py` | Scorable documents and fields per class, by status, rank and tier; JSON and Markdown |
+| `evidence.py` | `field_evidence`, `evidence_from_files`, `render_evidence_markdown`: per profile field, labelled and valued documents per set and tier, dominant and within-subclass shares, scope from the scoring profile (verified documents of a named label set only) |
+| `splits.py` | `load_splits`, `build_splits`, `SplitAssignments`: committed split assignments with their manifest and retired lists (`is_retired`, `retired()`), checked against the corpus index (every document exactly one set) |
+| `importers/` | `hub.py`, `interim.py`, `near_gold.py` (both on `overlay.py`; value-centred concise excerpts and their `full_span` pointers in `excerpts.py`), `review.py`, `subclass_corrections.py` (reviewed subclass decisions only, never their evidence text or notes), `common.py`: pure, deterministic builders from files already on disk |
+| `evidence_rules.py` | `load_evidence_rules`, `load_contract_scales`, `scope_measures`, `failing_rules`, `judge_report`, `judged_evidence_from_files`: the client's `extraction-schema/evidence-rules.yaml` (schema v2: every threshold, bar scaled to the scope's documents, tier weight, simple type, descriptive field and field that needs a contract; `status: provisional`) applied to the field evidence report, each field passing or naming its failing rules from a closed set, with the measures and bars; per class `passing_fields` and `unconfirmed_only_fields` |
+| `cli.py` | `mailroom-labels verify`, `coverage`, `evidence`, the five snapshot `import-*` commands, `check-full-spans` and `import-splits` |
 
 Scripts (`scripts/`): `fetch_hub.py` downloads pinned Hub files and verifies each against
 the dataset's `manifest.txt`, deleting any download that fails or does not match (the only
 code here that touches the network);
-`build_profile.py` writes the client profile from the dataset's EDA schemas and the Hub
-(`--check` compares); `labels_report.py` writes the data-quality and coverage reports in
+`build_profile.py` writes the client profile from the dataset's EDA schemas, the Hub and the
+workspace's `profile-extensions.yaml` (`--extensions`: fields the EDA registry lacks, each with
+its type and reason; a field another source already defines is refused, and the file's sha256 is
+in the profile header) (`--check` compares); with `--reuse-sources <generated profile>` instead of `--eda-dir`,
+`--eda-commit` and `--hub-dir` it rebuilds offline, copying `dataset`, `vocabularies` and
+`classes` byte for byte from that profile and recomputing only the code tables (`precedence`,
+`scorable_statuses`, `tiers` and `legacy_gold_reviews`), and its header says so; with that notice taken out, its output
+is byte for byte a full build's (`tests/test_build_profile_reuse.py`). That mode does not
+re-verify the source hashes, and it trusts the reused blocks as they are: a hand edit to
+`dataset`, `vocabularies` or `classes` in the reused profile is carried over, and nothing
+offline detects it or any other staleness against the sources (only the header's sha256 of
+the reused text records what was copied). The next time the EDA checkout and a Hub download
+are available, run a full build from the sources and `--check` it; `labels_report.py` writes the data-quality and coverage reports in
 `docs/reports/labels/` with our own tokens only (a label value appears as its type, size and
-a short sha256, never as text); `derive_review_snapshot.py` derives a new review snapshot whose
+a short sha256, never as text); `field_evidence_report.py --date <date>` writes `field-evidence-<date>.json` and `.md` in
+`docs/reports/labels/` for the `current` label set, counted on the evidence rules'
+`count_tiers` and judged by them (`--check` compares);
+`derive_review_snapshot.py` derives a new review snapshot whose
 notes name the reviewing role instead of a person's initials (`--check` compares; see
 "Rebuild the committed snapshots" below).
 
@@ -59,19 +80,60 @@ notes name the reviewing role instead of a person's initials (`--check` compares
 | `hub` | `mailroom-labels/hub/v1`: one row per dataset document, with `fields.<f>.{value, presence}` | `hub` (populated), `hub:absent` (documented absence or `not_applicable`) | `hub` |
 | `interim` | `mailroom-interim-labels/v1` (sandbox interim overlay) | `interim:correction`, `interim:gap_fill`, `interim:derived`, `interim:disputed` (never truth) | `interim` |
 | `near_gold` | `mailroom-interim-labels/v1` (sandbox near-gold overlay, `basis: near_gold:<how>`) | `near_gold` | `near_gold` |
-| `review` | `mailroom-labels/review/v1`: one decision per line | `review:gold` (reviewer model `human`), `review:near_gold` (any other reviewer) | `gold`, `near_gold` |
+| `review` | `mailroom-labels/review/v2` (current; v1 is read through an upgrade): one decision per line | `review:gold` (only a decision whose `gate` names a round and its signer, taken as written until G6 checks it against a signed round file, or a v1 human decision), `review:near_gold` (any other) | `gold`, `near_gold` |
+| `staged` | `mailroom-labels/staged/v1`: one row per document of a staged overlay cut (rc.19), with `fields.<f>.{value, presence}` | `staged` | `staged` |
 
 The Hub has two ranks because the sandbox treats them differently: interim `gap_fill` and
 `derived` replace a Hub documented absence or `not_applicable` (`apply_overlay` skips only
 a populated Hub field), while a near_gold label never replaces any Hub presence code
-(`apply_near_gold`). The mailroom precedence is `review:gold`, `interim:correction`, `hub`,
-`review:near_gold`, `interim:gap_fill`, `interim:derived`, `hub:absent`, `near_gold`.
+(`apply_near_gold`). The mailroom precedence is `review:gold`, `interim:correction`, `staged`,
+`hub`, `review:near_gold`, `interim:gap_fill`, `interim:derived`, `hub:absent`, `near_gold`:
+`staged` sits just above `hub` and the older ranks keep their order (ADR-0011).
+
+**Review rows v2 and the gate.** A v2 decision is a v1 decision plus `reviewer.id` and
+`reviewer.initials` (id a name or null, initials 2 to 6 capital letters or null) and a `gate`
+block, null or `{round_id, basis, signed_by}` with `basis` one of `human_decision`,
+`human_audit`, `model_accept_in_passed_round` or `legacy_human` and `signed_by` initials or
+null. Only a decision whose gate names a round and a signature is `review:gold`; a person's
+decision with no gate, or with a null `signed_by` or `round_id`, is `review:near_gold`. A
+signature that is not initials, or a signed `human_decision` or `human_audit` row whose
+reviewer has no initials, is a `malformed_record`, and so is a v1 row whose reviewer already
+carries an `id` or `initials` (the upgrade never overwrites them). A v1 human decision upgrades to the gate
+`{round_id: null, basis: legacy_human, signed_by: null}`, which is gold **only** in a review
+snapshot the client profile pins under `legacy_gold_reviews` (snapshot id and manifest hash:
+the committed pre-gate desk decisions, `gold-review-2026-11-18-r2`); in any other v1 snapshot
+it is `review:near_gold`. `legacy_human` in a native v2 file is never gold. A basis that does
+not fit the reviewer (`human_*` from a model, `model_accept_in_passed_round` from a person) is
+a `malformed_record`. `import-review` writes v2 with a null `gate` and null reviewer id and
+initials, so a desk log or decision file imported today is silver (`review:near_gold`), a
+person's decisions included; a decision line that carries its own `gate` is a rejected line.
+A gold decision that confirms a Hub label (same value and presence as the field's `hub` or
+`hub:absent` label, any gate basis) does not make it gold: the resolver keeps the Hub label,
+status `hub`, tier ground truth, with the decision in `layers_seen`; a gold decision that
+differs from the Hub's label, or where the Hub has none, is gold. The same holds for a
+`staged` value: one whose value and presence equal the field's non-stale `hub` or `hub:absent`
+label resolves as that Hub label (status `hub`, tier ground truth, the staged row in
+`layers_seen`), so only a cell where the staged value differs from the Hub becomes silver.
+
+**Tiers.** The profile's `tiers` puts every status word in exactly one label tier: `gold`
+(`gold`), `ground_truth` (`hub`) and `silver` (`interim`, `near_gold`, `staged`). A status in
+no tier or in two fails the profile load. Every `FieldLabel` carries its `tier`;
+`scorable_fields` ignores it, so silver stays scorable. "silver" is never a status word. The
+label `tiers` map is not a field's own `tier` key (`tier1`, `tier2` under `classes.<c>.fields`),
+which says how much a field weighs.
 
 The exact field-by-field shapes are in the `layers.py` docstring. The client profile's
 `precedence` orders the ranks (highest first); a rank it leaves out is never truth, and
 `interim:disputed` can never be listed. A label whose content hash or class disagrees with
 the Hub corpus index is stale: it is never truth, and its document is unverified, so the
-document has no scorable fields but does not block any other.
+document has no scorable fields but does not block any other. A staged label's subclass is
+the sandbox's reviewed subclass correction, not a disagreement: it becomes the document's
+subclass, and only two staged labels naming different subclasses make the document stale
+(and `verify` reports a `staged_subclass_conflict` error naming the document and the
+snapshots on each side). `DocumentLabels.subclass_source` says where the subclass came from:
+`hub` (the corpus index), `staged` (a staged correction) or `layer` (no index entry). The
+subclass travels on a staged row's field labels, so a staged row with no fields is a
+`malformed_record`, never a correction dropped silently.
 
 ## Snapshots
 
@@ -158,27 +220,43 @@ mailroom-labels import-interim --out labels/interim-2026-11-01 --source-dir <san
 mailroom-labels import-near-gold --out labels/near-gold-2026-11-17 --source-dir <sandbox>/data/labels/gold-overlay \
     --source-path data/labels/gold-overlay --repository Exios66/local-mailroom-sandbox \
     --commit 93f298c2c03c58d36c5ef15874736c6ea211d9ab --check
+mailroom-labels import-near-gold --out labels/near-gold-2026-11-30-r4 --source-dir <sandbox at df4dfd1>/data/labels/gold-overlay \
+    --source-path data/labels/gold-overlay --repository Exios66/local-mailroom-sandbox \
+    --commit df4dfd1abdf40df875454a04371a83ac3d35a831 \
+    --known-warnings config/clients/mailroom-dataset/known-warnings.yaml \
+    --excerpt-policy config/clients/mailroom-dataset/overlay-import.yaml --check
+mailroom-labels check-full-spans --snapshot labels/near-gold-2026-11-30-r4 --source-root <sandbox at df4dfd1>
+mailroom-labels import-subclass-corrections --out labels/subclass-corrections-df4dfd1 \
+    --source-file <sandbox at df4dfd1>/data/labels/review/subclass_corrections.jsonl \
+    --source-path data/labels/review/subclass_corrections.jsonl --repository Exios66/local-mailroom-sandbox \
+    --commit df4dfd1abdf40df875454a04371a83ac3d35a831 --check
 ```
 
-`<sandbox>` is a checkout of the sandbox at that commit. The committed review snapshot
-`labels/gold-review-2026-11-18-r2` is derived from the imported snapshot
-`gold-review-2026-11-18` (manifest `cf19afd1b077056bc64d2d666bafb23f2bfe301d1c3f19b64121f7e50895c6bf`,
-not kept in the tree): `scripts/derive_review_snapshot.py` copies every row and only replaces
-the reviewer's initials at the start of a note with `review desk`; its manifest keeps the
-import's `source` and records the derivation under `source.derived_from`. The import's inputs
-(path, rows and sha256 of each decision file and the desk log) are in
-`labels/gold-review-2026-11-18-r2/manifest.json` (`source.files`, kept from the import); its
-decision files are project files, not in a public repository, so the import is rebuilt with
-`import-review --decisions-root <dir> --decisions <file>... --desk-root <sandbox> --desk
-data/labels/review/human_reviews.jsonl --provenance <json>` against copies whose sha256
-matches, then derived (`--source` is that import's output directory, named
-`gold-review-2026-11-18`):
+`--excerpt-policy` replaces each evidence excerpt longer than the configured cap (never a label
+value) by a concise excerpt: a window centred on the label value, cut at word boundaries with the
+policy's marker (`importers/excerpts.py`). The span gains a `full_span` pointer (no text) and, when
+the value itself is longer than the cap, `value_exceeds_cap`; the manifest records the cap, the
+authority statement (the concise excerpt is the evidence of record) and counts. The earlier
+imports were built without it and rebuild without it. `check-full-spans` re-derives every concise
+excerpt from its pointer against a source checkout whose files have the pinned sha256.
 
-```bash
-python packages/labels/scripts/derive_review_snapshot.py --source <dir>/gold-review-2026-11-18 \
-    --out labels/gold-review-2026-11-18-r2 \
-    --known-warnings config/clients/mailroom-dataset/known-warnings.yaml --check
-```
+`<sandbox>` is a checkout of the sandbox at that commit (for the 2026-11-30 snapshot, the files
+at `df4dfd1` read with `git show`, for example). The committed review snapshot
+`labels/gold-review-2026-11-18-r2` is **frozen: it is never rebuilt**. It was derived from the
+imported snapshot `gold-review-2026-11-18` (manifest
+`cf19afd1b077056bc64d2d666bafb23f2bfe301d1c3f19b64121f7e50895c6bf`, not kept in the tree), whose
+decision files are project files, not in a public repository: `scripts/derive_review_snapshot.py`
+copied every row and only replaced the reviewer's initials at the start of a note with
+`review desk`; its manifest keeps the import's `source` (path, rows and sha256 of each decision
+file and the desk log, `source.files`) and records the derivation under `source.derived_from`.
+The recipe that wrote it cannot reproduce it today: `import-review` now writes
+`mailroom-labels/review/v2` and the derivation copies its source's layer schema, so a rebuild
+would be a v2 snapshot with another manifest hash. The client profile pins this snapshot's id
+and manifest hash under `legacy_gold_reviews`, and only that pinned v1 snapshot reads its 8 human
+desk decisions as gold `legacy_human`; a pinned id that loads with another hash or layer schema
+is a `legacy_pin_mismatch` error in `mailroom-labels verify`, never 8 gold labels silently read
+as near_gold. `derive_review_snapshot.py` stays for new review snapshots, which are v2 and
+silver until a signed gate round.
 
 A committed snapshot is never rewritten in place: `--check` must report it identical. An intended
 data change is written as a new snapshot (a new `--out labels/<new-id>` and a new id), after which
@@ -205,6 +283,9 @@ for doc in labels.documents():   # resolved DocumentLabels, sorted by document i
     doc.scorable_fields, doc.fields
 labels.snapshot_refs()      # [{snapshot_id, kind, manifest_hash}, ...]
 labels.label_snapshot_ids() # Run.label_snapshot_ids: ["<snapshot_id>@<manifest_hash>", ...]
+# or a named set of config/clients/mailroom-dataset/label-sets.yaml:
+from mailroom_labels import label_set_directories
+current_dirs = label_set_directories("config/clients/mailroom-dataset/label-sets.yaml", "current", "labels")
 ```
 
 `documents()` and `document(id)` hand out copies of list and dict label values, so

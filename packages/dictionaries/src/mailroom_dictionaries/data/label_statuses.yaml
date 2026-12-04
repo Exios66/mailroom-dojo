@@ -1,25 +1,38 @@
 name: label_statuses
-version: 2
+version: 3
 description: >-
   The status every ground-truth label keeps, by precedence. The rank rule: when two layers
-  label the same field, the lower rank wins. Gold reviewer decisions sit on top (rank 1);
-  below them the layers apply Hub, then interim, then near_gold, each filling only what the
-  layers above it leave unlabelled (an interim correction is the one exception: see its entry).
-  Two nuances from the Dojo's label policy: the near_gold layer is opt-in there, and an interim
+  label the same field, the lower rank wins. Gold decisions of a signed gold gate round sit on
+  top (rank 1); the staged overlay cut (rc.19) sits just above the Hub (rank 2, ADR-0011); below
+  them the layers apply Hub, then interim, then near_gold, each filling only what the layers
+  above it leave unlabelled (an interim correction is the one exception: see its entry). Two
+  nuances from the Dojo's label policy: the near_gold layer is opt-in there, and an interim
   correction is compared with the Hub value as published, before stale labels are dropped.
-  Precedence does not change. Source: docs/specs/2026-11-18-lean-rewrite-design.md (R6,
-  "Labels package") and llm-dojo-scoring llm_dojo_scoring/schemas/label_policy.py.
+  Each status belongs to one label tier: gold; ground truth (hub); silver (staged, interim,
+  near_gold). Source: docs/specs/2026-11-18-lean-rewrite-design.md (R6, "Labels package"),
+  docs/adr/0011-label-tiers-gold-ground-truth-silver.md and llm-dojo-scoring
+  llm_dojo_scoring/schemas/label_policy.py.
 ordered: true
 entries:
   - key: gold
     label: Gold
     rank: 1
-    description: A gold-label review decision, recorded with the reviewer's initials.
+    description: >-
+      A decision of a signed gold gate round, recorded with its round, basis and initials
+      (tier gold). A person's review outside a gate round is not gold.
     attributes:
-      applies_when: always; a reviewer decision overrides every other layer
+      applies_when: always; a gold decision overrides every other layer
+  - key: staged
+    label: Staged
+    rank: 2
+    description: >-
+      A value of the staged overlay cut, the sandbox's rc.19 merge of the Hub, interim,
+      near-gold and reviewed layers (schema mailroom-labels/staged/v1; tier silver).
+    attributes:
+      applies_when: the staged cut labels the field and no gold decision or interim correction does
   - key: hub
     label: Hub
-    rank: 2
+    rank: 3
     description: >-
       A label published in the pinned mailroom dataset (Lucius-Morningstar/mailroom-dataset),
       less the labels the Dojo's label policy drops as stale.
@@ -27,7 +40,7 @@ entries:
       applies_when: the dataset publishes a label that is not stale
   - key: interim
     label: Interim
-    rank: 3
+    rank: 4
     description: >-
       A Claude-generated label built from gate-accepted, grounded extractions (schema
       mailroom-interim-labels/v1). A gap fill applies only where the Hub has no label; a
@@ -36,7 +49,7 @@ entries:
       applies_when: the Hub has no label, or a correction still matches the Hub value it corrects
   - key: near_gold
     label: Near-gold
-    rank: 4
+    rank: 5
     description: >-
       A Claude-generated label from two agreeing passes or an Opus review. It fills only fields
       that neither the Hub nor an interim label covers.

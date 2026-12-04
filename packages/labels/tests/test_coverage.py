@@ -9,7 +9,7 @@ from pathlib import Path
 from labels_testkit import make_snapshot, near_gold_row, profile
 from mailroom_labels.coverage import coverage, render_markdown
 from mailroom_labels.layers import corpus_index, read_layers
-from mailroom_labels.models import RANKS, STATUS_WORDS
+from mailroom_labels.models import RANKS, STATUS_WORDS, TIERS
 from mailroom_labels.resolve import resolve
 from mailroom_labels.snapshot import load_snapshot_set, snapshot_refs
 
@@ -20,11 +20,24 @@ def docs_and_refs(dirs):
     return resolve(read.records, profile(), corpus_index(read.corpus)), snapshot_refs(snaps)
 
 
+TIER_OF = {
+    "gold": "gold",
+    "hub": "ground_truth",
+    "interim": "silver",
+    "near_gold": "silver",
+    "staged": "silver",
+}
+
+
 def cell(scorable: int = 0, status: dict | None = None, rank: dict | None = None) -> dict:
+    by_tier = dict.fromkeys(TIERS, 0)
+    for s, n in (status or {}).items():
+        by_tier[TIER_OF[s]] += n
     return {
         "scorable": scorable,
         "by_status": {s: (status or {}).get(s, 0) for s in STATUS_WORDS},
         "by_rank": {r: (rank or {}).get(r, 0) for r in RANKS},
+        "by_tier": by_tier,
     }
 
 
@@ -119,9 +132,9 @@ def test_markdown_rows(snapshot_dirs) -> None:
     md = render_markdown(coverage(docs, profile(), refs))
     assert "Documents: 4; verified: 4; with a scorable field: 4; scorable labels: 11." in md
     assert md.index("## filing") < md.index("## letter")
-    # | field | scorable | hub interim near_gold gold | ranks in RANKS order |
-    assert "| sender | 3 | 1 | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 1 |" in md
-    assert "| filing_id | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |" in md
+    # | field | scorable | statuses in STATUS_WORDS order | ranks in RANKS order | tiers in TIERS order |
+    assert "| sender | 3 | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 1 | 0 | 1 | 2 |" in md
+    assert "| filing_id | 0 |" + " 0 |" * 17 in md
 
 
 def test_markdown_escapes_a_pipe_in_a_field_name(snapshot_dirs) -> None:
@@ -144,3 +157,5 @@ def test_markdown_headers_name_status_and_rank_columns_apart(snapshot_dirs) -> N
     cols = [c.strip() for c in header.strip("|").split("|")]
     assert len(cols) == len(set(cols)), "two columns share a name"
     assert "status hub" in cols and "rank hub" in cols
+    assert "status staged" in cols and "rank staged" in cols
+    assert cols[-3:] == ["tier gold", "tier ground_truth", "tier silver"]

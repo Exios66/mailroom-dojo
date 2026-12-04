@@ -13,7 +13,8 @@ multi-repo dependency mess from growing back: no commit pins between packages, n
 copies, one version, one CI (`AGENTS.md`, section 3).
 
 The design (the master plan) is `docs/specs/2026-11-18-lean-rewrite-design.md`. Each
-project has a dated build plan in `docs/plans/`.
+project has a dated build plan in `docs/plans/`. `docs/plans/README.md` says which design is
+current and what a later design overrides; read it before any design or plan.
 
 ## Quick start
 
@@ -118,7 +119,9 @@ mailroom-dojo/
 │       (each package: pyproject.toml, README.md, src/<module>/, tests/, scripts/)
 ├── config/                    everything tuned without code (from project 2 on)
 │   ├── clients/<client>/      a client profile: document classes, schemas, thresholds, label snapshot
-│   │   └── mailroom-dataset/  profile.yaml (from build_profile.py), known-warnings.yaml, hub-revisions.yaml, scoring.yaml (the Dojo's scoring profile)
+│   │   └── mailroom-dataset/  profile.yaml (from build_profile.py and profile-extensions.yaml), known-warnings.yaml, hub-revisions.yaml, label-sets.yaml (named snapshot sets), overlay-import.yaml (evidence excerpt cap of the overlay importers), scoring.yaml (the Dojo's scoring profile)
+│   │       ├── extraction-schema/  evidence-rules.yaml (the provisional evidence rules a schema field must pass)
+│   │       └── splits/        split assignments, one folder per split (runbook-v2/: assignments.jsonl, heldout-retired.ids and the manifest, from import-splits)
 │   ├── review/                review-desk rules (default.yaml) and the reviewer roster (reviewers.yaml)
 │   ├── policies/              routing policies (one file each; its hash is stored on every run)
 │   ├── prices/                the price sheet, read by the Dojo's cost layers and the launcher's spend gate; Dojo D5 creates it (project 3)
@@ -133,7 +136,7 @@ mailroom-dojo/
 │   ├── handoff/               dated notes handing a chunk of work to the next session
 │   ├── label-roadmap/         dated label coverage catalogs behind the label repair and revision roadmap issue
 │   └── reports/               gate reports, written by scripts
-│       └── labels/            label data-quality, coverage and sandbox cross-check reports
+│       └── labels/            label data-quality, coverage, field evidence and sandbox cross-check reports
 ├── scripts/                   workspace checks: dependency boundaries, this layout map, session links, dictionary sources
 ├── tests/                     workspace-level tests (the dependency rule, hashing parity, the checks in scripts/, the knowledge-wiki generator)
 ├── knowledge/                 the LLM-maintained wiki and its knowledge graph (rules: `knowledge/_meta/SCHEMA.md`)
