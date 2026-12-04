@@ -350,7 +350,7 @@ def test_the_report_header_names_the_current_set_and_every_input_hash() -> None:
         "gold-review-2026-11-18-r2": "4e8266d64f0d",
         "hub-ccd040f6": "9b4eec646758",
         "interim-2026-11-01": "1ddc940d6320",
-        "near-gold-2026-11-30-r3": "ef6271c8aa68",
+        "near-gold-2026-11-30-r4": "e13f04d2bb86",
         "subclass-corrections-df4dfd1": "842e432b6d1c",
     }
     assert r["split"] == {

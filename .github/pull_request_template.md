@@ -72,5 +72,6 @@ Commit: `<short sha>`
 - [ ] Package boundaries hold; tuning lives in `config/` or `labels/`, not in code
 - [ ] Docs, `AGENTS.md`, `CLAUDE.md` and package READMEs match; every path, count and command named exists
 - [ ] No real model call, paid run or hosted write without the owner's go-ahead
+- [ ] Knowledge wiki: the page `.claude/rules/wiki-upkeep.md` names for this change is updated, or no wiki page is affected
 - [ ] No session links or Claude Code footers in commits or this description
 - [ ] Squash-merge message drafted above
