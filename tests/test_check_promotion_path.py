@@ -15,7 +15,7 @@ from check_promotion_path import (
     read_pull_request,
 )
 
-REPO = "Exios66/mailroom-dojo"
+REPO = "example-owner/mailroom-dojo"
 FORK = "someone/mailroom-dojo"
 
 # (base, head, labels, head_repo, active, allowed)
