@@ -225,6 +225,19 @@ def test_rates_are_out_of_fold():
     assert (fit.archived, fit.reviewed, fit.n) == (0, 81, 81)  # its own fold never saw it
 
 
+def test_pooled_rates_are_out_of_fold():
+    """The pooled twin of the test above (PR #67 adversarial review, finding 1): a planted row in a
+    class below ``min_documents`` alone moves the pooled cutoff, and is still reviewed in its own
+    fold, whose pooled training rows never saw it."""
+    wrong = [row(f"w{i:03d}", 0.1 + i / 1000, wrong=True, doc_class="big") for i in range(80)]
+    planted = row("planted", 0.99, doc_class="small")
+    fits = by_class(cross_fit_by_class([*wrong, planted], COSTS, **FIT))
+    assert cutoff_at_min_cost(wrong, COSTS) is None
+    small = fits["small"]
+    assert (small.basis, small.cutoff) == ("pooled", 0.99)  # fitted on every row, the planted one included
+    assert (small.archived, small.reviewed, small.n) == (0, 1, 1)  # its own fold never saw it
+
+
 def test_a_fold_whose_training_rows_lack_a_signal_reviews_its_rows():
     """Regression (PR #67 review): the signal check ran on every row, so a held-out row's own label
     could pass the gate for its fold. The one wrong row's fold trains on safe rows only (no
