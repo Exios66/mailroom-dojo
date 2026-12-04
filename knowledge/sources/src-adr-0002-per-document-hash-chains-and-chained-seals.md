@@ -11,16 +11,11 @@ tags:
 - docs
 bibkey: mailroomdojo-2026-adr-0002-per-document-hash-chains-and-chained-seals
 repo_path: docs/adr/0002-per-document-hash-chains-and-chained-seals.md
-relations:
-- target: planned-engine
-  type: mentions
-  confidence: inferred
-  because: phrase 'the engine' appears 1 time(s); no import name
 ---
 
 # ADR-0002: One hash chain per document, committed by chained seals
 
-Repository path: `docs/adr/0002-per-document-hash-chains-and-chained-seals.md` (at `90651bc`).
+Repository path: `docs/adr/0002-per-document-hash-chains-and-chained-seals.md` (at `2b94334`).
 
 Status line: Accepted
 

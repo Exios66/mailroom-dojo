@@ -16,15 +16,11 @@ relations:
   type: documents
   confidence: extracted
   because: doc lives in packages/dictionaries/
-- target: planned-engine
-  type: mentions
-  confidence: inferred
-  because: phrase 'the engine' appears 1 time(s); no import name
 ---
 
 # mailroom-dictionaries
 
-Repository path: `packages/dictionaries/README.md` (at `90651bc`).
+Repository path: `packages/dictionaries/README.md` (at `2b94334`).
 
 First paragraph: The `mailroom_dictionaries` package holds the workspace's controlled vocabularies (document classes, field types, closed label values, label statuses, review causes and their families, outcomes, decision slots) as versioned YAML data files with a validating loader, plus the glossary. It imports only `mailroom_common`, so every other package can read its vocabularies from here.
 

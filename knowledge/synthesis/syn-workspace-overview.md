@@ -30,7 +30,8 @@ requirements, [[req-r1]] to [[req-r10]], and one dated build plan per project un
 leaf libraries, [[src-adr-0007-shared-leaf-packages]]), [[pkg-record]] (the run record,
 see [[syn-run-record]]), [[pkg-labels]] (label snapshots and coverage), [[pkg-desk]] (the
 human review desk, see [[syn-review-desk]]) and [[pkg-dojo]] (the scoring core, see
-[[syn-dojo]]). **Planned, not built:** [[planned-engine]] and [[planned-launcher]].
+[[syn-dojo]]). [[pkg-engine]] holds only the E1 scaffold so far (#16, `f96635c`); **planned, not
+built:** [[planned-launcher]].
 
 **Tuning is configuration.** Classes, schemas, thresholds, policies, prompts, models and
 labels live in `config/` and `labels/`, versioned and hashed into each run

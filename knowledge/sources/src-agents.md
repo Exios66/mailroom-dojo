@@ -12,10 +12,6 @@ tags:
 bibkey: mailroomdojo-2026-agents
 repo_path: AGENTS.md
 relations:
-- target: planned-engine
-  type: mentions
-  confidence: inferred
-  because: phrase 'the engine' appears 4 time(s); no import name
 - target: planned-launcher
   type: mentions
   confidence: inferred
@@ -24,7 +20,7 @@ relations:
 
 # AGENTS.md: mailroom-dojo manual
 
-Repository path: `AGENTS.md` (at `90651bc`).
+Repository path: `AGENTS.md` (at `2b94334`).
 
 First paragraph: The long-form manual for any agent tool (Claude Code, Cursor, Codex, OpenCode and others) working in this repository. `CLAUDE.md` is the short version that Claude Code loads every session; the binding rules are in `.claude/rules/`. Read the section you need, when you need it.
 
@@ -44,6 +40,7 @@ First paragraph: The long-form manual for any agent tool (Claude Code, Cursor, C
 - [[src-adr-0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring]] (mentions ADR-0009)
 - [[src-adr-0011-label-tiers-gold-ground-truth-silver]] (mentions ADR-0011)
 - [[src-adr-0012-the-gold-gate-and-the-labeling-benchmark]] (mentions ADR-0012)
+- [[src-adr-0014-no-patch-layer]] (mentions ADR-0014)
 - [[src-claude]] (backticked repo path)
 - [[src-claude-agents-adversarial-reviewer]] (backticked repo path)
 - [[src-claude-agents-implementer]] (backticked repo path)

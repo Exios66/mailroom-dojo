@@ -11,16 +11,11 @@ tags:
 - docs
 bibkey: mailroomdojo-2026-plans-2026-12-03-core-extraction-schema-design
 repo_path: docs/plans/2026-12-03-core-extraction-schema-design.md
-relations:
-- target: planned-engine
-  type: mentions
-  confidence: inferred
-  because: phrase 'the engine' appears 6 time(s); no import name
 ---
 
 # Core extraction schema and field admission: design
 
-Repository path: `docs/plans/2026-12-03-core-extraction-schema-design.md` (at `90651bc`).
+Repository path: `docs/plans/2026-12-03-core-extraction-schema-design.md` (at `2b94334`).
 
 Status line: approved by the owner (2026-12-03), with every threshold in it provisional
 
@@ -38,6 +33,7 @@ First paragraph: **Decision records:** ADR-0009, ADR-0010 (replaces section 3), 
 - [[src-agents]] (backticked repo path)
 - [[src-claude]] (backticked repo path)
 - [[src-handoff-2026-12-04-field-contracts]] (backticked repo path)
+- [[src-plans-2026-12-03-design-integration]] (backticked repo path)
 - [[src-plans-2026-12-03-gold-gate-and-subclass-schemas-design]] (backticked repo path)
 - [[src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design]] (backticked repo path)
 - [[src-plans-readme]] (backticked repo path)

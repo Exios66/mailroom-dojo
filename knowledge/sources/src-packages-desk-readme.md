@@ -16,15 +16,11 @@ relations:
   type: documents
   confidence: extracted
   because: doc lives in packages/desk/
-- target: planned-engine
-  type: mentions
-  confidence: inferred
-  because: phrase 'the engine' appears 1 time(s); no import name
 ---
 
 # mailroom-desk
 
-Repository path: `packages/desk/README.md` (at `90651bc`).
+Repository path: `packages/desk/README.md` (at `2b94334`).
 
 Status line: tasks D1 (models, review policy, reviewer registry, `enqueue`, the queue fold), D2
 

@@ -1,0 +1,42 @@
+---
+title: 'Plan: merger and contract schemas built from MAUD and CUAD'
+type: source
+created: '2026-12-04'
+updated: '2026-12-04'
+status: draft
+author: llm
+generated: true
+tags:
+- repo-doc
+- docs
+bibkey: mailroomdojo-2026-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan
+repo_path: docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan.md
+---
+
+# Plan: merger and contract schemas built from MAUD and CUAD
+
+Repository path: `docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan.md` (at `2b94334`).
+
+First paragraph: **Decision records:** ADR-0010 (this plan's family layer extends it for contract and merger), ADR-0011. ADR-0017 (the transform layer) is pending: Task 1 writes it.
+
+## Links (evidence in the repository)
+
+- [[cfg-clients-mailroom-dataset]] (backticked repo path)
+- [[labels-hub-ccd040f6]] (backticked repo path)
+- [[pkg-common]] (names the package)
+- [[pkg-dictionaries]] (backticked repo path, names the package)
+- [[pkg-dojo]] (backticked repo path, names the package)
+- [[pkg-labels]] (backticked repo path, names the package)
+- [[src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass]] (markdown link, mentions ADR-0010)
+- [[src-adr-0011-label-tiers-gold-ground-truth-silver]] (markdown link, mentions ADR-0011)
+- [[src-adr-readme]] (backticked repo path)
+- [[src-claude-rules-label-work]] (backticked repo path)
+- [[src-claude-rules-parallel-work]] (backticked repo path)
+- [[src-claude-rules-pr-flow]] (backticked repo path)
+- [[src-glossary]] (backticked repo path)
+- [[src-labels-readme]] (backticked repo path)
+- [[src-packages-dojo-docs-score-changelog]] (backticked repo path)
+- [[src-packages-dojo-readme]] (backticked repo path)
+- [[src-packages-labels-readme]] (backticked repo path)
+- [[src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design]] (backticked repo path)
+- [[src-plans-readme]] (backticked repo path)

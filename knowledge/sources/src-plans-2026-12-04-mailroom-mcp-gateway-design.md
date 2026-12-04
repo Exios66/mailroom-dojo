@@ -12,10 +12,6 @@ tags:
 bibkey: mailroomdojo-2026-plans-2026-12-04-mailroom-mcp-gateway-design
 repo_path: docs/plans/2026-12-04-mailroom-mcp-gateway-design.md
 relations:
-- target: planned-engine
-  type: mentions
-  confidence: inferred
-  because: phrase 'the engine' appears 15 time(s); no import name
 - target: planned-launcher
   type: mentions
   confidence: inferred
@@ -48,7 +44,7 @@ relations:
 
 # Mailroom MCP gateway: pipeline, scoring and archive integration, and stage contracts
 
-Repository path: `docs/plans/2026-12-04-mailroom-mcp-gateway-design.md` (at `90651bc`).
+Repository path: `docs/plans/2026-12-04-mailroom-mcp-gateway-design.md` (at `2b94334`).
 
 Status line: draft**; the owner settled scope, checker placement, the first lineage and the read-time policy on 2026-12-04 (below)
 
@@ -74,3 +70,4 @@ First paragraph: Date: 2026-12-04. Status: **draft**; the owner settled scope, c
 - [[src-agents]] (backticked repo path)
 - [[src-claude-rules-label-work]] (backticked repo path)
 - [[src-labels-readme]] (backticked repo path)
+- [[src-plans-2026-12-02-engine-plan]] (backticked repo path)

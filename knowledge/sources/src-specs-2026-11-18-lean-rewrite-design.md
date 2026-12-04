@@ -56,16 +56,16 @@ relations:
 
 # Lean Mailroom Rewrite Design
 
-Repository path: `docs/specs/2026-11-18-lean-rewrite-design.md` (at `90651bc`).
+Repository path: `docs/specs/2026-11-18-lean-rewrite-design.md` (at `2b94334`).
 
 First paragraph: 2026-11-18 · JJB
 
 ## Links (evidence in the repository)
 
 - [[pkg-dojo]] (names the package)
+- [[pkg-engine]] (names the package)
 - [[pkg-labels]] (names the package)
 - [[pkg-record]] (names the package)
-- [[planned-engine]] (names the planned package)
 - [[planned-launcher]] (names the planned package)
 - [[req-r1]] (requirement reference)
 - [[req-r10]] (requirement reference)

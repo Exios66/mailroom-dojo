@@ -12,10 +12,6 @@ tags:
 bibkey: mailroomdojo-2026-glossary
 repo_path: docs/glossary.md
 relations:
-- target: planned-engine
-  type: mentions
-  confidence: inferred
-  because: phrase 'the engine' appears 5 time(s); no import name
 - target: planned-launcher
   type: mentions
   confidence: inferred
@@ -144,7 +140,7 @@ relations:
 
 # Glossary
 
-Repository path: `docs/glossary.md` (at `90651bc`).
+Repository path: `docs/glossary.md` (at `2b94334`).
 
 First paragraph: Terms used across the Mailroom workspace. Each entry names the source it is taken from.
 

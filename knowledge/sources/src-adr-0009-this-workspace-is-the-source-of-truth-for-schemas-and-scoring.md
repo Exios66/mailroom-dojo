@@ -11,16 +11,11 @@ tags:
 - docs
 bibkey: mailroomdojo-2026-adr-0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring
 repo_path: docs/adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md
-relations:
-- target: planned-engine
-  type: mentions
-  confidence: inferred
-  because: phrase 'the engine' appears 1 time(s); no import name
 ---
 
 # ADR-0009: This workspace is the source of truth for extraction schemas and scoring alignment
 
-Repository path: `docs/adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md` (at `90651bc`).
+Repository path: `docs/adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md` (at `2b94334`).
 
 Status line: Accepted
 

@@ -4,8 +4,8 @@
 
 Date: 2026-12-03. Status: every call of section 7 is decided by the owner (Q2, Q3, Q9 and Q10 on
 2026-12-03; Q1 and Q4 to Q8 on 2026-12-04, each as recommended). The rest of this document is the
-reasoning behind them; a change to a decided call needs the owner again. One new call is open in
-section 11 (where the fit reads).
+reasoning behind them; a change to a decided call needs the owner again. Section 11's later call
+(where the fit reads) was decided on 2026-12-04: `calibration`.
 F13 to F21 (section 10) come from the review of these drafts.
 
 Three owner decisions landed in two days, on two branches, each written without the others:
@@ -313,13 +313,12 @@ that depends on an open pull request says so and holds only after it merges.
 | S6 | **The threshold registry.** `config/thresholds.yaml` and `mailroom_common.thresholds`, with the gold gate's `gold_gate.*` policy entries: schema `mailroom.thresholds/v1` in PR #61; #68 moves it to `mailroom.thresholds/v2` (adding `per: subclass` and `fit: cost_min_band`, and refusing a v1 file) | PRs #61 and #68, open | every "`config/thresholds.yaml` (planned)" in this document reads "(after PR #61 merges)" |
 | S7 | **Held-out decides nothing**, with one exception: a subclass `add` must replicate on the set `heldout_set` names in `derivation-rules.yaml` | the replication test is on `main` (#29); PR #69 (open) writes the exception into the label rules. On `main` the evidence counts still pool every split; the owner answered on 2026-12-04 to take held-out out of them, a code change the MAUD and CUAD plan schedules first (after PR #35 merges) | Q9 and F15 stand as decided; they are not built until that change lands, and nothing may rely on the pooled counts before then |
 
-**Open for the owner: where the fit reads.** Q3 (decided 2026-12-03) moves `mailroom-dojo fit` to
-the `calibration` set. As built, PR #67's fit reads `dev` only (`FIT_SPLIT = "dev"`, citing the
-threshold design's decision 4, which is what `main` still says: Q3 is written only on this
-branch), and PR #68's band fit inherits it. No gold gate round has run yet, and the first ones are
-planned for `dev` only, so until a round covers `calibration`, a fit there rests on ground truth
-alone. One of the two has to
-change before the fit of section 6, step 8; this document does not choose.
+**Where the fit reads: decided 2026-12-04, `calibration`.** Q3 (2026-12-03) moved `mailroom-dojo
+fit` to the `calibration` set; as built, PR #67's fit read `dev` only (`FIT_SPLIT = "dev"`, citing
+the threshold design's decision 4), and PR #68's band fit inherits it. The owner chose
+`calibration` on 2026-12-04, so #67 and #68 change their fit split before they merge. No gold gate
+round has run yet, and the first ones are planned for `dev` only, so until a round covers
+`calibration`, a fit there rests on ground truth alone.
 
 **The owner's targets** are the cost at about 20 million documents and a small human-review
 backlog. Q2's baseline (the judge and the sorter reviewer on every document) is a one-off

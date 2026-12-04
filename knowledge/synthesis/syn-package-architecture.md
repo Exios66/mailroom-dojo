@@ -35,7 +35,7 @@ packages, vendored copies) cannot grow back. That is [[req-r9]].
 | [[pkg-labels]] | common, dictionaries, record |
 | [[pkg-desk]] | common, dictionaries, record, labels |
 | [[pkg-dojo]] | common, dictionaries, record, labels; never the engine or the desk |
-| [[planned-engine]] | common, dictionaries, record; reads client profiles from `config/` |
+| [[pkg-engine]] | common, dictionaries, record (its boundary test, on `main` since #16); reads client profiles from `config/` |
 | [[planned-launcher]] | all of them |
 
 **Shared leaves.** `common` (errors, strict YAML, hashing, JSONL IO, logging) is

@@ -11,16 +11,11 @@ tags:
 - CLAUDE.md
 bibkey: mailroomdojo-2026-claude
 repo_path: CLAUDE.md
-relations:
-- target: planned-engine
-  type: mentions
-  confidence: inferred
-  because: phrase 'the engine' appears 2 time(s); no import name
 ---
 
 # CLAUDE.md: mailroom-dojo
 
-Repository path: `CLAUDE.md` (at `90651bc`).
+Repository path: `CLAUDE.md` (at `2b94334`).
 
 First paragraph: Workspace for the lean Mailroom rewrite: installable packages around one append-only, hash-chained run record. The engine and launcher write records; the Dojo only reads them and is the one place a run is scored. Python 3.11 or later. The design (the master plan, with requirements R1 to R10) is `docs/specs/2026-11-18-lean-rewrite-design.md`; each project has a dated build plan in `docs/plans/`. **Read `docs/plans/README.md` before any design or plan:** it says which design is current and...
 

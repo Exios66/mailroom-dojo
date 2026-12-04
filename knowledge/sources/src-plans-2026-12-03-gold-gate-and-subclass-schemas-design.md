@@ -11,16 +11,11 @@ tags:
 - docs
 bibkey: mailroomdojo-2026-plans-2026-12-03-gold-gate-and-subclass-schemas-design
 repo_path: docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md
-relations:
-- target: planned-engine
-  type: mentions
-  confidence: inferred
-  because: phrase 'the engine' appears 3 time(s); no import name
 ---
 
 # Subclass schemas, gold and silver labels, the gold gate and the labeling benchmark: design
 
-Repository path: `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md` (at `90651bc`).
+Repository path: `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md` (at `2b94334`).
 
 Status line: approved by the owner (2026-12-03), after a builder check and the owner's answers to it
 

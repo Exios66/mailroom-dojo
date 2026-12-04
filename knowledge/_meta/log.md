@@ -245,3 +245,15 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   `legacy` contract under `config/contracts/` and `scripts/check_stage_contracts.py` (#65).
 - [[syn-work-in-progress]]: the #65 row gone (merged); rows added for #66 and #69; heads
   refreshed for #16, #61, #67 and #68 from GitHub at about 19:15 UTC; #68 is no longer a draft.
+
+## [2026-12-04] ingest | main after #16 and #35
+
+- Ref `origin/main` at `2b94334` (`git fetch origin`, a new branch from it, then `make wiki`).
+- `make wiki`: source pages for the engine plan, ADR-0013, ADR-0014, the engine README and test
+  strategy, the design integration notes, the archive integration design, the launcher operator
+  tools plan (#16) and the MAUD and CUAD build plan (#35); `planned-engine` became [[pkg-engine]].
+- [[syn-package-architecture]] and [[syn-workspace-overview]] point at [[pkg-engine]];
+  [[syn-core-extraction-schemas]] names the build plan and its Task 0 and Task 10.
+- [[syn-work-in-progress]]: the #16, #35 and #66 rows gone (merged); heads refreshed for #67,
+  #68 and #69 from GitHub at about 21:40 UTC; #67 and #68 wait on the fit split moving to
+  `calibration` (owner, 2026-12-04).
