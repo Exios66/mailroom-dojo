@@ -117,9 +117,10 @@ read as the exact decimal it is written as and compared as a fraction, so a tie 
 - The report gets a band table per class and subclass, the judge quality table, the
   projections with judge calls per million, and the review load of the subclasses with no band
   (each with its reviews and share of all reviews, largest first).
-- The fitted YAML stays canonical: the same inputs give the same bytes. An archive-only fit is
-  unchanged apart from the code and registry hashes: the band's registry entries are read, and
-  listed, only when a band decision point has rows, and the rows hash leaves out absent judge keys.
+- The fitted YAML stays canonical: the same inputs give the same bytes. An archive-only fit
+  differs from one made before the band only in its schema line (`v2`, section 5) and its code
+  and registry hashes: the band's registry entries are read, and listed, only when a band
+  decision point has rows, and the rows hash leaves out absent judge keys.
 
 ## 5. Registry changes
 
@@ -131,7 +132,9 @@ read as the exact decimal it is written as and compared as a fraction, so a tie 
 - No grid: the search is exact over the distinct scores.
 - The registry's schema moves to `mailroom.thresholds/v2` (the owner's choice, 2026-12-04): the
   loader refuses a `v1` file, so a registry written for the one-cutoff fit is never read as one
-  that fits bands. The fitted file keeps `mailroom.thresholds_fitted/v1`.
+  that fits bands. The fitted file moves to `mailroom.thresholds_fitted/v2` (as built, PR #68
+  review): a band point holds `low` and `high` per class and subclass, not one `cutoff` per
+  class, so a reader of `v1` must not take it for one.
 
 ## Testing
 

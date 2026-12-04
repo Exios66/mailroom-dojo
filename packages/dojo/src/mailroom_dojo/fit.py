@@ -91,7 +91,9 @@ __all__ = [
     "write_text_atomic",
 ]
 
-SCHEMA = "mailroom.thresholds_fitted/v1"
+#: v2 since the judge band (PR #68): a band point holds ``low`` and ``high`` per class and
+#: subclass where a cutoff point holds one ``cutoff`` per class.
+SCHEMA = "mailroom.thresholds_fitted/v2"
 LABEL_TIERS = ("gold", "ground_truth", "silver")
 #: The label tiers a fit may read (ADR-0011): silver never sets a cutoff.
 FIT_TIERS = ("gold", "ground_truth")
@@ -114,7 +116,8 @@ METHOD_IDS = (
 )
 POLICY_IDS = ("review_ceiling_share",)
 #: The policy a band decision point also reads; read, and listed in the fitted document, only
-#: when a band decision point has rows, so a cutoff-only fit is unchanged.
+#: when a band decision point has rows, so a cutoff-only fit differs from one made before the
+#: band only in its schema line and its code and registry hashes.
 BAND_POLICY_IDS = ("judge_band_class_pool", "judge_max_miss_rate_upper")
 #: How each pairing of a fitted entry's ``per`` and ``fit`` is fitted; any other is refused.
 FIT_KINDS: Mapping[tuple[str, str], str] = MappingProxyType(
@@ -793,7 +796,7 @@ def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str
         | {f"method.{name}" for name in METHOD_IDS}
         | {f"policy.{name}" for name in policy}
     )
-    # Only a fit with a band point carries judge_quality, so a cutoff-only fit is unchanged.
+    # Only a fit with a band point carries judge_quality, so a cutoff-only fit gains no key.
     extra = {"judge_quality": quality} if quality else {}
     return {
         "schema": SCHEMA,

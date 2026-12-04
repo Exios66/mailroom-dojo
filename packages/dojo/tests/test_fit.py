@@ -88,7 +88,7 @@ def test_same_inputs_give_identical_bytes(workspace, tmp_path, band):
 def test_fitted_document_carries_each_class_and_its_signal(workspace):
     """Each class of the fitted id has a basis, its out-of-fold rates and its signal check."""
     doc = fit(workspace["registry"], workspace["rows"], inputs={})
-    assert doc["schema"] == "mailroom.thresholds_fitted/v1"
+    assert doc["schema"] == "mailroom.thresholds_fitted/v2"
     assert sorted(doc["fitted"]) == ["route.archive_cutoff"]
     assert doc["unfitted"] == ["route.judge_band"]
     classes = doc["fitted"]["route.archive_cutoff"]
@@ -806,7 +806,7 @@ def test_a_band_ceiling_breach_is_listed_with_its_class_and_subclass(band_worksp
 
 def test_a_cutoff_only_fit_reads_no_band_policy(workspace):
     """Without judge band rows the fit neither reads nor lists the band's policy, and carries no
-    judge_quality: a cutoff-only fit is what it was before the band existed."""
+    judge_quality: a cutoff-only fit holds the keys it held before the band existed."""
     doc = fit(workspace["registry"], workspace["rows"], inputs={})
     assert sorted(doc["policy"]) == ["review_ceiling_share"]
     assert not any("judge" in entry_id for entry_id in doc["provisional"])
