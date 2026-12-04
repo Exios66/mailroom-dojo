@@ -10,13 +10,15 @@ from __future__ import annotations
 import copy
 import importlib.util
 import json
+import shutil
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from mailroom_common.contracts import check_run, load_contract
+from mailroom_common.contracts import ContractReport, check_run, load_contract
+from mailroom_dictionaries import load_dictionary
 from mailroom_record.blobs import BlobStore
 from mailroom_record.importer.sandbox_run import import_sandbox_run
 from mailroom_record.log import EventLog
@@ -26,6 +28,24 @@ CONTRACT = ROOT / "config/contracts/stages/legacy/v1.yaml"
 FIXTURE = ROOT / "packages/record/tests/fixtures/sandbox_run_min"
 
 Event = dict[str, Any]
+VOCABULARIES = {"review_causes": load_dictionary("review_causes").keys()}
+# The record's synthetic fixture names a review cause the dictionary lacks; the clean copy
+# below swaps it for the dictionary's token, and one test checks the original is caught.
+RAW_CAUSE = '"review_causes": ["low_class_confidence"]'
+CLEAN_CAUSE = '"review_causes": ["sorter_low_confidence"]'
+
+
+def _clean_fixture(dest: Path) -> Path:
+    shutil.copytree(FIXTURE, dest)
+    items = dest / "items.jsonl"
+    text = items.read_text()
+    assert text.count(RAW_CAUSE) == 1
+    items.write_text(text.replace(RAW_CAUSE, CLEAN_CAUSE))
+    return dest
+
+
+def _check(run: Event, events: list[Event]) -> ContractReport:
+    return check_run(load_contract(CONTRACT), run, events, vocabularies=VOCABULARIES)
 
 
 @pytest.fixture(scope="module")
@@ -33,7 +53,7 @@ def imported(tmp_path_factory: pytest.TempPathFactory) -> tuple[Event, list[Even
     base = tmp_path_factory.mktemp("record")
     blobs = BlobStore(base)
     log = EventLog(base, blobs)
-    result = import_sandbox_run(FIXTURE, log, blobs)
+    result = import_sandbox_run(_clean_fixture(base / "src"), log, blobs)
     run = log.read_run(result.run_id).model_dump(mode="json")
     events = [e.model_dump(mode="json") for e in log.iter_events(result.run_id)]
     return run, events
@@ -91,6 +111,12 @@ def _review_cause(events: list[Event]) -> None:
     ] = []
 
 
+def _unknown_cause(events: list[Event]) -> None:
+    _first(events, "output", "item", lambda e: e["decision"]["stage"] == "review")["decision"][
+        "review_causes"
+    ] = ["not_a_review_cause"]
+
+
 def _no_terminal(events: list[Event]) -> None:
     target = _first(events, "output", "item")["doc_id"]
     events[:] = [e for e in events if not (e["doc_id"] == target and e["node"] == "item")]
@@ -107,6 +133,7 @@ BREAKS: dict[str, Callable[[list[Event]], None]] = {
     "S5.item_class_confidence_range": _item_class_p,
     "S5.item_extraction_confidence_range": _item_extraction_p,
     "S6.review_has_cause": _review_cause,
+    "S6.review_cause_known": _unknown_cause,
     "S9.document_terminal": _no_terminal,
 }
 
@@ -114,7 +141,7 @@ BREAKS: dict[str, Callable[[list[Event]], None]] = {
 def test_imported_fixture_meets_the_legacy_contract(imported: tuple[Event, list[Event]]) -> None:
     """A clean import passes every rule, and every rule looked at something."""
     run, events = imported
-    report = check_run(load_contract(CONTRACT), run, events)
+    report = _check(run, events)
     assert report.ok, report.to_dict()
     assert report.documents == 3
     assert all(r.failed == 0 and r.checked > 0 for r in report.results), report.to_dict()
@@ -131,7 +158,7 @@ def test_each_rule_catches_its_break(imported: tuple[Event, list[Event]], rule_i
     run, events = imported
     broken = copy.deepcopy(events)
     BREAKS[rule_id](broken)
-    report = check_run(load_contract(CONTRACT), run, broken)
+    report = _check(run, broken)
     failed = {r.rule_id for r in report.results if r.failed}
     assert failed == {rule_id}
     result = next(r for r in report.results if r.rule_id == rule_id)
@@ -156,6 +183,7 @@ SHIPPED_CLASSES = {
     "S5.item_class_confidence_range": ("output", "error"),
     "S5.item_extraction_confidence_range": ("output", "error"),
     "S6.review_has_cause": ("output", "error"),
+    "S6.review_cause_known": ("output", "error"),
     "S9.document_terminal": ("integrity", "warning"),
 }
 
@@ -166,18 +194,18 @@ def test_each_shipped_rule_has_its_pinned_class_and_severity() -> None:
 
 
 @pytest.mark.parametrize(
-    ("stage", "causes", "failed_rule"),
+    ("stage", "causes", "failed_rules"),
     [
-        ("in_review", [], "S5.item_stage"),
-        ("", [], "S5.item_stage"),
-        (5, [], "S5.item_stage"),
-        ("review", [""], "S6.review_has_cause"),
-        ("review", [1, {}], "S6.review_has_cause"),
+        ("in_review", [], {"S5.item_stage"}),
+        ("", [], {"S5.item_stage"}),
+        (5, [], {"S5.item_stage"}),
+        ("review", [""], {"S6.review_has_cause", "S6.review_cause_known"}),
+        ("review", [1, {}], {"S6.review_has_cause", "S6.review_cause_known"}),
     ],
     ids=["unknown-stage", "empty-stage", "int-stage", "empty-string-cause", "non-string-causes"],
 )
 def test_a_bad_stage_or_cause_is_zeroed_not_passed(
-    imported: tuple[Event, list[Event]], stage: Any, causes: list[Any], failed_rule: str
+    imported: tuple[Event, list[Event]], stage: Any, causes: list[Any], failed_rules: set[str]
 ) -> None:
     """Regression: a stage outside the closed set, or causes that are not tokens, passed silently."""
     run, events = imported
@@ -185,8 +213,8 @@ def test_a_bad_stage_or_cause_is_zeroed_not_passed(
     item = _first(broken, "output", "item", lambda e: e["decision"]["stage"] == "review")
     item["decision"]["stage"] = stage
     item["decision"]["review_causes"] = causes
-    report = check_run(load_contract(CONTRACT), run, broken)
-    assert {r.rule_id for r in report.results if r.failed} == {failed_rule}
+    report = _check(run, broken)
+    assert {r.rule_id for r in report.results if r.failed} == failed_rules
     assert len(report.zeroed_documents()) == 1
     assert not report.excluded_documents()
 
@@ -200,11 +228,11 @@ def test_an_isolated_agent_run_meets_the_contract(imported: tuple[Event, list[Ev
     for e in broken:
         if e["node"] == "item" and isinstance(e.get("decision"), dict):
             e["decision"]["stage"] = None
-    report = check_run(load_contract(CONTRACT), isolated, broken)
+    report = _check(isolated, broken)
     assert report.ok and not report.zeroed_documents(), report.to_dict()
     stage = next(r for r in report.results if r.rule_id == "S5.item_stage")
     assert stage.checked == 0
-    full = check_run(load_contract(CONTRACT), run, broken)
+    full = _check(run, broken)
     assert {r.rule_id for r in full.results if r.failed} == {"S5.item_stage"}
 
 
@@ -217,7 +245,7 @@ def test_a_failed_review_item_without_causes_is_caught(imported: tuple[Event, li
     item["kind"] = "error"
     item["cause"] = "x"
     item["decision"]["review_causes"] = []
-    report = check_run(load_contract(CONTRACT), run, broken)
+    report = _check(run, broken)
     assert {r.rule_id for r in report.results if r.failed} == {"S6.review_has_cause"}
     assert len(report.zeroed_documents()) == 1
 
@@ -227,7 +255,7 @@ def test_dropping_the_intake_event_fails_s0(imported: tuple[Event, list[Event]])
     run, events = imported
     broken = copy.deepcopy(events)
     _drop_intake(broken)
-    report = check_run(load_contract(CONTRACT), run, broken)
+    report = _check(run, broken)
     assert [e.reason for r in report.results if r.rule_id == "S0.intake_original" for e in r.examples] == [
         "absent"
     ]
@@ -250,7 +278,7 @@ def _cli() -> Any:
 def record_root(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, str]:
     base = tmp_path_factory.mktemp("cli-record")
     blobs = BlobStore(base)
-    result = import_sandbox_run(FIXTURE, EventLog(base, blobs), blobs)
+    result = import_sandbox_run(_clean_fixture(base / "src"), EventLog(base, blobs), blobs)
     return base, result.run_id
 
 
@@ -274,10 +302,10 @@ def test_the_command_exits_1_on_an_error_rule_and_prints_no_value(
     module = _cli()
     real_check = module.check_run
 
-    def check_broken(contract: Any, run: Event, events: list[Event]) -> Any:
+    def check_broken(contract: Any, run: Event, events: list[Event], **kw: Any) -> Any:
         events = copy.deepcopy(list(events))
         _sort_p(events)
-        return real_check(contract, run, events)
+        return real_check(contract, run, events, **kw)
 
     monkeypatch.setattr(module, "check_run", check_broken)
     assert module.main(["--root", str(root), "--run", run_id]) == 1
@@ -326,3 +354,53 @@ def test_the_command_exits_2_on_a_pruned_run(tmp_path: Path, capsys: pytest.Capt
     assert _cli().main(["--root", str(root), "--run", run_id]) == 2
     err = capsys.readouterr().err
     assert err.startswith("check_stage_contracts: ") and str(tmp_path) not in err
+
+
+def test_a_cause_outside_the_dictionary_is_zeroed(tmp_path: Path) -> None:
+    """Regression: any well-formed token passed as a review cause. The raw fixture's
+    `low_class_confidence` is not in the review_causes dictionary, so its document is zeroed."""
+    blobs = BlobStore(tmp_path)
+    log = EventLog(tmp_path, blobs)
+    run_id = import_sandbox_run(FIXTURE, log, blobs).run_id
+    run = log.read_run(run_id).model_dump(mode="json")
+    report = _check(run, [e.model_dump(mode="json") for e in log.iter_events(run_id)])
+    assert {r.rule_id: dict(r.reasons) for r in report.results if r.failed} == {
+        "S6.review_cause_known": {"unknown_token": 1}
+    }
+    assert len(report.zeroed_documents()) == 1 and not report.excluded_documents()
+
+
+@pytest.mark.parametrize(
+    ("causes", "ok"),
+    [
+        (["decision_point:extract.post:low_margin"], True),  # a legacy slot is <node>.post
+        (["sorter_low_confidence", "judge_partial"], True),
+        (["decision_point:extract.post:"], False),
+        (["decision_point::low_margin"], False),
+        (["Sorter_Low_Confidence"], False),
+    ],
+    ids=["composite", "two-known", "composite-no-cause", "composite-no-slot", "wrong-case"],
+)
+def test_review_causes_are_dictionary_tokens_or_decision_point_composites(
+    imported: tuple[Event, list[Event]], causes: list[str], ok: bool
+) -> None:
+    """A composite decision-point token passes on its shape; any other cause must be a key."""
+    run, events = imported
+    broken = copy.deepcopy(events)
+    _first(broken, "output", "item", lambda e: e["decision"]["stage"] == "review")["decision"][
+        "review_causes"
+    ] = causes
+    assert _check(run, broken).ok is ok
+
+
+def test_the_command_checks_causes_against_the_shipped_dictionary(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The command loads the review_causes dictionary itself: the raw fixture exits 1."""
+    blobs = BlobStore(tmp_path)
+    run_id = import_sandbox_run(FIXTURE, EventLog(tmp_path, blobs), blobs).run_id
+    assert _cli().main(["--root", str(tmp_path), "--run", run_id, "--json"]) == 1
+    report = json.loads(capsys.readouterr().out)
+    rule = next(r for r in report["rules"] if r["rule_id"] == "S6.review_cause_known")
+    assert rule["reasons"] == {"unknown_token": 1}
+    assert set(report["vocabularies"]) == {"review_causes"}

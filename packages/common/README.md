@@ -53,7 +53,7 @@ list(iter_jsonl(Path("rows.jsonl")))                       # [{'n': 1}]
 | `ids`, `clock` | Sortable run ids, safe slugs for path segments, an injectable `Clock` so tests never sleep |
 | `logging` | Structured JSON logging with context binding and secret redaction (provisional) |
 | `models`, `retry` | Provider-agnostic `ModelClient` interface, `ModelMap`, provider error family, `RetryPolicy` and `call_with_retry` (provisional) |
-| `contracts` | Stage contracts: `load_contract` and `check_run` check a run's events (plain dicts) against versioned rules in `config/contracts/stages/`; the report names rule, document hash, sequence number and a reason token, never a value |
+| `contracts` | Stage contracts: `load_contract` and `check_run` check a run's events (plain dicts) against versioned rules in `config/contracts/stages/`; rules that check a controlled vocabulary take its keys from the caller (`vocabularies=`), so `common` reads no dictionary; the report names rule, document hash, sequence number and a reason token, never a value, plus the contract's and each vocabulary's hash |
 | `registry` | `Registry[T]` for plug-ins (document classes, nodes, metrics, backends), freezable, all-or-nothing entry-point discovery (provisional) |
 | `testing`, `pytest_plugin` | `FakeModelClient`, frozen clock, file writers and log capture as fixtures, loaded automatically through the `pytest11` entry point (no `conftest.py` line needed) |
 

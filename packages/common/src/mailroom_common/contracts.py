@@ -17,7 +17,8 @@ event: no document text, extracted value or model output can reach a report.
 Usage::
 
     contract = load_contract(Path("config/contracts/stages/legacy/v1.yaml"))
-    report = check_run(contract, run_header, events)   # dicts, e.g. Event.model_dump(mode="json")
+    report = check_run(contract, run_header, events,   # dicts, e.g. Event.model_dump(mode="json")
+                       vocabularies={"review_causes": review_cause_keys})
     report.ok                     # no rule with severity "error" failed
     report.excluded_documents()   # integrity failures: leave these documents out of headlines
     report.zeroed_documents()     # output failures: score the affected fields 0
@@ -26,6 +27,8 @@ Usage::
 
 from __future__ import annotations
 
+import functools
+import hashlib
 import math
 import re
 from collections import Counter
@@ -157,6 +160,8 @@ class ContractReport:
     run_id: str
     documents: int
     results: tuple[RuleResult, ...]
+    vocabularies: Mapping[str, str] = field(default_factory=dict)
+    """The hash of each vocabulary a rule checked values against, by name."""
 
     @property
     def ok(self) -> bool:
@@ -209,6 +214,7 @@ class ContractReport:
             "checker_version": self.checker_version,
             "run_id": self.run_id,
             "documents": self.documents,
+            "vocabularies": dict(self.vocabularies),
             "ok": self.ok,
             "excluded_documents": len(self.excluded_documents()),
             "zeroed_documents": len(self.zeroed_documents()),
@@ -292,6 +298,9 @@ class Check:
     params: type[_Params]
     scope: Scope
     fn: Callable[..., Any]
+    uses_vocabulary: bool = False
+    """When true, the rule's params name a vocabulary the caller supplies to check_run,
+    and ``fn`` is called with ``members`` (that vocabulary's keys) as a keyword."""
 
 
 CHECKS: Registry[Check] = Registry("stage_contract_check")
@@ -419,6 +428,41 @@ def _nonempty_when(p: _WhenParams, event: Mapping[str, Any]) -> list[str]:
 CHECKS.register("nonempty_when", Check(_WhenParams, "event", _nonempty_when))
 
 
+class _VocabParams(_Params):
+    path: str = Field(pattern=_PATH)
+    vocabulary: str = Field(pattern=r"^[a-z][a-z0-9_]*$")
+    allow_patterns: list[str] = Field(default_factory=list)
+    """Items matching one of these pass on their shape alone (composite tokens whose parts
+    vary, such as a decision point's ``decision_point:<slot>:<cause>``)."""
+
+    @model_validator(mode="after")
+    def _compiles(self) -> _VocabParams:
+        for pattern in self.allow_patterns:
+            try:
+                re.compile(pattern)
+            except re.error as exc:
+                raise ValueError("allow_patterns holds an invalid regular expression") from exc
+        return self
+
+
+def _in_vocabulary(p: _VocabParams, event: Mapping[str, Any], *, members: frozenset[str]) -> list[str]:
+    reasons = []
+    for v in _resolve(event, p.path):
+        if v is _MISSING or v is None:
+            continue  # absent: a nonempty rule says whether the list is required
+        if v is _WRONG_TYPE:
+            reasons.append("wrong_type")
+        elif not (
+            isinstance(v, str)
+            and (v in members or any(re.fullmatch(pattern, v) for pattern in p.allow_patterns))
+        ):
+            reasons.append("unknown_token")
+    return reasons
+
+
+CHECKS.register("in_vocabulary", Check(_VocabParams, "event", _in_vocabulary, uses_vocabulary=True))
+
+
 class _EventParams(_Params):
     output_role: str | None = None
 
@@ -470,14 +514,25 @@ def load_contract(path: Path) -> StageContract:
     return contract
 
 
+def _vocabulary_hash(members: frozenset[str]) -> str:
+    return hashlib.sha256("\n".join(sorted(members)).encode()).hexdigest()
+
+
 def check_run(
-    contract: StageContract, run: Mapping[str, Any], events: Iterable[Mapping[str, Any]]
+    contract: StageContract,
+    run: Mapping[str, Any],
+    events: Iterable[Mapping[str, Any]],
+    *,
+    vocabularies: Mapping[str, Iterable[str]] | None = None,
 ) -> ContractReport:
     """Check one run's events against a contract and return a report.
 
     ``run`` is the run header (``run_id`` and ``origin`` are read); ``events`` are the
-    run's events in any order. Raises :class:`ContractError` when the run's origin is
-    not one the contract covers.
+    run's events in any order. ``vocabularies`` maps a vocabulary name to its keys, for
+    rules that check values against one (``in_vocabulary``); this module reads no
+    dictionary itself, so the caller loads them (the command loads the shipped ones).
+    Raises :class:`ContractError` when the run's origin is not one the contract covers, or
+    when a rule's vocabulary is not supplied.
     """
     origin = run.get("origin")
     if origin not in contract.origins:
@@ -487,6 +542,20 @@ def check_run(
     run_id = str(run.get("run_id"))
     bound = _bind(contract)
     run_docs = set(contract.run_doc_ids)
+    supplied = vocabularies or {}
+    used: dict[str, frozenset[str]] = {}
+    fns: list[Callable[..., Any]] = []
+    for rule, check, params in bound:
+        if not check.uses_vocabulary:
+            fns.append(check.fn)
+            continue
+        if not isinstance(params, _VocabParams):  # every vocabulary check takes these params
+            raise ContractError("a vocabulary check has no vocabulary param", rule=rule.id)
+        name = params.vocabulary
+        if name not in supplied:
+            raise ContractError("vocabulary not supplied", rule=rule.id, vocabulary=name)
+        members = used.setdefault(name, frozenset(m for m in supplied[name] if isinstance(m, str)))
+        fns.append(functools.partial(check.fn, members=members))
 
     checked = [0] * len(bound)
     failures: list[list[Failure]] = [[] for _ in bound]
@@ -515,7 +584,7 @@ def check_run(
             checked[i] += 1
             seq = event.get("seq")
             seq_ = seq if isinstance(seq, int) and not isinstance(seq, bool) else None
-            for reason in dict.fromkeys(check.fn(params, event)):
+            for reason in dict.fromkeys(fns[i](params, event)):
                 failures[i].append(Failure(doc_id, seq_, reason))
 
     results = []
@@ -523,7 +592,7 @@ def check_run(
         if check.scope == "document" and active[i]:
             for doc_id in sorted(documents):
                 checked[i] += 1
-                reason = check.fn(params, doc_matches[i].get(doc_id, []))
+                reason = fns[i](params, doc_matches[i].get(doc_id, []))
                 if reason is not None:
                     failures[i].append(Failure(doc_id, None, reason))
         fails = sorted(failures[i], key=lambda f: (f.doc_id, -1 if f.seq is None else f.seq, f.reason))
@@ -549,4 +618,5 @@ def check_run(
         run_id=run_id,
         documents=len(documents),
         results=tuple(results),
+        vocabularies={name: _vocabulary_hash(m) for name, m in sorted(used.items())},
     )

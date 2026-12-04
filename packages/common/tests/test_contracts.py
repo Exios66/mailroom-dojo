@@ -364,6 +364,62 @@ def test_nonempty_when_with_a_token_pattern_checks_each_item(causes: list[Any], 
     assert [f.reason for f in report.results[0].examples] == reasons
 
 
+CAUSE_KNOWN: dict[str, Any] = {
+    "id": "S6.known",
+    "stage": "S6",
+    "severity": "error",
+    "class": "output",
+    "check": "in_vocabulary",
+    "params": {
+        "path": "decision.causes[]",
+        "vocabulary": "causes",
+        "allow_patterns": ["^dp:[a-z.]+:[a-z_]+$"],
+    },
+}
+CAUSES = {"causes": ("low", "judge_miss")}
+
+
+@pytest.mark.parametrize(
+    ("decision", "reasons"),
+    [
+        ({"causes": ["low", "judge_miss"]}, []),
+        ({"causes": ["dp:extract.post:margin"]}, []),  # an allowed composite, checked by shape
+        ({"causes": []}, []),
+        ({}, []),  # absent: nonempty_when says whether causes are required
+        ({"causes": ["lowish"]}, ["unknown_token"]),
+        ({"causes": ["Low"]}, ["unknown_token"]),
+        ({"causes": ["dp::margin"]}, ["unknown_token"]),
+        ({"causes": [1]}, ["unknown_token"]),
+        ({"causes": "low"}, ["wrong_type"]),
+    ],
+    ids=["known", "composite", "empty", "absent", "unknown", "wrong-case", "bad-composite", "int", "string"],
+)
+def test_in_vocabulary_accepts_only_known_tokens(decision: dict[str, Any], reasons: list[str]) -> None:
+    """in_vocabulary: every item is a key of the named vocabulary or matches an allowed pattern."""
+    report = check_run(
+        _contract(CAUSE_KNOWN), RUN, [_event(kind="output", decision=decision)], vocabularies=CAUSES
+    )
+    assert [f.reason for f in report.results[0].examples] == reasons
+
+
+def test_a_vocabulary_rule_without_its_vocabulary_is_refused() -> None:
+    """A missing vocabulary is an error at the start of the check, never a silent pass."""
+    with pytest.raises(ContractError, match="vocabulary not supplied"):
+        check_run(_contract(CAUSE_KNOWN), RUN, [])
+    with pytest.raises(ContractError, match="vocabulary not supplied"):
+        check_run(_contract(CAUSE_KNOWN), RUN, [], vocabularies={"other": ("low",)})
+
+
+def test_the_report_names_each_vocabulary_by_hash() -> None:
+    """A changed vocabulary changes the report's provenance, like a changed contract does."""
+    first = check_run(_contract(CAUSE_KNOWN), RUN, [], vocabularies=CAUSES).to_dict()["vocabularies"]
+    again = check_run(_contract(CAUSE_KNOWN), RUN, [], vocabularies={"causes": ["judge_miss", "low"]})
+    other = check_run(_contract(CAUSE_KNOWN), RUN, [], vocabularies={"causes": ("low",)})
+    assert set(first) == {"causes"} and len(first["causes"]) == 64
+    assert again.to_dict()["vocabularies"] == first  # order does not matter
+    assert other.to_dict()["vocabularies"] != first
+
+
 def test_required_event_per_document_and_output_role() -> None:
     """required_event: each document needs a matching event, with the named output role when set."""
     rule = {
@@ -464,6 +520,11 @@ def test_wrong_origin_is_refused() -> None:
             ],
             "invalid rule params",
         ),
+        (
+            [{**CAUSE_KNOWN, "params": {**CAUSE_KNOWN["params"], "allow_patterns": ["(["]}}],
+            "invalid rule params",
+        ),
+        ([{**CAUSE_KNOWN, "params": {**CAUSE_KNOWN["params"], "members": ["low"]}}], "invalid rule params"),
     ],
     ids=[
         "unknown-check",
@@ -474,6 +535,8 @@ def test_wrong_origin_is_refused() -> None:
         "stage-mismatch",
         "one-of-no-values",
         "bad-item-pattern",
+        "vocabulary-bad-pattern",
+        "vocabulary-members-in-file",
     ],
 )
 def test_malformed_contracts_are_refused(tmp_path: Path, rules: list[dict[str, Any]], message: str) -> None:

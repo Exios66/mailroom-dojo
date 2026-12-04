@@ -201,10 +201,15 @@ A small, domain-free checker: given a contract, a run header and an iterator of 
 dicts, as `mailroom_record` reads them), it returns a report of rule results with event
 references (run id, document hash, sequence number) and no values. Every failure carries
 its rule's class, its stage and a reason token from a closed list per check kind (for
-example `missing`, `null`, `out_of_range`, `not_finite`, `not_a_number`, `empty`, `absent`),
+example `missing`, `null`, `out_of_range`, `not_finite`, `not_a_number`, `empty`, `absent`,
+`not_allowed`, `bad_token`, `unknown_token`),
 and the report counts failures by class, stage and reason, so a reader can tell a broken
 import from a model that misreads dates. It reads blob content only
 for rules that declare `reads_content: true`, and then only through a caller-supplied reader.
+In the same way it reads no dictionary: a rule that checks values against a controlled
+vocabulary (`in_vocabulary`, such as review causes against `review_causes`) names it, the
+caller supplies its keys, a rule whose vocabulary is not supplied stops the check, and the
+report carries each vocabulary's hash beside the contract hash.
 
 Placement (owner decision 2, 2026-12-04): `mailroom_common.contracts` (M1, issue #38), because
 `common` imports nothing of ours, so the engine, the desk, the Dojo, the launcher and the

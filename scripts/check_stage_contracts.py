@@ -30,6 +30,7 @@ from pathlib import Path
 
 from mailroom_common.contracts import ContractReport, check_run, load_contract
 from mailroom_common.errors import MailroomError
+from mailroom_dictionaries import load_dictionary
 from mailroom_record.blobs import BlobStore
 from mailroom_record.log import EventLog
 
@@ -73,7 +74,9 @@ def main(argv: list[str] | None = None) -> int:
         log = EventLog(args.root, BlobStore(args.root))
         run = log.read_run(args.run).model_dump(mode="json")
         events = (e.model_dump(mode="json") for e in log.iter_events(args.run))  # streamed
-        report = check_run(contract, run, events)
+        # The shipped dictionaries a contract's in_vocabulary rules may name.
+        vocabularies = {"review_causes": load_dictionary("review_causes").keys()}
+        report = check_run(contract, run, events, vocabularies=vocabularies)
     except (MailroomError, OSError, ValueError, TypeError, LookupError, RuntimeError) as exc:
         # TypeError: a damaged run header; RuntimeError: the record's unreadable-run errors
         # (a pruned run, a forked chain).

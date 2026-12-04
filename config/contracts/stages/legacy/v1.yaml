@@ -130,13 +130,31 @@ rules:
       when_equals: review
       path: decision.review_causes
       # A cause token (sorter_low_confidence) or a composite decision-point token
-      # (decision_point:<slot>:<cause>); an empty string or a non-string is not a cause.
-      item_pattern: "^[a-z][a-z0-9_]*(:[a-z0-9_]+)*$"
+      # (decision_point:<slot>:<cause>, a legacy slot being <node>.post); an empty string
+      # or a non-string is not a cause. S6.review_cause_known checks the token is known.
+      item_pattern: "^[a-z][a-z0-9_]*$|^decision_point:[A-Za-z0-9_.-]+:[A-Za-z0-9_.:-]{1,64}$"
     description: >-
       A document that ended in review, failed or not, names at least one review cause, and
       every cause is a token. Output class, like the S5 pair: dropping these documents would
-      lift the headline by leaving out the hardest ones. Whether each token is in the
-      review_causes dictionary is not checked here (follow-up on #38).
+      lift the headline by leaving out the hardest ones.
+
+  - id: S6.review_cause_known
+    stage: S6
+    severity: error
+    class: output
+    check: in_vocabulary
+    match: {kind: [output, error], node: [item]}
+    params:
+      path: "decision.review_causes[]"
+      vocabulary: review_causes
+      # A decision point's composite token names its slot and its own cause, which vary
+      # (the review_causes dictionary's description says so); it passes on its shape.
+      allow_patterns: ["^decision_point:[A-Za-z0-9_.-]+:[A-Za-z0-9_.:-]{1,64}$"]
+    description: >-
+      Every review cause an item names, on any stage, is a key of the review_causes
+      dictionary (mailroom_dictionaries, supplied by the caller and hashed into the report)
+      or a decision point's composite token. Output class: an unknown cause scores 0, and a
+      misspelt or invented cause can no longer stand in for a real one.
 
   - id: S9.document_terminal
     stage: S9
