@@ -9,6 +9,7 @@ import os
 import random
 import re
 import shutil
+import stat
 from pathlib import Path
 
 import pytest
@@ -568,3 +569,19 @@ def test_spend_too_large_for_the_projections_is_refused(workspace, rows_at_max):
     with pytest.raises(ConfigError, match="not finite") as raised:
         fit(workspace["registry"], workspace["rows"], inputs={})
     assert raised.value.context["decision_point"] == "route.archive_cutoff"
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX file modes")
+def test_atomic_write_keeps_the_old_mode_or_gives_0644(tmp_path):
+    """Regression (fit review 2, finding 5): the temporary file's 0600 mode replaced the fitted
+    file's, so a file others could read became private. A new file gets 0644; a rewrite keeps
+    the old file's mode."""
+    fresh = tmp_path / "fresh.yaml"
+    fit_module.write_text_atomic("a\n", fresh)
+    assert stat.S_IMODE(fresh.stat().st_mode) == 0o644
+    kept = tmp_path / "kept.yaml"
+    kept.write_text("old\n", encoding="utf-8")
+    kept.chmod(0o640)
+    fit_module.write_text_atomic("new\n", kept)
+    assert stat.S_IMODE(kept.stat().st_mode) == 0o640
+    assert kept.read_text(encoding="utf-8") == "new\n"

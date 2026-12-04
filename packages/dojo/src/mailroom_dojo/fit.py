@@ -47,6 +47,7 @@ import operator
 import os
 import random
 import re
+import stat
 import tempfile
 from collections import Counter
 from collections.abc import Mapping, Sequence
@@ -559,10 +560,17 @@ def write_text_atomic(text: str, path: str | Path) -> None:
     The text goes to a temporary file in the same folder, which is flushed and fsynced, then
     moved over ``path`` with ``os.replace``; the folder is then fsynced so the rename lasts. If
     anything fails before the rename, the temporary file is removed and the old file is kept.
+    The new file keeps the old one's permission bits, or gets ``0644`` when there was none
+    (``mkstemp`` alone would leave ``0600``).
     """
     target = Path(path)
+    try:
+        mode = stat.S_IMODE(target.stat().st_mode)
+    except FileNotFoundError:
+        mode = 0o644
     handle, temporary = tempfile.mkstemp(dir=target.parent, prefix=f".{target.name}.", suffix=".tmp")
     try:
+        os.chmod(temporary, mode)
         with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as stream:
             stream.write(text)
             stream.flush()
