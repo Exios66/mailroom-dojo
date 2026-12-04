@@ -71,15 +71,15 @@ hypothesis.
     entry whose file value differs, empty when all match.
   - `registry_sha256(path) -> str` (`sha256_file`).
 
-- [ ] **Step 1: Write failing tests** in `packages/common/tests/test_thresholds.py`:
+- [x] **Step 1: Write failing tests** in `packages/common/tests/test_thresholds.py`:
   `test_owner_set_entry_without_reason_is_refused` (raises `ConfigError` naming the id),
   `test_provisional_ids_lists_marked_entries`, `test_unknown_section_is_refused`,
   `test_source_mismatch_names_entry_and_both_values` (tmp files), `test_fitted_entry_needs_per_fit_score`.
-- [ ] **Step 2: Run** `.venv/bin/python -m pytest packages/common/tests/test_thresholds.py -q`. Expected: FAIL (import error).
-- [ ] **Step 3: Implement** the loader with `mailroom_common.config.load_config`. A `source`
+- [x] **Step 2: Run** `.venv/bin/python -m pytest packages/common/tests/test_thresholds.py -q`. Expected: FAIL (import error).
+- [x] **Step 3: Implement** the loader with `mailroom_common.config.load_config`. A `source`
   entry reads its file with strict YAML and a dotted `key` (for example
   `thresholds.list_match_threshold`).
-- [ ] **Step 4: Write `config/thresholds.yaml`** with the design's section 2 content. Use these real entries:
+- [x] **Step 4: Write `config/thresholds.yaml`** with the design's section 2 content. Use these real entries:
   - `costs` and `method` from Global Constraints;
   - `fitted.route.archive_cutoff` and `fitted.route.judge_band` (`per: class`, `fit: cost_min`, `score: specialist_confidence`);
   - `measures` for each numeric leaf of `config/clients/mailroom-dataset/scoring.yaml` (`thresholds.ambiguous_band`, `thresholds.list_match_threshold`, `audit.token_coverage`, `presence.embedding_threshold`, `embedding.rescue_below`), each with a `source`;
@@ -88,11 +88,11 @@ hypothesis.
   - `targets: {}`.
 
   Every reason is one line. Where none was ever recorded, write "set by hand before the threshold method; review at the baseline" and mark it provisional.
-- [ ] **Step 5: Workspace test** `tests/test_thresholds_registry.py`: the committed registry
+- [x] **Step 5: Workspace test** `tests/test_thresholds_registry.py`: the committed registry
   loads, `check_sources` is empty, and every numeric leaf in the two named config files is
   registered (a new number added there without a registry entry fails).
-- [ ] **Step 6: Run** both test files and `make lint typecheck spell`. Expected: PASS; quote each exit code.
-- [ ] **Step 7: Commit** `feat(common): the threshold registry and its first entries`.
+- [x] **Step 6: Run** both test files and `make lint typecheck spell`. Expected: PASS; quote each exit code.
+- [x] **Step 7: Commit** `feat(common): the threshold registry and its first entries`.
 
 ### Task 2: The cost-minimising cutoff
 

@@ -1,0 +1,77 @@
+"""The committed threshold registry, config/thresholds.yaml (threshold method plan, Task 1, step 5).
+
+Guards: the registry loads, every ``source`` value equals its file, every ``source_doc`` names a
+document that exists, and every numeric leaf of a tuned config file is registered, so a number
+added to one of those files without a registry entry fails here.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from mailroom_common.thresholds import Registry, check_sources, load_registry
+from mailroom_common.yamlio import loads_yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+REGISTRY = ROOT / "config" / "thresholds.yaml"
+
+# The config files whose every numeric leaf must be registered.
+TUNED_FILES = (
+    "config/clients/mailroom-dataset/scoring.yaml",
+    "config/review/default.yaml",
+    "config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml",
+)
+
+# Numeric leaves that are not decision numbers, or that have no clean dotted key yet. ``[]``
+# stands for "any item of this list". Each must still exist (a stale exemption fails).
+NOT_REGISTERED = {
+    (
+        "config/clients/mailroom-dataset/scoring.yaml",
+        "profile_format",
+    ): "the file format's version, not a decision",
+    ("config/review/default.yaml", "causes[].sla_hours"): (
+        "per-cause SLA hours sit in a list keyed by token, with no clean dotted key; an open question"
+    ),
+}
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def numeric_leaves(data: Any, path: str = "") -> Iterator[str]:
+    """Dotted paths of every number, or non-empty list of numbers, in ``data``."""
+    if _is_number(data) or (isinstance(data, list) and data and all(_is_number(item) for item in data)):
+        yield path
+    elif isinstance(data, dict):
+        for key, value in data.items():
+            yield from numeric_leaves(value, f"{path}.{key}" if path else str(key))
+    elif isinstance(data, list):
+        for item in data:
+            yield from numeric_leaves(item, f"{path}[]")
+
+
+@pytest.fixture(scope="module")
+def registry() -> Registry:
+    return load_registry(REGISTRY)
+
+
+def test_committed_registry_matches_its_sources(registry: Registry) -> None:
+    assert check_sources(registry, ROOT) == []
+    for entry_id, entry in registry.owner_entries().items():
+        if entry.source_doc is not None:
+            assert (ROOT / entry.source_doc).is_file(), f"{entry_id}: {entry.source_doc} does not exist"
+
+
+@pytest.mark.parametrize("tuned_file", TUNED_FILES)
+def test_every_numeric_leaf_of_a_tuned_config_file_is_registered(registry: Registry, tuned_file: str) -> None:
+    data = loads_yaml((ROOT / tuned_file).read_text(encoding="utf-8"), source=tuned_file)
+    leaves = set(numeric_leaves(data))
+    registered = {entry.key for entry in registry.owner_entries().values() if entry.source == tuned_file}
+    exempt = {path for (file, path) in NOT_REGISTERED if file == tuned_file}
+    assert sorted(leaves - registered - exempt) == [], f"numbers in {tuned_file} missing from {REGISTRY.name}"
+    assert sorted(exempt - leaves) == [], "stale exemption"
