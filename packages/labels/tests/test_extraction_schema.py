@@ -634,8 +634,14 @@ def test_a_hand_edited_hash_fails_the_load(tmp_path: Path) -> None:
         load_lineages(tmp_path)
 
 
-@pytest.mark.parametrize("edit", ["edit", "drop", "swap"])
+@pytest.mark.parametrize("edit", ["edit", "drop", "swap", "renumber"])
 def test_the_log_chain_detects_an_edited_dropped_or_reordered_line(tmp_path: Path, edit: str) -> None:
+    """``renumber`` gives line 3 the wrong seq and re-chains every prev, so only seq can tell."""
+    import json as _json
+    from hashlib import sha256 as _sha256
+
+    from mailroom_labels.extraction_schema import canonical_json
+
     derive_into(tmp_path)
     log = tmp_path / LOG_NAME
     lines = log.read_text().splitlines()
@@ -644,8 +650,16 @@ def test_the_log_chain_detects_an_edited_dropped_or_reordered_line(tmp_path: Pat
         lines[2] = lines[2].replace('"date":"2026-12-04"', '"date":"2026-12-03"')
     elif edit == "drop":
         del lines[2]
-    else:
+    elif edit == "swap":
         lines[1], lines[2] = lines[2], lines[1]
+    else:
+        prev = None
+        for i, line in enumerate(lines):
+            entry = {**_json.loads(line), "prev": prev}
+            if i == 2:
+                entry["seq"] = 9
+            lines[i] = canonical_json(entry)
+            prev = _sha256(lines[i].encode()).hexdigest()
     log.write_text("\n".join(lines) + "\n")
     assert read_log(log)[1], "the chain must break"
     assert check_lineages(plan_lineages(inputs(), tmp_path), tmp_path)
@@ -1169,16 +1183,30 @@ def test_bad_families_are_refused(families: dict[str, Any], message: str) -> Non
         parse_selection(sel, name="s", digest="s", profile=synthetic_profile())
 
 
-def test_a_member_that_bypasses_its_family_fails_the_load(tmp_path: Path) -> None:
-    derive_into(tmp_path, inputs(selection=with_family(), contracts=frozenset({"filing.signers"})))
-    core = yaml.safe_load((tmp_path / "filing/core.v1.yaml").read_text())
-    core_sha = __import__("hashlib").sha256((tmp_path / "filing/core.v1.yaml").read_bytes()).hexdigest()
-    assert core["id"] == "filing/core@v1"
-    _rewrite(
-        tmp_path / "filing/amendment.v1.yaml",
-        lambda r: r["base"].update(id="filing/core@v1", sha256=core_sha),
-    )
-    with pytest.raises(ConfigError, match="base must be the family"):
+@pytest.mark.parametrize(
+    ("sub", "base", "message"),
+    [
+        ("amendment", "core.v1.yaml", "base must be the family"),
+        ("annual", "families/amended.v1.yaml", "is not a member of family 'amended'"),
+    ],
+    ids=["member_names_the_core", "non_member_names_the_family"],
+)
+def test_a_subclass_file_must_derive_from_its_own_family(
+    tmp_path: Path, sub: str, base: str, message: str
+) -> None:
+    """A member that names the core, or a non-member that names a family, fails the load."""
+    derive_into(tmp_path, inputs(selection=with_family()))  # no contract: the family adds nothing
+    base_path = tmp_path / "filing" / base
+    base_id = yaml.safe_load(base_path.read_text())["id"]
+    base_sha = __import__("hashlib").sha256(base_path.read_bytes()).hexdigest()
+
+    def edit(raw: dict[str, Any]) -> None:
+        raw["base"].update(id=base_id, sha256=base_sha)
+        if sub == "annual":
+            raw["family"] = "amended"
+
+    _rewrite(tmp_path / f"filing/{sub}.v1.yaml", edit)
+    with pytest.raises(ConfigError, match=message):
         load_lineages(tmp_path)
 
 
@@ -1237,6 +1265,53 @@ def test_uniting_rules_at_and_around_each_threshold() -> None:
     assert "family_member_quorum" in uniting_failing(
         _numbers("0.5", "0", [(10, "0.29"), (10, "0.29")]), policy
     )
+
+
+def _entry(name: str, share: str, *, failing: tuple[str, ...] = (), ruled: bool = False) -> Any:
+    from mailroom_labels.schema_families import FamilyEntry, field_meta
+
+    meta = field_meta("filing", name, field_row("name", [], {"amendment": sub_row(10, 10)}))
+    return FamilyEntry(meta, _numbers(share, "0", [(10, share)]), failing, True, ruled)
+
+
+@pytest.mark.parametrize(
+    ("entries", "max_adds", "adds", "candidates"),
+    [
+        pytest.param(
+            [_entry("a", "0.9", failing=("free_text",), ruled=True)],
+            3,
+            [],
+            [("a", ("free_text",))],
+            id="a_ruling_never_covers_a_rule_outside_family_ruling_rules",
+        ),
+        pytest.param(
+            [_entry("a", "0.9"), _entry("b", "0.5", ruled=True)],
+            1,
+            [("b", "confirmed")],
+            [("a", ("family_max_adds",))],
+            id="ruled_adds_rank_first_under_the_cap",
+        ),
+    ],
+)
+def test_family_add_choice(
+    entries: list[Any], max_adds: int, adds: list[Any], candidates: list[Any]
+) -> None:
+    from mailroom_labels.schema_families import choose_family_adds
+
+    policy = derivation_rules(family_max_adds=max_adds).policy
+    ruling_rules = frozenset(DERIVATION_RAW["family_ruling_rules"])
+    choice = choose_family_adds(entries, policy, ruling_rules)
+    assert [(e.meta.name, status) for e, status in choice.adds] == adds
+    assert [(e.meta.name, blocked) for e, blocked in choice.candidates] == candidates
+
+
+def test_family_evidence_says_not_offered_when_no_member_offers_the_field() -> None:
+    """Not ``no_truth``: the field cannot be asked of these members at all."""
+    from mailroom_labels.schema_families import family_evidence, field_meta
+
+    row = filing_fields()["signers"]  # offered by amendment only
+    meta = field_meta("filing", "signers", row)
+    assert family_evidence(meta, row["by_subclass"], ["annual"], RULES, frozenset()) == ["not_offered"]
 
 
 def test_a_family_exclude_needs_every_member_to_lack_the_field() -> None:
@@ -1387,3 +1462,34 @@ def test_unlabelled_documents_do_not_dilute_a_heldout_share() -> None:
     exact = copy.deepcopy(row["by_subclass"])
     exact["sparse"]["labelled_by_set"] = {"heldout": 50}  # a report that counts them per set wins
     assert "heldout_share_gap" in heldout_failing(meta, exact, "sparse", ["rest"], "heldout", policy)
+
+
+def test_the_calibration_never_chooses_a_setting_with_an_unstable_add() -> None:
+    """At a member share of 0.30 signers (92 of 300) is a family add in only 65% of resamples,
+    under min_stability 0.80; the setting at 0.05 keeps it in all of them. Both give the same
+    number of schemas, so without the stability rule the current (nearer) setting would win."""
+    from mailroom_labels.schema_calibration import calibrate
+
+    grid = {**DERIVATION_RAW["calibration"]["grid"], "family_member_min_share": [0.30, 0.05]}
+    rep = report()
+    rep["classes"]["filing"]["fields"]["signers"]["by_subclass"]["amendment"] = sub_row(
+        92, 300, documents=300, gt=92, heldout=(150, 46)
+    )
+    cal = {**DERIVATION_RAW["calibration"], "grid": grid}
+    inp = inputs(rep=rep, selection=with_family(), contracts=frozenset({"filing.signers"}), calibration=cal)
+    out = calibrate(inp, date="2026-12-04")
+    by_value = {r["values"]["family_member_min_share"]: r for r in out["settings"]}
+    assert by_value[0.30]["distinct_schemas"] == by_value[0.05]["distinct_schemas"]
+    assert by_value[0.30]["stable"] is False and by_value[0.05]["stable"] is True
+    assert out["chosen"]["values"]["family_member_min_share"] == 0.05
+
+
+def test_the_calibration_counts_at_most_subclass_max_adds_per_subclass() -> None:
+    from mailroom_labels.schema_calibration import calibrate
+
+    rep = report()
+    fields = rep["classes"]["filing"]["fields"]
+    fields["seal"] = copy.deepcopy(fields["signers"])  # a second add that passes every check
+    inp = inputs(rep=rep, selection=with_add("signers", "amendment", "filing", "seal"))
+    out = calibrate(inp, date="2026-12-04")
+    assert [r["subclass_adds"] for r in out["settings"]] == [1]
