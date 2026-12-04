@@ -26,9 +26,11 @@ The owner answered section 7's first four questions on 2026-12-04, paraphrased:
    and the contracts on real outputs (section 6, "Testing on old-stack runs").
 4. **Leave failing documents out.** A document that fails an `error` rule is left out of the
    headline rows and counted in its own `contract_failures` rows; this is the default policy of
-   `score_run` (issue #48).
+   `score_run` (issue #48). This design reads that as applying to **integrity** rules only
+   (broken record data); a model's own output defect still counts against the model (section
+   3.1). The owner is asked to confirm this reading (section 7).
 
-Two questions remain open (section 7).
+Three questions remain open (section 7).
 
 ## What this design adds to the review gateway draft
 
@@ -123,7 +125,12 @@ S9 score (Dojo, read only): reads S1 to S8 for a run, with a label snapshot, and
 
 Imported sandbox runs (ADR-0006) carry fewer stages: the importer writes S0, node events and
 one `output` per item with `doc_type`, `stage`, both confidences and review causes. Their
-contracts are the `legacy` set (section 3.3), so an imported run is checked too.
+contracts are the `legacy` set (section 3.3), so an imported run is checked too. They have no
+S2 event and so name no schema version: `score_run` takes the schema version as an explicit
+argument for them, and it must be the pinned `legacy` schema the old stack asked for (the
+engine plan's D3a pin, after PR #16 merges), never `core.v1`, which would score fields the old
+stack was never asked for as 0. Engine runs name theirs in S2 (the `legacy` policy on the new
+engine also runs schema version `legacy`, per the engine plan).
 
 ## 2. Validity problems this is meant to catch
 
@@ -139,7 +146,7 @@ mostly shape and validity problems at a boundary, found late, at scoring time or
 | A document parked with no cause (HF-036) | S5 to S6 | every route into review names a cause token from the policy's closed list |
 | An extraction value of the wrong type for its field scored as a miss rather than a defect | S3 | each value checks against the field's type in the run's schema version; a type failure is a contract failure, reported separately from a wrong value |
 | Evidence quoted that is not in the document | S3 | the evidence span hash must be found in the `original` blob (a check on blob content, run by readers that may read content, never logged) |
-| A score computed against the wrong schema version or label snapshot | S9 | the score report must name the schema version from S2 and the snapshot id and hash it read, and refuse a mismatch |
+| A score computed against the wrong schema version or label snapshot | S9 | the score report must name the schema version (from S2, or the explicit `legacy` pin for an imported run, section 1) and the snapshot id and hash it read, and refuse a mismatch |
 
 ## 3. Stage contracts
 
@@ -156,12 +163,21 @@ lineage is chosen by the run header's `origin` (`imported_sandbox` selects `lega
 `policy_name`: the engine plan's `legacy` policy runs natively on the new engine and is checked
 against the `engine` lineage, while the importer also stamps `policy_name="legacy"` on imports.
 
-Each rule has an id (`S3.value_type`), a severity and a scope:
+Each rule has an id (`S3.value_type`), a severity, a class and a scope:
 
-- **`error`**: the data is wrong and anything built on it is wrong. A reader refuses to score
-  the affected document and reports it; the writer refuses to write it.
+- **`error`**: the data is wrong. What a reader does depends on the rule's class (below); the
+  writer refuses to write it either way.
 - **`warning`**: the data is usable but degraded (a missing optional timing, an absent field
   the importer named in `absent_fields`). Reported, counted, never blocking.
+- **class `integrity`**: the record itself is broken (a document with no intake blob, an
+  error with no cause token, an item with no stage). Nothing built on it can be trusted, so a
+  reader leaves the document out of headline rows and counts it in `contract_failures`.
+- **class `output`**: the record is sound but a model's output is defective (a value of the
+  wrong type, evidence not in the document, a confidence out of range, a judge reply that did
+  not parse). Leaving it out would reward the failure (the headline would rise when a model
+  fails on hard documents), so a reader **scores the affected fields as 0** and also counts
+  them in `contract_failures`, in line with the Dojo's rule that an error is a zero, never an
+  unscored row (PR #53, `field_scoring/applicability.py`).
 - **scope**: `event` (one event alone), `document` (across a document's chain: S4 against S2),
   or `run` (the run header against its events: every document reached a terminal stage).
 
@@ -171,7 +187,7 @@ Each rule has an id (`S3.value_type`), a severity and a scope:
 |:--|:--|:--|:--|
 | Write | engine nodes (planned) | before appending the event | the node raises a typed `ContractViolation`; the policy routes it like any node error. Nothing invalid is written |
 | Import | the gateway, the `contracts check` command or the launcher, on a finished import (the record package imports nothing of ours and does not run the checker) | after an import, as a report, never by changing the import | the report names the rules and events; the import is unchanged (the record stores what the source said) |
-| Read | Dojo (section 5) | before scoring a run | the document is excluded from every headline row and counted in a `contract_failures` row per rule; the excluded count and fraction are printed beside every headline, and above a configured fraction (a policy entry in the threshold registry) the run is refused rather than scored on a small remainder |
+| Read | Dojo (section 5) | before scoring a run | for an `integrity` rule, the document is excluded from every headline row and counted in a `contract_failures` row per rule; for an `output` rule, the affected fields score 0 and are counted there too; the excluded count and fraction are printed beside every headline, and above a configured fraction (a policy entry in the threshold registry) the run is refused rather than scored on a small remainder |
 | Read | desk | when a case is opened | the case view shows the failed rules as causes; the reviewer sees why |
 | On demand | gateway `contracts_check_run` | when a caller asks | the full report for the run |
 
@@ -184,8 +200,11 @@ for rules that declare `reads_content: true`, and then only through a caller-sup
 
 Placement (owner decision 2, 2026-12-04): `mailroom_common.contracts`, because
 `common` imports nothing of ours, so the engine, the desk, the Dojo, the launcher and the
-gateway may all use one checker: their rows in `scripts/check_boundaries.py` already allow
-`common`. The record package is the exception (it imports nothing of ours, and adopting
+the gateway may all use one checker. The desk, Dojo and engine rows in
+`scripts/check_boundaries.py` already allow `common`; the launcher and the gateway have no row
+yet, and each needs one when its package is created (the gateway's must allow `common`,
+`record`, `labels`, `desk`, `dojo`, `engine` and `launcher`, or whichever subset the
+placement in PR #17 settles on). The record package is the exception (it imports nothing of ours, and adopting
 `common` there is a planned follow-up), so the record never runs the checker itself. The contracts themselves stay in
 `config/`.
 
@@ -201,7 +220,7 @@ the file that owns it, so a schema or scoring change reaches the contracts witho
 
 | Contract rule family | Reads from (owner of the fact) |
 |:--|:--|
-| S2: the requested fields are exactly the document's effective schema (class core, then the subclass's `exclude` and `add`, ADR-0010) | `config/clients/mailroom-dataset/extraction-schema/schema-selection.yaml` and the `<class>/core.v1.yaml`, family and subclass files beside it |
+| S2: the requested fields are exactly the document's effective schema (class core, then the family, then the subclass's `exclude` and `add`, ADR-0010) | `config/clients/mailroom-dataset/extraction-schema/schema-selection.yaml`, `derivation-rules.yaml` and the `<class>/core.v1.yaml`, family and subclass files beside them |
 | S3: each value's type, allowed values and required evidence | `config/clients/mailroom-dataset/extraction-schema/contracts.yaml` (field contracts) and `evidence-rules.yaml` |
 | S3: an `add` field only where its admission passed | `config/clients/mailroom-dataset/extraction-schema/admission-log.jsonl` |
 | S9: what is scored, how labels fold, which keys are never scored | `config/clients/mailroom-dataset/scoring.yaml` (the Dojo's scoring profile) and `profile.yaml` |
@@ -263,7 +282,7 @@ OpenRouter, a Compose service, a Modal vLLM app or a local server.
 | Tool | Input | Output | Writes or spends? |
 |:--|:--|:--|:--|
 | `score_run` | `run_id`, `snapshot_id?` (default: the profile's pinned snapshot), `measures?` | the scorecard: per-tier rows (gold, ground truth, silver, never pooled), per class and per field, with bounds and sample sizes; the snapshot id and hash, the schema version and the contract version it read; `contract_failures` rows | no (reads; a report file is written by the Dojo's own command, not by the gateway) |
-| `score_compare` | `run_a`, `run_b`, `measures?` | the Dojo's paired comparison for two stored runs; replaces PR #17's `compare_models` for stored runs (a new batch stays a `run_start`) | no |
+| `score_compare` | `run_a`, `run_b`, `measures?` | the Dojo's paired comparison for two stored runs, over only the documents both runs kept (a document either run excluded by an `integrity` rule is left out of both), with each run's excluded count and rules reported beside it; replaces PR #17's `compare_models` for stored runs (a new batch stays a `run_start`) | no |
 | `measures_list` | none | the measure catalogue (`packages/dojo/src/mailroom_dojo/measures/metrics.yaml`): `id`, `description`, `unit`, `ground_truth`, `inclusion`, `status` | no |
 | `field_report` | `run_id`, `class`, `field` | that field's scores per tier, its contract failures and the documents behind each (as references) | no |
 | `calibration_report` | `run_id`, `point` | reliability of the confidences at one decision point, from the threshold method's fit rows | no |
@@ -273,6 +292,11 @@ A new batch to score is a `run_start`; scoring itself never calls a model.
 
 **Held-out split.** Every scoring and labels tool excludes `heldout` and `heldout-retired`
 documents by default and states the split each row rests on (`.claude/rules/label-work.md`).
+The split comes from the committed assignments
+(`config/clients/mailroom-dataset/splits/runbook-v2/assignments.jsonl`, field `set`, and
+`heldout-retired.ids`), joined on the document's dataset id (the S0 event's `source_id`),
+never from the S0 `split` field, which holds the Hub's train or test value. A document with no
+assignment is refused, not scored.
 Including them needs a round or milestone token that the owner opened; without one the tool
 refuses. An agent caller can never include them.
 
@@ -373,9 +397,13 @@ The sandbox side (a `sandbox` command that reaches the gateway) follows M5, as a
 Questions 1 to 4 (scope, checker placement, first lineage, read-time policy) were answered on
 2026-12-04 ("Owner decisions (2026-12-04)" above). Still open:
 
-1. **Evidence checks.** Whether the evidence-span rule (section 2, reads blob content) runs by
+1. **Decision 4's scope.** Confirm that leaving a failing document out applies to
+   `integrity` rules only, and that a model's `output` defects score 0 (section 3.1;
+   recommended, because leaving them out raises the headline when a model fails).
+
+2. **Evidence checks.** Whether the evidence-span rule (section 2, reads blob content) runs by
    default in the Dojo, or only on request, given its cost on large runs.
-2. **Archive tools.** Whether `archive_restore_drill` is offered through the gateway at all, or
+3. **Archive tools.** Whether `archive_restore_drill` is offered through the gateway at all, or
    stays a maintainer command.
 
 ## Not verified
