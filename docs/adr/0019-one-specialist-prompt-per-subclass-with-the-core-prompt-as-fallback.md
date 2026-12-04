@@ -33,7 +33,8 @@ every template's line and leave the model to work out which applies.
 - **Which subclass is scored.** The prompt follows the handed-over subclass, which is a
   prediction. Scoring follows the resolved subclass (the Hub's, with the reviewed subclass
   corrections applied): a misrouted document is scored on its true subclass's schema, and a field
-  that schema does not request is "not requested", never a miss (ADR-0010).
+  that schema does not request is "not requested", never a miss (ADR-0010). The Dojo scores
+  this way already (`mailroom_dojo.field_scoring.applicability`, pull request #53).
 - The prompt id (`<set>/<class>/<subclass or core>`) and sha256 are recorded with every call.
 - **Families get no prompt of their own.** A family's adds reach its members through their
   effective schemas, and its members' source lines still differ (the four Medicare templates
