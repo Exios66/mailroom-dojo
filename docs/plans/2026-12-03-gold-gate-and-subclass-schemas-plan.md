@@ -146,7 +146,7 @@ and its rule; each lineage file's hash; the mutation output.
 
 ### G3: the Dojo enforces subclass schemas and reports tiers (Dojo)
 
-> **Build note (2026-12-04, builder's call, owner to confirm).** G3 was built without copying the
+> **Build note (2026-12-04, builder's call, confirmed by the owner the same day).** G3 was built without copying the
 > schemas into the scoring profile. `FieldSpec.subclasses` and `scoring.yaml` are unchanged; the
 > Dojo instead takes the document's effective schema as an argument
 > (`score_extraction(schema=...)`), read through a structural Protocol that the labels package's
