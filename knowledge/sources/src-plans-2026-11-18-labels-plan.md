@@ -1,0 +1,70 @@
+---
+title: 'Project 2: the labels package and the EDA move'
+type: source
+created: '2026-11-18'
+updated: '2026-11-18'
+status: draft
+author: llm
+generated: true
+tags:
+- repo-doc
+- docs
+bibkey: mailroomdojo-2026-plans-2026-11-18-labels-plan
+repo_path: docs/plans/2026-11-18-labels-plan.md
+relations:
+- target: pkg-labels
+  type: documents
+  confidence: extracted
+  because: package named in the doc's title or first paragraph
+- target: planned-launcher
+  type: mentions
+  confidence: inferred
+  because: phrase 'the launcher' appears 1 time(s); no import name
+- target: req-r2
+  type: serves
+  confidence: inferred
+  because: named in a parenthetical of the 'Serves ...' line that calls it indirect
+- target: req-r3
+  type: serves
+  confidence: inferred
+  because: named in a parenthetical of the 'Serves ...' line that calls it indirect
+- target: req-r4
+  type: serves
+  confidence: extracted
+  because: '''Serves ...'' line at the top of the doc'
+- target: req-r6
+  type: serves
+  confidence: extracted
+  because: '''Serves ...'' line at the top of the doc'
+- target: req-r8
+  type: serves
+  confidence: extracted
+  because: '''Serves ...'' line at the top of the doc'
+- target: req-r9
+  type: serves
+  confidence: extracted
+  because: '''Serves ...'' line at the top of the doc'
+---
+
+# Project 2: the labels package and the EDA move
+
+Repository path: `docs/plans/2026-11-18-labels-plan.md` (at `bbe0d05`).
+
+First paragraph: Serves requirements R4, R6, R8 and R9 of `docs/specs/2026-11-18-lean-rewrite-design.md` (R2 and R3 indirectly: every extraction and classification score is only as good as these labels). Package: `packages/labels/` (`mailroom_labels`). Committed data: `labels/<snapshot>/` and `config/clients/<client>/profile.yaml`.
+
+## Links (evidence in the repository)
+
+- [[cfg-clients-mailroom-dataset]] (backticked repo path)
+- [[labels-hub-ccd040f6]] (backticked repo path)
+- [[pkg-labels]] (backticked repo path, names the package)
+- [[pkg-record]] (names the package)
+- [[req-r2]] (requirement reference)
+- [[req-r3]] (requirement reference)
+- [[req-r4]] (requirement reference)
+- [[req-r6]] (requirement reference)
+- [[req-r8]] (requirement reference)
+- [[req-r9]] (requirement reference)
+- [[src-agents]] (backticked repo path)
+- [[src-handoff-2026-11-18-labels]] (backticked repo path)
+- [[src-specs-2026-11-18-lean-rewrite-design]] (backticked repo path)
+- [[src-test-strategy-labels]] (backticked repo path)

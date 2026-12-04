@@ -47,10 +47,22 @@ The layout map lives in `README.md` and in the design (R9). In short:
 | `docs/` | `specs/` (the design), `plans/` (one per project), `adr/`, `test-strategy-*.md`, `reports/` (written by scripts). |
 | `.circleci/` | CI (CircleCI only) and the session-link guard. |
 | `.claude/`, `.github/`, `tools/governance/` | Agent rules and hooks, PR templates, and the governance tests (section 14). |
+| `knowledge/`, `tools/wiki/` | The knowledge wiki and its graph, and the tooling that builds them (below). |
 
 Rules from R9: names say what a thing is, in full words; nesting goes from general to
 specific; **a new folder needs a line in the map**. Folders for later projects do not
 exist yet; do not create empty ones.
+
+**Knowledge wiki.** `knowledge/` is an LLM-maintained wiki of this repository and its
+knowledge graph: a quick way to find which doc, package, requirement or term relates to
+which. Read `knowledge/_meta/SCHEMA.md` before you change anything there; start reading
+at `knowledge/_meta/index.md` or query the graph with
+`.venv/bin/python tools/wiki/wiki.py graph neighbors <slug>`. The wiki is a map, not a
+source of truth: the docs and code it points to win, and the synthesis pages
+(`knowledge/synthesis/`) are agent-written drafts until a person reviews them. Regenerate
+with `git fetch origin main` then `make wiki` (which never fetches) after docs change on
+`main`, and append a log entry; never hand-edit the generated pages or the graph exports.
+No gate fails when the wiki is older than the docs.
 
 ## 3. Package boundaries
 
