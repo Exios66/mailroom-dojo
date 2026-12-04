@@ -27,6 +27,7 @@ Usage::
 from __future__ import annotations
 
 import math
+import re
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
@@ -354,10 +355,43 @@ def _number_range(p: _RangeParams, event: Mapping[str, Any]) -> list[str]:
 CHECKS.register("number_range", Check(_RangeParams, "event", _number_range))
 
 
+class _OneOfParams(_PathParams):
+    values: list[str | int] = Field(min_length=1)
+
+
+def _one_of(p: _OneOfParams, event: Mapping[str, Any]) -> list[str]:
+    reasons = []
+    for v in _resolve(event, p.path):
+        if v is _MISSING:
+            reasons.append("missing")
+        elif v is _WRONG_TYPE:
+            reasons.append("wrong_type")
+        elif v is None:
+            if not p.allow_null:
+                reasons.append("null")
+        elif not any(type(v) is type(a) and v == a for a in p.values):  # True is not 1
+            reasons.append("not_allowed")
+    return reasons
+
+
+CHECKS.register("one_of", Check(_OneOfParams, "event", _one_of))
+
+
 class _WhenParams(_Params):
     when_path: str = Field(pattern=_PATH)
     when_equals: str | int | bool
     path: str = Field(pattern=_PATH)
+    item_pattern: str | None = None
+    """When set, every item of the list must be a string matching it (``bad_token`` otherwise)."""
+
+    @model_validator(mode="after")
+    def _compiles(self) -> _WhenParams:
+        if self.item_pattern is not None:
+            try:
+                re.compile(self.item_pattern)
+            except re.error as exc:  # a bad pattern refuses the contract at load
+                raise ValueError("item_pattern is not a valid regular expression") from exc
+        return self
 
 
 def _nonempty_when(p: _WhenParams, event: Mapping[str, Any]) -> list[str]:
@@ -375,6 +409,10 @@ def _nonempty_when(p: _WhenParams, event: Mapping[str, Any]) -> list[str]:
             reasons.append("wrong_type")
         elif len(v) == 0:
             reasons.append("empty")
+        elif p.item_pattern is not None and not all(
+            isinstance(item, str) and re.fullmatch(p.item_pattern, item) for item in v
+        ):
+            reasons.append("bad_token")
     return reasons
 
 

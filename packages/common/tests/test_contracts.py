@@ -277,6 +277,70 @@ def test_nonempty_when_only_applies_under_its_condition(decision: dict[str, Any]
     assert [f.reason for f in report.results[0].examples] == reasons
 
 
+STAGE_ONE_OF: dict[str, Any] = {
+    "id": "S5.stage",
+    "stage": "S5",
+    "severity": "error",
+    "class": "output",
+    "check": "one_of",
+    "params": {"path": "decision.stage", "values": ["archived", "review", "failed"]},
+}
+
+
+@pytest.mark.parametrize(
+    ("decision", "reasons"),
+    [
+        ({"stage": "archived"}, []),
+        ({"stage": "review"}, []),
+        ({"stage": "reviw"}, ["not_allowed"]),  # regression: a misspelt stage passed as present
+        ({"stage": ""}, ["not_allowed"]),
+        ({"stage": 5}, ["not_allowed"]),
+        ({"stage": True}, ["not_allowed"]),
+        ({"stage": ["review"]}, ["not_allowed"]),
+        ({"stage": None}, ["null"]),
+        ({}, ["missing"]),
+        ("review", ["wrong_type"]),
+    ],
+    ids=["archived", "review", "misspelt", "empty", "int", "bool", "list", "null", "absent", "wrong-parent"],
+)
+def test_one_of_accepts_only_its_listed_values(decision: Any, reasons: list[str]) -> None:
+    """one_of: a value outside the closed list fails, as does an absent or null one."""
+    report = check_run(_contract(STAGE_ONE_OF), RUN, [_event(kind="output", decision=decision)])
+    assert [f.reason for f in report.results[0].examples] == reasons
+
+
+@pytest.mark.parametrize(
+    ("causes", "reasons"),
+    [
+        (["sorter_low_confidence"], []),
+        (["decision_point:sorter:low_margin"], []),
+        ([""], ["bad_token"]),  # regression: a list holding an empty string counted as a cause
+        ([1, {}], ["bad_token"]),  # regression: non-strings counted as causes
+        (["ok", "Not A Token"], ["bad_token"]),
+        ([None], ["bad_token"]),
+    ],
+    ids=["token", "composite", "empty-string", "non-strings", "spaces", "null-item"],
+)
+def test_nonempty_when_with_a_token_pattern_checks_each_item(causes: list[Any], reasons: list[str]) -> None:
+    """nonempty_when with item_pattern: every listed cause must be a token, not just present."""
+    rule = {
+        "id": "S6.cause",
+        "stage": "S6",
+        "severity": "error",
+        "class": "output",
+        "check": "nonempty_when",
+        "params": {
+            "when_path": "decision.stage",
+            "when_equals": "review",
+            "path": "decision.causes",
+            "item_pattern": "^[a-z][a-z0-9_]*(:[a-z0-9_]+)*$",
+        },
+    }
+    decision = {"stage": "review", "causes": causes}
+    report = check_run(_contract(rule), RUN, [_event(kind="output", decision=decision)])
+    assert [f.reason for f in report.results[0].examples] == reasons
+
+
 def test_required_event_per_document_and_output_role() -> None:
     """required_event: each document needs a matching event, with the named output role when set."""
     rule = {
@@ -366,8 +430,28 @@ def test_wrong_origin_is_refused() -> None:
         ([{**RANGE, "params": {**RANGE["params"], "path": "Decision..p"}}], "invalid rule params"),
         ([RANGE, RANGE], "duplicate rule id"),
         ([{**RANGE, "stage": "S2"}], "must start with its stage"),
+        ([{**STAGE_ONE_OF, "params": {"path": "decision.stage", "values": []}}], "invalid rule params"),
+        (
+            [
+                {
+                    **RANGE,
+                    "check": "nonempty_when",
+                    "params": {"when_path": "a", "when_equals": "b", "path": "c", "item_pattern": "(["},
+                }
+            ],
+            "invalid rule params",
+        ),
     ],
-    ids=["unknown-check", "missing-param", "extra-param", "bad-path", "duplicate-id", "stage-mismatch"],
+    ids=[
+        "unknown-check",
+        "missing-param",
+        "extra-param",
+        "bad-path",
+        "duplicate-id",
+        "stage-mismatch",
+        "one-of-no-values",
+        "bad-item-pattern",
+    ],
 )
 def test_malformed_contracts_are_refused(tmp_path: Path, rules: list[dict[str, Any]], message: str) -> None:
     """load_contract validates every rule's parameters up front, not at check time."""

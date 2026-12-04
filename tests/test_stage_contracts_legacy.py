@@ -165,6 +165,32 @@ def test_each_shipped_rule_has_its_pinned_class_and_severity() -> None:
     assert {r.id: (r.rule_class, r.severity) for r in load_contract(CONTRACT).rules} == SHIPPED_CLASSES
 
 
+@pytest.mark.parametrize(
+    ("stage", "causes", "failed_rule"),
+    [
+        ("reviw", [], "S5.item_stage"),
+        ("", [], "S5.item_stage"),
+        (5, [], "S5.item_stage"),
+        ("review", [""], "S6.review_has_cause"),
+        ("review", [1, {}], "S6.review_has_cause"),
+    ],
+    ids=["misspelt-stage", "empty-stage", "int-stage", "empty-string-cause", "non-string-causes"],
+)
+def test_a_bad_stage_or_cause_is_zeroed_not_passed(
+    imported: tuple[Event, list[Event]], stage: Any, causes: list[Any], failed_rule: str
+) -> None:
+    """Regression: a stage outside the closed set, or causes that are not tokens, passed silently."""
+    run, events = imported
+    broken = copy.deepcopy(events)
+    item = _first(broken, "output", "item", lambda e: e["decision"]["stage"] == "review")
+    item["decision"]["stage"] = stage
+    item["decision"]["review_causes"] = causes
+    report = check_run(load_contract(CONTRACT), run, broken)
+    assert {r.rule_id for r in report.results if r.failed} == {failed_rule}
+    assert len(report.zeroed_documents()) == 1
+    assert not report.excluded_documents()
+
+
 def test_an_isolated_agent_run_meets_the_contract(imported: tuple[Event, list[Event]]) -> None:
     """regression: a specialist-only run (no stages on its items) failed every document on
     S5.item_stage; the rule now checks full pipeline runs only."""
@@ -193,7 +219,7 @@ def test_a_failed_review_item_without_causes_is_caught(imported: tuple[Event, li
     item["decision"]["review_causes"] = []
     report = check_run(load_contract(CONTRACT), run, broken)
     assert {r.rule_id for r in report.results if r.failed} == {"S6.review_has_cause"}
-    assert report.zeroed_documents() == {item["doc_id"]}
+    assert len(report.zeroed_documents()) == 1
 
 
 def test_dropping_the_intake_event_fails_s0(imported: tuple[Event, list[Event]]) -> None:

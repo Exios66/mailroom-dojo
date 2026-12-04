@@ -85,13 +85,21 @@ rules:
     stage: S5
     severity: error
     class: output
-    check: required_field
+    check: one_of
     match: {kind: [output, error], node: [item], run: {kind: [full_pipeline]}}
-    params: {path: decision.stage}
+    params:
+      path: decision.stage
+      # The old pipeline's PipelineStage values (llm-mailroom src/schemas/manifest.py), plus
+      # the terminal words other old writers put on a failed item: error (the HF pilot
+      # script, and the record's sandbox fixture), timeout (the Modal tier smoke script) and
+      # crashed (the sandbox gate).
+      values: [inbox, processing, classified, review, failed, archived, error, timeout, crashed]
     description: >-
-      Every item result of a full pipeline run names the stage the document ended at. Output
-      class: an item that does not say where it stopped scores 0 rather than leaving the
-      headline. A specialist-only (isolated agent) run has no stages, so it is not checked.
+      Every item result of a full pipeline run names the stage the document ended at, from the
+      old pipeline's closed set: a misspelt, empty or non-string stage fails, since it would
+      also slip past S6. Output class: an item that does not say where it stopped scores 0
+      rather than leaving the headline. A specialist-only (isolated agent) run has no stages,
+      so it is not checked.
 
   - id: S5.item_class_confidence_range
     stage: S5
@@ -117,11 +125,18 @@ rules:
     class: output
     check: nonempty_when
     match: {kind: [output, error], node: [item]}
-    params: {when_path: decision.stage, when_equals: review, path: decision.review_causes}
+    params:
+      when_path: decision.stage
+      when_equals: review
+      path: decision.review_causes
+      # A cause token (sorter_low_confidence) or a composite decision-point token
+      # (decision_point:<slot>:<cause>); an empty string or a non-string is not a cause.
+      item_pattern: "^[a-z][a-z0-9_]*(:[a-z0-9_]+)*$"
     description: >-
-      A document that ended in review, failed or not, names at least one review cause. Output
-      class, like the S5 pair: dropping these documents would lift the headline by leaving out
-      the hardest ones.
+      A document that ended in review, failed or not, names at least one review cause, and
+      every cause is a token. Output class, like the S5 pair: dropping these documents would
+      lift the headline by leaving out the hardest ones. Whether each token is in the
+      review_causes dictionary is not checked here (follow-up on #38).
 
   - id: S9.document_terminal
     stage: S9
