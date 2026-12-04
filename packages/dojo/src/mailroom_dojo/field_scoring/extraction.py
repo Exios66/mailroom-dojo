@@ -11,12 +11,15 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from types import EllipsisType
 from typing import TYPE_CHECKING, Any, Literal
 
+from ..measures.measure import LABEL_TIERS
 from ..normalization.dates import expected_date_is_null, parse_date_parts
 from ..profile.field_types import element_type, is_entity_list
 from ..values.emptiness import is_empty_value, parse_json_container
 from ..values.summation import compensated_sum
+from .applicability import SchemaMismatchError, ScoringSchema, check_scoring_schema
 from .audits import audit_list_field, audit_scalar_field, field_audit_support
 from .entity_lists import EntityListScore, element_scorer, score_entity_list
 from .row_variants import (
@@ -36,6 +39,7 @@ if TYPE_CHECKING:
 __all__ = [
     "CONTAINMENT_TYPES",
     "ExtractionScoreResult",
+    "MissingTierError",
     "UnmappedFieldError",
     "field_is_ambiguous",
     "is_accepted_unscored_field",
@@ -57,6 +61,10 @@ class UnmappedFieldError(LookupError):
     """An expected key has no field type and the profile's ``unmapped_fields`` policy is ``error``."""
 
 
+class MissingTierError(ValueError):
+    """``expected_tiers`` was given but a scored field has no tier, or a tier outside ``LABEL_TIERS``."""
+
+
 @dataclass(frozen=True)
 class ExtractionScoreResult:
     """The scores of one extraction.
@@ -66,6 +74,15 @@ class ExtractionScoreResult:
     ``ambiguous_fields`` are the fields in the judge-review band;
     ``entity_list_scores`` and ``entity_list_audit`` hold the list metrics and the
     per-field factuality audits; ``trace`` is the captured confidence and reasoning.
+
+    With a schema (``score_extraction(schema=...)``): ``schema_id`` and ``schema_hash``
+    name the effective schema scored against, ``schema_warnings`` carries its warnings
+    (a subclass with no lineage of its own scored on the class core), and
+    ``not_requested_fields`` lists the
+    expected fields outside it (never scored). With ``expected_tiers``: ``field_tiers``
+    gives each scored field's label tier, and :attr:`overall_by_tier` the mean per tier.
+    :meth:`to_dict` adds these keys only when they were asked for, so a call without them
+    serializes as before.
 
     Reports that :meth:`to_dict` does not serialize: ``similarity_fallbacks`` (every
     time an embedding backend's answer was not used) and ``field_type_fallbacks``
@@ -81,6 +98,32 @@ class ExtractionScoreResult:
     trace: dict[str, Any] | None = None
     similarity_fallbacks: tuple[SimilarityFallback, ...] = ()
     field_type_fallbacks: dict[str, str] = field(default_factory=dict)
+    schema_id: str | None = None
+    schema_hash: str | None = None
+    not_requested_fields: tuple[str, ...] = ()
+    schema_warnings: tuple[str, ...] = ()
+    field_tiers: dict[str, str] | None = None
+
+    @property
+    def label_tiers(self) -> frozenset[str]:
+        """The tiers of the scored fields (empty without ``expected_tiers``): the ``label_tiers`` of a
+        ``Measure`` built from this result's ``overall_score``, which pools every scored field."""
+        return frozenset(self.field_tiers.values()) if self.field_tiers is not None else frozenset()
+
+    @property
+    def overall_by_tier(self) -> dict[str, float] | None:
+        """The mean field score of each label tier present, four places (None without ``expected_tiers``).
+
+        Silver fields get their own number here; they are never pooled into a gold or
+        ground-truth one (ADR-0011)."""
+        if self.field_tiers is None:
+            return None
+        by_tier: dict[str, list[float]] = {}
+        for name, score in self.field_scores.items():
+            by_tier.setdefault(self.field_tiers[name], []).append(score)
+        return {
+            tier: round(compensated_sum(scores) / len(scores), 4) for tier, scores in sorted(by_tier.items())
+        }
 
     @property
     def needs_judge_review(self) -> bool:
@@ -116,7 +159,7 @@ class ExtractionScoreResult:
     def to_dict(self) -> dict[str, Any]:
         """Serialize for run logs: class, field scores, overall score, ambiguous fields, list scores, audits,
         trace."""
-        return {
+        out: dict[str, Any] = {
             "doc_class": self.class_key,
             "field_scores": self.field_scores,
             "overall_score": self.overall_score,
@@ -125,6 +168,14 @@ class ExtractionScoreResult:
             "entity_list_audit": self.entity_list_audit,
             "trace": self.trace,
         }
+        if self.schema_id is not None:
+            out["schema"] = {"id": self.schema_id, "hash": self.schema_hash}
+            out["not_requested_fields"] = list(self.not_requested_fields)
+            out["schema_warnings"] = list(self.schema_warnings)
+        if self.field_tiers is not None:
+            out["field_tiers"] = dict(self.field_tiers)
+            out["overall_by_tier"] = self.overall_by_tier
+        return out
 
 
 def field_is_ambiguous(profile: ScoringProfile, field_type: str, score: float) -> bool:
@@ -234,6 +285,9 @@ def score_extraction(
     registry: FieldScorerRegistry | None = None,
     unknown_field_types: UnknownFieldTypePolicy = "error",
     fallback_matcher: Literal["greedy"] | None = None,
+    schema: ScoringSchema | None = None,
+    subclass: str | None | EllipsisType = ...,
+    expected_tiers: Mapping[str, str] | None = None,
 ) -> ExtractionScoreResult:
     """Score one document's predicted fields against its expected fields.
 
@@ -272,6 +326,25 @@ def score_extraction(
     ``unknown_field_types="score_as_name"``, which scores it as ``name`` and reports
     it. ``fallback_matcher="greedy"`` lets lists use the greedy matcher when scipy is
     unavailable, reported per list.
+
+    **Schema** (gold gate design, section 1; see :mod:`.applicability`). ``schema`` is the
+    effective extraction schema of the document's *true* class and subclass, and
+    ``subclass`` (required with a schema) is that labelled subclass (``ExpectedValues.subclass``;
+    None for none). It is checked first (:func:`~.applicability.check_scoring_schema`: same
+    class, resolved for that subclass, at least one field,
+    selected, every field declared with the same type). An expected field outside it is
+    not requested: listed in ``not_requested_fields``, never scored or audited, and no
+    part of ``overall_score``. A field inside it is scored as usual, so a prediction that
+    omits it (a misrouted document, for example) scores 0.0. Row variants apply inside
+    the schema only: a documented-absent or variant-added field the schema does not
+    request is not requested either. Without a schema every expected field is scored, as
+    in the old Dojo.
+
+    **Tiers** (ADR-0011). ``expected_tiers`` maps each expected field to its label tier
+    (``gold``, ``ground_truth`` or ``silver``; ``ExpectedValues.field_tier``). The result
+    then carries each scored field's tier and a mean per tier. A documented-absent field a
+    row variant adds takes the tier of the variant's marker field. A scored field with no
+    tier, or a tier outside the vocabulary, raises :class:`MissingTierError`.
     """
     if unknown_field_types not in ("error", "score_as_name"):
         raise ValueError(
@@ -285,8 +358,36 @@ def score_extraction(
         type_map, field_type_fallbacks = _checked_field_types(field_types, registry, unknown_field_types)
     unknown_type_as = _NAME_TYPE if unknown_field_types == "score_as_name" else None
     rescue = EmbeddingRescue.from_profile(profile, similarity)
+    if schema is not None and subclass is ...:
+        raise TypeError(
+            "score_extraction(schema=...) needs subclass=: the document's labelled subclass, or None"
+        )
+    requested = (
+        check_scoring_schema(profile, class_key, schema, subclass=subclass)  # type: ignore[arg-type]
+        if schema is not None
+        else None
+    )
+    if schema is not None and field_types is not None:
+        for schema_field in schema.fields:
+            given = type_map.get(schema_field.name)
+            if given is not None and given != schema_field.type:
+                raise SchemaMismatchError(
+                    f"field_types types {schema_field.name!r} as {given!r}; schema {schema.id!r} "
+                    f"types it {schema_field.type!r}"
+                )
+    not_requested: list[str] = []
+    tiers_in = dict(expected_tiers) if expected_tiers is not None else None
+    if tiers_in is not None:
+        unknown_tiers = {name: tier for name, tier in tiers_in.items() if tier not in LABEL_TIERS}
+        if unknown_tiers:
+            raise MissingTierError(
+                f"expected_tiers holds tiers outside {', '.join(LABEL_TIERS)}: {unknown_tiers!r}"
+            )
 
-    had_prediction = bool(predicted)
+    # With a schema, a predicted field outside it says nothing about the requested fields.
+    had_prediction = (
+        bool(predicted) if requested is None else any(key in requested for key in predicted or {})
+    )
     predicted = _mapping_or_empty(predicted, "predicted")
     expected = _mapping_or_empty(expected, "expected")
     audit_source = (
@@ -305,6 +406,11 @@ def score_extraction(
     )
     for key, expected_value in expected_items:
         if is_never_scored_field(profile, key):
+            continue
+        if requested is not None and key not in requested:
+            # Only labelled fields are listed; a variant addition exists only because of the prediction.
+            if key in expected and key not in not_requested:
+                not_requested.append(key)
             continue
         if key in profile.retired_fields and key not in type_map:
             continue
@@ -385,6 +491,8 @@ def score_extraction(
 
     if profile.audit.enabled and doc_text:
         for key, field_type in sorted(type_map.items()):
+            if requested is not None and key not in requested:
+                continue
             predicted_value = parse_json_container(audit_source.get(key))
             if (
                 is_empty_value(predicted_value)
@@ -433,6 +541,18 @@ def score_extraction(
                         audit = folded
             entity_list_audit[key] = audit
 
+    field_tiers: dict[str, str] | None = None
+    if tiers_in is not None:
+        marker_field = active.variant.marker.field if active is not None else None
+        field_tiers = {}
+        for key in field_scores:
+            tier = tiers_in.get(key)
+            if tier is None and key not in expected and marker_field is not None:
+                tier = tiers_in.get(marker_field)
+            if tier is None:
+                raise MissingTierError(f"scored field {key!r} of class {class_key!r} has no label tier")
+            field_tiers[key] = tier
+
     scores = list(field_scores.values())
     overall = round(compensated_sum(scores) / len(scores), 4) if scores else None
     return ExtractionScoreResult(
@@ -445,4 +565,11 @@ def score_extraction(
         trace=capture_trace(predicted, profile.trace_capture, correctness=overall),
         similarity_fallbacks=rescue.fallbacks if rescue is not None else (),
         field_type_fallbacks=field_type_fallbacks,
+        schema_id=schema.id if schema is not None else None,
+        schema_hash=schema.hash if schema is not None else None,
+        not_requested_fields=tuple(sorted(not_requested)),
+        schema_warnings=tuple(str(w) for w in (getattr(schema, "warnings", ()) or ()))
+        if schema is not None
+        else (),
+        field_tiers=field_tiers,
     )
