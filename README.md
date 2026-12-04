@@ -126,7 +126,7 @@ mailroom-dojo/
 │   ├── review/                review-desk rules (default.yaml) and the reviewer roster (reviewers.yaml)
 │   ├── policies/              routing policies (one file each; its hash is stored on every run)
 │   ├── prices/                the price sheet, read by the Dojo's cost layers and the launcher's spend gate; Dojo D5 creates it (project 3)
-│   └── prompts/<prompt_set>/  prompt sets; variants are overlays on the default set
+│   └── prompts/<prompt_set>/  prompt sets; variants are overlays on the default set (README.md: core_v1/, the specialist prompts generated from the schema lineages and contracts)
 ├── labels/                    README.md, and one committed label snapshot per <snapshot>/ with its manifest (project 2)
 ├── docs/
 │   ├── specs/                 the design (the master plan)
@@ -158,8 +158,8 @@ mailroom-dojo/
 ```
 
 `scripts/check_layout.py` (`make layout`) checks this map against the real folders.
-Folders of projects not built yet (the `engine` and `launcher` packages,
-`config/policies/` and `config/prompts/`) do not exist yet. The requirements behind this layout
+Folders of projects not built yet (the `engine` and `launcher` packages and
+`config/policies/`) do not exist yet. The requirements behind this layout
 are R9 in `docs/specs/2026-11-18-lean-rewrite-design.md`.
 
 Layout rules:

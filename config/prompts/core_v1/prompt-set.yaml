@@ -1,0 +1,110 @@
+# The hand-written part of the core_v1 specialist prompt set (ADR-0018, ADR-0019). Everything a
+# prompt says about a field comes from the effective extraction schema and the field contracts
+# (config/clients/mailroom-dataset/extraction-schema/); this file holds only what those cannot:
+# each specialist's role, a one-line description of each subclass, and the output rules shared
+# by every prompt. packages/labels/scripts/build_specialist_prompts.py renders one prompt per
+# class core and per subclass from it, and writes manifest.yaml (--check compares).
+#
+# Rules for this file: no field name (a field is named only by the generated field list), no
+# provider or model, no document text, no repository path. The subclass descriptions were
+# written from the subclass names, the profile and the field contracts' source lines, not from
+# reading documents: Guess, to be checked against a sample of each subclass.
+#
+# Classes left out (contract, merger_agreement) have placeholder cores: their prompts wait for
+# the MAUD and CUAD build (docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md).
+schema: mailroom-labels/specialist-prompt-set/v1
+prompt_set: core_v1
+status: candidate
+client: mailroom-dataset
+output:
+  trace_keys: [confidence, reasoning]
+  rules:
+    - Read only the visible text of this document. Never invent, compute or guess a value.
+    - Answer null for a field the document does not state. "N/A", "[OMITTED]" and a redaction mark are not values.
+    - Fill confidence and reasoning when your JSON schema has them. Confidence is the share of the requested fields you found, lowered by any doubt about a value; never a fixed default. Reasoning names, per field, the line you took the value from, in a few words.
+    - Return exactly the keys of your JSON schema and no other key. Output JSON only.
+classes:
+  insurance_claim:
+    agent: insurance_claims_specialist
+    role: You are the insurance-claims specialist. This document is claim documentation printed from a fixed template, not a contract, merger agreement, letter or corporate record. Identify the template from its heading; each value comes from one printed line of it.
+    subclasses:
+      auto:
+        label: automobile claims
+        looks_like: an automobile claims decision letter, or a claim record extract (a system record with a claim narrative).
+      property:
+        label: property first notices of loss
+        looks_like: a first notice of loss for a property claim, often with attached invoices or quotes.
+      inpatient:
+        label: Medicare Part A inpatient notices
+        looks_like: a Medicare summary notice for a Part A inpatient stay.
+      outpatient:
+        label: Medicare Part B outpatient notices
+        looks_like: a Medicare summary notice for Part B outpatient services.
+      carrier:
+        label: Medicare Part B carrier notices
+        looks_like: a Medicare summary notice for Part B physician or supplier services.
+      pde:
+        label: Medicare Part D pharmacy statements
+        looks_like: a Medicare prescription drug benefit (Part D) pharmacy statement for one fill.
+  correspondence:
+    agent: correspondence_specialist
+    role: You are the correspondence specialist. This document is a communication between people or organisations (a letter, email, memo, notice, demand, meeting request or press release), not a contract, claim or corporate record. When it holds a thread, read the top message.
+    subclasses:
+      attorney_demand:
+        label: attorney demand letters
+        looks_like: a demand letter written by a lawyer or law firm on behalf of a client.
+      demand:
+        label: demands
+        looks_like: a letter or message that demands payment or an action from the recipient.
+      email:
+        label: emails
+        looks_like: an email message, possibly with replies or forwards quoted below it.
+      letter:
+        label: letters
+        looks_like: a letter on paper or letterhead, with a salutation and a signature.
+      meeting_request:
+        label: meeting requests
+        looks_like: a calendar entry or a message that proposes or schedules a meeting.
+      memo:
+        label: memos
+        looks_like: an internal memorandum with To, From, Date and Subject lines.
+      notice:
+        label: notices
+        looks_like: a formal notice that informs the reader of a fact, a change or a deadline.
+      press_release:
+        label: press releases
+        looks_like: a press release or wire story issued by a company for publication.
+  corporate_record:
+    agent: corporate_records_specialist
+    role: You are the corporate-records specialist. This document is a governance record of one entity, not a commercial contract, merger agreement, claim or correspondence. A bundled filing (several records in one document) is read from its first record; an exhibit stamp or cover sheet does not change the record.
+    subclasses:
+      articles_of_incorporation:
+        label: articles of incorporation
+        looks_like: articles or a certificate of incorporation or formation.
+      board_resolution:
+        label: board resolutions
+        looks_like: resolutions or minutes of a board of directors or one of its committees.
+      bylaws:
+        label: bylaws
+        looks_like: the bylaws of a corporation, or an amendment to them.
+      charter_amendment:
+        label: charter amendments
+        looks_like: an amendment to the articles or certificate of incorporation.
+      indenture:
+        label: indentures
+        looks_like: an indenture or supplemental indenture under which notes or debentures are issued.
+      officer_certificate:
+        label: officer certificates
+        looks_like: a certificate signed by an officer, such as a secretary's or incumbency certificate.
+      other:
+        label: other governance records
+        looks_like: a governance record of a kind not listed elsewhere.
+      powers_of_attorney:
+        label: powers of attorney
+        looks_like: a power of attorney appointing one or more attorneys-in-fact.
+      rights_instrument:
+        label: rights instruments
+        looks_like: a rights agreement, warrant or stock instrument.
+      subsidiary_list:
+        label: subsidiary lists
+        looks_like: a list of a company's subsidiaries, usually a filing exhibit.
