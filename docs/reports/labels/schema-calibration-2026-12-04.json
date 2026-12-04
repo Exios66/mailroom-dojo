@@ -7,12 +7,12 @@
  "inputs": {
   "selection": {
    "name": "schema-selection.yaml",
-   "sha256": "dd19f2def8bb41d0a76c80dd62761dfbb09243eeb768da9c775ab95fad5e01bc"
+   "sha256": "4ecf8f814dbbc3d1fbfb67a7a88ee2cd1f75ff73d08d1967b24b599e00995fa5"
   },
   "derivation_rules": {
    "name": "derivation-rules.yaml",
-   "sha256": "24841bf58a2697744305975375b816a1a4c6611df246322d6e871fb5d7dc7c6c",
-   "version": "2026-12-04.1",
+   "sha256": "f140f0c79ec2157cc4638a3c92fc7b6b3e372db5b2c6c5c4ee578d650d66eea4",
+   "version": "2026-12-04.2",
    "status": "provisional"
   },
   "evidence_rules": {
@@ -24,8 +24,8 @@
    "sha256": null
   },
   "evidence_report": {
-   "name": "field-evidence-2026-12-03.json",
-   "sha256": "14f153b1f50fdeaef4607b9e0220644c5367aaa2d41238a865a5ba67afe37120"
+   "name": "field-evidence-2026-12-04.json",
+   "sha256": "a26bf5a89fe40a05a3ec5e43dcf25117d28b1e4f8822a3933d9fa28f1586833a"
   }
  },
  "method": {
@@ -78,7 +78,7 @@
  },
  "classes": {
   "contract": {
-   "subclasses": 26,
+   "subclasses": 25,
    "families": {}
   },
   "corporate_record": {
@@ -142,132 +142,127 @@
    "families": {},
    "subclass_adds": [],
    "effective_schemas": {
-    "Affiliate_Agreements": [
+    "affiliate": [
      "parties",
      "agreement_date",
      "signatories"
     ],
-    "Agency Agreements": [
+    "agency": [
      "parties",
      "agreement_date",
      "signatories"
     ],
-    "Co_Branding": [
+    "co_branding": [
      "parties",
      "agreement_date",
      "signatories"
     ],
-    "Collaboration": [
+    "collaboration": [
      "parties",
      "agreement_date",
      "signatories"
     ],
-    "Consulting Agreements": [
+    "consulting": [
      "parties",
      "agreement_date",
      "signatories"
     ],
-    "Development": [
+    "development": [
      "parties",
      "agreement_date",
      "signatories"
     ],
-    "Distributor": [
+    "distributor": [
      "parties",
      "agreement_date",
      "signatories"
     ],
-    "Endorsement": [
+    "endorsement": [
      "parties",
      "agreement_date",
      "signatories"
     ],
-    "Franchise": [
+    "franchise": [
      "parties",
      "agreement_date",
      "signatories"
     ],
-    "Hosting": [
+    "hosting": [
      "parties",
      "agreement_date",
      "signatories"
     ],
-    "IP": [
+    "ip": [
      "parties",
      "agreement_date",
      "signatories"
     ],
-    "Joint Venture": [
+    "joint_venture": [
      "parties",
      "agreement_date",
      "signatories"
     ],
-    "Joint Venture _ Filing": [
+    "license": [
      "parties",
      "agreement_date",
      "signatories"
     ],
-    "License_Agreements": [
+    "maintenance": [
      "parties",
      "agreement_date",
      "signatories"
     ],
-    "Maintenance": [
+    "manufacturing": [
      "parties",
      "agreement_date",
      "signatories"
     ],
-    "Manufacturing": [
+    "marketing": [
      "parties",
      "agreement_date",
      "signatories"
     ],
-    "Marketing": [
+    "non_compete_no_solicit": [
      "parties",
      "agreement_date",
      "signatories"
     ],
-    "Non_Compete_Non_Solicit": [
+    "outsourcing": [
      "parties",
      "agreement_date",
      "signatories"
     ],
-    "Outsourcing": [
+    "promotion": [
      "parties",
      "agreement_date",
      "signatories"
     ],
-    "Promotion": [
+    "reseller": [
      "parties",
      "agreement_date",
      "signatories"
     ],
-    "Reseller": [
+    "service": [
      "parties",
      "agreement_date",
      "signatories"
     ],
-    "Service": [
+    "sponsorship": [
      "parties",
      "agreement_date",
      "signatories"
     ],
-    "Sponsorship": [
+    "strategic_alliance": [
      "parties",
      "agreement_date",
      "signatories"
     ],
-    "Strategic Alliance": [
+    "supply": [
      "parties",
      "agreement_date",
      "signatories"
     ],
-    "Supply": [
-     "parties",
-     "agreement_date",
-     "signatories"
-    ],
-    "Transportation": [
+    "transportation": [
      "parties",
      "agreement_date",
      "signatories"

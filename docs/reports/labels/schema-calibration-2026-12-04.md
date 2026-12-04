@@ -28,7 +28,7 @@ Distinct effective schemas at the choice: 7. The current policy matches the choi
 
 ### contract
 
-26 subclasses, 1 distinct effective schemas.
+25 subclasses, 1 distinct effective schemas.
 
 No families.
 
