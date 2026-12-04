@@ -931,6 +931,22 @@ def test_a_missing_older_version_is_listed_not_raised(tmp_path: Path) -> None:
     assert "letter/email.v1.yaml: logged but missing" in problems
 
 
+@pytest.mark.parametrize("edit", ["not_a_field_entry", "duplicate_key"])
+def test_a_malformed_previous_version_is_named_when_a_change_is_logged(tmp_path: Path, edit: str) -> None:
+    """Regression (G2 review, finding 14): the log's ``change`` read the previous version with a
+    loader that takes the last of two equal keys and reported a bad entry as a malformed report."""
+    derive_into(tmp_path)
+    path = tmp_path / "letter/email.v1.yaml"
+    if edit == "not_a_field_entry":
+        _rewrite(path, lambda raw: raw.update(effective=[5]))
+    else:
+        path.write_text(path.read_text() + "effective: []\n")
+    rep = report()
+    rep["classes"]["letter"]["fields"]["sent_on"]["by_subclass"]["email"] = sub_row(0, 40)
+    with pytest.raises(ConfigError, match="letter/email.v1.yaml"):
+        plan_lineages(inputs(rep=rep), tmp_path)
+
+
 @pytest.mark.parametrize("block", ["evidence_rules", "contracts", "profile"])
 def test_a_report_header_that_is_not_a_mapping_is_a_config_error(tmp_path: Path, block: str) -> None:
     rep = report(profile={"name": "profile.yaml", "sha256": "a" * 64})

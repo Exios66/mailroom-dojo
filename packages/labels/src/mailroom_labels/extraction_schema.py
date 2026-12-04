@@ -1737,11 +1737,16 @@ def _previous_fields(schema_dir: Path, cls: str, lineage: str, version: int) -> 
     path = schema_dir / cls / f"{lineage}.v{version - 1}.yaml"
     if version <= 1 or not path.is_file():
         return None  # a missing older version is the check's to report, never a crash here
-    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-    if not isinstance(raw, dict):
-        return None
+    raw, _ = _read_yaml(path)  # refuses a key given twice, as every other read does
     key = "fields" if lineage == CORE else "effective"
-    return {f["name"]: f["status"] for f in raw.get(key) or []}
+    entries = raw.get(key) if isinstance(raw, dict) else None
+    if not isinstance(entries, list) or not all(
+        isinstance(f, dict) and isinstance(f.get("name"), str) and isinstance(f.get("status"), str)
+        for f in entries
+    ):
+        rel = path.relative_to(schema_dir).as_posix()
+        raise ConfigError(path, [f"{rel}: {key} must list fields with a name and a status"])
+    return {f["name"]: f["status"] for f in entries}
 
 
 def _change(previous: dict[str, str] | None, current: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
