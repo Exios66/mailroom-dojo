@@ -655,16 +655,44 @@ def test_fitted_file_and_report_are_synced_before_the_rename(workspace, tmp_path
     assert not [path.name for path in tmp_path.iterdir() if path.name.endswith(".tmp")]
 
 
-@pytest.mark.parametrize("spelling", ["same", "via-parent"])
-def test_cli_refuses_a_report_at_the_fitted_file(workspace, capsys, spelling):
-    """Regression (PR #67 review): --report at the --out path overwrote the fitted file with the
-    report and still said it wrote it; refused before anything is written, however spelled."""
-    out = workspace["out"]
-    report = out if spelling == "same" else out.parent / ".." / out.parent.name / out.name
-    assert run(workspace, "--report", str(report)) == 2
+@pytest.mark.parametrize(
+    ("written", "clash"),
+    [
+        ("--report", "--out"),
+        *[
+            (flag, source)
+            for flag in ("--out", "--report")
+            for source in ("--rows", "--registry", "--labels-manifest", "--splits")
+        ],
+        ("--out", "retired list"),
+    ],
+)
+def test_cli_refuses_an_output_at_another_file_it_names(workspace, capsys, written, clash):
+    """Regression (PR #67 reviews): --report at the --out path overwrote the fitted file, and --out
+    or --report at an input (the rows, the registry, the labels manifest, the split assignments or
+    a retired list beside them) overwrote that input. Each is refused, exit 2, before anything is
+    written, however the path is spelled (here through its parent folder)."""
+    retired = workspace["splits"].parent / "heldout-retired.ids"
+    retired.write_text("# none\n", encoding="utf-8")
+    paths = {
+        "--out": workspace["out"],
+        "--rows": workspace["rows"],
+        "--registry": workspace["registry"],
+        "--labels-manifest": workspace["labels"],
+        "--splits": workspace["splits"],
+        "retired list": retired,
+    }
+    target = paths[clash]
+    spelled = target.parent / ".." / target.parent.name / target.name
+    before = {name: path.read_bytes() for name, path in paths.items() if path.exists()}
+    extra = ["--report", str(spelled)] if written == "--report" else []
+    if written == "--out":
+        workspace = {**workspace, "out": spelled}
+    assert run(workspace, *extra) == 2
     err = capsys.readouterr().err
-    assert "--out and --report name the same file" in err
-    assert not out.exists()
+    assert f"{written} names the same file as {clash}" in err
+    assert {name: path.read_bytes() for name, path in paths.items() if path.exists()} == before
+    assert not paths["--out"].exists()
 
 
 def test_a_registry_edited_while_it_is_read_is_refused(workspace, monkeypatch):

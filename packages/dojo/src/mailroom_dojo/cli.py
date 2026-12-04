@@ -12,7 +12,8 @@
 
 Exit status: 0 done (or the fitted file is current), 1 an input moved (``--check``), 2 a bad
 input (the message names it). Paths are relative to the working directory. ``--report`` also
-writes the fit report (:mod:`mailroom_dojo.fit_report`).
+writes the fit report (:mod:`mailroom_dojo.fit_report`). An ``--out`` or ``--report`` that names
+an input file or the other output is refused before anything is written.
 """
 
 from __future__ import annotations
@@ -53,6 +54,25 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _refuse_overwriting_a_named_file(arguments: argparse.Namespace) -> None:
+    """Refuse an output (``--out``, ``--report``) that resolves to an input the fit reads (the
+    rows, the registry, the labels manifest, the split assignments or a retired list beside them)
+    or to the other output, before anything is written: writing it would destroy that file."""
+    named: list[tuple[str, str]] = [("--rows", arguments.rows), ("--registry", arguments.registry)]
+    if arguments.labels_manifest is not None:
+        named.append(("--labels-manifest", arguments.labels_manifest))
+    named += [("--splits", arguments.splits)]
+    named += [("retired list", str(path)) for path in fitting.split_files(arguments.splits)[1:]]
+    named.append(("--out", arguments.out))
+    outputs = [("--out", arguments.out)] + (
+        [] if arguments.report is None else [("--report", arguments.report)]
+    )
+    for flag, output in outputs:
+        for other, path in named:
+            if other != flag and Path(output).resolve() == Path(path).resolve():
+                raise ConfigError(f"{flag} names the same file as {other}")
+
+
 def _fit(arguments: argparse.Namespace) -> int:
     inputs = (
         {}
@@ -68,9 +88,7 @@ def _fit(arguments: argparse.Namespace) -> int:
             return 1
         print(f"current: {arguments.out}")
         return 0
-    if arguments.report is not None and Path(arguments.report).resolve() == Path(arguments.out).resolve():
-        # The report would overwrite the fitted file it was rendered from.
-        raise ConfigError("--out and --report name the same file")
+    _refuse_overwriting_a_named_file(arguments)
     doc = fitting.fit(arguments.registry, arguments.rows, splits_path=arguments.splits, inputs=inputs)
     # Render both texts before writing either, so a report that fails to render leaves the
     # fitted file as it was.
