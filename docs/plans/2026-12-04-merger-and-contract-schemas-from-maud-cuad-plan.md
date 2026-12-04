@@ -99,10 +99,8 @@ plan and the design differ, the design wins, except for the deviations listed be
   logged) and checks `derive_schemas.py --check` exits 0; (5) runs
   `derive_schemas.py --calibrate --date <today>` (its report records the evidence report's hash) and
   checks that `test_the_committed_policy_matches_the_committed_calibration` passes; if the chosen
-  values moved, stop and tell the owner (a person copies them). Tasks 1, 3, 6, 7 and 9 carry this
-  step. While the owner's question on held-out in the pooled counts is open (condition A, "The
-  held-out replication test"), a step that moves a lineage or the calibrated policy also stops the
-  task's merge until the answer.
+  values moved, stop and tell the owner (a person copies them). Tasks 0, 1, 3, 6, 7 and 9 carry this
+  step, on pooled counts that leave held-out out (Task 0, which lands first).
 
 ## Approval conditions (owner, 2026-12-04)
 
@@ -150,15 +148,12 @@ State of `main` at `208f8b1` (2026-12-04), and what each piece means for this pl
   `derivation-rules.yaml`); the owner's 2026-12-04 ruling makes it the one sanctioned held-out use,
   and #69 (open) writes that into `.claude/rules/label-work.md`. #69 also records the pooled
   held-out evidence counts (which Tasks 7 and 10 read through the evidence report) as an open owner
-  question, not an exception. Until the owner answers it, no task may decide anything new from
-  those pooled counts: a task whose report step moves a derived lineage (`derive_schemas.py
-  --date` writes one) or the calibrated policy (`--calibrate` changes a value) stops there and does
-  not merge until the answer; a task whose report step leaves both unchanged (it only regenerates
-  the dated report, as `main` already does) goes ahead. Task 10 does not merge before the answer in
-  any case. If the answer removes held-out from the pooled counts, that is a code change first
-  (`evidence.py` counts every set into the pooled numbers on `main`; a new evidence-rules key would
-  leave the held-out set out of them, with its test, in its own pull request), and then the report
-  step is re-run from the current task on.
+  question. The owner answered it on 2026-12-04, in line with Q9 of the design integration notes
+  (2026-12-03): held-out and `heldout-retired` documents leave the pooled counts. `evidence.py`
+  counts every set into the pooled numbers on `main`, so Task 0 changes that first, in its own
+  pull request; every later task's report step then reads pooled counts over `pool`,
+  `calibration` and `dev` only, and held-out stays in its own per-set columns, deciding nothing
+  apart from the replication test.
 - **Specialist prompts and draft field contracts (#32, open; ADR-0018 and ADR-0019 proposed).** #32
   carries draft field contracts for this plan's merger and contract fields and generates the
   specialist prompts from the schemas and contracts. Task 9 starts from those drafts when #32 is on
@@ -248,33 +243,43 @@ On top of that:
   `transformed` snapshot on the `dev` split only. The packet script refuses a `heldout` or
   `heldout-retired` document, with its test.
   - *What the packet holds.* G6 builds cells from label-set rows (`build_cells(label_set, split)`),
-    so a packet holds written rows only: a sample of `transformed_exact` cells and every
-    `transformed_heuristic` cell on `dev`. An `unresolved_*` or `unlabelled_source` outcome writes
+    so a packet holds written rows only: the rule census's triples (each with the ids of its `dev`
+    cells), the parsed `transformed_exact` cells drawn below and every `transformed_heuristic` cell
+    on `dev`. An `unresolved_*` or `unlabelled_source` outcome writes
     no row and is not in the packet; the ledger (Task 8) lists their `dev` ids and counts as
     candidates for a later gold gate round on those fields, which needs its own go-ahead.
-  - *The sample.* Per class (`merger_agreement`, `contract`), G6's allocation over the class's `dev`
-    exact cells: `gold_gate.audit_rate` (0.10) or `gold_gate.audit_min_per_class` (59), whichever is
-    larger, stratified per field; each transformed field also gets at least
-    `transform_audit.min_audited_per_field` audited exact cells, or all of its `dev` exact cells
-    when it has fewer. All three are provisional `policy` entries in `config/thresholds.yaml` (the
-    first two are G6's, the third is new, proposed 5, set by the owner); none is in code or in
-    `rank-evaluation.yaml`.
-  - *The one pass rule, per class.* A class passes when the one-sided Clopper-Pearson upper 95%
-    bound of the error rate over its audited exact cells, pooled across its fields, is at most
-    `gold_gate.gate_wrong_accept_upper_95` (0.05): G6's own bound and bar, so a transform audit
-    and a gold gate round are judged alike. With no error the bound is 0.0495 at 59 audited cells
-    (0.0503 at 58; 0.095 at 30); one error needs 93 cells and two need 124. The pooled sample is
-    drawable on `dev`, which holds 59 `merger_agreement` and 247 `contract` documents
-    (`splits/runbook-v2/assignments.jsonl`), each with several transformed fields (inferred: the
-    per-field `dev` exact counts come from Task 8's ledger). A per-field bar is not: a merger field
-    has at most 59 `dev` cells, and the 95% Wilson bound an earlier draft used needs 73 clean cells
-    (0.1135 at 30, 0.0611 at 59), so no merger field could pass it.
+  - *Two kinds of exact cell, two kinds of review* (proposed 2026-12-04 after the owner asked
+    for a more efficient option than sampling every exact cell; the owner confirms it, and until
+    then the per-class sample below is the fallback). An exact cell from a `map`, `presence` or
+    `absence_by_answer` rule is a pure function of one source answer, so a cell-level sample only
+    re-checks the same mapping many times. These cells are reviewed as a **rule census**: the
+    packet lists every distinct (field, source answer, written value) triple the rule files
+    produce on `dev`, with its cell count, and the reviewer confirms or corrects each triple.
+    That covers 100% of those cells with no sampling error, and a correction is a rule change
+    (a new transform file, so a new snapshot). An exact cell from a parser (`parse_date`,
+    `parse_jurisdiction`, `single_span_name`, the ratio and money parsers) depends on the
+    document's text, so it is **sampled**: per class, all of the class's `dev` parsed exact cells
+    when there are no more than `gold_gate.audit_min_per_class` (59), a census again; otherwise a
+    draw of 59, stratified per field, extended only on an error (to 93 cells after one error and to
+    124 after two, the smallest sizes that can still pass). `transform_audit.min_audited_per_field`
+    (5) applies to parsed fields. These are `policy` entries in `config/thresholds.yaml`; none is in
+    code or in `rank-evaluation.yaml`.
+  - *The pass rule, per class.* A class passes when every triple of its rule census is confirmed,
+    and when the one-sided Clopper-Pearson upper 95% bound of the error rate over its sampled
+    parsed cells is at most `gold_gate.gate_wrong_accept_upper_95` (0.05), G6's own bound and bar;
+    a census of every parsed cell passes with no error. With no error the bound is 0.0495 at 59
+    cells (0.0503 at 58; 0.095 at 30). Alternatives weighed: the Jeffreys bound needs about 38 clean
+    cells instead of 59, but it would judge this audit by a different rule than every gold gate
+    round; a per-field Wilson bar needs 73 clean cells per field, which no merger field has on `dev`
+    (59 merger and 247 contract documents in `splits/runbook-v2/assignments.jsonl`); sampling the
+    mapped cells re-checks a mapping the census reviews once.
   - *Coverage, not a second bar.* Per field the round records `audited` and `errors` and the bound
-    for information. A field with fewer audited exact cells than its floor (possible only when it
-    has fewer `dev` exact cells than that) is recorded `not_audited` for its class, and no deciding
+    for information. A parsed field with fewer audited cells than its floor (possible only when it
+    has fewer `dev` parsed exact cells than that) is recorded `not_audited` for its class, and no deciding
     reader reads that class's cells of it until the owner decides on it.
-  - *Errors are findings.* Each audited exact cell the reviewer marks wrong counts in the bound and
-    goes to the owner as a finding naming its field, rule and `transform_hash`; no other stop rule
+  - *Errors are findings.* Each corrected triple, and each parsed cell the reviewer marks wrong
+    (it counts in the bound), goes to the owner as a finding naming its field, rule and
+    `transform_hash`; no other stop rule
     applies. A class that fails is read by no deciding reader; the owner decides whether the rule
     changes (a new transform file, so a new snapshot id, snapshot and round) or the field drops.
   - *Tiers.* A confirmed exact cell keeps tier ground truth (the round writes no row for it); a
@@ -299,15 +304,29 @@ On top of that:
     `transformed`-set report beside the `current`-set one, and `derive_schemas.py`'s `--report`
     default, its lineages and `--calibrate` stay on the `current`-set report; Task 10 moves them
     after the round passes.
-  - *Scope of the gate.* The owner is asked whether the audit gates selection (Task 10 and
-    `derive_schemas.py`) or only fits and headlines. Until the answer, the plan keeps the stricter
-    gate. Relaxing it is one change: drop `derive_schemas.py` from `require_audited`'s callers and
-    Task 10's dependency on the round; the fit and headline readers keep the guard either way.
+  - *Scope of the gate.* The owner decided on 2026-12-04 that the audit gates selection (Task 10
+    and `derive_schemas.py`) as well as fits and headlines.
 - **Review of the build.** Each task's pull request gets the one fresh Opus pre-PR review the PR
   flow requires. Tasks 5, 6, 8 and 8a (the transform, the snapshot, the evaluation and the audit
   verdict) get an adversarial Opus review instead, which re-runs the rebuild and the evaluation
   and tries to break the reproducibility and alignment claims above. Every task merges only with the owner's
   go-ahead, and its shipped evidence goes on tracker #21 and the evidence map #45.
+
+### Owner answers (2026-12-04)
+
+1. Held-out leaves the pooled evidence counts: Task 0, before Task 1.
+2. The four merger candidate fields are kept (transformed, with contracts in Task 9, not in v1
+   until the selection and a sign-off). No consideration field is in the merger core:
+   `per_share_cash_amount` reaches only the cash-paying subclasses and `exchange_ratio` only the
+   stock-paying ones (Task 10).
+3. The audit round gates selection as well as fits and headlines.
+4. G6's Clopper-Pearson bar stays the pass test; the rule census for mapped cells and the extended
+   sample for parsed cells (condition C) are the more efficient option, pending the owner's
+   confirmation.
+5. `transform_audit.min_audited_per_field` is 5.
+6. This build writes Task 8a, after G6 merges.
+7. The ordinal credits stay `[1.0, 0.667, 0.333, 0.0]`: exact thirds differ by at most 0.0003 and
+   a day-distance credit is not possible on bucketed keys.
 
 ## Deviations from the design (recorded)
 
@@ -315,8 +334,9 @@ On top of that:
   class's rate inside the ordinary gold gate rounds; confirmed exact cells stay ground truth and
   corrected ones become gold. This plan keeps the per-class rate, bound and bar of G6 and the
   tiers, and adds: a dedicated `dev`-only round over the transformed snapshot before anything
-  decides on it, a per-field floor of audited exact cells, every heuristic cell in the packet (not
-  counted in the bound), and a guard that keeps selection, calibration, fits and headlines off a
+  decides on it, a rule census of the mapped exact cells in place of sampling them, a per-field
+  floor of audited parsed cells, every heuristic cell in the packet (not counted in the bound), and
+  a guard that keeps selection, calibration, fits and headlines off a
   class's transformed rows until its round passes. The owner's approval conditions of 2026-12-04
   ask for it.
 - The ordinal scorer's type is `matching_right_period_ordinal`, not `ordinal`: a plug-in type is
@@ -329,7 +349,8 @@ On top of that:
   (a script never rewrites that hand-written, commented file).
 - The family layer and its calibration (design 10.3) were built by G2 (#29), not by this plan; Task
   10 is the merger and contract selection on it.
-- The build is twelve pull requests, not the design's five steps: the design's step 1 is split into
+- The build is thirteen pull requests, not the design's five steps: Task 0 takes held-out out of the
+  pooled evidence counts (owner, 2026-12-04), the design's step 1 is split into
   Tasks 1 and 4 to 8, its step 2 into Tasks 2 and 3, Task 8a extends G6 for condition C's audit
   round, and the field contracts (Task 9) come before the selection (Task 10), which refuses an add
   without a contract.
@@ -363,6 +384,33 @@ decision list, and no deciding reader reads a class's transformed rows before a 
 round passes for that class under G6's bound (condition C, Tasks 6, 8 and 8a).
 
 ---
+
+### Task 0: Leave held-out out of the pooled evidence counts
+
+The owner's answer of 2026-12-04, in line with Q9 of the design integration notes (2026-12-03):
+the evidence rules count only `pool`, `calibration` and `dev`. On `main`, `_Tally.add` in
+`packages/labels/src/mailroom_labels/evidence.py` adds every set, held-out and `heldout-retired`
+included, into the pooled `labelled`, `valued` and value counts that `evidence_rules.py`,
+`schema_families.py` and `derive_schemas.py` read. Before Task 1, check the open PRs: if #69 or
+another thread owns this change, build on it instead.
+
+**Files:**
+- Modify: `packages/labels/src/mailroom_labels/evidence.py` (a document in a set named by the new
+  `pooled_exclude_sets` key adds to its per-set and per-tier columns only, never to the pooled
+  numbers), `config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml`
+  (`pooled_exclude_sets: [heldout, heldout-retired]`, version bump), `labels/README.md` and the
+  report header (the excluded sets are listed)
+- Test: `packages/labels/tests/test_evidence.py`
+  (`test_heldout_documents_never_enter_the_pooled_counts`: a synthetic set whose only valued
+  documents are held-out reports pooled `valued` 0 and its held-out column 1;
+  `test_the_replication_test_still_reads_heldout`: `schema_families` still sees the held-out
+  set's per-set counts)
+- The report step; quote every lineage and calibrated value that moves, with the reason.
+
+- [ ] **Step 1:** Write the two tests -> FAIL on `main`.
+- [ ] **Step 2:** Implement; the report step; the labels suite -> PASS. Mutation: drop the
+  `pooled_exclude_sets` check -> the first test red; restore.
+- [ ] **Step 3: Commit** (`fix(labels): keep held-out out of the pooled evidence counts`).
 
 ### Task 1: Status words, ranks and the `transformed` layer, everywhere
 
@@ -886,11 +934,14 @@ what the gold gate plan names today, this task follows `main` and Task 6's reade
   `packages/labels/tests/test_labelset.py` re-run on a round file this task writes
 
 **Interfaces:**
-- `transform_audit_outcome(audited: Sequence[AuditedCell], registry: Registry) ->
-  TransformAuditOutcome` (the registry from `mailroom_common.thresholds.load_registry`): per
-  class, the one-sided Clopper-Pearson upper 95% bound of the error rate over the audited exact
-  cells pooled across fields, the cell and error counts, and `pass`
-  when the bound is at most `gold_gate.gate_wrong_accept_upper_95`; per field, `audited`, `errors`,
+- `transform_audit_outcome(audited: Sequence[AuditedCell], triples: Sequence[ReviewedTriple],
+  registry: Registry) -> TransformAuditOutcome` (the registry from
+  `mailroom_common.thresholds.load_registry`): per class, the rule census (every reviewed
+  (field, source answer, written value) triple, with its cell count and verdict; a corrected triple
+  fails the class), and over the audited parsed exact cells pooled across fields, the one-sided
+  Clopper-Pearson upper 95% bound of the error rate, the cell and error counts, and whether they
+  are a census of every `dev` parsed cell; `pass` when every triple is confirmed and the bound is
+  at most `gold_gate.gate_wrong_accept_upper_95` (a clean census passes); per field, `audited`, `errors`,
   the bound for information, and `not_audited` below `transform_audit.min_audited_per_field`;
   the list of wrong exact cells as findings (document id, field, rule, `transform_hash`).
   Heuristic cells are recorded with their review result and never enter the bound. The round file
@@ -898,6 +949,8 @@ what the gold gate plan names today, this task follows `main` and Task 6's reade
 
 - [ ] **Step 1: Write the failing tests:** `test_59_clean_cells_pass` (bound 0.0495) and
   `test_58_clean_cells_fail` (bound 0.0503); `test_one_error_needs_93_cells` (92 fail, 93 pass);
+  `test_a_corrected_triple_fails_the_class`; `test_a_clean_census_of_parsed_cells_passes` (30
+  parsed cells, all of the class's `dev` parsed cells, no error -> pass);
   `test_a_field_below_its_floor_is_not_audited`; `test_heuristic_cells_never_enter_the_bound`;
   `test_a_wrong_exact_cell_is_a_finding`; `test_the_bar_is_read_from_the_registry` (a `tmp_path`
   registry with a 0.10 bar turns the 30-cell fail into a pass); `test_an_unsigned_round_passes_no_class`
@@ -907,7 +960,8 @@ what the gold gate plan names today, this task follows `main` and Task 6's reade
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run** the Dojo and labels suites -> PASS. Mutations, each restored: use the 95%
   Wilson bound or the point estimate -> `test_59_clean_cells_pass` or `test_58_clean_cells_fail`
-  red; count heuristic cells in the bound -> `test_heuristic_cells_never_enter_the_bound` red.
+  red; count heuristic cells in the bound -> `test_heuristic_cells_never_enter_the_bound` red;
+  ignore a triple's verdict -> `test_a_corrected_triple_fails_the_class` red.
 - [ ] **Step 5: Commit** (`feat(dojo): record the transform audit outcome in a gate round`).
 
 ### Task 9: Field contracts for the new fields
@@ -992,8 +1046,12 @@ has passed for both classes.
   join: the same three subclasses ask it; a ruling must name a non-core field, which is why it
   leaves the core); `all_stock` and `other` belong to no family: each takes the core less its own
   excludes (a core field the profile does not offer it, or one valued under the exclude share) plus
-  its own subclass adds, which stay proposed until signed off; `exchange_ratio` a candidate (for `all_stock` it can come only as a signed subclass
-  add). `contract`: core `document_name`, `parties`, `agreement_date`, `governing_law`
+  its own subclass adds, which stay proposed until signed off. `exchange_ratio` is never a core or
+  `cash_paying` field: it can enter only as a signed subclass add of `all_stock`,
+  `mixed_cash_stock` or `mixed_cash_stock_election`, the subclasses whose consideration includes
+  stock (owner, 2026-12-04: a consideration field is collected only from the mergers it applies
+  to, and the subclass schemas carry those differences, not the core). `main`'s placeholder
+  merger core (`core.v1`) still carries `per_share_cash_amount`; this task replaces it. `contract`: core `document_name`, `parties`, `agreement_date`, `governing_law`
   (`signatories` a candidate); six of the seven families of design 4b by schema name (`partnership`
   is collaboration, strategic_alliance, joint_venture, development); `restrictive_covenant` is
   dropped because its one member is refused, so `non_compete_no_solicit` takes the core less its
@@ -1040,6 +1098,10 @@ so the report records the new rules hash and `current_matches_chosen` is true.
   schema, the core plus the licensing_ip adds; `Joint Venture` and `Joint Venture _ Filing` both
   give `joint_venture`'s); `test_unsigned_subclass_adds_stay_candidates` (each of the six is a
   candidate with `not_signed_off` among its `blocked_by`);
+  `test_merger_core_carries_no_consideration_field` (the derived merger core has neither
+  `per_share_cash_amount` nor `exchange_ratio`; `per_share_cash_amount` reaches only the
+  `cash_paying` members, and `exchange_ratio`, once signed, only the three stock-paying
+  subclasses);
   `test_a_ruled_field_that_misses_is_a_candidate` (a `tmp_path` selection ruling `exchange_ratio`
   into `cash_paying` derives without error and lists it with `blocked_by`); `test_schema_counts` (below).
 - [ ] **Step 2: Run** -> FAIL (the selection is still the placeholder).
