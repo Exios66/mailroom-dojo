@@ -224,10 +224,14 @@ the parser slow. Task 2.
 - `MATCHING_RIGHT_PERIOD_SCALE` is the tuple of the four scale keys in order (`le_2_business_days`,
   `3_business_days`, `4_business_days`, `5_business_days`);
   `MATCHING_RIGHT_PERIOD_EXACT_TERMS = ("continuous", "none")`;
-  `make_ordinal_scorer(scale: Sequence[str], exact_terms: Sequence[str]) -> ScalarScorer`: two scale
-  terms score `1 - distance / (len(scale) - 1)`; an exact term scores 1.0 against itself and 0.0
-  against anything else; any other term scores 0.0, even against itself. The registered scorer is
-  `make_ordinal_scorer(MATCHING_RIGHT_PERIOD_SCALE, MATCHING_RIGHT_PERIOD_EXACT_TERMS)`.
+  `MATCHING_RIGHT_PERIOD_CREDITS = (1.0, 0.667, 0.333, 0.0)` (the design's 1 - d/3, rounded to three
+  places as urgency's contract credits are; Task 9's contract holds the same list and a test ties
+  them); `make_ordinal_scorer(scale: Sequence[str], exact_terms: Sequence[str], credits:
+  Sequence[float]) -> ScalarScorer` (refuses `len(credits) != len(scale)`): two scale terms score
+  `credits[distance]`; an exact term scores 1.0 against itself and 0.0 against anything else; any
+  other term scores 0.0, even against itself. The registered scorer is
+  `make_ordinal_scorer(MATCHING_RIGHT_PERIOD_SCALE, MATCHING_RIGHT_PERIOD_EXACT_TERMS,
+  MATCHING_RIGHT_PERIOD_CREDITS)`.
 
 - [ ] **Step 1: Write the failing tests.** Ratio parse: `"0.4512"`, `"0.45120"`, `"0.4512 shares"`
   -> value `Fraction("0.4512")`; `"3/4"` -> `Fraction(3, 4)`, places `None`; `"1.25x"` ->
@@ -239,7 +243,7 @@ the parser slow. Task 2.
   `score_ratio("0.45", "0.4512") == 0.0`; `score_ratio("0.75", "3/4") == 1.0`;
   `score_ratio("0.3333", "1/3") == 0.0`; `score_ratio("0.40 to 0.45", "0.40") == 0.0`;
   `score_ratio("0.4", "0.40 to 0.45")` raises `UnscorableExpected`. Ordinal: equal scale keys ->
-  1.0; `4_business_days` against `5_business_days` -> `pytest.approx(2 / 3)`; `le_2_business_days`
+  1.0; `4_business_days` against `5_business_days` -> 0.667; `le_2_business_days`
   against `5_business_days` -> 0.0; `continuous` against `continuous` -> 1.0 and against any scale
   key -> 0.0; `none` likewise; an unknown term -> 0.0, even against itself. Registry: a profile
   naming either plug-in in `scorer_plugins` resolves it; neither shadows a built-in. Loading: a
@@ -251,7 +255,7 @@ the parser slow. Task 2.
   and `packages/dojo/tests/test_ordinal_scorer.py` -> FAIL (modules missing).
 - [ ] **Step 3: Implement** with a compiled pattern; no `Decimal` and no `float` on the input.
 - [ ] **Step 4: Run** the Dojo suite -> PASS (golden parity unchanged). Mutation: let the ordinal
-  scorer return 0.0 for every miss -> the 2/3 case goes red; restore. Add the score-changelog entry
+  scorer return 0.0 for every miss -> the 0.667 case goes red; restore. Add the score-changelog entry
   (two plug-ins, the vocabulary fold for closed plug-in types, the `unscored_fields` path and the
   audit's handling; no existing field changes type here).
 - [ ] **Step 5: Commit** (`feat(dojo): add the ratio and ordinal scorer plug-ins`).
@@ -277,7 +281,7 @@ the parser slow. Task 2.
   stop and ask)
 - Modify: `config/clients/mailroom-dataset/scoring.yaml` (`scorer_plugins` gains both; the new
   fields with types and inline vocabularies; `exchange_ratio: ratio`;
-  `type_bands: {matching_right_period_ordinal: never}`, since a 2/3 near miss is a fixed partial
+  `type_bands: {matching_right_period_ordinal: never}`, since a 0.667 near miss is a fixed partial
   credit a judge cannot improve and would otherwise fall in `ambiguous_band` [0.5, 0.85))
 - Modify: `config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml`
   (`rules.free_text.simple_types` gains `ratio` and `matching_right_period_ordinal`; version bump);
@@ -312,7 +316,7 @@ the parser slow. Task 2.
   (`MATCHING_RIGHT_PERIOD_SCALE` equals the first four keys of `matching_right_period.yaml`, read by
   path, and `MATCHING_RIGHT_PERIOD_EXACT_TERMS` the remaining keys);
   `test_ordinal_near_miss_is_not_judged` (`field_is_ambiguous` on the committed scoring profile is
-  False for the ordinal type at 2/3); the profile-loading test lists the new fields with their
+  False for the ordinal type at 0.667); the profile-loading test lists the new fields with their
   types.
 - [ ] **Step 2: Run** -> FAIL.
 - [ ] **Step 3: Implement**; regenerate the profile (full build); the report step.
@@ -327,7 +331,8 @@ the parser slow. Task 2.
 - Create: `config/clients/mailroom-dataset/label-transforms/maud.v1.yaml`, `cuad.v1.yaml`,
   `jurisdictions.v1.yaml` (the gazetteer); add the folder to the README layout map and to
   `test_layout_map_names_the_label_folders` (`test_real_snapshots.py`)
-- Create: `packages/labels/src/mailroom_labels/transforms/__init__.py`, `rules.py`, `parsers.py`
+- Create: `packages/labels/src/mailroom_labels/transforms/__init__.py`, `rules.py`, `parsers.py`;
+  add the `transforms/` subpackage to the module list in `packages/labels/README.md`
 - Test: `packages/labels/tests/test_transform_rules.py`, `test_transform_parsers.py`
 
 **Interfaces:**
@@ -550,15 +555,29 @@ the parser slow. Task 2.
 `main` since #24, read by `mailroom_labels.contracts.load_contracts`): a contract for each of the
 three deal terms, `exchange_ratio` (a plain decimal; a range or collar is left empty), and every
 `has_*` field a family or subclass may add (`per_share_cash_amount` has one already).
-`matching_right_period` carries a `scale` (the four business-day keys, lowest first) and an ordinal
-`scoring` whose `credit_by_steps` is `[1.0, 0.667, 0.333, 0.0]`, as urgency's does. The report step.
+`matching_right_period` carries a `scale` (the four business-day keys, lowest first), `exact_terms:
+[continuous, none]` and an ordinal `scoring` whose `credit_by_steps` is `[1.0, 0.667, 0.333, 0.0]`,
+as urgency's does. G5's loader requires a scale to be the field's whole vocabulary, so this task
+also modifies `packages/labels/src/mailroom_labels/contracts.py`: `_scale` reads an optional
+`exact_terms` list, and the scale plus the exact terms, in that order, must equal the vocabulary
+(without `exact_terms` the old rule holds unchanged); `Scale` gains `exact_terms: tuple[str, ...] =
+()`; `Scale.credit` gives an expected exact term 1.0 against itself and 0.0 against anything else,
+and an exact term predicted against a scale level 0.0. The report step.
 
 - [ ] **Step 1:** Write each contract: what the field is, where the value comes from in a document
   (never the CUAD or MAUD wording as the question), what `no` or empty means, the normalisation. Add
   `test_matching_right_period_scale_is_the_vocabulary_order` to `test_contracts.py` (the contract's
-  `scale` equals the first four keys of the profile vocabulary).
-- [ ] **Step 2:** Run `test_contracts.py` and the labels suite -> PASS; the report step. Mutation:
-  swap two scale keys in a `tmp_path` copy -> the new test red.
+  `scale` equals the first four keys of the profile vocabulary and `exact_terms` the last two);
+  `test_scale_with_exact_terms_must_cover_the_vocabulary` (a `tmp_path` contract whose scale plus
+  exact terms miss `none` is refused; one without `exact_terms` that omits a key is still refused);
+  `test_credit_on_an_exact_term` (`continuous` against itself 1.0, against `3_business_days` 0.0,
+  and `3_business_days` against `continuous` 0.0, no `ValueError`); and, in
+  `packages/dojo/tests/test_ordinal_scorer.py`, `test_ordinal_credits_equal_the_field_contract`
+  (the Dojo's `MATCHING_RIGHT_PERIOD_CREDITS`, scale and exact terms equal the committed contract's,
+  read through `mailroom_labels.contracts.load_contracts`; the Dojo already depends on labels).
+- [ ] **Step 2:** Run `test_contracts.py`, `test_ordinal_scorer.py` and the labels suite -> PASS;
+  the report step. Mutations: swap two scale keys in a `tmp_path` copy -> the scale-order test red;
+  set the contract's second credit to 0.6667 in a `tmp_path` copy -> the tie test red; restore.
 - [ ] **Step 3: Commit** (`docs(labels): field contracts for the MAUD and CUAD fields`).
 
 ### Task 10: The merger and contract selections (after Task 9)
@@ -570,7 +589,8 @@ G2 (#29) delivers the family layer: `families` in `schema-selection.yaml` (per c
 multinomially over cells, one generator per (class, field, subclass) from `calibration.seed`; rows
 are never resampled whole); a family add rendered with `owner_ruling {date, text}`;
 `family_ruling_rules` in `derivation-rules.yaml`; the subclass-add blockers (`unites_family`,
-`heldout_share_gap`, `heldout_lift`, `unstable`, `no_rationale`, `not_signed_off`, `no_contract`);
+`heldout_share_gap`, `heldout_lift`, `heldout_too_few`, `unstable`, `no_rationale`,
+`not_signed_off`, `no_contract`);
 `rationale` and `signed_off` (a date) on a subclass add; `derive_schemas.py --calibrate` writing
 `schema-calibration-<date>.{json,md}`; and
 `test_the_committed_policy_matches_the_committed_calibration`. This task adds only the merger and
@@ -658,7 +678,7 @@ Tasks run in number order; each consumes only what earlier tasks or `main` provi
 needs only the Dojo; Task 3 needs Task 2's plug-ins (the scoring profile names them) and a full
 profile build; Tasks 4 to 6 need Task 3's vocabularies and fields (the transform refuses a target
 the profile lacks, and the quality gate refuses rows for unknown fields); Task 7 needs Task 6's
-label set; Task 8 needs Tasks 5 to 7. Task 9 needs Task 3's fields and Task 7's report (the evidence
+label set; Task 8 needs Tasks 5 to 7. Task 9 needs Task 2's ordinal constants, Task 3's fields and Task 7's report (the evidence
 rules read a contract's scale). Task 10 needs Tasks 7 and 9: G2 refuses an add without a contract,
 and the `has_*` evidence comes from the `transformed` set. Task 11 reads only the Hub snapshot and
 needs nothing from the other tasks.
