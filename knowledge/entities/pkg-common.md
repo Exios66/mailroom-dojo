@@ -15,6 +15,6 @@ lifecycle: built
 
 # mailroom_common (packages/common)
 
-Built package at `packages/common/` (`5a056bf`). Distribution `mailroom-common`, import name `mailroom_common`.
+Built package at `packages/common/` (`44336b3`). Distribution `mailroom-common`, import name `mailroom_common`.
 
 Description (pyproject): Shared foundation for the Mailroom packages: errors, hashing, JSONL IO, config loading, logging, model-client interface, plugin registry.

@@ -48,7 +48,7 @@ relations:
 
 # Plan: Dojo scoring core (project 3, chunk 1)
 
-Repository path: `docs/plans/2026-11-18-dojo-scoring-core-plan.md` (at `5a056bf`).
+Repository path: `docs/plans/2026-11-18-dojo-scoring-core-plan.md` (at `44336b3`).
 
 First paragraph: **Decision records:** ADR-0009.
 

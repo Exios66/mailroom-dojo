@@ -20,7 +20,7 @@ relations:
 
 # ADR-0010: A core schema per class and a derived schema per subclass, each in its own lineage
 
-Repository path: `docs/adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md` (at `5a056bf`).
+Repository path: `docs/adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md` (at `44336b3`).
 
 Status line: Accepted
 

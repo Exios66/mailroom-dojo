@@ -1,11 +1,11 @@
 {
   "stats": {
-    "nodes": 159,
-    "edges": 1346,
+    "nodes": 160,
+    "edges": 1352,
     "communities": 5,
     "dangling": 0,
-    "relations_total": 184,
-    "relations_inferred_or_ambiguous": 50
+    "relations_total": 186,
+    "relations_inferred_or_ambiguous": 52
   },
   "nodes": [
     {
@@ -310,7 +310,7 @@
       "subtype": null,
       "title": "ADR-0012: The gold gate: model review, a person on every disagreement, a stratified blind audit, and a published benchmark",
       "status": "draft",
-      "community": 4
+      "community": 0
     },
     {
       "id": "src-adr-readme",
@@ -758,7 +758,7 @@
       "subtype": null,
       "title": "Threshold method: design",
       "status": "draft",
-      "community": 4
+      "community": 0
     },
     {
       "id": "src-plans-2026-12-03-threshold-method-plan",
@@ -783,6 +783,14 @@
       "title": "Merger and contract schemas built from MAUD and CUAD: design",
       "status": "draft",
       "community": 4
+    },
+    {
+      "id": "src-plans-2026-12-04-predecessor-lessons-design",
+      "type": "source",
+      "subtype": null,
+      "title": "Lessons from the predecessor pipeline: design",
+      "status": "draft",
+      "community": 0
     },
     {
       "id": "src-plans-archive-2026-11-18-record-and-store-plan",
@@ -4625,6 +4633,14 @@
       "weight": 1
     },
     {
+      "source": "src-packages-dictionaries-readme",
+      "target": "planned-engine",
+      "relation_type": "mentions",
+      "confidence": "inferred",
+      "because": "phrase 'the engine' appears 1 time(s); no import name",
+      "weight": 1
+    },
+    {
       "source": "src-packages-dojo-docs-golden-parity",
       "target": "pkg-dojo",
       "relation_type": "wikilink",
@@ -7191,6 +7207,42 @@
       "weight": 1
     },
     {
+      "source": "src-plans-2026-12-04-predecessor-lessons-design",
+      "target": "cfg-review",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-predecessor-lessons-design",
+      "target": "pkg-dictionaries",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-predecessor-lessons-design",
+      "target": "src-plans-2026-12-03-threshold-method-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-predecessor-lessons-design",
+      "target": "src-specs-2026-11-18-lean-rewrite-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-predecessor-lessons-design",
+      "target": "planned-engine",
+      "relation_type": "mentions",
+      "confidence": "inferred",
+      "because": "phrase 'the engine' appears 8 time(s); no import name",
+      "weight": 1
+    },
+    {
       "source": "src-plans-archive-2026-11-18-record-and-store-plan",
       "target": "pkg-dojo",
       "relation_type": "wikilink",
@@ -7614,6 +7666,13 @@
     {
       "source": "src-plans-readme",
       "target": "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "src-plans-2026-12-04-predecessor-lessons-design",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -9566,13 +9625,6 @@
     },
     {
       "source": "syn-work-in-progress",
-      "target": "pkg-dictionaries",
-      "relation_type": "wikilink",
-      "confidence": "extracted",
-      "weight": 1
-    },
-    {
-      "source": "syn-work-in-progress",
       "target": "syn-workspace-overview",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -10893,7 +10945,7 @@
     {
       "id": "src-specs-2026-11-18-lean-rewrite-design",
       "type": "source",
-      "degree": 93
+      "degree": 94
     },
     {
       "id": "src-glossary",
@@ -10908,7 +10960,7 @@
     {
       "id": "src-plans-readme",
       "type": "source",
-      "degree": 63
+      "degree": 64
     },
     {
       "id": "src-plans-2026-11-18-review-desk-plan",
@@ -10946,6 +10998,11 @@
       "degree": 42
     },
     {
+      "id": "planned-engine",
+      "type": "entity",
+      "degree": 41
+    },
+    {
       "id": "req-r4",
       "type": "concept",
       "degree": 40
@@ -10954,11 +11011,6 @@
       "id": "src-adr-0011-label-tiers-gold-ground-truth-silver",
       "type": "source",
       "degree": 40
-    },
-    {
-      "id": "planned-engine",
-      "type": "entity",
-      "degree": 39
     },
     {
       "id": "src-readme",
@@ -11018,6 +11070,7 @@
         "src-handoff-2026-11-18-review-desk-d0-d1",
         "src-packages-common-readme",
         "src-packages-desk-readme",
+        "src-packages-dictionaries-readme",
         "src-plans-2026-11-18-dojo-scoring-core-plan",
         "src-plans-2026-11-18-dojo-scoring-port-inventory",
         "src-plans-2026-11-18-launcher-inventory",
@@ -11031,6 +11084,7 @@
         "src-plans-2026-12-03-threshold-method-plan",
         "src-plans-2026-12-04-mailroom-mcp-gateway-design",
         "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design",
+        "src-plans-2026-12-04-predecessor-lessons-design",
         "src-plans-archive-2026-11-18-record-and-store-plan",
         "src-plans-readme",
         "src-readme",
@@ -11112,12 +11166,12 @@
   "communities": [
     {
       "community": 0,
-      "size": 37,
+      "size": 40,
       "label": "Lean Mailroom Rewrite Design",
       "by_type": {
         "entity": 5,
         "concept": 12,
-        "source": 18,
+        "source": 21,
         "synthesis": 2
       },
       "members": [
@@ -11137,12 +11191,15 @@
         "src-adr-0005-schema-versions-and-read-time-upgrades",
         "src-adr-0006-importing-sandbox-runs",
         "src-adr-0008-review-desk-is-event-sourced-on-the-record",
+        "src-adr-0012-the-gold-gate-and-the-labeling-benchmark",
         "src-adr-readme",
         "src-handoff-2026-11-18-review-desk-d0-d1",
         "src-packages-desk-readme",
         "src-packages-record-readme",
         "src-plans-2026-11-18-review-desk-plan",
+        "src-plans-2026-12-03-threshold-method-design",
         "src-plans-2026-12-04-mailroom-mcp-gateway-design",
+        "src-plans-2026-12-04-predecessor-lessons-design",
         "src-plans-archive-2026-11-18-record-and-store-plan",
         "src-plans-readme",
         "src-specs-2026-11-18-lean-rewrite-design",
@@ -11299,11 +11356,11 @@
     },
     {
       "community": 4,
-      "size": 22,
+      "size": 20,
       "label": "ADR-0011: Labels carry a tier: gold, gr…",
       "by_type": {
         "entity": 3,
-        "source": 17,
+        "source": 15,
         "synthesis": 2
       },
       "members": [
@@ -11312,7 +11369,6 @@
         "labels-subclass-corrections-df4dfd1",
         "src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass",
         "src-adr-0011-label-tiers-gold-ground-truth-silver",
-        "src-adr-0012-the-gold-gate-and-the-labeling-benchmark",
         "src-gold-gate-2026-12-04-round-1-readme",
         "src-gold-gate-2026-12-04-round-1-reviewer-prompt",
         "src-handoff-2026-12-04-field-contracts",
@@ -11320,7 +11376,6 @@
         "src-labels-readme",
         "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
         "src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan",
-        "src-plans-2026-12-03-threshold-method-design",
         "src-plans-2026-12-03-threshold-method-plan",
         "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design",
         "src-reports-labels-data-quality-2026-11-18",

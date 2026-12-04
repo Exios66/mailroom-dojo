@@ -92,7 +92,7 @@ relations:
 
 # Project 7: the human review desk
 
-Repository path: `docs/plans/2026-11-18-review-desk-plan.md` (at `5a056bf`).
+Repository path: `docs/plans/2026-11-18-review-desk-plan.md` (at `44336b3`).
 
 First paragraph: **Decision records:** ADR-0008, ADR-0011 (amends this plan), ADR-0012 (amends this plan).
 

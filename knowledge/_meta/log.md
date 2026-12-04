@@ -227,3 +227,13 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   work-in-progress page.
 - [[syn-work-in-progress]]: rows for #18 and #44 gone (merged); rows added for #60, #61,
   #62, #63 and #65; the earlier thresholds branch marked superseded by #61 (inferred).
+
+## [2026-12-04] ingest | main after #60
+
+- Ref `origin/main` at `44336b3` (`git fetch origin`, `git merge origin/main`, then `make wiki`).
+- `make wiki`: a source page for the predecessor lessons design; the dictionaries pages pick up
+  `review_cause_families`.
+- [[syn-work-in-progress]]: the #60 row gone (merged); rows added for #67 and #68 (stacked on
+  #61 and #67); heads refreshed for #16, #35 and #65 from GitHub at about 17:30 UTC.
+  `git merge-tree` against `main`: #16, #61, #67 and #68 conflict in this page; #62 in
+  `CLAUDE.md`; #67 and #68 also in Dojo docs; #17, #32, #35, #63 and #65 merge cleanly.

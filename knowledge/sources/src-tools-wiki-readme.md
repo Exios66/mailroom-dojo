@@ -15,7 +15,7 @@ repo_path: tools/wiki/README.md
 
 # tools/wiki: the knowledge-wiki tooling
 
-Repository path: `tools/wiki/README.md` (at `5a056bf`).
+Repository path: `tools/wiki/README.md` (at `44336b3`).
 
 First paragraph: Builds and checks `knowledge/`, the repository's LLM-maintained wiki and its knowledge graph. The conventions and the three workflows (ingest, query, lint and graph) are in `knowledge/_meta/SCHEMA.md`.
 

@@ -24,7 +24,7 @@ relations:
 
 # Designs and plans: what is current
 
-Repository path: `docs/plans/README.md` (at `5a056bf`).
+Repository path: `docs/plans/README.md` (at `44336b3`).
 
 First paragraph: Read this before any design or plan in this folder. A document amended by a later one carries a note at its top; where the two differ, the later one wins. Decision records are in `docs/adr/`; each design and plan names its records on a **Decision records** line under its title, and each record names its design on a **Design** line (`docs/adr/README.md`, "Links between records and designs"). Documents that no longer guide any work are in `archive/` (below).
 
@@ -67,6 +67,7 @@ First paragraph: Read this before any design or plan in this folder. A document 
 - [[src-plans-2026-12-03-threshold-method-plan]] (backticked repo path)
 - [[src-plans-2026-12-04-mailroom-mcp-gateway-design]] (backticked repo path)
 - [[src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design]] (backticked repo path)
+- [[src-plans-2026-12-04-predecessor-lessons-design]] (backticked repo path)
 - [[src-plans-archive-2026-11-18-record-and-store-plan]] (backticked repo path)
 - [[src-specs-2026-11-18-lean-rewrite-design]] (backticked repo path)
 - [[src-test-strategy-record]] (backticked repo path)
