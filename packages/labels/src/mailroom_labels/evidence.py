@@ -87,7 +87,7 @@ def read_scoring_fields(path: Path | str) -> dict[str, dict[str, ScoringField]]:
     path = Path(path)
     try:
         raw = load_unique_yaml(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
+    except (OSError, UnicodeDecodeError, yaml.YAMLError, RecursionError) as exc:
         raise ConfigError(path, [f"cannot read: {exc}"]) from exc
     classes = raw.get("classes") if isinstance(raw, dict) else None
     if not isinstance(classes, list):

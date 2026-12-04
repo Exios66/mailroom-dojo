@@ -191,6 +191,14 @@ def test_the_import_refuses_set_sizes_that_differ_from_the_source_manifest(tmp_p
         _build(tmp_path, _lines(), sizes={"dev": 4, "heldout": 2, "pool": 1})
 
 
+@pytest.mark.parametrize("bad", ["../evil", "a/b", ".hidden", "a\\b", ""])
+def test_the_import_refuses_a_set_name_that_is_not_a_safe_file_name(tmp_path: Path, bad: str) -> None:
+    sizes = {"dev": 3, "heldout": 2, "pool": 1, bad: 0}
+    with pytest.raises(ImportRefused, match="not a set name"):
+        _build(tmp_path, _lines(), sizes=sizes)
+    assert not (tmp_path / "splits").exists()
+
+
 # --- refusals at load time: the manifest, as for snapshots ---------------------------------------
 
 

@@ -552,7 +552,7 @@ and reliability functions keep the old lenient reading (`bool(correct)`, and onl
 ## Intended additions (core extraction schema, step 0.3)
 
 - **`merger_agreement` declares `agreement_date` as a `date` field.** The sandbox's near-gold
-  merger labels (imported as `labels/near-gold-2026-11-30/`) carry it, and it is one of the
+  merger labels (imported as `labels/near-gold-2026-11-30-r3/`) carry it, and it is one of the
   proposed core merger fields (`docs/plans/2026-12-03-core-extraction-schema-design.md`,
   section 0). A merger run can now be scored on it as a declared field of the class: it is
   part of the class's field list and its type comes from the profile, not from the field name.

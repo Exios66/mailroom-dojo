@@ -34,6 +34,8 @@ Every resolved label carries a tier (ADR-0011), from the profile's `tiers`: `gol
 `gold`: a decision of a signed gold gate round, or one of the 8 earlier human desk decisions
 in the review snapshot the profile pins under `legacy_gold_reviews`),
 `ground_truth` (status `hub`) and `silver` (statuses `interim`, `near_gold` and `staged`).
+Until gold gate step G6 adds signed round files, a review row's `gate` block (round id, basis,
+signer initials) is taken as written: nothing yet checks it against a signed round.
 Silver is a tier, not a status word, and stays scorable; the coverage report counts each
 field by tier. On this set: 8 gold, 26,178 ground truth and 7,530 silver labels (25,449 and
 7,526 of the last two scorable).
