@@ -7,6 +7,7 @@ added to one of those files without a registry entry fails here.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -25,6 +26,8 @@ TUNED_FILES = (
     "config/review/default.yaml",
     "config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml",
     "config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml",
+    "config/clients/mailroom-dataset/extraction-schema/contracts.yaml",
+    "config/clients/mailroom-dataset/overlay-import.yaml",
 )
 
 _DERIVATION = "config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml"
@@ -39,6 +42,9 @@ NOT_REGISTERED = {
     ): "the file format's version, not a decision",
     ("config/review/default.yaml", "causes[].sla_hours"): (
         "per-cause SLA hours sit in a list keyed by token, with no clean dotted key; an open question"
+    ),
+    ("config/clients/mailroom-dataset/overlay-import.yaml", "evidence_excerpt_max_chars"): (
+        "a public-safety cap on quoted document text, not a decision"
     ),
     (_DERIVATION, "calibration.resamples"): "bootstrap draws of the sweep, a method input",
     (_DERIVATION, "calibration.seed"): "the sweep's seed, not a decision",
@@ -88,3 +94,12 @@ def test_every_numeric_leaf_of_a_tuned_config_file_is_registered(registry: Regis
     exempt = {path for (file, path) in NOT_REGISTERED if file == tuned_file}
     assert sorted(leaves - registered - exempt) == [], f"numbers in {tuned_file} missing from {REGISTRY.name}"
     assert sorted(exempt - leaves) == [], "stale exemption"
+
+
+def test_gold_gate_audit_size_follows_its_bar(registry: Registry) -> None:
+    """audit_min_per_class is the smallest audit whose one-sided Clopper-Pearson upper bound,
+    with no wrong accept, is at most the gate's bar: 1 - (1 - confidence)**(1/n) <= bar."""
+    bar = registry.value("policy.gold_gate.gate_wrong_accept_upper_95")
+    assert isinstance(bar, float)
+    smallest = math.ceil(math.log(0.05) / math.log(1 - bar))
+    assert registry.value("policy.gold_gate.audit_min_per_class") == smallest

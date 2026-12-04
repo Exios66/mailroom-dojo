@@ -66,6 +66,13 @@ measures:
     reason: "carried from llm-dojo-scoring 0.30.1; set by hand before the threshold method; review at the baseline"
     source: config/clients/mailroom-dataset/scoring.yaml
     key: embedding.rescue_below
+  # Field contracts: per-field scoring rules in the contracts file (ordinal credit by distance).
+  contracts.correspondence.urgency.credit_by_steps:
+    value: [1.0, 0.667, 0.333, 0.0]
+    provisional: true
+    reason: "equal steps of credit by distance in urgency levels until gold urgency labels recalibrate them"
+    source: config/clients/mailroom-dataset/extraction-schema/contracts.yaml
+    key: contracts.correspondence.urgency.scoring.credit_by_steps
 
 policy:
   # The review desk's QA spot check.

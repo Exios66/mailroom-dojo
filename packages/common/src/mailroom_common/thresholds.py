@@ -14,7 +14,8 @@ once, under a stable dotted id ``<section>.<key>``:
 
 The loader refuses an owner-set entry without a reason, an unknown section, an incomplete
 fitted entry, a value that is not a finite number (or a non-empty list of them; a cost is one
-number) and a ``source`` or ``source_doc`` that is not a relative POSIX path inside the root,
+number), a whole number beyond +/- 2**53, a provisional cost without a sweep, a reason of more
+than one line and a ``source`` or ``source_doc`` that is not a relative POSIX path inside the root,
 each as a :class:`~mailroom_common.errors.ConfigError` naming the entry. This module is
 domain-free: it knows nothing of classes, clients or the fit itself.
 
@@ -30,7 +31,7 @@ import re
 from pathlib import Path, PurePosixPath
 from typing import Annotated, Any, Literal
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import BeforeValidator, Field, field_validator, model_validator
 
 from mailroom_common.config import ConfigModel, load_config
 from mailroom_common.errors import ConfigError
@@ -54,8 +55,22 @@ OWNER_SECTIONS = ("costs", "method", "measures", "policy", "targets")
 _DOTTED = re.compile(r"^[a-z0-9_]+(\.[a-z0-9_]+)*$")
 
 
+# A whole number stays an int (a seed or a count reads back exactly), within the range a float
+# holds exactly; any other number is a finite float. Strict mode refuses ``true`` for either.
+_EXACT = 2**53
+WholeNumber = Annotated[int, Field(ge=-_EXACT, le=_EXACT)]
 FiniteFloat = Annotated[float, Field(allow_inf_nan=False)]
-Values = Annotated[tuple[FiniteFloat, ...], Field(min_length=1)]
+
+
+def _whole_number_in_range(value: Any) -> Any:
+    """Refuse a whole number a float cannot hold exactly, before it is turned into a float."""
+    if isinstance(value, int) and not isinstance(value, bool) and not -_EXACT <= value <= _EXACT:
+        raise ValueError("a whole number must lie within +/- 2**53, the range a float holds exactly")
+    return value
+
+
+Number = Annotated[WholeNumber | FiniteFloat, BeforeValidator(_whole_number_in_range)]
+Values = Annotated[tuple[Number, ...], Field(min_length=1)]
 
 
 def _relative_path(text: str, what: str) -> str:
@@ -80,7 +95,7 @@ def _dotted_key(text: str, what: str) -> str:
 class OwnerEntry(ConfigModel):
     """An owner-set number: its value, why it is what it is, and where else it lives."""
 
-    value: FiniteFloat | Values
+    value: Number | Values
     reason: str = ""
     provisional: bool = False
     source: str | None = None
@@ -114,13 +129,21 @@ class OwnerEntry(ConfigModel):
 class CostEntry(OwnerEntry):
     """A cost in review units (one number), with the values the fit's sweep tries."""
 
-    value: FiniteFloat
-    sweep: tuple[FiniteFloat, ...] = ()
+    value: Number
+    sweep: tuple[Number, ...] = ()
 
     @field_validator("sweep", mode="before")
     @classmethod
     def _sweep_as_tuple(cls, value: Any) -> Any:
         return _list_to_tuple(value)
+
+    @model_validator(mode="after")
+    def _provisional_cost_has_a_sweep(self) -> CostEntry:
+        if self.provisional and not self.sweep:
+            raise ValueError(
+                "a provisional cost needs a non-empty sweep: the fit tries every provisional cost"
+            )
+        return self
 
 
 class Costs(ConfigModel):
@@ -167,7 +190,11 @@ class Registry(ConfigModel):
         keys += [("fitted", key) for key in self.fitted]
         for section, key in keys:
             _dotted_key(key, f"{section} entry")
-        missing = [entry_id for entry_id, entry in self.owner_entries().items() if not entry.reason.strip()]
+        missing = [
+            entry_id
+            for entry_id, entry in self.owner_entries().items()
+            if not entry.reason.strip() or "\n" in entry.reason or "\r" in entry.reason
+        ]
         if missing:
             raise ValueError("owner-set entries need a one-line reason: " + ", ".join(missing))
         return self
@@ -191,8 +218,9 @@ class Registry(ConfigModel):
         """The full ids of the fitted entries, sorted."""
         return sorted(f"fitted.{key}" for key in self.fitted)
 
-    def value(self, entry_id: str) -> float | list[float]:
-        """The value of an owner-set entry (a list for a list of numbers).
+    def value(self, entry_id: str) -> int | float | list[int | float]:
+        """The value of an owner-set entry (a list for a list of numbers). A whole number in the
+        file reads back as an ``int``, any other as a ``float``.
 
         A fitted id, a section's ``units`` word or an id the registry does not hold is a
         :class:`ConfigError`: a decision number nobody registered is never read.
@@ -228,20 +256,37 @@ def _read_source(path: Path) -> Any:
 
 
 def _lookup(data: Any, key: str) -> tuple[bool, Any]:
-    for part in key.split("."):
-        if not isinstance(data, dict) or part not in data:
+    """Follow a dotted key through nested mappings. A mapping key may itself hold dots (the
+    field contracts are keyed ``<class>.<field>``), so the longest matching name is tried first
+    at each level, then shorter ones."""
+    parts = key.split(".")
+
+    def walk(node: Any, start: int) -> tuple[bool, Any]:
+        if start == len(parts):
+            return True, node
+        if not isinstance(node, dict):
             return False, None
-        data = data[part]
-    return True, data
+        for end in range(len(parts), start, -1):
+            name = ".".join(parts[start:end])
+            if name in node:
+                found, value = walk(node[name], end)
+                if found:
+                    return True, value
+        return False, None
+
+    return walk(data, 0)
 
 
 def _is_number(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
-def _finite(value: Any) -> float | None:
+def _finite(value: Any) -> int | float | None:
+    """A file number as the registry would hold it: an exact int, a finite float, or None."""
     if not _is_number(value):
         return None
+    if isinstance(value, int):
+        return value if -_EXACT <= value <= _EXACT else None
     try:
         number = float(value)
     except OverflowError:
@@ -249,7 +294,7 @@ def _finite(value: Any) -> float | None:
     return number if math.isfinite(number) else None
 
 
-def _as_value(value: Any) -> float | list[float] | None:
+def _as_value(value: Any) -> int | float | list[int | float] | None:
     """A file value in the registry's shape, or None unless it is a finite number or a
     non-empty list of them."""
     if not isinstance(value, list):

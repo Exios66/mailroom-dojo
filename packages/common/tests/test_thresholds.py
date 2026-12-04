@@ -54,8 +54,9 @@ def _load(tmp_path: Path, **sections: Any) -> Registry:
         ("costs", {"value": 2}),
         ("method", {"value": 42, "reason": ""}),
         ("policy", {"value": 0.02, "reason": "   ", "source_doc": "docs/x.md"}),
+        ("targets", {"value": 0.9, "reason": "first line\nsecond line"}),
     ],
-    ids=["costs-absent", "method-empty", "policy-blank"],
+    ids=["costs-absent", "method-empty", "policy-blank", "targets-two-lines"],
 )
 def test_owner_set_entry_without_reason_is_refused(
     tmp_path: Path, section: str, entry: dict[str, Any]
@@ -152,8 +153,14 @@ _HUGE = int("1" + "0" * 400)  # an integer no float can hold
 
 @pytest.mark.parametrize(
     ("section", "value"),
-    [("method", []), ("measures", _HUGE), ("measures", [0.5, _HUGE]), ("costs", [1, 2])],
-    ids=["empty-list", "overflow", "overflow-in-list", "cost-list"],
+    [
+        ("method", []),
+        ("measures", _HUGE),
+        ("measures", [0.5, _HUGE]),
+        ("method", 2**53 + 1),
+        ("costs", [1, 2]),
+    ],
+    ids=["empty-list", "overflow", "overflow-in-list", "inexact-whole-number", "cost-list"],
 )
 def test_value_must_be_a_finite_number_or_non_empty_list(tmp_path: Path, section: str, value: Any) -> None:
     """A cost is one number; any other value is a finite number or a non-empty list of them."""
@@ -162,6 +169,16 @@ def test_value_must_be_a_finite_number_or_non_empty_list(tmp_path: Path, section
     with pytest.raises(ConfigError) as info:
         _load(tmp_path, **{section: body})
     assert ".x.value" in str(info.value)
+
+
+def test_provisional_cost_without_a_sweep_is_refused(tmp_path: Path) -> None:
+    """The fit sweeps every provisional cost (threshold method design, section 3, step 5)."""
+    costs = {"units": "review", "wrong_archive": {"value": 20, "provisional": True, "reason": "r"}}
+    with pytest.raises(ConfigError) as info:
+        _load(tmp_path, costs=costs)
+    assert "sweep" in str(info.value)
+    costs["wrong_archive"] = {"value": 20, "reason": "set by the owner"}
+    assert _load(tmp_path, costs=costs).value("costs.wrong_archive") == 20
 
 
 def test_values_and_sweeps_cannot_be_mutated_through_the_registry(tmp_path: Path) -> None:
@@ -192,13 +209,15 @@ def test_entry_id_must_be_a_dotted_key(tmp_path: Path, section: str, key: str) -
 def test_value_reads_owner_set_ids_and_refuses_the_rest(tmp_path: Path) -> None:
     registry = _load(tmp_path, measures={"scoring.band": {"value": [0.5, 0.85], "reason": "r"}})
     assert registry.value("costs.wrong_archive") == 20.0
+    folds = registry.value("method.folds")  # a whole number reads back exactly, as an int
+    assert folds == 5 and isinstance(folds, int)
     assert registry.value("measures.scoring.band") == [0.5, 0.85]
     for entry_id in ("fitted.route.archive_cutoff", "costs.units", "costs.missing", "nowhere"):
         with pytest.raises(ConfigError, match="no owner-set entry"):
             registry.value(entry_id)
 
 
-_numbers = st.floats(allow_nan=False, allow_infinity=False, width=64)
+_numbers = st.floats(allow_nan=False, allow_infinity=False, width=64) | st.integers(-(2**53), 2**53)
 _values = _numbers | st.lists(_numbers, min_size=1, max_size=3)
 
 
@@ -219,7 +238,7 @@ def test_source_mismatch_names_entry_and_both_values(tmp_path: Path, registered:
             }
         },
     )
-    same = registered == in_file  # floats or lists of floats; -0.0 == 0.0 as in the loader
+    same = registered == in_file  # numbers or lists of them; ints compare exactly, -0.0 == 0.0
     messages = check_sources(registry, tmp_path)
     if same:
         assert messages == []
@@ -236,10 +255,12 @@ def test_source_mismatch_names_entry_and_both_values(tmp_path: Path, registered:
         (None, "cannot read"),
         ("thresholds: {other: 0.6}\n", "no key thresholds.list_match_threshold"),
         ("thresholds: [0.6]\n", "no key thresholds.list_match_threshold"),
+        ("thresholds: 0.6\n", "no key thresholds.list_match_threshold"),
         ("thresholds: {list_match_threshold: true}\n", "not a finite number"),
         ("thresholds: {list_match_threshold: '0.6'}\n", "not a finite number"),
         ("thresholds: {list_match_threshold: 0.6\n", "cannot read"),
         (f"thresholds: {{list_match_threshold: {_HUGE}}}\n", "not a finite number"),
+        (f"thresholds: {{list_match_threshold: {2**53 + 1}}}\n", "not a finite number"),
         ("thresholds: {list_match_threshold: " + "[" * 5000 + "]" * 5000 + "}\n", "cannot read"),
         ("thresholds: {list_match_threshold: {note: zq-file-text-77}}\n", "not a finite number: dict"),
     ],
@@ -247,10 +268,12 @@ def test_source_mismatch_names_entry_and_both_values(tmp_path: Path, registered:
         "file-missing",
         "key-missing",
         "path-through-list",
+        "path-through-scalar",
         "bool",
         "string",
         "bad-yaml",
         "overflow",
+        "inexact-whole-number",
         "too-deep",
         "mapping-with-text",
     ],
@@ -276,6 +299,27 @@ def test_unreadable_source_is_reported_not_raised(
     assert messages[0].startswith("measures.scoring.list_match_threshold: ")
     assert expected in messages[0]
     assert "zq-file-text" not in messages[0]  # a file's text is never echoed
+
+
+@pytest.mark.parametrize(
+    "file_doc",
+    [
+        {"contracts": {"mail.urgency": {"credit": [1.0, 0.25]}}},
+        {"contracts": {"mail": {"urgency.credit": [1.0, 0.25]}}},
+    ],
+    ids=["dotted-mapping-key", "dotted-leaf-key"],
+)
+def test_source_key_reaches_a_mapping_key_that_holds_dots(tmp_path: Path, file_doc: dict[str, Any]) -> None:
+    """The field contracts are keyed ``<class>.<field>``: their numbers are still read and compared."""
+    _write(tmp_path / "contracts.yaml", file_doc)
+    entry = {
+        "value": [1.0, 0.5],
+        "reason": "r",
+        "source": "contracts.yaml",
+        "key": "contracts.mail.urgency.credit",
+    }
+    messages = check_sources(_load(tmp_path, measures={"c": entry}), tmp_path)
+    assert len(messages) == 1 and "differs" in messages[0] and "[1.0, 0.25]" in messages[0]
 
 
 def test_source_resolving_outside_root_is_reported_not_read(tmp_path: Path) -> None:

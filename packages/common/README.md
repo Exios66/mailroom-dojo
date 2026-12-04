@@ -65,7 +65,9 @@ check_sources(registry, Path("."))                      # [] while every source 
 ```
 
 `tests/test_thresholds_registry.py` (workspace root) also fails when a numeric leaf of the
-scoring profile, the review policy or the evidence rules is not registered.
+scoring profile, the review policy, the evidence rules, the derivation rules, the field
+contracts or the overlay import settings is neither registered nor a named exemption. Whole
+numbers read back as `int`, other numbers as `float`.
 
 ## Modules
 
