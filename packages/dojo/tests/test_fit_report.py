@@ -9,11 +9,10 @@ from pathlib import Path
 import pytest
 import yaml
 
-from dojo_testkit import REPOSITORY_ROOT
+from dojo_testkit import REPOSITORY_ROOT, synthetic_rows, write_rows
 from mailroom_dojo import cli
 from mailroom_dojo.fit import dumps_fitted, fit
 from mailroom_dojo.fit_report import render_report
-from test_fit import synthetic_rows, write_rows
 
 
 @pytest.fixture

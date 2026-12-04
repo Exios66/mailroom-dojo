@@ -3,7 +3,6 @@ plan, task 5, with the predecessor lessons' L3 additions). Every row here is syn
 
 from __future__ import annotations
 
-import json
 import random
 import shutil
 from pathlib import Path
@@ -11,40 +10,12 @@ from pathlib import Path
 import pytest
 import yaml
 
-from dojo_testkit import REPOSITORY_ROOT
+from dojo_testkit import REPOSITORY_ROOT, synthetic_rows, write_rows
 from mailroom_common.errors import ConfigError
 from mailroom_dojo import cli
 from mailroom_dojo.fit import check, fit, read_fit_rows, write_fitted
 
 REGISTRY = REPOSITORY_ROOT / "config" / "thresholds.yaml"
-
-
-def synthetic_rows(count: int = 160, seed: int = 4) -> list[dict]:
-    """Two classes of dev gold rows at the archive cutoff; wrong archives thin out as the score rises."""
-    generator = random.Random(seed)
-    rows = []
-    for index in range(count):
-        score = round(generator.random(), 3)
-        rows.append(
-            {
-                "doc_id": f"doc-{index:04d}",
-                "doc_class": ("contract", "letter")[index % 2],
-                "score": score,
-                "archive_wrong": generator.random() < 0.6 * (1 - score) ** 2,
-                "missed_key_fields": int(generator.random() < 0.1),
-                "spend_usd": 0.005,
-                "scorable": generator.random() > 0.05,
-                "label_tier": ("gold", "ground_truth")[index % 3 == 0],
-                "split": "dev",
-                "decision_point": "route.archive_cutoff",
-            }
-        )
-    return rows
-
-
-def write_rows(path: Path, rows: list[dict]) -> Path:
-    path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
-    return path
 
 
 @pytest.fixture

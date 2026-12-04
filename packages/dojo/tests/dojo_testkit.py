@@ -9,6 +9,7 @@ from __future__ import annotations
 import copy
 import importlib.util
 import json
+import random
 from functools import cache
 from pathlib import Path
 from types import ModuleType
@@ -112,3 +113,32 @@ def minimal_profile_mapping(**overrides: Any) -> dict[str, Any]:
     }
     mapping.update(overrides)
     return mapping
+
+
+def synthetic_rows(count: int = 160, seed: int = 4) -> list[dict[str, Any]]:
+    """Two classes of dev gold rows at the archive cutoff; wrong archives thin out as the score rises."""
+    generator = random.Random(seed)
+    rows: list[dict[str, Any]] = []
+    for index in range(count):
+        score = round(generator.random(), 3)
+        rows.append(
+            {
+                "doc_id": f"doc-{index:04d}",
+                "doc_class": ("contract", "letter")[index % 2],
+                "score": score,
+                "archive_wrong": generator.random() < 0.6 * (1 - score) ** 2,
+                "missed_key_fields": int(generator.random() < 0.1),
+                "spend_usd": 0.005,
+                "scorable": generator.random() > 0.05,
+                "label_tier": ("gold", "ground_truth")[index % 3 == 0],
+                "split": "dev",
+                "decision_point": "route.archive_cutoff",
+            }
+        )
+    return rows
+
+
+def write_rows(path: Path, rows: list[dict[str, Any]]) -> Path:
+    """Write fit rows as JSON Lines and return the path."""
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    return path
