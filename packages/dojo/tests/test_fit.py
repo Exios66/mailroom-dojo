@@ -571,6 +571,7 @@ def set_registry_value(registry: Path, key: str, value: str) -> None:
         ("method.confidence", "1.0"),
         ("method.min_documents", "-1"),
         ("method.signal_min_auroc_lower", "1.5"),
+        ("method.spend_bootstrap_resamples", "100001"),  # PR #67 review: one mean per draw is held
         ("costs.wrong_archive", "-1"),
         ("costs.missed_key_field", "-0.5"),
         ("costs.dollars_per_review", "0"),

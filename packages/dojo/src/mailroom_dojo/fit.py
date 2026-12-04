@@ -354,15 +354,23 @@ def _projection(fits: Sequence[ClassFit], rows: Sequence[FitRow], bound: _SpendB
     }
 
 
-def _whole(value: Any, entry_id: str, *, at_least: int | None = None) -> int:
+def _whole(value: Any, entry_id: str, *, at_least: int | None = None, at_most: int | None = None) -> int:
     if isinstance(value, bool) or not isinstance(value, numbers.Integral):
         raise ConfigError("the fit needs a whole number here", entry=entry_id)
     if at_least is not None and value < at_least:
         raise ConfigError(
             f"the fit needs a whole number of at least {at_least} here", entry=entry_id, value=value
         )
+    if at_most is not None and value > at_most:
+        raise ConfigError(
+            f"the fit needs a whole number of at most {at_most} here", entry=entry_id, value=value
+        )
     return int(value)
 
+
+#: A guard, not a tuning value: the spend bound holds one mean per bootstrap draw in memory, so
+#: a registry value past this is refused rather than allowed to exhaust it.
+MAX_SPEND_RESAMPLES = 100_000
 
 _HOLDS = MappingProxyType(
     {"at least": operator.ge, "above": operator.gt, "at most": operator.le, "below": operator.lt}
@@ -511,7 +519,10 @@ def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str
     bound = _SpendBound(
         seed=arguments["seed"],
         resamples=_whole(
-            method["spend_bootstrap_resamples"]["value"], "method.spend_bootstrap_resamples", at_least=1
+            method["spend_bootstrap_resamples"]["value"],
+            "method.spend_bootstrap_resamples",
+            at_least=1,
+            at_most=MAX_SPEND_RESAMPLES,
         ),
         confidence=arguments["confidence"],
     )
