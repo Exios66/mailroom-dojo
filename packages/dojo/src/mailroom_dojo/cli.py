@@ -10,7 +10,8 @@
     mailroom-dojo fit --check --rows <rows.jsonl> [--registry ...] [--splits ...]
         [--labels-manifest ...] [--out ...]
 
-Exit status: 0 done (or the fitted file is current), 1 an input moved (``--check``), 2 a bad
+Exit status: 0 done (or the fitted file is current), 1 an input moved or the fitted file was
+edited by hand (``--check``), 2 a bad
 input (the message names it). Paths are relative to the working directory. ``--report`` also
 writes the fit report (:mod:`mailroom_dojo.fit_report`). An ``--out`` or ``--report`` that names
 an input file or the other output is refused before anything is written.
@@ -83,8 +84,12 @@ def _fit(arguments: argparse.Namespace) -> int:
         moved = fitting.check(
             arguments.out, arguments.registry, arguments.rows, splits_path=arguments.splits, inputs=inputs
         )
+        if "fitted_body" in moved:
+            print(f"edited: {arguments.out} is not the file the fit wrote (its body hash differs)")
+        inputs_moved = [name for name in moved if name != "fitted_body"]
+        if inputs_moved:
+            print(f"stale: {', '.join(inputs_moved)} moved since {arguments.out} was fitted")
         if moved:
-            print(f"stale: {', '.join(moved)} moved since {arguments.out} was fitted")
             return 1
         print(f"current: {arguments.out}")
         return 0

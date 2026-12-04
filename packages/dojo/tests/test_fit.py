@@ -606,6 +606,27 @@ def test_cli_check_fails_after_registry_edit(workspace, capsys):
     assert capsys.readouterr().out.startswith("stale: registry moved")
 
 
+def test_cli_check_fails_after_a_hand_edit_of_the_fitted_file(workspace, capsys):
+    """Regression (PR #67 adversarial review, finding 7): ``--check`` compared only the input
+    hashes, so a cutoff edited by hand in the fitted file passed as current. The file records the
+    sha256 of its own body (``body_sha256``); an edit makes ``--check`` exit 1 and say so."""
+    assert run(workspace) == 0
+    text = workspace["out"].read_text(encoding="utf-8")
+    assert "body_sha256: " in text
+    edited, count = re.subn(r"cutoff: [0-9.]+", "cutoff: 0.01", text, count=1)
+    assert count == 1 and edited != text
+    workspace["out"].write_text(edited, encoding="utf-8")
+    capsys.readouterr()
+    assert run(workspace, "--check") == 1
+    assert capsys.readouterr().out.startswith(f"edited: {workspace['out']} is not the file the fit wrote")
+    labels = {"labels_manifest": yaml.safe_load(text)["inputs"]["labels_manifest"]}
+    arguments = (workspace["out"], workspace["registry"], workspace["rows"])
+    assert check(*arguments, splits_path=workspace["splits"], inputs=labels) == ["fitted_body"]
+    # An edit JSON cannot hash (a YAML date) is an edit too, not a crash.
+    workspace["out"].write_text(text.replace("unfitted:", "edited_on: 2026-12-04\nunfitted:", 1))
+    assert check(*arguments, splits_path=workspace["splits"], inputs=labels) == ["fitted_body"]
+
+
 def test_cli_bad_rows_exit_2(workspace, capsys):
     """A bad rows file is a clear error, exit 2, and no fitted file is written."""
     workspace["rows"].write_text('{"doc_id": "x"}\n', encoding="utf-8")

@@ -43,8 +43,9 @@ hashes the manifest into the inputs. Every registry value the fit reads is check
 cost or sweep value at least 0, ``dollars_per_review`` above 0, ``folds`` at least 2,
 ``confidence`` inside (0, 1), the ceiling and the AUROC floor inside [0, 1]), and a value
 outside it is a :class:`ConfigError` naming the entry. :func:`write_fitted` writes canonical
-YAML (sorted keys), so the same inputs give the same bytes; :func:`check` names each input
-whose hash has moved since a file was written. The command line is ``mailroom-dojo fit``
+YAML (sorted keys) with the sha256 of its own body (``body_sha256``), so the same inputs give
+the same bytes; :func:`check` names each input whose hash has moved since a file was written, and
+``fitted_body`` when the file was edited after it was written. The command line is ``mailroom-dojo fit``
 (:mod:`mailroom_dojo.cli`).
 """
 
@@ -72,7 +73,7 @@ from mailroom_common.errors import ConfigError, IntegrityError
 from mailroom_common.hashing import hash_obj, sha256_hex
 from mailroom_common.jsonl import iter_jsonl
 from mailroom_common.thresholds import Registry, load_registry, registry_sha256
-from mailroom_common.yamlio import load_yaml
+from mailroom_common.yamlio import load_yaml, loads_yaml
 
 from .statistics.bootstrap import percentile_indices, resample_means
 from .statistics.calibration import clopper_pearson_upper
@@ -93,6 +94,9 @@ __all__ = [
 ]
 
 SCHEMA = "mailroom.thresholds_fitted/v1"
+#: The fitted file's key for the sha256 of its own body (every other key, as parsed back), so
+#: ``--check`` can tell a hand-edited file from the one the fit wrote.
+BODY_KEY = "body_sha256"
 LABEL_TIERS = ("gold", "ground_truth", "silver")
 #: The label tiers a fit may read (ADR-0011): silver never sets a cutoff.
 FIT_TIERS = ("gold", "ground_truth")
@@ -688,10 +692,22 @@ def fit(
     }
 
 
+def _dump(doc: Mapping[str, Any]) -> str:
+    return yaml.safe_dump(dict(doc), sort_keys=True, default_flow_style=False, allow_unicode=True, width=4096)
+
+
+def body_sha256(doc: Mapping[str, Any]) -> str:
+    """The hash of a fitted document's body: every key but ``BODY_KEY``, as canonical JSON."""
+    return hash_obj({key: value for key, value in doc.items() if key != BODY_KEY})
+
+
 def dumps_fitted(doc: Mapping[str, Any]) -> str:
-    """The fitted document as canonical YAML: a header, sorted keys, block style."""
-    body = yaml.safe_dump(dict(doc), sort_keys=True, default_flow_style=False, allow_unicode=True, width=4096)
-    return HEADER + body
+    """The fitted document as canonical YAML: a header, sorted keys, block style, and under
+    ``BODY_KEY`` the hash of the body as a reader parses it back (so what :func:`check` reads
+    hashes the same)."""
+    body = {key: value for key, value in doc.items() if key != BODY_KEY}
+    digest = body_sha256(loads_yaml(_dump(body)))
+    return HEADER + _dump({**body, BODY_KEY: digest})
 
 
 def write_text_atomic(text: str, path: str | Path) -> None:
@@ -748,7 +764,9 @@ def check(
 ) -> list[str]:
     """The names of every input whose hash differs from the fitted file's, sorted; empty when
     the file is current. An input the file records but the caller did not give (or the reverse)
-    counts as moved. A missing or unreadable fitted file is ``["fitted_file"]``."""
+    counts as moved. ``fitted_body`` is named when the file's body no longer hashes to the
+    ``BODY_KEY`` it records (edited by hand, or written without one). A missing or unreadable
+    fitted file is ``["fitted_file"]``."""
     try:
         stored = load_yaml(path)
     except (OSError, ConfigError):
@@ -763,4 +781,11 @@ def check(
         "code": code_sha256(),
         **dict(inputs or {}),
     }
-    return sorted(name for name in set(recorded) | set(current) if recorded.get(name) != current.get(name))
+    moved = [name for name in set(recorded) | set(current) if recorded.get(name) != current.get(name)]
+    try:
+        edited = stored.get(BODY_KEY) != body_sha256(stored)
+    except (TypeError, ValueError):  # a hand edit JSON cannot encode (a date, a non-string key, NaN)
+        edited = True
+    if edited:
+        moved.append("fitted_body")
+    return sorted(moved)
