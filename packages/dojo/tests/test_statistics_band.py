@@ -18,6 +18,7 @@ from mailroom_dojo.statistics.band import (
     BandFit,
     band_at_min_cost,
     cross_fit_band,
+    cross_fit_band_with_actions,
     judge_quality,
     sweep_band,
 )
@@ -233,6 +234,15 @@ def test_a_row_without_its_judge_fields_is_refused():
     bare = dataclasses.replace(row("d1", 0.5), judge_pass=None)
     with pytest.raises(ValueError, match="judge_pass"):
         cross_fit_band([bare], COSTS, **FIT)
+
+
+@pytest.mark.parametrize("floor", [-1.0, 2.0], ids=["auroc-floor-below-0", "auroc-floor-above-1"])
+@pytest.mark.parametrize("fit_band", [cross_fit_band, cross_fit_band_with_actions], ids=["band", "with-actions"])
+def test_an_auroc_floor_outside_0_1_is_refused(fit_band, floor):
+    """A negative floor would let a reversed score pass the signal check and get a band, as for
+    the cutoff's cross-fit (commit 1a0e2d0)."""
+    with pytest.raises(ValueError, match=r"signal_min_auroc_lower must be in \[0, 1\]"):
+        fit_band([row("d1", 0.5)], COSTS, **{**FIT, "signal_min_auroc_lower": floor})
 
 
 def test_band_sweep_at_the_current_value_is_the_main_fit():

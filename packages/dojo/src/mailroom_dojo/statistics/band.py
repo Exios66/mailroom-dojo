@@ -455,6 +455,9 @@ def cross_fit_band_with_actions(
     bar = _finite_real(judge_max_miss_rate_upper, "judge_max_miss_rate_upper")
     if not 0.0 <= bar <= 1.0:
         raise ValueError(f"judge_max_miss_rate_upper must be in [0, 1]; got {judge_max_miss_rate_upper!r}")
+    signal_min = _finite_real(signal_min_auroc_lower, "signal_min_auroc_lower")
+    if not 0.0 <= signal_min <= 1.0:
+        raise ValueError(f"signal_min_auroc_lower must be in [0, 1]; got {signal_min_auroc_lower!r}")
     ceiling = _check_ceiling(review_ceiling_share)
     _check_costs(costs)
     _check_rows(rows)
@@ -466,7 +469,7 @@ def cross_fit_band_with_actions(
         fold_of={row.doc_id: index % folds for index, row in enumerate(shuffled)},
         costs=costs,
         confidence=confidence,
-        signal_min=_finite_real(signal_min_auroc_lower, "signal_min_auroc_lower"),
+        signal_min=signal_min,
         bar=bar,
     )
     keys = sorted({(row.doc_class, str(row.doc_subclass)) for row in rows})
