@@ -49,8 +49,9 @@ also give a test command.
 | `labels` | `mailroom_labels` | Label snapshots, precedence, the quality gate and coverage | [`packages/labels/README.md`](packages/labels/README.md) |
 | `desk` | `mailroom_desk` | The human review desk: review rules, queue and audit, event-sourced on the record | [`packages/desk/README.md`](packages/desk/README.md) |
 | `dojo` | `mailroom_dojo` | Scoring core: the scoring profile, field-type scorers, classification metrics | [`packages/dojo/README.md`](packages/dojo/README.md) |
+| `engine` | `mailroom_engine` | The engine: a graph compiled from one policy file (step E1: the scaffold) | [`packages/engine/README.md`](packages/engine/README.md) |
 
-Later projects add `engine` and `launcher` (see the layout map below).
+A later project adds `launcher` (see the layout map below).
 
 ## Development
 
@@ -62,12 +63,13 @@ lists every target.
 | `make install` | Create `.venv` with every package (dependency order, dev extras) and the dev tools |
 | `make test` | Run every package's tests and the workspace tests |
 | `make test-fast` | The same tests with `pytest -x -q -n auto`: stop at the first failure, run in parallel |
-| `make check` | Every gate, in CI order: lint, typecheck, spell, boundaries, layout, session-links, test |
+| `make check` | Every gate, in CI order: lint, typecheck, spell, boundaries, no-patch-layer, layout, session-links, test. CircleCI calls no `make` target for `no-patch-layer`, but its `test` job runs the same scan through `tests/test_no_patch_layer.py` |
 | `make lint` | `ruff check` and `ruff format --check` (no changes made) |
 | `make format` | Apply ruff's safe fixes and formatting |
-| `make typecheck` | `mypy --strict` over `common`, `dictionaries`, `scripts/` and `tests/` (`[tool.mypy]` in `pyproject.toml`) |
+| `make typecheck` | `mypy --strict` over `common`, `dictionaries`, `engine`, `scripts/` and `tests/` (`[tool.mypy]` in `pyproject.toml`) |
 | `make spell` | `codespell` over the tracked text (config in `pyproject.toml`) |
 | `make boundaries` | The one-way dependency rule between packages |
+| `make no-patch-layer` | No runtime monkeypatching and no hotfix or patch modules in any package's `src/` (ADR-0014); in CI, the `test` job runs the same scan through `tests/test_no_patch_layer.py` |
 | `make layout` | This README's layout map against the real folders |
 | `make session-links` | No session links in tracked files or in commit messages since `origin/main` |
 | `make hooks` | Install the pre-commit and commit-msg hooks (ruff, codespell, file hygiene, no session links) |
@@ -123,6 +125,7 @@ mailroom-dojo/
 │   │       ├── extraction-schema/  evidence-rules.yaml (the provisional evidence rules a schema field must pass), contracts.yaml (the field contracts the labeler and reviewer prompts are generated from), schema-selection.yaml (the proposed fields with reasons), derivation-rules.yaml (the provisional family and subclass derivation limits and the calibration grid), subclass-names.yaml (the schema name of each dataset subclass name), admission-log.jsonl (the hash-chained log of every lineage version)
 │   │       │   └── <class>/        core.v<N>.yaml, families/<family>.v<N>.yaml and <subclass>.v<N>.yaml: the schema lineages, written by derive_schemas.py, never by hand
 │   │       └── splits/        split assignments, one folder per split (runbook-v2/: assignments.jsonl, heldout-retired.ids and the manifest, from import-splits)
+│   ├── contracts/stages/<lineage>/  stage contracts: v<N>.yaml rules for what each pipeline stage must hand on, checked by mailroom_common.contracts (legacy/ for runs imported from the old stack)
 │   ├── review/                review-desk rules (default.yaml) and the reviewer roster (reviewers.yaml)
 │   ├── thresholds.yaml        the threshold registry: every decision number, with its reason and source (threshold method)
 │   ├── policies/              routing policies (one file each; its hash is stored on every run)
@@ -142,7 +145,7 @@ mailroom-dojo/
 │   ├── label-roadmap/         dated label coverage catalogs behind the label repair and revision roadmap issue
 │   └── reports/               gate reports, written by scripts
 │       └── labels/            label data-quality, coverage, field evidence and sandbox cross-check reports
-├── scripts/                   workspace checks: dependency boundaries, this layout map, session links, dictionary sources
+├── scripts/                   workspace checks: dependency boundaries, no patch layer, this layout map, session links, dictionary sources, stage contracts
 ├── tests/                     workspace-level tests (the dependency rule, hashing parity, the checks in scripts/, the knowledge-wiki generator)
 ├── knowledge/                 the LLM-maintained wiki and its knowledge graph (rules: `knowledge/_meta/SCHEMA.md`)
 │   ├── sources/               one generated page per committed Markdown document
@@ -161,8 +164,8 @@ mailroom-dojo/
 ```
 
 `scripts/check_layout.py` (`make layout`) checks this map against the real folders.
-Folders of projects not built yet (the `engine` and `launcher` packages,
-`config/policies/` and `config/prompts/`) do not exist yet. The requirements behind this layout
+Folders of projects not built yet (the `launcher` package, `config/policies/` and
+`config/prompts/`) do not exist yet. The requirements behind this layout
 are R9 in `docs/specs/2026-11-18-lean-rewrite-design.md`.
 
 Layout rules:
