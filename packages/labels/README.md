@@ -82,7 +82,7 @@ notes name the reviewing role instead of a person's initials (`--check` compares
 | `hub` | `mailroom-labels/hub/v1`: one row per dataset document, with `fields.<f>.{value, presence}` | `hub` (populated), `hub:absent` (documented absence or `not_applicable`) | `hub` |
 | `interim` | `mailroom-interim-labels/v1` (sandbox interim overlay) | `interim:correction`, `interim:gap_fill`, `interim:derived`, `interim:disputed` (never truth) | `interim` |
 | `near_gold` | `mailroom-interim-labels/v1` (sandbox near-gold overlay, `basis: near_gold:<how>`) | `near_gold` | `near_gold` |
-| `review` | `mailroom-labels/review/v2` (current; v1 is read through an upgrade): one decision per line | `review:gold` (only a decision whose `gate` names a signed round, or a v1 human decision), `review:near_gold` (any other) | `gold`, `near_gold` |
+| `review` | `mailroom-labels/review/v2` (current; v1 is read through an upgrade): one decision per line | `review:gold` (only a decision whose `gate` names a round and its signer, taken as written until G6 checks it against a signed round file, or a v1 human decision), `review:near_gold` (any other) | `gold`, `near_gold` |
 | `staged` | `mailroom-labels/staged/v1`: one row per document of a staged overlay cut (rc.19), with `fields.<f>.{value, presence}` | `staged` | `staged` |
 
 The Hub has two ranks because the sandbox treats them differently: interim `gap_fill` and

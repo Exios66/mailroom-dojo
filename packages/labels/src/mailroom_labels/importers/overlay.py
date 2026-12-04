@@ -116,7 +116,7 @@ def load_excerpt_policy(path: Path | str) -> ExcerptPolicy:
     try:
         data = path.read_bytes()
         raw = load_unique_yaml(data.decode("utf-8"))
-    except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
+    except (OSError, UnicodeDecodeError, yaml.YAMLError, RecursionError) as exc:
         raise ConfigError(path, [f"cannot read: {exc}"]) from exc
     keys = {"schema", "evidence_excerpt_max_chars", "ellipsis"}
     if not isinstance(raw, dict) or set(raw) != keys:
