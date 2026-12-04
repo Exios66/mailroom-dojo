@@ -43,7 +43,7 @@ are rebuilt, and the auto prompt gains the field.
 
 - `packages/labels/tests/test_specialist_prompts.py`: the committed set is current; each prompt
   lists exactly its effective fields in order; a subclass prompt carries only its own source line;
-  an excluded field is absent; placeholder cores wait; nine refusals of the hand-written spec; a
+  an excluded field is absent; placeholder cores wait; fifteen refusals of the hand-written spec; the rendered-prompt guard; a missing core lineage; the set name against its folder; a
   field without a contract is refused; a label field lists its whole vocabulary; the drift check
   and the script's exit codes. Mutations that turned tests red are listed in the PR.
 - No model was called. Whether `core_v1` holds or raises per-field scores against the current
