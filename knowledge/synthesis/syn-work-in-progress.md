@@ -50,7 +50,8 @@ table, which says which work thread owns which branch.
 | Branch (head) | What it holds | State |
 |:---|:---|:---|
 | `claude/affectionate-noether-h53ah7-thresholds` (`8d52d05`) | Threshold method task 1: `mailroom_common.thresholds` and `config/thresholds.yaml` (49 entries, 44 provisional) | Fixing its final review's MAJOR findings, then a draft PR; G6 waits on it |
-| `claude/project-thread-83eej0` (`1a3c55e`) | Core specialist prompts for insurance, correspondence and corporate (`config/prompts/core_v1/`), a manifest and the prompt-alignment check | Checkpoint; built on the G2 branch at `1d0e6fd`; candidate, unmeasured |
+| `claude/project-thread-cnejpb` (local, stacked on #29) | Generated specialist prompts `config/prompts/core_v1/` (27: a core prompt and one per subclass for insurance, correspondence and corporate), `build_specialist_prompts.py` and `make prompts`, ADR-0018 and ADR-0019 (proposed), draft contracts for the MAUD and CUAD fields in `docs/handoff/2026-12-04-specialist-prompts.md` | Waits on the owner's review and push go-ahead; retarget to `main` after #29 merges |
+| `claude/project-thread-83eej0` (`1a3c55e`) | Hand-written core specialist prompts (`config/prompts/core_v1/`) and the prompt-alignment check | Superseded by the generated set on `claude/project-thread-cnejpb` (ADR-0018); not to be merged |
 | `claude/project-thread-x3dsfb-plan` (`f234237`) | The MAUD and CUAD build plan, tasks 1 to 11 | Written, in its last review; its base design is on `main` now (#22), so it needs `main` merged in before a pull request |
 
 ## What changes in the wiki when each merges
