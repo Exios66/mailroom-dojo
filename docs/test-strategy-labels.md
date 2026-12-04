@@ -182,3 +182,29 @@ reports reads the pointer.
 
 Mutations shown red: no centring (11 tests fail), the pointer's start off by one (2), the check
 skipping the sha256 (1). No check in the workspace reads an excerpt's text against the document.
+
+## Schema lineages (gold gate plan, step G2)
+
+`mailroom_labels.extraction_schema`, `packages/labels/scripts/derive_schemas.py` and
+`config/clients/mailroom-dataset/extraction-schema/` (`schema-selection.yaml`,
+`derivation-rules.yaml`, the lineage files and `admission-log.jsonl`); tests in
+`test_extraction_schema.py`. The derivation cases use a synthetic report on the synthetic
+profile, so retuning the committed (provisional) rules moves only the committed-file tests.
+
+| Claim | Test |
+| --- | --- |
+| The derivation is byte-identical across runs; every subclass of the profile gets a file; a second run writes nothing | `test_derivation_is_byte_identical_across_runs` |
+| The committed lineages are current (the script's `--check` exits 0) and hold the design's worked excludes | `test_committed_lineages_are_current` |
+| A core field is confirmed, provisional (fails only `provisional_rules`) or dropped with its failing rules; with no provisional rules every failing field drops; a class with no passing field has an empty core | `test_core_fields_are_confirmed_provisional_or_dropped`, `test_no_provisional_rules_drops_every_failing_field`, `test_a_class_with_no_passing_field_has_an_empty_core` |
+| The exclude share at, just under and just over its bar, and under the minimum documents (table and property) | `test_exclude_share_boundary`, `test_exclude_property`, `test_planted_excludes_reach_the_effective_schema` |
+| An add needs passing subclass evidence, a contract and room under the cap; candidates are recorded with what blocks them | `test_an_add_with_evidence_and_a_contract_enters_after_the_core`, `test_an_add_without_a_contract_is_refused`, `test_an_add_without_evidence_is_refused`, `test_an_add_not_offered_by_the_subclass_is_refused`, `test_a_second_add_is_refused_under_the_cap`, `test_candidates_are_recorded_with_what_blocks_them` |
+| A report judged by other rules or contracts is refused; the selection refuses unknown names and doubles | `test_a_report_judged_by_other_rules_is_refused`, `test_a_report_that_read_other_contracts_is_refused`, `test_selection_refuses_unknown_names_and_doubles` |
+| Review focus 1: a subclass with no lineage file gets the class core with a warning, never an error or the full schema | `test_a_subclass_with_no_lineage_gets_the_core_with_a_warning` |
+| A core change without re-derived subclass files fails the check; a refreshed report writes a logged next version and leaves every committed version unchanged; a committed version is never overwritten | `test_a_core_change_without_rederived_subclasses_fails_check`, `test_a_refreshed_report_rederives_to_a_logged_next_version`, `test_a_committed_version_is_never_overwritten` |
+| Hand edits fail: an exclude without evidence, a field added outside the derivation, a changed field list under the old hash, a file with no log entry | `test_an_exclude_without_evidence_fails_the_load_and_the_check`, `test_a_hand_added_field_fails_the_load`, `test_a_hand_edited_hash_fails_the_load`, `test_a_lineage_file_with_no_log_entry_fails_the_check` |
+| The log's chain breaks on an edited, dropped or reordered line | `test_the_log_chain_detects_an_edited_dropped_or_reordered_line` |
+| A placeholder class says so in every lineage file and needs a note; the committed merger and contract selections are placeholders | `test_a_placeholder_class_says_so_in_every_lineage_file`, `test_a_placeholder_without_a_note_is_refused`, `test_a_subclass_file_whose_status_differs_from_its_core_fails_the_load`, `test_the_committed_merger_and_contract_selections_are_placeholders` |
+
+Mutations shown red (one each): `>=` to `>` in the exclude share, the add cap dropped, the
+contract check dropped, the no-lineage warning dropped, the log's `prev` check dropped, every
+failing field kept as provisional.

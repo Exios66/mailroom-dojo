@@ -101,7 +101,8 @@ mailroom-dojo/
 ├── config/                    everything tuned without code (from project 2 on)
 │   ├── clients/<client>/      a client profile: document classes, schemas, thresholds, label snapshot
 │   │   └── mailroom-dataset/  profile.yaml (from build_profile.py and profile-extensions.yaml), known-warnings.yaml, hub-revisions.yaml, label-sets.yaml (named snapshot sets), overlay-import.yaml (evidence excerpt cap of the overlay importers), scoring.yaml (the Dojo's scoring profile)
-│   │       ├── extraction-schema/  evidence-rules.yaml (the provisional evidence rules a schema field must pass)
+│   │       ├── extraction-schema/  evidence-rules.yaml (the provisional evidence rules a schema field must pass), schema-selection.yaml (the proposed fields with reasons), derivation-rules.yaml (the provisional subclass derivation limits), admission-log.jsonl (the hash-chained log of every lineage version)
+│   │       │   └── <class>/        core.v<N>.yaml and <subclass>.v<N>.yaml: the schema lineages, written by derive_schemas.py, never by hand
 │   │       └── splits/        split assignments, one folder per split (runbook-v2/: assignments.jsonl, heldout-retired.ids and the manifest, from import-splits)
 │   ├── review/                review-desk rules (default.yaml) and the reviewer roster (reviewers.yaml)
 │   ├── policies/              routing policies (one file each; its hash is stored on every run)
