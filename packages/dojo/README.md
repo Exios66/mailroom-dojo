@@ -168,6 +168,7 @@ mailroom-dojo fit --check --rows <rows.jsonl> [--labels-manifest <manifest>]   #
 - **What it refuses.** A silver row (fitting reads gold and ground truth only, ADR-0011), a row
   of any split but `dev` (the test split never feeds a fit; the held-out split is never read),
   a row with an unknown or missing key, a value of the wrong type or past the float range, a
+  `doc_class` or `split` that is not a token (`[a-z0-9][a-z0-9_.-]*`), a
   document given twice at one decision point, and a decision point the registry does not hold,
   each with its count or row number.
 - **Per class.** The signal check first: the AUROC of the score for "safe to archive" (not a

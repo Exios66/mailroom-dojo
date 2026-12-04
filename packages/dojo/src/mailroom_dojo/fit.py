@@ -41,6 +41,7 @@ import math
 import numbers
 import os
 import random
+import re
 import tempfile
 from collections import Counter
 from collections.abc import Mapping, Sequence
@@ -90,6 +91,9 @@ METHOD_IDS = (
 POLICY_IDS = ("review_ceiling_share",)
 #: The modules whose code decides the fitted values; their bytes are hashed into ``inputs``.
 CODE_FILES = ("fit.py", "statistics/cost.py", "statistics/signal_check.py", "statistics/calibration.py")
+#: The shape of a class id or split name: the ids ``config/`` uses all match it, and it keeps
+#: free text (a pipe, a newline) out of the report's tables.
+TOKEN = re.compile(r"[a-z0-9][a-z0-9_.-]*")
 HEADER = (
     "# Written by `mailroom-dojo fit` (mailroom_dojo.fit); never edit by hand. Rerun the fit to\n"
     "# change it, and `mailroom-dojo fit --check` to see whether an input has moved.\n"
@@ -116,6 +120,13 @@ def _fits_a_float(value: int | float) -> bool:
         return math.isfinite(float(value))
     except OverflowError:  # a JSON integer past the float range
         return False
+
+
+def _token(value: Any, name: str, where: dict[str, Any]) -> str:
+    text = _text(value, name, where)
+    if TOKEN.fullmatch(text) is None:
+        raise ConfigError(f"{name} must be a token: lower-case letters, digits, '_', '.' or '-'", **where)
+    return text
 
 
 def _number(value: Any, name: str, where: dict[str, Any]) -> float:
@@ -150,14 +161,14 @@ def _row(data: Any, where: dict[str, Any]) -> FitRow:
         raise ConfigError(f"label_tier must be one of {', '.join(LABEL_TIERS)}", **where)
     return FitRow(
         doc_id=_text(data["doc_id"], "doc_id", where),
-        doc_class=_text(data["doc_class"], "doc_class", where),
+        doc_class=_token(data["doc_class"], "doc_class", where),
         score=_number(data["score"], "score", where),
         archive_wrong=_flag(data["archive_wrong"], "archive_wrong", where),
         missed_key_fields=missed,
         spend_usd=spend,
         scorable=_flag(data["scorable"], "scorable", where),
         label_tier=tier,
-        split=_text(data["split"], "split", where),
+        split=_token(data["split"], "split", where),
         decision_point=_text(data["decision_point"], "decision_point", where),
     )
 

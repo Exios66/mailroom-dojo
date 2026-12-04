@@ -251,6 +251,19 @@ def test_cli_refuses_a_document_twice_at_one_decision_point(workspace, capsys):
     assert "more than one row" in err and "row=8" in err and "first_row=3" in err
 
 
+@pytest.mark.parametrize("field", ["doc_class", "split"])
+@pytest.mark.parametrize(
+    "value", ["x | injected", "letter\n# Heading", "Letter", ""], ids=["pipe", "newline", "upper", "empty"]
+)
+def test_class_and_split_must_be_tokens(tmp_path, field, value):
+    """Regression (fit review, finding 5): free text in doc_class or split reached the report's tables."""
+    rows = synthetic_rows(4)
+    rows[1][field] = value
+    with pytest.raises(ConfigError, match=field) as raised:
+        read_fit_rows(write_rows(tmp_path / "rows.jsonl", rows))
+    assert raised.value.context["row"] == 2
+
+
 def test_missing_key_in_rows_is_refused(tmp_path):
     """A row without its label tier is refused, never read as gold."""
     rows = synthetic_rows(2)
