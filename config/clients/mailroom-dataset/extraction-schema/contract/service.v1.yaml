@@ -6,9 +6,10 @@ id: contract/service@v1
 class: contract
 subclass: Service
 version: 1
+family: null
 base:
   id: contract/core@v1
-  sha256: b1fe51df417475cdf210721b3a5191db8ce9282503ba76586baea834f00aabd8
+  sha256: a42938762d4310cdb8cb2c46b26a203d222d255811c2bf3dc3374e41aa72e92f
 hash: 4f0f29a0fd0c97b3b2c33c3ce87c5dd5a0bdc5c3967060013273efa17b53d6cd
 selection_status: placeholder
 selection_note: 'Held until the CUAD-grounded contract design replaces it (owner direction, 2026-12-04):
@@ -18,11 +19,10 @@ selection_note: 'Held until the CUAD-grounded contract design replaces it (owner
 derived_from:
   selection:
     name: schema-selection.yaml
-    sha256: 1b46dc7efb66896a497093b71ef89aa7a1d26068d033383d8f51a6abe63bb62d
-    version: 2026-12-04.1
+    class_sha256: 3259892729631b02456310b6315a67abe345f836839f9a533c38a02d808c449c
   derivation_rules:
     name: derivation-rules.yaml
-    sha256: da45be75bfbc472854f8d9b77277b132803e0336394549da1f2c4a4dc9bc4248
+    sha256: 24841bf58a2697744305975375b816a1a4c6611df246322d6e871fb5d7dc7c6c
     version: 2026-12-04.1
     status: provisional
 exclude: []

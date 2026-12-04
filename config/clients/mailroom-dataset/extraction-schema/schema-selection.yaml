@@ -1,8 +1,10 @@
-# Schema selection of the mailroom-dataset client: the fields proposed for each class core and
-# each subclass add, each with a one-line reason (gold gate design, section 1; core extraction
-# schema design, section 3). This file is the hand-written input; the lineage files beside it
-# (<class>/core.v<N>.yaml and <class>/<subclass>.v<N>.yaml) are written from it by
-# packages/labels/scripts/derive_schemas.py and are never edited by hand.
+# Schema selection of the mailroom-dataset client: the fields proposed for each class core, the
+# families of subclasses, and each subclass add, each with a one-line reason (gold gate design,
+# section 1; core extraction schema design, section 3; the family layer is section 2 of the
+# merger and contract design, after PR #22 merges). This file is the hand-written input; the
+# lineage files beside it (<class>/core.v<N>.yaml, <class>/families/<family>.v<N>.yaml and
+# <class>/<subclass>.v<N>.yaml) are written from it by packages/labels/scripts/derive_schemas.py
+# and are never edited by hand.
 #
 # The evidence rules gate; this file picks. derive_schemas.py reads every proposed field's
 # verdict from the committed field evidence report and never overrides one:
@@ -11,9 +13,17 @@
 #     (today: unconfirmed_by_truth, silver labels only) enters as `provisional` (owner ruling,
 #     2026-12-04) until the gold gate confirms or evicts it;
 #   - any other failing core field is dropped and listed with its failing rules.
-#   - an `add` must pass the subclass evidence rules (or fail only the provisional rules) and
-#     have a field contract, and a subclass takes at most `subclass_max_adds` of them; anything
-#     else is refused, never dropped silently.
+#   - `families` group subclasses that share fields (a subclass is in at most one). Each names
+#     its `members` and a one-line `reason`; the script, not this file, picks a family's adds
+#     (fields that unite the members, pass every evidence rule over their pooled documents and
+#     have a field contract) and excludes (core fields every member lacks). A family's
+#     `rulings` ({field, date, ruling}) record owner rulings that let a field enter the family
+#     as `provisional`; no other family add may be provisional.
+#   - a subclass `add` is the exception (owner ruling, 2026-12-04): it enters only when it
+#     passes every subclass evidence rule, replicates on the held-out set, fails its family's
+#     rules, is stable in the calibration, has a field contract and carries a `rationale` the
+#     owner signed off (`signed_off: YYYY-MM-DD`); until then it is `proposed`, listed in the
+#     subclass file's candidates with what blocks it. At most `subclass_max_adds` per subclass.
 #   - `candidates` (class or subclass) are recorded with their verdicts and what blocks them;
 #     they are not in any schema. Competing candidates are decided by admission.
 #   - `status: placeholder` (with a `note`) marks a class whose selection is held until another
@@ -32,11 +42,20 @@ classes:
     candidates:
       - {field: insurer, reason: "Passes the class rules; first admission candidate (core design, section 3)."}
       - {field: date_filed, reason: "Passes the class rules; first admission candidate (core design, section 3)."}
+    families:
+      property_casualty:
+        members: [auto, property]
+        reason: "Property and casualty claims on a loss event; adjuster is valued only here (150 of 300 auto claims)."
+      medicare:
+        members: [carrier, inpatient, outpatient, pde]
+        reason: "CMS Medicare claim records; cms_source_table is valued on every labelled claim of these four and on no other."
     subclasses:
       auto:
         candidates:
           - {field: adjuster, reason: "Valued only on auto claims (150 of 300); add-on candidate (gold gate design, section 6)."}
   correspondence:
+    # No families: no field separates any group of subclasses (field evidence report, by
+    # subclass); every candidate is valued across all of them at similar shares.
     core:
       - {field: sender, reason: "Who wrote it; the most often valued entity of the class."}
       - {field: recipient, reason: "Who it is addressed to; valued on most documents."}
@@ -69,6 +88,10 @@ classes:
       - {field: entity_name, reason: "The entity the record is about; ground truth on the Hub."}
       - {field: jurisdiction, reason: "Where the entity is organised; a plain name."}
       - {field: effective_date, reason: "When the record takes effect; a plain date."}
+    families:
+      certified_records:
+        members: [bylaws, officer_certificate]
+        reason: "Records certified by an officer; certifying_officer is offered only for these two and valued on 33 of 59 labelled."
     subclasses:
       subsidiary_list:
         candidates:

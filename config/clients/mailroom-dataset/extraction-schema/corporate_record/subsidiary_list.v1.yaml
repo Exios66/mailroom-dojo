@@ -6,19 +6,19 @@ id: corporate_record/subsidiary_list@v1
 class: corporate_record
 subclass: subsidiary_list
 version: 1
+family: null
 base:
   id: corporate_record/core@v1
-  sha256: 559d50efa5e8ab863e47a239f31cc2693c54535f18ab5d577d39be6ed4536a22
+  sha256: 5e4bf871d0a84bf8d78ce5cdae03b20eab1e043d9471011ab5c7e8deba063436
 hash: 511afb416d2d7a203358db2c971b2f13a768b28e94d1e6139041690113ad3a5e
 selection_status: selected
 derived_from:
   selection:
     name: schema-selection.yaml
-    sha256: 1b46dc7efb66896a497093b71ef89aa7a1d26068d033383d8f51a6abe63bb62d
-    version: 2026-12-04.1
+    class_sha256: 7f0f7f2698ce66deaa03dfddd6be0ce1f87cfd0b42f86a674c75fbc15390af69
   derivation_rules:
     name: derivation-rules.yaml
-    sha256: da45be75bfbc472854f8d9b77277b132803e0336394549da1f2c4a4dc9bc4248
+    sha256: 24841bf58a2697744305975375b816a1a4c6611df246322d6e871fb5d7dc7c6c
     version: 2026-12-04.1
     status: provisional
 exclude:

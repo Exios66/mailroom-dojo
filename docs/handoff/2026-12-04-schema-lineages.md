@@ -1,7 +1,7 @@
 # Hand-off: schema lineages (gold gate plan, step G2)
 
-Branch `claude/project-thread-tujkjj`, built on `claude/gallant-knuth-pt23ag` (core plan steps 0.1
-to 2 and G1). Plan: `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-plan.md`, step G2.
+Branch `claude/project-thread-tujkjj`, built on `main` after #20 (core plan steps 0.1 to 2 and
+G1) squash-merged as `8a54d80`. Plan: `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-plan.md`, step G2.
 
 ## What is here
 
@@ -9,8 +9,9 @@ to 2 and G1). Plan: `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-plan.m
   fields per class and the subclass add candidates, each with a reason (hand-written).
 - `derivation-rules.yaml` beside it: `subclass_exclude_valued_share` 0.10,
   `subclass_min_docs` 10, `subclass_max_adds` 1 and `provisional_rules: [unconfirmed_by_truth]`,
-  all provisional until the threshold method moves them into `config/thresholds.yaml`.
-- 60 lineage files, version 1 (5 cores, 55 subclasses), and `admission-log.jsonl` with one
+  all provisional until the threshold method moves them into `config/thresholds.yaml`
+  (threshold method task 1, not on main yet).
+- 63 lineage files, version 1 (5 cores, 3 families, 55 subclasses), and `admission-log.jsonl` with one
   `derive` entry each, written by `python packages/labels/scripts/derive_schemas.py --date
   2026-12-04` from the committed `field-evidence-2026-12-03` report.
 - `mailroom_labels.extraction_schema`: `load_lineages`, `Lineages.effective_schema`,
@@ -52,10 +53,14 @@ contract `contract_value`, `dispute_forum` (unconfirmed only), `effective_date`.
   `profile.yaml`: the profile's sha256 is in the evidence report's header and the report's
   sha256 is in every core file, so writing the schemas into the profile would make the three
   chase each other. G3 decides how the Dojo's scoring profile takes it.
-- Every core file records the sha256 of each input (selection, both rule files, contracts file,
-  report) and each subclass file its core file's sha256, so any byte change to an input, a
+- Every core file records the sha256 of each input (its class's slice of the selection, both rule
+  files, contracts file, report), each family file its core file's sha256 and each subclass file
+  its base's sha256, so any byte change to a rule file, the contracts file or the report, a
   comment included, writes a new version of every lineage it reaches, even when no field list
-  moves. Nothing changes silently, at the price of version churn.
+  moves. Nothing changes silently, at the price of version churn. The selection is hashed per
+  class from its parsed data, so a comment in it, or an edit to another class, moves no lineage;
+  the calibration report records the whole selection file's sha256, so any byte change to it
+  does change that report.
 - The design writes `base: <class>/core@v<N>#<hash>`; the files write `base: {id, sha256}` with
   the core **file's** sha256 (not the schema hash), so any change to the core file, reasons and
   evidence included, is caught.
@@ -75,3 +80,50 @@ contract `contract_value`, `dispute_forum` (unconfirmed only), `effective_date`.
 - The MAUD and CUAD design threads replace the two placeholder selections; the re-derivation
   writes v2 of those lineages.
 - G3 reads the effective schemas in the Dojo.
+
+## The family layer (2026-12-04)
+
+Built on the approved family layer (merger and contract design, section 2, after PR #22 merges),
+with the shape agreed with that design's thread.
+
+- `schema_families.py` holds the family rules and the subclass-add checks over the report's
+  per-subclass counts, and the bootstrap resamples; `schema_calibration.py` sweeps the policy.
+  `derive_schemas.py` writes `<class>/families/<family>.v<N>.yaml`; a member subclass's base is
+  its family. `derive_schemas.py --calibrate --date D` writes
+  `docs/reports/labels/schema-calibration-D.json` and `.md`.
+- Families: insurance `property_casualty` (auto, property) and `medicare` (carrier, inpatient,
+  outpatient, pde); corporate `certified_records` (bylaws, officer_certificate); correspondence
+  none (no field separates its subclasses); merger and contract are left to the PR #22 thread.
+- No family add today: every field that unites a family lacks a field contract on this branch.
+  With one, `adjuster` would join `property_casualty` (stability 1.0 in the calibration) and
+  `property` would exclude it, so auto would carry it. The G5 contracts are in draft PR #24; once
+  it merges, rewrite the evidence report and re-derive.
+- Subclass adds stay `proposed` until they replicate on the held-out set, keep 0.80 stability,
+  fail their family's rules, have a contract and carry a rationale the owner signed off (owner
+  ruling, 2026-12-04). Family adds are picked by the script; only a selection `rulings` entry
+  lets one enter `provisional`, failing only `family_ruling_rules`.
+- Calibration: 972 settings, 200 resamples. On today's report every setting gives the same 7
+  distinct effective schemas, so the current policy is kept; the sweep cannot tell settings
+  apart until contracts unblock adds.
+- The v1 lineage files and the log were regenerated before the first pull request (nothing had
+  merged): the core files now record their class's slice of the selection, not the whole file.
+
+Calls made without the owner (correct if wrong): the families above; members are eligible for
+the quorum by documents, a member the field is not offered for counting at share zero; a family
+exclude needs every member with enough labelled documents to lack the field; subclass excludes
+apply to family adds too; held-out shares are valued over labelled documents of the set, estimated by
+spreading a subclass's labelled documents over its sets by their documents (the report counts
+labelled documents per set only for a class; a `labelled_by_set` on a subclass row is used when
+present); with two members, "at least half" is met by one
+member, which a quorum of 0.67 would close.
+
+## After #20 merged (2026-12-04)
+
+This branch merged #20's final head (`08de873`) and `main` (`8a54d80`). #20's r4 re-import
+changed only the label set's manifest hash in the field evidence report, so every lineage
+re-derived. Nothing from this branch had merged, so v1 was regenerated rather than released as a
+v2 that differs only in provenance (the same call as before the first pull request, above): the
+63 lineage files and the 63 log entries are identical to the previous ones once sha256 values
+are masked; only `derived_from.evidence_report.sha256` and `base.sha256` changed. The
+calibration report was rewritten by `--calibrate` (one line: its input hash) and still chooses
+the current policy.

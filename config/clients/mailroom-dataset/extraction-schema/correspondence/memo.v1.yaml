@@ -6,19 +6,19 @@ id: correspondence/memo@v1
 class: correspondence
 subclass: memo
 version: 1
+family: null
 base:
   id: correspondence/core@v1
-  sha256: 20a62939f2e1761461e0eda10dcc708b784b88f614bd38cc738f0d8b0d16fca8
+  sha256: 8e910e80904392faa92d563482d07fa5df2245bd71cb73c3fc8472c8240b6175
 hash: c6bbed868eadb1d4450ef73cf0a70997f32b556d5caf2e7efed8696bf3d2dabd
 selection_status: selected
 derived_from:
   selection:
     name: schema-selection.yaml
-    sha256: 1b46dc7efb66896a497093b71ef89aa7a1d26068d033383d8f51a6abe63bb62d
-    version: 2026-12-04.1
+    class_sha256: 0dc71b8616d55f0996235b8445a4e18b308782479c274f69206c231ababf8bf6
   derivation_rules:
     name: derivation-rules.yaml
-    sha256: da45be75bfbc472854f8d9b77277b132803e0336394549da1f2c4a4dc9bc4248
+    sha256: 24841bf58a2697744305975375b816a1a4c6611df246322d6e871fb5d7dc7c6c
     version: 2026-12-04.1
     status: provisional
 exclude: []

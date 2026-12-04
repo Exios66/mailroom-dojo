@@ -6,19 +6,19 @@ id: insurance_claim/outpatient@v1
 class: insurance_claim
 subclass: outpatient
 version: 1
+family: medicare
 base:
-  id: insurance_claim/core@v1
-  sha256: f1b35396e1f15f0738815175f18e6d430abdb8035bc000c3de7fff8c970bd9af
+  id: insurance_claim/families/medicare@v1
+  sha256: 0c716f96e337bc4a17f27ba04f501d6856669bcdb3f66d4995629e7662e894da
 hash: fd0d9a8b3f03045213e0cbbe859b99303c2206a71f7d7937055456f9c26cae67
 selection_status: selected
 derived_from:
   selection:
     name: schema-selection.yaml
-    sha256: 1b46dc7efb66896a497093b71ef89aa7a1d26068d033383d8f51a6abe63bb62d
-    version: 2026-12-04.1
+    class_sha256: b74b5aa453d9ae33fdc310cfcd3f6d0690daef783ee739282b2aa581ecc15d0d
   derivation_rules:
     name: derivation-rules.yaml
-    sha256: da45be75bfbc472854f8d9b77277b132803e0336394549da1f2c4a4dc9bc4248
+    sha256: 24841bf58a2697744305975375b816a1a4c6611df246322d6e871fb5d7dc7c6c
     version: 2026-12-04.1
     status: provisional
 exclude: []
