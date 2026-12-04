@@ -14,12 +14,12 @@ repo_path: docs/plans/2026-12-03-core-extraction-schema-plan.md
 relations:
 - target: pkg-dojo
   type: documents
-  confidence: extracted
-  because: package named in the doc's title or first paragraph
+  confidence: inferred
+  because: package named in the doc's first lines, not its title or first paragraph
 - target: pkg-labels
   type: documents
-  confidence: extracted
-  because: package named in the doc's title or first paragraph
+  confidence: inferred
+  because: package named in the doc's first lines, not its title or first paragraph
 - target: planned-engine
   type: mentions
   confidence: inferred
@@ -52,9 +52,9 @@ relations:
 
 # Plan: core extraction schema and field admission
 
-Repository path: `docs/plans/2026-12-03-core-extraction-schema-plan.md` (at `5b481c0`).
+Repository path: `docs/plans/2026-12-03-core-extraction-schema-plan.md` (at `551bcad`).
 
-First paragraph: Date: 2026-12-03. Design: `docs/plans/2026-12-03-core-extraction-schema-design.md` (approved by the owner on 2026-12-03, every threshold in it provisional). Serves R2, R4, R6, R8 and R9 of `docs/specs/2026-11-18-lean-rewrite-design.md`. Packages: `packages/labels/` (`mailroom_labels`) and `packages/dojo/` (`mailroom_dojo`), later the engine. Committed data: a new label snapshot under `labels/`, and new files under `config/clients/mailroom-dataset/`.
+First paragraph: **Decision records:** ADR-0009, ADR-0010, ADR-0011.
 
 ## Links (evidence in the repository)
 
@@ -68,6 +68,9 @@ First paragraph: Date: 2026-12-03. Design: `docs/plans/2026-12-03-core-extractio
 - [[req-r6]] (requirement reference)
 - [[req-r8]] (requirement reference)
 - [[req-r9]] (requirement reference)
+- [[src-adr-0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring]] (markdown link, mentions ADR-0009)
+- [[src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass]] (markdown link, mentions ADR-0010)
+- [[src-adr-0011-label-tiers-gold-ground-truth-silver]] (markdown link, mentions ADR-0011)
 - [[src-claude-rules-evidence-contract]] (backticked repo path)
 - [[src-claude-rules-orchestration]] (backticked repo path)
 - [[src-packages-dojo-docs-score-changelog]] (backticked repo path)

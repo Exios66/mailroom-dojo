@@ -144,7 +144,7 @@ relations:
 
 # Glossary
 
-Repository path: `docs/glossary.md` (at `5b481c0`).
+Repository path: `docs/glossary.md` (at `551bcad`).
 
 First paragraph: Terms used across the Mailroom workspace. Each entry names the source it is taken from.
 

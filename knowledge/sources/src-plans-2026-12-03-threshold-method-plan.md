@@ -12,10 +12,6 @@ tags:
 bibkey: mailroomdojo-2026-plans-2026-12-03-threshold-method-plan
 repo_path: docs/plans/2026-12-03-threshold-method-plan.md
 relations:
-- target: pkg-common
-  type: documents
-  confidence: inferred
-  because: package named in the doc's first lines, not its title or first paragraph
 - target: planned-engine
   type: mentions
   confidence: inferred
@@ -24,9 +20,9 @@ relations:
 
 # Threshold Method Implementation Plan
 
-Repository path: `docs/plans/2026-12-03-threshold-method-plan.md` (at `5b481c0`).
+Repository path: `docs/plans/2026-12-03-threshold-method-plan.md` (at `551bcad`).
 
-First paragraph: **Goal:** One registry of every number the workspace decides with, and one fit command that picks the fitted ones by minimising expected cost, cross-fitted on dev, writing a hashed file that runs pin.
+First paragraph: **Decision records:** ADR-0011 (limits fitting to gold and ground truth), ADR-0012 (adds the gate's numbers to the registry as policy entries). The registry and fit method have no decision record of their own yet.
 
 ## Links (evidence in the repository)
 
@@ -34,7 +30,8 @@ First paragraph: **Goal:** One registry of every number the workspace decides wi
 - [[pkg-common]] (names the package)
 - [[pkg-dojo]] (backticked repo path, names the package)
 - [[req-r8]] (requirement reference)
-- [[src-adr-0011-label-tiers-gold-ground-truth-silver]] (mentions ADR-0011)
+- [[src-adr-0011-label-tiers-gold-ground-truth-silver]] (markdown link, mentions ADR-0011)
+- [[src-adr-0012-the-gold-gate-and-the-labeling-benchmark]] (markdown link, mentions ADR-0012)
 - [[src-agents]] (backticked repo path)
 - [[src-packages-dojo-readme]] (backticked repo path)
 - [[src-plans-2026-11-18-dojo-d2-measures-plan]] (backticked repo path)
