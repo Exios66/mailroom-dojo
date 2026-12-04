@@ -6,3 +6,6 @@ __pycache__/
 build/
 dist/
 .hypothesis/
+
+# Local evidence captures (screenshots, recordings); never committed
+.evidence/

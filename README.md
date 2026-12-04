@@ -133,6 +133,7 @@ mailroom-dojo/
 │   ├── plans/                 one build plan per project, dated
 │   ├── adr/                   architecture decision records
 │   ├── test-strategy-*.md     a package's test strategy, where it has one
+│   ├── *-log.md               upkeep logs: test-suite-log.md (suite reviews), file-organization-log.md (tidy reviews)
 │   ├── glossary.md            the glossary, generated from mailroom_dictionaries
 │   ├── handoff/               dated notes handing a chunk of work to the next session
 │   └── reports/               gate reports, written by scripts
@@ -151,6 +152,7 @@ mailroom-dojo/
 │   └── wiki/                  the wiki generator, the lint and graph runner, vendored MIT tools (`vendor/`)
 ├── .circleci/                 CI (CircleCI only) and the full session-link guard script
 ├── .claude/                   agent rules, subagents, hooks and settings
+├── .codeant/                  CodeAnt review rules (`review.json`); CodeRabbit's settings are `.coderabbit.yaml` at the root
 └── .github/                   PR templates and the contributing guide
 ```
 
@@ -165,6 +167,9 @@ Layout rules:
 - Names say what a thing is, in full words.
 - Nesting goes from general to specific.
 - Tuning lives in `config/` and `labels/`, never in code.
+- A newcomer finds any file from this map and the folder READMEs; where each kind of file
+  goes, how to name and move it, and the regular tidy review are in
+  `.claude/rules/file-organization.md`.
 
 ## Package boundaries
 

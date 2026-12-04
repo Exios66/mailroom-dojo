@@ -42,8 +42,11 @@ This workspace replaces three older repositories with packages around one run re
 - Write an **executive summary, never a transcript**: no direct quotes of the requester,
   no names, handles, credentials or local paths (except the one-line attribution comment,
   which carries only the login), and no document text. This repository is public.
-- Fill in Evidence with the commit sha and raw output, Not verified, the Review log (with
-  the model and effort of each review) and Cross-repo impact ("none" needs a reason).
+- In the default template, fill in the Blast map (risk per area; its last row is the
+  cross-repo impact, where "none" needs a reason); the named docs and stage-gate
+  templates keep their own sections. Then fill in Evidence with the commit sha and raw
+  output, Not verified, and the Review log (with the model and effort of each review,
+  and what was done with each CodeRabbit or CodeAnt finding).
 - **No session links, ever.** No claude.ai link, session trailer or Claude Code footer in
   a commit, PR title, PR body, comment, tag or release note. In cloud sessions the PR
   creation and comment tools append one on the server side, where no hook sees it, so

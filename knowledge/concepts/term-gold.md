@@ -2,7 +2,7 @@
 title: Gold
 type: concept
 created: '2026-11-18'
-updated: '2026-11-18'
+updated: '2026-12-04'
 status: draft
 author: llm
 generated: true
@@ -16,12 +16,11 @@ sources:
 
 Glossary term from `docs/glossary.md`.
 
-A gold-label review decision, recorded with the reviewer's initials. Gold decisions sit on top of every other label layer.
+A decision of a signed gold gate round, recorded with the round and the initials of the person who decided it or signed the round. Gold decisions sit on top of every other label layer; a person's review outside a gate round is silver, not gold.
 
-Source line: docs/specs/2026-11-18-lean-rewrite-design.md (R6, "Labels package")
+Source line: docs/adr/0011-label-tiers-gold-ground-truth-silver.md
 
 ## Links (evidence in the repository)
 
-- [[req-r6]] (glossary Source line names requirement)
-- [[src-specs-2026-11-18-lean-rewrite-design]] (glossary Source line)
+- [[src-adr-0011-label-tiers-gold-ground-truth-silver]] (glossary Source line)
 - [[term-label-status]] (glossary see-also)
