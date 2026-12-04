@@ -199,6 +199,11 @@ each later package writes its own.
   committed snapshots or local fixtures.
 - Do not write tests that only inspect source strings, assert a mock was called without
   checking its inputs, or copy the implementation's branching.
+- **Every test earns its place** (`.claude/rules/test-suite-upkeep.md`): it names the
+  behaviour or regression it guards, a mutation turns it red, and no other test already
+  fails on that mutation. Near-duplicates become one parametrize table or one property.
+  A regular per-package review checks speed, effectiveness and bloat and appends to
+  `docs/test-suite-log.md`.
 - Stage gates run end to end on the stored runs through a script; the script writes the
   report.
 - The governance tests (`tools/governance/tests`) need only the standard library, git, bash
@@ -470,6 +475,7 @@ and hooks), `.github/` (PR templates and contributing guide) and `tools/governan
 | `.claude/rules/evidence-contract.md` | What counts as proof, claim by claim. |
 | `.claude/rules/pr-flow.md` | No session links, local gate, the one pre-PR review, merge gate, squash messages. |
 | `.claude/rules/code-mode.md` | One script with a digest for bulk work. |
+| `.claude/rules/test-suite-upkeep.md` | The bar a test must meet, and the regular suite review for speed, effectiveness and bloat. |
 | `.claude/rules/wiki-upkeep.md` | The knowledge wiki as the first resource reference; its regular check and repairs. |
 | `.claude/agents/implementer.md` | Opus subagent for heavy lifting. |
 | `.claude/agents/scoped-worker.md` | Sonnet subagent (effort high) for tightly scoped tasks. |

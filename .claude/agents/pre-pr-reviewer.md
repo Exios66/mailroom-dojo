@@ -96,7 +96,12 @@ past earlier multi-round reviews.
    why not. Synthesis claims match the docs and branch heads they cite; generated pages
    and graph exports were regenerated, never hand-edited; `make wiki-check` passes when
    `knowledge/` changed.
-12. **Lessons from bot reviews** (below): check each one.
+12. **Test effectiveness** (`.claude/rules/test-suite-upkeep.md`). Each new or changed test
+   names the behaviour or regression it guards and fails on a plausible mutation of it.
+   Flag near-duplicates that one parametrize table or property would cover, tests of
+   private helpers with no contract, tests that restate the implementation, and slow tests
+   with no stated reason. A deleted test names what still covers its behaviour.
+13. **Lessons from bot reviews** (below): check each one.
 
 Return exactly this:
 

@@ -33,6 +33,9 @@ tools must read them):
 - `pr-flow.md`: no session links, local gate, one fresh pre-PR review, draft PR, merge gate,
   hand-written squash message.
 - `code-mode.md`: bulk work runs as one script that prints a digest.
+- `test-suite-upkeep.md`: every test names the behaviour or regression it guards and was
+  shown to fail; no one-off or duplicate tests; a regular per-package review of speed,
+  effectiveness (mutations caught) and bloat, logged in `docs/test-suite-log.md`.
 - `wiki-upkeep.md`: the wiki is the first resource reference; a regular check (last ingest
   against `origin/main`, `make wiki-check`, the work-in-progress page against the open PRs)
   and repairs, and the page each event updates.
