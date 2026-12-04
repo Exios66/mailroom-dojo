@@ -1,7 +1,7 @@
 # Schema selection of the mailroom-dataset client: the fields proposed for each class core, the
 # families of subclasses, and each subclass add, each with a one-line reason (gold gate design,
 # section 1; core extraction schema design, section 3; the family layer is section 2 of the
-# merger and contract design, after PR #22 merges). This file is the hand-written input; the
+# merger and contract design of 2026-12-04). This file is the hand-written input; the
 # lineage files beside it (<class>/core.v<N>.yaml, <class>/families/<family>.v<N>.yaml and
 # <class>/<subclass>.v<N>.yaml) are written from it by packages/labels/scripts/derive_schemas.py
 # and are never edited by hand.

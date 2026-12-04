@@ -9,7 +9,7 @@ version: 1
 family: certified_records
 base:
   id: corporate_record/families/certified_records@v1
-  sha256: 008a6c7b528991eab14c8f05274ed4ced06da7c8ec431de476dfdb81a810e534
+  sha256: 0ae6f135a4a32d4541afc2d535c91f47697d5056dcac3136eb8aef7de9b769ce
 hash: de1a8f4631f47eec9d54798526cffde7fde47495efbb647ee325edd6a97954b5
 selection_status: selected
 derived_from:
@@ -18,7 +18,7 @@ derived_from:
     class_sha256: 7f0f7f2698ce66deaa03dfddd6be0ce1f87cfd0b42f86a674c75fbc15390af69
   derivation_rules:
     name: derivation-rules.yaml
-    sha256: 1a0f2e74d364883e37d6a7ae222c816019cb67862dadc4690c03849f3148f662
+    sha256: 96d638c659fed96e726310e2351c018617cbe99ce77ad54ee8538aa566365a7e
     version: 2026-12-04.3
     status: provisional
 exclude: []

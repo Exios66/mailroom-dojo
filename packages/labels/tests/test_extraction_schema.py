@@ -553,6 +553,10 @@ def test_a_subclass_with_no_lineage_gets_the_core_with_a_warning(tmp_path: Path)
     # the full profile schema is never the fallback
     assert "amount" not in lineages.effective_schema("letter", "newsletter").field_names
     assert lineages.effective_schema("letter", "memo").warnings == ()
+    # the warning names an unknown subclass by our own token, never by its text
+    text = "Dear Sir, please wire funds"
+    (warning,) = lineages.effective_schema("letter", text).warnings
+    assert text not in warning and "sha256:" in warning and f"({len(text)} chars)" in warning
     with pytest.raises(KeyError):
         lineages.effective_schema("nope", "memo")
 
@@ -1526,3 +1530,17 @@ def test_a_contract_for_a_field_the_profile_lacks_fails_with_the_profile(tmp_pat
     assert "corporate_record.no_such_field" in load_contract_keys(path)[0]  # the key-only reader counts it
     with pytest.raises(ConfigError, match="no_such_field"):
         load_contract_keys(path, load_profile(client / "profile.yaml"))
+
+
+def test_derive_schemas_refuses_a_date_that_is_not_a_date(capsys: pytest.CaptureFixture[str]) -> None:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "derive_schemas_date", ROOT / "packages/labels/scripts/derive_schemas.py"
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    with pytest.raises(SystemExit) as exc:
+        module.main(["--calibrate", "--date", "not a date"])
+    assert exc.value.code == 2 and "YYYY-MM-DD" in capsys.readouterr().err

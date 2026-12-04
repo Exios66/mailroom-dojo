@@ -348,13 +348,15 @@ def heldout_failing(
     policy: FamilyPolicy,
     min_labelled: int = 1,
 ) -> list[str]:
-    """Does a subclass add replicate outside the documents that chose it? Its share on the
-    held-out set alone must still clear the family gap and lift over the rest of the class on
-    that set, measured on at least ``min_labelled`` labelled documents of the subclass in that
-    set (else ``heldout_too_few``: there is nothing to replicate on). The share is valued over
-    labelled documents of the set: a row's ``labelled_by_set`` when the report has it (the
-    report has counted it since 2026-12-04), else the row's labelled documents spread over its
-    sets in proportion to their documents, which an unlabelled held-out set dilutes."""
+    """Does a subclass add replicate on the held-out set alone? (The subclass evidence rules
+    read every set, held-out included, so this is a second look at that set, not a fully
+    independent sample.) Its share on the held-out set alone must still clear the family gap
+    and lift over the rest of the class on that set, measured on at least ``min_labelled``
+    labelled documents of the subclass in that set (else ``heldout_too_few``: there is nothing
+    to replicate on). The share is valued over labelled documents of the set: a row's
+    ``labelled_by_set`` when the report has it (counted since 2026-12-04), else the row's
+    labelled documents spread over its sets in proportion to their documents, which an
+    unlabelled held-out set dilutes."""
 
     def set_labelled(r: Mapping[str, Any]) -> Fraction:
         by_set = r.get("labelled_by_set")

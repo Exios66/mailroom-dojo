@@ -272,6 +272,8 @@ def field_evidence(
         for name, tally in sorted(row["tallies"].items()):
             scoring = declared.get(name)
             offered = scoring[1] if scoring is not None else None
+            if offered is not None:  # the scoring profile may spell a subclass as the dataset does
+                offered = tuple(sorted({names.schema_name(cls, s) or s for s in offered}))
             top_key, top_count = tally.top()
             subs = row["sub_tallies"][name]
             by_subclass = {}
@@ -412,7 +414,7 @@ def evidence_from_files(
     }
     names = None
     if subclass_names is not None:
-        names = load_subclass_names(subclass_names, prof)
+        names = load_subclass_names(subclass_names, prof, required=True)
         header["subclass_names"] = dict(names.ref)
     return field_evidence(
         loaded.documents(),

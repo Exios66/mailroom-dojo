@@ -35,13 +35,10 @@ to 2 and G1). Plan: `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-plan.m
 | contract (placeholder) | parties, agreement_date, signatories (provisional) | document_name (too_little_truth, unconfirmed_by_truth) | none |
 | merger_agreement (placeholder) | parties, agreement_date, per_share_cash_amount, target_termination_fee, outside_date (provisional) | none | all_stock: per_share_cash_amount (0 of 12) |
 
-No subclass has an `add`: every candidate lacks a field contract (`contracts.yaml` is G5).
-Candidates recorded with what blocks them: insurance auto `adjuster` (contract only); corporate
-`subsidiaries`, `subsidiary_jurisdictions`, `trustee`, `principal`, `registered_agent`
-(unconfirmed and contract), `securities_series`, `certifying_officer`, `instrument_kind` (also
-too_little_truth); correspondence demand and meeting_request `action_items` (free_text,
-too_little_truth, unconfirmed and contract). Class candidates: insurance `insurer`, `date_filed` (pass);
-contract `contract_value`, `dispute_forum` (unconfirmed only), `effective_date`.
+No subclass has an `add`. What blocks each candidate now is in "Second pass" below (the
+contracts have landed; auto `adjuster` waits only on a signed-off rationale). Class candidates:
+insurance `insurer`, `date_filed` (pass); contract `contract_value`, `dispute_forum`
+(unconfirmed only), `effective_date`.
 
 ## Calls made without the owner (correct if wrong)
 
@@ -65,21 +62,17 @@ contract `contract_value`, `dispute_forum` (unconfirmed only), `effective_date`.
   `unconfirmed_by_truth` (trustee, subsidiaries, subsidiary_jurisdictions, principal,
   registered_agent) stay candidates until gold exists, even after G5's contracts land.
 
-## Next
+## Next (first pass; superseded in part by "Second pass")
 
-- G5 writes `contracts.yaml`; then the report is rewritten and a re-derivation (v2) can add
-  `insurance_claim` auto `adjuster`, the only candidate blocked by a missing contract alone. Every
-  other subclass candidate also fails `unconfirmed_by_truth` (some more) and needs gold first.
-- After G5 lands, switch `load_contract_keys` (a key-only reader) to G5's validating
-  contracts loader, so a contract for a field the profile lacks, or with another type, does not
-  count.
-- The MAUD and CUAD design threads replace the two placeholder selections; the re-derivation
-  writes v2 of those lineages.
+- Done in the second pass: the contracts (G5, PR #24) landed, the report was rewritten and
+  `load_contract_keys` reads them through the validating loader.
+- The MAUD and CUAD build (plan of PR #22) replaces the two placeholder selections; the
+  re-derivation writes v2 of those lineages.
 - G3 reads the effective schemas in the Dojo.
 
 ## The family layer (2026-12-04)
 
-Built on the approved family layer (merger and contract design, section 2, after PR #22 merges),
+Built on the approved family layer (merger and contract design, section 2, merged in PR #22),
 with the shape agreed with that design's thread.
 
 - `schema_families.py` holds the family rules and the subclass-add checks over the report's
@@ -90,17 +83,14 @@ with the shape agreed with that design's thread.
 - Families: insurance `property_casualty` (auto, property) and `medicare` (carrier, inpatient,
   outpatient, pde); corporate `certified_records` (bylaws, officer_certificate); correspondence
   none (no field separates its subclasses); merger and contract are left to the PR #22 thread.
-- No family add today: every field that unites a family lacks a field contract on this branch.
-  With one, `adjuster` would join `property_casualty` (stability 1.0 in the calibration) and
-  `property` would exclude it, so auto would carry it. The G5 contracts are in draft PR #24; once
-  it merges, rewrite the evidence report and re-derive.
+- No family add today. With the contracts in, `adjuster` would have joined `property_casualty`
+  at quorum 0.5; at 0.67, the value the calibration chose, it does not ("Second pass").
 - Subclass adds stay `proposed` until they replicate on the held-out set, keep 0.80 stability,
   fail their family's rules, have a contract and carry a rationale the owner signed off (owner
   ruling, 2026-12-04). Family adds are picked by the script; only a selection `rulings` entry
   lets one enter `provisional`, failing only `family_ruling_rules`.
-- Calibration: 972 settings, 200 resamples. On today's report every setting gives the same 7
-  distinct effective schemas, so the current policy is kept; the sweep cannot tell settings
-  apart until contracts unblock adds.
+- Calibration: 972 settings, 200 resamples. With the contracts the settings give 7 or 8
+  distinct effective schemas; the choice (7) is `family_member_quorum` 0.67 ("Second pass").
 - The v1 lineage files and the log were regenerated before the first pull request (nothing had
   merged): the core files now record their class's slice of the selection, not the whole file.
 
@@ -145,7 +135,8 @@ MAUD and CUAD design (PR #22) merged.
   family add needs both members, so `adjuster` is an auto subclass candidate. The effective
   schemas differ only in that auto no longer carries `adjuster` until its add is signed off.
 - **Fresh v1.** The report was rewritten under a new date (`field-evidence-2026-12-04`, with the
-  contracts; the 2026-12-03 report is left as PR #24 wrote it) and every lineage was derived
+  contracts; the 2026-12-03 report is left as PR #24 wrote it, superseded: it no longer matches
+  a fresh build, and every test that read it now reads 2026-12-04) and every lineage was derived
   afresh as v1 with a new log. The earlier v1 files never reached main and named the dropped r3
   snapshot and the folder spellings.
 
@@ -182,6 +173,11 @@ Next, in order:
   once the CUAD transform lands, before any subclass add can be signed off.
 - Sign-off format: the build plan for PR #22 asks for the owner's initials and the date in
   `signed_off`; the code takes a date only. Left for the owner to settle.
+- After the merge, record the finished v1 version in tracking issue #21 (round log and pinned
+  link), as `.claude/rules/wiki-upkeep.md` asks.
+- `offered_by` in the scoring profile is folded to schema names in the report; `contracts.yaml`
+  `by_subclass` is still checked against the dataset profile's spellings (no contract field is
+  subclass-scoped for contracts today).
 - The knowledge wiki pages for the schemas (`syn-core-extraction-schemas.md`,
   `syn-work-in-progress.md`) were not touched: PR #26 is rewriting them now. Update them after it
   merges.

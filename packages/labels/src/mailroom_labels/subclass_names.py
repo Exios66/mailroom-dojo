@@ -28,6 +28,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from hashlib import sha256
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 
 import yaml
@@ -62,7 +63,7 @@ class SubclassNames:
         through)."""
         if subclass is None:
             return None
-        return self.classes.get(doc_class, {}).get(subclass, subclass)
+        return self.classes.get(doc_class, MappingProxyType({})).get(subclass, subclass)
 
     def schema_subclasses(self, doc_class: str, dataset_subclasses: tuple[str, ...]) -> tuple[str, ...]:
         """The distinct schema names of a class's dataset subclasses, sorted."""
@@ -128,15 +129,24 @@ def parse_subclass_names(
         out[cls] = names
     if problems:
         raise ConfigError(path, problems)
-    return SubclassNames(classes=out, ref=dict(ref or {"name": SUBCLASS_NAMES_FILE, "sha256": None}))
+    return SubclassNames(
+        classes=MappingProxyType({cls: MappingProxyType(table) for cls, table in out.items()}),
+        ref=MappingProxyType(dict(ref or {"name": SUBCLASS_NAMES_FILE, "sha256": None})),
+    )
 
 
-def load_subclass_names(path: Path | str, profile: ClientProfile | None = None) -> SubclassNames:
-    """Read the file; an absent file is the empty table (every class keeps the profile's
-    names), with a null sha256."""
+def load_subclass_names(
+    path: Path | str, profile: ClientProfile | None = None, *, required: bool = False
+) -> SubclassNames:
+    """Read the file. An absent file is the empty table (every class keeps the profile's
+    names), with a null sha256, unless ``required`` (a path a person named): then it is a
+    ``ConfigError``, so a mistyped path cannot silently count by the dataset's names. The loaded
+    tables are read-only."""
     path = Path(path)
     if not path.exists():
-        return SubclassNames(ref={"name": path.name, "sha256": None})
+        if required:
+            raise ConfigError(path, ["the subclass names file does not exist"])
+        return SubclassNames(ref=MappingProxyType({"name": path.name, "sha256": None}))
     try:
         data = path.read_bytes()
         raw = load_unique_yaml(data.decode("utf-8"))

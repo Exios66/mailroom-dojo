@@ -1,5 +1,5 @@
-"""The calibration sweep of the family policy (merger and contract design, section 2, after PR #22
-merges; ``derive_schemas.py --calibrate``).
+"""The calibration sweep of the family policy (merger and contract design, section 2;
+``derive_schemas.py --calibrate``).
 
 For each setting of the policy grid in ``derivation-rules.yaml`` (every combination of the listed
 values), the sweep derives every class's family adds, subclass excludes and would-be subclass

@@ -1,6 +1,6 @@
 """Write the field evidence report for the client's ``current`` label set.
 
-    python packages/labels/scripts/field_evidence_report.py --date 2026-12-03 \
+    python packages/labels/scripts/field_evidence_report.py --date 2026-12-04 \
         --out-dir docs/reports/labels                         # --check: compare only
 
 Writes ``field-evidence-<date>.json`` and ``field-evidence-<date>.md``

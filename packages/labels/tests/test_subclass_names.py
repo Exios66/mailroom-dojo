@@ -12,6 +12,7 @@ import yaml
 
 from mailroom_labels.errors import ConfigError
 from mailroom_labels.evidence import field_evidence
+from mailroom_labels.extraction_schema import slug
 from mailroom_labels.models import DocumentLabels, FieldLabel
 from mailroom_labels.profile import load_profile, parse_profile
 from mailroom_labels.splits import SplitAssignments
@@ -130,6 +131,11 @@ def test_the_committed_contract_names_are_the_scoring_catalog_keys() -> None:
     assert set(view.classes["contract"].subclasses) == catalog and len(catalog) == 25
     assert len(profile.classes["contract"].subclasses) == 26
     assert n.schema_name("contract", "Joint Venture _ Filing") == "joint_venture"
+    # each dataset spelling maps to the key the scoring profile's own fold gives it, so a
+    # swapped pair cannot pass on the set of names alone
+    aliases = contract["subclasses"]["aliases"]
+    for dataset_name, schema_name in n.classes["contract"].items():
+        assert aliases.get(slug(dataset_name), slug(dataset_name)) == schema_name, dataset_name
     # the other classes already use their schema names
     assert set(n.classes) == {"contract"}
 
@@ -196,3 +202,31 @@ def test_a_subclass_row_counts_its_labelled_documents_per_set() -> None:
     row = _evidence(docs, names())["classes"]["deal"]["fields"]["parties"]["by_subclass"]["joint_venture"]
     assert row["labelled_by_set"] == {"dev": 2, "heldout": 2}
     assert row["valued_by_set"] == {"dev": 2, "heldout": 1}
+
+
+def test_a_named_names_file_that_does_not_exist_is_refused(tmp_path: Path) -> None:
+    with pytest.raises(ConfigError, match="does not exist"):
+        load_subclass_names(tmp_path / "subclas-names.yaml", PROFILE, required=True)
+
+
+def test_the_loaded_tables_are_read_only() -> None:
+    n = names()
+    with pytest.raises(TypeError):
+        n.classes["deal"]["License_Agreements"] = "joint_venture"  # type: ignore[index]
+    with pytest.raises(TypeError):
+        n.classes["other"] = {}  # type: ignore[index]
+
+
+def test_offered_by_in_a_dataset_spelling_is_read_as_the_schema_name() -> None:
+    """A scoring profile that names an offering subclass as the dataset does still offers the
+    field on the schema subclass, with no empty row left under the dataset spelling."""
+    docs = [_doc("J1", "Joint Venture", True), _doc("L1", "License_Agreements", False)]
+    split = SplitAssignments(
+        split_id="example", manifest_hash="0" * 64, sets=("dev",), _by_id={"J1": "dev", "L1": "dev"}
+    )
+    scoring = {"deal": {"parties": ("entity_list:name", ("Joint Venture _ Filing",))}}
+    f = field_evidence(docs, PROFILE, split, scoring, subclass_names=names())["classes"]["deal"]["fields"][
+        "parties"
+    ]
+    assert f["offered_by"] == ["joint_venture"]
+    assert set(f["by_subclass"]) == {"joint_venture", "license"}

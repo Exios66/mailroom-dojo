@@ -1538,7 +1538,14 @@ class Lineages:
                 lf = None
         if lf is not None:
             return lf.schema
-        warning = f"{NO_LINEAGE_WARNING}: {doc_class}/{subclass}; using {core.schema.id}"
+        # the subclass is named by our own token (a short sha256 and its length), never by its
+        # text: a caller may pass a predicted or otherwise untrusted subclass
+        given = (
+            "none"
+            if subclass is None
+            else f"sha256:{sha256(subclass.encode()).hexdigest()[:12]} ({len(subclass)} chars)"
+        )
+        warning = f"{NO_LINEAGE_WARNING}: {doc_class} subclass {given}; using {core.schema.id}"
         s = core.schema
         return EffectiveSchema(s.id, s.hash, doc_class, subclass, s.fields, (warning,), s.selection_status)
 
