@@ -37,7 +37,7 @@ This workspace replaces three older repositories with packages around one run re
   (`.claude/rules/pr-flow.md`, step 4). Open it ready for review only when the owner
   asks; the merge gate applies either way.
 - Use the default template, or a named one in `.github/PULL_REQUEST_TEMPLATE/`
-  (`docs.md` for specs, plans and ADRs; `stage-gate.md` for a stage gate). Add
+  (`docs.md` for specs, plans and ADRs; `stage-gate.md` for a stage gate; `promotion.md` for a promotion). Add
   `?template=docs.md` to the new-PR URL to pick one.
 - Write an **executive summary, never a transcript**: no direct quotes of the requester,
   no names, handles, credentials or local paths (except the one-line attribution comment,
@@ -52,17 +52,21 @@ This workspace replaces three older repositories with packages around one run re
   creation and comment tools append one on the server side, where no hook sees it, so
   keep the body in a scratch file, overwrite the body from it right after creating the PR
   (MCP `update_pull_request`), read it back, and do not post comments from those
-  sessions. Where that tool is missing, every body write re-appends the footer and the
-  owner removes it by hand (`.claude/rules/pr-flow.md`, step 0). `bash .circleci/check_no_session_links.sh` checks commits, PR text and
-  tracked files; once the wiring follow-up in `AGENTS.md` section 12 lands, CircleCI's
-  `no-session-links` job runs it on every build (re-run it after editing a PR body). A local run checks PR text only when you name the PR: `CIRCLE_PULL_REQUEST=https://github.com/<owner>/<repo>/pull/<n> bash .circleci/check_no_session_links.sh`. Without it the script prints "no pull request for this build yet" and exits 0, which proves nothing about the PR title or body.
+  sessions. Where that tool is missing, every body write re-appends the footer; the guard
+  skips that one exact line in a PR description (ADR-0020), and anything else still fails
+  (`.claude/rules/pr-flow.md`, step 0). `bash .circleci/check_no_session_links.sh` checks commits, PR text and
+  tracked files; CircleCI's `no-session-links` job runs it on every build (re-run it after
+  editing a PR body). A local run checks PR text only when you name the PR: `CIRCLE_PULL_REQUEST=https://github.com/<owner>/<repo>/pull/<n> bash .circleci/check_no_session_links.sh`. Without it the script prints "no pull request for this build yet" and exits 0, which proves nothing about the PR title or body.
 
 ## Merging
 
-- CircleCI is the only CI (`test` on Python 3.11 to 3.13, `lint` and `no-session-links`).
-  GitHub Actions are not used. Until the wiring follow-up lands, `no-session-links` runs
-  only the narrow `scripts/check_no_session_links.sh` (no PR text) and no job runs the
-  governance tests; the local runs above, with the full guard, are the evidence.
+- CircleCI is the only CI (`test` on Python 3.11 to 3.13, `lint` with the governance
+  tests, `no-session-links` with the full guard, and `promotion-path`). GitHub Actions are
+  not used.
+- **Base branch:** `main` until the ADR-0020 cutover, then `develop`. Promotions to
+  `staging` and `main` follow `.claude/rules/promotion-flow.md` and
+  `.github/PULL_REQUEST_TEMPLATE/promotion.md`, and use a merge commit; feature PRs are
+  squashed.
   Lint, type and spelling gates: `make lint`, `make typecheck` (mypy strict over the packages
   in `[tool.mypy] files`) and `make spell`; quote what each printed, and claim no more.
 - **Interim:** `.circleci/config.yml` is on `main`, but no job had reported on `main` as of

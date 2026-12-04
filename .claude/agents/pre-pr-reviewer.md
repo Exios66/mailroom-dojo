@@ -157,13 +157,14 @@ each one. The orchestrator adds a line when a new one gets through
 - A PR body edited through a path that appends a tool footer with a session link (create,
   comment, reply, or the REST PATCH path in cloud sessions). Overwrite bodies only with the
   MCP `update_pull_request` tool, from a scratch copy, then read the body back. No hook can
-  see a footer appended server side. Where that tool is missing, the PR stays a draft until
-  the owner has removed the footer by hand (`.claude/rules/pr-flow.md`, step 0).
+  see a footer appended server side. Where that tool is missing, the guard skips only the
+  one exact footer line in a PR description (ADR-0020); anything else keeps the PR a draft
+  until the owner removes it (`.claude/rules/pr-flow.md`, step 0).
 - A claim that CircleCI reported or passed, with no commit status or check run on that
-  head to show it (none reported on `main` as of 2026-12-04), or a claim that CI checks PR text: its job
-  runs the narrow `scripts/check_no_session_links.sh`.
-- A claim that CI runs a check it does not run yet (the guard script, the PR description
-  check, the governance tests), without "once the wiring follow-up lands".
+  head to show it (none reported on `main` as of 2026-12-04).
+- A claim that CI runs a check it does not run yet (`-n auto` for the package suites).
+- A feature PR whose base is not `develop` after the ADR-0020 cutover, or a promotion PR
+  merged by squash.
 - A guard or report prints the text it matched into a public CI log. Name the commit, PR
   or file only.
 - A fact changed in one doc but not in the others that repeat it (counts, paths, commands,

@@ -15,20 +15,20 @@ PYTHONDONTWRITEBYTECODE=1 python -m pytest tools/governance/tests -q --import-mo
 
 The two environment settings keep bytecode and pytest caches out of the tree.
 
-Until the wiring follow-up in `AGENTS.md` section 12 adds this command to the CircleCI
-`test` job, run it locally on every PR that touches these files.
+CircleCI's `lint` job runs this command (since ADR-0020). Run it locally too on every PR
+that touches these files.
 
 ## What is tested
 
 | What is tested | File under test |
 |:---|:---|
-| The session-link guard (commits, PR titles and descriptions, tracked files); CI runs it once the wiring follow-up in `AGENTS.md` section 12 lands | `.circleci/check_no_session_links.sh` |
+| The session-link guard (commits, PR titles and descriptions, tracked files, and the one exempt PR-description footer line of ADR-0020); CI's `no-session-links` job runs it | `.circleci/check_no_session_links.sh` |
 | The PreToolUse hook that refuses edit-tool writes to `.env` files, stored run data and script-written reports | `.claude/hooks/guard_paths.py` |
 | The PreToolUse hook that refuses a Bash, edit or GitHub tool call carrying a session link, session id or trailer, or a Claude Code footer | `.claude/hooks/no_session_links.py` |
 | The hook wiring and the allow, ask and deny lists | `.claude/settings.json` |
 
 The workspace's own, narrower check, `scripts/check_no_session_links.sh`
-(`make session-links` and the CircleCI `no-session-links` job), is tested in
+(`make session-links` and the commit-msg hook), is tested in
 `tests/test_no_session_links.py`, not here.
 
 ## How the tests work

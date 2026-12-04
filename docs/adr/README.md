@@ -3,7 +3,8 @@
 Each record (ADR) explains one decision behind this workspace. It states the context, the options
 weighed, the decision and its consequences. 0001 to 0006 cover the `mailroom_record` package,
 0007 the shared leaf packages, 0008 the review desk, and 0009 to 0012 the design pivots of
-2026-12-03 (source of truth, schema lineages, label tiers and the gold gate).
+2026-12-03 (source of truth, schema lineages, label tiers and the gold gate), and 0020 the
+development, staging and main promotion pipeline.
 
 The decisions come from the master design, `docs/specs/2026-11-18-lean-rewrite-design.md`, and
 the designs in `docs/plans/`. `docs/plans/README.md` says which design is current.
@@ -24,6 +25,7 @@ the designs in `docs/plans/`. `docs/plans/README.md` says which design is curren
 | [0010](0010-core-schema-per-class-and-derived-schema-per-subclass.md) | A core schema per class and a derived schema per subclass, each in its own lineage | Accepted |
 | [0011](0011-label-tiers-gold-ground-truth-silver.md) | Labels carry a tier (gold, ground truth, silver); rc.19 is a staged layer above the Hub | Accepted |
 | [0012](0012-the-gold-gate-and-the-labeling-benchmark.md) | The gold gate: model review, a person on disagreements, a stratified blind audit, and a published benchmark | Accepted |
+| [0020](0020-development-staging-main-promotion.md) | Work lands on `develop`, is promoted to `staging`, then to `main` by merge-commit PRs; CI enforces the path; one exact PR-description footer line is exempt from the guard | Accepted (cutover pending) |
 
 ## Status values
 
