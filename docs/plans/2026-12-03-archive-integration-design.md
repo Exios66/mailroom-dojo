@@ -100,8 +100,12 @@ seal, then writes, in this order, each key once:
    record's own files: a seal on the replica never names data the replica lacks. A live
    `service_period` run can write a seal after step 2 has cut the parts; that seal names events
    the parts do not hold yet, so it waits for the next cycle.
-5. **A cycle manifest** (`runs/<id>/replica/<k>.json`): each segment's copied length and the
-   sha256 of that prefix, and the newest seal's number and hash.
+5. **A cycle manifest** (`runs/<id>/replica/<k>.json`): each segment's copied length, the
+   sha256 of that prefix, and the exact list of parts that make it up (each part's start, end
+   and sha256, carried over from the previous manifest plus the parts this cycle wrote); and the
+   newest seal's number and hash. A cycle cuts its first new part from the previous manifest's
+   copied length, so a part written by a crashed cycle (for example `0-10.part`) may overlap the
+   next cycle's (`0-20.part`); only the manifest's list says which of them is committed.
 
 A crash at any step leaves a valid prefix; the next cycle repeats it, and a key already present
 with the same bytes is a no-op. A key already present with **different** bytes is
@@ -136,14 +140,18 @@ local tombstone for every entry, including one whose tombstone has not reached t
 it then copies the replica's tombstones, then blobs (never one that is tombstoned or has a ledger
 entry), then the run's files into an empty staging root. It works only from the newest cycle
 manifest: a run with no manifest has nothing committed and the restore stops with
-`ReplicaUncommitted`. It rebuilds each segment file by joining that segment's parts in offset
-order, using only the parts that lie within the manifest's copied length for that segment; a
-part from a cycle that crashed before its manifest is left out. The first part starts at 0 and
+`ReplicaUncommitted`. It rebuilds each segment file by joining, in offset order, exactly the
+parts the manifest lists for that segment, each checked against its listed sha256; any other
+part, such as one from a cycle that crashed before its manifest, is ignored. The first part starts at 0 and
 each part starts where the one before ended, or the restore stops with `ReplicaGap`; the joined
 length and prefix hash must equal the manifest's. It copies seals up to the committed anchor
-(4.2), runs `verify_run` with that anchor, and only then places the run in the store and
-reindexes. The ledger and tombstones first means deleted content cannot come back, even when a
-crash fell between `erase` and the next copy cycle, and hidden content (4.5) is never copied. A weekly drill restores one sampled run; a monthly drill restores every
+(4.2) and runs `verify_run` with that anchor. Then, holding the store's erase lock (the lock
+`erase` takes to write its local tombstone, 4.5), it reads the ledger again, drops from staging
+and tombstones every blob with an entry newer than its first read, places the run in the store,
+reindexes, and releases the lock. An `erase` committed during the restore is therefore either
+seen by that second read or waits for the lock and tombstones the placed blob in its own step 2.
+The ledger and tombstones first means deleted content cannot come back, even when a crash fell
+between `erase` and the next copy cycle, and hidden content (4.5) is never copied. A weekly drill restores one sampled run; a monthly drill restores every
 closed run and times one service day against the recovery-time target. The drill set always
 holds a run with a segment in several parts and a writer with a later segment
 (`<writer>.1.jsonl`).
@@ -171,17 +179,21 @@ A lawful deletion goes through one command, `erase` (launcher, planned), in this
 1. An entry in the **erasure ledger** on the write-once metadata store (content hash, reason
    token, time). If the ledger cannot be written, nothing is deleted and the command fails; it is
    retried.
-2. The local tombstone.
+2. The local tombstone, written under the store's erase lock (shared with restore, 4.3).
 3. The next copy cycle copies the tombstone and hides the content key behind a delete marker
    (the replica writer can do this, but cannot remove a version). On `DirectoryTarget`, which
    keeps no versions, hiding removes the file.
 4. The purge job, run with the eraser credential, removes every stored version of that content.
-   It works from the ledger, is safe to repeat, and retries on each run until none is left.
+   It works from the ledger, is safe to repeat, and retries on each run until none is left. It
+   purges only content whose newest ledger entry is an erasure: an entry with the reason token
+   `held` (below) excludes that content from every purge until a later entry (`erase` by the
+   owner, reason token `released`) lifts it. The ledger is write-once, so a hold is never edited
+   away, only followed by a release.
 
 A crash after step 1 leaves a ledger entry with no tombstone. The entry is the lawful intent, so
 the next `erase` run or the daily reconcile completes the tombstone. The daily reconcile checks
 that every ledger entry is tombstoned locally (else completes it), hidden on the replica, and
-purged within the erasure deadline (else the alert `ERASURE_OVERDUE`); and that every local
+purged within the erasure deadline unless held (else the alert `ERASURE_OVERDUE`); and that every local
 tombstone has a ledger entry. A tombstone without one did not come through `erase`. It is flagged
 for review as possible concealment (alert `TOMBSTONE_UNRECORDED`, raised by the first reconcile
 that sees it): the content stays deleted in the store and hidden on the replica (the copy cycle
@@ -260,7 +272,8 @@ The real carrier adapter waits for the intake checklist (section 7).
 | Carrier accepted | `output` | `client_archive` | `receipt_sha256` (the carrier's reference, hashed: it may carry a claim number) |
 | Read-back | `decision` | `client_archive` | `decision={readback: match \| mismatch \| absent}` |
 | Older version not sent | `decision` | `client_archive` | `decision={skipped: superseded}`, `version` |
-| Failed attempt | `error` | `client_archive` | cause token: `transient`, `rejected`, `conflict` |
+| Failed attempt | `error` | `client_archive` | cause token: `transient`, `rejected`, `conflict`, `in_doubt` (the outcome is unknown, 5.3) |
+| In-doubt attempt resolved | `decision` | `client_archive` | `decision={resolved: accepted \| not_landed}`, `key` |
 
 The node name and cause tokens live in `mailroom_dictionaries` (planned entries), so the engine,
 the delivery worker and the Dojo share them without importing each other. The Dojo's outcome
@@ -287,9 +300,12 @@ wrong-archive number; delivery figures are their own rows (section 6).
 - **In doubt**: an attempt whose outcome is unknown (a timeout, a dropped connection, a crash after
   the `handoff` event and before an `output` or `error` event) still counts as in flight. Before a
   newer version of that document is sent, the worker resolves it with `lookup(key)`, or by
-  sending it again with the same key (5.1, "Recovering a receipt"): a receipt means accepted; a
-  definite "not found" after the carrier's stated idempotency window means the attempt did not
-  land, recorded as an `error` event (`transient`). Until it resolves, the newer
+  sending it again with the same key (5.1, "Recovering a receipt"). A timeout or dropped
+  connection is recorded as an `error` event with the cause `in_doubt`, which, like `transient`,
+  never counts toward the attempt limit. The resolution is its own `decision` event: a receipt
+  gives `resolved: accepted` (with the `output` event), a definite "not found" after the
+  carrier's stated idempotency window gives `resolved: not_landed`. The fold treats an attempt
+  as in doubt until that event exists, so a restart keeps it in doubt. Until it resolves, the newer
   version waits and the backlog age alert covers the wait. Only a carrier confirmed at intake to
   refuse a version older than its newest accepted one (item 4) may skip this wait, because there
   a late older attempt cannot replace a newer one.
@@ -386,7 +402,9 @@ AR1 and B1 can start as soon as RF1 lands; nothing in AR0 to B2 waits for the en
 | A restore rebuilds segments from their parts | a segment in three parts; drop the middle part | join the parts in listing order without the gap check |
 | A crash mid-erase never brings content back | crash after the ledger entry; a tombstone with no ledger entry | restore content when the ledger entry is missing |
 | A restore never brings back content erased before the next cycle | `erase`, then restore before the copy cycle runs | skip the ledger read in `restore_run` |
-| A restore uses only committed data | crash after a part or a seal is copied, before the manifest | join every listed part, or verify against the newest seal object instead of the manifest's |
+| A restore uses only committed data | crash after a part or a seal is copied, before the manifest, then a cycle that cuts an overlapping part | join every part present on the replica, or verify against the newest seal object instead of the manifest's |
+| An erase during a restore never places erased content | `erase` between restore's first ledger read and placement | skip the second ledger read under the erase lock |
+| A hold is never purged | a `held` entry, then a purge run | purge every ledger entry regardless of its reason token |
 | A repeat cycle is a no-op | count writes | drop the "already present" check |
 | The carrier being down never marks a delivery done | `down` | swallow the error |
 | A carrier outage never dead-letters | `down` past the attempt limit | count `transient` errors toward the limit |
@@ -397,7 +415,7 @@ AR1 and B1 can start as soon as RF1 lands; nothing in AR0 to B2 waits for the en
 | A correction is re-delivered | correct after delivery | deliver only the first version |
 | Pending versions get distinct numbers and keys | correct before the first receipt; correct A, B, then A again | number versions by receipts; drop the version from the key |
 | A stale retry never overtakes a correction | fail A, deliver B, retry A | drop the superseded check |
-| A timed-out attempt never lands after a correction | time out A at a carrier that applies it late, correct to B | send B while A is in doubt |
+| A timed-out attempt never lands after a correction | time out A at a carrier that applies it late, correct to B, restart the worker | send B while A is in doubt, or fold an `in_doubt` error as resolved |
 | Experiment runs never deliver | count adapter calls | remove the run-kind check |
 
 The record's `Faults` helper patches local file calls only, so the object store and the carrier
