@@ -54,11 +54,12 @@ schema design (#21; `knowledge/synthesis/syn-core-extraction-schemas.md`).
   `gh api` (and every other route through the cloud proxy) gets the tool's session-link
   footer appended server side; no API call removes it, and a body PATCH may be refused
   outright. Write the body once from a scratch file and keep a copy in the project's shared
-  files. What to do today: follow `.claude/rules/pr-flow.md` step 0 (keep the PR a draft,
-  tell the owner it carries the footer). The owner's stated position (2026-12-04) is that a
-  merge may go ahead with the footer left on the PR page only, never in the squash message,
-  when the owner's go-ahead for that merge names it; the promotion pipeline work plans a
-  guard exemption for that exact footer line (ADR-0020, in flight).
+  files. The owner accepts the footer on the PR page (2026-12-04): **do not ask the owner to
+  delete it**, on a PR or an issue. It must never reach a squash message, and the merge still
+  needs the owner's go-ahead. The promotion pipeline work adds a guard exemption for that
+  exact footer line (ADR-0020, in flight); until it lands, the PR-text check of
+  `.circleci/check_no_session_links.sh` fails on the footer, so note that in the PR's
+  evidence instead of asking for removal.
 - **CircleCI does not report yet**, so the interim merge gate applies (`AGENTS.md`,
   section 12).
 - **Inputs outside this project's GitHub access**: the rc.19 label cut lives in a repository
