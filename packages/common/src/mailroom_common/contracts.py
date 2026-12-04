@@ -27,6 +27,7 @@ Usage::
 from __future__ import annotations
 
 import math
+from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -129,6 +130,7 @@ class RuleResult:
     failed: int
     examples: tuple[Failure, ...]
     failed_documents: frozenset[str] = field(repr=False)
+    reasons: Mapping[str, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -168,6 +170,23 @@ class ContractReport:
         """
         return self._failed("output") - self._failed("integrity")
 
+    def failure_summary(self) -> list[dict[str, Any]]:
+        """Failures counted by kind: one row per (class, stage, reason, severity), largest first.
+
+        This is what tells a broken import (``integrity``, ``absent``) from a model that
+        misreads values (``output``, ``out_of_range``) at a glance, without reading examples.
+        """
+        counts: dict[tuple[str, str, str, str], int] = {}
+        for r in self.results:
+            for reason, n in r.reasons.items():
+                key = (r.rule_class, r.stage, reason, r.severity)
+                counts[key] = counts.get(key, 0) + n
+        rows = [
+            {"class": c, "stage": st, "reason": rs, "severity": sv, "failures": n}
+            for (c, st, rs, sv), n in counts.items()
+        ]
+        return sorted(rows, key=lambda row: (-row["failures"], row["class"], row["stage"], row["reason"]))
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "lineage": self.lineage,
@@ -178,6 +197,7 @@ class ContractReport:
             "ok": self.ok,
             "excluded_documents": len(self.excluded_documents()),
             "zeroed_documents": len(self.zeroed_documents()),
+            "failure_summary": self.failure_summary(),
             "rules": [
                 {
                     "rule_id": r.rule_id,
@@ -187,6 +207,7 @@ class ContractReport:
                     "scope": r.scope,
                     "checked": r.checked,
                     "failed": r.failed,
+                    "reasons": dict(sorted(r.reasons.items())),
                     "examples": [{"doc_id": f.doc_id, "seq": f.seq, "reason": f.reason} for f in r.examples],
                 }
                 for r in self.results
@@ -430,6 +451,7 @@ def check_run(
                 failed=len(fails),
                 examples=tuple(fails[: contract.max_examples]),
                 failed_documents=frozenset(f.doc_id for f in fails),
+                reasons=dict(Counter(f.reason for f in fails)),
             )
         )
     return ContractReport(

@@ -281,3 +281,28 @@ def test_a_rule_without_a_class_is_refused() -> None:
     rule = {k: v for k, v in RANGE.items() if k != "class"}
     with pytest.raises(pydantic.ValidationError):
         _contract(rule)
+
+
+def test_failures_are_counted_by_kind() -> None:
+    """The owner asked that every failure be classified: counts by class, stage and reason."""
+    intake = {
+        "id": "S0.intake",
+        "stage": "S0",
+        "severity": "error",
+        "class": "integrity",
+        "check": "required_event",
+        "match": {"kind": ["handoff"]},
+    }
+    events = [
+        _event(0, "b" * 64, decision=[{"p": 7}, {"p": math.inf}]),
+        _event(0, "c" * 64, decision=[{"p": -1}]),
+        _event(1, "c" * 64, kind="handoff"),
+    ]
+    report = check_run(_contract(intake, {**RANGE, "match": {"kind": ["decision"]}}), RUN, events)
+    assert report.failure_summary() == [
+        {"class": "output", "stage": "S1", "reason": "out_of_range", "severity": "error", "failures": 2},
+        {"class": "integrity", "stage": "S0", "reason": "absent", "severity": "error", "failures": 1},
+        {"class": "output", "stage": "S1", "reason": "not_finite", "severity": "error", "failures": 1},
+    ]
+    assert report.results[1].reasons == {"out_of_range": 2, "not_finite": 1}
+    assert report.to_dict()["failure_summary"] == report.failure_summary()
