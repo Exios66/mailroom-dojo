@@ -139,6 +139,8 @@ SWEEP_FIELDS = (
     "basis",
     "cutoff",
     "mean_cost",
+    "missed_rate",
+    "missed_rate_upper",
     "n",
     "review_rate",
     "review_rate_upper",

@@ -3,7 +3,8 @@
 What the owner reads to choose the costs and set targets (threshold method design, sections 4
 and 5): a banner listing every provisional value the fit used; the inputs' hashes; per fitted
 id, the gold and ground-truth row counts its numbers rest on, a table of each class's basis,
-cutoff, out-of-fold rates with their upper bounds, mean cost and signal check; reviews and
+cutoff, out-of-fold rates with their upper bounds (wrong archives and archives that missed a key
+field, each per archive, and reviews per document), mean cost and signal check; reviews and
 model spend per million documents, labelled as projections; the review ceilings that bind
 (with the wrong archives and cost they forced) and those breached; and one sweep table per
 provisional cost. It carries counts, rates, hashes and class names only, never a document id
@@ -109,6 +110,7 @@ def render_report(fitted: Mapping[str, Any]) -> str:
                 _number(fit["archived"]),
                 _number(fit["unscorable"]),
                 _bounded(fit["wrong_rate"], fit["wrong_rate_upper"]),
+                _bounded(fit["missed_rate"], fit["missed_rate_upper"]),
                 _bounded(fit["review_rate"], fit["review_rate_upper"]),
                 _number(fit["mean_cost"]),
                 _bounded(fit["auroc"], fit["auroc_lower"], side="lower"),
@@ -125,6 +127,7 @@ def render_report(fitted: Mapping[str, Any]) -> str:
             "Archived",
             "Unscorable",
             "Wrong rate per archive",
+            "Missed-field rate per archive",
             "Review rate",
             "Mean cost",
             "AUROC (lower bound)",
@@ -171,6 +174,7 @@ def render_report(fitted: Mapping[str, Any]) -> str:
                     _number(fit["n"]),
                     _number(fit["archived"]),
                     _bounded(fit["wrong_rate"], fit["wrong_rate_upper"]),
+                    _bounded(fit["missed_rate"], fit["missed_rate_upper"]),
                     _bounded(fit["review_rate"], fit["review_rate_upper"]),
                     _number(fit["mean_cost"]),
                 ]
@@ -185,6 +189,7 @@ def render_report(fitted: Mapping[str, Any]) -> str:
                 "n",
                 "Archived",
                 "Wrong rate per archive",
+                "Missed-field rate per archive",
                 "Review rate",
                 "Mean cost",
             ]

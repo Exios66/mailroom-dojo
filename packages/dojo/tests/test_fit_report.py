@@ -144,12 +144,17 @@ def test_wrong_rate_is_shown_beside_its_archive_count(fitted):
         "wrong": 2,
         "wrong_rate": 2 / 17,
         "wrong_rate_upper": 0.3,
+        "missed_rate": 1 / 17,
+        "missed_rate_upper": 0.25,
     }
     report = render_report(fitted)
-    assert "| Class | Basis | Cutoff | n | Archived | Unscorable | Wrong rate per archive |" in report
+    assert (
+        "| Class | Basis | Cutoff | n | Archived | Unscorable | Wrong rate per archive "
+        "| Missed-field rate per archive |"
+    ) in report
     row = next(line for line in report.splitlines() if line.startswith("| letter |"))
     assert row.split(" | ")[3:5] == ["40", "17"]
-    assert row.split(" | ")[6] == "0.1176 (upper 0.3000)"
+    assert row.split(" | ")[6:8] == ["0.1176 (upper 0.3000)", "0.0588 (upper 0.2500)"]
 
 
 def test_sweep_rows_show_the_rates_denominators(fitted):
@@ -157,12 +162,19 @@ def test_sweep_rows_show_the_rates_denominators(fitted):
     count, the denominators of its review rate and its per-archive wrong rate."""
     report = render_report(fitted)
     header = (
-        "| Value | Class | Basis | Cutoff | n | Archived | Wrong rate per archive | Review rate | Mean cost |"
+        "| Value | Class | Basis | Cutoff | n | Archived | Wrong rate per archive "
+        "| Missed-field rate per archive | Review rate | Mean cost |"
     )
     assert header in report
-    step = next(iter(fitted["sweep"]["route.archive_cutoff"].values()))[0]
+    first_cost = min(fitted["sweep"]["route.archive_cutoff"])
+    step = fitted["sweep"]["route.archive_cutoff"][first_cost][0]
     name, fit = sorted(step["classes"].items())[0]
-    assert {"n", "archived"} <= set(fit)
+    assert {"n", "archived", "missed_rate", "missed_rate_upper"} <= set(fit)
+    assert fit["missed_rate"] is not None
+    lines = report.splitlines()
+    row = lines[lines.index(header) + 2]  # the first row of the first sweep table
+    assert row.split(" | ")[1] == name
+    assert row.split(" | ")[7] == f"{fit['missed_rate']:.4f} (upper {fit['missed_rate_upper']:.4f})"
 
 
 def test_a_pooled_class_the_ceiling_helped_reads_fewer_not_negative_more(fitted):

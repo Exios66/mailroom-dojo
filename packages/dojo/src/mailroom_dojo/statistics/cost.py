@@ -295,9 +295,11 @@ class ClassFit:
 
     ``cutoff`` is fitted on all the rows its ``basis`` names (``None``: review all). Every
     count, rate and cost is out of fold: ``n`` scorable documents (``unscorable`` ones are only
-    counted), ``archived`` of them, ``wrong`` of those archives, ``reviewed`` and the
-    ``missed_key_fields`` the archives missed. ``wrong_rate`` is per archive, ``review_rate``
-    per document, each with its one-sided upper bound; ``mean_cost`` is in review units per
+    counted), ``archived`` of them, ``wrong`` of those archives, ``reviewed``, the
+    ``missed_key_fields`` the archives missed and ``missed_archives``, the archives that missed at
+    least one. ``wrong_rate`` and ``missed_rate`` (``missed_archives`` per archive: a share of
+    documents, so it has an exact bound, where the field count would not) are per archive,
+    ``review_rate`` per document, each with its one-sided upper bound; ``mean_cost`` is in review units per
     document, spend included, and ``mean_spend_usd`` the mean model spend. A rate with no
     denominator is ``None``. ``auroc``, ``auroc_lower``, ``positives`` and ``negatives`` are the
     signal check on all the rows the cutoff is fitted on; each fold is also gated on its own
@@ -322,10 +324,13 @@ class ClassFit:
     wrong: int
     reviewed: int
     missed_key_fields: int
+    missed_archives: int
     mean_cost: float | None
     mean_spend_usd: float | None
     wrong_rate: float | None
     wrong_rate_upper: float | None
+    missed_rate: float | None
+    missed_rate_upper: float | None
     review_rate: float | None
     review_rate_upper: float | None
     auroc: float | None
@@ -367,7 +372,7 @@ def _class_fit(
 ) -> ClassFit:
     """Count one class's out-of-fold decisions. ``decide`` holds each fold's cutoff, or is
     ``None`` when every row is reviewed."""
-    archived = wrong = missed = 0
+    archived = wrong = missed = missed_archives = 0
     cost_terms: list[Fraction] = []
     for row in rows:
         fold_cutoff = None if decide is None else decide[fold_of[row.doc_id]]
@@ -376,6 +381,7 @@ def _class_fit(
             archived += 1
             wrong += row.archive_wrong
             missed += row.missed_key_fields
+            missed_archives += row.missed_key_fields > 0
         cost_terms.append(doc_cost(row, is_archived, costs))
     n = len(rows)
     reviewed = n - archived
@@ -389,10 +395,13 @@ def _class_fit(
         wrong=wrong,
         reviewed=reviewed,
         missed_key_fields=missed,
+        missed_archives=missed_archives,
         mean_cost=float(sum(cost_terms, Fraction(0)) / n) if n else None,
         mean_spend_usd=math.fsum(row.spend_usd for row in rows) / n if n else None,
         wrong_rate=wrong / archived if archived else None,
         wrong_rate_upper=clopper_pearson_upper(wrong, archived, confidence=confidence),
+        missed_rate=missed_archives / archived if archived else None,
+        missed_rate_upper=clopper_pearson_upper(missed_archives, archived, confidence=confidence),
         review_rate=reviewed / n if n else None,
         review_rate_upper=clopper_pearson_upper(reviewed, n, confidence=confidence),
         auroc=signal.auroc,

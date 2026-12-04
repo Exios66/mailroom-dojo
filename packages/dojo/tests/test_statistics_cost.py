@@ -306,7 +306,8 @@ def test_a_class_with_nothing_safe_to_archive_is_review_all():
 
 def test_rates_carry_clopper_pearson_bounds():
     """Wrong rate is per archive and review rate per document, each with its exact upper bound;
-    the out-of-fold archives' missed key fields are counted, and the mean cost carries the spend.
+    the out-of-fold archives' missed key fields are counted, with the share of archives that
+    missed one and its bound (finding 6), and the mean cost carries the spend.
 
     100 safe rows and 10 that each miss two key fields sit at 0.9; 20 wrong rows at 0.2. Every
     row spends 0.75 USD. Every fold archives the 110 rows at 0.9: 20 missed fields at 2 units
@@ -323,6 +324,9 @@ def test_rates_carry_clopper_pearson_bounds():
     assert fit.review_rate_upper == clopper_pearson_upper(20, 130, confidence=0.95)
     assert fit.mean_cost == pytest.approx((20 + 20 * 2) / 130 + 0.5)
     assert fit.mean_spend_usd == pytest.approx(0.75)
+    # missed_rate: the share of archives that missed at least one key field (10 of 110), bounded.
+    assert (fit.missed_archives, fit.missed_rate) == (10, 10 / 110)
+    assert fit.missed_rate_upper == clopper_pearson_upper(10, 110, confidence=0.95)
 
 
 def test_row_order_does_not_change_the_result():
