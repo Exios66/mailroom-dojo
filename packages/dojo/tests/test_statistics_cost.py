@@ -22,6 +22,7 @@ from mailroom_dojo.statistics.cost import (
     FitRow,
     cross_fit_by_class,
     cutoff_at_min_cost,
+    cutoff_within_ceiling,
     doc_cost,
 )
 
@@ -178,7 +179,14 @@ def test_chosen_cutoff_is_optimal(raw, wrong_cost, missed_cost):
 
 # --- Task 3: cross-fit, pooling and bounds -------------------------------------------------------
 
-FIT = {"folds": 5, "seed": 42, "confidence": 0.95, "min_documents": 60, "signal_min_auroc_lower": 0.5}
+FIT = {
+    "folds": 5,
+    "seed": 42,
+    "confidence": 0.95,
+    "min_documents": 60,
+    "signal_min_auroc_lower": 0.5,
+    "review_ceiling_share": 1.0,
+}
 
 
 def by_class(fits: list[ClassFit]) -> dict[str, ClassFit]:
@@ -342,3 +350,45 @@ def test_pooled_class_uses_the_pooled_signal():
     fits = by_class(cross_fit_by_class(flat + small, COSTS, **FIT))
     assert fits["big"].basis == "no_signal"
     assert (fits["small"].positives, fits["small"].negatives) == (fits["big"].positives + 10, 13)
+
+
+# --- The review ceiling (predecessor lessons design, section 1e) ---------------------------------
+
+
+@given(fit_rows, cost_values)
+def test_a_ceiling_of_one_changes_nothing(raw, wrong_cost):
+    """A ceiling of 1 allows every document to be reviewed: the unconstrained answer, never a breach."""
+    costs = Costs(wrong_archive=wrong_cost, missed_key_field=2, dollars_per_review=1.5)
+    rows = [row(f"d{i}", score, wrong=wrong, missed=missed) for i, (score, wrong, missed) in enumerate(raw)]
+    assert cutoff_within_ceiling(rows, costs, 1.0) == (cutoff_at_min_cost(rows, costs), False)
+    assert not any(fit.ceiling_breached for fit in cross_fit_by_class(rows, costs, **FIT))
+
+
+def ceiling_rows() -> list[FitRow]:
+    """60 safe rows at 0.9 and 40 at 0.5, half of them wrong: the cheapest cutoff reviews 40%."""
+    rows = [row(f"h{i:03d}", 0.9) for i in range(60)]
+    return rows + [row(f"m{i:03d}", 0.5, wrong=i % 2 == 0) for i in range(40)]
+
+
+def test_a_tight_ceiling_lowers_the_review_share():
+    """With at most 20% review the fit archives down to 0.5, accepting the wrong archives that costs."""
+    free = by_class(cross_fit_by_class(ceiling_rows(), COSTS, **FIT))["letter"]
+    tight = by_class(cross_fit_by_class(ceiling_rows(), COSTS, **{**FIT, "review_ceiling_share": 0.2}))[
+        "letter"
+    ]
+    assert (free.cutoff, free.review_rate, free.ceiling_breached) == (0.9, 0.4, False)
+    assert (tight.cutoff, tight.review_rate, tight.ceiling_breached) == (0.5, 0.0, False)
+    assert tight.wrong > free.wrong
+
+
+def test_ceiling_breach_is_flagged_when_no_cutoff_meets_it():
+    """A no_signal class keeps reviewing all under any ceiling, and the breach is flagged."""
+    flat = [row(f"d{i:03d}", 0.7, wrong=i < 2) for i in range(100)]
+    fit = by_class(cross_fit_by_class(flat, COSTS, **{**FIT, "review_ceiling_share": 0.5}))["letter"]
+    assert (fit.basis, fit.cutoff, fit.review_rate, fit.ceiling_breached) == ("no_signal", None, 1.0, True)
+
+
+def test_ceiling_outside_zero_to_one_is_refused():
+    """A share above 1 or below 0 is not a ceiling."""
+    with pytest.raises(ValueError, match="review_ceiling_share"):
+        cutoff_within_ceiling([row("a", 0.5)], COSTS, 1.5)

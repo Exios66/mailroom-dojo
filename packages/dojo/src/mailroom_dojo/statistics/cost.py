@@ -25,12 +25,19 @@ misses no key field. When the AUROC's one-sided lower bound at ``confidence`` is
 ``signal_min_auroc_lower``, or the AUROC is undefined, the class gets no cutoff and reviews
 everything (``no_signal``), and its rates are those of reviewing all.
 
+The review ceiling (``review_ceiling_share``, an owner-set policy) limits the share of a
+class's fitting rows a cutoff may send to review: the cheapest cutoff within it wins, and when
+none is within it the one with the least review is taken and the class is flagged
+``ceiling_breached``. The ceiling never gives a cutoff to a ``no_signal`` class: it stays
+review-all and is flagged when that is above the ceiling.
+
 Pure and deterministic: no global state or clock, and the only randomness is the seeded
 shuffle.
 """
 
 from __future__ import annotations
 
+import dataclasses
 import math
 import numbers
 import random
@@ -49,6 +56,7 @@ __all__ = [
     "FitRow",
     "cross_fit_by_class",
     "cutoff_at_min_cost",
+    "cutoff_within_ceiling",
     "doc_cost",
 ]
 
@@ -172,6 +180,31 @@ def cutoff_at_min_cost(rows: Sequence[FitRow], costs: Costs) -> float | None:
     return _cheapest(_candidates(rows, costs)).cutoff
 
 
+def _check_ceiling(ceiling: float) -> Fraction:
+    value = _finite_real(ceiling, "review_ceiling_share")
+    if not 0.0 <= value <= 1.0:
+        raise ValueError(f"review_ceiling_share must be in [0, 1]; got {ceiling!r}")
+    return Fraction(value)
+
+
+def cutoff_within_ceiling(
+    rows: Sequence[FitRow], costs: Costs, review_ceiling_share: float
+) -> tuple[float | None, bool]:
+    """The cheapest cutoff whose review share on the scorable rows is at most the ceiling.
+
+    Returns ``(cutoff, breached)``. When no candidate meets the ceiling, the candidate with
+    the lowest review share is taken and ``breached`` is true. A ceiling of 1 allows every
+    document to be reviewed, so it gives :func:`cutoff_at_min_cost`'s answer.
+    """
+    ceiling = _check_ceiling(review_ceiling_share)
+    candidates = _candidates(rows, costs)
+    n = candidates[-1].archived
+    allowed = [candidate for candidate in candidates if n - candidate.archived <= ceiling * n]
+    if allowed:
+        return _cheapest(allowed).cutoff, False
+    return max(candidates, key=lambda candidate: candidate.archived).cutoff, True
+
+
 Basis = Literal["fitted", "pooled", "review_all", "no_signal"]
 
 
@@ -186,7 +219,9 @@ class ClassFit:
     per document, each with its one-sided upper bound; ``mean_cost`` is in review units per
     document, spend included, and ``mean_spend_usd`` the mean model spend. A rate with no
     denominator is ``None``. ``auroc``, ``auroc_lower``, ``positives`` and ``negatives`` are the
-    signal check on the rows the cutoff is fitted on.
+    signal check on the rows the cutoff is fitted on. ``ceiling_breached`` is true when no
+    candidate cutoff kept the review share within the review ceiling, or when the class's
+    out-of-fold review rate is above it (a ``no_signal`` or ``review_all`` class reviews all).
     """
 
     doc_class: str
@@ -208,6 +243,7 @@ class ClassFit:
     auroc_lower: float | None
     positives: int
     negatives: int
+    ceiling_breached: bool = False
 
 
 def _safe_to_archive(row: FitRow) -> bool:
@@ -274,11 +310,11 @@ def _class_fit(
 
 
 def _fold_cutoffs(
-    rows: Sequence[FitRow], fold_of: dict[str, int], folds: int, costs: Costs
+    rows: Sequence[FitRow], fold_of: dict[str, int], folds: int, costs: Costs, ceiling: float
 ) -> list[float | None]:
     """Each fold's cutoff, fitted on the rows of every other fold."""
     return [
-        cutoff_at_min_cost([row for row in rows if fold_of[row.doc_id] != fold], costs)
+        cutoff_within_ceiling([row for row in rows if fold_of[row.doc_id] != fold], costs, ceiling)[0]
         for fold in range(folds)
     ]
 
@@ -292,6 +328,7 @@ def cross_fit_by_class(
     confidence: float,
     min_documents: int,
     signal_min_auroc_lower: float,
+    review_ceiling_share: float,
 ) -> list[ClassFit]:
     """Fit a cutoff per class and report its outcome out of fold, sorted by class.
 
@@ -305,6 +342,7 @@ def cross_fit_by_class(
     min_documents = validate_count(min_documents, "min_documents")
     confidence = validate_confidence(confidence)
     signal_min = _finite_real(signal_min_auroc_lower, "signal_min_auroc_lower")
+    ceiling = float(_check_ceiling(review_ceiling_share))
     _check_costs(costs)
     seen: set[str] = set()
     for row in rows:
@@ -318,33 +356,38 @@ def cross_fit_by_class(
     classes = sorted({row.doc_class for row in rows})
     pooled_signal = _signal(scorable, confidence)
     pooled_signal_ok = has_signal(pooled_signal, signal_min)
-    pooled_cutoff = cutoff_at_min_cost(scorable, costs) if pooled_signal_ok else None
-    pooled_folds = _fold_cutoffs(scorable, fold_of, folds, costs) if pooled_signal_ok else None
+    pooled_cutoff, pooled_breached = cutoff_within_ceiling(scorable, costs, ceiling)
+    pooled_folds = _fold_cutoffs(scorable, fold_of, folds, costs, ceiling) if pooled_signal_ok else None
     out: list[ClassFit] = []
     for doc_class in classes:
         own = [row for row in scorable if row.doc_class == doc_class]
         unscorable = sum(1 for row in rows if row.doc_class == doc_class and not row.scorable)
         basis: Basis
         decide: list[float | None] | None
+        breached = False
         if not any(not row.archive_wrong for row in own):
             # No correct archive at any cutoff (or no scorable row): nothing to rank.
             signal, basis, cutoff, decide = _signal(own, confidence), "review_all", None, None
         elif len(own) >= min_documents:
             signal = _signal(own, confidence)
             if has_signal(signal, signal_min):
-                basis, cutoff = "fitted", cutoff_at_min_cost(own, costs)
-                decide = _fold_cutoffs(own, fold_of, folds, costs)
+                basis = "fitted"
+                cutoff, breached = cutoff_within_ceiling(own, costs, ceiling)
+                decide = _fold_cutoffs(own, fold_of, folds, costs, ceiling)
             else:
                 basis, cutoff, decide = "no_signal", None, None
         else:
             signal = pooled_signal
             if pooled_signal_ok:
                 basis, cutoff, decide = "pooled", pooled_cutoff, pooled_folds
+                breached = pooled_breached
             else:
                 basis, cutoff, decide = "no_signal", None, None
         if basis in ("fitted", "pooled") and not _archives_a_correct_row(own, cutoff):
             basis, cutoff, decide = "review_all", None, None
-        out.append(
-            _class_fit(doc_class, own, unscorable, decide, fold_of, cutoff, basis, signal, costs, confidence)
+        fit = _class_fit(
+            doc_class, own, unscorable, decide, fold_of, cutoff, basis, signal, costs, confidence
         )
+        over = Fraction(fit.reviewed) > Fraction(ceiling) * fit.n
+        out.append(dataclasses.replace(fit, ceiling_breached=breached or over))
     return out

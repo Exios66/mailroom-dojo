@@ -76,6 +76,11 @@ measures:
     key: contracts.correspondence.urgency.scoring.credit_by_steps
 
 policy:
+  # The most a cutoff may send to review, as a share of the documents it is fitted on. The fit
+  # takes the cheapest cutoff within it and flags a class it cannot hold (predecessor lessons, 1e).
+  review_ceiling_share:
+    {value: 1.0, provisional: true, reason: "no ceiling until the owner sets one; 1.0 allows every document to be reviewed"}
+
   # The review desk's QA spot check.
   desk.sample.rate:
     value: 0.02
