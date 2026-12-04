@@ -588,6 +588,30 @@ and where its method lives:
 - An owner-set review ceiling (`policy.review_ceiling_share`) can lower a cutoff; the
   fitted file flags when it binds and the extra wrong archives it forces.
 
+## New (judge band per class and subclass)
+
+Not a score change: no measure, scorer or reported rate of a run moves. The judge band
+(`statistics/band.py`, fitted by `mailroom-dojo fit` at `fitted.route.judge_band`; judge band
+design, `docs/plans/2026-12-04-judge-band-per-class-design.md`) is new, so it is not a
+difference from the old Dojo either. It reads the same gold and ground-truth dev rows as the
+threshold fit, plus each row's subclass, judge verdict and judge spend, and writes fitted
+routing bands, which nothing reads until the engine does. The fitted file's schema moves to
+`mailroom.thresholds_fitted/v2`, since a band point holds two cutoffs per class and subclass.
+What the band decides, and what can change routing:
+
+- Per class and subclass, two cutoffs on the score: archive at or above `high`, let the judge
+  decide from `low` up to `high` (its pass archives, its flag sends to review), review below
+  `low`. The pair minimises the exact expected cost; a judge miss costs what its archive costs.
+- A subclass below `method.min_documents` takes its own class's pooled band
+  (`policy.judge_band_class_pool`), never another class's, or reviews everything.
+- The judge keeps its step only where its out-of-fold miss rate per pass has an upper bound at
+  most `policy.judge_max_miss_rate_upper` (0.10): decided on all the fitting rows, then per fold
+  on that fold's training rows, and for a pooled subclass also on its own passes. Otherwise the
+  band has no judge step (`judge_unreliable` or `judge_unproven`).
+- Routing changes when any of these move: the costs, `method.*`, the two policy entries, the
+  review ceiling (reported for bands, never binding), the rows (labels, scores, judge verdicts
+  and spend) or the band code; `mailroom-dojo fit --check` names the input that moved.
+
 ## Intended additions (G3: effective schemas and label tiers)
 
 Nothing here changes a score for a caller that passes neither a schema nor tiers (two
