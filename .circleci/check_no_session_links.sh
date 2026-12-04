@@ -2,8 +2,8 @@
 # Fails when a commit message, an open pull request's title or description, or a tracked
 # file carries a link to a Claude session, project, thread, artifact or share page, a
 # bare session id, a session trailer, or a Claude Code footer. Run it from the repository
-# root, locally before every push. Once the wiring follow-up in AGENTS.md section 12
-# lands, the CircleCI job `no-session-links` runs it on every build.
+# root, locally before every push. The CircleCI job `no-session-links` runs it on every
+# build (ADR-0020).
 #
 #   On main:           the commit at HEAD (the squash-merge message) and, when HEAD is a
 #                      merge commit, every commit that merge brought in; then every
@@ -145,6 +145,9 @@ else
 fi
 
 # 2. Pull request titles and descriptions: the description can end up in the squash body.
+# One exception (ADR-0020, the owner's ruling of 2026-12-04): a description line that is
+# exactly the footer the cloud GitHub tools append is skipped. Any other footer form, any
+# session link, and the same footer in a title, commit or file still fail.
 # CircleCI lists every PR that contains the build in CIRCLE_PULL_REQUESTS (comma
 # separated); CIRCLE_PULL_REQUEST names only one of them. Check them all.
 fetch_pr() {
@@ -173,8 +176,13 @@ import json, sys
 d = json.load(sys.stdin)
 if not isinstance(d, dict) or "title" not in d:
     sys.exit(1)
+# ADR-0020: the one footer the cloud GitHub tools append to a PR body on the server side
+# is dropped, but only a line that is exactly that footer (no session id can hide in it).
+# Built from parts so this file does not match its own pattern.
+footer = "_" + "Gene" + "rated by [Claude Code](https://claude" + "." + "ai/code)_"
 print(d.get("title") or "")
-print(d.get("body") or "")
+body = (d.get("body") or "").replace("\r\n", "\n").split("\n")
+print("\n".join(line for line in body if line.rstrip() != footer))
 ' 2>/dev/null); then
         readable=1
       fi

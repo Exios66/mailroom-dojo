@@ -473,6 +473,54 @@ def test_dirty_pr_fails_without_echoing_it(repo: Repo, tmp_path: Path, pr: dict[
     assert_no_leak(result)
 
 
+# ADR-0020: the exact footer line the cloud GitHub tools append to a PR body.
+TOOL_FOOTER = "_" + "Gene" + "rated by [Claude Code](https://" + DOT_AI + "/code)_"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        pytest.param("Summary\n\n---\n" + TOOL_FOOTER + "\n", id="trailing"),
+        pytest.param(
+            "Summary\r\n---\r\n" + TOOL_FOOTER + "  \r\n\r\n<details>bot</details>\r\n", id="crlf-mid"
+        ),
+    ],
+)
+def test_the_exact_tool_footer_line_in_a_pr_body_is_ignored(repo: Repo, tmp_path: Path, body: str) -> None:
+    on_branch(repo)
+    repo.commit(CLEAN_MESSAGE)
+    env = stub_curl(tmp_path, {"6": {"title": "feat: x", "body": body}})
+    result = repo.run_guard({**env, "CIRCLE_PULL_REQUEST": PR.format(6)})
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize(
+    "pr",
+    [
+        pytest.param({"title": TOOL_FOOTER, "body": ""}, id="in-title"),
+        pytest.param({"title": "x", "body": TOOL_FOOTER + " see " + SESSION_LINK}, id="same-line-link"),
+        pytest.param({"title": "x", "body": TOOL_FOOTER + "\n" + SESSION_LINK}, id="next-line-link"),
+        pytest.param({"title": "x", "body": TOOL_FOOTER.strip("_")}, id="other-form"),
+        pytest.param({"title": "x", "body": TOOL_FOOTER + "\n" + FOOTER}, id="second-footer"),
+    ],
+)
+def test_the_tool_footer_exemption_lets_nothing_else_through(
+    repo: Repo, tmp_path: Path, pr: dict[str, str]
+) -> None:
+    on_branch(repo)
+    repo.commit(CLEAN_MESSAGE)
+    env = stub_curl(tmp_path, {"4": pr})
+    result = repo.run_guard({**env, "CIRCLE_PULL_REQUEST": PR.format(4)})
+    assert result.returncode == 1
+    assert_no_leak(result)
+
+
+def test_the_tool_footer_in_a_commit_message_still_fails(repo: Repo) -> None:
+    on_branch(repo)
+    repo.commit(CLEAN_MESSAGE + "\n" + TOOL_FOOTER + "\n")
+    assert repo.run_guard().returncode == 1
+
+
 def test_every_listed_pr_is_checked(repo: Repo, tmp_path: Path) -> None:
     on_branch(repo)
     repo.commit(CLEAN_MESSAGE)
