@@ -754,10 +754,13 @@ def test_band_point_fits_each_class_and_subclass(band_workspace):
 def test_band_projections_count_reviews_and_judge_calls_of_every_row(band_workspace):
     """Reviews and judge calls per million: the scorable rows' out-of-fold counts, plus each
     unscorable row by its subclass's final band (judged in the band, reviewed below it or when the
-    judge flags it), over every row; judge spend is added only for the rows the judge sees."""
+    judge flags it), over every row; judge spend is added only for the rows the judge sees. Each
+    upper bound is pinned to its own count (PR #68 adversarial review); 300 rows, because at the
+    default 240 the judge calls and the reviews happen to be equal."""
+    rows = synthetic_band_rows(300)
+    write_rows(band_workspace["rows"], synthetic_rows() + rows)
     doc = fit(band_workspace["registry"], band_workspace["rows"], inputs={})
     bands = doc["fitted"]["route.judge_band"]
-    rows = synthetic_band_rows()
     reviewed = sum(band["reviewed"] for subclasses in bands.values() for band in subclasses.values())
     judged = sum(band["judged"] for subclasses in bands.values() for band in subclasses.values())
     extra_judge_spend = sum(
@@ -782,7 +785,14 @@ def test_band_projections_count_reviews_and_judge_calls_of_every_row(band_worksp
     assert total["documents"] == len(rows)
     assert total["reviews_per_million"] == pytest.approx(reviewed / len(rows) * 1_000_000)
     assert total["judge_calls_per_million"] == pytest.approx(judged / len(rows) * 1_000_000)
-    assert total["judge_calls_per_million_upper"] >= total["judge_calls_per_million"]
+    assert judged != reviewed  # so a bound taken from the wrong count shows
+    confidence = doc["method"]["confidence"]["value"]
+    assert total["judge_calls_per_million_upper"] == pytest.approx(
+        clopper_pearson_upper(judged, len(rows), confidence=confidence) * 1_000_000
+    )
+    assert total["reviews_per_million_upper"] == pytest.approx(
+        clopper_pearson_upper(reviewed, len(rows), confidence=confidence) * 1_000_000
+    )
     spend = (0.005 * len(rows) + extra_judge_spend) / len(rows) * 1_000_000
     assert total["spend_per_million_usd"] == pytest.approx(spend)
 
