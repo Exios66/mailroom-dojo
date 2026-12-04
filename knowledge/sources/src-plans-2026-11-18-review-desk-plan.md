@@ -14,8 +14,8 @@ repo_path: docs/plans/2026-11-18-review-desk-plan.md
 relations:
 - target: pkg-desk
   type: documents
-  confidence: extracted
-  because: package named in the doc's title or first paragraph
+  confidence: inferred
+  because: package named in the doc's first lines, not its title or first paragraph
 - target: planned-engine
   type: mentions
   confidence: inferred
@@ -92,9 +92,9 @@ relations:
 
 # Project 7: the human review desk
 
-Repository path: `docs/plans/2026-11-18-review-desk-plan.md` (at `5b481c0`).
+Repository path: `docs/plans/2026-11-18-review-desk-plan.md` (at `551bcad`).
 
-First paragraph: Serves R1 (auditability, less human review), R4, R5, R6, R7, R8, R9 and R10 of `docs/specs/2026-11-18-lean-rewrite-design.md`. Package: `packages/desk/` (`mailroom_desk`). Decision record: `docs/adr/0008-review-desk-is-event-sourced-on-the-record.md`.
+First paragraph: **Decision records:** ADR-0008, ADR-0011 (amends this plan), ADR-0012 (amends this plan).
 
 ## Links (evidence in the repository)
 
@@ -110,8 +110,9 @@ First paragraph: Serves R1 (auditability, less human review), R4, R5, R6, R7, R8
 - [[req-r7]] (requirement reference)
 - [[req-r8]] (requirement reference)
 - [[req-r9]] (requirement reference)
-- [[src-adr-0008-review-desk-is-event-sourced-on-the-record]] (backticked repo path, mentions ADR-0008)
-- [[src-adr-0012-the-gold-gate-and-the-labeling-benchmark]] (mentions ADR-0012)
+- [[src-adr-0008-review-desk-is-event-sourced-on-the-record]] (backticked repo path, markdown link, mentions ADR-0008)
+- [[src-adr-0011-label-tiers-gold-ground-truth-silver]] (markdown link, mentions ADR-0011)
+- [[src-adr-0012-the-gold-gate-and-the-labeling-benchmark]] (markdown link, mentions ADR-0012)
 - [[src-plans-2026-12-03-gold-gate-and-subclass-schemas-design]] (backticked repo path)
 - [[src-plans-readme]] (backticked repo path)
 - [[src-specs-2026-11-18-lean-rewrite-design]] (backticked repo path)

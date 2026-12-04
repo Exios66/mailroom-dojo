@@ -15,7 +15,7 @@ repo_path: .github/PULL_REQUEST_TEMPLATE/docs.md
 
 # .github/PULL_REQUEST_TEMPLATE/docs.md
 
-Repository path: `.github/PULL_REQUEST_TEMPLATE/docs.md` (at `5b481c0`).
+Repository path: `.github/PULL_REQUEST_TEMPLATE/docs.md` (at `551bcad`).
 
 First paragraph: -
 
