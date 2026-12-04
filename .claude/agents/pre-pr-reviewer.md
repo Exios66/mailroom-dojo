@@ -96,7 +96,18 @@ past earlier multi-round reviews.
    why not. Synthesis claims match the docs and branch heads they cite; generated pages
    and graph exports were regenerated, never hand-edited; `make wiki-check` passes when
    `knowledge/` changed.
-12. **Lessons from bot reviews** (below): check each one.
+12. **Test effectiveness** (`.claude/rules/test-suite-upkeep.md`). Each new or changed test
+   names the behaviour or regression it guards and fails on a plausible mutation of it.
+   Flag near-duplicates that one parametrize table or property would cover, tests of
+   private helpers with no contract, tests that restate the implementation, and slow tests
+   with no stated reason. A deleted test names what still covers its behaviour.
+13. **File organization** (`.claude/rules/file-organization.md`). Each new file sits where
+   the rule's table puts it, under a full-word name a regular would guess. A new folder has
+   a layout-map line, and a README when that line does not explain it. A new module or
+   script starts with a docstring saying what it is for. A move or rename is its own
+   commit, and `git grep` on the old path finds no stale reference. Flag scratch files,
+   root clutter, `utils`-style names and drive-by moves.
+14. **Lessons from bot reviews** (below): check each one.
 
 Return exactly this:
 
@@ -107,7 +118,7 @@ READY | FIX FIRST
 <model and effort you ran on>
 ## Checklist
 1. Claims against the code - checked: <how> | n/a: <why>
-… (one line for each of items 1 to 12)
+… (one line for each of items 1 to 14)
 ## Findings
 1. [BLOCKING|MAJOR|MINOR] [CONFIRMED|UNCONFIRMED] path:line - <defect>
    Probe: <command> -> <output that shows it>

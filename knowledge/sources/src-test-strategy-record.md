@@ -20,7 +20,7 @@ relations:
 
 # Test strategy: `mailroom_record` (project 1)
 
-Repository path: `docs/test-strategy-record.md` (at `03fd30d`).
+Repository path: `docs/test-strategy-record.md` (at `35e744a`).
 
 First paragraph: What the record package must prove, how each claim is tested, and which plan task owns the test. The decisions being tested are in `docs/adr/`; the tasks are in `docs/plans/2026-11-18-record-and-store-plan.md`.
 

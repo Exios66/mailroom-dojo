@@ -50,7 +50,7 @@ The layout map lives in `README.md` and in the design (R9). In short:
 | `packages/<name>/` | One installable package each: `record` (project 1), `labels` (2), `dojo` (3), `engine` (5), `launcher` (6). Each has `pyproject.toml`, `README.md`, `src/<module>/`, `tests/`, `scripts/`. |
 | `config/` | Everything tuned without code: client profiles, routing policies, prompt sets (from project 2 on). |
 | `labels/<snapshot>/` | Committed, versioned label snapshots with manifests (project 2). |
-| `docs/` | `specs/` (the design), `plans/` (one per project), `adr/`, `test-strategy-*.md`, `reports/` (written by scripts). |
+| `docs/` | `specs/` (the design), `plans/` (one per project), `adr/`, `handoff/`, `test-strategy-*.md`, `glossary.md`, the upkeep logs (`*-log.md`), `reports/` (written by scripts). |
 | `.circleci/` | CI (CircleCI only) and the session-link guard. |
 | `.claude/`, `.github/`, `tools/governance/` | Agent rules and hooks, PR templates, and the governance tests (section 14). |
 | `knowledge/`, `tools/wiki/` | The knowledge wiki and its graph, and the tooling that builds them (below). |
@@ -58,6 +58,15 @@ The layout map lives in `README.md` and in the design (R9). In short:
 Rules from R9: names say what a thing is, in full words; nesting goes from general to
 specific; **a new folder needs a line in the map**. Folders for later projects do not
 exist yet; do not create empty ones.
+
+**Keep the tree tidy** (`.claude/rules/file-organization.md`, binding). A newcomer should
+reach any file from the layout map and folder READMEs alone, and a regular should guess
+where it is. The rule has a table of where each kind of file goes: code in packages,
+tuning in `config/`, scratch outside the repository. It also covers grouping by purpose
+and one concept per module, with size signals for splitting. Names are full words, with
+no `utils` or `_v2` copies. A folder whose contents its map line does not explain gets
+a README. Moves are their own commits, with every reference updated. A regular tidy
+review appends to `docs/file-organization-log.md`.
 
 **Knowledge wiki.** `knowledge/` is an LLM-maintained wiki of this repository and its
 knowledge graph: a quick way to find which doc, package, requirement or term relates to
@@ -199,6 +208,11 @@ each later package writes its own.
   committed snapshots or local fixtures.
 - Do not write tests that only inspect source strings, assert a mock was called without
   checking its inputs, or copy the implementation's branching.
+- **Every test earns its place** (`.claude/rules/test-suite-upkeep.md`): it names the
+  behaviour or regression it guards, a mutation turns it red, and no other test already
+  fails on that mutation. Near-duplicates become one parametrize table or one property.
+  A regular per-package review checks speed, effectiveness and bloat and appends to
+  `docs/test-suite-log.md`.
 - Stage gates run end to end on the stored runs through a script; the script writes the
   report.
 - The governance tests (`tools/governance/tests`) need only the standard library, git, bash
@@ -470,6 +484,8 @@ and hooks), `.github/` (PR templates and contributing guide) and `tools/governan
 | `.claude/rules/evidence-contract.md` | What counts as proof, claim by claim. |
 | `.claude/rules/pr-flow.md` | No session links, local gate, the one pre-PR review, merge gate, squash messages. |
 | `.claude/rules/code-mode.md` | One script with a digest for bulk work. |
+| `.claude/rules/test-suite-upkeep.md` | The bar a test must meet, and the regular suite review for speed, effectiveness and bloat. |
+| `.claude/rules/file-organization.md` | Where each kind of file goes, names, READMEs, moves, and the regular tidy review. |
 | `.claude/rules/wiki-upkeep.md` | The knowledge wiki as the first resource reference; its regular check and repairs. |
 | `.claude/agents/implementer.md` | Opus subagent for heavy lifting. |
 | `.claude/agents/scoped-worker.md` | Sonnet subagent (effort high) for tightly scoped tasks. |
@@ -479,10 +495,12 @@ and hooks), `.github/` (PR templates and contributing guide) and `tools/governan
 | `.claude/settings.json` | Permissions and the hook wiring (below). |
 | `.claude/hooks/guard_paths.py` | Refuses edit-tool writes to `.env` files, stored run data and script-written gate reports (everything under `docs/reports/` except its `README.md`). |
 | `.claude/hooks/no_session_links.py` | Refuses Bash, edit and GitHub tool calls whose input carries a session link, session id or trailer, or a Claude Code footer. |
-| `.github/pull_request_template.md` | Default PR template. |
+| `.github/pull_request_template.md` | Default PR template: executive summary, blast map (risk per area, other repositories included), evidence table, review log, squash message. |
 | `.github/PULL_REQUEST_TEMPLATE/docs.md` | PR template for specs, plans, ADRs and guidance. |
 | `.github/PULL_REQUEST_TEMPLATE/stage-gate.md` | PR template for a project stage gate. |
 | `.github/CONTRIBUTING.md` | One-page PR guidance. |
+| `.coderabbit.yaml` | CodeRabbit settings: path rules from this file, generated files filtered out, summary kept out of the PR description, no commits or chat replies from the bot. |
+| `.codeant/review.json` | CodeAnt custom review rules drawn from CLAUDE.md's hard rules and this manual (boundaries, configuration, record, scoring, tests, public-repository hygiene). |
 | `.circleci/check_no_session_links.sh` | The session-link guard (section 12). |
 | `tools/governance/README.md` | What the governance tests cover and how to run them. |
 | `tools/governance/tests/` | Tests for the guard and both hooks, on real temporary git repositories. |

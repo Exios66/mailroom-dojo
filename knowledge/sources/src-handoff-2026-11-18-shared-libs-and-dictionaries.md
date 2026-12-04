@@ -24,7 +24,7 @@ relations:
 
 # Handoff: shared libraries, tooling and dictionaries
 
-Repository path: `docs/handoff/2026-11-18-shared-libs-and-dictionaries.md` (at `03fd30d`).
+Repository path: `docs/handoff/2026-11-18-shared-libs-and-dictionaries.md` (at `35e744a`).
 
 First paragraph: Branch: `claude/project-thread-221r59` (stacked on PR #2's branch `claude/project-thread-h3rj4z`; #3 is stacked on it too). Ready PR: #6 (base = #2's branch; retarget to `main` after #2 and #3 merge).
 

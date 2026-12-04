@@ -120,7 +120,7 @@ mailroom-dojo/
 ├── config/                    everything tuned without code (from project 2 on)
 │   ├── clients/<client>/      a client profile: document classes, schemas, thresholds, label snapshot
 │   │   └── mailroom-dataset/  profile.yaml (from build_profile.py and profile-extensions.yaml), known-warnings.yaml, hub-revisions.yaml, label-sets.yaml (named snapshot sets), overlay-import.yaml (evidence excerpt cap of the overlay importers), scoring.yaml (the Dojo's scoring profile)
-│   │       ├── extraction-schema/  evidence-rules.yaml (the provisional evidence rules a schema field must pass)
+│   │       ├── extraction-schema/  evidence-rules.yaml (the provisional evidence rules a schema field must pass), contracts.yaml (the field contracts the labeler and reviewer prompts are generated from)
 │   │       └── splits/        split assignments, one folder per split (runbook-v2/: assignments.jsonl, heldout-retired.ids and the manifest, from import-splits)
 │   ├── review/                review-desk rules (default.yaml) and the reviewer roster (reviewers.yaml)
 │   ├── policies/              routing policies (one file each; its hash is stored on every run)
@@ -132,6 +132,7 @@ mailroom-dojo/
 │   ├── plans/                 one build plan per project, dated
 │   ├── adr/                   architecture decision records
 │   ├── test-strategy-*.md     a package's test strategy, where it has one
+│   ├── *-log.md               upkeep logs: test-suite-log.md (suite reviews), file-organization-log.md (tidy reviews)
 │   ├── glossary.md            the glossary, generated from mailroom_dictionaries
 │   ├── handoff/               dated notes handing a chunk of work to the next session
 │   ├── label-roadmap/         dated label coverage catalogs behind the label repair and revision roadmap issue
@@ -151,6 +152,7 @@ mailroom-dojo/
 │   └── wiki/                  the wiki generator, the lint and graph runner, vendored MIT tools (`vendor/`)
 ├── .circleci/                 CI (CircleCI only) and the full session-link guard script
 ├── .claude/                   agent rules, subagents, hooks and settings
+├── .codeant/                  CodeAnt review rules (`review.json`); CodeRabbit's settings are `.coderabbit.yaml` at the root
 └── .github/                   PR templates and the contributing guide
 ```
 
@@ -165,6 +167,9 @@ Layout rules:
 - Names say what a thing is, in full words.
 - Nesting goes from general to specific.
 - Tuning lives in `config/` and `labels/`, never in code.
+- A newcomer finds any file from this map and the folder READMEs; where each kind of file
+  goes, how to name and move it, and the regular tidy review are in
+  `.claude/rules/file-organization.md`.
 
 ## Package boundaries
 

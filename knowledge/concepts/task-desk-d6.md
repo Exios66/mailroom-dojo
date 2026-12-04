@@ -2,7 +2,7 @@
 title: 'Desk D6: Web desk UI (rebuild of the sandbox desk on case data, evidence...'
 type: concept
 created: '2026-11-19'
-updated: '2026-11-19'
+updated: '2026-12-04'
 status: draft
 author: llm
 generated: true

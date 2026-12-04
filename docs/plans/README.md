@@ -3,15 +3,16 @@
 Read this before any design or plan in this folder. A document amended by a later one carries a
 note at its top; where the two differ, the later one wins. Decision records are in `docs/adr/`.
 
-Last updated: 2026-12-03.
+Last updated: 2026-12-04.
 
 ## Current designs (newest first)
 
 | Design | Status | Decides | Records |
 |:--|:--|:--|:--|
-| `2026-12-03-gold-gate-and-subclass-schemas-design.md` | Approved 2026-12-03; plan `2026-12-03-gold-gate-and-subclass-schemas-plan.md` (the sandbox's half is `docs/design/plans/2026-12-03-gold-gate-sandbox-alignment.md` in `local-mailroom-sandbox`) | Schema lineages per class and subclass, label tiers, the rc.19 staged import, the gold gate, the labeling benchmark, labeler prompts, the labeling workflow repair, silver in admissions | ADR-0009 to ADR-0012 |
+| `2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md` | Approved 2026-12-04; the owner answered the post-approval changes the same day (listed under its status); build plan to follow | Merger and contract cores, subclass families, the MAUD/CUAD transform layer and its trace; amends the two 2026-12-03 designs for these classes | ADR-0017 (to write) |
+| `2026-12-03-gold-gate-and-subclass-schemas-design.md` | Approved 2026-12-03, **amended** 2026-12-04 for contract and merger by the MAUD and CUAD design; plan `2026-12-03-gold-gate-and-subclass-schemas-plan.md` (the sandbox's half is `docs/design/plans/2026-12-03-gold-gate-sandbox-alignment.md` in `local-mailroom-sandbox`) | Schema lineages per class and subclass, label tiers, the rc.19 staged import, the gold gate, the labeling benchmark, labeler prompts, the labeling workflow repair, silver in admissions | ADR-0009 to ADR-0012 |
 | `2026-12-03-threshold-method-design.md` | Approved 2026-12-03; plan `2026-12-03-threshold-method-plan.md` | One registry for every decision number and the fit method. The gold gate design adds policy entries to it | |
-| `2026-12-03-core-extraction-schema-design.md` | Approved 2026-12-03, **amended** by the gold gate design; plan `2026-12-03-core-extraction-schema-plan.md` | Core fields per class, evidence rules, field contracts, the admission gate and log | ADR-0010 |
+| `2026-12-03-core-extraction-schema-design.md` | Approved 2026-12-03, **amended** by the gold gate design and, for contract and merger, by the MAUD and CUAD design; plan `2026-12-03-core-extraction-schema-plan.md` | Core fields per class, evidence rules, field contracts, the admission gate and log | ADR-0010 |
 | `2026-11-18-workspace-port-design.md` | Current | What is ported from the older repositories and in what order | |
 | `docs/specs/2026-11-18-lean-rewrite-design.md` | The master design, amended 2026-12-03 | Requirements R1 to R10 and the package layout | ADR-0001 to ADR-0008 |
 

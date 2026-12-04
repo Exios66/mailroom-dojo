@@ -2,7 +2,7 @@
 title: .claude/agents/runner.md
 type: source
 created: '2026-11-18'
-updated: '2026-11-18'
+updated: '2026-12-04'
 status: draft
 author: llm
 generated: true
@@ -15,6 +15,6 @@ repo_path: .claude/agents/runner.md
 
 # .claude/agents/runner.md
 
-Repository path: `.claude/agents/runner.md` (at `03fd30d`).
+Repository path: `.claude/agents/runner.md` (at `35e744a`).
 
 First paragraph: --- name: runner description: Basic, well-specified tasks in mailroom-dojo - run a command or test suite and return its output, fetch or search for files and data, collect results, or make a small mechanical edit (rename, add a line, fix a typo). Not for anything that needs design judgement or debugging. model: haiku effort: high tools: Read, Grep, Glob, Bash, Edit, Write ---

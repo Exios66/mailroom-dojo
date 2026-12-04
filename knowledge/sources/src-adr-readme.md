@@ -2,7 +2,7 @@
 title: Architecture decision records
 type: source
 created: '2026-11-18'
-updated: '2026-11-19'
+updated: '2026-12-04'
 status: draft
 author: llm
 generated: true
@@ -20,9 +20,9 @@ relations:
 
 # Architecture decision records
 
-Repository path: `docs/adr/README.md` (at `03fd30d`).
+Repository path: `docs/adr/README.md` (at `35e744a`).
 
-First paragraph: Each record (ADR) explains one decision behind the `mailroom_record` package (project 1 of the lean rewrite) or, in 0007, the shared leaf packages. It states the context, the options weighed, the decision and its consequences.
+First paragraph: Each record (ADR) explains one decision behind this workspace. It states the context, the options weighed, the decision and its consequences. 0001 to 0006 cover the `mailroom_record` package, 0007 the shared leaf packages, 0008 the review desk, and 0009 to 0012 the design pivots of 2026-12-03 (source of truth, schema lineages, label tiers and the gold gate).
 
 ## Links (evidence in the repository)
 
@@ -35,5 +35,9 @@ First paragraph: Each record (ADR) explains one decision behind the `mailroom_re
 - [[src-adr-0006-importing-sandbox-runs]] (markdown link)
 - [[src-adr-0007-shared-leaf-packages]] (markdown link)
 - [[src-adr-0008-review-desk-is-event-sourced-on-the-record]] (markdown link)
-- [[src-plans-2026-11-18-record-and-store-plan]] (backticked repo path)
+- [[src-adr-0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring]] (markdown link)
+- [[src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass]] (markdown link)
+- [[src-adr-0011-label-tiers-gold-ground-truth-silver]] (markdown link)
+- [[src-adr-0012-the-gold-gate-and-the-labeling-benchmark]] (markdown link)
+- [[src-plans-readme]] (backticked repo path)
 - [[src-specs-2026-11-18-lean-rewrite-design]] (backticked repo path)
