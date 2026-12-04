@@ -183,3 +183,6 @@ each one. The orchestrator adds a line when a new one gets through
 - A shell pipeline under `set -o pipefail` that ends in `grep -q`: the writer can die of
   SIGPIPE and turn a match into a failure that reads as "no match". Capture the text
   first, or use `grep` without `-q` and discard its output.
+- A per-group figure copied from a pooled computation (one class taking a total computed
+  over every class's rows): each group then repeats the whole total. Check that a figure
+  reported per group is computed on that group's rows, and that the groups add up.
