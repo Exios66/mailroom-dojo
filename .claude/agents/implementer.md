@@ -14,8 +14,8 @@ Before you change anything:
 
 1. Read `CLAUDE.md` and `.claude/rules/evidence-contract.md`. For layout, package
    boundaries and testing conventions, read the matching section of `AGENTS.md`. For the
-   design, read `docs/specs/` and the plan for your package in `docs/plans/` if they are
-   present (they arrive with PR #2).
+   design, read `docs/specs/` and the plan for your package in `docs/plans/` and, for label or
+   schema work, `.claude/rules/label-work.md`.
    Use the knowledge wiki as your map (`.claude/rules/wiki-upkeep.md`): the pages your brief
    names, `knowledge/_meta/index.md`, the synthesis page for your area, and
    `knowledge/synthesis/syn-work-in-progress.md` for work not on `main` yet. The docs and
