@@ -266,6 +266,43 @@ def test_report_shows_the_review_load_of_subclasses_with_no_band(band_fitted):
     assert f"Together: 42 of {total} reviews ({share})" in report
 
 
+def test_the_no_band_table_lists_too_few_review_all_and_no_signal_largest_first(band_fitted):
+    """PR #68 adversarial review: three review-all subclasses, one of each basis, are all listed,
+    by load (out-of-fold reviews plus unscorable) from the largest; the loads are planted so that
+    this order is neither the names' order nor its reverse."""
+    bands = band_fitted["fitted"]["route.judge_band"]
+    planted = {
+        ("contract", "license"): ("too_few", 5, 1),
+        ("contract", "supply"): ("review_all", 30, 0),
+        ("letter", "notice"): ("no_signal", 12, 3),
+    }
+    for (name, subclass), (basis, reviewed, unscorable) in planted.items():
+        bands[name][subclass] = {
+            **bands[name][subclass],
+            "basis": basis,
+            "low": None,
+            "high": None,
+            "reviewed": reviewed,
+            "unscorable": unscorable,
+            "unscorable_reviewed": unscorable,
+        }
+    section = render_report(band_fitted).split("review load from subclasses with no band", 1)[1]
+    listed = [
+        line.split(" | ")[1:3] + [line.split(" | ")[5]]
+        for line in section.split("Per million documents", 1)[0].splitlines()
+        if line.startswith(("| contract | ", "| letter | "))
+    ]
+    expected = sorted(
+        (
+            [subclass, basis, str(reviewed + unscorable)]
+            for (_, subclass), (basis, reviewed, unscorable) in planted.items()
+        ),
+        key=lambda item: -int(item[2]),
+    )
+    assert listed == expected
+    assert {item[1] for item in listed} == {"too_few", "review_all", "no_signal"}
+
+
 def test_the_no_band_total_is_the_projections_review_count(band_fitted):
     """Regression (PR #68 adversarial review): the table's total left out the unscorable documents
     the final bands review, so it disagreed with the projected reviews it sits beside."""
