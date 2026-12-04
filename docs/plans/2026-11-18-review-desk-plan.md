@@ -17,8 +17,10 @@ alone with everything else too."
 
 The whole review tray is managed from this workspace: documents enter review by configured rules,
 are assigned and claimed, are reviewed in a CLI, an HTTP API (and, in the next chunk, a web desk and
-a TUI), and every outcome is written to the run record as events and blobs and becomes a silver label
-candidate (gold only through a signed gold gate round, ADR-0011) carrying the reviewer's identity. The desk has no LLM, names no provider and no document
+a TUI), and every outcome is written to the run record as events and blobs carrying the reviewer's
+identity. Only the confirmed and corrected fields of a decision the export counts ("Decisions become label candidates" in
+the design below) become silver label candidates (gold only through a signed gold gate round,
+ADR-0011); a rejection yields none. The desk has no LLM, names no provider and no document
 class, and fits the HTTP API, Docker Compose and Modal launch paths because it only needs a record
 root directory.
 
