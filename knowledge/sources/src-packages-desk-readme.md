@@ -24,7 +24,7 @@ relations:
 
 # mailroom-desk
 
-Repository path: `packages/desk/README.md` (at `44336b3`).
+Repository path: `packages/desk/README.md` (at `90651bc`).
 
 Status line: tasks D1 (models, review policy, reviewer registry, `enqueue`, the queue fold), D2
 

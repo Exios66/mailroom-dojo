@@ -22,7 +22,7 @@ sources:
 # Work in progress
 
 Drafted by an agent on 2026-12-04 from the open pull requests and their branch heads as
-GitHub listed them at about 05:50 UTC, refreshed at about 09:20 UTC and again at about 17:30 UTC; not reviewed by a person. The generated pages describe
+GitHub listed them at about 05:50 UTC, refreshed at about 09:20 UTC, 17:30 UTC and 19:15 UTC; not reviewed by a person. The generated pages describe
 `main` only (the last ingest is in `knowledge/_meta/log.md`); this page, with
 [[syn-core-extraction-schemas]] for the schema work, is where the wiki describes work that is
 not on `main` yet. Paths below exist on the named branch, not on `main`, until that branch
@@ -41,15 +41,16 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| #65 | `claude/mcp-m1-stage-contracts-179637546412495` (`47b61d7`) | MCP gateway M1 (#38): the stage contract checker `mailroom_common.contracts`, the `legacy` v1 contract (`config/contracts/stages/legacy/v1.yaml`, 11 rules, each integrity or output class) and `scripts/check_stage_contracts.py`; tracker #37 | Its reviews have run (an Opus adversarial review included, every finding fixed); the owner's merge go-ahead; merges with `main` cleanly (`git merge-tree`); touches `README.md` and `packages/common/README.md` like #61 (they merge with each other cleanly) |
-| #68 (draft) | `claude/project-thread-36za03-judge-band` (`e99e777`) | The judge band fitted per class and subclass with a judge quality bar, instead of one cutoff per class | Stacked on #67; retarget to `main` after #61 and #67 merge; then conflicts with `main` in `docs/plans/README.md`, `docs/test-strategy-dojo-core.md`, `packages/dojo/README.md`, `packages/dojo/docs/score-changelog.md` and this page |
-| #67 | `claude/project-thread-36za03-fit` (`1a0e2d0`) | Threshold method tasks 2 to 6 and the L3 signal check (#57): cost-minimising cutoffs with a review ceiling (`mailroom_dojo/fit.py`, `statistics/cost.py`, `statistics/signal_check.py`) | Stacked on #61; retarget to `main` after #61 merges; then conflicts with `main` in `docs/test-strategy-dojo-core.md`, `packages/dojo/README.md`, `packages/dojo/docs/score-changelog.md` and this page |
+| #68 | `claude/project-thread-36za03-judge-band` (`4d7aeae`) | The judge band fitted per class and subclass with a judge quality bar, instead of one cutoff per class | Stacked on #67; retarget to `main` after #61 and #67 merge; then conflicts with `main` in `docs/plans/README.md`, `docs/test-strategy-dojo-core.md`, `packages/dojo/README.md`, `packages/dojo/docs/score-changelog.md` and this page |
+| #67 | `claude/project-thread-36za03-fit` (`6487a74`) | Threshold method tasks 2 to 6 and the L3 signal check (#57): cost-minimising cutoffs with a review ceiling (`mailroom_dojo/fit.py`, `statistics/cost.py`, `statistics/signal_check.py`) | Stacked on #61; retarget to `main` after #61 merges; then conflicts with `main` in `docs/test-strategy-dojo-core.md`, `packages/dojo/README.md`, `packages/dojo/docs/score-changelog.md` and this page |
 | #63 | `claude/project-thread-ehh6rp` (`1fedfaf`) | ADR-0021: a develop, staging and main promotion pipeline, the `promotion-flow` rule and template, a `promotion-path` CI check, CI wired to the full session-link guard and the governance tests | Its reviews and the owner's merge go-ahead; merges with `main` cleanly (`git merge-tree`) |
+| #66 | `claude/wiki-refresh-179637552315831` | This refresh: the wiki re-ingested from `main` at `90651bc` and this page brought current | Its checks; the owner gave the merge go-ahead |
+| #69 | `claude/heldout-replication-exception-1796408809` (`84af989`) | Rules: the held-out replication test of subclass schema derivation documented as the one sanctioned held-out use (`.claude/rules/label-work.md`) | Its review and the owner's merge go-ahead |
 | #62 | `claude/project-thread-70wcxi` (`b5a13d3`) | `.claude/project-memory.md`, a running catalog of the owner's preferences, rulings and gotchas, pointed to from `CLAUDE.md` and `AGENTS.md` | A merge conflict with `main` in `CLAUDE.md` since #34 merged; then the owner's merge go-ahead |
-| #61 | `claude/project-thread-36za03-thresholds` (`b40caee`) | Threshold method task 1: `mailroom_common.thresholds` and `config/thresholds.yaml` (58 entries), taken over from the earlier thresholds branch | Its reviews and the owner's merge go-ahead; conflicts with `main` in this page (`git merge-tree`), so it needs a manual merge; touches `README.md` and `packages/common/README.md` like #65 (they merge with each other cleanly) and conflicts with this page (merge by hand) |
+| #61 | `claude/project-thread-36za03-thresholds` (`837c664`) | Threshold method task 1: `mailroom_common.thresholds` and `config/thresholds.yaml` (58 entries), taken over from the earlier thresholds branch | Its reviews and the owner's merge go-ahead; conflicts with `main` in this page (`git merge-tree`), so it needs a manual merge; touches `README.md` and `packages/common/README.md`, which #65 also changed (merged as `90651bc`) |
 | #35 | `claude/project-thread-x3dsfb` (`8c5220f`) | The MAUD and CUAD build plan, tasks 1 to 11 (`docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan.md`) and its row in `docs/plans/README.md` | The owner's merge go-ahead; merges with `main` cleanly (`git merge-tree`) |
 | #32 | `claude/project-thread-cnejpb` (`c3ffa28`) | 27 specialist prompts generated from the v1 core schemas and field contracts (`config/prompts/core_v1/`), the builder and `make prompts` drift check, ADR-0018 and ADR-0019 (proposed), draft MAUD and CUAD field contracts | The owner's call on ADR-0018 and ADR-0019 and the subclass descriptions; now merges with `main` cleanly (`git merge-tree`) |
-| #16 | `claude/sleepy-dijkstra-2psf0y` (`81ead25`) | Engine plan and the `packages/engine` E1 scaffold, ADR-0013 and ADR-0014, the no-patch-layer check; the design integration notes and the archive integration design; dated update notes on the 2026-12-03 designs | A merge conflict with this page; its pre-PR review; the owner's answers to Q1 and Q4 to Q8 of its integration notes |
+| #16 | `claude/sleepy-dijkstra-2psf0y` (`b5c1187`) | Engine plan and the `packages/engine` E1 scaffold, ADR-0013 and ADR-0014, the no-patch-layer check; the design integration notes and the archive integration design; dated update notes on the 2026-12-03 designs | A merge conflict with this page; its ADR-0013 and engine plan doc fixes are pushed (`b5c1187`); `docs/test-strategy-engine.md` and a merge with `main` are in progress; its review; the owner's answers to Q1 and Q4 to Q8 of its integration notes |
 | #17 | `claude/review-gateway-mcp-design` (`d8c1840`) | A draft design for an MCP review gateway in front of the desk | The owner fleshing it out; marked not for merge yet; the MCP gateway design on `main` (#44) widens it |
 
 Five PRs add a row to `docs/adr/README.md` or `docs/plans/README.md`, which #33 reorganised:
@@ -76,8 +77,6 @@ Five PRs add a row to `docs/adr/README.md` or `docs/plans/README.md`, which #33 
   notes; [[planned-engine]] becomes a package page; [[syn-package-architecture]] and
   [[syn-requirements-map]] need a pass.
 - **#17:** one new source page for the gateway design.
-- **#65:** `config/contracts/` gets a config entity page; [[pkg-common]] names
-  `contracts`; [[src-plans-2026-12-04-mailroom-mcp-gateway-design]] marks M1 done.
 - **#61:** `config/thresholds.yaml` gets a config entity page; [[pkg-common]] names
   `thresholds`; [[syn-core-extraction-schemas]] moves threshold task 1 to done.
 - **#62** and **#63:** new source pages for the project memory catalog, ADR-0021 and the

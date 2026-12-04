@@ -20,7 +20,7 @@ relations:
 
 # Core extraction schema and field admission: design
 
-Repository path: `docs/plans/2026-12-03-core-extraction-schema-design.md` (at `44336b3`).
+Repository path: `docs/plans/2026-12-03-core-extraction-schema-design.md` (at `90651bc`).
 
 Status line: approved by the owner (2026-12-03), with every threshold in it provisional
 

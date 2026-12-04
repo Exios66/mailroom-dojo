@@ -20,7 +20,7 @@ relations:
 
 # Subclass schemas, gold and silver labels, the gold gate and the labeling benchmark: design
 
-Repository path: `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md` (at `44336b3`).
+Repository path: `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md` (at `90651bc`).
 
 Status line: approved by the owner (2026-12-03), after a builder check and the owner's answers to it
 

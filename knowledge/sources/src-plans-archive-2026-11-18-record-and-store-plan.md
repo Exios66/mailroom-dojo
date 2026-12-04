@@ -20,7 +20,7 @@ relations:
 
 # Record and Store Implementation Plan (project 1 of 6)
 
-Repository path: `docs/plans/archive/2026-11-18-record-and-store-plan.md` (at `44336b3`).
+Repository path: `docs/plans/archive/2026-11-18-record-and-store-plan.md` (at `90651bc`).
 
 First paragraph: **Decision records:** ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0005, ADR-0006.
 

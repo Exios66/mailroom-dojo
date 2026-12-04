@@ -15,7 +15,7 @@ repo_path: .claude/rules/file-organization.md
 
 # File organization: a tree anyone can find their way through
 
-Repository path: `.claude/rules/file-organization.md` (at `44336b3`).
+Repository path: `.claude/rules/file-organization.md` (at `90651bc`).
 
 First paragraph: This workspace will keep growing, much of it written by agents. It stays maintainable only if a person can find any piece of code, config or documentation quickly, whether they have worked here for months or opened the repository today. So every agent keeps the file tree tidy, logically nested and documented as part of the work, not as a later clean-up. This rule binds every agent that adds, moves, renames or deletes a file. It builds on R9 (`docs/specs/2026-11-18-lean-rewrite-design.md`)...
 

@@ -14,7 +14,7 @@ lifecycle: built
 
 # labels/interim-2026-11-01
 
-Repository path: `labels/interim-2026-11-01/` at `44336b3`.
+Repository path: `labels/interim-2026-11-01/` at `90651bc`.
 
 Files (6):
 - `labels/interim-2026-11-01/contract.jsonl`

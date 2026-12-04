@@ -24,7 +24,7 @@ relations:
 
 # Designs and plans: what is current
 
-Repository path: `docs/plans/README.md` (at `44336b3`).
+Repository path: `docs/plans/README.md` (at `90651bc`).
 
 First paragraph: Read this before any design or plan in this folder. A document amended by a later one carries a note at its top; where the two differ, the later one wins. Decision records are in `docs/adr/`; each design and plan names its records on a **Decision records** line under its title, and each record names its design on a **Design** line (`docs/adr/README.md`, "Links between records and designs"). Documents that no longer guide any work are in `archive/` (below).
 

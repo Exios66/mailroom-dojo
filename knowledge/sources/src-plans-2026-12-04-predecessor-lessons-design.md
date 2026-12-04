@@ -20,7 +20,7 @@ relations:
 
 # Lessons from the predecessor pipeline: design
 
-Repository path: `docs/plans/2026-12-04-predecessor-lessons-design.md` (at `44336b3`).
+Repository path: `docs/plans/2026-12-04-predecessor-lessons-design.md` (at `90651bc`).
 
 Status line: approved by the owner (2026-12-04)**, the three questions at the end answered the same
 

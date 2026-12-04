@@ -237,3 +237,11 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   #61 and #67); heads refreshed for #16, #35 and #65 from GitHub at about 17:30 UTC.
   `git merge-tree` against `main`: #16, #61, #67 and #68 conflict in this page; #62 in
   `CLAUDE.md`; #67 and #68 also in Dojo docs; #17, #32, #35, #63 and #65 merge cleanly.
+
+## [2026-12-04] ingest | main after #65
+
+- Ref `origin/main` at `90651bc` (`git fetch origin`, `git merge origin/main`, then `make wiki`).
+- `make wiki`: pages pick up the stage contract checker `mailroom_common.contracts`, the
+  `legacy` contract under `config/contracts/` and `scripts/check_stage_contracts.py` (#65).
+- [[syn-work-in-progress]]: the #65 row gone (merged); rows added for #66 and #69; heads
+  refreshed for #16, #61, #67 and #68 from GitHub at about 19:15 UTC; #68 is no longer a draft.

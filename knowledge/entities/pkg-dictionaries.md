@@ -20,6 +20,6 @@ relations:
 
 # mailroom_dictionaries (packages/dictionaries)
 
-Built package at `packages/dictionaries/` (`44336b3`). Distribution `mailroom-dictionaries`, import name `mailroom_dictionaries`.
+Built package at `packages/dictionaries/` (`90651bc`). Distribution `mailroom-dictionaries`, import name `mailroom_dictionaries`.
 
 Description (pyproject): Versioned controlled vocabularies, taxonomies and the glossary for the Mailroom, with a validating loader.

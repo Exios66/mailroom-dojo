@@ -1,10 +1,10 @@
 {
   "stats": {
-    "nodes": 160,
-    "edges": 1352,
-    "communities": 5,
+    "nodes": 161,
+    "edges": 1354,
+    "communities": 6,
     "dangling": 0,
-    "relations_total": 186,
+    "relations_total": 187,
     "relations_inferred_or_ambiguous": 52
   },
   "nodes": [
@@ -15,6 +15,14 @@
       "title": "config/clients/mailroom-dataset",
       "status": "draft",
       "community": 1
+    },
+    {
+      "id": "cfg-contracts",
+      "type": "entity",
+      "subtype": null,
+      "title": "config/contracts",
+      "status": "draft",
+      "community": 5
     },
     {
       "id": "cfg-review",
@@ -78,7 +86,7 @@
       "subtype": null,
       "title": "mailroom_common (packages/common)",
       "status": "draft",
-      "community": 2
+      "community": 5
     },
     {
       "id": "pkg-desk",
@@ -94,7 +102,7 @@
       "subtype": null,
       "title": "mailroom_dictionaries (packages/dictionaries)",
       "status": "draft",
-      "community": 2
+      "community": 5
     },
     {
       "id": "pkg-dojo",
@@ -206,7 +214,7 @@
       "subtype": null,
       "title": "R8: Tests exercise real behavior and detect every error state and point of failure, never only one-off unit tests",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "req-r9",
@@ -270,7 +278,7 @@
       "subtype": null,
       "title": "ADR-0007: Shared leaf packages: `common` and `dictionaries`",
       "status": "draft",
-      "community": 2
+      "community": 5
     },
     {
       "id": "src-adr-0008-review-desk-is-event-sourced-on-the-record",
@@ -326,7 +334,7 @@
       "subtype": null,
       "title": "AGENTS.md: mailroom-dojo manual",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-claude",
@@ -334,7 +342,7 @@
       "subtype": null,
       "title": "CLAUDE.md: mailroom-dojo",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-claude-agents-adversarial-reviewer",
@@ -342,7 +350,7 @@
       "subtype": null,
       "title": ".claude/agents/adversarial-reviewer.md",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-claude-agents-implementer",
@@ -350,7 +358,7 @@
       "subtype": null,
       "title": ".claude/agents/implementer.md",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-claude-agents-pre-pr-reviewer",
@@ -358,7 +366,7 @@
       "subtype": null,
       "title": ".claude/agents/pre-pr-reviewer.md",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-claude-agents-runner",
@@ -366,7 +374,7 @@
       "subtype": null,
       "title": ".claude/agents/runner.md",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-claude-agents-scoped-worker",
@@ -374,7 +382,7 @@
       "subtype": null,
       "title": ".claude/agents/scoped-worker.md",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-claude-rules-code-mode",
@@ -382,7 +390,7 @@
       "subtype": null,
       "title": "Code mode",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-claude-rules-evidence-contract",
@@ -390,7 +398,7 @@
       "subtype": null,
       "title": "Evidence contract",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-claude-rules-file-organization",
@@ -398,7 +406,7 @@
       "subtype": null,
       "title": "File organization: a tree anyone can find their way through",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-claude-rules-label-work",
@@ -406,7 +414,7 @@
       "subtype": null,
       "title": "Label work: tiers, the gold gate, splits and trackers",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-claude-rules-orchestration",
@@ -414,7 +422,7 @@
       "subtype": null,
       "title": "Subagent orchestration",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-claude-rules-parallel-work",
@@ -422,7 +430,7 @@
       "subtype": null,
       "title": "Working beside other agents",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-claude-rules-pr-flow",
@@ -430,7 +438,7 @@
       "subtype": null,
       "title": "Pull request flow",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-claude-rules-roadmap-trackers",
@@ -438,7 +446,7 @@
       "subtype": null,
       "title": "Roadmap trackers: read them first, claim live work, record what shipped",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-claude-rules-test-suite-upkeep",
@@ -446,7 +454,7 @@
       "subtype": null,
       "title": "Test suite upkeep: effective, fast, no bloat",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-claude-rules-wiki-upkeep",
@@ -454,7 +462,7 @@
       "subtype": null,
       "title": "Knowledge wiki: the resource reference, kept current",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-file-organization-log",
@@ -462,7 +470,7 @@
       "subtype": null,
       "title": "File organization log",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-github-contributing",
@@ -470,7 +478,7 @@
       "subtype": null,
       "title": "Contributing",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-github-pull-request-template",
@@ -478,7 +486,7 @@
       "subtype": null,
       "title": ".github/pull_request_template.md",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-github-pull-request-template-docs",
@@ -486,7 +494,7 @@
       "subtype": null,
       "title": ".github/PULL_REQUEST_TEMPLATE/docs.md",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-github-pull-request-template-stage-gate",
@@ -494,7 +502,7 @@
       "subtype": null,
       "title": ".github/PULL_REQUEST_TEMPLATE/stage-gate.md",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-glossary",
@@ -502,7 +510,7 @@
       "subtype": null,
       "title": "Glossary",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-gold-gate-2026-12-04-round-1-readme",
@@ -550,7 +558,7 @@
       "subtype": null,
       "title": "Handoff: shared libraries, tooling and dictionaries",
       "status": "draft",
-      "community": 2
+      "community": 5
     },
     {
       "id": "src-handoff-2026-12-03-core-schema-inputs",
@@ -598,7 +606,7 @@
       "subtype": null,
       "title": "mailroom_common",
       "status": "draft",
-      "community": 2
+      "community": 5
     },
     {
       "id": "src-packages-desk-readme",
@@ -614,7 +622,7 @@
       "subtype": null,
       "title": "mailroom-dictionaries",
       "status": "draft",
-      "community": 2
+      "community": 5
     },
     {
       "id": "src-packages-dojo-docs-golden-parity",
@@ -814,7 +822,7 @@
       "subtype": null,
       "title": "mailroom-dojo",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-reports-labels-coverage-2026-11-18",
@@ -902,7 +910,7 @@
       "subtype": null,
       "title": "Test suite log",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-tools-governance-readme",
@@ -910,7 +918,7 @@
       "subtype": null,
       "title": "tools/governance",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-tools-wiki-readme",
@@ -942,7 +950,7 @@
       "subtype": null,
       "title": "Package architecture and the one-way dependency rule",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "syn-requirements-map",
@@ -982,7 +990,7 @@
       "subtype": null,
       "title": "Overview: the mailroom-dojo workspace",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "task-desk-d0",
@@ -1054,7 +1062,7 @@
       "subtype": null,
       "title": "Backend",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "term-blob",
@@ -1062,7 +1070,7 @@
       "subtype": null,
       "title": "Blob",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "term-client-profile",
@@ -1070,7 +1078,7 @@
       "subtype": null,
       "title": "Client profile",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "term-closed-label",
@@ -1078,7 +1086,7 @@
       "subtype": null,
       "title": "Closed label",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "term-decision-slot",
@@ -1086,7 +1094,7 @@
       "subtype": null,
       "title": "Decision slot",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "term-dojo",
@@ -1094,7 +1102,7 @@
       "subtype": null,
       "title": "Dojo",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "term-draw",
@@ -1102,7 +1110,7 @@
       "subtype": null,
       "title": "Draw",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "term-event",
@@ -1110,7 +1118,7 @@
       "subtype": null,
       "title": "Event",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "term-field-type",
@@ -1118,7 +1126,7 @@
       "subtype": null,
       "title": "Field type",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "term-gold",
@@ -1126,7 +1134,7 @@
       "subtype": null,
       "title": "Gold",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "term-hand-off",
@@ -1134,7 +1142,7 @@
       "subtype": null,
       "title": "Hand-off",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "term-hash-chain",
@@ -1142,7 +1150,7 @@
       "subtype": null,
       "title": "Hash chain",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "term-hub",
@@ -1150,7 +1158,7 @@
       "subtype": null,
       "title": "Hub",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "term-interim",
@@ -1158,7 +1166,7 @@
       "subtype": null,
       "title": "Interim",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "term-label-snapshot",
@@ -1166,7 +1174,7 @@
       "subtype": null,
       "title": "Label snapshot",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "term-label-status",
@@ -1174,7 +1182,7 @@
       "subtype": null,
       "title": "Label status",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "term-near-gold",
@@ -1182,7 +1190,7 @@
       "subtype": null,
       "title": "Near-gold",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "term-prompt-set",
@@ -1190,7 +1198,7 @@
       "subtype": null,
       "title": "Prompt set",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "term-review-bin",
@@ -1198,7 +1206,7 @@
       "subtype": null,
       "title": "Review bin",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "term-review-rate",
@@ -1206,7 +1214,7 @@
       "subtype": null,
       "title": "Review rate",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "term-routing-policy",
@@ -1214,7 +1222,7 @@
       "subtype": null,
       "title": "Routing policy",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "term-run-record",
@@ -1222,7 +1230,7 @@
       "subtype": null,
       "title": "Run record",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "term-scorable-field",
@@ -1230,7 +1238,7 @@
       "subtype": null,
       "title": "Scorable field",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "term-seal",
@@ -1238,7 +1246,7 @@
       "subtype": null,
       "title": "Seal",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "term-sorter",
@@ -1246,7 +1254,7 @@
       "subtype": null,
       "title": "Sorter",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "term-specialist",
@@ -1254,7 +1262,7 @@
       "subtype": null,
       "title": "Specialist",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "term-stage-gate",
@@ -1262,7 +1270,7 @@
       "subtype": null,
       "title": "Stage gate",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "term-tombstone",
@@ -1270,7 +1278,7 @@
       "subtype": null,
       "title": "Tombstone",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "term-utility",
@@ -1278,7 +1286,7 @@
       "subtype": null,
       "title": "Utility",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "term-wrong-archive",
@@ -1286,10 +1294,18 @@
       "subtype": null,
       "title": "Wrong archive",
       "status": "draft",
-      "community": 3
+      "community": 2
     }
   ],
   "edges": [
+    {
+      "source": "pkg-common",
+      "target": "cfg-contracts",
+      "relation_type": "references",
+      "confidence": "extracted",
+      "because": "path string in mailroom_common/contracts.py",
+      "weight": 1
+    },
     {
       "source": "pkg-desk",
       "target": "cfg-review",
@@ -4483,6 +4499,13 @@
     {
       "source": "src-labels-readme",
       "target": "src-reports-labels-data-quality-2026-11-18",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-packages-common-readme",
+      "target": "cfg-contracts",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -11267,53 +11290,6 @@
     },
     {
       "community": 2,
-      "size": 34,
-      "label": "AGENTS.md: mailroom-dojo manual",
-      "by_type": {
-        "entity": 2,
-        "concept": 1,
-        "source": 29,
-        "synthesis": 2
-      },
-      "members": [
-        "pkg-common",
-        "pkg-dictionaries",
-        "req-r8",
-        "src-adr-0007-shared-leaf-packages",
-        "src-agents",
-        "src-claude",
-        "src-claude-agents-adversarial-reviewer",
-        "src-claude-agents-implementer",
-        "src-claude-agents-pre-pr-reviewer",
-        "src-claude-agents-runner",
-        "src-claude-agents-scoped-worker",
-        "src-claude-rules-code-mode",
-        "src-claude-rules-evidence-contract",
-        "src-claude-rules-file-organization",
-        "src-claude-rules-label-work",
-        "src-claude-rules-orchestration",
-        "src-claude-rules-parallel-work",
-        "src-claude-rules-pr-flow",
-        "src-claude-rules-roadmap-trackers",
-        "src-claude-rules-test-suite-upkeep",
-        "src-claude-rules-wiki-upkeep",
-        "src-file-organization-log",
-        "src-github-contributing",
-        "src-github-pull-request-template",
-        "src-github-pull-request-template-docs",
-        "src-github-pull-request-template-stage-gate",
-        "src-handoff-2026-11-18-shared-libs-and-dictionaries",
-        "src-packages-common-readme",
-        "src-packages-dictionaries-readme",
-        "src-readme",
-        "src-test-suite-log",
-        "src-tools-governance-readme",
-        "syn-package-architecture",
-        "syn-workspace-overview"
-      ]
-    },
-    {
-      "community": 3,
       "size": 31,
       "label": "Glossary",
       "by_type": {
@@ -11355,6 +11331,46 @@
       ]
     },
     {
+      "community": 3,
+      "size": 28,
+      "label": "AGENTS.md: mailroom-dojo manual",
+      "by_type": {
+        "concept": 1,
+        "source": 25,
+        "synthesis": 2
+      },
+      "members": [
+        "req-r8",
+        "src-agents",
+        "src-claude",
+        "src-claude-agents-adversarial-reviewer",
+        "src-claude-agents-implementer",
+        "src-claude-agents-pre-pr-reviewer",
+        "src-claude-agents-runner",
+        "src-claude-agents-scoped-worker",
+        "src-claude-rules-code-mode",
+        "src-claude-rules-evidence-contract",
+        "src-claude-rules-file-organization",
+        "src-claude-rules-label-work",
+        "src-claude-rules-orchestration",
+        "src-claude-rules-parallel-work",
+        "src-claude-rules-pr-flow",
+        "src-claude-rules-roadmap-trackers",
+        "src-claude-rules-test-suite-upkeep",
+        "src-claude-rules-wiki-upkeep",
+        "src-file-organization-log",
+        "src-github-contributing",
+        "src-github-pull-request-template",
+        "src-github-pull-request-template-docs",
+        "src-github-pull-request-template-stage-gate",
+        "src-readme",
+        "src-test-suite-log",
+        "src-tools-governance-readme",
+        "syn-package-architecture",
+        "syn-workspace-overview"
+      ]
+    },
+    {
       "community": 4,
       "size": 20,
       "label": "ADR-0011: Labels carry a tier: gold, gr…",
@@ -11384,6 +11400,24 @@
         "src-reports-labels-schema-calibration-2026-12-04",
         "syn-core-extraction-schemas",
         "syn-work-in-progress"
+      ]
+    },
+    {
+      "community": 5,
+      "size": 7,
+      "label": "mailroom_common (packages/common)",
+      "by_type": {
+        "entity": 3,
+        "source": 4
+      },
+      "members": [
+        "cfg-contracts",
+        "pkg-common",
+        "pkg-dictionaries",
+        "src-adr-0007-shared-leaf-packages",
+        "src-handoff-2026-11-18-shared-libs-and-dictionaries",
+        "src-packages-common-readme",
+        "src-packages-dictionaries-readme"
       ]
     }
   ]
