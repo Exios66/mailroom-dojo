@@ -49,12 +49,14 @@ selection, writes a new version of every lineage it reaches, even when no field 
 file is written under a temporary ``.partial`` name and renamed into place (the next write removes
 a stale one), and the log is appended after the files. A run whose process stops in between
 leaves unlogged files: the next run logs each one it derives byte for byte, and replaces one its
-changed inputs derive differently, under the same version number. A process that stops mid-append
+changed inputs derive differently, under the same version number. An unlogged file is taken for
+such output only when it is the version after the lineage's last logged one; any other is a
+stray every run refuses, since a lineage's versions run from v1 without a gap. A process that stops mid-append
 leaves a torn last log line, which every later write refuses until a person removes that line (it
 carries no committed version). Nothing is fsynced, so a power loss is not covered. Writes are not
 locked: run one derivation at a time. ``check_lineages`` lists every problem: a broken log chain,
-a lineage file with no matching entry, an entry with no matching file, an invalid lineage file,
-and a lineage whose derivation is stale.
+a lineage file with no matching entry, an entry with no matching file, a gap in a lineage's
+versions, an invalid lineage file, and a lineage whose derivation is stale.
 """
 
 from __future__ import annotations
@@ -1530,8 +1532,8 @@ _BASE_RE = re.compile(r"(?P<cls>[a-z0-9_]+)/(?P<lineage>core|families/[a-z0-9_]+
 
 
 def load_lineages(schema_dir: Path | str) -> Lineages:
-    """Read and validate every lineage file under ``schema_dir/<class>/``: each file's own
-    structure and hash, each family file's derivation from the core version it names, and each
+    """Read and validate every lineage file under ``schema_dir/<class>/``: each lineage's versions
+    run from v1 without a gap, and each file's own structure and hash, each family file's derivation from the core version it names, and each
     subclass file's from the core or family version it names. Raises ``ConfigError`` on the
     first invalid file."""
     schema_dir = Path(schema_dir)
@@ -1539,7 +1541,17 @@ def load_lineages(schema_dir: Path | str) -> Lineages:
     raws: list[tuple[LineageFile, dict[str, Any], Path]] = []
     for cls_dir in sorted(p for p in schema_dir.iterdir() if p.is_dir()):
         cls = cls_dir.name
-        for path, lineage in _lineage_paths(cls_dir):
+        paths = _lineage_paths(cls_dir)
+        found: dict[str, list[int]] = {}
+        for path, lineage in paths:
+            m = _FILE_RE.match(path.name)
+            assert m is not None
+            found.setdefault(lineage, []).append(int(m["version"]))
+        for lineage, versions in sorted(found.items()):
+            gap = _version_gap(f"{cls}/{lineage}", versions)
+            if gap is not None:
+                raise ConfigError(cls_dir, [gap])
+        for path, lineage in paths:
             rel = path.relative_to(schema_dir).as_posix()
             m = _FILE_RE.match(path.name)
             assert m is not None
@@ -1665,16 +1677,40 @@ def _latest_version(schema_dir: Path, cls: str, lineage: str) -> int:
     return max(versions, default=0)
 
 
+def _version_gap(lineage: str, versions: Iterable[int]) -> str | None:
+    """The problem with a lineage whose versions do not run from v1 without a gap, else None."""
+    present = set(versions)
+    missing = sorted(set(range(1, max(present, default=0) + 1)) - present)
+    if not missing:
+        return None
+    return f"{lineage}: versions must run from v1 without a gap; missing {', '.join(f'v{v}' for v in missing)}"
+
+
 def _choose(
     schema_dir: Path, cls: str, lineage: str, render: Callable[[int], str], logged: frozenset[str]
 ) -> tuple[int, str, bool, bool]:
     """Keep the latest version when the derivation renders it byte for byte; otherwise the next.
-    A latest version that is not in the log was written by a run that stopped before logging it:
-    it is not committed, so a changed derivation takes its number (and replaces it)."""
+    A latest version that is not in the log, and is the one after the last logged version, was
+    written by a run that stopped before logging it: it is not committed, so a changed derivation
+    takes its number (and replaces it). An unlogged latest version any higher is a stray, refused."""
     latest = _latest_version(schema_dir, cls, lineage)
     if latest:
-        text = render(latest)
         rel = f"{cls}/{lineage}.v{latest}.yaml"
+        if rel not in logged:
+            prefix = f"{cls}/{lineage}.v"
+            last_logged = max(
+                (int(r[len(prefix) : -5]) for r in logged if r.startswith(prefix) and r[len(prefix) : -5].isdigit()),
+                default=0,
+            )
+            if latest != last_logged + 1:
+                raise ConfigError(
+                    schema_dir / rel,
+                    [
+                        f"unlogged and not the next version after the last logged v{last_logged}; "
+                        "a person must remove it (a lineage's versions run from v1 without a gap)"
+                    ],
+                )
+        text = render(latest)
         if (schema_dir / rel).read_text(encoding="utf-8") == text:
             return latest, text, False, False
         if rel not in logged:
@@ -1861,6 +1897,15 @@ def check_lineages(planned: Sequence[PlannedFile], schema_dir: Path | str) -> li
         for path in sorted(cls_dir.rglob("*")):
             if path.is_file():
                 on_disk[path.relative_to(schema_dir).as_posix()] = sha256(path.read_bytes()).hexdigest()
+    versions: dict[str, list[int]] = {}
+    for rel in on_disk:
+        head, _, name = rel.rpartition("/")
+        if m := _FILE_RE.fullmatch(name):
+            versions.setdefault(f"{head}/{m['slug']}", []).append(int(m["version"]))
+    for lineage, found in sorted(versions.items()):
+        gap = _version_gap(lineage, found)
+        if gap is not None:
+            problems.append(gap)
     logged: dict[str, str] = {}
     for e in entries:
         if e.get("kind") != "derive":

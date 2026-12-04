@@ -669,6 +669,22 @@ def test_a_torn_last_log_line_is_refused_and_never_appended_to(tmp_path: Path, c
     assert log.read_bytes() == torn
 
 
+def test_a_stray_file_above_the_next_version_is_refused_not_adopted(tmp_path: Path) -> None:
+    """Regression (G2 review, finding 2): an unlogged email.v5 beside a logged v1 was taken for a
+    crashed run's output and replaced at v5; versions must run from v1 without a gap."""
+    derive_into(tmp_path)
+    (tmp_path / "letter/email.v5.yaml").write_text("stray\n")
+    sel = copy.deepcopy(SELECTION_RAW)
+    sel["classes"]["letter"]["core"] = sel["classes"]["letter"]["core"][:2]
+    with pytest.raises(ConfigError, match="not the next version"):
+        plan_lineages(inputs(selection=sel), tmp_path)
+    assert (tmp_path / "letter/email.v5.yaml").read_text() == "stray\n"
+    gap = "letter/email: versions must run from v1 without a gap; missing v2, v3, v4"
+    assert gap in check_lineages([], tmp_path)
+    with pytest.raises(ConfigError, match="without a gap"):
+        load_lineages(tmp_path)
+
+
 def test_a_lineage_file_with_no_log_entry_fails_the_check(tmp_path: Path) -> None:
     derive_into(tmp_path)
     shutil.copy(tmp_path / "letter/email.v1.yaml", tmp_path / "letter/email.v2.yaml")
