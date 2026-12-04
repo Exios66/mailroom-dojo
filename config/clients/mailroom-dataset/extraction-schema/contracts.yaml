@@ -16,7 +16,7 @@
 # Status: provisional until the owner approves the wording. Text marked "Guess:" in an open
 # question is an inference from the labels, not from a written rule.
 schema: mailroom-labels/field-contracts/v1
-version: "2026-12-04.1"
+version: "2026-12-04.2"
 status: provisional
 design: docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md
 sources:
@@ -59,6 +59,10 @@ sources:
     repository: Exios66/mailroom-dojo
     path: labels/hub-ccd040f6
     note: presence counts per field and subclass
+  rulings:
+    repository: Exios66/mailroom-dojo
+    path: docs/handoff/2026-12-04-field-contracts.md
+    note: the owner's answers of 2026-12-04 to the contracts' open questions
 type_rules:
   date: An ISO date, YYYY-MM-DD, written in the document as one complete calendar date. Never computed from a relative term, never a time of day.
   money: One number in dollars as stated (218440.00 for "$218,440.00"; a scale word written out, so "$2.5 million" is 2500000). 0 is a stated amount. Never a computed total, never converted from another currency.
@@ -146,7 +150,7 @@ contracts:
       - lesson: Only automobile documents carry an adjuster (150 of 300 auto documents; none of the Medicare, Part D or property ones); on the other templates the answer is empty, and a value there is scored as a hallucination.
         source: hub
     open_questions:
-      - Guess - which automobile template prints the adjuster (decision letter or claim record extract); no written rule names the line.
+      - Guess - the decision letter prints the adjuster and the claim record extract does not. The owner does not know; the Hub labels agree with it (all 150 auto documents without an adjuster have a pending determination, as an extract does, and every approved or denied one has an adjuster), but no document text was read to confirm the line.
   insurance_claim.insurer:
     type: name
     what: The insurer that holds the policy.
@@ -255,7 +259,12 @@ contracts:
           - a same-day hard deadline with a stated consequence ("until 4 PM today, or ...")
           - a received notice of default or breach that the reader must answer
     rating_method: Read the whole document. Find every statement of deadline, pressure or consequence that is put to the reader by this document (not quoted older mail, not the sender's own speed, not sales pressure in a mass mailing). Rate each against the flags and take the highest level any one of them reaches; with none, the document is routine. A level above routine needs a quote of at least three words that states the pressure, not a single keyword; routine needs a one-sentence basis instead of a quote.
-    scoring: ordinal_linear
+    scoring:
+      method: ordinal
+      # Credit by distance in levels: same level, one, two and three levels away.
+      credit_by_steps: [1.0, 0.667, 0.333, 0.0]
+      status: provisional
+      calibration: Equal steps are the starting point. Recalibrate from gold urgency labels once a gate round has them, using how often reviewers split between adjacent levels; the numbers then move to the threshold registry.
     lessons:
       - lesson: Promotional and bulk mail is routine by policy; an offer deadline, a countdown or a shouted URGENT in a mass mailing is sales pressure, not pressure on the reader.
         source: guide
@@ -268,7 +277,7 @@ contracts:
       - lesson: The labels are heavily routine (876 routine, 99 time-sensitive, 22 urgent, 3 critical of 1,000); a rater that leans on the default misses the rare levels, so read for the flags rather than for tone.
         source: near_gold_r3
     open_questions:
-      - The scoring rule ordinal_linear gives 1 on the same level, then 2/3, 1/3 and 0 for one, two and three steps away. The owner approves it or picks another; the Dojo scores urgency as an exact label until it implements this rule.
+      - The owner ruled that a near miss earns partial credit that falls with distance, set by the scale's design and calibrated. The credits above are the provisional start; the Dojo scores urgency as an exact label until it implements them.
       - Guess - the critical flags are inferred from the three critical labels and the guide's one-line definition; the guide gives no worked examples.
   correspondence.action_items:
     type: entity_list
@@ -286,7 +295,7 @@ contracts:
       - lesson: A request in quoted mail is not this document's action item unless the top note hands it to the reader.
         source: guide
     open_questions:
-      - The field is a list of free text, which the evidence rules fail as free_text; admitting it as an add-on (demand, meeting_request) needs the owner's simple-type decision first.
+      - The owner ruled it is not an add-on for now. It is a list of free text, which the evidence rules fail as free_text, and its values look too ambiguous to predict consistently. It is reconsidered only when verified label coverage and quality justify it and the definition of an action item is refined; the bar that certifies that is not set yet.
   # --- contract -------------------------------------------------------------------------------
   contract.parties:
     type: entity_list:name
@@ -449,12 +458,14 @@ contracts:
     what: What kind of rights instrument the record is.
     source: The title and the first recital.
     empty: Not expected on a rights instrument.
-    normalisation: One of the kinds the title states (warrant, rights plan, preferred stock, registration rights, specimen stock).
+    normalisation: The kind alone, in lower case (registration rights, warrant, rights plan, preferred stock, specimen stock certificate, unit purchase option), not the instrument's full title.
     lessons:
       - lesson: The kind the instrument's own title gives, not an exhibit caption.
         source: registry
+      - lesson: Ten of the 29 labels hold the full title with the kind in brackets ("amendment no. 1 to registration rights agreement (registration rights)") instead of the kind alone, so values that mean the same kind do not match.
+        source: near_gold_r3
     open_questions:
-      - Guess - the kinds are a short closed list in practice; whether to make the field a label with a vocabulary is the owner's call.
+      - The owner ruled it becomes a closed label when that makes sense and verified label coverage can benchmark it. Today it has 29 silver values and no gold, so it stays a name; the kinds listed under normalisation are the proposed vocabulary.
   corporate_record.registered_agent:
     type: name
     what: The registered agent for service of process.

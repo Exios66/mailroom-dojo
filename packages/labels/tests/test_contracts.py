@@ -101,7 +101,12 @@ def urgency(**override: Any) -> dict[str, Any]:
         "scale": levels,
         "levels": {name: {"definition": f"{name} level.", "flags": [f"a {name} flag"]} for name in levels},
         "rating_method": "Take the highest level any statement reaches.",
-        "scoring": "ordinal_linear",
+        "scoring": {
+            "method": "ordinal",
+            "credit_by_steps": [1.0, 0.667, 0.333, 0.0],
+            "status": "provisional",
+            "calibration": "Equal steps until gold labels calibrate them.",
+        },
     }
     body.update(override)
     raw = minimal()
@@ -165,22 +170,65 @@ def test_the_urgency_scale_is_the_profile_vocabulary_in_order(committed_profile:
     assert contract is not None and contract.scale is not None
     assert contract.scale.names == committed_profile.vocabularies["urgency"]
     assert all(level.definition and level.flags for level in contract.scale.levels)
-    assert contract.scale.scoring == "ordinal_linear"
+    scoring = contract.scale.scoring
+    assert (scoring.method, scoring.status) == ("ordinal", "provisional")
+    assert scoring.credit_by_steps[0] == 1.0 and scoring.calibration
 
 
-@given(st.permutations(range(4)))
-def test_ordinal_credit_falls_with_distance(order: list[int]) -> None:
-    """A near miss scores higher than a far miss; the same level scores 1, the far end 0."""
-    scale = parse_contracts(urgency(), load_profile(CLIENT / "profile.yaml"), digest="0" * 64).get(
-        "correspondence", "urgency"
-    )
-    assert scale is not None and scale.scale is not None
-    names = scale.scale.names
-    expected = names[order[0]]
-    credits = sorted((abs(order[0] - i), scale.scale.credit(expected, names[i])) for i in order)
-    assert credits[0] == (0, 1.0)
-    assert [c for _, c in credits] == sorted((c for _, c in credits), reverse=True)
-    assert scale.scale.credit(names[0], names[-1]) == 0.0
+@st.composite
+def credit_lists(draw: st.DrawFn) -> list[float]:
+    """A valid credit list for four levels: 1 first, then never rising, within 0 to 1."""
+    rest = sorted(draw(st.lists(st.floats(0.0, 1.0), min_size=3, max_size=3)), reverse=True)
+    return [1.0, *rest]
+
+
+@given(credit_lists(), st.permutations(range(4)))
+def test_ordinal_credit_is_the_credit_for_the_distance(credits: list[float], order: list[int]) -> None:
+    """The credit is the scale's own number for the distance in levels, so a near miss never
+    scores below a far miss and the same level scores 1."""
+    scoring = dict(urgency()["contracts"]["correspondence.urgency"]["scoring"], credit_by_steps=credits)
+    contract = parse_contracts(
+        urgency(scoring=scoring), load_profile(CLIENT / "profile.yaml"), digest="0" * 64
+    ).get("correspondence", "urgency")
+    assert contract is not None and contract.scale is not None
+    names = contract.scale.names
+    expected = order[0]
+    for i in order:
+        assert contract.scale.credit(names[expected], names[i]) == credits[abs(expected - i)]
+    by_distance = [contract.scale.credit(names[0], names[i]) for i in range(4)]
+    assert by_distance[0] == 1.0
+    assert by_distance == sorted(by_distance, reverse=True)
+
+
+@pytest.mark.parametrize(
+    ("credits", "problem"),
+    [
+        ([1.0, 0.5, 0.0], "must hold 4 credits, one per distance 0 to 3"),
+        ([0.9, 0.5, 0.2, 0.0], "must start at 1, stay within 0 to 1 and never rise"),
+        ([1.0, 0.2, 0.5, 0.0], "must start at 1, stay within 0 to 1 and never rise"),
+        ([1.0, 0.5, 0.0, -0.5], "must start at 1, stay within 0 to 1 and never rise"),
+        ([1.0, "half", 0.0, 0.0], "must list one number per distance in levels"),
+    ],
+)
+def test_a_bad_credit_list_is_refused(committed_profile: ClientProfile, credits: Any, problem: str) -> None:
+    scoring = dict(urgency()["contracts"]["correspondence.urgency"]["scoring"], credit_by_steps=credits)
+    assert problems_of(urgency(scoring=scoring), committed_profile) == [
+        f"contracts.correspondence.urgency.scoring.credit_by_steps: {problem}"
+    ]
+
+
+def test_scoring_needs_a_known_method_a_status_and_a_calibration(committed_profile: ClientProfile) -> None:
+    scoring = {
+        "method": "exact",
+        "credit_by_steps": [1.0, 0.5, 0.25, 0.0],
+        "status": "final",
+        "calibration": " ",
+    }
+    assert problems_of(urgency(scoring=scoring), committed_profile) == [
+        "contracts.correspondence.urgency.scoring.method: must be one of ['ordinal']",
+        "contracts.correspondence.urgency.scoring.status: must be one of ['provisional', 'approved']",
+        "contracts.correspondence.urgency.scoring.calibration: must be non-blank text",
+    ]
 
 
 def test_prompt_facing_text_names_no_provider_model_or_path(committed_profile: ClientProfile) -> None:
@@ -320,7 +368,7 @@ def test_a_level_without_flags_and_an_unknown_scoring_are_both_listed(
     raw["contracts"]["correspondence.urgency"]["levels"]["urgent"]["flags"] = []
     assert problems_of(raw, committed_profile) == [
         "contracts.correspondence.urgency.levels.urgent.flags: must list at least one non-blank flag",
-        "contracts.correspondence.urgency.scoring: must be one of ['ordinal_linear']",
+        "contracts.correspondence.urgency.scoring: must map method, credit_by_steps, status and calibration",
     ]
 
 

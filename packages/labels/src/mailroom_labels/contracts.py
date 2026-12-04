@@ -6,7 +6,7 @@ the field is, where the value comes from (with per-subclass sources where templa
 what an empty answer means, how a value is normalised, the known failure patterns as lessons
 that each name their source, and the questions still open for the owner. A judged field (today
 correspondence ``urgency``) also carries an ordered scale: a definition and concrete flags per
-level, one rating method and an ordinal scoring rule.
+level, one rating method and an ordinal scoring rule (a credit per distance in levels).
 
 The contracts are the single source the labeler and reviewer prompts are generated from, so
 ``load_contracts`` refuses anything a prompt could not rest on: a field or subclass the client
@@ -40,7 +40,8 @@ _CONTRACT_REQUIRED = ("type", "what", "source", "empty", "normalisation", "lesso
 _SCALE_KEYS = {"scale", "levels", "rating_method", "scoring"}
 _CONTRACT_KEYS = set(_CONTRACT_REQUIRED) | {"by_subclass", "open_questions"} | _SCALE_KEYS
 _LEVEL_KEYS = {"definition", "flags"}
-_SCORING_KINDS = ("ordinal_linear",)
+_SCORING_KEYS = {"method", "credit_by_steps", "status", "calibration"}
+_SCORING_METHODS = ("ordinal",)
 
 
 @dataclass(frozen=True)
@@ -61,23 +62,34 @@ class Level:
 
 
 @dataclass(frozen=True)
+class Scoring:
+    """How a prediction on the scale scores: ``credit_by_steps[n]`` is the credit when the
+    prediction is ``n`` levels away from the expected level (1 on the same level, never rising
+    with distance). The numbers are calibrated to the scale, so they carry their own status."""
+
+    method: str
+    credit_by_steps: tuple[float, ...]
+    status: str
+    calibration: str
+
+
+@dataclass(frozen=True)
 class Scale:
     """An ordered scale, lowest first, with one rating method and an ordinal scoring rule."""
 
     levels: tuple[Level, ...]
     rating_method: str
-    scoring: str
+    scoring: Scoring
 
     @property
     def names(self) -> tuple[str, ...]:
         return tuple(level.name for level in self.levels)
 
     def credit(self, expected: str, predicted: str) -> float:
-        """The ordinal credit of ``predicted`` against ``expected``: 1 on the same level, 0 at
-        the far end, falling linearly with the number of steps between them."""
+        """The ordinal credit of ``predicted`` against ``expected``: the scoring's credit for the
+        number of levels between them."""
         names = self.names
-        steps = abs(names.index(expected) - names.index(predicted))
-        return 1.0 - steps / (len(names) - 1)
+        return self.scoring.credit_by_steps[abs(names.index(expected) - names.index(predicted))]
 
 
 @dataclass(frozen=True)
@@ -175,11 +187,43 @@ def _scale(
             flags = []
         levels.append(Level(name, definition, tuple(f.strip() for f in flags)))
     rating = _text(raw.get("rating_method"), f"{where}.rating_method", problems)
-    scoring = raw.get("scoring")
-    if scoring not in _SCORING_KINDS:
-        problems.append(f"{where}.scoring: must be one of {list(_SCORING_KINDS)}")
-        scoring = ""
-    return Scale(tuple(levels), rating, str(scoring))
+    scoring = _scoring(raw.get("scoring"), f"{where}.scoring", len(names), problems)
+    return Scale(tuple(levels), rating, scoring)
+
+
+def _scoring(raw: Any, where: str, n_levels: int, problems: list[str]) -> Scoring:
+    """An ordinal scoring rule: one credit per distance in levels, from 1 down, never rising."""
+    if not isinstance(raw, Mapping):
+        problems.append(f"{where}: must map method, credit_by_steps, status and calibration")
+        return Scoring("", (), "", "")
+    _unknown(raw, _SCORING_KEYS, where, problems)
+    method = raw.get("method")
+    if method not in _SCORING_METHODS:
+        problems.append(f"{where}.method: must be one of {list(_SCORING_METHODS)}")
+    credits_raw = raw.get("credit_by_steps")
+    credits: tuple[float, ...] = ()
+    if not (
+        isinstance(credits_raw, list)
+        and all(isinstance(c, (int, float)) and not isinstance(c, bool) for c in credits_raw)
+    ):
+        problems.append(f"{where}.credit_by_steps: must list one number per distance in levels")
+    else:
+        credits = tuple(float(c) for c in credits_raw)
+        if n_levels and len(credits) != n_levels:
+            problems.append(
+                f"{where}.credit_by_steps: must hold {n_levels} credits, one per distance 0 to {n_levels - 1}"
+            )
+        elif credits and (
+            credits[0] != 1.0
+            or any(not 0.0 <= c <= 1.0 for c in credits)
+            or any(b > a for a, b in zip(credits, credits[1:], strict=False))
+        ):
+            problems.append(f"{where}.credit_by_steps: must start at 1, stay within 0 to 1 and never rise")
+    status = raw.get("status")
+    if status not in STATUSES:
+        problems.append(f"{where}.status: must be one of {list(STATUSES)}")
+    calibration = _text(raw.get("calibration"), f"{where}.calibration", problems)
+    return Scoring(str(method or ""), credits, str(status or ""), calibration)
 
 
 def _contract(

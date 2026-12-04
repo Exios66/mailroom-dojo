@@ -157,11 +157,11 @@ committed (provisional) contracts moves only the committed-file tests.
 | The committed file loads against the profile; every type is the profile's and every contract has a lesson | `test_the_committed_contracts_load_against_the_profile` |
 | Every proposed core and add-on field, and every field the evidence report passes or leaves to the gold gate, has a contract | `test_every_proposed_core_and_add_on_field_has_a_contract`, `test_every_field_the_evidence_report_passes_or_leaves_to_the_gate_has_a_contract` |
 | Every field the rules say needs a contract has its full scale; the urgency scale is the profile vocabulary in order | `test_every_field_the_rules_say_needs_a_contract_has_its_scale`, `test_the_urgency_scale_is_the_profile_vocabulary_in_order` |
-| Ordinal credit is 1 on the same level, 0 at the far end and never rises with distance (property) | `test_ordinal_credit_falls_with_distance` |
+| Ordinal credit is the scale's own credit for the distance in levels: 1 on the same level, never rising with distance (property); a credit list of the wrong length, not starting at 1, rising or out of range, and scoring without a known method, status or calibration, are refused | `test_ordinal_credit_is_the_credit_for_the_distance`, `test_a_bad_credit_list_is_refused`, `test_scoring_needs_a_known_method_a_status_and_a_calibration` |
 | Prompt-facing text names no provider, model or repository path (with a positive control) | `test_prompt_facing_text_names_no_provider_model_or_path`, `test_the_word_check_sees_a_planted_name` |
-| The loader refuses an unknown field, a type other than the profile's, an unknown subclass, a lesson without a declared source, no lesson, a blank or missing part, an unknown key, a type without a type rule, a partial scale, a scale that is not the vocabulary, levels that do not match the scale, a level without flags, an unknown scoring rule, a bad top level, a duplicate key and an unreadable file | `test_a_field_the_profile_does_not_define_is_refused` and the other refusal tests in the file |
+| The loader refuses an unknown field, a type other than the profile's, an unknown subclass, a lesson without a declared source, no lesson, a blank or missing part, an unknown key, a type without a type rule, a partial scale, a scale that is not the vocabulary, levels that do not match the scale, a level without flags, a scoring rule that is not a mapping, a bad top level, a duplicate key and an unreadable file | `test_a_field_the_profile_does_not_define_is_refused` and the other refusal tests in the file |
 
-Mutation shown red: drop the type check (`test_a_type_other_than_the_profiles_is_refused` fails).
+Mutations shown red: drop the type check (`test_a_type_other_than_the_profiles_is_refused` fails); score urgency linearly instead of by the contract's credits (`test_ordinal_credit_is_the_credit_for_the_distance` fails).
 
 ## Evidence excerpt cap (owner ruling on the near-gold re-import)
 
