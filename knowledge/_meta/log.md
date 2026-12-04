@@ -102,3 +102,14 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
 - `tools/wiki/wiki.py graph`: 126 nodes (8 synthesis), 0 dangling; 155 typed relations,
   inference rate 17%.
 - Safety scan: none.
+
+## [2026-12-04] lint | status pages checked against GitHub after the pre-PR review
+
+- Fetched every branch and listed the open PRs from GitHub: #16, #17, #18, #19, #20, #22.
+- [[syn-work-in-progress]]: #20 at `a5a813c` (near-gold r4), #22 added (MAUD and CUAD
+  design, draft, stacked on `claude/gallant-knuth-pt23ag`), #16 waits on its archive design
+  and review, G2 branch at `1d0e6fd`, tracking issue #21 named.
+- [[syn-core-extraction-schemas]]: heads updated, #21 named as the authoritative roadmap,
+  #22 path added, r3 follow-ups removed. [[syn-workspace-overview]] names the status pages.
+- `make wiki` from `origin/main` at `bbe0d05`: lint `Total: 0 issue(s) found` (129 pages);
+  graph 126 nodes, 879 edges, 0 dangling.

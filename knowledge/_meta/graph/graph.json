@@ -1,8 +1,8 @@
 {
   "stats": {
     "nodes": 126,
-    "edges": 877,
-    "communities": 5,
+    "edges": 879,
+    "communities": 6,
     "dangling": 0,
     "relations_total": 155,
     "relations_inferred_or_ambiguous": 27
@@ -654,7 +654,7 @@
       "subtype": null,
       "title": "Core extraction schemas",
       "status": "draft",
-      "community": 1
+      "community": 5
     },
     {
       "id": "syn-dojo",
@@ -702,7 +702,7 @@
       "subtype": null,
       "title": "Work in progress",
       "status": "draft",
-      "community": 1
+      "community": 5
     },
     {
       "id": "syn-workspace-overview",
@@ -6021,7 +6021,7 @@
       "target": "syn-core-extraction-schemas",
       "relation_type": "wikilink",
       "confidence": "extracted",
-      "weight": 3
+      "weight": 5
     },
     {
       "source": "syn-work-in-progress",
@@ -6341,6 +6341,20 @@
     {
       "source": "syn-workspace-overview",
       "target": "term-dojo",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-workspace-overview",
+      "target": "syn-work-in-progress",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-workspace-overview",
+      "target": "syn-core-extraction-schemas",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -7340,14 +7354,14 @@
       "degree": 42
     },
     {
+      "id": "syn-workspace-overview",
+      "type": "synthesis",
+      "degree": 39
+    },
+    {
       "id": "pkg-record",
       "type": "entity",
       "degree": 38
-    },
-    {
-      "id": "syn-workspace-overview",
-      "type": "synthesis",
-      "degree": 37
     },
     {
       "id": "req-r4",
@@ -7542,17 +7556,14 @@
     },
     {
       "community": 1,
-      "size": 33,
+      "size": 31,
       "label": "Glossary",
       "by_type": {
         "source": 1,
-        "synthesis": 2,
         "concept": 30
       },
       "members": [
         "src-glossary",
-        "syn-core-extraction-schemas",
-        "syn-work-in-progress",
         "term-backend",
         "term-blob",
         "term-client-profile",
@@ -7679,6 +7690,18 @@
         "src-handoff-2026-11-18-labels",
         "src-labels-readme",
         "src-reports-labels-data-quality-2026-11-18"
+      ]
+    },
+    {
+      "community": 5,
+      "size": 2,
+      "label": "Core extraction schemas",
+      "by_type": {
+        "synthesis": 2
+      },
+      "members": [
+        "syn-core-extraction-schemas",
+        "syn-work-in-progress"
       ]
     }
   ]

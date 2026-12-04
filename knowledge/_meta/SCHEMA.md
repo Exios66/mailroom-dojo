@@ -166,7 +166,7 @@ branch, otherwise in a small `docs(wiki)` pull request soon after):
 |:---|:---|
 | A pull request opens, changes scope or is closed unmerged | Its row in [[syn-work-in-progress]] (branch, head sha, what it holds, what it waits on) |
 | A pull request merges into `main` | Ingest (workflow 1), the synthesis pages its row names, move the row out of [[syn-work-in-progress]], a log entry |
-| A schema version, contract or schema rollout step is finished | [[syn-core-extraction-schemas]]: the path, the branch or merged commit, and the step moved from "ahead" to "done" |
+| A schema version, contract or schema rollout step is finished | [[syn-core-extraction-schemas]]: the path, the branch or merged commit, and the step moved from "ahead" to "done"; and the tracking issue #21 (its round log and the pinned link to the new version), which sandbox maintainers read |
 | A doc, ADR or plan the wiki cites is renamed, moved or superseded | Ingest; fix the synthesis pages that named it |
 | A synthesis statement turns out wrong | Fix the page (or the source doc, in its own PR, when the source is wrong), bump `updated` |
 
@@ -174,13 +174,16 @@ branch, otherwise in a small `docs(wiki)` pull request soon after):
 once a week while work is active, run:
 
 ```bash
-git fetch origin main
+git fetch origin                                  # every branch, not only main
 grep '^- Ref' knowledge/_meta/log.md | tail -1    # sha of the last ingest
 git rev-parse --short origin/main                 # differs: re-ingest
 make wiki-check                                   # lint and generator tests
+gh api 'repos/Exios66/mailroom-dojo/pulls?state=open&per_page=100' \
+  --jq '.[] | "#\(.number) \(.head.ref) \(.head.sha[0:7]) \(.title)"'
 ```
 
-and compare [[syn-work-in-progress]] with the open pull requests and their head shas. Then
+and compare [[syn-work-in-progress]] with that list of open pull requests and their head
+shas, taken from GitHub, not from local branch refs that may be out of date. Then
 repair what you found: re-ingest when the shas differ, fix every lint issue (broken links,
 frontmatter), refresh rows whose head sha moved, and drop facts the docs no longer support.
 Never hand-edit a generated page to repair it; fix the generator or the source, then

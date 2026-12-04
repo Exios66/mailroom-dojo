@@ -20,13 +20,16 @@ The full workflows are in `knowledge/_meta/SCHEMA.md`.
 ## Keep it current
 
 - **Regular check**, at the start of every task that will open a pull request and at least
-  weekly while work is active: compare the last ingest sha in `knowledge/_meta/log.md`
-  with `git rev-parse --short origin/main`, run `make wiki-check`, and compare
-  `syn-work-in-progress.md` with the open pull requests. Repair what is stale or broken
-  and append a `lint` entry to the log (SCHEMA, "Keeping the wiki current").
+  weekly while work is active: `git fetch origin` (every branch), compare the last ingest
+  sha in `knowledge/_meta/log.md` with `git rev-parse --short origin/main`, run
+  `make wiki-check`, and compare `syn-work-in-progress.md` with the open pull requests and
+  their head shas as GitHub lists them (the command is in the SCHEMA), never with local
+  refs alone. Repair what is stale or broken and append a `lint` entry to the log (SCHEMA,
+  "Keeping the wiki current").
 - **On events:** a pull request opened, merged or closed, a schema version or rollout step
   finished, or a cited doc moved: update the page the SCHEMA's table names for that event,
-  in the same pull request when it can be.
+  in the same pull request when it can be. A finished schema version also goes into the
+  tracking issue #21 (round log and pinned link), where the sandbox maintainers look.
 - **Repairs:** never hand-edit generated pages or graph exports; fix the source or the
   generator and re-ingest (`git fetch origin main`, then `make wiki`). Synthesis pages are
   edited by hand, stay `status: draft` until a person reviews them, and label anything
