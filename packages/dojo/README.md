@@ -176,7 +176,8 @@ mailroom-dojo fit --check --rows <rows.jsonl> [--labels-manifest <manifest>]   #
   ceiling or the AUROC floor outside [0, 1]) is refused naming the entry, and a fit whose numbers
   would not be finite (spend near the float maximum) naming the decision point. Every refusal
   is exit 2 with a message; an input error no check names prints only its kind, never the raw
-  input. The report is rendered before either file is written, and a rewritten file keeps the
+  input. `--out` and `--report` naming the same file is refused before anything is written.
+  The report is rendered before either file is written, and a rewritten file keeps the
   old one's mode (`0644` when new).
 - **Per class.** The signal check first: the AUROC of the score for "safe to archive" (not a
   wrong archive, no missed key field) and its one-sided lower bound (from the larger of the

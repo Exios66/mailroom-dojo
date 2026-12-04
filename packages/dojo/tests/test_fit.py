@@ -526,6 +526,18 @@ def test_fitted_file_and_report_are_synced_before_the_rename(workspace, tmp_path
     assert not [path.name for path in tmp_path.iterdir() if path.name.endswith(".tmp")]
 
 
+@pytest.mark.parametrize("spelling", ["same", "via-parent"])
+def test_cli_refuses_a_report_at_the_fitted_file(workspace, capsys, spelling):
+    """Regression (PR #67 review): --report at the --out path overwrote the fitted file with the
+    report and still said it wrote it; refused before anything is written, however spelled."""
+    out = workspace["out"]
+    report = out if spelling == "same" else out.parent / ".." / out.parent.name / out.name
+    assert run(workspace, "--report", str(report)) == 2
+    err = capsys.readouterr().err
+    assert "--out and --report name the same file" in err
+    assert not out.exists()
+
+
 def set_registry_value(registry: Path, key: str, value: str) -> None:
     """Set one registry entry's ``value`` in the copied registry's text (inline or wrapped form)."""
     text = registry.read_text(encoding="utf-8")
