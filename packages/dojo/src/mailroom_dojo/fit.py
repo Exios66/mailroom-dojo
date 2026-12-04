@@ -29,9 +29,13 @@ Lines file, and returns the fitted document:
 
 The fit reads gold and ground-truth rows only (ADR-0011) and dev rows only: a silver row, or a
 row of any other split (the test split never feeds a fit; the held-out split is never read), is
-refused with the count. :func:`write_fitted` writes canonical YAML (sorted keys), so the same
-inputs give the same bytes; :func:`check` names each input whose hash has moved since a file
-was written. The command line is ``mailroom-dojo fit`` (:mod:`mailroom_dojo.cli`).
+refused with the count. Every registry value the fit reads is checked against its domain (a
+cost or sweep value at least 0, ``dollars_per_review`` above 0, ``folds`` at least 2,
+``confidence`` inside (0, 1), the ceiling and the AUROC floor inside [0, 1]), and a value
+outside it is a :class:`ConfigError` naming the entry. :func:`write_fitted` writes canonical
+YAML (sorted keys), so the same inputs give the same bytes; :func:`check` names each input
+whose hash has moved since a file was written. The command line is ``mailroom-dojo fit``
+(:mod:`mailroom_dojo.cli`).
 """
 
 from __future__ import annotations
@@ -39,6 +43,7 @@ from __future__ import annotations
 import dataclasses
 import math
 import numbers
+import operator
 import os
 import random
 import re
@@ -162,8 +167,13 @@ def _row(data: Any, where: dict[str, Any]) -> FitRow:
     tier = _text(data["label_tier"], "label_tier", where)
     if tier not in LABEL_TIERS:
         raise ConfigError(f"label_tier must be one of {', '.join(LABEL_TIERS)}", **where)
+    doc_id = _text(data["doc_id"], "doc_id", where)
+    try:
+        doc_id.encode("utf-8")
+    except UnicodeEncodeError:  # a lone surrogate: JSON allows it, UTF-8 and the rows hash do not
+        raise ConfigError("doc_id must be UTF-8 text", **where) from None
     return FitRow(
-        doc_id=_text(data["doc_id"], "doc_id", where),
+        doc_id=doc_id,
         doc_class=_token(data["doc_class"], "doc_class", where),
         score=_number(data["score"], "score", where),
         archive_wrong=_flag(data["archive_wrong"], "archive_wrong", where),
@@ -197,6 +207,10 @@ def read_fit_rows(path: str | Path) -> list[FitRow]:
             rows.append(row)
     except IntegrityError as error:
         raise ConfigError("the fit rows file is not valid JSON Lines", **error.context) from error
+    except RecursionError:
+        raise ConfigError(
+            "a fit row is nested too deeply to read", path=str(path), row=len(rows) + 1
+        ) from None
     return rows
 
 
@@ -292,10 +306,49 @@ def _projection(fits: Sequence[ClassFit], rows: Sequence[FitRow], bound: _SpendB
     }
 
 
-def _whole(value: Any, entry_id: str) -> int:
+def _whole(value: Any, entry_id: str, *, at_least: int | None = None) -> int:
     if isinstance(value, bool) or not isinstance(value, numbers.Integral):
         raise ConfigError("the fit needs a whole number here", entry=entry_id)
+    if at_least is not None and value < at_least:
+        raise ConfigError(
+            f"the fit needs a whole number of at least {at_least} here", entry=entry_id, value=value
+        )
     return int(value)
+
+
+_HOLDS = {"at least": operator.ge, "above": operator.gt, "at most": operator.le, "below": operator.lt}
+
+
+def _real(
+    value: Any,
+    entry_id: str,
+    *,
+    at_least: float | None = None,
+    above: float | None = None,
+    at_most: float | None = None,
+    below: float | None = None,
+) -> float:
+    """A registry number checked against its domain; a value outside it is a ConfigError naming the entry."""
+    if isinstance(value, bool) or not isinstance(value, numbers.Real) or not _fits_a_float(value):
+        raise ConfigError("the fit needs a finite number here", entry=entry_id)
+    number = float(value)
+    limits = [
+        (word, limit)
+        for word, limit in (("at least", at_least), ("above", above), ("at most", at_most), ("below", below))
+        if limit is not None
+    ]
+    if not all(_HOLDS[word](number, limit) for word, limit in limits):
+        domain = " and ".join(f"{word} {limit:g}" for word, limit in limits)
+        raise ConfigError(f"the fit needs a number {domain} here", entry=entry_id, value=number)
+    return number
+
+
+#: Each cost's domain: what :class:`~mailroom_dojo.statistics.cost.Costs` accepts.
+COST_DOMAINS: dict[str, dict[str, float]] = {
+    "wrong_archive": {"at_least": 0.0},
+    "missed_key_field": {"at_least": 0.0},
+    "dollars_per_review": {"above": 0.0},
+}
 
 
 def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str, str]) -> dict[str, Any]:
@@ -313,30 +366,43 @@ def fit(registry_path: str | Path, rows_path: str | Path, *, inputs: Mapping[str
     costs_used = {name: _entry(registry, f"costs.{name}") for name in COST_IDS}
     method = {name: _entry(registry, f"method.{name}") for name in METHOD_IDS}
     policy = {name: _entry(registry, f"policy.{name}") for name in POLICY_IDS}
-    costs = Costs(**{name: float(entry["value"]) for name, entry in costs_used.items()})
+    costs = Costs(
+        **{
+            name: _real(entry["value"], f"costs.{name}", **COST_DOMAINS[name])
+            for name, entry in costs_used.items()
+        }
+    )
     arguments: dict[str, Any] = {
-        "folds": _whole(method["folds"]["value"], "method.folds"),
+        "folds": _whole(method["folds"]["value"], "method.folds", at_least=2),
         "seed": _whole(method["seed"]["value"], "method.seed"),
-        "confidence": float(method["confidence"]["value"]),
-        "min_documents": _whole(method["min_documents"]["value"], "method.min_documents"),
-        "signal_min_auroc_lower": float(method["signal_min_auroc_lower"]["value"]),
-        "review_ceiling_share": float(policy["review_ceiling_share"]["value"]),
+        "confidence": _real(method["confidence"]["value"], "method.confidence", above=0.0, below=1.0),
+        "min_documents": _whole(method["min_documents"]["value"], "method.min_documents", at_least=0),
+        "signal_min_auroc_lower": _real(
+            method["signal_min_auroc_lower"]["value"],
+            "method.signal_min_auroc_lower",
+            at_least=0.0,
+            at_most=1.0,
+        ),
+        "review_ceiling_share": _real(
+            policy["review_ceiling_share"]["value"], "policy.review_ceiling_share", at_least=0.0, at_most=1.0
+        ),
     }
     bound = _SpendBound(
         seed=arguments["seed"],
-        resamples=_whole(method["spend_bootstrap_resamples"]["value"], "method.spend_bootstrap_resamples"),
+        resamples=_whole(
+            method["spend_bootstrap_resamples"]["value"], "method.spend_bootstrap_resamples", at_least=1
+        ),
         confidence=arguments["confidence"],
     )
-    if bound.resamples < 1:
-        raise ConfigError(
-            "the spend bound needs at least one resample", entry="method.spend_bootstrap_resamples"
-        )
     registered = [entry_id.removeprefix("fitted.") for entry_id in registry.fitted_ids()]
     unknown = sorted({row.decision_point for row in rows} - set(registered))
     if unknown:
         raise ConfigError("rows name a decision point the registry does not hold", decision_points=unknown)
     sweeps = {
-        name: [float(value) for value in registry.costs.entries[name].sweep]
+        name: [
+            _real(value, f"costs.{name}", **COST_DOMAINS[name])
+            for value in registry.costs.entries[name].sweep
+        ]
         for name in COST_IDS
         if costs_used[name]["provisional"]
     }

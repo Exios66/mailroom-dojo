@@ -78,6 +78,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     except (ConfigError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
+    # Input errors no check named. Their text can carry raw input (a document id, a value), so
+    # only their kind is printed.
+    except RecursionError:
+        print("error: an input is nested too deeply to read", file=sys.stderr)
+        return 2
+    except OverflowError:
+        print("error: an input number is too large to compute with", file=sys.stderr)
+        return 2
+    except UnicodeError:
+        print("error: an input holds text that is not valid UTF-8", file=sys.stderr)
+        return 2
+    except ValueError:
+        print("error: an input value is outside its domain", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

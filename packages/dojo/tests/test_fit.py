@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import os
 import random
+import re
 import shutil
 from pathlib import Path
 
@@ -402,3 +403,92 @@ def test_fitted_file_and_report_are_synced_before_the_rename(workspace, tmp_path
     assert workspace["out"].read_bytes() == fitted_before
     assert report.read_text(encoding="utf-8") == "old report\n"
     assert not [path.name for path in tmp_path.iterdir() if path.name.endswith(".tmp")]
+
+
+def set_registry_value(registry: Path, key: str, value: str) -> None:
+    """Set one registry entry's ``value`` in the copied registry's text (inline or wrapped form)."""
+    text = registry.read_text(encoding="utf-8")
+    changed, count = re.subn(rf"(\b{re.escape(key)}:\s*\{{value: )[^,]+", rf"\g<1>{value}", text, count=1)
+    assert count == 1, key
+    registry.write_text(changed, encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("entry_id", "value"),
+    [
+        ("policy.review_ceiling_share", "1.5"),
+        ("policy.review_ceiling_share", "-0.1"),
+        ("method.folds", "1"),
+        ("method.confidence", "1.0"),
+        ("method.min_documents", "-1"),
+        ("method.signal_min_auroc_lower", "1.5"),
+        ("costs.wrong_archive", "-1"),
+        ("costs.missed_key_field", "-0.5"),
+        ("costs.dollars_per_review", "0"),
+    ],
+    ids=lambda item: str(item),
+)
+def test_cli_refuses_a_registry_value_outside_its_domain(workspace, capsys, entry_id, value):
+    """Regression (fit review 2, finding 1): an out-of-range registry value escaped as a raw ValueError.
+
+    Each is now a ConfigError naming the registry entry, exit 2, and no fitted file is written.
+    """
+    set_registry_value(workspace["registry"], entry_id.split(".", 1)[1], value)
+    assert run(workspace) == 2
+    err = capsys.readouterr().err
+    assert err.startswith("error: ") and f"entry='{entry_id}'" in err
+    assert not workspace["out"].exists()
+
+
+def test_cli_refuses_a_negative_sweep_value(workspace, capsys):
+    """A provisional cost's sweep value is fitted too, so it has the cost's own domain."""
+    text = workspace["registry"].read_text(encoding="utf-8")
+    workspace["registry"].write_text(text.replace("sweep: [5, 10,", "sweep: [-5, 10,", 1), encoding="utf-8")
+    assert run(workspace) == 2
+    assert "entry='costs.wrong_archive'" in capsys.readouterr().err
+
+
+def test_cli_refuses_a_document_id_that_is_not_utf8_text(workspace, capsys):
+    """Regression (fit review 2, finding 1): a lone surrogate in doc_id escaped from the rows hash
+    as a raw UnicodeEncodeError; it is refused with its row number, and the id is not echoed."""
+    rows = synthetic_rows()
+    rows[3]["doc_id"] = "doc-\ud800"
+    write_rows(workspace["rows"], rows)
+    assert run(workspace) == 2
+    err = capsys.readouterr().err
+    assert "doc_id must be UTF-8 text" in err and "row=4" in err
+    assert "ud800" not in err
+
+
+def test_cli_refuses_a_row_nested_too_deeply(workspace, capsys):
+    """Regression (fit review 2, finding 1): deep nesting escaped from the JSON parser as a raw
+    RecursionError; it is refused with its row number."""
+    lines = workspace["rows"].read_text(encoding="utf-8").splitlines(keepends=True)
+    lines.insert(2, "[" * 100_000 + "]" * 100_000 + "\n")
+    workspace["rows"].write_text("".join(lines), encoding="utf-8")
+    assert run(workspace) == 2
+    err = capsys.readouterr().err
+    assert "nested too deeply" in err and "row=3" in err
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        ValueError("raw input text"),
+        OverflowError("raw input text"),
+        RecursionError("raw input text"),
+        UnicodeEncodeError("utf-8", "raw input text", 0, 1, "surrogates not allowed"),
+    ],
+    ids=lambda error: type(error).__name__,
+)
+def test_cli_turns_an_unexpected_input_error_into_exit_2(workspace, capsys, monkeypatch, error):
+    """The CLI promises exit 2 with a message for a bad input: an input error no check caught is
+    still exit 2, named by its kind, and never echoes the raw input text."""
+
+    def fail(*args, **kwargs):
+        raise error
+
+    monkeypatch.setattr(fit_module, "fit", fail)
+    assert run(workspace) == 2
+    err = capsys.readouterr().err
+    assert err.startswith("error: ") and "raw input text" not in err
