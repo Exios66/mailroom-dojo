@@ -1,5 +1,7 @@
 # Plan: core extraction schema and field admission
 
+**Decision records:** [ADR-0009](../adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md), [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md).
+
 > **Amended 2026-12-03.** `2026-12-03-gold-gate-and-subclass-schemas-design.md` changes steps 0.1, 3 and 4: schema files become per-class and per-subclass lineages, the `staged` rc.19 snapshot is imported, and admission reads gold and ground truth. Do not build steps 3 and 4 from this plan alone; the gold gate build plan (to follow) restates them. See `docs/plans/README.md` for what is current.
 
 Date: 2026-12-03. Design: `docs/plans/2026-12-03-core-extraction-schema-design.md` (approved by

@@ -172,3 +172,22 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
 - [[syn-core-extraction-schemas]]: the v1 files, rules, code and hand-off point at #29;
   the evidence report row names the 2026-12-04 report; the add status says what each
   candidate waits on.
+
+## [2026-12-04] ingest | main after #26, #28, #29 and #30
+
+- #26 squash-merged as `d9a38e5`, #28 as `b56b57e`, #30 as `93bb5bf` and #29 as `5b481c0`;
+  the last ingest was at `35e744a`.
+- Ref `origin/main` at `5b481c0` (`git fetch origin main`, then `make wiki`).
+- 84 documents read; 148 generated pages: 84 source, 16 entity, 48 concept. 785 wikilinks.
+  New: source pages for the file-organization, label-work, parallel-work and test-suite
+  rules, the two upkeep logs, the round-one gold gate packet README and reviewer prompt,
+  the schema-lineages hand-off, and the 2026-12-04 field evidence and schema calibration
+  reports.
+- `tools/wiki/wiki.py lint`: 0 issues, no orphan pages; 159 pages. Safety scan: none.
+- Open PRs listed from GitHub at about 04:45 UTC: #16, #17, #18, #27. `git merge-tree` against
+  `main`: #16 and #27 conflict (#27 in `README.md` only, since #28), #17 and #18 merge cleanly.
+- [[syn-work-in-progress]]: the #29 row is gone; #27 at `22c2967` with its conflict; the
+  specialist prompts and MAUD and CUAD plan branches marked as conflicting with `main`.
+- [[syn-core-extraction-schemas]]: the v1 files, rules, code, reports and hand-off point at
+  `main` (`5b481c0`); the four open defaults from #29 named; the round-one packet draft (#28).
+- [[syn-workspace-overview]]: all eight binding rules and the six label snapshots.

@@ -5,7 +5,8 @@ listed at the end.
 **Date:** 2026-12-04
 **Deciders:** JJB (owner decisions of 2026-12-04: the pipeline itself, merge commits for
 promotion pull requests only, and the PR-description footer exemption)
-**Process:** `.claude/rules/promotion-flow.md`
+**Design:** none; this record is the design, and `.claude/rules/promotion-flow.md` is its process
+**Related:** [the master design](../specs/2026-11-18-lean-rewrite-design.md) (R9 layout and the CI it names); `AGENTS.md` sections 8 and 12
 
 ## Context
 

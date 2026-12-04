@@ -1,5 +1,7 @@
 # Workspace port: system design for the remaining packages
 
+**Decision records:** [ADR-0006](../adr/0006-importing-sandbox-runs.md), [ADR-0007](../adr/0007-shared-leaf-packages.md).
+
 Date: 2026-11-18. Status: proposed, for the owner's review. Serves the master design
 `docs/specs/2026-11-18-lean-rewrite-design.md` (R1 to R10, "Build order and proof gates",
 "Systems review"). Where this document and the master design disagree, the master design wins

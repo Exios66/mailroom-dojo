@@ -20,7 +20,7 @@ relations:
 
 # ADR-0009: This workspace is the source of truth for extraction schemas and scoring alignment
 
-Repository path: `docs/adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md` (at `35e744a`).
+Repository path: `docs/adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md` (at `5b481c0`).
 
 Status line: Accepted
 
