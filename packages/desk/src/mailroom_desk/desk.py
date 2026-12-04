@@ -792,8 +792,9 @@ class Desk:
         """Resolve the case (see "Resolve" in the module doc).
 
         ``version`` is the case's ``head_seq`` the reviewer decided on; a case that moved
-        since is ``StaleCase``. ``correction`` is checked against ``resolution`` and the
-        client ``profile`` before any lock (``InvalidCorrection``). ``client_ref`` names the
+        since is ``StaleCase``. ``correction`` is copied, and the copy is checked against
+        ``resolution`` and the client ``profile`` before any lock (``InvalidCorrection``) and
+        stored. ``client_ref`` names the
         client that passed the decision on (a reference, such as ``client:<name>``); a
         direct call with the same inputs writes the same event and blob.
         """
@@ -807,6 +808,9 @@ class Desk:
             raise ValueError("resolve needs the version (the case's head seq) the decision was made on")
         if client_ref is not None and not is_ref(client_ref):
             raise ValueError("client_ref must be a reference (ASCII letters, digits and _ . : - /)")
+        # A detached copy: the check and the blob see the same values, whatever the caller
+        # does to its own lists while this call waits for the lock.
+        correction = correction.model_copy(deep=True)
         problems = check_correction(resolution, correction, profile, reject_reason)
         if problems:
             raise InvalidCorrection(problems)

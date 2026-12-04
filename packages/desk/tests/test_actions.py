@@ -782,6 +782,26 @@ def test_a_correction_that_does_not_fit_is_refused_before_anything_is_written(
     assert segment_files(env.root) == before and blob_count(env.root) == blobs
 
 
+def test_resolve_stores_the_correction_it_checked(env: SimpleNamespace) -> None:
+    """Regression (PR 18 review): resolve checked the caller's correction before the lock
+    and built the blob from the same object under it, so a list value the caller changed in
+    between was stored unchecked. The desk clock is read under the lock, so it changes it."""
+    opened(env)
+    corr = correction("kind_a", "accept", fix("f_list", ["Ann"]))
+    value = corr.fields[0].entry.value
+    assert isinstance(value, list)
+
+    def clock() -> datetime:
+        value.append("added after the check")
+        return T0
+
+    done = Desk(env.root, clock=clock, registry=open_registry()).resolve(
+        "r1", "d1", "correct", corr, profile(), reviewer="rv-a", version=0
+    )
+    assert value == ["Ann", "added after the check"]  # the clock ran
+    assert _blob(env, done)["fields"][0]["entry"]["value"] == ["Ann"]
+
+
 def test_correction_models_refuse_bad_shapes() -> None:
     for bad in (
         lambda: FieldVerdict(field=" padded", verdict="accept", entry=FieldEntry(value=1)),
