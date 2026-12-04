@@ -40,7 +40,8 @@ What counts
   (``correction_tombstoned``, ``correction_missing``), never fatal, and an older resolution
   is never used in its place (that would bring back a decision the reviewer replaced). A
   blob or payload the desk cannot read as a desk resolution is ``unreadable``; a field
-  value the labels reader would refuse (nested too deeply) is ``not_a_label_row``.
+  value the labels reader would refuse (nested too deeply), or a field of a document whose
+  ``doc_id`` it would refuse (surrounding blanks), is ``not_a_label_row``.
 - Across runs, each run's counted rows go in; ``build_review`` then keeps the latest
   ``reviewed_at`` per (document, field), its own rule.
 
@@ -207,6 +208,17 @@ def _read_correction(
     return fields, doc_class
 
 
+_DOC_ID_NOT_A_NAME = "doc_id has surrounding blanks: the labels review reader refuses it"
+
+
+def _is_label_name(value: str) -> bool:
+    """The labels review reader's rule for ``doc_id`` and ``field`` (a non-empty string
+    without surrounding blanks; ``mailroom_labels`` exposes no public check). The record
+    and the desk accept any non-empty ``doc_id``, so a row is checked here: one refused
+    row would otherwise make ``build_review`` refuse the whole export."""
+    return value != "" and value.strip() == value
+
+
 def _row(event: Event, reviewer_id: str, verdict: FieldVerdict) -> dict[str, Any]:
     row: dict[str, Any] = {
         "doc_id": event.doc_id,
@@ -298,9 +310,10 @@ def decision_rows(
                     run_id=run_id, doc_id=doc_id, seq=latest.seq, reason="class_decision", doc_class=doc_class
                 )
             )
+        doc_problem = None if _is_label_name(doc_id) else _DOC_ID_NOT_A_NAME
         for verdict in fields:
             row = _row(latest, payload.reviewer.id, verdict)
-            if json_problem(row) is not None:
+            if doc_problem is not None or json_problem(row) is not None:
                 left.append(
                     NotExported(
                         run_id=run_id,
@@ -308,6 +321,7 @@ def decision_rows(
                         seq=latest.seq,
                         reason="not_a_label_row",
                         field=verdict.field,
+                        problem=doc_problem,
                     )
                 )
                 continue

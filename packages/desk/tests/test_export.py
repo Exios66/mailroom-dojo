@@ -328,6 +328,28 @@ def test_a_value_the_labels_reader_refuses_is_not_a_row(env: SimpleNamespace, tm
     assert ("not_a_label_row", "f_list") in [(n.reason, n.field) for n in result.not_exported]
 
 
+@pytest.mark.parametrize("bad_doc", [" d2", "d2 ", "d2\n"])
+def test_a_doc_id_the_review_reader_refuses_is_left_out_not_fatal(
+    env: SimpleNamespace, tmp_path: Path, bad_doc: str
+) -> None:
+    """Regression (PR 18 review): the record and the desk accept any non-empty doc_id, but
+    the labels review build refuses one with surrounding blanks, and that refusal aborted
+    the whole export. Now that document's rows are listed as ``not_a_label_row`` and every
+    other document is still exported."""
+    decide(env.desk, "d1", "correct", correction("kind_a", "accept", fix("f_name", "Ok")))
+    decide(
+        env.desk,
+        bad_doc,
+        "correct",
+        correction("kind_a", "accept", fix("f_name", "Bad"), fix("f_flag", "yes")),
+    )
+    result = env.desk.export_labels(tmp_path / "snap")
+    assert [(r["doc_id"], r["field"]) for r in rows_of(tmp_path / "snap")] == [("d1", "f_name")]
+    left = sorted((n.doc_id, n.reason, n.field) for n in result.not_exported if n.reason == "not_a_label_row")
+    assert left == [(bad_doc, "not_a_label_row", "f_flag"), (bad_doc, "not_a_label_row", "f_name")]
+    assert result.counts["not_a_label_row"] == 2
+
+
 # --- derived and repeatable ---------------------------------------------------------
 
 
