@@ -271,6 +271,10 @@ build differs from the tasks above:
 - **Engine requirement** (not built here): the engine refuses a decision number that is not in
   the registry, and a run whose fitted-file pin does not match; the workspace-port design's
   section 4.3 carries it.
+- **Follow-up, not built here (#57, item 2):** `mailroom-dojo fit --check` refusing a run spec
+  whose policy relies on a `no_signal` point. Run specs and policies do not exist until the
+  engine plan, so the check is built with them; the workspace-port design's section 4.3 note
+  records it. This branch writes the `no_signal` basis it will read.
 
 ## Not in this plan (owned elsewhere)
 

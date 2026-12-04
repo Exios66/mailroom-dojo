@@ -442,6 +442,12 @@ Key decisions:
 > refuses a run whose pin does not match or whose fitted file fails `mailroom-dojo fit --check`,
 > unless the spec says `thresholds: unfitted` (a baseline run only). The record stores both
 > hashes (threshold method design, section 6).
+>
+> **Follow-up, not built yet (#57, item 2).** `mailroom-dojo fit --check` refuses a run spec
+> whose policy relies on a decision point and class the fitted file marks `basis: no_signal`
+> (no cutoff: that class reviews everything). It needs the run specs and policies this engine
+> plan defines, so it is built with them; the fit branch built only the fitted side (the
+> `no_signal` basis in the fitted file).
 
 | Concern | Design |
 | --- | --- |
