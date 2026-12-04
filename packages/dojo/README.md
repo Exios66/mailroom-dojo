@@ -197,7 +197,8 @@ mailroom-dojo fit --check --rows <rows.jsonl> [--labels-manifest <manifest>]   #
   `policy.judge_max_miss_rate_upper` loses its judge step (`judge_unreliable` after a miss,
   `judge_unproven` with none). Out: the band's rates with the judge's miss and
   false-alarm rates, `judge_quality` per class, and judge calls per million beside reviews and
-  spend. The band's policy is read, and listed, only when a band point has rows.
+  spend, and the review load of the subclasses with no band (`no_signal`, `too_few`,
+  `review_all`), largest first. The band's policy is read, and listed, only when a band point has rows.
 - **Out.** Out-of-fold counts and rates with bounds, the signal check, every binding review
   ceiling (with the extra wrong archives and cost it forced) and every breach,
   projected reviews and model spend per million documents over every row, unscorable ones

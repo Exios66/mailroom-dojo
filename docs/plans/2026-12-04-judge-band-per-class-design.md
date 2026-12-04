@@ -2,7 +2,7 @@
 
 **Decision records:** [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md) (the fit reads gold and ground truth only). No record of its own yet.
 
-Status: proposed (2026-12-04), not yet approved by the owner. It extends the approved threshold
+Status: proposed (2026-12-04); the owner settled its open choices the same day (see "Owner decisions"), and the design as a whole awaits approval with PR #68. It extends the approved threshold
 method design (`2026-12-03-threshold-method-design.md`, section 3) for one decision point,
 `fitted.route.judge_band`, and leaves the archive cutoff (`fitted.route.archive_cutoff`) as it
 is. Built on branch `claude/project-thread-36za03-judge-band`, stacked on the fit branch (#67).
@@ -110,8 +110,9 @@ read as the exact decimal it is written as and compared as a fraction, so a tie 
 - The sweep reruns the band fit for each provisional cost; `ceiling_breaches` names each band
   whose out-of-fold review rate is above `policy.review_ceiling_share`. The ceiling does not
   constrain a band in this version (it is 1.0 today); see the open questions.
-- The report gets a band table per class and subclass, the judge quality table and the
-  projections with judge calls per million.
+- The report gets a band table per class and subclass, the judge quality table, the
+  projections with judge calls per million, and the review load of the subclasses with no band
+  (each with its reviews and share of all reviews, largest first).
 - The fitted YAML stays canonical: the same inputs give the same bytes. An archive-only fit is
   unchanged apart from the code and registry hashes: the band's registry entries are read, and
   listed, only when a band decision point has rows, and the rows hash leaves out absent judge keys.
@@ -134,14 +135,24 @@ never pools across classes; the quality bar collapses the band (an unreliable or
 judge); refusals of missing judge keys;
 byte determinism; the archive cutoff's fitted output is unchanged.
 
+## Owner decisions (2026-12-04)
+
+- A small subclass takes the band fitted on its own class's rows, never another class's
+  (`policy.judge_band_class_pool` 1).
+- The judge's quality bar stays at 0.10, proven per subclass (`policy.judge_max_miss_rate_upper`).
+  No evidence means no judge step: a judge with no out-of-fold pass, or too few to bring the
+  miss-rate bound under the bar, loses its step (`judge_unproven`), as one that misses too often
+  does (`judge_unreliable`). At the 0.10 bar and 95% confidence that takes at least 29 clean
+  out-of-fold passes in the fitting rows.
+- A subclass whose score has no signal goes to human review, not to the judge. Those reviews
+  must not saturate the queue and are to be kept as few as possible, so the report lists every
+  subclass with no band (`no_signal`, `too_few`, `review_all`) with its reviews and its share of
+  all reviews at the decision point, largest first: the list says which subclass's score or labels
+  to fix first.
+- The review ceiling is reported for bands and does not constrain them.
+
 ## Calls made without the owner (correct if wrong)
 
 - A judge miss costs the archive costs; no separate cost entry.
 - The miss rate is per judge pass (like the wrong rate per archive); the false-alarm rate is per
   judged safe document.
-- No signal on the score gives review-all, even though "judge everything" needs no score signal.
-- The review ceiling is reported for bands but does not constrain them.
-- No evidence means no judge step: a judge with no out-of-fold pass, or too few to bring the
-  miss-rate bound under the bar, loses its step (`judge_unproven`), as one that misses too often
-  does (`judge_unreliable`). At the 0.10 bar and 95% confidence that takes at least 29 clean
-  out-of-fold passes in the fitting rows.

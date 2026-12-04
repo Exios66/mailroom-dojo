@@ -214,3 +214,22 @@ def test_band_cutoffs_say_what_a_missing_cutoff_does(band_fitted, low, high, exp
     report = render_report(band_fitted)
     rows = [line for line in report.splitlines() if f"| {name} | {subclass} | " in line]
     assert rows and all(expected in line for line in rows)
+
+
+def test_report_shows_the_review_load_of_subclasses_with_no_band(band_fitted):
+    """Owner rule (2026-12-04): a subclass with no signal goes to human review, but its load on the
+    review queue must be visible so it can be kept small: each review-all subclass is listed with
+    its reviews and its share of every review at the decision point, largest first."""
+    bands = band_fitted["fitted"]["route.judge_band"]
+    name, subclasses = sorted(bands.items())[0]
+    subclass = sorted(subclasses)[0]
+    subclasses[subclass] = {**subclasses[subclass], "basis": "no_signal", "reviewed": 40, "unscorable": 2}
+    total = sum(band["reviewed"] for subs in bands.values() for band in subs.values())
+    report = render_report(band_fitted)
+    assert "## `route.judge_band`: review load from subclasses with no band" in report
+    share = f"{40 / total:.4f}"
+    assert f"| {name} | {subclass} | no_signal | " in report
+    section = report.split("review load from subclasses with no band", 1)[1].split("\n## ", 1)[0]
+    row = next(line for line in section.splitlines() if line.startswith(f"| {name} | {subclass} | no_signal | "))
+    assert row.endswith(f"| 2 | 40 | {share} |")
+    assert f"40 of {total} out-of-fold reviews ({share})" in report

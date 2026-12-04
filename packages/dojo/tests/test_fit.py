@@ -699,8 +699,8 @@ def test_band_point_fits_each_class_and_subclass(band_workspace):
             assert band["low"] is not None and (band["high"] is None or band["low"] <= band["high"])
             assert band["judged"] > 0
     assert sorted(doc["judge_quality"]["route.judge_band"]) == ["contract", "letter"]
-    assert "policy.judge_max_miss_rate_upper" in doc["provisional"]
-    assert "policy.judge_band_class_pool" not in doc["provisional"]  # the owner chose it (2026-12-04)
+    # both band policy values are the owner's choices (2026-12-04), so neither is provisional
+    assert not {"policy.judge_band_class_pool", "policy.judge_max_miss_rate_upper"} & set(doc["provisional"])
     assert doc["policy"]["judge_band_class_pool"]["value"] == 1
     rows = synthetic_band_rows()
     assert doc["rows_by_tier"]["route.judge_band"]["contract"]["supply"] == {
