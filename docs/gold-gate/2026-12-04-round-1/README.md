@@ -18,12 +18,11 @@ Lines marked **Guess** are choices this draft made without a written rule or an 
 All four outputs are generated. Rebuild or check them from the repository root:
 
 ```bash
-python3 -I docs/gold-gate/2026-12-04-round-1/build_packet.py --contracts <contracts.yaml> --out docs/gold-gate/2026-12-04-round-1 --check
+python3 -I docs/gold-gate/2026-12-04-round-1/build_packet.py --out docs/gold-gate/2026-12-04-round-1 --check
 ```
 
-`<contracts.yaml>` is `config/clients/mailroom-dataset/extraction-schema/contracts.yaml` from
-PR #24 (open), branch commit `1a9d088`, sha256 `e8ddc935…` (in `inputs.json`). Once #24
-merges, the path on `main` works directly.
+The contracts are `config/clients/mailroom-dataset/extraction-schema/contracts.yaml` (from
+#24, version `2026-12-04.7`, sha256 `e8ddc935…`, recorded in `inputs.json`).
 
 ## The round's fields, in priority order
 
@@ -85,7 +84,7 @@ and a reserve document is reviewed in its place.
 - **Guess: one prompt for people and the model reviewer.** The design's model verdict is
   `accept`; this prompt uses the person's `keep` for both, with an optional confidence.
 - **Guess: a 30% reserve.** There is no measured `unsure` rate yet.
-- The field contracts are provisional (PR #24 open). If their wording changes, rebuild the
+- The field contracts are provisional until the owner approves their wording. If their wording changes, rebuild the
   prompt with the script; the packet's cells do not depend on the wording.
 - The prompt is a stopgap. Gold gate step G5 part two generates the reviewer prompts under
   `config/`, and those replace this one.

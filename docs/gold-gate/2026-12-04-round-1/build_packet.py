@@ -29,10 +29,9 @@ The packet holds document ids, field names and the candidate's `label_id` in the
 never a label value or document text. The review tool looks the value up by `label_id`.
 `candidate_basis` is for the round's report only: the review tool must not show it.
 
-Run from the repository root, outside any virtual environment requirement (stdlib plus PyYAML):
+Run from the repository root with any Python 3.11 that has PyYAML:
 
-    python3 -I docs/gold-gate/2026-12-04-round-1/build_packet.py \\
-        --contracts <contracts.yaml from PR #24> --out docs/gold-gate/2026-12-04-round-1
+    python3 -I docs/gold-gate/2026-12-04-round-1/build_packet.py --out docs/gold-gate/2026-12-04-round-1
 
 Add `--check` to rebuild in memory and compare with the committed files (exit 1 on drift).
 """
@@ -357,7 +356,11 @@ def render_prompt(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--contracts", type=Path, required=True)
+    parser.add_argument(
+        "--contracts",
+        type=Path,
+        default=Path("config/clients/mailroom-dataset/extraction-schema/contracts.yaml"),
+    )
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
