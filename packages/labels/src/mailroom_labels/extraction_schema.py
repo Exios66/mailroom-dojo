@@ -1582,14 +1582,26 @@ def effective_schema(doc_class: str, subclass: str | None, *, schema_dir: Path |
 
 
 def read_log(path: Path) -> tuple[list[dict[str, Any]], list[str]]:
-    """The log's entries and every chain problem: a line that is not canonical JSON, a ``seq``
-    out of order, or a ``prev`` that is not the sha256 of the line before it."""
+    """The log's entries and every chain problem: a torn last line (a file that does not end in a
+    newline, left by a process that stopped mid-append), a line that is not canonical JSON, a
+    ``seq`` out of order, or a ``prev`` that is not the sha256 of the line before it."""
     if not path.exists():
         return [], []
     entries: list[dict[str, Any]] = []
     problems: list[str] = []
+    try:
+        text = path.read_bytes().decode("ascii")  # canonical JSON is ASCII
+    except UnicodeDecodeError:
+        return [], [f"{path.name}: not ASCII, so not canonical JSON lines"]
+    lines = text.split("\n")
+    tail = lines.pop()  # empty when the file ends in a newline
+    if tail:
+        problems.append(
+            f"{path.name} line {len(lines) + 1}: torn (no trailing newline); a person must remove "
+            "that line before any write"
+        )
     prev: str | None = None
-    for i, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+    for i, line in enumerate(lines, start=1):
         try:
             entry = json.loads(line)
         except json.JSONDecodeError:

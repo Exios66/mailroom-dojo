@@ -653,6 +653,22 @@ def test_the_log_chain_detects_an_edited_dropped_or_reordered_line(tmp_path: Pat
         write_lineages([], tmp_path, date="2026-12-05")
 
 
+@pytest.mark.parametrize("cut", [10, 1], ids=["mid_line", "at_the_newline"])
+def test_a_torn_last_log_line_is_refused_and_never_appended_to(tmp_path: Path, cut: int) -> None:
+    """Regression (G2 review, finding 1): a log torn exactly at its final newline read as intact,
+    and the next write appended onto that line, corrupting a committed entry."""
+    derive_into(tmp_path)
+    log = tmp_path / LOG_NAME
+    torn = log.read_bytes()[:-cut]
+    log.write_bytes(torn)
+    assert any("torn" in p for p in read_log(log)[1])
+    sel = copy.deepcopy(SELECTION_RAW)
+    sel["classes"]["letter"]["core"] = sel["classes"]["letter"]["core"][:2]
+    with pytest.raises(ConfigError, match="torn"):
+        write_lineages(plan_lineages(inputs(selection=sel), tmp_path), tmp_path, date="2026-12-05")
+    assert log.read_bytes() == torn
+
+
 def test_a_lineage_file_with_no_log_entry_fails_the_check(tmp_path: Path) -> None:
     derive_into(tmp_path)
     shutil.copy(tmp_path / "letter/email.v1.yaml", tmp_path / "letter/email.v2.yaml")
