@@ -41,6 +41,7 @@ from mailroom_dojo.intake_classifier.model import _fit_temperature, _out_of_fold
 from mailroom_dojo.statistics.bootstrap import wilson_ci
 
 CONFIG = Path(__file__).resolve().parents[3] / "config" / "intake-classifier.yaml"
+ASSIGNMENTS = CONFIG.parent / "clients" / "mailroom-dataset" / "splits" / "runbook-v2" / "assignments.jsonl"
 COMMITTED, COMMITTED_FLOOR = read_settings(CONFIG)
 
 
@@ -452,8 +453,32 @@ SORTER_ROW = {"document_id": "DOC-0001", "doc_class": "contract"}
         # Regression (#88 review): a class named with ``/`` would make a class-level model read
         # as a subclass model, so its checks would score labels it never trained on.
         ("docs", [{**DOC_ROW, "doc_class": "a/b"}], "separator", "a/b"),
+        # Regression (#88 audit): ids and labels were only checked to be strings, so free text
+        # reached the reports.
+        ("docs", [{**DOC_ROW, "document_id": "jane.doe@example.com"}], "not an id", "jane.doe"),
+        ("docs", [{**DOC_ROW, "doc_class": "Lease Agreement"}], "class token", "Lease"),
+        ("docs", [{**DOC_ROW, "doc_subclass": "jane.doe@example.com"}], "subclass value", "jane.doe"),
+        ("docs", [{**DOC_ROW, "doc_subclass": "Call me, please."}], "subclass value", "please"),
+        ("docs", [{**DOC_ROW, "doc_subclass": "Lease " * 11}], "subclass value", "Lease"),
+        ("sorter", [{**SORTER_ROW, "document_id": "DOC 0001 jane"}], "not an id", "jane"),
+        ("sorter", [{**SORTER_ROW, "doc_class": "Lease Agreement"}], "class token", "Lease"),
+        # Regression (#88 audit): a class/subclass sorter answer was cut to its class while
+        # --docs refused the same field.
+        ("sorter", [{**SORTER_ROW, "doc_class": "contract/lease"}], "separator", "lease"),
     ],
-    ids=["docs-duplicate-id", "sorter-duplicate-id", "docs-class-separator"],
+    ids=[
+        "docs-duplicate-id",
+        "sorter-duplicate-id",
+        "docs-class-separator",
+        "docs-id-email",
+        "docs-class-capitals",
+        "docs-subclass-email",
+        "docs-subclass-sentence",
+        "docs-subclass-too-long",
+        "sorter-id-spaces",
+        "sorter-class-capitals",
+        "sorter-class-separator",
+    ],
 )
 def test_an_input_row_that_does_not_fit_is_refused_by_row_never_by_value(
     tmp_path, reader, rows, message, hidden
@@ -467,6 +492,23 @@ def test_an_input_row_that_does_not_fit_is_refused_by_row_never_by_value(
             read_sorter_answers(path)
     assert refused.value.context["row"] == len(rows)
     assert hidden not in str(refused.value)
+
+
+def test_published_subclass_values_with_capitals_and_spaces_are_read(tmp_path) -> None:
+    """Subclasses are published Hub values: capitals, spaces and '_' are kept as they are, and
+    every subclass value outside the held-out split in the committed assignments is accepted
+    (only that field is read; the values go to a temporary file and are never printed)."""
+    committed = {
+        row["subclass"]
+        for row in map(json.loads, ASSIGNMENTS.read_text(encoding="utf-8").splitlines())
+        if row["set"] != "heldout"
+    }
+    values = sorted(committed | {"Lease Agreement", "IP", "non_disclosure", "Form 10-K"})
+    rows = [{**DOC_ROW, "document_id": f"DOC-{i:04d}", "doc_subclass": v} for i, v in enumerate(values)]
+    path = tmp_path / "docs.jsonl"
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    documents = read_documents(path, {row["document_id"]: "pool" for row in rows}, frozenset())
+    assert [d.doc_subclass for d in documents] == values
 
 
 def test_held_out_documents_are_never_selected_or_accepted() -> None:

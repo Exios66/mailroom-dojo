@@ -3,7 +3,14 @@
 * Documents: JSON Lines, one object per document with string ``document_id``, ``doc_class``,
   ``doc_subclass`` and ``doc_text`` (built locally from the pinned dataset; never committed).
 * Sorter answers: JSON Lines with string ``document_id`` and ``doc_class`` (a sorter run's
-  class per document).
+  class per document; a ``class/subclass`` answer is refused, not cut to its class).
+
+Ids and labels reach the reports, so each is checked for its shape and free text is refused:
+a document id is letters, digits, ``_``, ``.`` and ``-``, starting with a letter or digit; a
+class is a lowercase token (:data:`mailroom_dojo.fit.TOKEN`); a subclass is a published Hub
+value, so it may hold capitals and spaces, but only letters, digits, ``_``, ``-`` and spaces,
+starting with a letter or digit, at most 64 characters (every subclass in the runbook-v2
+assignments fits).
 * Split assignments: the committed runbook-v2 file, read by :func:`mailroom_dojo.fit.read_splits`.
 * Settings: ``config/intake-classifier.yaml`` (:func:`read_settings`): the training settings and
   the cross-check's default confidence floor.
@@ -19,6 +26,7 @@ Errors name the file and row or a count, never a document id or text.
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, fields
 from pathlib import Path
@@ -27,6 +35,7 @@ from mailroom_common.errors import ConfigError, IntegrityError
 from mailroom_common.jsonl import iter_jsonl
 from mailroom_common.yamlio import load_yaml
 
+from .. import fit as fitting
 from .model import ClassifierSettings
 
 __all__ = [
@@ -46,6 +55,10 @@ TRAINING_SETS = frozenset({"pool", "calibration"})
 #: The sets diagnostics and the disagreement check may read: never one the model trained on.
 EVALUATION_SETS = frozenset({"dev"})
 _HELD_OUT = "heldout"
+#: A document id: no spaces, no punctuation beyond ``_``, ``.`` and ``-``.
+_DOCUMENT_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
+#: A published subclass value: capitals and spaces allowed, punctuation and prose refused.
+_SUBCLASS = re.compile(r"[A-Za-z0-9][A-Za-z0-9_ -]{0,63}")
 
 
 @dataclass(frozen=True)
@@ -75,27 +88,42 @@ def _rows(path: Path, keys: tuple[str, ...]) -> Iterable[tuple[int, dict[str, st
         raise ConfigError("not valid JSON Lines", **error.context) from error
 
 
+def _refuse_shape(path: Path, number: int, value: str, pattern: re.Pattern[str], what: str) -> None:
+    """Refuse a value that does not have its shape, naming the file and row, never the value."""
+    if pattern.fullmatch(value) is None:
+        raise ConfigError(f"a row's {what}", path=str(path), row=number)
+
+
+def _refuse_class(path: Path, number: int, value: str) -> None:
+    if "/" in value:
+        raise ConfigError(
+            "a doc_class holds '/', the separator of class/subclass labels", path=str(path), row=number
+        )
+    _refuse_shape(path, number, value, fitting.TOKEN, "doc_class is not a lowercase class token")
+
+
 def read_documents(
     path: str | Path, assignments: Mapping[str, str], retired: frozenset[str]
 ) -> list[Document]:
-    """Every document row. An id given twice is refused, and so is a file that names any
-    held-out or retired document: each row's id is checked before its text is kept, and the
-    refusal gives only the count."""
+    """Every document row. An id given twice, or an id, class or subclass without its shape
+    (module docstring), is refused, and so is a file that names any held-out or retired
+    document: each row's id is checked before its text is kept, and the refusal gives only
+    the count."""
     documents: list[Document] = []
     seen: set[str] = set()
     held_out = 0
-    for number, data in _rows(Path(path), ("document_id", "doc_class", "doc_subclass", "doc_text")):
+    path = Path(path)
+    for number, data in _rows(path, ("document_id", "doc_class", "doc_subclass", "doc_text")):
         doc_id = data["document_id"]
         if doc_id in seen:
             raise ConfigError("a document id is given twice", path=str(path), row=number)
         seen.add(doc_id)
+        _refuse_shape(path, number, doc_id, _DOCUMENT_ID, "document_id is not an id")
         if _is_held_out(doc_id, assignments, retired):
             held_out += 1
             continue
-        if "/" in data["doc_class"]:
-            raise ConfigError(
-                "a doc_class holds '/', the separator of class/subclass labels", path=str(path), row=number
-            )
+        _refuse_class(path, number, data["doc_class"])
+        _refuse_shape(path, number, data["doc_subclass"], _SUBCLASS, "doc_subclass is not a subclass value")
         documents.append(Document(doc_id, data["doc_class"], data["doc_subclass"], data["doc_text"]))
     if held_out:
         raise ConfigError(
@@ -105,11 +133,16 @@ def read_documents(
 
 
 def read_sorter_answers(path: str | Path) -> dict[str, str]:
-    """The sorter's class per document id; an id given twice is refused."""
+    """The sorter's class per document id. An id given twice, an id without its shape and a
+    ``doc_class`` that is not a class token are refused; a ``class/subclass`` answer is refused
+    as in the documents file, never cut to its class."""
     answers: dict[str, str] = {}
-    for number, data in _rows(Path(path), ("document_id", "doc_class")):
+    path = Path(path)
+    for number, data in _rows(path, ("document_id", "doc_class")):
         if data["document_id"] in answers:
             raise ConfigError("a document id is given twice", path=str(path), row=number)
+        _refuse_shape(path, number, data["document_id"], _DOCUMENT_ID, "document_id is not an id")
+        _refuse_class(path, number, data["doc_class"])
         answers[data["document_id"]] = data["doc_class"]
     return answers
 
