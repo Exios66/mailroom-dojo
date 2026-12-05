@@ -75,7 +75,7 @@ the open pull requests for a branch or title naming a review-feedback round
    run it without `--since` too when a slow pattern needs the whole history.
 3. Decide each fired trigger (the table below): refine, record why not, or name a follow-up.
 4. Measure the last round's refinements: for each rule changed, compare its `invalid` and
-   `valid-fixed` counts before the change (`--until <the change's merge date>`) and after it
+   `valid-fixed` counts (the digest's per-rule rows) before the change (`--until <the change's merge date>`) and after it
    (`--since <that date>`). A refinement that did not lower the noise,
    or after which a class of valid findings stopped appearing, is reverted or redone.
 5. Record the round in `docs/review-feedback/rounds.md`: the date, the commit, the window, the

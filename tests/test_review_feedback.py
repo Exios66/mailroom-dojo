@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from check_review_feedback import check_lines, fired_triggers, in_window, main
+from check_review_feedback import check_lines, digest, fired_triggers, in_window, main
 
 ROOT = Path(__file__).resolve().parent.parent
 LOG = ROOT / "docs" / "review-feedback" / "observations.jsonl"
@@ -46,6 +46,8 @@ REFUSALS = {
     "url scheme": ({"note": "see https://example.org/x"}, "link"),
     "bare host with path": ({"note": "see github.com/x/y/pull/3"}, "link"),
     "www host": ({"note": "see www.example.org/a"}, "link"),
+    "short-link host": ({"note": "see bit.ly/abc"}, "link"),
+    "two-part country host": ({"note": "see example.co.uk/x"}, "link"),
     "session id": ({"note": f"from {SESSION_ID}"}, "link"),
     "email address": ({"note": "mail a.b@example.org"}, "link"),
     "long note": ({"note": "x" * 201}, "longer than 200"),
@@ -57,6 +59,10 @@ REFUSALS = {
     "bot mistake": (
         {"kind": "mistake", "verdict": "valid-fixed", "fix": "abc1234"},
         "source agent",
+    ),
+    "mistake with n/a verdict": (
+        {"source": "agent", "kind": "mistake", "rule": "pr-flow", "verdict": "n/a"},
+        "a mistake needs a verdict",
     ),
     "mistake without rule": (
         {"source": "agent", "kind": "mistake", "rule": "", "verdict": "valid-deferred"},
@@ -87,7 +93,12 @@ def test_bad_line_is_refused_with_its_reason(overrides: dict[str, object], probl
 
 @pytest.mark.parametrize(
     "note",
-    ["Skipped the no_session_links.py hook check", "Used @pytest.mark.skip", "fixed in 1fedfaf"],
+    [
+        "Skipped the no_session_links.py hook check",
+        "Used @pytest.mark.skip",
+        "fixed in 1fedfaf",
+        "edited .claude/rules/pr-flow.md and knowledge/_meta/index.md",
+    ],
 )
 def test_ordinary_tokens_pass_the_note_check(note: str) -> None:
     """Negative control: file names, decorators and shas are our own tokens, not links."""
@@ -206,7 +217,23 @@ def test_main_exit_codes_digest_and_window(tmp_path: Path, capsys: pytest.Captur
     out = capsys.readouterr().out
     assert "3 observations over 3 PRs (all dates)" in out
     assert "recurring-false-positive: codeant/public-repository-hygiene (3 lines; #1, #2, #3)" in out
+    assert "  codeant/public-repository-hygiene: invalid 3" in out
     assert main(["--log", str(log), "--digest", "--since", "2026-12-02"]) == 0
     out = capsys.readouterr().out
     assert "2 observations over 2 PRs (since 2026-12-02, until now)" in out
+    assert "0 triggers fired" in out
+
+
+def test_digest_counts_each_finding_rule_by_verdict_below_any_threshold() -> None:
+    """A changed rule's invalid and valid-fixed counts show even when no trigger fires."""
+    items = records(
+        noise(1, verdict="valid-fixed", fix="abc1234"),
+        noise(1),
+        noise(2, rule="", topic="t"),
+        silent(3),
+    )
+    out = digest(items)
+    assert "2 finding rules" in out
+    assert "  codeant/public-repository-hygiene: invalid 1, valid-fixed 1" in out
+    assert "  codeant/topic:t: invalid 1" in out
     assert "0 triggers fired" in out

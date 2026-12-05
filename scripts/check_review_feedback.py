@@ -54,7 +54,7 @@ _SLUG = re.compile(r"(?:[a-z0-9][a-z0-9-]{0,59})?")
 # author's to keep out; no pattern tells them from ordinary words.
 _FORBIDDEN_NOTE = re.compile(
     r"(?i)[a-z][a-z0-9+.-]*://"
-    r"|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|io|ai|dev|app|co)/"
+    r"|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}/"
     r"|\bsession_[0-9a-z]{20,}"
     r"|[\w.+-]+@[a-z0-9-]+\.[a-z]{2,}"
 )
@@ -136,6 +136,8 @@ def _check_record(record: object) -> list[str]:
         problems.append(f"a {kind} line has verdict n/a")
     if kind == "finding" and verdict == "n/a":
         problems.append("a finding needs a verdict other than n/a")
+    if kind == "mistake" and verdict == "n/a":
+        problems.append("a mistake needs a verdict other than n/a")
     if kind == "mistake" and not record["rule"]:
         problems.append("a mistake line names the rule it broke")
     if kind == "mistake" and source != "agent":
@@ -239,7 +241,11 @@ def in_window(
 
 
 def digest(records: Sequence[dict[str, object]], window: str = "all dates") -> str:
-    """The round's digest: counts per source, kind and verdict, and the fired triggers."""
+    """The round's digest: counts per source, per finding rule and verdict, and the triggers.
+
+    The per-rule rows let a round compare one changed rule's ``invalid`` and ``valid-fixed``
+    counts before and after the change (``--until`` and ``--since``), below any threshold.
+    """
     prs = len({r["pr"] for r in records})
     out = [f"{len(records)} observations over {prs} PRs ({window})"]
     by_source: dict[str, Counter[str]] = defaultdict(Counter)
@@ -248,6 +254,15 @@ def digest(records: Sequence[dict[str, object]], window: str = "all dates") -> s
     for source in sorted(by_source):
         counts = ", ".join(f"{k} {v}" for k, v in sorted(by_source[source].items()))
         out.append(f"  {source}: {counts}")
+    by_rule: dict[str, Counter[str]] = defaultdict(Counter)
+    for record in records:
+        if record["kind"] == "finding":
+            rule = str(record["rule"]) or f"topic:{record['topic']}"
+            by_rule[f"{record['source']}/{rule}"][str(record["verdict"])] += 1
+    out.append(f"{len(by_rule)} finding rules")
+    for key in sorted(by_rule):
+        counts = ", ".join(f"{k} {v}" for k, v in sorted(by_rule[key].items()))
+        out.append(f"  {key}: {counts}")
     triggers = fired_triggers(records)
     out.append(f"{len(triggers)} triggers fired")
     for t in triggers:
