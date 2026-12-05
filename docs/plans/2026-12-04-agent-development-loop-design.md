@@ -9,7 +9,7 @@ pull request itself adds tracker #70 to `.claude/rules/roadmap-trackers.md`, as 
 the PR that first points agents at a new tracker.
 
 Status: **draft; all five decisions (D1 to D5, section 12) decided by the owner on 2026-12-05**,
-one default under D2 awaiting the owner's confirmation. Nothing is built. Every path, command and agent
+the D2 hand-over settled the same day. Nothing is built. Every path, command and agent
 below that does not exist yet is marked planned with the rollout step that creates it (section
 10); each step's pull request is opened only after this design is approved, so none has a number
 yet. Roadmap tracker: #70 (steps A0
@@ -163,7 +163,7 @@ text, names, tokens or links.
 |:--|:--|:--|:--|
 | Brief card | Plan → Build | goal (the owner's ask, summarised), slice owned, context it cannot find cheaply (files, decisions, wiki pages), boundaries, acceptance check, return format, tier and effort chosen and why, loop id | The Agent call's prompt (today's brief, `orchestration.md`, "Writing a brief", plus three fields: tier reason, loop id, acceptance check as a command) |
 | Build report | Build → Review | paths changed, commits, commands with exit codes, what it could not verify, open questions, **"was the brief right?"** as a code: `yes`, `missing-fact`, `missing-boundary`, `wrong-acceptance` or `wrong-tier` (any prose stays in the build report and never enters step events) | The subagent's final message; its digest goes into the loop record |
-| Review packet | Build → Review | the request summary, base and range, branch, draft PR description without its Review log, gates with exit codes; for the Opus review, also the first pass's hand-over (coverage and probes, not verdicts; D2) | `pr-flow.md`, step 3, plus the hand-over field (A2) |
+| Review packet | Build → Review | the request summary, base and range, branch, draft PR description without its Review log, gates with exit codes; for the Opus review, also the first pass's hand-over (a PASS or FAIL per covered checklist item and overall, each with its probe, and the files covered; D2) | `pr-flow.md`, step 3, plus the hand-over field (A2) |
 | Findings | Review → Fix | the reviewer's existing return format, plus a **root-cause stage** per finding (section 3) | The reviewer's final message |
 | Review responses | Fix → Merge | one row per finding and per review thread: fixed in `<sha>` with its test or probe, or rebutted with a reason code and a one-line reason, or deferred to an issue | A "Review responses" table in the PR body (A1), extending the template's existing one-line bot summary to every source (Bugbot and external reviewers included), one row per thread |
 | Merge packet | Fix → Merge gate | the verified head sha, gates with exit codes on it, the required review's verdict and the sha it ran on, the review responses table complete, the owner's go-ahead | The PR body's Evidence and Review log (today's merge gate, `pr-flow.md` step 7) |
@@ -294,11 +294,23 @@ PR. The proposal:
 Weighting rules, so the cheaper pass never weakens the gate:
 
 - A Sonnet READY never satisfies the merge gate; only the Opus review does.
-- **The hand-over (D2).** The first pass hands its notes to the Opus reviewer to set it up
-  efficiently. Default, pending the owner's confirmation: the hand-over carries the first pass's
-  **coverage** (files and checklist items it covered) and the **probes it ran** with their
-  output, not its verdicts, so the Opus review still judges for itself and Sonnet's misses stay
-  measurable. The review packet gains one field for it.
+- **The hand-over (D2, owner, 2026-12-05).** The first pass hands the Opus reviewer a binary
+  **PASS or FAIL** for each checklist item it covered and for the PR overall, with the **probe**
+  (command and output) behind each verdict and the list of files it covered, so the Opus review
+  does not redo that work. The review packet gains one field for it. How the Opus review uses
+  it, and what keeps the measurement honest:
+  - The Opus review takes a PASS item as done when its probe is there and still holds on the
+    final head (the fixes did not touch those lines), and spends its effort on FAIL items,
+    uncovered items and judgement.
+  - **Spot check:** on each PR it re-runs one PASS item, picked at random from the hand-over,
+    on its own, and records whether it agrees. This is what estimates how often a Sonnet PASS is
+    wrong.
+  - The Opus review records its own verdict for every item it judged, so its verdict and
+    Sonnet's sit side by side in the review-feedback log, and a Sonnet PASS that a later
+    reviewer or bot overturns is a first-pass miss by the line-history rule (section 3).
+  - **Trade-off:** Opus is no longer blind to Sonnet's verdicts, so a wrong Sonnet PASS is more
+    likely to slip past Opus as well; the spot check and the later bot and owner findings are
+    what still catch and count those misses.
 - If an Opus finding says a first-pass fix was wrong, the Opus finding is acted on unless the
   orchestrator's reproduced probe shows otherwise; output decides, not tier.
 - A Sonnet MAJOR or BLOCKING finding is acted on only after the orchestrator reproduces its
@@ -581,8 +593,10 @@ repository's 49 PRs; every rate is an assumption that A3 and A4 replace with dat
 - **D2. The required Opus review: `adversarial-reviewer` on every PR**, with the first pass's
   notes handed to it (section 4). Modelled: the adversarial reviewer had fewer escapes than the
   pre-PR reviewer in 88% of draws, at about 0.2 more false alarms per PR. `pre-pr-reviewer`'s
-  file stays as the shared checklist and the Opus ledger. **Open default, for the owner to
-  confirm:** the hand-over carries coverage and probes, not verdicts.
+  file stays as the shared checklist and the Opus ledger. **The hand-over (owner, 2026-12-05):**
+  a binary PASS or FAIL per covered checklist item and overall, each with its probe, so Opus does
+  not redo the work; Opus spot-checks one PASS item per PR and records its own verdicts, so
+  Sonnet's misses stay measurable (section 4).
 - **D3. Telemetry:** raw step events in the project's private shared files; script-written
   aggregates in the repository, rich enough to recompute every signal (section 5).
 - **D4. Bands:** two weeks of measurement with alarms off, then baseline-relative bands set in a
