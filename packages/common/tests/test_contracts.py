@@ -712,8 +712,9 @@ def test_header_field_flags_each_gap(header: dict[str, Any], reasons: list[str])
         ({"torn": []}, []),
         ({"torn": [{"file": "f", "bytes": 3}]}, ["not_empty"]),
         ({"torn": 0}, ["not_empty"]),
+        ("flat", ["wrong_type"]),  # a payload that is not an object
     ],
-    ids=["absent", "null", "empty", "listed", "a-number"],
+    ids=["absent", "null", "empty", "listed", "a-number", "payload-not-an-object"],
 )
 def test_run_event_empty_reads_matching_run_events_only(payload: dict[str, Any], reasons: list[str]) -> None:
     """Only run-level events matching the rule are read; a document event with the same field is not."""
@@ -729,6 +730,30 @@ def test_run_event_empty_reads_matching_run_events_only(payload: dict[str, Any],
     (result,) = report.results
     assert result.checked == 1
     assert [(f.doc_id, f.seq, f.reason) for f in result.examples] == [(None, 4, r) for r in reasons]
+
+
+@pytest.mark.parametrize(
+    ("check", "params", "match", "refused"),
+    [
+        ("header_field", {"path": "models[]"}, {}, True),  # a [] path could resolve to nothing
+        ("header_field", {"path": "backend"}, {"kind": ["output"]}, True),
+        ("min_documents", {}, {"node": ["import"]}, True),
+        ("documents_listed", {}, {"kind": ["output"]}, True),
+        ("run_event_empty", {"path": "payload.torn"}, {"node": ["import"]}, False),
+        ("min_documents", {}, {"run": {"kind": ["full_pipeline"]}}, False),
+    ],
+    ids=["header-list-path", "header-kind", "docs-node", "listed-kind", "run-event-node", "run-condition"],
+)
+def test_a_run_rule_refuses_a_filter_it_would_ignore(
+    check: str, params: dict[str, Any], match: dict[str, Any], refused: bool
+) -> None:
+    """A run check that reads no event refuses match.kind and match.node, which would do nothing."""
+    rule = _run_rule("S0.r", check, params=params, match=match)
+    if refused:
+        with pytest.raises(ContractError):
+            check_run(_contract(rule), RUN, [])
+    else:
+        check_run(_contract(rule), RUN, [])
 
 
 def test_run_rules_honour_run_conditions() -> None:

@@ -3,7 +3,7 @@
 Imports the fixture folder with mailroom_record's importer, checks it against the newest
 contract, ``config/contracts/stages/legacy/v2.yaml``, then breaks one event (or the run
 header) per rule and checks that exactly that rule fails, so every rule in the shipped
-contract is shown able to fail. v1 stays on disk unchanged; one test pins that.
+contract is shown able to fail. v1 stays on disk unchanged; one test pins its hash.
 """
 
 from __future__ import annotations
@@ -18,6 +18,7 @@ from typing import Any
 
 import pytest
 
+from mailroom_common.config import config_hash
 from mailroom_common.contracts import ContractReport, check_run, load_contract
 from mailroom_dictionaries import load_dictionary
 from mailroom_record.blobs import BlobStore
@@ -191,6 +192,8 @@ RUN_BREAKS: dict[str, Callable[[Event, list[Event]], None]] = {
     "S0.run_backend": _header(backend="unknown"),
     "S0.run_agent_models": _header(agent_models={}),
     "S0.run_prompt_hashes": _header(prompt_hashes={}),
+    "S0.run_prompt_set": _header(prompt_set=None),
+    "S0.run_signed_by": _header(signed_by=None),
     "S0.run_code_version": _header(code_version=None),
     "S0.run_spec_hash": _header(source__spec_hash=_DROP),
 }
@@ -257,6 +260,8 @@ SHIPPED_CLASSES = {
     "S0.run_backend": ("integrity", "warning"),
     "S0.run_agent_models": ("integrity", "warning"),
     "S0.run_prompt_hashes": ("integrity", "warning"),
+    "S0.run_prompt_set": ("integrity", "warning"),
+    "S0.run_signed_by": ("integrity", "warning"),
     "S0.run_code_version": ("integrity", "warning"),
     "S0.run_spec_hash": ("integrity", "warning"),
 }
@@ -274,6 +279,8 @@ def test_v1_stays_as_released_and_v2_keeps_its_rules_unchanged() -> None:
     v1, v2 = load_contract(CONTRACT_V1), load_contract(CONTRACT)
     assert (v1.version, v2.version) == (1, 2)
     assert {r.id for r in v1.rules} == V1_RULES
+    # v1's content hash as released (#65); a report that recorded it must re-read the same rules
+    assert config_hash(v1) == "6cafcb3b18f39ef3d71703ff62435282a99cc158155256b611a01ff6c2c1bc0f"
     assert [r for r in v2.rules if r.id in V1_RULES] == list(v1.rules)
 
 

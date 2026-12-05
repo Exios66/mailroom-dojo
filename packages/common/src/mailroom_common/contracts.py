@@ -2,7 +2,8 @@
 
 A stage contract is a configuration file (``config/contracts/stages/<lineage>/v<N>.yaml``)
 that says what events a run's documents must carry and what their ``payload``,
-``decision`` and ``outputs`` must hold (design:
+``decision`` and ``outputs`` must hold, and (run-scope rules) what the run header and the
+run's own events must hold (design:
 ``docs/plans/2026-12-04-mailroom-mcp-gateway-design.md``, section 3). This module is
 domain-free: it knows no document class, node or client. Rules name nodes and fields as
 data, and each rule's ``check`` is a kind from :data:`CHECKS`, a small registry, so a new
@@ -11,8 +12,9 @@ kind is one registered function with its test.
 The checker reads events as plain mappings (the JSON form of a record ``Event``: ``run_id``,
 ``doc_id``, ``seq``, ``kind``, ``node``, ``payload``, ``decision``, ``outputs``), so any
 package can call it without importing the record. A report names the rule, the document
-hash, the event's sequence number and a reason token. It never holds a value read from an
-event: no document text, extracted value or model output can reach a report.
+hash (none for a failure of the run itself), the event's sequence number and a reason
+token. It never holds a value read from an event: no document text, extracted value or
+model output can reach a report.
 
 Usage::
 
@@ -321,6 +323,9 @@ class Check:
     scope: Scope
     fn: Callable[..., Any]
     uses_vocabulary: bool = False
+    reads_run_events: bool = False
+    """For a ``run`` check: true when it reads the run's own events, so a rule's
+    ``match.kind`` and ``match.node`` filter them. A run check that reads none refuses them."""
     """When true, the rule's params name a vocabulary the caller supplies to check_run,
     and ``fn`` is called with ``members`` (that vocabulary's keys) as a keyword."""
 
@@ -550,7 +555,8 @@ CHECKS.register("documents_listed", Check(_Params, "run", _documents_listed))
 
 
 class _HeaderParams(_Params):
-    path: str = Field(pattern=_PATH)
+    path: str = Field(pattern=r"^[a-z_]+(\.[a-z_]+)*$")
+    """A dotted path into the header; no ``[]`` step, so a path always names one value."""
     placeholders: list[str] = Field(default_factory=list)
     """Values a writer puts in place of one it did not have (the importer's ``unknown``)."""
 
@@ -598,7 +604,9 @@ def _run_event_empty(p: _RunEventEmptyParams, view: RunView) -> tuple[int, list[
     return 1, failures
 
 
-CHECKS.register("run_event_empty", Check(_RunEventEmptyParams, "run", _run_event_empty))
+CHECKS.register(
+    "run_event_empty", Check(_RunEventEmptyParams, "run", _run_event_empty, reads_run_events=True)
+)
 
 
 # --- loading and checking ----------------------------------------------------------
@@ -616,6 +624,11 @@ def _bind(contract: StageContract) -> list[tuple[Rule, Check, _Params]]:
         if rule.check not in CHECKS.names():
             raise ContractError("unknown check kind", rule=rule.id, check=rule.check, known=CHECKS.names())
         check = CHECKS.get(rule.check)
+        if check.scope == "run" and not check.reads_run_events and (rule.match.kind or rule.match.node):
+            # it reads no event, so the filter would silently do nothing
+            raise ContractError(
+                "this run check reads no events: match.kind and match.node do not apply", rule=rule.id
+            )
         try:
             params = check.params.model_validate(rule.params)
         except ValidationError as exc:

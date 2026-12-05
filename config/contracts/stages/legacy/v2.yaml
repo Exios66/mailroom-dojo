@@ -6,7 +6,7 @@
 # its section 1). The shapes come from the importer's documented mapping
 # (packages/record/src/mailroom_record/importer/sandbox_run.py, module docstring).
 #
-# Never edit a released version in place: a changed rule is a new version (v2.yaml).
+# Never edit a released version in place: a changed rule is a new version (v3.yaml).
 # "error" rules of class "integrity" (the record is broken) leave the document out of headline
 # scores; "error" rules of class "output" (a model's output is bad) keep it in and score the
 # affected fields 0. "warning" rules are counted and reported only. Node names here are the old stack's; the engine lineage will name its own.
@@ -241,6 +241,24 @@ rules:
     check: header_field
     params: {path: prompt_hashes}
     description: The header records the hash of each agent's prompt, so the prompt that actually ran is known.
+
+  - id: S0.run_prompt_set
+    stage: S0
+    severity: warning
+    class: integrity
+    check: header_field
+    params: {path: prompt_set}
+    description: The header names the prompt set the run used (the deploy_v1 lineage by default).
+
+  - id: S0.run_signed_by
+    stage: S0
+    severity: warning
+    class: integrity
+    check: header_field
+    params: {path: signed_by}
+    description: >-
+      The header carries the initials from the run's spend authorization. A warning: a run
+      started without a spend receipt (a mock or local run) has none.
 
   - id: S0.run_code_version
     stage: S0
