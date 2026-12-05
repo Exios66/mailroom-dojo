@@ -112,8 +112,12 @@ hypothesis to test on our calibration set, not a result we import.
 
 - Add to `mailroom_dojo.statistics` the risk-coverage curve (sort by score, descending; at each
   coverage, the error rate of what is automated) and AURC (its area), over the same
-  `(score, correct)` pairs `statistics/calibration.py` already takes, with a bootstrap interval
-  from `statistics/bootstrap.py`. Pure and deterministic, like the module it joins.
+  `(score, correct)` pairs `statistics/calibration.py` already takes. Pure and deterministic,
+  like the module it joins. Amended 2026-12-05 (PR #92): the fit reports each AURC with the
+  counts it rests on (n, safe and not safe) and a perfect ranking's AURC, but no interval. The
+  interval that decides anything is the paired document bootstrap of the difference between
+  two scores on the same documents, which the stage 2a study reports (plan, Task 7); a lone
+  AURC interval in the fit would decide nothing, since no cutoff reads it.
 - The fit report (`fit_report.py`) prints AURC beside each decision point's AUROC and signal
   check result. Report only: the signal check's gate is unchanged.
 - Planned Measure rows in `measures/metrics.yaml` (per decision point, class and subclass; label
