@@ -68,7 +68,7 @@
         },
         {
             "id": "circleci-is-the-only-ci",
-            "description": "CircleCI is the only CI. Flag any GitHub Actions workflow file, and any change to a governance file (.claude/, .circleci/, tools/governance/) that loosens a guard or weakens a test.",
+            "description": "CircleCI is the only CI. Flag any GitHub Actions workflow file, and any change to a governance file (.claude/, .circleci/, tools/governance/) that loosens a guard or weakens a test. Not a finding: the one exemption an accepted ADR records as the owner's ruling, the exact tool footer line in a PR description (ADR-0021); any wider loosening still is.",
             "files": [".github/**", ".circleci/**", ".claude/**", "tools/governance/**"],
             "scope": ["pr"]
         }
