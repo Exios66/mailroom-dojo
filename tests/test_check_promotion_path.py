@@ -94,6 +94,8 @@ MALFORMED: list[tuple[str, object]] = [
     ("label-without-name", {"base": _side("main"), "head": _side("claude/x"), "labels": [{}]}),
     ("repo-not-object", {"base": _side("main", "x"), "head": _side("staging"), "labels": []}),
     ("repo-empty-name", {"base": _side("main", {"full_name": ""}), "head": _side("staging"), "labels": []}),
+    ("blank-ref", {"base": _side(" "), "head": _side("staging"), "labels": []}),
+    ("padded-ref", {"base": _side(" main"), "head": _side("claude/x"), "labels": []}),
 ]
 
 
@@ -101,6 +103,28 @@ MALFORMED: list[tuple[str, object]] = [
 def test_malformed_api_json_is_refused(data: object) -> None:
     with pytest.raises(ValueError):
         read_pull_request(data)
+
+
+@pytest.mark.parametrize("labels", [None, "absent"], ids=["null", "absent"])
+def test_labels_absent_or_null_read_as_none(labels: object) -> None:
+    data = api_json("main", "staging", [])
+    if labels == "absent":
+        del data["labels"]
+    else:
+        data["labels"] = labels
+    assert read_pull_request(data).labels == frozenset()
+
+
+def test_a_truncated_api_response_is_an_unreadable_pull_request() -> None:
+    """Regression (review of #63): http.client errors are not OSError, so a truncated response
+    escaped as a traceback (exit 1, 'breaks the path') instead of an unreadable pull request."""
+    import http.client
+
+    def truncated(url: str) -> object:
+        raise http.client.IncompleteRead(b"")
+
+    assert run_circleci({"CIRCLE_PULL_REQUEST": PR_URL, "GITHUB_TOKEN": "t"}, truncated)[0] == 2
+    assert run_circleci({"CIRCLE_PULL_REQUEST": PR_URL}, truncated)[0] == 0
 
 
 def test_malformed_metadata_fails_the_build_when_a_token_is_set() -> None:

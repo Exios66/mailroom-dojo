@@ -39,6 +39,7 @@ explicit form above locally and quote it (``.claude/rules/promotion-flow.md``).
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
 import subprocess
@@ -97,6 +98,9 @@ def read_pull_request(data: object) -> PullRequest:
     ``ref``; its ``repo`` is an object with a non-empty string ``full_name``, or ``null`` (a
     deleted fork, read as an unknown repository); ``labels`` is a list of objects with a
     non-empty string ``name``, or absent.
+
+    With ``GITHUB_TOKEN`` unset, the CircleCI path only warns about an unreadable pull request,
+    so a malformed response fails the build only once the token is configured (ADR-0021).
     """
     if not isinstance(data, dict):
         raise ValueError("pull request JSON is not an object")
@@ -107,6 +111,8 @@ def read_pull_request(data: object) -> PullRequest:
     def text(value: object, what: str) -> str:
         if not isinstance(value, str) or not value.strip():
             raise ValueError(f"pull request JSON has no {what}")
+        if value != value.strip():  # git refs and repository names never carry spaces
+            raise ValueError(f"pull request JSON has a padded {what}")
         return value
 
     def repo_name(side: dict[str, object], which: str) -> str:
@@ -193,7 +199,7 @@ def _from_circleci(
     for url in urls:
         try:
             pr = read_pull_request(fetch(_api_url(url)))
-        except (OSError, ValueError) as exc:
+        except (OSError, ValueError, http.client.HTTPException) as exc:  # HTTPException: a truncated reply
             if env.get("GITHUB_TOKEN"):
                 out(f"error: could not read {url} with GITHUB_TOKEN set ({type(exc).__name__}); not checked")
                 status = max(status, 2)

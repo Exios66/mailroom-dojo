@@ -553,7 +553,7 @@ folder (`.claude/`, `.github/`, `.circleci/`, `tools/governance/`).
 | `.github/pull_request_template.md` | Default PR template: executive summary, blast map (risk per area, other repositories included), evidence table, review log, squash message. |
 | `.github/PULL_REQUEST_TEMPLATE/docs.md` | PR template for specs, plans, ADRs and guidance. |
 | `.github/PULL_REQUEST_TEMPLATE/stage-gate.md` | PR template for a project stage gate. |
-| `.github/PULL_REQUEST_TEMPLATE/promotion.md` | PR template for a promotion (`develop` to `staging`, `staging` to `main`): what it carries, the combined review, the gates on the promoted head. |
+| `.github/PULL_REQUEST_TEMPLATE/promotion.md` | PR template for a promotion (`develop` to `staging`, `staging` to `main`): what it carries, the combined review, the gates on the merged result. |
 | `.github/CONTRIBUTING.md` | One-page PR guidance. |
 | `.coderabbit.yaml` | CodeRabbit settings: path rules from this file, generated files filtered out, summary kept out of the PR description, no commits or chat replies from the bot. |
 | `.codeant/review.json` | CodeAnt custom review rules drawn from CLAUDE.md's hard rules and this manual (boundaries, configuration, record, scoring, tests, public-repository hygiene). |

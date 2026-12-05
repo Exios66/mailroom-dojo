@@ -47,21 +47,27 @@ gated on the prospective merge, and the merge happens only while both heads are 
 gated:
 
 ```bash
-git fetch origin <source> <target>
+git fetch origin +refs/heads/<source>:refs/remotes/origin/<source> +refs/heads/<target>:refs/remotes/origin/<target>
 S=$(git rev-parse origin/<source>) T=$(git rev-parse origin/<target>)   # record both
-git checkout --detach "$T" && git merge --no-ff --no-edit "$S"         # the prospective merge, local only
-git diff --quiet "$S" HEAD && echo "merged tree equals the source tree"
+git worktree add --detach <scratch-dir> "$T" && cd <scratch-dir>         # leaves your own checkout alone
+git merge --no-ff --no-edit "$S" || { git merge --abort; echo "conflict: stop"; }
+git diff --quiet "$S" HEAD && echo "merged tree equals the source tree" || echo "trees differ: gate this merge"
 ```
 
 - If the merged tree equals the source tree (the usual case: the target's only extra
   commits are earlier promotion and back-merge commits whose content the source already
   has), the gate on `S` is the gate on the result. Otherwise run the whole gate on this
   detached prospective merge and quote it with both shas. If the merge conflicts, stop: the
-  source needs the target merged in first through a normal PR (the hotfix back-merge path).
+  source needs the target merged in first, by a merge-commit PR from the target into the
+  source, as for a hotfix back-merge (never a squash, which would split the shared history).
 - Never push the prospective merge; it only proves what the merge commit will hold.
 - Immediately before merging, fetch again. If the target is no longer `T` or the PR head is
   no longer `S`, the evidence is stale: rebuild the prospective merge and gate it again. Pin
-  the merge to `S` (`expectedHeadSha`, or `--match-head-commit`).
+  the merge to `S` (`expectedHeadSha`, or `--match-head-commit`). GitHub cannot pin the
+  target, so the target can still move in the moment before the merge.
+- Right after the merge, check that it holds the tree that was gated:
+  `git fetch origin <target>` and `test "$(git rev-parse origin/<target>^{tree})" = "$(git -C <scratch-dir> rev-parse HEAD^{tree})"`.
+  If it differs, gate the new head before anything else is promoted, and tell the owner.
 
 ## Feature work (agents, every day)
 
@@ -127,7 +133,8 @@ Only for a defect in production that cannot wait for the next release.
 2. Branch from `origin/main`, open the PR into `main`, and follow `pr-flow.md` in full
    (squash, the one review, the owner's go-ahead).
 3. After it merges, open merge-commit PRs from `main` into `develop` and into `staging`
-   (the back-merges, merged by the candidate step's command) so the fix is not lost at the
+   (the back-merges, merged by the candidate step's command, and gated on the merged result
+   like any promotion, "Gate the merged result" above) so the fix is not lost at the
    next promotion. If the back-merge into `staging` conflicts, do not resolve it on another
    branch (`promotion-path` refuses that head): close it, back-merge into `develop`, resolve
    there, and promote `develop` to `staging` as usual.

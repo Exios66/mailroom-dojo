@@ -39,7 +39,7 @@ until a person deleted the footer by hand.
 3. **What each promotion checks.** Into `staging`: CI green on the head, the combined diff
    since the last promotion read once, and the whole local gate (`make check`, the governance
    tests, `make wiki-check`, the full session-link guard) on the merged result. Into `main`:
-   the same on `staging`'s head, any stage gate the release carries run on stored runs, and
+   the same on the merged result of `staging` into `main`, any stage gate the release carries run on stored runs, and
    the owner's go-ahead. A tag (`vYYYY.MM.DD`, or with `.N` for a second release that day)
    marks each release on `main`, with the owner's go-ahead.
 4. **Hotfixes.** A production fix may go straight to `main` only when the owner applies the
