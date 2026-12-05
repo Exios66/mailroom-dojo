@@ -6,7 +6,7 @@ status: candidate
 client: mailroom-dataset
 spec:
   name: prompt-set.yaml
-  sha256: 50aea27b1d56d57f5debe8fa8b3fa5170e87e69b4110c2b5d171f1acd471051a
+  sha256: 28da74f97abe36d644d6753fbbe49127c3d22dc93580182221a7ed821707fc7a
 contracts:
   version: 2026-12-04.7
   status: provisional
@@ -20,7 +20,7 @@ prompts:
   class: corporate_record
   subclass: null
   file: corporate_record/core.txt
-  sha256: 7453c14fff98601927223a2de7193dcd8d8b770544ac6b42a8233b6986d5604c
+  sha256: 2fe0be830e321ebe45823afd4c39562a1a7c8af7044fe1d898141fadeff0323a
   schema:
     id: corporate_record/core@v2
     hash: 511afb416d2d7a203358db2c971b2f13a768b28e94d1e6139041690113ad3a5e
@@ -31,7 +31,7 @@ prompts:
   class: corporate_record
   subclass: articles_of_incorporation
   file: corporate_record/articles_of_incorporation.txt
-  sha256: daa6daf2be96d09c7ac2bb6144c579756cee17e5ebb63e16240bf8da39d1e468
+  sha256: a0f8226327cf8ed974f15c9b15f725229d4820aac690ba28f30735b7ccb9d1cd
   schema:
     id: corporate_record/articles_of_incorporation@v2
     hash: b8f5430006bbeb6ac37a6b888da2a1ad032a0ad05c394a19b667e9c0d428f18b
@@ -45,7 +45,7 @@ prompts:
   class: corporate_record
   subclass: board_resolution
   file: corporate_record/board_resolution.txt
-  sha256: b65f6e234b0484fd531e4de3a94cc694df2bcdcf5882e9125e711ae107dc6779
+  sha256: fc0a1a34e1afdecb93f06faf4fdaef171427b04bb0521a1bdd3217e038f37fec
   schema:
     id: corporate_record/board_resolution@v2
     hash: b8f5430006bbeb6ac37a6b888da2a1ad032a0ad05c394a19b667e9c0d428f18b
@@ -59,7 +59,7 @@ prompts:
   class: corporate_record
   subclass: bylaws
   file: corporate_record/bylaws.txt
-  sha256: 1d04398cd4e99d4f3d9fcffd98f9d94a2a62b5168bad424f5f417577537cf603
+  sha256: f2d2d1f41556dfda44e8a2a93be33d707855f3f485c70147143b4ee20b0349f3
   schema:
     id: corporate_record/bylaws@v2
     hash: b8f5430006bbeb6ac37a6b888da2a1ad032a0ad05c394a19b667e9c0d428f18b
@@ -73,7 +73,7 @@ prompts:
   class: corporate_record
   subclass: charter_amendment
   file: corporate_record/charter_amendment.txt
-  sha256: 55b900cfdce1d21be65bd89f3c30b3d29ae02692cc8fbb360914cdf37814bf81
+  sha256: aa855e2c9368c3f8b806c08611ede83c6d86b3e94953dff63dfd582590c74fd3
   schema:
     id: corporate_record/charter_amendment@v2
     hash: b8f5430006bbeb6ac37a6b888da2a1ad032a0ad05c394a19b667e9c0d428f18b
@@ -87,7 +87,7 @@ prompts:
   class: corporate_record
   subclass: indenture
   file: corporate_record/indenture.txt
-  sha256: 6f63c7fffef621d8733276bafb15b72214447447192ffbd3a4815dbf5e061f49
+  sha256: 766d0e7416ba45a3466e956efa779221ef7cd6f6405f3260b55ce5e6aeb83c3f
   schema:
     id: corporate_record/indenture@v2
     hash: b8f5430006bbeb6ac37a6b888da2a1ad032a0ad05c394a19b667e9c0d428f18b
@@ -101,7 +101,7 @@ prompts:
   class: corporate_record
   subclass: officer_certificate
   file: corporate_record/officer_certificate.txt
-  sha256: 161587dec98a9293492b70aaf354f42fed6286c997f1597d7922f9ee157c2474
+  sha256: fcda7172a8fb56c08b7d674badf2d5e6f93fb4d62dfeb55b871768979594c5e2
   schema:
     id: corporate_record/officer_certificate@v2
     hash: b8f5430006bbeb6ac37a6b888da2a1ad032a0ad05c394a19b667e9c0d428f18b
@@ -115,7 +115,7 @@ prompts:
   class: corporate_record
   subclass: other
   file: corporate_record/other.txt
-  sha256: 87f89540bd48e8ec2b601cbb6e773609b99c293712849bb1b1ab6ce6b943169d
+  sha256: cf5d1474cc6e65dd95805c8cb045af7f8a0d71f3c26b9a8569ec7dbd60ff0093
   schema:
     id: corporate_record/other@v2
     hash: 511afb416d2d7a203358db2c971b2f13a768b28e94d1e6139041690113ad3a5e
@@ -126,7 +126,7 @@ prompts:
   class: corporate_record
   subclass: powers_of_attorney
   file: corporate_record/powers_of_attorney.txt
-  sha256: 97dca1dd7c6e6874528d2f4a5cf31be389be49d22458ec05690906d42ff3cc55
+  sha256: 056daa709f8d6c56a490dc8fae43239d8d1d3ea89a24ca2498e6799e9fa4c655
   schema:
     id: corporate_record/powers_of_attorney@v2
     hash: b8f5430006bbeb6ac37a6b888da2a1ad032a0ad05c394a19b667e9c0d428f18b
@@ -140,7 +140,7 @@ prompts:
   class: corporate_record
   subclass: rights_instrument
   file: corporate_record/rights_instrument.txt
-  sha256: 2158d0a46166b69327ba594176b948ff2cec8d6b910f3759bd91340226405ad0
+  sha256: d8ee4efcb22a21d735688b58fffb26e6a4e641da5c08f122898f3db5680b8487
   schema:
     id: corporate_record/rights_instrument@v2
     hash: b8f5430006bbeb6ac37a6b888da2a1ad032a0ad05c394a19b667e9c0d428f18b
@@ -154,7 +154,7 @@ prompts:
   class: corporate_record
   subclass: subsidiary_list
   file: corporate_record/subsidiary_list.txt
-  sha256: b64980722b33aa019bd4da5048752c01473461d6022e2db90f8fc214de821325
+  sha256: b09b9dc936c7f247c7795d254eb4bb4ffb7e6fdfb373f24a775b8dd4be33ec11
   schema:
     id: corporate_record/subsidiary_list@v2
     hash: 511afb416d2d7a203358db2c971b2f13a768b28e94d1e6139041690113ad3a5e

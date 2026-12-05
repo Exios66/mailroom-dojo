@@ -466,3 +466,14 @@ def test_list_field_prompt_does_not_ask_for_null_where_its_field_says_empty_list
     for prompt in with_lists:
         null_rule = next(line for line in prompt.text.splitlines() if line.startswith("- Answer null"))
         assert "empty list" in null_rule, prompt.file
+
+
+def test_a_bundled_filing_is_not_read_from_its_first_record_alone(built: PromptSet) -> None:
+    """Regression (PR #76): the corporate role said a bundled filing is read from its first
+    record, so a signature on a later record was left out. The kind still comes from the first
+    record; a signature on every record in the bundle is read."""
+    corporate = [p for p in built.prompts if p.file.startswith("corporate_record/")]
+    assert corporate
+    for prompt in corporate:
+        assert "read from its first record" not in prompt.text
+        assert "Read a signature on every record in the bundle" in prompt.text
