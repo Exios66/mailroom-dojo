@@ -75,7 +75,7 @@ engine (owner decision 5 of 2026-11-18), so until then the launcher works over i
    | `backend` | doctor, Compose up and down, local model weights, Modal and vLLM helpers, tunnels | `doctor`, `up`, `down`, `health`, `pull-models`, `modal`, `vllm`, `tunnel`, `profiles`, `modal-matrix` |
    | `data` | dataset pull, sample, prepare (read-only toward the Hub) | `datasets`, `hf` |
    | `config` | read views of prompt sets, the agent-to-model map, policies and contracts | `prompts`, `agents`, `cutover` |
-   | `score` | scorecards, comparisons, field reports and measures, each a call into the Dojo (decision 9) | `scorecard`, `metrics` read views, `rescore` |
+   | `score` | scorecards, comparisons, field and calibration reports, thresholds, measures, rescoring and reports, each a call into the Dojo (decision 9) | `scorecard`, `metrics` read views, `rescore`, `report`, `pain-points` |
    | `contracts` | the stage contract check of a stored run (decision 9) | none (new) |
    | `gateway` | serve, deploy and list the MCP gateway's tools (decision 9) | none (new) |
    | `view` | watch, board, floor, beacon, the interactive shell | `watch`, `web`, `dev`, `board`, `floor`, `beacon`, `tui` |
@@ -112,7 +112,8 @@ engine (owner decision 5 of 2026-11-18), so until then the launcher works over i
    | `hosted-write` | writes to a hosted service (deploys, trace sinks, dataset uploads) | only with the owner's go-ahead for that run (decision 5) |
    | `destructive` | removes data or stops a service others use (prune, dispose, erase, stop) | only a person, naming the target (decision 5) |
 
-   The registry is plain data in the launcher, checked by tests. The command line, the TUI
+   The registry is plain data: a versioned file under `config/commands/` (planned; it gets a
+   line in the layout map when it is created), loaded and checked by the launcher's tests. The command line, the TUI
    shell and the MCP gateway all read it, so the same command is gated the same way wherever
    it is called from, and a new caller cannot forget a gate. The agent permission lists in
    this workspace's `.claude/settings.json` that cover the launcher are generated from it (every `spend`,
@@ -187,50 +188,67 @@ engine (owner decision 5 of 2026-11-18), so until then the launcher works over i
 
 9. **The CLI integrates with the Dojo and the MCP gateway through the same registry**
    (owner requirement of 2026-12-05).
-   - **The Dojo scores; the CLI only asks it.** Every score, comparison or measure a command
-     shows comes from a Dojo public function, and imported sandbox runs are scored by the same
-     path (ADR-0006 import, then the Dojo), so the gateway's backward compatibility with the
-     sandbox scoring format holds on the command line too. Score commands run the stage
-     contract checker (`mailroom_common.contracts`) through the Dojo's optional checker
-     argument: `integrity` failures leave a document out of the headline and are counted
-     beside it by class, stage and reason; bad model output stays in and scores 0. A
-     scorecard printed without the checker says "contracts not checked".
-   - **Each gateway tool is a registry command.** The gateway (M3 onward, #40 to #43) builds
-     its tool list from the registry: a tool is a registered command with a `gateway` flag,
-     the same input and output schema, the same package call and the same effect class. The
-     surface check (decision 7) fails when a gateway tool has no registry command or the two
-     disagree on schema or effect class. The gateway server itself stays one layered server
-     wherever #17 places it (`packages/gateway/` recommended there); the registry is the
-     launcher's, and the gateway reads it as data.
+   - **The Dojo scores; the CLI only asks it.** Every score, comparison, measure or report a
+     command shows comes from a Dojo public function. Old-stack runs imported as records
+     (ADR-0006) are scored by that same path, with the Dojo's refactored scoring, so the
+     gateway's backward compatibility with old sandbox runs holds on the command line too.
+     Every `score` command that reads documents (`run`, `compare`, `field`, `rescore`)
+     passes the stage contract checker (`mailroom_common.contracts`) to the Dojo as its
+     optional checker argument, with the policy the gateway design names: exclude and count
+     (`integrity` failures leave a document out of the headline and are counted beside it by
+     class, stage and reason; bad model output stays in and scores 0), or refuse the run above
+     a configured fraction. A comparison leaves out of both runs a document either run
+     excluded. A scorecard printed without the checker says "contracts not checked".
+   - **Each gateway tool is a registry command, and neither package imports the other.** The
+     registry file (decision 2) marks the commands that are also gateway tools. The gateway
+     (one layered server, wherever PR #17 places it; `packages/gateway/` is recommended there)
+     reads that file as data and calls the same package functions; the launcher starts the
+     gateway through the gateway's own entry point (`mailroom gateway serve`), so no import
+     cycle arises and the launcher stays the only package that imports the others. A tool and
+     its command share their input and output schema and their effect class. The surface
+     check (decision 7) fails when the two disagree, and lists as pending any gateway tool
+     whose owning package has no command group yet. This adds one dependency to the gateway
+     design: its M3 (#40) needs the registry file from step C1 of #75 (to be recorded on #37
+     when C1 is claimed).
    - **Gating lines up.** `read` and `network-read` tools are open to the callers the
-     gateway's team table allows; `write-local` tools write only scratch or report files the
-     gateway design names (for example the restore drill's scratch store); `spend` tools
+     gateway's team table allows. `write-local` tools write only what the gateway design
+     names: a scratch store (the restore drill) and, for the review write tools
+     (`review_resolve`, `review_release`, `review_escalate`, `review_defer`), desk decisions
+     on the local record (ADR-0008), each behind PR #17's confirmation step. `spend` tools
      (`run_start`, `run_resume`, `classify_document`) pass the spend gate with the human
-     confirmation and initials the gateway collects (decision 5); `hosted-write` commands are
-     not gateway tools; `destructive` commands are never gateway tools.
+     confirmation and initials the gateway collects (decision 5); that confirmation goes to a
+     person on a channel the calling agent cannot answer, so an agent that started a local
+     gateway still cannot approve its own spend. `hosted-write` and `destructive` commands are
+     never gateway tools.
 
    | Command (planned) | Calls | Gateway tool | Effect class |
    |:--|:--|:--|:--|
    | `mailroom run list` | `mailroom_record` index | `runs_list` | `read` |
    | `mailroom run status <run>` | record index and seals | `run_status` | `read` |
    | `mailroom run trace <run> <doc>` | `mailroom_record` replay | `document_trace` | `read` |
-   | `mailroom run preflight <spec>` | launcher preflight, which runs `mailroom-dojo fit --check` | `run_preflight` | `write-local` (writes the preflight receipt the spend gate checks) |
+   | `mailroom run preflight <spec>` | launcher preflight, including `mailroom-dojo fit --check`; it writes nothing and returns a receipt hash that `run start` recomputes and compares | `run_preflight` | `read` |
    | `mailroom run start <spec>`, `mailroom run resume <run>` | launcher spend gate, then the engine | `run_start`, `run_resume` | `spend` |
+   | `mailroom run classify <spec> <doc>` | launcher spend gate, then the engine on one document | `classify_document` | `spend` |
    | `mailroom score run <run>` | Dojo `score_run` (#48), with the contract checker | `score_run` | `read` |
-   | `mailroom score compare <a> <b>` | Dojo paired comparison (#51) | `score_compare` | `read` |
-   | `mailroom score field <run> <class> <field>` | Dojo field report | `field_report` | `read` |
+   | `mailroom score compare <a> <b>` | the Dojo's paired comparison (#51), with the contract checker | `score_compare` | `read` |
+   | `mailroom score field <run> <class> <field>` | the Dojo's field report, with the contract checker | `field_report` | `read` |
+   | `mailroom score calibration <run> <point>` | the Dojo's reliability report from the threshold method's fit rows | `calibration_report` | `read` |
+   | `mailroom score threshold <id>` | the threshold registry (`mailroom_common.thresholds`) and the fitted file | `threshold_lookup` | `read` |
    | `mailroom score measures` | the Dojo's measure catalogue | `measures_list` | `read` |
-   | `mailroom score report <run>` | the Dojo's own report command (D5 to D7) | none (a file writer) | `write-local` |
-   | `mailroom contracts check <run>` | `mailroom_common.contracts`, as `scripts/check_stage_contracts.py` does | `contracts_check_run` | `read` |
-   | `mailroom dojo fit [--check]` | the mounted `mailroom-dojo fit` | none | `write-local` (`--check`: `read`) |
-   | `mailroom gateway serve` | the gateway on loopback, local record | none | `write-local` |
+   | `mailroom score rescore <run> --snapshot <id>` | `score_run` against another label snapshot, no model call | none (same data as `score_run`) | `read` |
+   | `mailroom score report <run>` | the Dojo's report command (planned) | none (a file writer) | `write-local` |
+   | `mailroom contracts check <run>`, `mailroom contracts list` | `mailroom_common.contracts`, as `scripts/check_stage_contracts.py` does | `contracts_check_run`, `contracts_list` | `read` |
+   | `mailroom labels snapshot`, `mailroom labels contract <class> <field>` (mounted `labels` group) | the labels package | `labels_snapshot`, `field_contract` | `read` |
+   | `mailroom dojo fit --check` | the mounted `mailroom-dojo fit --check` (writes nothing) | none | `read` |
+   | `mailroom dojo fit` | the mounted `mailroom-dojo fit` | none | `write-local`, but it rewrites tracked configuration outside any store root (`config/thresholds-fitted.yaml` by default), so owner decision 3 does not let agents run it: a person runs it, as any configuration change |
+   | `mailroom gateway serve` | the gateway's own entry point, on loopback over a local record | none | `write-local` |
    | `mailroom gateway deploy` | the gateway on Compose or Modal (M5, #42) | none | `hosted-write` |
    | `mailroom gateway tools` | the registry's gateway view | none | `read` |
 
    The review tools (`review_*`) and the archive tools (`archive_*`, `delivery_status`) map
-   the same way onto the desk's and the archive's mounted groups when those exist. The
-   `score` group is a launcher group of thin calls into the Dojo; `mailroom dojo` stays the
-   Dojo's own mounted command line.
+   onto the desk's and the archive's mounted groups when those exist, listed as pending until
+   then. The `score` group is a launcher group of thin calls into the Dojo; `mailroom dojo`
+   stays the Dojo's own mounted command line.
 
 ## Options considered
 
