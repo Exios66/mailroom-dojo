@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -126,9 +127,20 @@ def _refuse_output_over_input(arguments: argparse.Namespace) -> None:
 
 def _load_model(path: str) -> IntakeClassifier:
     try:
-        return IntakeClassifier.from_dict(parse_json(Path(path).read_bytes()))
-    except ValueError as error:
+        data = parse_json(Path(path).read_bytes())
+    except ValueError as error:  # its text can name a key, so only the kind is given
+        raise ConfigError("not a usable model file: not valid JSON", path=path) from error
+    try:
+        return IntakeClassifier.from_dict(data)
+    except ValueError as error:  # names a field, never a value
         raise ConfigError(f"not a usable model file: {error}", path=path) from error
+
+
+def _unchanged(arguments: argparse.Namespace, before: dict[str, str]) -> None:
+    """Refuse when an input's bytes moved while it was read, so the hashes a report or model
+    records are those of the bytes it was built from."""
+    if _inputs(arguments) != before:
+        raise ConfigError("an input changed while it was read; run again")
 
 
 def _report_text(report: dict[str, Any]) -> str:
@@ -153,6 +165,7 @@ def _interval(ci: tuple[float, float] | None) -> str:
 
 
 def _train(arguments: argparse.Namespace) -> int:
+    before = _inputs(arguments)
     settings, _ = read_settings(arguments.settings)
     assignments, retired = fitting.read_splits(arguments.splits)
     documents = select(
@@ -168,6 +181,8 @@ def _train(arguments: argparse.Namespace) -> int:
         )
     except ValueError as error:  # its messages carry counts and setting names only
         raise ConfigError(f"cannot train: {error}") from error
+    _unchanged(arguments, before)
+    model = replace(model, splits_sha256=before["splits"])
     fitting.write_text_atomic(canonical_json(model.to_dict()).decode("utf-8") + "\n", arguments.out)
     print(
         f"wrote {arguments.out}: {model.training_documents} documents, {len(model.labels)} labels, "
@@ -179,7 +194,10 @@ def _train(arguments: argparse.Namespace) -> int:
 
 
 def _evaluate(arguments: argparse.Namespace) -> int:
+    before = _inputs(arguments)
     model = _load_model(arguments.model)
+    if model.splits_sha256 != before["splits"]:
+        raise ConfigError("the model was trained under other split assignments than --splits; train it again")
     level = "subclass" if any("/" in label for label in model.labels) else "class"
     assignments, retired = fitting.read_splits(arguments.splits)
     documents = select(
@@ -195,7 +213,7 @@ def _evaluate(arguments: argparse.Namespace) -> int:
         "set": arguments.split_set,
         "level": level,
         "model": model.content_hash,
-        "inputs": _inputs(arguments),
+        "inputs": before,
     }
     if arguments.action == "diagnose":
         truths = [label_of(d, level) for d in documents]
@@ -218,6 +236,7 @@ def _evaluate(arguments: argparse.Namespace) -> int:
         except ValueError as error:  # its messages carry counts only
             hint = "; pass --allow-unpaired to leave them out" if "only one of" in str(error) else ""
             raise ConfigError(f"{error}{hint}") from error
+    _unchanged(arguments, before)
     text = _report_text(report)
     if arguments.out is not None:
         fitting.write_text_atomic(text, arguments.out)

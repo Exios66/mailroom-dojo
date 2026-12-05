@@ -240,6 +240,9 @@ class IntakeClassifier:
     out_of_fold_correct: int
     training_documents: int
     settings: ClassifierSettings
+    #: The hash of the split files the training documents were chosen under (set by the
+    #: command); the checks refuse a model trained under other assignments.
+    splits_sha256: str | None = None
 
     @property
     def out_of_fold_accuracy(self) -> float:
@@ -296,6 +299,7 @@ class IntakeClassifier:
             "out_of_fold_ci": None if self.out_of_fold_ci is None else list(self.out_of_fold_ci),
             "training_documents": self.training_documents,
             "settings": asdict(self.settings),
+            "splits_sha256": self.splits_sha256,
         }
 
     @property
@@ -337,7 +341,10 @@ class IntakeClassifier:
             raise ValueError("intake classifier shapes do not fit its vocabulary and labels")
         if not math.isfinite(temperature) or temperature <= 0:
             raise ValueError("intake classifier temperature must be a finite number above zero")
-        return cls(labels, vocabulary, idf, weights, bias, temperature, correct, documents, settings)
+        splits = data.get("splits_sha256")
+        if splits is not None and not isinstance(splits, str):
+            raise _malformed("splits_sha256")
+        return cls(labels, vocabulary, idf, weights, bias, temperature, correct, documents, settings, splits)
 
 
 def train_classifier(

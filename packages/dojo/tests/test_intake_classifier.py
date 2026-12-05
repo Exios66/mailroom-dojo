@@ -24,6 +24,7 @@ from mailroom_dojo.intake_classifier import (
     disagreement_report,
     train_classifier,
 )
+from mailroom_dojo.intake_classifier import command as intake_command
 from mailroom_dojo.intake_classifier.inputs import (
     Document,
     read_documents,
@@ -122,6 +123,7 @@ def test_temperature_is_fitted_out_of_fold_so_noise_labels_give_low_confidence()
         (lambda d: d.update(out_of_fold_correct=True), "out_of_fold_correct"),
         (lambda d: d["settings"].pop("min_word_length"), "settings"),
         (lambda d: d["vocabulary"].__setitem__(1, d["vocabulary"][0]), "vocabulary"),
+        (lambda d: d.update(splits_sha256=5), "splits_sha256"),
     ],
     ids=[
         "schema",
@@ -138,6 +140,7 @@ def test_temperature_is_fitted_out_of_fold_so_noise_labels_give_low_confidence()
         "correct-bool",
         "settings-missing-key",
         "duplicate-vocabulary",
+        "splits-hash-number",
     ],
 )
 def test_refuses_a_model_file_that_does_not_fit(change, message) -> None:
@@ -267,7 +270,7 @@ def test_diagnostics_count_hits_unseen_labels_groups_and_confusions() -> None:
     ]
     report = diagnose(predictions, truths, ["c/x", "c/y", "e/m"], top_k=2)
     assert (report.n, report.correct, report.top_k_correct) == (6, 3, 5)
-    assert report.unseen_label_documents == 1
+    assert report.unseen_label_documents == 1 and report.seen_label_documents == 5
     assert report.accuracy_on_seen_labels == pytest.approx(3 / 5)
     low, high = report.accuracy_on_seen_labels_ci
     assert low <= 3 / 5 <= high and report.to_dict()["accuracy_on_seen_labels_ci"] == [low, high]
@@ -315,13 +318,15 @@ def test_disagreement_flags_by_class_with_confidence_floor_and_counts_what_flags
 def test_disagreement_refuses_unpaired_documents_unless_allowed_and_needs_every_label() -> None:
     classifier = {"d1": _prediction("contract", 0.9), "d2": _prediction("contract", 0.9)}
     with pytest.raises(ValueError, match="only one of"):
-        disagreement_report(classifier, {"d1": "contract"})
-    report = disagreement_report(classifier, {"d1": "contract"}, allow_unpaired=True)
+        disagreement_report(classifier, {"d1": "contract"}, min_confidence=0.0)
+    report = disagreement_report(classifier, {"d1": "contract"}, min_confidence=0.0, allow_unpaired=True)
     assert (report.n, report.unpaired, report.labelled) == (1, 1, None)
     with pytest.raises(ValueError, match="no label"):
-        disagreement_report(classifier, {"d1": "contract", "d2": "x"}, {"d1": "contract"})
+        disagreement_report(classifier, {"d1": "contract", "d2": "x"}, {"d1": "contract"}, min_confidence=0.0)
     with pytest.raises(ValueError, match="min_confidence"):
         disagreement_report(classifier, {"d1": "contract", "d2": "x"}, min_confidence=1.5)
+    with pytest.raises(TypeError, match="min_confidence"):  # no floor in code: the caller names one
+        disagreement_report(classifier, {"d1": "contract", "d2": "x"})  # type: ignore[call-arg]
 
 
 def test_disagreement_reads_a_subclass_model_by_its_class_mass_not_its_top_subclass() -> None:
@@ -341,7 +346,7 @@ def test_disagreement_reads_a_subclass_model_by_its_class_mass_not_its_top_subcl
         0.40,
         (("correspondence/memo", 0.40), ("contract/lease", 0.35), ("contract/nda", 0.25)),
     )
-    report = disagreement_report({"d1": leaning}, {"d1": "correspondence"})
+    report = disagreement_report({"d1": leaning}, {"d1": "correspondence"}, min_confidence=0.0)
     assert (report.agreed, report.flagged_ids) == (0, ("d1",))  # contract holds 0.60 of the mass
 
 
@@ -561,5 +566,85 @@ def test_command_refuses_held_out_documents_and_in_sample_sets(tmp_path, capsys)
     retired_id = next(doc_id for doc_id, s in assignments.items() if s == "dev")
     (tmp_path / "heldout-retired.ids").write_text(f"# retired\n{retired_id}\n", encoding="utf-8")
     capsys.readouterr()
-    assert cli.main(["intake-classifier", "diagnose", *base]) == 2
+    retrain = ["intake-classifier", "train", "--docs", str(clean_docs), "--splits", str(splits)]
+    assert cli.main([*retrain, "--out", str(tmp_path / "m2.json"), "--settings", str(CONFIG)]) == 2
     assert "1 held-out" in capsys.readouterr().err
+    assert cli.main(["intake-classifier", "diagnose", *base]) == 2  # the split files moved too
+    assert "split assignments" in capsys.readouterr().err
+
+
+def test_command_refuses_a_model_trained_under_other_split_assignments(tmp_path, capsys) -> None:
+    """Regression (#88 review): a model kept only a count of its training documents, so after a
+    document moved from a training set to dev, diagnose would score it in sample."""
+    docs, splits, _ = _write_inputs(tmp_path)
+    model = _train(tmp_path, docs, splits)
+    assert json.loads(model.read_text())["splits_sha256"] is not None
+    moved = tmp_path / "moved.jsonl"
+    rows = [json.loads(line) for line in splits.read_text().splitlines()]
+    first_pool = next(row for row in rows if row["set"] == "pool")
+    first_pool["set"] = "dev"
+    moved.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    capsys.readouterr()
+    argv = ["intake-classifier", "diagnose", "--model", str(model), "--docs", str(docs)]
+    assert cli.main([*argv, "--splits", str(moved), "--settings", str(CONFIG)]) == 2
+    assert "split assignments" in capsys.readouterr().err
+    assert cli.main([*argv, "--splits", str(splits), "--settings", str(CONFIG)]) == 0
+
+
+def test_command_refuses_an_input_that_changes_while_it_is_read(tmp_path, capsys, monkeypatch) -> None:
+    """Regression (#88 review): inputs were hashed apart from their reads, so a file replaced in
+    between left a report whose hashes named other bytes than the ones it was built from."""
+    docs, splits, assignments = _write_inputs(tmp_path)
+    model = _train(tmp_path, docs, splits)
+    dev = [doc_id for doc_id, s in assignments.items() if s == "dev"]
+    sorter = tmp_path / "sorter.jsonl"
+    sorter.write_text("".join(json.dumps({"document_id": i, "doc_class": "contract"}) + "\n" for i in dev))
+    original = intake_command.read_sorter_answers
+
+    def read_then_change(path):
+        answers = original(path)
+        sorter.write_text(sorter.read_text().replace("contract", "correspondence"))
+        return answers
+
+    monkeypatch.setattr(intake_command, "read_sorter_answers", read_then_change)
+    out = tmp_path / "report.json"
+    argv = [
+        "intake-classifier",
+        "disagree",
+        "--model",
+        str(model),
+        "--docs",
+        str(docs),
+        "--splits",
+        str(splits),
+    ]
+    capsys.readouterr()
+    assert cli.main([*argv, "--settings", str(CONFIG), "--sorter", str(sorter), "--out", str(out)]) == 2
+    assert "changed while" in capsys.readouterr().err
+    assert not out.exists()
+
+    # Training too: the model would carry a split hash for other bytes than it was chosen under.
+    original_documents = intake_command.read_documents
+
+    def read_documents_then_change(path, assignments, retired):
+        documents = original_documents(path, assignments, retired)
+        splits.write_text(splits.read_text() + "\n", encoding="utf-8")
+        return documents
+
+    monkeypatch.setattr(intake_command, "read_documents", read_documents_then_change)
+    second = tmp_path / "second.json"
+    train = ["intake-classifier", "train", "--docs", str(docs), "--splits", str(splits), "--out", str(second)]
+    assert cli.main([*train, "--settings", str(CONFIG)]) == 2
+    assert "changed while" in capsys.readouterr().err
+    assert not second.exists()
+
+
+def test_command_never_prints_a_key_from_a_malformed_model_file(tmp_path, capsys) -> None:
+    """Regression (#88 review): a repeated JSON key's name reached the error text."""
+    docs, splits, _ = _write_inputs(tmp_path)
+    model = tmp_path / "bad-model.json"
+    model.write_text('{"licensor": 1, "licensor": 2}', encoding="utf-8")
+    argv = ["intake-classifier", "diagnose", "--model", str(model), "--docs", str(docs)]
+    assert cli.main([*argv, "--splits", str(splits), "--settings", str(CONFIG)]) == 2
+    err = capsys.readouterr().err
+    assert "not a usable model file" in err and "licensor" not in err

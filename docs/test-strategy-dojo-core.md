@@ -331,22 +331,25 @@ class, never dataset text).
 | Confidence is calibrated out of fold, not on what the model saw | `test_temperature_is_fitted_out_of_fold_so_noise_labels_give_low_confidence` |
 | A document never shapes the vocabulary or IDF of its own out-of-fold score; a fold left with no word is refused | `test_a_document_never_shapes_the_features_of_its_own_out_of_fold_score`, `test_refuses_a_fold_whose_training_documents_keep_no_word` |
 | Every fold holds documents, so no logit is left at zero | `test_every_fold_holds_documents_so_the_temperature_is_never_fitted_on_zeros` |
-| A model file that does not fit is refused, naming the field and never its value | `test_refuses_a_model_file_that_does_not_fit` (14 cases) |
+| A model file that does not fit is refused, naming the field and never its value | `test_refuses_a_model_file_that_does_not_fit` (15 cases) |
 | The out-of-fold accuracy carries its Wilson interval and count | `test_out_of_fold_accuracy_carries_its_wilson_interval_and_count`, and the train print in the command test |
 | The settings file, not the code, decides the word length and the temperature grid | `test_min_word_length_from_the_settings_decides_the_vocabulary`, `test_the_temperature_grid_comes_from_the_settings` |
 | The committed config loads; a missing, unknown or bad value is refused | `test_the_committed_config_sets_every_setting_and_flags_every_disagreement`, `test_the_config_refuses_a_missing_unknown_or_bad_value` (8 cases) |
 | The command trains with the config's settings, takes its floor from the config unless `--min-confidence` overrides it, and hashes the config into each report | `test_command_trains_diagnoses_and_cross_checks_without_printing_document_text` |
 | Training it cannot do is refused | `test_refuses_training_it_cannot_do` (3 cases) |
-| Diagnostics count hits, unseen labels (with the seen-label accuracy's interval), groups and confusions | `test_diagnostics_count_hits_unseen_labels_groups_and_confusions` |
+| Diagnostics count hits, unseen labels (with the seen-label accuracy's support and interval), groups and confusions | `test_diagnostics_count_hits_unseen_labels_groups_and_confusions` |
 | The disagreement check flags by class above a floor and counts catches, false alarms and silent misses | `test_disagreement_flags_by_class_with_confidence_floor_and_counts_what_flags_catch` |
 | A subclass model is read by its class mass, not its top subclass | `test_disagreement_reads_a_subclass_model_by_its_class_mass_not_its_top_subclass` |
 | The floor is inclusive; unpaired documents count on both sides | `test_disagreement_floor_is_inclusive_and_unpaired_counts_both_sides` |
-| Unpaired documents and missing labels are refused | `test_disagreement_refuses_unpaired_documents_unless_allowed_and_needs_every_label` |
+| Unpaired documents and missing labels are refused; the floor has no default in code | `test_disagreement_refuses_unpaired_documents_unless_allowed_and_needs_every_label` |
 | A class name holding `/`, the subclass separator, is refused | `test_a_class_name_holding_the_subclass_separator_is_refused` |
 | Held-out and retired documents never enter; checks never score the training sets | `test_held_out_documents_are_never_selected_or_accepted`, `test_command_refuses_held_out_documents_and_in_sample_sets` |
 | The command trains, diagnoses and cross-checks without printing document text | `test_command_trains_diagnoses_and_cross_checks_without_printing_document_text` |
 | A subclass model is scored per subclass and cross-checked by class | `test_command_scores_a_subclass_model_per_subclass_and_cross_checks_by_class` |
 | A bad input is named | `test_command_names_the_bad_input` (3 cases) |
+| A model trained under other split assignments is refused | `test_command_refuses_a_model_trained_under_other_split_assignments` |
+| An input that changes while it is read is refused, in training and in the checks | `test_command_refuses_an_input_that_changes_while_it_is_read` |
+| A malformed model file's keys never reach the error text | `test_command_never_prints_a_key_from_a_malformed_model_file` |
 
 Mutations shown to turn a test red (2026-12-05): fitting the temperature on in-sample logits
 (the noise-label test: mean confidence 0.99, bar 0.7); reading a subclass model by its top
@@ -358,7 +361,9 @@ ignoring the config's floor; training with other settings than the config's; dro
 interval from the train print; an unbounded `out_of_fold_correct`; allowing `--out` over
 `--settings`. Regressions from the review bots, each red before its fix and green after: a
 vocabulary and IDF shared across folds; a repeated vocabulary word accepted from a model file;
-a class name holding `/`; the seen-label accuracy without its interval.
+a class name holding `/`; the seen-label accuracy without its interval; a model not pinned to
+its split files; inputs hashed apart from their reads (training and checks); a repeated JSON
+key's name in the error text; the seen-label support counting every document.
 
 ## Running
 

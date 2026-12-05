@@ -95,7 +95,7 @@ def disagreement_report(
     sorter: Mapping[str, str],
     truth: Mapping[str, str] | None = None,
     *,
-    min_confidence: float = 0.0,
+    min_confidence: float,
     allow_unpaired: bool = False,
 ) -> DisagreementReport:
     """Compare the classifier's class with the sorter's class, document by document.

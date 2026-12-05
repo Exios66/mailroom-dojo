@@ -51,6 +51,7 @@ class Diagnostics:
     ece_calibrated: float | None
     brier_calibrated: float | None
     unseen_label_documents: int
+    seen_label_documents: int
     accuracy_on_seen_labels: float | None
     accuracy_on_seen_labels_ci: tuple[float, float] | None
     confusions: tuple[tuple[str, str, int], ...]
@@ -69,6 +70,7 @@ class Diagnostics:
             "ece_calibrated": self.ece_calibrated,
             "brier_calibrated": self.brier_calibrated,
             "unseen_label_documents": self.unseen_label_documents,
+            "seen_label_documents": self.seen_label_documents,
             "accuracy_on_seen_labels": self.accuracy_on_seen_labels,
             "accuracy_on_seen_labels_ci": (
                 None if self.accuracy_on_seen_labels_ci is None else list(self.accuracy_on_seen_labels_ci)
@@ -134,6 +136,7 @@ def diagnose(
         ),
         brier_calibrated=brier_score((p.confidence, h) for p, h in zip(predictions, hits, strict=True)),
         unseen_label_documents=n - len(seen),
+        seen_label_documents=len(seen),
         accuracy_on_seen_labels=round(sum(seen) / len(seen), 6) if seen else None,
         accuracy_on_seen_labels_ci=None if seen_interval is None else (seen_interval.lo, seen_interval.hi),
         confusions=tuple((expected, predicted, count) for (expected, predicted), count in ranked_cells),
