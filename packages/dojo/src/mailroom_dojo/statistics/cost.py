@@ -350,12 +350,13 @@ class ClassFit:
     auroc_lower: float | None
     positives: int
     negatives: int
-    aurc: float | None = None
-    aurc_optimal: float | None = None
     ceiling_breached: bool = False
     ceiling_binds: bool = False
     ceiling_extra_wrong: int = 0
     ceiling_extra_mean_cost: float = 0.0
+    # Last, so a positional construction written before they existed binds as it did.
+    aurc: float | None = None
+    aurc_optimal: float | None = None
 
 
 def _safe_to_archive(row: FitRow) -> bool:
@@ -373,10 +374,14 @@ class RankingSignal(SignalCheck):
     aurc_optimal: float | None = None
 
 
-def _signal(rows: Sequence[FitRow], confidence: float) -> RankingSignal:
+def _signal(rows: Sequence[FitRow], confidence: float, *, ranking: bool = True) -> RankingSignal:
+    """The signal check on ``rows``; with ``ranking`` (the default) also their AURC. A fold's
+    gate reads only the check, so it passes ``ranking=False`` and skips the AURC."""
     scores = [row.score for row in rows]
     safe = [_safe_to_archive(row) for row in rows]
     check = signal_check(scores, safe, confidence=confidence)
+    if not ranking:
+        return RankingSignal(check.auroc, check.auroc_lower, check.positives, check.negatives)
     return RankingSignal(
         check.auroc,
         check.auroc_lower,
@@ -463,7 +468,7 @@ def _fold_cutoffs(
     out: dict[int, float | None] = {}
     for fold in sorted({fold_of[row.doc_id] for row in rows}):
         train = [row for row in rows if fold_of[row.doc_id] != fold]
-        gated = has_signal(_signal(train, confidence), signal_min)
+        gated = has_signal(_signal(train, confidence, ranking=False), signal_min)
         out[fold] = _within_ceiling(train, costs, ceiling).cutoff if gated else None
     return out
 

@@ -266,9 +266,10 @@ class BandFit:
     auroc_lower: float | None
     positives: int
     negatives: int
-    aurc: float | None
-    aurc_optimal: float | None
     ceiling_breached: bool
+    # Last, with defaults, so a construction written before they existed still works.
+    aurc: float | None = None
+    aurc_optimal: float | None = None
 
 
 @dataclass(frozen=True)
@@ -345,7 +346,7 @@ def _fold_bands(
     out: list[Band] = []
     for fold in range(settings.folds):
         train = [row for row in rows if settings.fold_of[row.doc_id] != fold]
-        if not has_signal(_signal(train, settings.confidence), settings.signal_min):
+        if not has_signal(_signal(train, settings.confidence, ranking=False), settings.signal_min):
             out.append(Band(None, None))
             continue
         band = band_at_min_cost(train, settings.costs, judge=judge)
