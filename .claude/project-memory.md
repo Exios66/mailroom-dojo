@@ -52,6 +52,7 @@ tracker (#25), and feed the results into the core entity extraction schema desig
 | Promotion-candidate rule (#25, ruling 1) | Pending | #25 |
 | Subclass adds keep the held-out replication test, the one sanctioned held-out use (owner, 2026-12-04) | Settled; the rule text is PR #69, not merged | #25, `config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml` |
 | Drop `instrument_kind` from the sandbox's core field list (#25, ruling 3) | Pending | #25 |
+| A dedicated changelog under semantic versioning, an automatic release suggestion from a count of changes since the last release, and v0.0.1 as the first pre-release (owner, 2026-12-05) | Settled; ADR-0024 | `CHANGELOG.md`, `config/release/policy.json`, `scripts/suggest_release.py` |
 
 ## Gotchas
 

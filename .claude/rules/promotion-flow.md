@@ -94,6 +94,10 @@ Who: the orchestrator of a thread the owner asked to cut a release candidate.
    contradict each other, a doc that one PR updated and another made false, a count or
    version stated twice. A defect found here is fixed by a normal PR into `develop`, and
    the promotion PR then picks it up; never commit on `develop` or `staging` directly.
+   The same normal PR into `develop` cuts the version (ADR-0024): run
+   `python3 scripts/suggest_release.py --check-changelog`, add any line it reports missing,
+   and move `CHANGELOG.md`'s `[Unreleased]` lines under `## [X.Y.Z] - YYYY-MM-DD` with the
+   version it suggests (or the one the owner picks) and a short summary.
 5. Fetch again and confirm both heads are still the ones gated (re-gate if either moved).
    Merge with a **merge commit** (never squash or rebase), pinned to the verified head,
    with a hand-written title `release-candidate: <date> (#N)` and a body listing the PRs it
@@ -118,12 +122,23 @@ Who: the orchestrator of a thread the owner asked to cut a release candidate.
 6. Fetch again and confirm both heads are still the ones gated (re-gate if either moved).
    Merge with a **merge commit**, title `release: <date> (#N)`, body listing the PRs, by
    the same command as for a candidate.
-   Then, with the owner's go-ahead, tag `main`'s new head `vYYYY.MM.DD` (`.N` for a second
-   release that day), and run `CIRCLE_BRANCH=main bash .circleci/check_no_session_links.sh`
+   Then, with the owner's go-ahead, tag `main`'s new head `vX.Y.Z`, the version of
+   `CHANGELOG.md`'s newest section (ADR-0024; a GitHub release from that section, marked
+   pre-release while the major version is 0), and run `CIRCLE_BRANCH=main bash .circleci/check_no_session_links.sh`
    on it.
 7. After the release: update the trackers (#21, #25) for what reached `main`, re-ingest the
    wiki from `main` (`.claude/rules/wiki-upkeep.md`), and move released rows off the
    work-in-progress page.
+
+## Releasing before the cutover
+
+Until `develop` exists (ADR-0024, decision 5), a release is cut on `main` itself: when
+`make release-check` prints `RELEASE SUGGESTED` (or the owner asks), open a normal PR into
+`main` that adds any changelog line the check reports missing and moves the
+`[Unreleased]` lines under the new version; after its squash-merge, and with the owner's
+go-ahead, tag that squash commit `vX.Y.Z` and publish its GitHub release from that section.
+A pushed tag is never moved or deleted without the owner; a bad release is followed by a
+new patch release.
 
 ## Hotfixes
 

@@ -112,6 +112,9 @@ Read your own diff top to bottom before handing it to a reviewer:
   Counts, versions, paths and commands named in prose are still true. A new folder has a
   line in the layout map.
 - Cross-repo impact is stated ("none" with a reason is a claim too).
+- `CHANGELOG.md` has this PR's line under `## [Unreleased]`, in the right group, written
+  for a reader who did not see the PR, with its link added once the PR has a number
+  (ADR-0024).
 - The knowledge wiki page this change affects is updated, or none is
   (`.claude/rules/wiki-upkeep.md`).
 - No session links or tool footers anywhere (step 0).

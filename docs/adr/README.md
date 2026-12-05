@@ -4,8 +4,9 @@ Each record (ADR) explains one decision behind this workspace. It states the con
 weighed, the decision and its consequences. 0001 to 0006 cover the `mailroom_record` package,
 0007 the shared leaf packages, 0008 the review desk, 0009 to 0012 the design pivots of
 2026-12-03 (source of truth, schema lineages, label tiers and the gold gate), 0013 and 0014
-the engine (project 5), 0018 and 0019 the specialist prompts built from the core schemas, and 0021
-the development, staging and main promotion pipeline.
+the engine (project 5), 0018 and 0019 the specialist prompts built from the core schemas, 0021
+the development, staging and main promotion pipeline, and 0024 semantic versioning with a
+changelog.
 
 The decisions come from the master design, `docs/specs/2026-11-18-lean-rewrite-design.md`, and
 the designs in `docs/plans/`. `docs/plans/README.md` says which design is current, and which
@@ -40,7 +41,8 @@ departs from an approved design, or from an accepted record, gets a record of it
 | [0014](0014-no-patch-layer.md) | No layer patches workspace code at run time; a fix goes in the node that owns it, an experiment is a policy toggle with an owner, a test and an expiry | Proposed | [engine plan](../plans/2026-12-02-engine-plan.md) |
 | [0018](0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts.md) | Specialist prompts are generated from the effective schema and the field contracts, ask for nothing else, and take nothing from the sandbox's prompts; `core_v1` is a candidate beside the default | Accepted | [core extraction schema](../plans/2026-12-03-core-extraction-schema-design.md) |
 | [0019](0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback.md) | One specialist prompt per subclass with only its own source lines; the class core prompt when the subclass is unknown | Accepted | [gold gate](../plans/2026-12-03-gold-gate-and-subclass-schemas-design.md) |
-| [0021](0021-development-staging-main-promotion.md) | Work lands on `develop`, is promoted to `staging`, then to `main` by merge-commit PRs; CI enforces the path; one exact PR-description footer line is exempt from the guard | Accepted | none (this record is the design); process in [`promotion-flow.md`](../../.claude/rules/promotion-flow.md) |
+| [0021](0021-development-staging-main-promotion.md) | Work lands on `develop`, is promoted to `staging`, then to `main` by merge-commit PRs; CI enforces the path; one exact PR-description footer line is exempt from the guard | Accepted; amended by 0024 (semantic version tags) | none (this record is the design); process in [`promotion-flow.md`](../../.claude/rules/promotion-flow.md) |
+| [0024](0024-semantic-versioning-and-a-changelog.md) | Releases are semantic versions (`vMAJOR.MINOR.PATCH`) recorded in `CHANGELOG.md`; `scripts/suggest_release.py` counts the changes since the last tag and suggests the next version | Accepted | none (this record is the design); process in [`promotion-flow.md`](../../.claude/rules/promotion-flow.md) |
 
 ## Numbers taken on open branches
 
@@ -50,7 +52,9 @@ Take the next number free across every branch, not only `main` (as of 2026-12-04
 (`docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md`; no pull request yet, it comes with that design's first build step), and 0018 and
 0019 are the specialist prompt records of pull request #32, 0020 is
 proposed by `docs/plans/2026-12-04-mailroom-mcp-gateway-design.md`, and 0021 is the promotion
-pipeline (above). Check the open pull requests before you take a number.
+pipeline (above). As of 2026-12-05, 0022 is proposed by pull request #72 (the agent
+development loop), 0023 by pull request #73 (the review-feedback loop), and 0024 is
+semantic versioning (above). Check the open pull requests before you take a number.
 
 ## Status values
 
