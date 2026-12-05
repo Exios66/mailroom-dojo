@@ -140,18 +140,26 @@ def fresh() -> dict[str, Any]:
     return build_digest(inputs(), DATE)
 
 
-def test_subclass_profiles_read_the_derivation_rules_family_thresholds() -> None:
+@pytest.mark.parametrize("raised_field", ["min_lift", "min_share_gap"])
+def test_subclass_profiles_read_the_derivation_rules_family_thresholds(raised_field: str) -> None:
     """The share gap and lift a subclass profile needs are derivation-rules.yaml's
-    family_min_share_gap and family_min_lift: raising the lift there empties every profile."""
+    family_min_share_gap and family_min_lift: raising the lift there leaves only items with no
+    lift (absent outside the subclass), and raising the gap to 1 (which only an item in every
+    document of a subclass and none outside it could reach) empties every profile."""
     base = inputs()
     listed = [
         i for p in fresh()["classes"]["contract"]["clauses"]["subclass_profiles"].values() for i in p["items"]
     ]
     assert listed  # positive control: the committed thresholds list items
-    policy = dataclasses.replace(base.derivation.policy, min_lift=Fraction(1000))
+    raised_to = Fraction(1000) if raised_field == "min_lift" else Fraction(1)
+    policy = dataclasses.replace(base.derivation.policy, **{raised_field: raised_to})
     raised = dataclasses.replace(base, derivation=dataclasses.replace(base.derivation, policy=policy))
     profiles = build_digest(raised, DATE)["classes"]["contract"]["clauses"]["subclass_profiles"]
-    assert all(i["lift"] is None for p in profiles.values() for i in p["items"])
+    items = [i for p in profiles.values() for i in p["items"]]
+    if raised_field == "min_lift":
+        assert all(i["lift"] is None for i in items)
+    else:
+        assert items == []
 
 
 def test_the_committed_digest_matches_a_fresh_build() -> None:
