@@ -466,14 +466,14 @@ class MetricTable:
         ``label_status="none"``; or the cost basis does not
         match the row (a cost needs a basis; any other metric has ``none``).
 
-        Label tiers (ADR-0011, ADR-0026): a measure that needs labels (``ground_truth``
-        required, or optional or unstated and the measure claims labels) and has a value
-        states its ``label_tiers``, under every row (:class:`LabelTiersUnstatedError`); no
-        measure pools silver with gold or ground truth (:class:`PooledLabelTiersError`, which
-        names both slices); and a row that names tiers refuses a measure resting on a tier it
-        leaves out (:class:`LabelTierOutsideRowError`). A silver-slice measure under a
-        headline id passes here: it is that metric's silver slice. Whether a view may show it
-        is :meth:`check_for_view`'s question.
+        Label tiers (ADR-0011, ADR-0026), under every kept row, whatever its ``ground_truth``:
+        a valued measure whose ``label_status`` is not ``none`` states its ``label_tiers``
+        (:class:`LabelTiersUnstatedError`); no measure pools silver with gold or ground truth
+        (:class:`PooledLabelTiersError`, which names both slices); and a measure resting on a
+        tier outside the row's ``tiers`` is refused (:class:`LabelTierOutsideRowError`), so a
+        row that needs no labels (no tiers) takes no labelled measure. A silver-slice measure
+        under a headline id passes here: it is that metric's silver slice. Whether a view may
+        show it is :meth:`check_for_view`'s question.
         """
         row = self.get(measure.method)
         if row.alias_of is not None:
@@ -517,31 +517,30 @@ class MetricTable:
             raise MeasureError(
                 f"{row.id}: not a cost, so cost_basis must be 'none' (got {measure.cost_basis!r})"
             )
-        # Required labels always; optional or unstated (null) ground truth whenever the measure
-        # claims labels (an unstated row already refuses label_status "none" above).
-        needs_labels = row.ground_truth == "required" or (
-            row.ground_truth in ("optional", None) and measure.label_status != "none"
-        )
-        self._check_tiers(row, measure, needs_labels=needs_labels)
+        self._check_tiers(row, measure)
         return row
 
-    def _check_tiers(self, row: MetricRow, measure: Measure, *, needs_labels: bool) -> None:
+    def _check_tiers(self, row: MetricRow, measure: Measure) -> None:
         """Refuse an unstated, pooled or out-of-row set of label tiers (see :meth:`check`)."""
         tiers = measure.label_tiers
-        if needs_labels and measure.value is not None and not tiers:
+        # Every labelled measure states its tier, under every row (ADR-0026, decision 4); a row
+        # that needs labels already refused label_status "none" above.
+        if measure.label_status != "none" and measure.value is not None and not tiers:
             raise LabelTiersUnstatedError(
-                f"{row.id}: needs labels, so its measure states its label tiers "
-                f"(the trusted slice gold and ground_truth, or silver)"
+                f"{row.id}: this measure rests on labels (label_status {measure.label_status!r}), "
+                "so it states its label tiers (the trusted slice gold and ground_truth, or silver)"
             )
         if measure.label_slice == "pooled":
             raise PooledLabelTiersError(
                 f"{row.id}: this measure pools {', '.join(sorted(tiers))}; the trusted slice (gold, "
                 "ground_truth) and the silver slice are reported apart, never pooled (ADR-0011)"
             )
-        if row.tiers and tiers and not tiers <= frozenset(row.tiers):
+        if not tiers <= frozenset(row.tiers):
+            computed_on = (
+                f"{', '.join(row.tiers)} only" if row.tiers else "no label tier (it needs no labels)"
+            )
             raise LabelTierOutsideRowError(
-                f"{row.id}: computed on {', '.join(row.tiers)} only; this measure rests on "
-                f"{', '.join(sorted(tiers))}"
+                f"{row.id}: computed on {computed_on}; this measure rests on {', '.join(sorted(tiers))}"
             )
 
     def reads_trusted_only(self, metric: str) -> bool:
@@ -557,18 +556,14 @@ class MetricTable:
     def check_for_view(self, measure: Measure) -> MetricRow:
         """:meth:`check` a measure a headline, default view or archive gate is about to show.
 
-        Under a row that reads trusted only (:meth:`reads_trusted_only`), a valued measure that
-        needs labels must rest on the trusted slice (gold, ground truth or both); anything else
-        raises :class:`SilverInHeadlineError`. A label-free measure of an optional-labels row and
-        a measure with no value pass, as in :meth:`check`.
+        Under a row that reads trusted only (:meth:`reads_trusted_only`), a measure on the silver
+        slice raises :class:`SilverInHeadlineError`, with or without a value: it is exactly what
+        :meth:`view_measures` drops, so the two agree on every view row. A trusted-slice measure, a
+        label-free measure of an optional-labels row and a missing measure stating no tier pass
+        (:meth:`check` has already refused unstated, pooled and out-of-row tiers).
         """
         row = self.check(measure)
-        if (
-            self.reads_trusted_only(row.id)
-            and measure.value is not None
-            and measure.label_status != "none"
-            and measure.label_slice != "trusted"
-        ):
+        if self.reads_trusted_only(row.id) and measure.label_slice == "silver":
             raise SilverInHeadlineError(
                 f"{row.id}: a headline, default view or archive gate reads gold and ground truth "
                 f"only; this measure rests on {', '.join(sorted(measure.label_tiers))}. Its silver "
@@ -581,7 +576,8 @@ class MetricTable:
 
         Each measure is first :meth:`check`-ed (a broken one raises). Kept: measures of a kept
         headline, a default view's metric or guard, or an archive-gate row (label-free ones
-        included), except the silver slice, which those views never show.
+        included), except the silver slice, valued or missing, which those views never show and
+        :meth:`check_for_view` refuses.
         """
         out = []
         for measure in measures:

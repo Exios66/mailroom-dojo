@@ -1033,7 +1033,9 @@ def test_check_accepts_measures_that_keep_their_rows() -> None:
     table = load_metric_table()
     assert table.check(_measure("accuracy")).id == "accuracy"
     assert table.check(_measure("wer", value=1.7)).unit == "error_rate"
-    assert table.check(_measure("cost_per_document", value=0.02, cost_basis="token_price_estimate")).cost
+    assert table.check(
+        _measure("cost_per_document", value=0.02, cost_basis="token_price_estimate", label_status="none")
+    ).cost
     assert table.check(Measure.missing(method="accuracy", reason="gt_missing"))
     assert table.check(_measure("prompt_tokens", value=120, label_status="none")).unit == "count"
     assert table.check(_measure("prompt_tokens", value=120.0, label_status="none")).unit == "count"
@@ -1478,6 +1480,32 @@ def test_reads_trusted_only_is_the_labelled_view_and_gate_rows(metric: str, expe
     assert load_metric_table().reads_trusted_only(metric) is expected
 
 
+@pytest.mark.parametrize(
+    "measure",
+    [
+        _measure(
+            "accuracy", value=None, n=0, reason="gt_missing", label_status="near_gold", label_tiers=SILVER
+        ),
+        _measure("accuracy", label_status="near_gold", label_tiers=SILVER),
+        _measure("accuracy", label_status="mixed", label_tiers=TRUSTED),
+        Measure.missing(method="accuracy", reason="gt_missing"),
+        _measure("ttft_seconds", value=0.2, label_status="none"),
+    ],
+    ids=["missing silver slice", "silver slice", "trusted slice", "missing, no tier", "label-free headline"],
+)
+def test_check_for_view_takes_exactly_what_view_measures_keeps_on_a_view_row(measure: Measure) -> None:
+    """Regression (PR #89 review): a missing measure on the silver slice of a headline passed
+    check_for_view while view_measures dropped it; the two agree on every view row."""
+    table = load_metric_table()
+    try:
+        table.check_for_view(measure)
+    except SilverInHeadlineError:
+        accepted = False
+    else:
+        accepted = True
+    assert (table.view_measures([measure]) == (measure,)) is accepted
+
+
 def test_view_measures_keep_the_view_rows_and_drop_the_silver_slice() -> None:
     """The helper a scorecard calls: what a headline, view or gate may show, in order."""
     table = load_metric_table()
@@ -1528,15 +1556,27 @@ def test_a_measure_pooling_silver_with_trusted_tiers_is_refused_under_any_row(
         "judge_verdict_accuracy_vs_gold",
         "wrong_archive_rate",
         "labeling_agreement_rate",
+        "ttft_seconds",
+        "judge_error_rate",
     ],
-    ids=["row that takes silver", "default view row", "archive gate row", "gold-only row"],
+    ids=[
+        "row that takes silver",
+        "default view row",
+        "archive gate row",
+        "gold-only row",
+        "label-free headline",
+        "structural archive gate row",
+    ],
 )
 def test_a_valued_labelled_measure_must_state_its_tiers_under_every_row(metric: str) -> None:
-    """ADR-0026, decision 4: no tier stated means no slice, so it could hide silver; a missing value
-    and a label-free measure of an optional-labels row state none and pass."""
+    """ADR-0026, decision 4: no tier stated means no slice, so it could hide silver, under a
+    label-free row too (regression, PR #89 review: a row needing no labels skipped the rule); a
+    missing value and a label-free measure of an optional-labels row state none and pass."""
     table = load_metric_table()
-    with pytest.raises(LabelTiersUnstatedError, match=f"{metric}: needs labels, so its measure states"):
-        table.check(_measure(metric, value=0.0, label_status="mixed", label_tiers=frozenset()))
+    unstated = _measure(metric, value=0.0, label_status="mixed", label_tiers=frozenset())
+    for gate in (table.check, table.check_for_view):
+        with pytest.raises(LabelTiersUnstatedError, match=f"{metric}: this measure rests on labels"):
+            gate(unstated)
     assert table.check(Measure.missing(method=metric, reason="gt_missing")).id == metric
     assert table.check(_measure("audit_resolution_rate", label_status="none")).ground_truth == "optional"
 
@@ -1563,18 +1603,34 @@ def test_a_valued_labelled_measure_must_state_its_tiers_under_every_row(metric: 
             {"silver"},
             "computed on gold, ground_truth only; this measure rests on silver",
         ),
+        (
+            "ttft_seconds",
+            {"silver"},
+            "ttft_seconds: computed on no label tier (it needs no labels); this measure rests on silver",
+        ),
+        (
+            "judge_error_rate",
+            {"gold"},
+            "judge_error_rate: computed on no label tier (it needs no labels); this measure rests on gold",
+        ),
     ],
     ids=[
         "benchmark off gold",
         "benchmark on silver",
         "calibration on silver (ADR-0011)",
         "reviewer calibration on silver (ADR-0011)",
+        "label-free headline on silver",
+        "structural archive gate row on gold",
     ],
 )
 def test_a_measure_on_a_tier_its_row_leaves_out_is_refused(
     metric: str, tiers: set[str], expected: str
 ) -> None:
-    """A silver result filed under a calibration row, or a non-gold one under a benchmark row, is refused."""
+    """A silver result filed under a calibration row, a non-gold one under a benchmark row, or any
+    tier under a row that needs no labels (regression, PR #89 review: an empty row ``tiers`` let
+    every tier through, view checks included) is refused."""
+    table = load_metric_table()
     measure = _measure(metric, value=0.0, label_status="mixed", label_tiers=frozenset(tiers))
-    with pytest.raises(LabelTierOutsideRowError, match=re.escape(expected)):
-        load_metric_table().check(measure)
+    for gate in (table.check, table.check_for_view):
+        with pytest.raises(LabelTierOutsideRowError, match=re.escape(expected)):
+            gate(measure)
