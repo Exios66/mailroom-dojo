@@ -12,3 +12,6 @@ dist/
 
 # Label campaign working file: holds raw label values, never commit
 docs/label-roadmap/**/silver_promotion_queue.csv
+
+# Jupyter checkpoints of the notebooks under docs/notebooks/
+.ipynb_checkpoints/
