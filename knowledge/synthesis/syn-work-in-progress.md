@@ -44,6 +44,7 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
+| #98 | `claude/core-field-silver-review` (check its head, draft, stacked on #95) | Labels: the rc.19 silver list cut down to the core extraction fields (class core and family fields), ids and counts only, in `docs/label-roadmap/2026-12-05/`; 901 candidates round-eligible in `dev`; #25 records it on merge | #95 merging, then the owner's review and merge go-ahead |
 | #95 | `claude/project-thread-n1wb3r` (check its head, draft) | Labels: the rc.19 silver promotion queue with its values, held-out rows left out, in `docs/label-roadmap/2026-12-04/` (owner ruling, recorded in [[src-claude-rules-label-work]]); #25 records it on merge | The owner's review and merge go-ahead |
 | #89 | `claude/wonderful-ride-uvy58x` (`55abb92`) | Dojo: per-tier metric rows, with headlines read from gold and ground truth (from its title) | Not read beyond its title |
 | #88 | `claude/project-thread-pr4xng` (`10a3d1b`) | Dojo: an offline intake classifier, diagnostics and a sorter cross-check (from its title) | Not read beyond its title |

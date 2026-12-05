@@ -37,6 +37,12 @@ Every notable change to this workspace, newest first. The format follows
   campaign's work list: 7,474 silver candidates with their values, sources and role in the
   current extraction schemas. Held-out documents are left out; committing the values is an
   owner ruling recorded in the label rules. ([#95](https://github.com/Exios66/mailroom-dojo/pull/95))
+- **labels:** A review list of the rc.19 silver labels cut down to the fields each document
+  type's core extraction schema needs (class core and family fields): 3,291 promotion
+  candidates in review order and a per-field catalog with per-split counts of documents,
+  candidates and existing gold, held-out never counted and no label value. 901 candidates are
+  eligible for the first gold gate rounds, on six provisional fields in `dev`.
+  ([#98](https://github.com/Exios66/mailroom-dojo/pull/98))
 
 ### Changed
 
