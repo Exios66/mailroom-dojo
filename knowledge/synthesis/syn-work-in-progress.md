@@ -22,7 +22,7 @@ sources:
 # Work in progress
 
 Drafted by an agent on 2026-12-04 from the open pull requests and their branch heads as
-GitHub listed them at about 05:50 UTC, refreshed at about 09:20 UTC, 17:30 UTC, 19:15 UTC and 21:30 UTC, and on 2026-12-05 at about 05:00 UTC after #61, #63, #62, #32 and #67 merged; not reviewed by a person. The generated pages describe
+GitHub listed them at about 05:50 UTC, refreshed at about 09:20 UTC, 17:30 UTC, 19:15 UTC and 21:30 UTC, and on 2026-12-05 at about 05:00 UTC after #61, #63, #62, #32, #67 and #68 merged; not reviewed by a person. The generated pages describe
 `main` only (the last ingest is in `knowledge/_meta/log.md`); this page, with
 [[syn-core-extraction-schemas]] for the schema work, is where the wiki describes work that is
 not on `main` yet. Paths below exist on the named branch, not on `main`, until that branch
@@ -44,12 +44,11 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 | #74 | `claude/project-thread-628upx` (`f5d3aba`) | `CHANGELOG.md` (every merged PR under 0.0.1), ADR-0024 (semantic version tags, amending ADR-0021's date tags) and a release suggestion check | Its reviews and the owner's merge go-ahead |
 | #73 | `claude/project-thread-ct08gq` (`7543f52`, draft) | ADR-0023: a self-improvement loop for review-bot rules and project memory (`docs/review-feedback/`) | Draft; its reviews |
 | #72 | `claude/project-thread-t8m8q2` (`3c44fe7`) | The agent development loop design (plan, build, review, learn; `docs/plans/2026-12-04-agent-development-loop-design.md`), tracked on #70 | The owner's review of the design |
-| (this refresh) | `claude/docs-refresh-1796419560` | The wiki re-ingested from `main` at `fcb8a0e`, this page brought current, and the fit split marked decided (`calibration`) in the integration notes and the threshold design and plan | The owner gave the merge go-ahead (2026-12-05) |
+| (this refresh) | `claude/docs-refresh-1796419560` | The wiki re-ingested from `main` at `bb8414b`, this page brought current, and the fit split marked decided (`calibration`) in the integration notes and the threshold design and plan | The owner gave the merge go-ahead (2026-12-05) |
 | #69 | `claude/heldout-replication-exception-1796408809` (`6a652e4`) | Rules: the held-out replication test of subclass schema derivation documented as the one sanctioned held-out use (`.claude/rules/label-work.md`) | Its review and the owner's merge go-ahead |
-| #68 | `claude/project-thread-36za03-judge-band` (`ed0e738`) | The judge band fitted per class and subclass with a judge quality bar, instead of one cutoff per class; moves the registry schema to `mailroom.thresholds/v2` | Its reviews and the owner's merge go-ahead; now based on `main` (its bases #61 and #67 merged); reads `calibration` |
 | #17 | `claude/review-gateway-mcp-design` (`815b20d`) | A draft design for an MCP review gateway in front of the desk | The owner fleshing it out; marked not for merge yet; the MCP gateway design on `main` (#44) widens it |
 
-`git merge-tree` against `main` at `fcb8a0e` (about 05:00 UTC on 2026-12-05): every open PR
+`git merge-tree` against `main` at `bb8414b` (about 05:10 UTC on 2026-12-05): every open PR
 above merges cleanly. ADR numbers: 0013 and 0014 (#16), 0018 and 0019 (#32) and 0021 (#63) are
 on `main`; #73 uses 0023 and #74 uses 0024.
 
@@ -63,8 +62,6 @@ on `main`; #73 uses 0023 and #74 uses 0024.
 
 ## What changes in the wiki when each merges
 
-- **#68:** the judge band design gets a source page; [[syn-core-extraction-schemas]] moves the
-  judge band to done; the registry page notes schema v2.
 - **#72**, **#73** and **#74:** source pages for the agent development loop design, ADR-0023 and
   ADR-0024; [[syn-workspace-overview]] names the changelog and the release check if #74 merges.
 - **#17:** one new source page for the gateway design.

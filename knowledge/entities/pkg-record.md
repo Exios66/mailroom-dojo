@@ -15,6 +15,6 @@ lifecycle: built
 
 # mailroom_record (packages/record)
 
-Built package at `packages/record/` (`fcb8a0e`). Distribution `mailroom-record`, import name `mailroom_record`.
+Built package at `packages/record/` (`bb8414b`). Distribution `mailroom-record`, import name `mailroom_record`.
 
 Description (pyproject): Append-only, hash-chained run record and content-addressed blob store for the Mailroom.

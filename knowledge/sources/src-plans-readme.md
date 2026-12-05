@@ -20,7 +20,7 @@ relations:
 
 # Designs and plans: what is current
 
-Repository path: `docs/plans/README.md` (at `fcb8a0e`).
+Repository path: `docs/plans/README.md` (at `bb8414b`).
 
 First paragraph: Read this before any design or plan in this folder. A document amended by a later one carries a note at its top; where the two differ, the later one wins. Decision records are in `docs/adr/`; each design and plan names its records on a **Decision records** line under its title, and each record names its design on a **Design** line (`docs/adr/README.md`, "Links between records and designs"). Documents that no longer guide any work are in `archive/` (below).
 
@@ -70,6 +70,7 @@ First paragraph: Read this before any design or plan in this folder. A document 
 - [[src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan]] (backticked repo path)
 - [[src-plans-2026-12-03-threshold-method-design]] (backticked repo path)
 - [[src-plans-2026-12-03-threshold-method-plan]] (backticked repo path)
+- [[src-plans-2026-12-04-judge-band-per-class-design]] (backticked repo path)
 - [[src-plans-2026-12-04-mailroom-mcp-gateway-design]] (backticked repo path)
 - [[src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design]] (backticked repo path)
 - [[src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan]] (backticked repo path)

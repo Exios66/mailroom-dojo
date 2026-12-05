@@ -20,7 +20,7 @@ relations:
 
 # Threshold method: design
 
-Repository path: `docs/plans/2026-12-03-threshold-method-design.md` (at `fcb8a0e`).
+Repository path: `docs/plans/2026-12-03-threshold-method-design.md` (at `bb8414b`).
 
 Status line: approved by the owner (2026-12-03)
 
@@ -35,5 +35,6 @@ First paragraph: **Decision records:** ADR-0011 (limits fitting to gold and grou
 - [[src-plans-2026-12-03-design-integration]] (backticked repo path)
 - [[src-plans-2026-12-03-gold-gate-and-subclass-schemas-design]] (backticked repo path)
 - [[src-plans-2026-12-03-threshold-method-plan]] (backticked repo path)
+- [[src-plans-2026-12-04-judge-band-per-class-design]] (backticked repo path)
 - [[src-plans-readme]] (backticked repo path)
 - [[src-specs-2026-11-18-lean-rewrite-design]] (backticked repo path)

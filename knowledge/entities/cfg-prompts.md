@@ -14,7 +14,7 @@ lifecycle: built
 
 # config/prompts
 
-Repository path: `config/prompts/` at `fcb8a0e`.
+Repository path: `config/prompts/` at `bb8414b`.
 
 Files (30):
 - `config/prompts/README.md`

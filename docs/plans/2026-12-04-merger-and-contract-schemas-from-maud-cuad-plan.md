@@ -134,7 +134,7 @@ State of `main` at `208f8b1` (2026-12-04), and what each piece means for this pl
   plan adds no review cause and no pipeline stage. If a task adds a review cause, it adds it to the
   `review_causes` dictionary with its family, because the `legacy` stage contract scores 0 for any
   cause outside that dictionary.
-- **Threshold registry, fit and judge band (PRs #61, #67 and #68, open).** #61 adds
+- **Threshold registry, fit and judge band (PRs #61, #67 and #68, on `main` since 2026-12-05).** #61 adds
   `config/thresholds.yaml`, the one registry for every decision number, with the gold gate's
   `gold_gate.*` policy entries; condition C's audit bar is read from there (on `main` since #61).
   The owner's rulings on #68 (judge band fitted per class and per subclass, a 10% miss-rate bar per

@@ -93,14 +93,14 @@ tiers, #53, `abc20b2`), and the MAUD and CUAD build plan (#35, `2b94334`; no tas
 `docs/gold-gate/2026-12-04-round-1/`), not run. Threshold method task 1, the registry, is on
 `main` (#61, `b325bb7`), and tasks 2 to 6, the fit on the `calibration` set (#67, `fcb8a0e`); the
 core specialist prompts generated from the v1 cores and field contracts are on `main` (#32,
-`7b5cdef`, ADR-0018 and ADR-0019, `config/prompts/`). In review: the judge band per class and
-subclass (#68).
+`7b5cdef`, ADR-0018 and ADR-0019, `config/prompts/`). The judge band per class and
+subclass (#68, `bb8414b`, registry schema `mailroom.thresholds/v2`) is on `main` too.
 
 Ahead, in the plans' order: the evidence rules counting only `pool`, `calibration` and `dev`
 (the MAUD and CUAD plan's Task 0);
 G4 (the rc.19 staged import); G5
 part 2 (generated labeler and reviewer prompts); G6 to G9 (gate rounds, the labeling
-benchmark, admission on gold, round one); the judge band (#68); core plan steps 4 to 7; the MAUD and CUAD build,
+benchmark, admission on gold, round one); core plan steps 4 to 7; the MAUD and CUAD build,
 which replace the merger and contract placeholders. The full checklist is in tracking issue
 #21.
 

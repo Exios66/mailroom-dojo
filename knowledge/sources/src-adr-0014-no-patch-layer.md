@@ -15,7 +15,7 @@ repo_path: docs/adr/0014-no-patch-layer.md
 
 # ADR-0014: No patch layer
 
-Repository path: `docs/adr/0014-no-patch-layer.md` (at `fcb8a0e`).
+Repository path: `docs/adr/0014-no-patch-layer.md` (at `bb8414b`).
 
 Status line: Proposed
 

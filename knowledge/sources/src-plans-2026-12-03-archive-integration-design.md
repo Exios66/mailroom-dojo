@@ -20,7 +20,7 @@ relations:
 
 # Archive integration: the replicated record and the client archive hand-off
 
-Repository path: `docs/plans/2026-12-03-archive-integration-design.md` (at `fcb8a0e`).
+Repository path: `docs/plans/2026-12-03-archive-integration-design.md` (at `bb8414b`).
 
 Status line: draft, for the owner's review**; Q1 and Q3 decided by the owner on 2026-12-03
 

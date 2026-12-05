@@ -26,10 +26,9 @@ the scoring side added after approval. For this design: the registry file and lo
 PR #61 (on `main` as `b325bb7`), including the gold gate's `gold_gate.*` entries; `route.judge_band` becomes a band
 (`low`, `high`) fitted per class and subclass, with a judge quality bar per subclass, a small
 subclass borrowing its own class's band, review-all where the score has no signal, and a review
-ceiling that is reported only (PR #67 on `main` as `fcb8a0e`; PR #68 open; `docs/plans/2026-12-04-judge-band-per-class-design.md`
-after PR #68 merges); a document an `integrity` contract rule excludes yields no fit row, and an
+ceiling that is reported only (on `main`: #67 as `fcb8a0e`, #68 as `bb8414b`; `docs/plans/2026-12-04-judge-band-per-class-design.md`); a document an `integrity` contract rule excludes yields no fit row, and an
 `output` failure stays in as a row. Decided 2026-12-04: the fit reads `calibration`, as the update above
-says: the fit on `main` reads it (#67, `fcb8a0e`), and PR #68 reads it too at `548f11e` (integration, section 11).
+says: the fit on `main` reads it (#67, `fcb8a0e`), and so does the band fit (#68, `bb8414b`) (integration, section 11).
 
 ## Intent and why
 

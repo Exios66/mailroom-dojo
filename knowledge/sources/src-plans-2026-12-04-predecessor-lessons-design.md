@@ -15,7 +15,7 @@ repo_path: docs/plans/2026-12-04-predecessor-lessons-design.md
 
 # Lessons from the predecessor pipeline: design
 
-Repository path: `docs/plans/2026-12-04-predecessor-lessons-design.md` (at `fcb8a0e`).
+Repository path: `docs/plans/2026-12-04-predecessor-lessons-design.md` (at `bb8414b`).
 
 Status line: approved by the owner (2026-12-04)**, the three questions at the end answered the same
 

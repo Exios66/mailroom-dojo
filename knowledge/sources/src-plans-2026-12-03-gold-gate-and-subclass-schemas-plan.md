@@ -15,7 +15,7 @@ repo_path: docs/plans/2026-12-03-gold-gate-and-subclass-schemas-plan.md
 
 # Plan: subclass schema lineages, label tiers, the gold gate and the labeling benchmark
 
-Repository path: `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-plan.md` (at `fcb8a0e`).
+Repository path: `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-plan.md` (at `bb8414b`).
 
 First paragraph: **Decision records:** ADR-0009, ADR-0010, ADR-0011, ADR-0012.
 

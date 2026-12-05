@@ -20,7 +20,7 @@ relations:
 
 # mailroom-dojo
 
-Repository path: `packages/dojo/README.md` (at `fcb8a0e`).
+Repository path: `packages/dojo/README.md` (at `bb8414b`).
 
 First paragraph: The `mailroom_dojo` package: the pure scoring layers of the Mailroom Dojo, driven by a per-client **scoring profile**. It decides what "correct" means for one extracted field, one label or one document class. It holds no global state, reads no environment variable or clock, and opens no network connection. It imports `mailroom_common` (the threshold registry, strict YAML and JSON Lines, hashing), may import `mailroom_record` and `mailroom_labels` (the label interface is structural, so no...
 
@@ -33,4 +33,5 @@ First paragraph: The `mailroom_dojo` package: the pure scoring layers of the Mai
 - [[pkg-record]] (names the package)
 - [[src-adr-0011-label-tiers-gold-ground-truth-silver]] (mentions ADR-0011)
 - [[src-packages-dojo-docs-score-changelog]] (backticked repo path)
+- [[src-plans-2026-12-04-judge-band-per-class-design]] (backticked repo path)
 - [[src-test-strategy-dojo-core]] (backticked repo path)

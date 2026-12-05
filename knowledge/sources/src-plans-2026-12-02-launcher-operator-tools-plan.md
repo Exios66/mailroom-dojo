@@ -32,7 +32,7 @@ relations:
 
 # Launcher operator tools: refreshed inventory and port plan
 
-Repository path: `docs/plans/2026-12-02-launcher-operator-tools-plan.md` (at `fcb8a0e`).
+Repository path: `docs/plans/2026-12-02-launcher-operator-tools-plan.md` (at `bb8414b`).
 
 First paragraph: **Decision records:** none.
 
