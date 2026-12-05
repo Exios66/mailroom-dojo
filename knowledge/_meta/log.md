@@ -272,3 +272,11 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   prompts; [[syn-core-extraction-schemas]] moves threshold tasks 1 to 6 and the prompts to done.
 - [[syn-work-in-progress]]: rows for #61, #62, #63, #32, #67 and #68 gone (merged); rows added for
   #72, #73 and #74; heads from GitHub at about 05:00 UTC; every open PR merges cleanly.
+
+## [2026-12-05] lint | after #78 (Task 0, with #84) merged
+
+- [[syn-core-extraction-schemas]]: the Task 0 rules, field evidence and calibration reports and
+  the re-derived lineages are on `main` (`463aea1`); the label EDA row names PR #90 on `main`.
+- [[syn-work-in-progress]]: rows for #78 and #84 gone (merged), the label EDA branch moved to
+  PR #90. No ingest: the generated pages still read `bb8414b`; the next `make wiki` adds the
+  `2026-12-05` report source pages.
