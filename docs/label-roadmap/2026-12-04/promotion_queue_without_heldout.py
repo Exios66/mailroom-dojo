@@ -1,14 +1,14 @@
-"""Write the values-free key file of the rc.19 silver promotion queue.
+"""Write the committed copy of the rc.19 silver promotion queue, held-out documents left out.
 
 One-off build, kept beside its output for provenance (`README.md` in this folder). It reads the
-private `silver_promotion_queue.csv` that `silver_catalog.py` writes (kept in the project's
-shared files, never in git), drops the label value of every cell, leaves out every held-out and
+full `silver_promotion_queue.csv` that `silver_catalog.py` writes (kept in the project's shared
+files; it holds held-out rows, so it is never committed), leaves out every held-out and
 held-out-retired document, and adds each field's role in the newest extraction schema lineage
-of its subclass. The output holds ids, field names, sources and schema roles only.
+of its subclass. The label values are kept (owner ruling, 2026-12-05, `.claude/rules/label-work.md`).
 
 Run from the repository root:
 
-    python3 -I docs/label-roadmap/2026-12-04/promotion_queue_keys.py \
+    python3 -I docs/label-roadmap/2026-12-04/promotion_queue_without_heldout.py \
         <silver_promotion_queue.csv> config/clients/mailroom-dataset/splits/runbook-v2 \
         config/clients/mailroom-dataset/extraction-schema <out.csv>
 
@@ -27,13 +27,13 @@ import sys
 import yaml
 
 KEPT_SETS = {"pool", "calibration", "dev"}
-DROPPED = {"value"}
 COLUMNS = [
     "doc_id",
     "doc_class",
     "subclass",
     "field",
     "runbook_v2_set",
+    "value",
     "chosen_source",
     "agreeing_sources",
     "agreement",
@@ -95,7 +95,7 @@ def main(queue_csv: str, splits_dir: str, schema_dir: str, out_csv: str) -> None
             lineages[key] = schema_roles(schema_dir, *key)
         lineage_id, roles = lineages[key]
         role, status = roles.get(r["field"], ("not_in_schema", ""))
-        row = {k: v for k, v in r.items() if k not in DROPPED}
+        row = dict(r)
         row["core_role_v1"] = row.pop("core_role")
         row.update(schema_role=role, schema_status=status, schema_lineage=lineage_id)
         out.append(row)
