@@ -6,12 +6,16 @@ confidence means what it says. Every setting comes from ``config/intake-classifi
 (:class:`ClassifierSettings`). It runs on CPU and makes no model call. It is a diagnostic beside
 the sorter (issue #79), never an input to a prompt.
 
-Everything is a pure function of its inputs and the settings: the fold assignment comes from
-``settings.seed``, there is no clock, no environment variable and no file access here.
+Everything is a pure function of its inputs and the settings: the fold assignment is a
+SHA-256 order of ``settings.seed`` and each document's index, so it does not depend on numpy's
+random streams; there is no clock, no environment variable and no file access here. The one
+limit: floating-point results (weights, logits, the fitted temperature) can differ in their last
+digits across numpy and BLAS builds, so a model's content hash is reproducible on one build.
 """
 
 from __future__ import annotations
 
+import hashlib
 import math
 import re
 from collections import Counter
@@ -163,14 +167,24 @@ def _fit(
     return weights, bias
 
 
+def _fold_assignment(documents: int, folds: int, seed: int) -> np.ndarray:
+    """Each document's fold: the indices ordered by the SHA-256 of ``"<seed>:<index>"``, then
+    dealt round-robin, so fold sizes differ by at most one and the order is the same on every
+    numpy version (numpy does not promise its random streams across versions)."""
+    order = sorted(range(documents), key=lambda i: hashlib.sha256(f"{seed}:{i}".encode()).hexdigest())
+    fold = np.empty(documents, dtype=int)
+    fold[order] = np.arange(documents) % folds
+    return fold
+
+
 def _out_of_fold_logits(
     tokens: Sequence[Sequence[str]], y: np.ndarray, classes: int, settings: ClassifierSettings
 ) -> np.ndarray:
     """Each document's logits from a model fitted without its fold: the fold model's vocabulary,
     IDF and weights all come from the other folds' documents, so no document shapes the features
     it is scored with."""
-    # A seeded permutation dealt round-robin: every fold holds documents, so no logit is left at zero.
-    fold = np.random.default_rng(settings.seed).permutation(len(tokens)) % settings.folds
+    # Dealt round-robin: every fold holds documents, so no logit is left at zero.
+    fold = _fold_assignment(len(tokens), settings.folds, settings.seed)
     out_of_fold = np.zeros((len(tokens), classes))
     for k in range(settings.folds):
         held = fold == k

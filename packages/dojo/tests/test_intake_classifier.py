@@ -37,7 +37,12 @@ from mailroom_dojo.intake_classifier.inputs import (
     refuse_held_out_ids,
     select,
 )
-from mailroom_dojo.intake_classifier.model import _fit_temperature, _out_of_fold_logits, tokenize
+from mailroom_dojo.intake_classifier.model import (
+    _fit_temperature,
+    _fold_assignment,
+    _out_of_fold_logits,
+    tokenize,
+)
 from mailroom_dojo.statistics.bootstrap import wilson_ci
 
 CONFIG = Path(__file__).resolve().parents[3] / "config" / "intake-classifier.yaml"
@@ -188,6 +193,16 @@ def test_every_fold_holds_documents_so_the_temperature_is_never_fitted_on_zeros(
     for seed in range(12):
         model = train_classifier(texts, labels, _settings(min_doc_freq=1, steps=50, folds=2, seed=seed))
         assert model.temperature > 0.051, seed
+
+
+def test_folds_are_a_balanced_sha256_order_of_the_seed_and_index() -> None:
+    """Regression (#88 audit): folds came from numpy's seeded permutation, whose stream numpy
+    does not promise across versions. Pinned for one seed (by hand: indices sorted by the
+    SHA-256 of "0:<index>", dealt round-robin), balanced, and moved by the seed."""
+    first = _fold_assignment(10, 3, seed=0)
+    assert first.tolist() == [1, 0, 2, 0, 1, 2, 0, 0, 1, 2]
+    assert sorted(Counter(first.tolist()).values()) == [3, 3, 4]
+    assert _fold_assignment(10, 3, seed=1).tolist() != first.tolist()
 
 
 def test_a_document_never_shapes_the_features_of_its_own_out_of_fold_score() -> None:
