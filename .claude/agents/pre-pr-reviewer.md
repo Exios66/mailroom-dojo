@@ -108,7 +108,10 @@ past earlier multi-round reviews.
    commit, and `git grep` on the old path finds no stale reference. Flag scratch files,
    root clutter, `utils`-style names and drive-by moves.
 14. **Label work** (`.claude/rules/label-work.md`). Nothing reads, samples or decides on the
-   `heldout` split outside an owner-opened round or milestone check; nothing calls a value
+   `heldout` split outside an owner-opened round, a milestone check or the owner-ruled
+   subclass replication check that `label-work.md` names (pooled evidence counts leave
+   held-out out since #78; the evidence bars and family member eligibility do too only once
+   #93 merges, so until then no verdict that turns on them is held-out-free); nothing calls a value
    gold that neither a signed gate round nor the pinned `legacy_gold_reviews` made gold, and
    every count or score names its tier; no new document text, filled review packet,
    reviewer answers or queue of unpublished values is committed (snapshots of published
@@ -197,3 +200,8 @@ each one. The orchestrator adds a line when a new one gets through
 - A generated or hand-written prompt whose framing contradicts its own per-field rules (a role
   line that says every value comes from one printed line, while a field takes its value from
   an attachment). Read each rendered prompt top to bottom for such conflicts.
+- A paragraph meant to close a parent list item, written right after a nested item with no
+  blank line: CommonMark folds it into the nested item, so "this bullet" points at the wrong
+  item when rendered. Render the changed list (`pandoc -f commonmark -t html`) and check.
+- A doc that states as done what an open PR will do (written "is", true only "once #N
+  merges"): check each such claim against the code on the base branch.

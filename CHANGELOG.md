@@ -35,6 +35,13 @@ Every notable change to this workspace, newest first. The format follows
   settings live in `config/intake-classifier.yaml`.
   ([#88](https://github.com/Exios66/mailroom-dojo/pull/88))
 
+### Changed
+
+- **governance:** The label rules name the one sanctioned held-out use, the subclass
+  replication check in schema derivation, and record the owner's rulings that pooled evidence
+  counts and evidence bars leave held-out out.
+  ([#69](https://github.com/Exios66/mailroom-dojo/pull/69))
+
 ## [0.0.1] - 2026-12-05
 
 The first pre-release. It collects the groundwork of the lean Mailroom rewrite from the
