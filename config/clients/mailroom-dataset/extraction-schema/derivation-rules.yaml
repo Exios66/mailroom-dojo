@@ -30,8 +30,10 @@
 # valued share over the members' pooled documents beats the share over the rest of the class by
 # at least family_min_share_gap, with a lift of at least family_min_lift, and reaches
 # family_member_min_share in at least family_member_quorum of the members that have at least
-# family_member_min_docs documents (a member the profile does not offer the field for counts, at
-# share zero). At most family_max_adds per family. family_member_quorum is 0.67 from version
+# family_member_min_docs documents in the pooled sets (the evidence rules' pooled_exclude_sets
+# left out, as in the share; evidence rules 2026-12-05.2, this file's version 2026-12-05.1), so
+# held-out documents alone never make a member eligible (a member the profile does not offer the
+# field for counts, at share zero). At most family_max_adds per family. family_member_quorum is 0.67 from version
 # 2026-12-04.3, copied from the calibration once the field contracts landed: at 0.5 a field
 # valued on one member of a two-member family (auto's adjuster) united property_casualty; at
 # 0.67 both members must have it, so a field only one member has stays a subclass candidate.
@@ -51,7 +53,7 @@
 #                                  Copy the chosen values above by hand; a test checks they match
 #                                  the committed calibration report.
 schema: mailroom-labels/schema-derivation/v1
-version: "2026-12-04.3"
+version: "2026-12-05.1"
 status: provisional
 source: docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md (section 1), with the family layer of docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md (section 2)
 threshold_method: docs/plans/2026-12-03-threshold-method-design.md

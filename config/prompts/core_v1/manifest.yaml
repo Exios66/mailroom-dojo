@@ -8,9 +8,9 @@ spec:
   name: prompt-set.yaml
   sha256: 50aea27b1d56d57f5debe8fa8b3fa5170e87e69b4110c2b5d171f1acd471051a
 contracts:
-  version: 2026-12-04.7
+  version: 2026-12-05.2
   status: provisional
-  sha256: e8ddc9357229c5e7ba46e6f51f35c7a72d7185116b407beb5162e10a349b41c0
+  sha256: 99dc4f36e6d7715526520b92032cac67f8fa849c1053ccb7b2234dc27b4dbb9f
 trace_keys:
 - confidence
 - reasoning
@@ -22,7 +22,7 @@ prompts:
   file: corporate_record/core.txt
   sha256: 7453c14fff98601927223a2de7193dcd8d8b770544ac6b42a8233b6986d5604c
   schema:
-    id: corporate_record/core@v3
+    id: corporate_record/core@v4
     hash: 511afb416d2d7a203358db2c971b2f13a768b28e94d1e6139041690113ad3a5e
   fields:
   - entity_name
@@ -33,7 +33,7 @@ prompts:
   file: corporate_record/articles_of_incorporation.txt
   sha256: daa6daf2be96d09c7ac2bb6144c579756cee17e5ebb63e16240bf8da39d1e468
   schema:
-    id: corporate_record/articles_of_incorporation@v3
+    id: corporate_record/articles_of_incorporation@v4
     hash: b8f5430006bbeb6ac37a6b888da2a1ad032a0ad05c394a19b667e9c0d428f18b
   fields:
   - entity_name
@@ -47,7 +47,7 @@ prompts:
   file: corporate_record/board_resolution.txt
   sha256: b65f6e234b0484fd531e4de3a94cc694df2bcdcf5882e9125e711ae107dc6779
   schema:
-    id: corporate_record/board_resolution@v3
+    id: corporate_record/board_resolution@v4
     hash: b8f5430006bbeb6ac37a6b888da2a1ad032a0ad05c394a19b667e9c0d428f18b
   fields:
   - entity_name
@@ -61,7 +61,7 @@ prompts:
   file: corporate_record/bylaws.txt
   sha256: 1d04398cd4e99d4f3d9fcffd98f9d94a2a62b5168bad424f5f417577537cf603
   schema:
-    id: corporate_record/bylaws@v3
+    id: corporate_record/bylaws@v4
     hash: b8f5430006bbeb6ac37a6b888da2a1ad032a0ad05c394a19b667e9c0d428f18b
   fields:
   - entity_name
@@ -75,7 +75,7 @@ prompts:
   file: corporate_record/charter_amendment.txt
   sha256: 55b900cfdce1d21be65bd89f3c30b3d29ae02692cc8fbb360914cdf37814bf81
   schema:
-    id: corporate_record/charter_amendment@v3
+    id: corporate_record/charter_amendment@v4
     hash: b8f5430006bbeb6ac37a6b888da2a1ad032a0ad05c394a19b667e9c0d428f18b
   fields:
   - entity_name
@@ -89,7 +89,7 @@ prompts:
   file: corporate_record/indenture.txt
   sha256: 6f63c7fffef621d8733276bafb15b72214447447192ffbd3a4815dbf5e061f49
   schema:
-    id: corporate_record/indenture@v3
+    id: corporate_record/indenture@v4
     hash: b8f5430006bbeb6ac37a6b888da2a1ad032a0ad05c394a19b667e9c0d428f18b
   fields:
   - entity_name
@@ -103,7 +103,7 @@ prompts:
   file: corporate_record/officer_certificate.txt
   sha256: 161587dec98a9293492b70aaf354f42fed6286c997f1597d7922f9ee157c2474
   schema:
-    id: corporate_record/officer_certificate@v3
+    id: corporate_record/officer_certificate@v4
     hash: b8f5430006bbeb6ac37a6b888da2a1ad032a0ad05c394a19b667e9c0d428f18b
   fields:
   - entity_name
@@ -117,7 +117,7 @@ prompts:
   file: corporate_record/other.txt
   sha256: 87f89540bd48e8ec2b601cbb6e773609b99c293712849bb1b1ab6ce6b943169d
   schema:
-    id: corporate_record/other@v3
+    id: corporate_record/other@v4
     hash: 511afb416d2d7a203358db2c971b2f13a768b28e94d1e6139041690113ad3a5e
   fields:
   - entity_name
@@ -128,7 +128,7 @@ prompts:
   file: corporate_record/powers_of_attorney.txt
   sha256: 97dca1dd7c6e6874528d2f4a5cf31be389be49d22458ec05690906d42ff3cc55
   schema:
-    id: corporate_record/powers_of_attorney@v3
+    id: corporate_record/powers_of_attorney@v4
     hash: b8f5430006bbeb6ac37a6b888da2a1ad032a0ad05c394a19b667e9c0d428f18b
   fields:
   - entity_name
@@ -142,7 +142,7 @@ prompts:
   file: corporate_record/rights_instrument.txt
   sha256: 2158d0a46166b69327ba594176b948ff2cec8d6b910f3759bd91340226405ad0
   schema:
-    id: corporate_record/rights_instrument@v3
+    id: corporate_record/rights_instrument@v4
     hash: b8f5430006bbeb6ac37a6b888da2a1ad032a0ad05c394a19b667e9c0d428f18b
   fields:
   - entity_name
@@ -156,7 +156,7 @@ prompts:
   file: corporate_record/subsidiary_list.txt
   sha256: b64980722b33aa019bd4da5048752c01473461d6022e2db90f8fc214de821325
   schema:
-    id: corporate_record/subsidiary_list@v3
+    id: corporate_record/subsidiary_list@v4
     hash: 511afb416d2d7a203358db2c971b2f13a768b28e94d1e6139041690113ad3a5e
   fields:
   - entity_name
@@ -167,7 +167,7 @@ prompts:
   file: correspondence/core.txt
   sha256: 19eddcbe2b859eb34ba002f5055abd1c731f5aed005dede60959735c6239425e
   schema:
-    id: correspondence/core@v2
+    id: correspondence/core@v3
     hash: c6bbed868eadb1d4450ef73cf0a70997f32b556d5caf2e7efed8696bf3d2dabd
   fields:
   - sender
@@ -180,7 +180,7 @@ prompts:
   file: correspondence/attorney_demand.txt
   sha256: 96c5e8826c3626e3a401beb45d9f2f88956c622e700d8de084b7c99ae5b735a5
   schema:
-    id: correspondence/attorney_demand@v2
+    id: correspondence/attorney_demand@v3
     hash: c6bbed868eadb1d4450ef73cf0a70997f32b556d5caf2e7efed8696bf3d2dabd
   fields:
   - sender
@@ -193,7 +193,7 @@ prompts:
   file: correspondence/demand.txt
   sha256: a0d8cde5f053c92eaf0c391629e65de5febe5d5e0d5657c356c1c039db787bdb
   schema:
-    id: correspondence/demand@v2
+    id: correspondence/demand@v3
     hash: c6bbed868eadb1d4450ef73cf0a70997f32b556d5caf2e7efed8696bf3d2dabd
   fields:
   - sender
@@ -206,7 +206,7 @@ prompts:
   file: correspondence/email.txt
   sha256: 60adae0459b2e951b231d9ad36e0ee06cc99421566f33c3c00d83553bc99c336
   schema:
-    id: correspondence/email@v2
+    id: correspondence/email@v3
     hash: c6bbed868eadb1d4450ef73cf0a70997f32b556d5caf2e7efed8696bf3d2dabd
   fields:
   - sender
@@ -219,7 +219,7 @@ prompts:
   file: correspondence/letter.txt
   sha256: ad1d97e47a45239c6c2d033ae72290fbd989c7cce4ff38b2bf2acdef8e3a31ca
   schema:
-    id: correspondence/letter@v2
+    id: correspondence/letter@v3
     hash: c6bbed868eadb1d4450ef73cf0a70997f32b556d5caf2e7efed8696bf3d2dabd
   fields:
   - sender
@@ -232,7 +232,7 @@ prompts:
   file: correspondence/meeting_request.txt
   sha256: e8db0f1684c2998c3d5652df291eaf047e093e0f9975a136d1e7f75e63e6c18e
   schema:
-    id: correspondence/meeting_request@v2
+    id: correspondence/meeting_request@v3
     hash: c6bbed868eadb1d4450ef73cf0a70997f32b556d5caf2e7efed8696bf3d2dabd
   fields:
   - sender
@@ -245,7 +245,7 @@ prompts:
   file: correspondence/memo.txt
   sha256: 31733670e37a4673f65578178c573b783cfe38c98760b145438be6bde664535f
   schema:
-    id: correspondence/memo@v2
+    id: correspondence/memo@v3
     hash: c6bbed868eadb1d4450ef73cf0a70997f32b556d5caf2e7efed8696bf3d2dabd
   fields:
   - sender
@@ -258,7 +258,7 @@ prompts:
   file: correspondence/notice.txt
   sha256: a10a216b571ec3190a36a33655afad2038edac63fe5ff9586ba403ff96b24c17
   schema:
-    id: correspondence/notice@v2
+    id: correspondence/notice@v3
     hash: c6bbed868eadb1d4450ef73cf0a70997f32b556d5caf2e7efed8696bf3d2dabd
   fields:
   - sender
@@ -271,7 +271,7 @@ prompts:
   file: correspondence/press_release.txt
   sha256: 51b4d7ba0499756b23b6cf434771bda7f5c076070917b42f737f609d17f371d1
   schema:
-    id: correspondence/press_release@v2
+    id: correspondence/press_release@v3
     hash: c6bbed868eadb1d4450ef73cf0a70997f32b556d5caf2e7efed8696bf3d2dabd
   fields:
   - sender
@@ -284,7 +284,7 @@ prompts:
   file: insurance_claim/core.txt
   sha256: e009cca5971a18bcb82c00f78979b48fea3ab1389241d0b545a73a54c77614fa
   schema:
-    id: insurance_claim/core@v3
+    id: insurance_claim/core@v4
     hash: 42618b5c418da9f45102927174b5281bb44453b1d49c5ad252fbc31669931d31
   fields:
   - claim_number
@@ -301,7 +301,7 @@ prompts:
   file: insurance_claim/auto.txt
   sha256: ae52fc24103700fac38f6b9418a284b1bd138b5b6b4c4511a90ab5b2afa9f379
   schema:
-    id: insurance_claim/auto@v3
+    id: insurance_claim/auto@v4
     hash: 42618b5c418da9f45102927174b5281bb44453b1d49c5ad252fbc31669931d31
   fields:
   - claim_number
@@ -318,7 +318,7 @@ prompts:
   file: insurance_claim/carrier.txt
   sha256: 480b4e74dbf5e19fba2c553abfd5c4bfebfb8ebbe86e53d115efcdba5b974fa3
   schema:
-    id: insurance_claim/carrier@v3
+    id: insurance_claim/carrier@v4
     hash: 42618b5c418da9f45102927174b5281bb44453b1d49c5ad252fbc31669931d31
   fields:
   - claim_number
@@ -335,7 +335,7 @@ prompts:
   file: insurance_claim/inpatient.txt
   sha256: b011fcb38fa5481d7699adb15b97721cb3563965d9cf4dc3e5af7bf50a384247
   schema:
-    id: insurance_claim/inpatient@v3
+    id: insurance_claim/inpatient@v4
     hash: 42618b5c418da9f45102927174b5281bb44453b1d49c5ad252fbc31669931d31
   fields:
   - claim_number
@@ -352,7 +352,7 @@ prompts:
   file: insurance_claim/outpatient.txt
   sha256: aa6b556d7af14ae46a1c9266dae089d054acc2b0ead6f8eef33f512d37e1a65b
   schema:
-    id: insurance_claim/outpatient@v3
+    id: insurance_claim/outpatient@v4
     hash: 42618b5c418da9f45102927174b5281bb44453b1d49c5ad252fbc31669931d31
   fields:
   - claim_number
@@ -369,7 +369,7 @@ prompts:
   file: insurance_claim/pde.txt
   sha256: 0e7a297fa91f10348fe16041116aa2400aed11813e7a7c39b874bbbd503e1673
   schema:
-    id: insurance_claim/pde@v3
+    id: insurance_claim/pde@v4
     hash: 42618b5c418da9f45102927174b5281bb44453b1d49c5ad252fbc31669931d31
   fields:
   - claim_number
@@ -386,7 +386,7 @@ prompts:
   file: insurance_claim/property.txt
   sha256: 0f7e562b5b3188292b4d87b24bc2c6a766aac89db6c23701cb76f8d1665f7cf2
   schema:
-    id: insurance_claim/property@v3
+    id: insurance_claim/property@v4
     hash: 42618b5c418da9f45102927174b5281bb44453b1d49c5ad252fbc31669931d31
   fields:
   - claim_number
@@ -398,8 +398,8 @@ prompts:
   - date_filed
 waiting:
 - class: contract
-  schema: contract/core@v2
+  schema: contract/core@v3
   reason: the class core is a placeholder; no prompt until it is selected
 - class: merger_agreement
-  schema: merger_agreement/core@v2
+  schema: merger_agreement/core@v3
   reason: the class core is a placeholder; no prompt until it is selected

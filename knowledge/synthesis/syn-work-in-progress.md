@@ -44,13 +44,13 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
+| #93 | `claude/project-thread-zdwhvx-bars` (check its head) | Evidence bars sized without held-out: evidence rules `2026-12-05.2`, a `withheld` record (`instrument_kind`, ruling 4) and an `officer_title` contract in `contracts.yaml` (`2026-12-05.2`), derivation rules `2026-12-05.1` (a comment), the report, lineages, EDA digest and prompt manifest rewritten by their scripts; see [[syn-core-extraction-schemas]] | Its reviews and the owner's merge go-ahead |
 | #89 | `claude/wonderful-ride-uvy58x` (`55abb92`) | Dojo: per-tier metric rows, with headlines read from gold and ground truth (from its title) | Not read beyond its title |
 | #88 | `claude/project-thread-pr4xng` (`10a3d1b`) | Dojo: an offline intake classifier, diagnostics and a sorter cross-check (from its title) | Not read beyond its title |
 | #87 | `cursor/readme-overhaul-f3a6` (`7b96af9`) | `README.md`: what the workspace does today (from its title) | Not read beyond its title |
 | #86 | `cursor/bundled-signatories-f3a6` (`78bfe40`) | Prompts: read a signature on every record in a bundled filing (from its title) | Not read beyond its title |
 | #82 | `cursor/review-feedback-nits-f3a6` (`2f6e2cb`, base `claude/project-thread-ct08gq`) | Governance: refuses an exact repeat in the review-feedback log; stacked on #73 (from its title) | #73 |
 | #80 | `cursor/release-tag-fetch-f3a6` (`2e37d0a`, draft, base `claude/project-thread-628upx`) | CI: skips the release suggestion when the tag fetch fails; stacked on #74 (from its title) | Draft; #74 |
-| #90 | `claude/project-thread-zdwhvx-eda` (`1139216` or later; check its head) | The label EDA: `mailroom_labels.eda`, `packages/labels/scripts/label_eda_report.py`, `config/clients/mailroom-dataset/label-eda.yaml` (`2026-12-05.3`), the digest `docs/reports/labels/label-eda-2026-12-05.*` and the notebook `docs/notebooks/label-eda/`; see [[syn-core-extraction-schemas]]; tracked on #21 | Its bot reviews and the owner's merge go-ahead |
 | #74 | `claude/project-thread-628upx` (`6eaaf8e`) | `CHANGELOG.md` (every merged PR under 0.0.1), ADR-0024 (semantic version tags, amending ADR-0021's date tags) and a release suggestion check | Its reviews and the owner's merge go-ahead |
 | #73 | `claude/project-thread-ct08gq` (`27e7354`) | ADR-0023: a self-improvement loop for review-bot rules and project memory (`docs/review-feedback/`) | Its reviews |
 | #69 | `claude/heldout-replication-exception-1796408809` (`190ab8c`) | Rules: the held-out replication test of subclass schema derivation documented as the one sanctioned held-out use (`.claude/rules/label-work.md`) | Its Opus reviews are done and their fixes in; the owner's merge go-ahead |
@@ -59,7 +59,7 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 `git merge-tree` against `main` at `bb8414b` (about 05:10 UTC on 2026-12-05, before the 09:40
 refresh): every PR then open merged cleanly; not re-run for the heads above. Merged since:
 #71 (`3bade75`), #72 (`1f00ec4`), #76 (`9245565`), #77 (`79135bc`) and #78 (`463aea1`,
-with #84 merged into it), read from `origin/main` fetched at about 16:00 UTC. ADR numbers: 0013 and 0014 (#16), 0018 and 0019 (#32) and 0021 (#63) are
+with #84 merged into it), read from `origin/main` fetched at about 16:00 UTC, and #90 (`6393a42`, the label EDA). ADR numbers: 0013 and 0014 (#16), 0018 and 0019 (#32) and 0021 (#63) are
 on `main`, and 0025 since #77; #73 uses 0023 and #74 uses 0024.
 
 ## Branches with no pull request yet
@@ -77,8 +77,10 @@ on `main`, and 0025 since #77; #73 uses 0023 and #74 uses 0024.
 - **#78 (merged, `463aea1`):** [[syn-core-extraction-schemas]] moved the Task 0 rules,
   reports and lineages to `main` by hand; the source pages for `field-evidence-2026-12-05` and
   `schema-calibration-2026-12-05` wait for the next ingest (`make wiki`).
-- **#90 (the label EDA):** [[syn-core-extraction-schemas]] moves its EDA row to `main`; source
-  pages for the EDA digest and the notebooks README.
+- **#90 (merged, `6393a42`, the label EDA):** source pages for the EDA digest and the notebooks
+  README wait for the next ingest (`make wiki`).
+- **`claude/project-thread-zdwhvx-bars`:** [[syn-core-extraction-schemas]] moves its bars and
+  contracts lines to `main`.
 
 After any of these merges: `git fetch origin`, `make wiki`, update the synthesis pages
 named above, move the row out of this page, and append an `ingest` entry to
