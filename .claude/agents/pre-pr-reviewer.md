@@ -200,3 +200,8 @@ each one. The orchestrator adds a line when a new one gets through
 - A generated or hand-written prompt whose framing contradicts its own per-field rules (a role
   line that says every value comes from one printed line, while a field takes its value from
   an attachment). Read each rendered prompt top to bottom for such conflicts.
+- A paragraph meant to close a parent list item, written right after a nested item with no
+  blank line: CommonMark folds it into the nested item, so "this bullet" points at the wrong
+  item when rendered. Render the changed list (`pandoc -f commonmark -t html`) and check.
+- A doc that states as done what an open PR will do (written "is", true only "once #N
+  merges"): check each such claim against the code on the base branch.
