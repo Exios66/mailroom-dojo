@@ -9,9 +9,11 @@ script's ``--check`` fails on a missing or stale digest and writes nothing.
 
 from __future__ import annotations
 
+import dataclasses
 import importlib.util
 import json
 import re
+from fractions import Fraction
 from functools import lru_cache
 from pathlib import Path
 from types import ModuleType
@@ -22,7 +24,7 @@ import yaml
 
 from mailroom_labels.eda.config import load_eda_config, parse_eda_config
 from mailroom_labels.eda.data import client_paths
-from mailroom_labels.eda.digest import build_digest, eda_inputs, render_digest_markdown
+from mailroom_labels.eda.digest import EdaInputs, build_digest, eda_inputs, render_digest_markdown
 from mailroom_labels.errors import ConfigError
 from mailroom_labels.evidence import report_json
 
@@ -69,8 +71,19 @@ def _without(key: str) -> dict[str, Any]:
             "in two families",
         ),
         (lambda r: r | {"clause_fields": {"contract": {"field": "x", "kind": "ledger"}}}, "kind one of"),
+        # the share gap and lift are the derivation rules' family thresholds, never a copy here
+        (lambda r: r | {"subclass_profile": r["subclass_profile"] | {"min_lift": 1.5}}, "subclass_profile"),
     ],
-    ids=["schema", "bands-order", "unknown-key", "missing-key", "share-band", "two-families", "clause-kind"],
+    ids=[
+        "schema",
+        "bands-order",
+        "unknown-key",
+        "missing-key",
+        "share-band",
+        "two-families",
+        "clause-kind",
+        "copied-derivation-threshold",
+    ],
 )
 def test_the_eda_settings_refuse_a_malformed_file(edit: Any, problem: str) -> None:
     with pytest.raises(ConfigError) as caught:
@@ -90,9 +103,28 @@ def committed() -> dict[str, Any]:
 
 
 @lru_cache(maxsize=1)
-def fresh() -> dict[str, Any]:
+def inputs() -> EdaInputs:
     report = PATHS.reports / committed()["field_evidence_report"]["name"]
-    return build_digest(eda_inputs(ROOT, committed()["revision"]["name"], evidence_report=report), DATE)
+    return eda_inputs(ROOT, committed()["revision"]["name"], evidence_report=report)
+
+
+@lru_cache(maxsize=1)
+def fresh() -> dict[str, Any]:
+    return build_digest(inputs(), DATE)
+
+
+def test_subclass_profiles_read_the_derivation_rules_family_thresholds() -> None:
+    """The share gap and lift a subclass profile needs are derivation-rules.yaml's
+    family_min_share_gap and family_min_lift: raising the lift there empties every profile."""
+    base = inputs()
+    listed = [
+        i for p in fresh()["classes"]["contract"]["clauses"]["subclass_profiles"].values() for i in p["items"]
+    ]
+    assert listed  # positive control: the committed thresholds list items
+    policy = dataclasses.replace(base.derivation.policy, min_lift=Fraction(1000))
+    raised = dataclasses.replace(base, derivation=dataclasses.replace(base.derivation, policy=policy))
+    profiles = build_digest(raised, DATE)["classes"]["contract"]["clauses"]["subclass_profiles"]
+    assert all(i["lift"] is None for p in profiles.values() for i in p["items"])
 
 
 def test_the_committed_digest_matches_a_fresh_build() -> None:

@@ -320,8 +320,8 @@ def _class_digest(inputs: EdaInputs, cls: str) -> dict[str, Any]:
                 cats,
                 min_docs=config.profile_min_docs,
                 min_present=config.profile_min_present,
-                min_gap=config.profile_min_gap,
-                min_lift=config.profile_min_lift,
+                min_gap=float(policy.min_share_gap),
+                min_lift=float(policy.min_lift),
                 top=config.profile_top,
             ),
         }

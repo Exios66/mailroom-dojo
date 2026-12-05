@@ -13,10 +13,11 @@
 #     rules.near_constant;
 #   - the family and subclass-add thresholds: derivation-rules.yaml (family_min_share_gap,
 #     family_min_lift, family_member_min_share, family_member_quorum, family_member_min_docs);
+#     a subclass profile's share gap and lift are family_min_share_gap and family_min_lift;
 #   - the families of a class whose selection names them: schema-selection.yaml families.
 # Change a number here, never in code, then rewrite the digest with its script.
 schema: mailroom-labels/label-eda/v1
-version: "2026-12-05.1"
+version: "2026-12-05.2"
 # Completeness bands (valued documents over the documents that could carry the field): a share
 # above the first edge is the top band, then each later edge opens the next band down.
 completeness_bands: [0.99, 0.95, 0.80]
@@ -43,13 +44,12 @@ core_test:
   min_subclass_docs: 5
   min_share: 0.5
 # Subclass profiles: the items whose share in a subclass beats the rest of the class by at
-# least min_gap with a lift of at least min_lift, on at least min_present documents of a
-# subclass of at least min_docs documents; at most top items listed per subclass.
+# least derivation-rules.yaml family_min_share_gap with a lift of at least family_min_lift (read
+# from there, never copied here), on at least min_present documents of a subclass of at least
+# min_docs documents; at most top items listed per subclass.
 subclass_profile:
   min_docs: 8
   min_present: 5
-  min_gap: 0.15
-  min_lift: 1.5
   top: 4
 # Clause-label fields: a class whose expert labels sit in one JSON field. cuad: a mapping of
 # category to spans, where an empty mapping or all-empty spans means unlabelled, never absent.

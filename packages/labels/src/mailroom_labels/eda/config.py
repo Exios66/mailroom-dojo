@@ -3,8 +3,9 @@
 The file holds only what shapes an exploration (completeness bands, which pairs and clusters
 are listed, the small-cell flag) and the family hypotheses for classes whose schema selection
 names none yet. Every decision number the EDA applies (the excluded sets, the counted tiers,
-the near-constant bar, the family thresholds) is read from the evidence rules and derivation
-rules instead, so no number lives in two places.
+the near-constant bar, the family thresholds, and the share gap and lift a subclass profile
+needs) is read from the evidence rules and derivation rules instead, so no number lives in two
+places.
 
 ``load_eda_config(path)`` returns an ``EdaConfig`` or raises ``ConfigError`` listing every
 problem it finds.
@@ -86,8 +87,6 @@ class EdaConfig:
     core_min_share: float
     profile_min_docs: int
     profile_min_present: int
-    profile_min_gap: float
-    profile_min_lift: float
     profile_top: int
     clause_fields: Mapping[str, ClauseField]
     maud_unknown_subclasses: frozenset[str]
@@ -212,7 +211,7 @@ def parse_eda_config(raw: Any, *, name: str, digest: str, path: Path | None = No
     )
     core = _block(raw, "core_test", {"min_subclass_docs", "min_share"}, problems)
     prof = _block(
-        raw, "subclass_profile", {"min_docs", "min_present", "min_gap", "min_lift", "top"}, problems
+        raw, "subclass_profile", {"min_docs", "min_present", "top"}, problems
     )
     maud = _block(
         raw, "maud", {"unknown_subclasses", "small_cell_expected", "small_cell_max_share"}, problems
@@ -257,8 +256,6 @@ def parse_eda_config(raw: Any, *, name: str, digest: str, path: Path | None = No
         core_min_share=_share(core["min_share"], "core_test.min_share", problems),
         profile_min_docs=_count(prof["min_docs"], "subclass_profile.min_docs", problems),
         profile_min_present=_count(prof["min_present"], "subclass_profile.min_present", problems),
-        profile_min_gap=_share(prof["min_gap"], "subclass_profile.min_gap", problems),
-        profile_min_lift=_positive(prof["min_lift"], "subclass_profile.min_lift", problems),
         profile_top=_count(prof["top"], "subclass_profile.top", problems),
         clause_fields=clause_fields,
         maud_unknown_subclasses=frozenset(
