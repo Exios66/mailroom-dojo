@@ -38,7 +38,7 @@ but at 20 million documents it is also the largest possible backlog.
 
 ### What the source paper shows
 
-Kumar, "Beyond Logprobs: A Multi-Signal Confidence Engine for LLM-Based Document Field
+"Beyond Logprobs: A Multi-Signal Confidence Engine for LLM-Based Document Field
 Extraction", arXiv 2606.24420 (RobustifAI workshop, IJCAI-ECAI 2026). One backbone (GPT-4o),
 DocILE invoices (267 test fields) and a zero-shot check on CORD receipts (828 fields).
 
