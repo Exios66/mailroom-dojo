@@ -8,10 +8,10 @@ The approach is the standard explore-data profile, applied to label cells rather
 - **field profile** (``field_profile``): per field, its completeness (the valued documents
   among those that could carry it, over those documents: every document of the class, or only
   those of the subclasses the scoring profile offers it on; a valued cell on a subclass not
-  offered the field is counted apart, in ``valued_not_offered``) and its band (``completeness_bands``: above the
-  first edge, between edges, below the last), the distinct values and the top values as
-  tokens, the dominant share (empty is one value, as in the field evidence report), and the
-  quality flags:
+  offered the field is counted apart, in ``valued_not_offered``) and its band
+  (``completeness_bands``: above the first edge, between edges, below the last), the
+  distinct values and the top values as tokens, the dominant share (empty is one value, as in
+  the field evidence report), and the quality flags:
 
   - ``placeholder``: valued cells holding a stand-in for "no value" (``placeholder_values``);
   - ``near_constant``: the dominant share reaches the evidence rules' ``near_constant`` bar;

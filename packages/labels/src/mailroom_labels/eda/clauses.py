@@ -8,15 +8,16 @@ the field, is **unlabelled**, never "no clause": such a contract is not a CUAD c
 never enters a share's denominator (the merger and contract design's survey: 91 contracts).
 
 **MAUD** (``maud_answers``, ``deal_points``, ``answer_table``, ``cross_table_point``): a
-merger's ``maud_clause_labels`` maps each deal point to ``{answer, valid_classes, ...}``. An answer is counted by its token, never by its
-text: ``a:`` and the first 8 hex digits of the sha256 of the answer, or ``x:`` and the same for
-an answer outside the document's ``valid_classes``. (Not the answer's position in
-``valid_classes``: that list's order differs between documents for some deal points.) Per deal
-point: documents answered, answer forms, the dominant share, and Cramer's V between the answer
-and the merger subclass (the type of consideration), over the documents of a known
-consideration only (``unknown_subclasses`` such as ``other`` are left out). Cramer's V on a
-sparse table is inflated: a table where more than ``small_cell_max_share`` of the cells expect
-fewer than ``small_cell_expected`` documents is flagged ``small_cell``.
+merger's ``maud_clause_labels`` maps each deal point to ``{answer, valid_classes, ...}``. An
+answer is counted by its token, never by its text: ``a:`` and the first 8 hex digits of the
+sha256 of the answer, or ``x:`` and the same for an answer outside the document's
+``valid_classes``. (Not the answer's position in ``valid_classes``: that list's order differs
+between documents for some deal points.) Per deal point: documents answered, answer forms, the
+dominant share, and Cramer's V between the answer and the merger subclass (the type of
+consideration), over the documents of a known consideration only (``unknown_subclasses`` such
+as ``other`` are left out). Cramer's V on a sparse table is inflated: a table where more than
+``small_cell_max_share`` of the cells expect fewer than ``small_cell_expected`` documents is
+flagged ``small_cell``.
 
 **Shares** (``item_shares``, ``subclass_profiles``, ``core_test``) work on
 ``PresenceRow``s from ``mailroom_labels.eda.cooccurrence``, so they apply to clauses and to
