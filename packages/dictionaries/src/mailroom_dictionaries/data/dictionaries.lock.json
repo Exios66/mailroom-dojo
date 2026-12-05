@@ -52,8 +52,8 @@
     "version": 1
   },
   "label_statuses": {
-    "hash": "a98baf42fbd508d5cb24baf8013f1ca8c182bf093b697a96435c367d456b635e",
-    "version": 2
+    "hash": "669a2caab89b42333c0c0d00968a0d7bc51dfc092fe0dc038f58188fda531d43",
+    "version": 3
   },
   "merger_agreement_intent": {
     "hash": "ea27b29e684fa4408befc6916ba651038de7c0f65969279e7f42017c28ee4526",
@@ -67,9 +67,13 @@
     "hash": "e6e6e43af76be893eb98cea38ca945e85b47fca3f945286fff295796b30937cd",
     "version": 1
   },
-  "review_causes": {
-    "hash": "811d1d15fdc7b98e2adc9c73d1d00f3b5bb4a93c394d32116ced0fb8bf6e2382",
+  "review_cause_families": {
+    "hash": "ec2990537008b3b18001a3b43cd472bf409ce16ddf653518371306d1c7226c40",
     "version": 1
+  },
+  "review_causes": {
+    "hash": "ac05ab2d11cab7ccd2b3ac5c8a82ded34f062035514d9465841ecdb307b32bf0",
+    "version": 2
   },
   "urgency": {
     "hash": "1212a60ce9e42ff61247076ef1de94a39ae578e03d5b7a7ce56f3a2c43ffadf0",

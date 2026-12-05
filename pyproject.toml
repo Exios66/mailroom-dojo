@@ -18,7 +18,9 @@ line-length = 110
 target-version = "py311"
 # First-party detection for import sorting: each package's module lives under its src/.
 src = ["packages/*/src", "packages/*/tests", "scripts"]
-extend-exclude = [".venv"]
+# tools/wiki/vendor holds third-party files kept byte for byte as upstream ships them
+# (MIT, see its README.md); restyling them would break that, so ruff does not check them.
+extend-exclude = [".venv", "tools/wiki/vendor"]
 # record is older than this config and was written to its own style; reformatting it is a
 # follow-up of its own (one mechanical commit), kept out of the threads now editing it.
 # Markdown is excluded: ruff would reformat the illustrative Python in docs/plans.
@@ -64,13 +66,15 @@ known-first-party = [
 [tool.mypy]
 python_version = "3.11"
 strict = true
-# Strict for the shared leaf packages and the workspace scripts. `make typecheck` runs mypy
+# Strict for the shared leaf packages, the engine and the workspace scripts. `make typecheck` runs mypy
 # once per entry so that test files with the same name in two packages do not collide.
 files = [
     "packages/common/src",
     "packages/common/tests",
     "packages/dictionaries/src",
     "packages/dictionaries/tests",
+    "packages/engine/src",
+    "packages/engine/tests",
     "scripts",
     "tests",
 ]
@@ -90,7 +94,7 @@ module = ["pyarrow", "pyarrow.*", "zstandard", "duckdb", "mailroom_record", "mai
 ignore_missing_imports = true
 
 [tool.codespell]
-skip = "./.venv,./.git,*.egg-info,./build,./dist,*.parquet,*.zst,*.lock,./labels/*/*.jsonl,./packages/dojo/tests/fixtures"
+skip = "./.venv,./.git,*.egg-info,./build,./dist,*.parquet,*.zst,*.lock,./labels/*/*.jsonl,./packages/dojo/tests/fixtures,./tools/wiki/vendor,./knowledge/_meta/graph"
 check-filenames = true
 # `caf` is the start of the byte escape in b"caf\xe9" (a non-UTF-8 test input).
 # `unparseable`: the word the labels package's and the Dojo's own messages use. `nd`: the "2nd"
@@ -101,5 +105,7 @@ check-filenames = true
 # excerpts quoted from the documents (full document text only by hash).
 # packages/dojo/tests/fixtures is skipped: golden and differential corpora with deliberately
 # garbled strings, never edited to satisfy a spelling check.
+# tools/wiki/vendor is skipped: third-party files kept unchanged (minified JS, upstream prose).
+# knowledge/_meta/graph is skipped: generated graph exports; graph.html inlines the minified JS.
 # Add a word here only with the reason in the commit message.
 ignore-words-list = "caf,unparseable,nd,thur,nmae,lable,nam,aproved"

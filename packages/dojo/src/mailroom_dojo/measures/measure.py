@@ -36,7 +36,16 @@ function, the chunk that owns it or why it was dropped.
    on both sides and equal, except the keys named in ``vary``, which must be present
    but may differ, and ``draw_seed``, which may be absent on both unless ``vary`` names it), the same label
    status (new: both legs rest on the same ground truth), and both have a value (a delta
-   with an unmeasured side is unmeasurable, as in ``delta_significance``).
+   with an unmeasured side is unmeasurable, as in ``delta_significance``), and the same
+   label tiers (new, ADR-0011).
+8. Every measure states the **label tiers** behind it (``label_tiers``, a subset of
+   :data:`LABEL_TIERS`; empty when it rests on no labels). ``label_tier`` reads them as one
+   tier, ``mixed`` or ``none`` (new, ADR-0011; gold gate design, section 2). A headline
+   metric that needs labels takes only gold and ground truth:
+   :meth:`~mailroom_dojo.measures.MetricTable.check` refuses silver there with
+   :class:`SilverInHeadlineError`, so silver results are reported in their own rows.
+   Tiers are stated by the caller (from ``ExpectedValues.field_tier``); a measure whose
+   labels all carry one status word must state that word's tier (:data:`STATUS_TIER`).
 
 Rules that depend on the metric (a rate lies in ``[0, 1]``, a count is an integer, an
 interval lies in the unit's range and contains its value, a metric that needs labels
@@ -48,23 +57,29 @@ from __future__ import annotations
 
 import math
 import numbers
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Any
 
 __all__ = [
     "COST_BASES",
+    "HEADLINE_TIERS",
     "LABEL_STATUSES",
     "LABEL_STATUS_WORDS",
+    "LABEL_TIERS",
     "PROVENANCE_KEYS",
+    "STATUS_TIER",
     "ConfidenceInterval",
     "IncomparableMeasuresError",
     "Measure",
     "MeasureError",
     "Provenance",
+    "SilverInHeadlineError",
     "Subject",
     "assert_comparable",
     "combined_label_status",
+    "combined_label_tier",
     "comparability_problems",
 ]
 
@@ -74,16 +89,38 @@ __all__ = [
 #: a metered figure). ``none``: the number has no cost in it.
 COST_BASES: tuple[str, ...] = ("busy_window", "billed_incl_cold", "token_price_estimate", "none")
 
-#: The status words a resolved label carries in ``mailroom_labels`` (``STATUS_WORDS``),
-#: from least to most trusted. Repeated here because the Dojo does not import the labels
-#: package; a test checks that the two lists agree.
-LABEL_STATUS_WORDS: tuple[str, ...] = ("hub", "interim", "near_gold", "gold")
+#: The status words a resolved label carries in ``mailroom_labels`` (``STATUS_WORDS``), in
+#: its order: the first four from least to most trusted, then ``staged`` (ADR-0011). Repeated
+#: here because the Dojo does not import the labels package; a test checks that the two
+#: lists agree.
+LABEL_STATUS_WORDS: tuple[str, ...] = ("hub", "interim", "near_gold", "gold", "staged")
 
 #: A measure's label status: one status word when every label behind it has it,
 #: ``mixed`` when the labels have several, ``none`` when the metric uses no labels
 #: (latency, cost, parse rate), and ``unverified`` when labels were needed but missing,
 #: stale or unverified, so there is no value (fail closed).
 LABEL_STATUSES: tuple[str, ...] = (*LABEL_STATUS_WORDS, "mixed", "none", "unverified")
+
+#: The label tiers (ADR-0011), in the labels package's order (``mailroom_labels.models.TIERS``):
+#: ``gold`` passed a signed gold gate round, ``ground_truth`` is the published Hub value, and
+#: ``silver`` is everything else. Repeated here for the same reason as the status words; a test
+#: checks that the two lists agree.
+LABEL_TIERS: tuple[str, ...] = ("gold", "ground_truth", "silver")
+
+#: The tier of each status word (gold gate design, section 2; the client profile's ``tiers``).
+#: A measure whose labels all carry one status word rests on that word's tier only.
+STATUS_TIER: Mapping[str, str] = MappingProxyType(
+    {
+        "gold": "gold",
+        "hub": "ground_truth",
+        "interim": "silver",
+        "near_gold": "silver",
+        "staged": "silver",
+    }
+)
+
+#: The tiers a headline number may rest on (gold gate design, section 2).
+HEADLINE_TIERS: frozenset[str] = frozenset({"gold", "ground_truth"})
 
 #: The old ``scorecard_honesty.PROVENANCE_KEYS`` without ``metric_id`` (a measure's
 #: ``method``): what a run must state for its numbers to be compared with another run's.
@@ -103,6 +140,27 @@ _OPTIONAL_PAIRED_KEYS = frozenset({"draw_seed"})
 
 class MeasureError(ValueError):
     """A ``Measure`` or ``ConfidenceInterval`` that breaks a provenance rule."""
+
+
+class SilverInHeadlineError(MeasureError):
+    """A headline metric that needs labels was given a measure resting on silver labels (or on no stated
+    tier); silver is reported in its own rows, never pooled into a headline (ADR-0011)."""
+
+
+def combined_label_tier(tiers: Iterable[str]) -> str:
+    """One tier when ``tiers`` holds exactly one, ``mixed`` for several, ``none`` for none.
+
+    Raises ``ValueError`` for a word outside :data:`LABEL_TIERS`.
+    """
+    distinct = set(tiers)
+    unknown = sorted(distinct - set(LABEL_TIERS))
+    if unknown:
+        raise ValueError(f"label tier {unknown!r} is not one of {LABEL_TIERS}")
+    if not distinct:
+        return "none"
+    if len(distinct) == 1:
+        return next(iter(distinct))
+    return "mixed"
 
 
 class IncomparableMeasuresError(ValueError):
@@ -232,7 +290,8 @@ class Measure:
     ``method`` is the metric id from the metric table (or a formula reference for a
     number outside it). ``reason`` says why ``value`` is ``None`` and is required then.
     ``subject`` says what the number is about (default: the whole run) and
-    ``provenance`` which run produced it (needed for a comparison).
+    ``provenance`` which run produced it (needed for a comparison). ``label_tiers`` names
+    the label tiers behind the value (rule 8); :attr:`label_tier` reads them as one word.
     """
 
     value: float | None
@@ -244,8 +303,15 @@ class Measure:
     reason: str | None = None
     subject: Subject = Subject()
     provenance: Provenance | None = None
+    label_tiers: frozenset[str] = frozenset()
 
     def __post_init__(self) -> None:
+        if isinstance(self.label_tiers, str) or not isinstance(self.label_tiers, Iterable):
+            raise MeasureError(f"label_tiers must be a set of tiers, got {_shown(self.label_tiers)}")
+        tiers = tuple(self.label_tiers)
+        if not all(isinstance(tier, str) and tier in LABEL_TIERS for tier in tiers):
+            raise MeasureError(f"label_tiers {_shown(tiers)} must be drawn from {', '.join(LABEL_TIERS)}")
+        object.__setattr__(self, "label_tiers", frozenset(str(tier) for tier in tiers))
         if not _is_count(self.n):
             raise MeasureError(f"n must be a non-negative int, got {_shown(self.n)}")
         object.__setattr__(self, "n", int(self.n))
@@ -281,6 +347,20 @@ class Measure:
             raise MeasureError(f"{self.method}: a missing value needs a reason")
         if self.ci is not None and self.value is None:
             raise MeasureError(f"{self.method}: a confidence interval needs a value")
+        if self.label_status == "none" and self.label_tiers:
+            raise MeasureError(f"{self.method}: label_status 'none' rests on no labels, so it has no tiers")
+        status_tier = STATUS_TIER.get(self.label_status)
+        if status_tier is not None and self.label_tiers and self.label_tiers != {status_tier}:
+            raise MeasureError(
+                f"{self.method}: labels that are all {self.label_status!r} are {status_tier!r}, "
+                f"not {', '.join(sorted(self.label_tiers))}"
+            )
+
+    @property
+    def label_tier(self) -> str:
+        """``gold``, ``ground_truth`` or ``silver`` when one tier is behind the value, ``mixed`` for
+        several, ``none`` for none."""
+        return combined_label_tier(self.label_tiers)
 
     @classmethod
     def missing(
@@ -293,6 +373,7 @@ class Measure:
         cost_basis: str = "none",
         subject: Subject | None = None,
         provenance: Provenance | None = None,
+        label_tiers: Iterable[str] = (),
     ) -> Measure:
         """A measure with no value, saying why (for example ``reason="gt_missing"``).
 
@@ -308,6 +389,7 @@ class Measure:
             reason=reason,
             subject=Subject() if subject is None else subject,
             provenance=provenance,
+            label_tiers=frozenset(label_tiers),
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -318,6 +400,8 @@ class Measure:
             "ci": None if self.ci is None else self.ci.to_dict(),
             "cost_basis": self.cost_basis,
             "label_status": self.label_status,
+            "label_tier": self.label_tier,
+            "label_tiers": sorted(self.label_tiers),
             "method": self.method,
             "reason": self.reason,
             "subject": self.subject.to_dict(),
@@ -402,6 +486,10 @@ def comparability_problems(
         problems.append(f"cost_basis_mismatch ({left.cost_basis!r} vs {right.cost_basis!r})")
     if left.label_status != right.label_status:
         problems.append(f"label_status_mismatch ({left.label_status!r} vs {right.label_status!r})")
+    if left.label_tiers != right.label_tiers:
+        problems.append(
+            f"label_tier_mismatch ({sorted(left.label_tiers)!r} vs {sorted(right.label_tiers)!r})"
+        )
     problems.extend(_provenance_problems(left, right, keys))
     for side, measure in (("left", left), ("right", right)):
         if measure.value is None:

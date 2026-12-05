@@ -22,13 +22,15 @@ from labels_testkit import (
     profile,
     rehash_manifest,
     review_row,
+    review_row_v2,
+    staged_row,
     standard_set,
 )
 from mailroom_labels.findings import SEVERITY
-from mailroom_labels.layers import corpus_index, read_layers
+from mailroom_labels.layers import CURRENT_LAYER_SCHEMA, corpus_index, read_layers
 from mailroom_labels.quality import check, check_dirs, value_matches_type, verify
 from mailroom_labels.resolve import resolve
-from mailroom_labels.snapshot import load_snapshot_set
+from mailroom_labels.snapshot import load_snapshot, load_snapshot_set
 
 BASE_IDS = {"hub-test", "interim-test", "near_gold-test", "review-test"}
 
@@ -95,6 +97,20 @@ def truth_flag(root: Path) -> list[Path]:
 
 
 Case = tuple[str, Callable[[Path], list[Path]], set[tuple]]
+
+
+def _correction(doc: str, subclass: str = "memo", hub_subclass: str = "email") -> dict[str, object]:
+    """A reviewed subclass correction row (``subclass_correction`` snapshot)."""
+    return {
+        "document_id": doc,
+        "doc_class": "letter",
+        "hub_subclass": hub_subclass,
+        "subclass": subclass,
+        "verdict": "correct",
+        "reviewed_at": None,
+        "reviewer": "synthetic reviewer",
+    }
+
 
 CASES: list[Case] = [
     ("manifest_missing", no_manifest, {("manifest_missing", None, None)}),
@@ -164,20 +180,59 @@ CASES: list[Case] = [
         {("orphan_decision", "D4", "recipient")},
     ),
     (
+        # a person's decision outside a gate round against the model's (a gate decision would
+        # supersede both, so it is never one side of this conflict)
         "conflicting_decision",
+        lambda r: [
+            make_snapshot(
+                r, "review", [review_row("D2", "action_items", ["call"], human=True)], snapshot_id="rv-extra"
+            )
+        ],
+        {("conflicting_decision", "D2", "action_items"), ("duplicate_label", "D2", "action_items")},
+    ),
+    (
+        "gate_decision_supersedes_a_model_decision",
         lambda r: [
             make_snapshot(r, "review", [review_row("D1", "sent_on", "1999-01-01")], snapshot_id="rv-extra")
         ],
-        {("conflicting_decision", "D1", "sent_on")},
+        set(),
     ),
     (
         "conflicting_human_decisions",
         lambda r: [
             make_snapshot(
-                r, "review", [review_row("D1", "sent_on", "1999-01-01", human=True)], snapshot_id="rv-extra"
+                r,
+                "review",
+                [review_row_v2("D1", "sent_on", "1999-01-01")],
+                snapshot_id="rv-extra",
+                layer_schema=CURRENT_LAYER_SCHEMA["review"],
             )
         ],
         {("conflicting_decision", "D1", "sent_on"), ("duplicate_label", "D1", "sent_on")},
+    ),
+    (
+        "staged_subclass_conflict",
+        lambda r: [
+            make_snapshot(
+                r, "staged", [staged_row("D4", {"recipient": "X"}, subclass="memo")], snapshot_id="st-a"
+            ),
+            make_snapshot(
+                r, "staged", [staged_row("D4", {"sender": "Y"}, subclass="email")], snapshot_id="st-b"
+            ),
+        ],
+        {("staged_subclass_conflict", "D4", None)},
+    ),
+    (
+        "subclass_correction_mismatch",
+        lambda r: [make_snapshot(r, "subclass_correction", [_correction("D4", hub_subclass="memo")])],
+        {("subclass_correction_mismatch", "D4", None)},
+    ),
+    (
+        "subclass_correction_conflict",
+        lambda r: [
+            make_snapshot(r, "subclass_correction", [_correction("D4", "memo"), _correction("D4", "email")])
+        ],
+        {("subclass_correction_conflict", "D4", None)},
     ),
     (
         "unknown_class",
@@ -306,6 +361,10 @@ EXPECTED_SEVERITY = {
     "inconsistent_truth_flag": "error",
     "orphan_decision": "warning",
     "conflicting_decision": "error",
+    "legacy_pin_mismatch": "error",
+    "staged_subclass_conflict": "error",
+    "subclass_correction_mismatch": "warning",
+    "subclass_correction_conflict": "error",
     "unknown_class": "error",
     "unknown_subclass": "error",
     "unknown_field": "error",
@@ -337,7 +396,8 @@ def test_failure_state_is_reported_and_neighbours_still_load(tmp_path: Path, nam
 
 
 def test_every_finding_kind_has_a_failure_state_test() -> None:
-    covered = {k for _, _, expected in CASES for k, _, _ in expected} | {"missing_hub"}
+    # missing_hub and legacy_pin_mismatch (it needs a pinned profile) have their own tests
+    covered = {k for _, _, expected in CASES for k, _, _ in expected} | {"missing_hub", "legacy_pin_mismatch"}
     assert covered == set(SEVERITY)
 
 
@@ -579,3 +639,132 @@ def test_a_text_unverified_warning_is_accepted_only_by_the_hub_snapshot_that_hol
     got = [(f.location, f.known) for f in report.findings if f.kind == "text_unverified"]
     assert got == [("hub-a", True)]
     assert verify(report, strict=True) == 0
+
+
+# --- G1 second review: a pinned legacy review snapshot must keep its manifest hash --------------------------
+
+
+def test_a_pinned_legacy_review_snapshot_with_another_manifest_hash_is_an_error(tmp_path: Path) -> None:
+    """A rebuilt pre-gate review snapshot (new manifest hash) would silently turn its legacy
+    gold decisions into near_gold: the quality gate names the snapshot instead."""
+    hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Ann"})])
+    review = make_snapshot(tmp_path, "review", [review_row("D1", "sender", "Ann", human=True)])
+    base, snap = [hub, review], load_snapshot(review)
+    for pin, kinds in (
+        (snap.manifest_hash, []),
+        ("0" * 64, ["legacy_pin_mismatch"]),
+    ):
+        prof = profile().model_copy(update={"legacy_gold_reviews": {"review-test": pin}})
+        report, _ = check_dirs(base, prof)
+        read = read_layers(load_snapshot_set(base), legacy_gold_reviews=prof.legacy_gold_reviews)
+        assert [r.rank for r in read.records if r.layer == "review"] == (
+            ["review:gold"] if not kinds else ["review:near_gold"]
+        )
+        assert [f.kind for f in report.findings] == kinds
+    (f,) = report.findings
+    assert (f.severity, f.location) == ("error", "review-test")
+    assert snap.manifest_hash in f.detail and "0" * 64 in f.detail
+    assert verify(report) == 1
+
+
+def test_a_pinned_id_rebuilt_as_review_v2_is_an_error(tmp_path: Path) -> None:
+    hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Hub"})])
+    v2 = make_snapshot(
+        tmp_path,
+        "review",
+        [review_row_v2("D1", "sender", "Hub", gate=None)],
+        layer_schema=CURRENT_LAYER_SCHEMA["review"],
+    )
+    pin = load_snapshot(v2).manifest_hash  # even with its own hash pinned: legacy gold is v1 only
+    prof = profile().model_copy(update={"legacy_gold_reviews": {"review-test": pin}})
+    report, _ = check_dirs([hub, v2], prof)
+    assert [(f.kind, f.severity) for f in report.findings] == [("legacy_pin_mismatch", "error")]
+    assert CURRENT_LAYER_SCHEMA["review"] in report.findings[0].detail
+
+
+# --- G1 second review: a signed gate decision supersedes non-gate decisions ------------------
+
+
+_V2 = CURRENT_LAYER_SCHEMA["review"]
+
+
+def _decisions(tmp_path: Path, *rows: tuple[str, dict]) -> list[str]:
+    hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Hub"})])
+    dirs = [hub] + [
+        make_snapshot(tmp_path, "review", [row], layer_schema=_V2, snapshot_id=sid) for sid, row in rows
+    ]
+    report, _ = check_dirs(dirs, profile())
+    return [f.kind for f in report.findings]
+
+
+def test_a_signed_gate_row_that_corrects_a_silver_person_decision_is_no_conflict(tmp_path: Path) -> None:
+    """Probe P2: a person's desk decision outside a round is silver; the gate round decides the
+    cell and supersedes it, so the two are not a conflicting decision."""
+    desk = review_row_v2("D1", "sender", "Desk", gate=None)
+    gate = review_row_v2("D1", "sender", "Gate")
+    assert _decisions(tmp_path, ("rv-desk", desk), ("rv-gate", gate)) == []
+
+
+def test_a_signed_gate_row_that_corrects_a_model_decision_is_no_conflict(tmp_path: Path) -> None:
+    model = review_row_v2("D1", "sender", "Model", human=False, gate=None)
+    gate = review_row_v2("D1", "sender", "Gate")
+    assert _decisions(tmp_path, ("rv-model", model), ("rv-gate", gate)) == []
+
+
+def test_two_non_gate_decisions_that_disagree_still_conflict(tmp_path: Path) -> None:
+    desk = review_row_v2("D1", "sender", "Desk", gate=None)
+    model = review_row_v2("D1", "sender", "Model", human=False, gate=None)
+    assert "conflicting_decision" in _decisions(tmp_path, ("rv-desk", desk), ("rv-model", model))
+
+
+def test_two_signed_gate_decisions_that_disagree_still_conflict(tmp_path: Path) -> None:
+    """Two signed rounds on one cell stay a conflict until G9 makes the later round win."""
+    r1 = review_row_v2(
+        "D1", "sender", "One", gate={"round_id": "r1", "basis": "human_decision", "signed_by": "AB"}
+    )
+    r2 = review_row_v2(
+        "D1", "sender", "Two", gate={"round_id": "r2", "basis": "human_decision", "signed_by": "AB"}
+    )
+    kinds = _decisions(tmp_path, ("rv-1", r1), ("rv-2", r2))
+    assert "conflicting_decision" in kinds
+
+
+# --- G1 second review: staged snapshots that disagree on a subclass ---------------------------
+
+
+def test_a_staged_subclass_conflict_names_the_document_and_both_snapshots(tmp_path: Path) -> None:
+    hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Hub"})])
+    a = make_snapshot(
+        tmp_path, "staged", [staged_row("D1", {"sender": "A"}, subclass="memo")], snapshot_id="st-a"
+    )
+    b = make_snapshot(
+        tmp_path, "staged", [staged_row("D1", {"recipient": "B"}, subclass="email")], snapshot_id="st-b"
+    )
+    report, _ = check_dirs([hub, a, b], profile())
+    (f,) = report.findings
+    assert (f.kind, f.severity, f.doc) == ("staged_subclass_conflict", "error", "D1")
+    assert "st-a" in f.detail and "st-b" in f.detail and "'memo'" in f.detail and "'email'" in f.detail
+
+
+def test_staged_snapshots_that_agree_on_the_subclass_are_no_conflict(tmp_path: Path) -> None:
+    hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Hub"})])
+    a = make_snapshot(
+        tmp_path, "staged", [staged_row("D1", {"sender": "A"}, subclass="memo")], snapshot_id="st-a"
+    )
+    b = make_snapshot(
+        tmp_path, "staged", [staged_row("D1", {"recipient": "B"}, subclass="memo")], snapshot_id="st-b"
+    )
+    report, _ = check_dirs([hub, a, b], profile())
+    assert report.findings == ()
+
+
+def test_a_staged_row_with_no_fields_is_a_malformed_record(tmp_path: Path) -> None:
+    """Probe P4. Ruling: a staged row carries rc.19's value and presence for the fields of the
+    document's effective schema (design section 4), and its subclass travels on those labels;
+    a row with none would drop its reviewed subclass silently, so it is rejected."""
+    hub = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Hub"})])
+    staged = make_snapshot(tmp_path, "staged", [staged_row("D1", {}, subclass="memo")])
+    report, _ = check_dirs([hub, staged], profile())
+    assert [(f.kind, f.doc, f.severity) for f in report.findings] == [("malformed_record", "D1", "error")]
+    assert "at least one field" in report.findings[0].detail
+    assert verify(report) == 1

@@ -33,6 +33,20 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=$PWD $SP/olddojo-venv/bin/python -m pytest 
 No editable install, no bytecode, no pytest cache, so the old repo stays clean. Write every
 output to an absolute scratchpad path (a relative path lands in the old repo).
 
+## Update 2026-12-03: core extraction schema
+
+The owner approved `docs/plans/2026-12-03-core-extraction-schema-design.md` (every threshold
+in it provisional); its build plan is `docs/plans/2026-12-03-core-extraction-schema-plan.md`.
+
+What changes against this inventory (nothing below is rewritten):
+
+- Section 2b: the merger class in `config/clients/mailroom-dataset/scoring.yaml` no longer
+  equals the old registry field for field. `agreement_date` (`date`), a sandbox schema extension, is added as a listed intended
+  difference with a score-changelog entry (plan step 0.3).
+- Section 2d: the MAUD schema stays its own question track; a MAUD answer joins a class's
+  extraction schema only through the admission gate (the design's proposed amendment, pending the
+  owner's sign-off).
+
 ---
 
 ## 1. Import closure

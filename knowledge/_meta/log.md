@@ -1,0 +1,247 @@
+---
+title: Wiki log
+type: synthesis
+created: '2026-12-03'
+updated: '2026-12-03'
+status: draft
+author: llm
+summary: Append-only record of ingests, queries, lint passes and graph builds.
+---
+
+# Wiki log
+
+Append-only. Newest entries at the bottom; never rewrite an entry. Format and workflows:
+[[SCHEMA]].
+
+## [2026-12-03] ingest | initial ingest of origin/main
+
+- Ref `origin/main` at `bbe0d05` (`tools/wiki/build_wiki.py --ref origin/main`).
+- 56 committed Markdown documents read; 118 pages written: 56 source, 14 entity, 48 concept.
+- 499 wikilinks; 153 typed relations, 17 of them `mentions` edges marked `inferred`.
+- No undeclared package imports; no unresolved relative links.
+- Five source pages have no incoming edge: three hand-offs, `labels/README.md` and the
+  labels coverage report.
+- Safety scan (session links, machine paths): none.
+
+## [2026-12-03] synthesis | first synthesis layer
+
+- Six draft pages written by an agent from the generated pages and the docs they cite:
+  [[syn-workspace-overview]], [[syn-package-architecture]], [[syn-run-record]],
+  [[syn-review-desk]], [[syn-dojo]], [[syn-requirements-map]].
+
+## [2026-12-03] lint | first lint pass
+
+- `tools/wiki/wiki.py lint`: 127 pages found, `Total: 0 issue(s) found`.
+- Every page is `status: draft`; inference rate 11% (17 of 153 relations).
+
+## [2026-12-03] graph | first graph build
+
+- `tools/wiki/wiki.py graph`: 124 nodes (48 concept, 14 entity, 56 source, 6 synthesis),
+  854 edges, 0 dangling, 5 communities, 15 god nodes, 4 bridges.
+- Wrote `graph.json`, `graph.graphml`, `GRAPH_REPORT.md` and `graph.html` under
+  `knowledge/_meta/graph/`.
+
+## [2026-12-03] ingest | re-ingest of origin/main after the review fixes
+
+- Ref `origin/main` at `bbe0d05` (`git fetch origin main`, then `make wiki`), with the
+  generator fixed after the pre-PR review.
+- 56 documents read; 118 pages written: 56 source, 14 entity, 48 concept. 499 wikilinks.
+- 152 generated typed relations (was 153): `req-r8 -> pkg-record` (`involves`, read from a
+  file name in the spec table's Where cell) is gone; five `documents` edges are now
+  `inferred` (four hand-offs and `src-test-strategy-desk -> pkg-record`, where the package
+  appears below the title and first paragraph). 22 inferred: 17 `mentions`, 5 `documents`.
+- Synthesis: [[syn-run-record]] now carries its three inferred `serves` links
+  (R4, R7, R8, through the record plan) as `relations`; [[syn-requirements-map]] agrees
+  with it; [[syn-dojo]] no longer says the Dojo imports the record or labels today;
+  [[syn-package-architecture]] checks the four `depends-on` edges against the table.
+- `tools/wiki/wiki.py lint`: 127 pages, `Total: 0 issue(s) found`; inference rate 16%
+  (25 of 155 relations, 3 of them from synthesis).
+- `tools/wiki/wiki.py graph`: 124 nodes, 858 edges, 0 dangling, 5 communities.
+- Safety scan: none.
+
+## [2026-12-03] ingest | re-ingest of origin/main after the second review
+
+- Ref `origin/main` at `bbe0d05` (`git fetch origin main`, then `make wiki`), with the
+  generator fixed after the second pre-PR review (every rule now has a test that a mutation
+  turns red; slug clashes, bad TOML and bad synthesis YAML are one-line input errors).
+- 56 documents read; 118 pages written: 56 source, 14 entity, 48 concept. 499 wikilinks.
+  No slug changed (no two documents on the ref share a short slug).
+- 152 generated typed relations (unchanged count): `src-plans-2026-11-18-labels-plan` to
+  [[req-r2]] and [[req-r3]] (`serves`) are now `inferred`, because the plan's Serves line
+  names them only in a parenthetical that calls them indirect. 24 inferred: 17 `mentions`,
+  5 `documents`, 2 `serves`.
+- Synthesis: [[syn-run-record]] names R4, R7 and R8 in its "Inferred" sentence without
+  wikilinks, so its three inferred `serves` relations are no longer shadowed by extracted
+  wikilink edges, and says no record ADR (0001 to 0006) names a requirement (ADR-0007 cites
+  R4 and R9). [[syn-requirements-map]] marks the labels plan's R2 and R3 inferred and names
+  every table heading the generator reads.
+- Inferred pairs that still also carry a wikilink: 7 (the 5 inferred `documents` edges,
+  whose docs name the package, and the 2 indirect `serves` edges, whose doc names the
+  requirement). The wikilinks have their own evidence; SCHEMA says why they stay.
+- `tools/wiki/wiki.py lint`: 127 pages, `Total: 0 issue(s) found`; inference rate 17%
+  (27 of 155 relations, 3 of them from synthesis).
+- `tools/wiki/wiki.py graph`: 124 nodes, 855 edges (was 858: the three synthesis wikilinks
+  above), 0 dangling, 5 communities.
+- Safety scan: none.
+
+## [2026-12-04] synthesis | work in progress and the core extraction schemas
+
+- Two draft pages written by an agent from the open pull requests (#16, #17, #18, #19, #20)
+  and the unmerged branches at their head shas: [[syn-work-in-progress]] and
+  [[syn-core-extraction-schemas]]. Neither branch content is on `main`, so both name
+  branch paths in backticks, not wikilinks.
+- `SCHEMA.md` gains "Keeping the wiki current" (events, the regular check, repairs);
+  `.claude/rules/wiki-upkeep.md` makes the wiki every agent's first resource reference.
+
+## [2026-12-04] ingest | re-ingest of origin/main for the new synthesis pages
+
+- Ref `origin/main` at `bbe0d05` (`git fetch origin main`, then `make wiki`); `main` has not
+  moved since the last ingest, so only the index changed (two synthesis rows).
+- 56 documents read; 118 pages written: 56 source, 14 entity, 48 concept. 499 wikilinks.
+- `tools/wiki/wiki.py lint`: 129 pages, `Total: 0 issue(s) found`.
+- `tools/wiki/wiki.py graph`: 126 nodes (8 synthesis), 0 dangling; 155 typed relations,
+  inference rate 17%.
+- Safety scan: none.
+
+## [2026-12-04] lint | status pages checked against GitHub after the pre-PR review
+
+- Fetched every branch and listed the open PRs from GitHub: #16, #17, #18, #19, #20, #22.
+- [[syn-work-in-progress]]: #20 at `a5a813c` (near-gold r4), #22 added (MAUD and CUAD
+  design, draft, stacked on `claude/gallant-knuth-pt23ag`), #16 waits on its archive design
+  and review, G2 branch at `1d0e6fd`, tracking issue #21 named.
+- [[syn-core-extraction-schemas]]: heads updated, #21 named as the authoritative roadmap,
+  #22 path added, r3 follow-ups removed. [[syn-workspace-overview]] names the status pages.
+- `make wiki` from `origin/main` at `bbe0d05`: lint `Total: 0 issue(s) found` (129 pages);
+  graph 126 nodes, 879 edges, 0 dangling.
+
+## [2026-12-04] ingest | re-ingest after #19 merged
+
+- #19 squash-merged as `03fd30d`; this branch merged `origin/main`.
+- Ref `origin/main` at `03fd30d` (`git fetch origin main`, then `make wiki`).
+- 57 documents read; 119 pages written: 57 source, 14 entity, 48 concept. 518 wikilinks.
+  New: `src-tools-wiki-readme` (`tools/wiki/README.md` is on `main` now). The other
+  generated pages change only in the commit they name.
+- [[syn-work-in-progress]]: the #19 row is gone; #23 has a row.
+- `tools/wiki/wiki.py lint`: `Total: 0 issue(s) found`. Graph: 127 nodes, 0 dangling.
+- Safety scan: none.
+
+## [2026-12-04] ingest | re-ingest after #20 merged; status pages checked against GitHub
+
+- #20 squash-merged as `8a54d80`; the last ingest was at `03fd30d`.
+- Ref `origin/main` at `8a54d80` (`git fetch origin main`, then `make wiki`).
+- 71 documents read; 135 pages written: 71 source, 16 entity, 48 concept. 691 wikilinks.
+  New: source pages for ADR-0009 to ADR-0012, the three 2026-12-03 designs and their plans,
+  `docs/plans/README.md`, the 2026-12-03 hand-off, the field evidence report and
+  `.claude/rules/wiki-upkeep.md`; entity pages for the near-gold r4 snapshot and the
+  subclass corrections at `df4dfd1`.
+- `tools/wiki/wiki.py lint`: `Total: 0 issue(s) found`. Graph: 143 nodes, 1090 edges, 0
+  dangling; 174 typed relations, inference rate 22%.
+- Safety scan: none.
+- Open PRs listed from GitHub: #16, #17, #18, #22, #24. #24 and #22 were retargeted to
+  `main` after their branches merged #20's final head and `main` (heads `1a9d088` and
+  `cd4b09b`; each diff against `main` is now only its own files).
+- [[syn-work-in-progress]]: the #20 and #23 rows are gone; #24 added; #16 marked as
+  conflicting with `main`; the branches with no PR refreshed (G2 at `f5a6292`, core prompts,
+  the MAUD and CUAD plan, the silver gap catalog).
+- [[syn-core-extraction-schemas]]: the designs, ADRs and evidence report point at `main`;
+  field contracts point at #24.
+
+## [2026-12-04] ingest | re-ingest after #24 and #22 merged; #26 brought up to date with main
+
+- #24 squash-merged as `558c8b0` and #22 as `35e744a`; the last ingest was at `8a54d80`.
+  This branch merged `origin/main` (no conflicts).
+- Ref `origin/main` at `35e744a` (`git fetch origin main`, then `make wiki`).
+- 73 documents read; 137 pages written: 73 source, 16 entity, 48 concept. 710 wikilinks.
+  New: `src-handoff-2026-12-04-field-contracts` and
+  `src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design`.
+- `tools/wiki/wiki.py lint`: no orphan pages, no relation issues; 148 pages. Safety scan: none.
+- Open PRs listed from GitHub at 03:50 UTC: #16, #17, #18, #26, #27. #16 still conflicts
+  with `main` (`git merge-tree` exit 1).
+- [[syn-work-in-progress]]: the #24 and #22 rows are gone; #27 added (the silver gap
+  catalog, which had no PR before); the G2 branch at `5477cbc`; the threshold registry
+  branch added; the MAUD and CUAD plan branch now needs `main` merged in.
+- [[syn-core-extraction-schemas]]: field contracts and the MAUD and CUAD design point at
+  `main`; G2 at `5477cbc`; threshold task 1 named.
+
+## [2026-12-04] lint | G2 rows after #26 merged and #29 opened
+
+- No re-ingest: `origin/main` is at `d9a38e5` (#26); the generated pages are left for the
+  next ingest so this pull request does not collide with others.
+- [[syn-work-in-progress]]: the #26 row and its merge note are gone; #29 added (G2, the v1
+  schema lineages), replacing the `claude/project-thread-tujkjj` row it supersedes.
+- [[syn-core-extraction-schemas]]: the v1 files, rules, code and hand-off point at #29;
+  the evidence report row names the 2026-12-04 report; the add status says what each
+  candidate waits on.
+
+## [2026-12-04] ingest | main after #26, #28, #29 and #30
+
+- #26 squash-merged as `d9a38e5`, #28 as `b56b57e`, #30 as `93bb5bf` and #29 as `5b481c0`;
+  the last ingest was at `35e744a`.
+- Ref `origin/main` at `5b481c0` (`git fetch origin main`, then `make wiki`).
+- 84 documents read; 148 generated pages: 84 source, 16 entity, 48 concept. 785 wikilinks.
+  New: source pages for the file-organization, label-work, parallel-work and test-suite
+  rules, the two upkeep logs, the round-one gold gate packet README and reviewer prompt,
+  the schema-lineages hand-off, and the 2026-12-04 field evidence and schema calibration
+  reports.
+- `tools/wiki/wiki.py lint`: 0 issues, no orphan pages; 159 pages. Safety scan: none.
+- Open PRs listed from GitHub at about 04:45 UTC: #16, #17, #18, #27. `git merge-tree` against
+  `main`: #16 and #27 conflict (#27 in `README.md` only, since #28), #17 and #18 merge cleanly.
+- [[syn-work-in-progress]]: the #29 row is gone; #27 at `22c2967` with its conflict; the
+  specialist prompts and MAUD and CUAD plan branches marked as conflicting with `main`.
+- [[syn-core-extraction-schemas]]: the v1 files, rules, code, reports and hand-off point at
+  `main` (`5b481c0`); the four open defaults from #29 named; the round-one packet draft (#28).
+- [[syn-workspace-overview]]: all eight binding rules and the six label snapshots.
+
+## [2026-12-04] ingest | main after #27 and #33
+
+- Ref `origin/main` at `551bcad` (`git fetch origin main`, then `make wiki`).
+- The generator now keeps only the text of a relative Markdown link it quotes (the headers
+  #33 added to ADRs and plans carried about 70 that broke on wiki pages).
+- `make wiki` from `origin/main` at `551bcad`: 2 new source pages (the label roadmap
+  catalog README from #27, and the record and store plan at its archived path from #33,
+  replacing the page for its old path); the ADR, plan and test-strategy pages #33 edited
+  refreshed. Lint: 0 issues, no orphan pages; 160 pages. Safety scan: none.
+- [[syn-run-record]] and [[syn-requirements-map]] link the record and store plan at its
+  archived path; [[syn-run-record]] says it is finished and archived.
+- Open PRs listed from GitHub at about 05:50 UTC: #16, #17, #18, #32, #34, #35. `git
+  merge-tree` against `main`: #16, #32 and #35 conflict in `docs/adr/README.md` or
+  `docs/plans/README.md` since #33; #17, #18 and #34 merge cleanly.
+- [[syn-work-in-progress]]: the #27 row is gone; rows for #32, #34 and #35; #16 at
+  `aa68d12`; the first MAUD and CUAD plan branch marked as superseded by #35
+  (inferred); the prompts checkpoint branch superseded only if ADR-0018 is accepted (#32).
+
+## [2026-12-04] ingest | main after #64, #34, #53, #44 and #18
+
+- Ref `origin/main` at `5a056bf` (`git fetch origin main`, then `make wiki`); the last
+  ingest was at `551bcad`.
+- `make wiki`: 2 new source pages (the roadmap-trackers rule from #34 and the Mailroom MCP
+  gateway design from #44); the package, config, task, label and source pages refreshed to
+  `5a056bf` (#53's Dojo changes and #18's desk D2 and D3). Lint: 0 issues.
+- [[syn-review-desk]]: D2 and D3 done (#18). [[syn-workspace-overview]] names the
+  roadmap-trackers rule. [[syn-dojo]]: a G3 line (#53). [[syn-core-extraction-schemas]]: G3 done (#53); threshold task 1
+  is #61.
+- Open PRs listed from GitHub at about 09:20 UTC: #16, #17, #32, #35, #60, #61, #62, #63,
+  #65. `git merge-tree` against `main`: #16 conflicts in `docs/adr/README.md`, #35 in
+  `docs/plans/README.md`, #62 in `CLAUDE.md`, #60 in this wiki's work-in-progress page;
+  the rest merge cleanly. Against this refresh, #60 and #61 conflict in the
+  work-in-progress page.
+- [[syn-work-in-progress]]: rows for #18 and #44 gone (merged); rows added for #60, #61,
+  #62, #63 and #65; the earlier thresholds branch marked superseded by #61 (inferred).
+
+## [2026-12-04] ingest | main after #60
+
+- Ref `origin/main` at `44336b3` (`git fetch origin`, `git merge origin/main`, then `make wiki`).
+- `make wiki`: a source page for the predecessor lessons design; the dictionaries pages pick up
+  `review_cause_families`.
+- [[syn-work-in-progress]]: the #60 row gone (merged); rows added for #67 and #68 (stacked on
+  #61 and #67); heads refreshed for #16, #35 and #65 from GitHub at about 17:30 UTC.
+  `git merge-tree` against `main`: #16, #61, #67 and #68 conflict in this page; #62 in
+  `CLAUDE.md`; #67 and #68 also in Dojo docs; #17, #32, #35, #63 and #65 merge cleanly.
+
+## [2026-12-04] ingest | main after #65
+
+- Ref `origin/main` at `90651bc` (`git fetch origin`, `git merge origin/main`, then `make wiki`).
+- `make wiki`: pages pick up the stage contract checker `mailroom_common.contracts`, the
+  `legacy` contract under `config/contracts/` and `scripts/check_stage_contracts.py` (#65).
+- [[syn-work-in-progress]]: the #65 row gone (merged); rows added for #66 and #69; heads
+  refreshed for #16, #61, #67 and #68 from GitHub at about 19:15 UTC; #68 is no longer a draft.

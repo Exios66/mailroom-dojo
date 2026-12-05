@@ -4,11 +4,34 @@ Workspace for the lean Mailroom rewrite: installable packages around one append-
 hash-chained run record. The engine and launcher write records; the Dojo only reads them
 and is the one place a run is scored. Python 3.11 or later. The design (the master plan,
 with requirements R1 to R10) is `docs/specs/2026-11-18-lean-rewrite-design.md`; each
-project has a dated build plan in `docs/plans/`. (Both arrive with PR #2.)
+project has a dated build plan in `docs/plans/`. **Read
+`docs/plans/README.md` before any design or plan:** it says which design is current and what a
+later design overrides. Decision records are in `docs/adr/` (ADR-0009 to ADR-0012 are the
+2026-12-03 pivots: this workspace is the source of truth for schemas and scoring, schemas are
+per class and per subclass, labels carry a gold, ground truth or silver tier, and only a signed
+gold gate round makes gold).
 
 `AGENTS.md` is the long-form manual and is **not** auto-loaded. Read the matching section
 on demand ("Package boundaries", "Configuration, not code", "Testing", "Commits",
-"Hosted, paid and real-model work", "Governance files") instead of guessing.
+"Hosted, paid and real-model work", "Continuous integration", "Governance files",
+"Resources and references") instead of guessing.
+
+**Resource reference: the knowledge wiki.** `knowledge/` maps every document, package,
+config area, label snapshot, requirement and open branch to the others. Start there before
+reading widely: `knowledge/_meta/index.md`, the synthesis page for your area,
+`knowledge/synthesis/syn-work-in-progress.md` for work not on `main` yet, and
+`knowledge/synthesis/syn-core-extraction-schemas.md` for where each schema version lives.
+The docs and code it points to win over it. Keeping it current is binding
+(`wiki-upkeep.md` below).
+
+**Roadmap trackers: #21 (core extraction schemas), #25 (label repair), #52 (scoring
+refactor) and #37 (MCP gateway); #45 is the evidence map.** Their issue bodies are the
+roadmap and the status of record. Before you start, read the tracker for your area and its
+"Live work: in progress, do not start" table; never start a step listed there, and claim
+yours before you start. When a step ships, record it on the tracker in the same session,
+with the evidence of the merged work (PR, squash sha, pinned links, gates with exit codes),
+and add it to #45. Work is not done
+until its tracker says so (`roadmap-trackers.md` below).
 
 **Binding on every task** (`.claude/rules/`; Claude Code loads these automatically, other
 tools must read them):
@@ -20,31 +43,48 @@ tools must read them):
 - `pr-flow.md`: no session links, local gate, one fresh pre-PR review, draft PR, merge gate,
   hand-written squash message.
 - `code-mode.md`: bulk work runs as one script that prints a digest.
+- `test-suite-upkeep.md`: every test names the behaviour or regression it guards and was
+  shown to fail; no one-off or duplicate tests; a regular per-package review of speed,
+  effectiveness (mutations caught) and bloat, logged in `docs/test-suite-log.md`.
+- `file-organization.md`: a tidy, logically nested, documented tree that a newcomer and a
+  regular can both navigate: where each kind of file goes, names, READMEs, how to move
+  things, and a regular tidy review logged in `docs/file-organization-log.md`.
+- `label-work.md`: tiers (only a signed gold gate round makes gold), never sample or decide
+  on the held-out split, label values and document text stay out of git, progress goes to
+  the tracking issues (#21 schemas, #25 labels).
+- `roadmap-trackers.md`: read the step's roadmap tracker (#21, #25, #52 or #37) and its live-work table before you start; claim
+  your step's row before you start work and read it back; when it ships, tick it and add a dated entry with
+  the PR, squash sha, pinned links and gate evidence, and drop the row.
+- `parallel-work.md`: check open PRs (drafts too) and the tracker's live-work table before
+  starting or pushing; never duplicate an owned step or push to another thread's branch;
+  how to merge the files that conflict most.
+- `wiki-upkeep.md`: the wiki is the first resource reference; a regular check (last ingest
+  against `origin/main`, `make wiki-check`, the work-in-progress page against the open PRs)
+  and repairs, and the page each event updates.
 
 ## Layout
 
 The layout map is in `README.md` (and the design, R9). Packages live under `packages/`
 (`record`, then `labels`, `dojo`, `engine`, `launcher`), tuning lives in `config/` and
 `labels/`, and docs in `docs/`. Folders for later projects do not exist yet. A new folder
-needs a line in the map. Governance files (`.claude/`, `.github/`, `.circleci/`,
+needs a line in the map. Where each kind of file goes, and how to name, document and move
+files, is in `.claude/rules/file-organization.md`. Governance files (`.claude/`, `.github/`, `.circleci/`,
 `tools/governance/`) are listed in `AGENTS.md`, "Governance files".
 
 ## Setup and tests
 
 ```bash
-PYTHONDONTWRITEBYTECODE=1 python -m pytest tools/governance/tests -q --import-mode=importlib -p no:cacheprovider   # guard and hook tests
-bash .circleci/check_no_session_links.sh   # the session-link guard (fetches origin/main when on a branch)
-# after PR #2 merges:
-python3 -m venv .venv && .venv/bin/pip install -e "packages/record[dev,analysis]"
-.venv/bin/python -m pytest packages/record/tests -q
+make install                               # .venv with every package (dependency order) and the dev tools
+make test                                  # every package's suite and the workspace tests (make test-fast: -n auto, stop at first failure)
+make check                                 # lint, typecheck, spell, boundaries, no-patch-layer, layout, session-links, test: CI's order
+PYTHONDONTWRITEBYTECODE=1 python -m pytest tools/governance/tests -q --import-mode=importlib -p no:cacheprovider   # guard and hook tests (not in make check)
+bash .circleci/check_no_session_links.sh   # the full session-link guard (fetches origin/main when on a branch)
 ```
 
-Each package README must document its own install and test command
-(`packages/record/README.md` will add it). Tests must pass in any order and under
+Each package README must document its own install and test command (`packages/record/README.md`
+still lacks its test command). Tests must pass in any order and under
 `pytest-xdist` (`-n auto`); CI currently runs serially, and the wiring follow-up
-(`AGENTS.md`, section 12) adds `-n auto`. Until PR #2's `.gitignore` is on `main`, run the
-governance tests as above (`PYTHONDONTWRITEBYTECODE=1`, `-p no:cacheprovider`) so no cache
-is left in the tree.
+(`AGENTS.md`, section 12) adds `-n auto`.
 
 ## Verification gates
 
@@ -58,11 +98,12 @@ output for the PR (`.claude/rules/evidence-contract.md`).
 | `.claude/`, `.circleci/`, `tools/governance/` | the governance tests above, `bash -n .circleci/check_no_session_links.sh` |
 | Docs, README, prose with paths or commands | every path and command named exists or is marked "(after PR #N merges)" |
 | A stage gate | the gate script on the stored runs; numbers with method and sample size |
+| `knowledge/` | `make wiki-check`; after an ingest, `make wiki` leaves `git status --short` empty |
 | Anything going to a PR | `bash .circleci/check_no_session_links.sh` |
 
 **Lint, type and spelling gates** (owner decision, 2026-11-18): `make lint` (ruff check and
 format check), `make typecheck` (mypy `--strict`, only over the packages listed in
-`[tool.mypy] files`: today `common`, `dictionaries`, `scripts/` and `tests/`) and `make spell`
+`[tool.mypy] files`: today `common`, `dictionaries`, `engine`, `scripts/` and `tests/`) and `make spell`
 (codespell). Quote each one's exit code and last line. Claim only what ran: "ruff clean" and
 "mypy strict on <the listed packages>", never "type-safe" for a package mypy does not cover.
 
@@ -76,7 +117,11 @@ format check), `make typecheck` (mypy `--strict`, only over the packages listed 
   server side, where no hook sees it: keep the body in a scratch file, overwrite a new PR
   body at once from it with the MCP `update_pull_request` tool and read it back, and do
   not post comments from those sessions (the MCP comment tools are denied;
-  `.claude/rules/pr-flow.md`, step 0).
+  `.claude/rules/pr-flow.md`, step 0). Where that tool is missing (project threads), every
+  `gh api` body write on a PR or an issue re-appends the footer: keep the PR a draft and
+  ask the owner to delete the footer by hand (step 0 has the steps). The project's own
+  attribution instruction also asks for a "Requested by" line with a project-thread link:
+  leave that line out and keep only the attribution comment.
 - **CircleCI is the only CI.** No GitHub Actions workflows.
 - **Squash-merge** every PR (always; ask the owner before any merge commit) with a
   hand-written title and body, pinned to the verified head. Never accept GitHub's concatenated default. Merge only through the
@@ -125,14 +170,30 @@ Not hook-enforced but equally binding: a committed label snapshot is never edite
   fails, stop and report; never disable it.
 - The guard and hook patterns must not match their own source. Write forbidden strings
   with bracket letters in patterns and in words in prose; tests build them from parts.
-- CI does not run the guard script, check PR descriptions or run the governance tests
-  until the wiring follow-up in `AGENTS.md` section 12 lands; until then the local
+- CI does not run the full guard script (`.circleci/check_no_session_links.sh`), check PR
+  descriptions or run the governance tests until the wiring follow-up in `AGENTS.md` section 12 lands; until then the local
   `bash .circleci/check_no_session_links.sh` run and a manual read-back of the PR title
   and body are the evidence. Once it lands, the description check runs once per build and
   CircleCI does not rebuild on body edits: re-run the `no-session-links` job after opening
   the PR and after every body edit.
 - Tests that write files use `tmp_path`, never a shared `/tmp` path, and resolve patched
   dependencies at call time.
+- **CircleCI does not report yet.** `.circleci/config.yml` is on `main`, but as of
+  2026-12-04 no job posted a status or check run on `main`'s head. Until one reports on a
+  PR's head, the interim merge gate applies to that PR (`AGENTS.md`, section 12). There are two guard scripts: CI and `make session-links` run
+  the narrow `scripts/check_no_session_links.sh` (no PR text); run the full
+  `.circleci/check_no_session_links.sh` yourself.
+- **Never sample from the held-out split**, for a gold gate packet, an admission, a fit or a
+  quick look, unless the owner opens a held-out round or calls a milestone check
+  (`.claude/rules/label-work.md`). The first gate rounds cover `dev` only.
+- **Owner review is not gold.** Only a signed gold gate round makes gold (ADR-0011), apart
+  from the 8 pinned `legacy_gold_reviews` decisions; count anything else as silver.
+- **Parallel agents.** Other threads work here at the same time. Check open PRs, drafts
+  included, and their file lists before you start and again before you push; the
+  `README.md` layout map, `knowledge/_meta/log.md` and the work-in-progress page conflict
+  in almost every PR (`.claude/rules/parallel-work.md`).
+- **Progress goes on the tracking issues** (#21, #25), by editing the body, not by
+  comment, with the evidence of shipped work (`.claude/rules/roadmap-trackers.md`).
 
 ## Subagents and skills
 

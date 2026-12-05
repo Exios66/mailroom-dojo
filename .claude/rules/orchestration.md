@@ -67,7 +67,8 @@ by `.claude/rules/pr-flow.md` step 3. Every other brief includes:
 - **Goal:** the owner's request, quoted verbatim or summarised (internal briefs are not
   public text), plus the slice this subagent owns.
 - **Context it cannot discover cheaply:** files and functions involved, decisions already
-  made, rules from `CLAUDE.md` that apply, what was already tried.
+  made, rules from `CLAUDE.md` that apply, what was already tried, and the knowledge wiki
+  pages for its slice (`.claude/rules/wiki-upkeep.md`).
 - **Boundaries:** files it may change, files it must not touch, commands it must not run.
 - **Done means:** the acceptance check and the evidence it must return
   (`.claude/rules/evidence-contract.md`).
@@ -111,7 +112,9 @@ Subagent reports are claims, not evidence. Before telling the owner anything is 
 - read the full diff yourself;
 - re-run the verification gates from `CLAUDE.md` on the final commit, on a clean tree
   (a `runner` may run them; reading its raw output is not optional);
-- check each item of `.claude/rules/evidence-contract.md` against what you hold.
+- check each item of `.claude/rules/evidence-contract.md` against what you hold;
+- for a roadmap step, record it on its tracker (#21, #25, #52 or #37; `.claude/rules/roadmap-trackers.md`) with that evidence once it
+  ships; until the tracker says so, the step is not done (`.claude/rules/roadmap-trackers.md`).
 
 If the owner asked for a push or a PR, follow `.claude/rules/pr-flow.md`. Otherwise leave
 the change local and report it.

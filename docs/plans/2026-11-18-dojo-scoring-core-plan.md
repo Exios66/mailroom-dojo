@@ -1,8 +1,26 @@
 # Plan: Dojo scoring core (project 3, chunk 1)
 
+**Decision records:** [ADR-0009](../adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md).
+
 Date: 2026-11-18. Package: `packages/dojo` (`mailroom_dojo`). Branch: `claude/project-thread-fmjkqn`,
 built on the run-record branch (`claude/project-thread-h3rj4z`); the labels package is built on
 `claude/project-thread-pbvxf9` and lands separately.
+
+## Update 2026-12-03: core extraction schema
+
+The owner approved `docs/plans/2026-12-03-core-extraction-schema-design.md` (every threshold
+in it provisional); its build plan is `docs/plans/2026-12-03-core-extraction-schema-plan.md`.
+
+What changes for the scoring core (nothing above is rewritten):
+
+- The field scorers do not change (a non-goal of the design); the core is a field set.
+- `config/clients/mailroom-dataset/scoring.yaml` gains merger `agreement_date` (`date`), with a
+  score-changelog entry (plan step 0.3). The frozen-registry test in
+  `packages/dojo/tests/test_profile_loading.py` learns a listed intended field addition, checked
+  both ways; `packages/dojo/tests/fixtures/old_registry_field_types.json` is not edited, and no
+  golden or differential case may move.
+- The synthetic document type test (`packages/dojo/tests/test_new_document_type.py`) gains a
+  core schema and a field contract (plan step 3).
 
 ## Scope
 

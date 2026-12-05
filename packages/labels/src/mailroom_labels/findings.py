@@ -31,8 +31,12 @@ SEVERITY: dict[str, str] = {
     "duplicate_document": "error",
     "class_mismatch": "error",
     # A label whose subclass disagrees with the index is stale: the resolver never uses
-    # it and flags the document unverified, exactly as for a stale content hash.
+    # it and flags the document unverified, exactly as for a stale content hash, unless a
+    # reviewed subclass correction that fits the index names the label's subclass.
     "subclass_mismatch": "warning",
+    # a reviewed subclass correction that does not fit the index (document not indexed,
+    # another class, or written against another Hub subclass): the resolver ignores it
+    "subclass_correction_mismatch": "warning",
     "stale_content_hash": "warning",
     "text_unverified": "warning",
     # the Hub import did not run the text check, so no document's text was verified
@@ -43,6 +47,15 @@ SEVERITY: dict[str, str] = {
     "inconsistent_truth_flag": "error",
     "orphan_decision": "warning",
     "conflicting_decision": "error",
+    # a snapshot pinned under the profile's legacy_gold_reviews loaded with another manifest
+    # hash or layer schema: its legacy gold decisions would silently read as near_gold
+    "legacy_pin_mismatch": "error",
+    # two staged snapshots name different subclasses for one document: the resolver trusts
+    # neither (the document is unverified), and the reviewed subclass must be settled first
+    "staged_subclass_conflict": "error",
+    # two reviewed subclass corrections of one document name different subclasses: the
+    # resolver applies neither
+    "subclass_correction_conflict": "error",
     # against the client profile
     "unknown_class": "error",
     "unknown_subclass": "error",

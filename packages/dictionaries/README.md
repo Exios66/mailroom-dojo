@@ -1,8 +1,8 @@
 # mailroom-dictionaries
 
 The `mailroom_dictionaries` package holds the workspace's controlled vocabularies (document
-classes, field types, closed label values, label statuses, review causes, outcomes, decision
-slots) as versioned YAML data files with a validating loader, plus the glossary. It imports
+classes, field types, closed label values, label statuses, review causes and their families, outcomes,
+decision slots) as versioned YAML data files with a validating loader, plus the glossary. It imports
 only `mailroom_common`, so every other package can read its vocabularies from here.
 
 ## Install and test
@@ -26,7 +26,7 @@ from mailroom_dictionaries import load_dictionary, parse_field_type, shipped_dic
 urgency = load_dictionary("urgency")
 urgency.require("Time Sensitive")        # "time-sensitive"; raises VocabularyError if unknown
 urgency.normalize("soon")                # None
-load_dictionary("label_statuses").rank("gold")   # 1: gold wins over hub, interim, near_gold
+load_dictionary("label_statuses").rank("gold")   # 1: gold wins over staged, hub, interim, near_gold
 parse_field_type("entity_list:name")     # FieldType(base="entity_list", element="name")
 shipped_dictionaries().manifest()        # {name: {"version", "hash", "origin"}}: pin it on a run
 ```
@@ -39,6 +39,7 @@ shipped_dictionaries().manifest()        # {name: {"version", "hash", "origin"}}
 | Change a dictionary | Raise its `version` by one, then run `update_lock.py` ([below](#changing-a-dictionary)) |
 | Use a client's own vocabulary | Load the client's files over the shipped ones ([below](#a-client-profiles-own-vocabulary)) |
 | Edit the glossary | Edit `glossary.yaml`, then run `render_glossary.py` ([below](#the-glossary)) |
+| Count a parked document | `park_disposition(causes)` gives `error`, `review` or `oracle_only` (`review_disposition.py`) |
 
 All commands below run from the workspace root.
 
@@ -105,6 +106,8 @@ Override rules:
 - `label_statuses` cannot be overridden (label precedence does not change).
 - A `doc_classes` override must keep every shipped class.
 - The manifest marks each member `"shipped"` or `"override"`.
+- An override of `review_cause_families` or `review_causes` loads, but it can make an `oracle`
+  cause counted or routable; the engine's policy compiler is to refuse that (tracker #54, L5).
 
 ## The glossary
 

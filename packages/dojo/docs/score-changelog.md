@@ -548,3 +548,83 @@ which is dropped and counted; text such as `"no"` or a number is a `TypeError` n
 row) and reads NumPy confidences (`float32`, integers) as numbers. The ported ECE, Brier
 and reliability functions keep the old lenient reading (`bool(correct)`, and only `int` or
 `float` confidences), for parity.
+
+## Intended additions (core extraction schema, step 0.3)
+
+- **`merger_agreement` declares `agreement_date` as a `date` field.** The sandbox's near-gold
+  merger labels (imported as `labels/near-gold-2026-11-30-r4/`) carry it, and it is one of the
+  proposed core merger fields (`docs/plans/2026-12-03-core-extraction-schema-design.md`,
+  section 0). A merger run can now be scored on it as a declared field of the class: it is
+  part of the class's field list and its type comes from the profile, not from the field name.
+  Under the mailroom profile's `unmapped_fields: heuristic` an expected `agreement_date` key
+  was already typed `date` by its name, so the score of that field on a row does not move;
+  what changes is that the field is declared (a profile with `skip` or `error` would now score
+  it rather than skip or refuse it) and the profile's content hash. No golden or differential
+  parity case moves (`tests/test_golden_parity.py`, `tests/test_differential_*_parity.py`
+  unchanged).
+- The frozen old registry (`tests/fixtures/old_registry_field_types.json`) is not edited: the
+  addition is listed with its reason in `tests/fixtures/intended_field_additions.json`, and
+  `test_every_class_field_type_equals_the_frozen_old_registry` fails on an unlisted
+  difference and on a listed addition that no longer occurs.
+- Scoring profile `version` `2026-11-18` to `2026-12-03`; content hash
+  `606528b88e228a07f181191524b23461cd3f449456cbd8a794260fd02537e970` before,
+  `afe8350d668d6289e1ac180d4b6482be5b430188e76c51811daec4d8da913199` after.
+
+## Intended additions (G3: effective schemas and label tiers)
+
+Nothing here changes a score for a caller that passes neither a schema nor tiers (two
+contracts are tightened, both listed below): the
+differential and golden corpora pass unchanged, and `ExtractionScoreResult.to_dict()` keeps
+its old keys.
+
+- **`score_extraction(schema=...)`** scores a document on its effective extraction schema
+  (gold gate design, section 1). An expected field outside it is *not requested*: listed in
+  `not_requested_fields`, never scored or audited, and no part of `overall_score`. This is a
+  deliberate score change for callers that pass a schema: on the v1 schemas an
+  `insurance_claim` is scored on 5 fields instead of the profile's 17, a
+  `corporate_record` on 3 (or its subclass's) instead of 40. A field inside the schema that the
+  prediction leaves out scores 0.0, so a misrouted document scores zeros on its true schema.
+- **A schema the profile cannot score is refused** (`SchemaMismatchError`): another class, a
+  field the class does not declare, or a field typed differently. A placeholder schema
+  (`contract`, `merger_agreement` until the MAUD and CUAD build) raises
+  `PlaceholderSchemaError`: no score is built on it.
+- **The schema must be the labelled subclass's.** `score_extraction(schema=...)` needs
+  `subclass=` (the document's labelled subclass, or None), and a schema resolved for another
+  subclass is refused: scored on a sibling subclass's schema, a document's own fields would
+  be not requested and a miss would read as 1.0. Subclasses are compared stripped and
+  lowercased; give the subclass the schema was resolved from. An empty schema, a field named
+  twice, or a class not written as the profile key is refused too. A subclass with no lineage
+  of its own is scored on the class core and the result carries the schema's warning
+  (`schema_warnings`). `not_requested_fields` lists labelled fields only, and a prediction
+  outside the schema does not count as a prediction for documented-absent fields.
+- **Row variants apply inside the schema only.** A documented-absent or variant-added field
+  the schema does not request is not requested either; `check_scoring_schema` accepts a
+  variant-added field (`cms_source_table`) as declared. No v1 `insurance_claim` schema
+  requests `cms_source_table`, `adjuster` or `denial_reasons`, so a CMS DE-SynPUF row scored
+  on its schema is scored on the five core fields.
+- **A label without a valid tier is refused (a tightened contract).** `expected_values` now
+  raises `ValueError` for any labelled field, scorable or not, whose `tier` is missing or
+  outside `gold`, `ground_truth`, `silver`, as it already did for an unknown status. The
+  labels package's `FieldLabel` carries a tier since G1 (#20), so no workspace caller is
+  affected; an older stand-in without `tier` is.
+- **Tiers (ADR-0011).** `expected_values` carries `field_tier`; `score_extraction(expected_tiers=...)`
+  reports `field_tiers` and `overall_by_tier`, and refuses a scored field with no tier
+  (`MissingTierError`). A marker derived from the subclass takes the lowest tier of the
+  document's scored labels.
+- **A labelled headline measure must state its tiers (the second tightened contract).**
+  `MetricTable.check` refuses a headline that needs labels (required, or optional or unstated
+  and the measure claims labels) when its measure has a value and empty `label_tiers`; such a
+  measure passed before. Tiers are stated by the caller: `ExtractionScoreResult.label_tiers`
+  gives the tiers behind `overall_score`, which pools every scored field, so a headline must
+  be built from gold and ground-truth fields only (the per-tier means, `overall_by_tier`).
+- **A measure's tiers agree with its status.** When every label behind it carries one status
+  word, `label_tiers` may only be that word's tier (`STATUS_TIER`: `gold` to gold, `hub` to
+  ground truth, `interim`, `near_gold` and `staged` to silver); tiers are otherwise stated by
+  the caller, from `ExpectedValues.field_tier`. A headline whose ground truth is optional
+  still takes a label-free measure (`label_status: none`).
+- **`Measure.label_tiers`** (and `label_tier`: one tier, `mixed` or `none`) joins the measure and
+  its comparability rule. `MetricTable.check` refuses a labelled headline whose measure has a
+  value but rests on silver or states no tier (`SilverInHeadlineError`). This replaces the
+  2026-11-18 decision that gold comes from every layer, for headlines; the per-tier
+  `*_vs_gold` rows of `metrics.yaml` are a follow-up (#47). `Measure.to_dict()` gains
+  `label_tier` and `label_tiers`, so a serialized measure has two more keys.

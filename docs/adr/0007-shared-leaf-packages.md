@@ -4,6 +4,7 @@
 **Date:** 2026-11-18
 **Deciders:** JJB (request: build the shared libraries, tooling and dictionaries that keep the
 workspace clean and efficient)
+**Design:** [the master design](../specs/2026-11-18-lean-rewrite-design.md) (R4, R9); [`2026-11-18-workspace-port-design.md`](../plans/2026-11-18-workspace-port-design.md) (the shared leaves)
 
 ## Context
 

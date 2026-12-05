@@ -8,6 +8,10 @@ lines. This applies to the orchestrator and to every subagent; put "use code mod
 briefs for bulk work (not in the `pre-pr-reviewer`'s brief, which is fixed). Read-only
 agents create scratch scripts through `Bash`, never inside the repository.
 
+Before you build the list of items, look it up in the knowledge wiki
+(`knowledge/_meta/index.md`, or `.venv/bin/python tools/wiki/wiki.py graph relations` and
+`graph neighbors`): it often names every doc, package or label snapshot of a kind already.
+
 ## When to use it
 
 - About five or more tool calls of the same shape (read N files, check N labels, grep N

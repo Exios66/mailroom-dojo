@@ -1,5 +1,7 @@
 # Workspace port: system design for the remaining packages
 
+**Decision records:** [ADR-0006](../adr/0006-importing-sandbox-runs.md), [ADR-0007](../adr/0007-shared-leaf-packages.md).
+
 Date: 2026-11-18. Status: proposed, for the owner's review. Serves the master design
 `docs/specs/2026-11-18-lean-rewrite-design.md` (R1 to R10, "Build order and proof gates",
 "Systems review"). Where this document and the master design disagree, the master design wins
@@ -9,6 +11,51 @@ The module-by-module inventories behind every number here are
 `docs/plans/2026-11-18-workspace-port-inventory.md` (old Dojo, llm-mailroom, The-Mailroom) and
 `docs/plans/2026-11-18-launcher-inventory.md` (the sandbox and mailroom-reloaded). Where an
 inventory's verdict or module name differs from this document, this document wins.
+
+## Update 2026-12-03: core extraction schema
+
+The owner approved `docs/plans/2026-12-03-core-extraction-schema-design.md` (every threshold
+in it provisional); its build plan is `docs/plans/2026-12-03-core-extraction-schema-plan.md`.
+
+What changes in this design (nothing below is rewritten; items marked "amendment" wait for the
+owner's sign-off of the design's amendment to the master design):
+
+- **Section 4.1.** Each core schema version (`core` v1, then one version per admitted field) is an
+  engine schema version of a class's `extracted` fields, beside the frozen `legacy`. Until D3a
+  lands, the versions live in `config/clients/mailroom-dataset/extraction-schema/` (to be
+  created); D3a then reads them as `extracted` versions or points at them. The D3a gate for the
+  `scored` sections and for `legacy` is unchanged.
+- **Section 4.2, D5 (amendment).** The per-field, per-class accuracy and coverage table scores the
+  fields of the run's schema version; a field the schema did not request is "not requested",
+  never a miss. The run header's `engine_schema_version` and `engine_schema_hash` (R-H) name it.
+- **Section 4.2, D7 (amendment).** The keep rule's R2 per-field guard runs over the fields of the
+  schema version both arms share. Admission is a separate, one-field gate with its own report
+  (`mailroom_dojo.admission`, to be created); it waits for D4 and the D5 run reader.
+- **Section 4.5, P1.** Specialist prompts for a core schema version are written against the field
+  contracts, and the alignment check covers that version's `extracted` fields. The design's gaps
+  list (a labels report) is separate from P1's prompt gaps file.
+- **Section 4.5, P2 (amendment).** The merger specialist starts from the core merger fields, not
+  the 21-field version 2 schema; the MAUD closed-choice questions stay a separate track, measured
+  as today, and a MAUD answer joins the extraction schema only through admission.
+- **Section 6.** The plan's labels steps (0.1, 0.2, 1, 2, 3, 5) wait for nothing in this table;
+  step 0.3 is a Dojo config change; the admission report waits for rows 5 and 6; the paired
+  admission runs wait for rows 18 to 23 and launcher L6, and start only through the spend gate.
+
+## Update 2026-12-03: integrating the engine go with the two approved designs
+
+`docs/plans/2026-12-03-design-integration.md` (proposed, for the owner) reconciles the 2026-12-02 engine go (engine plan, ADR-0013,
+ADR-0014) with the two designs above. For this document it proposes: recording the go as owner
+decision 8 (row 16 no longer waits for row 9; its section 8 has the text); widening R-H with
+`thresholds_registry_hash`, `thresholds_fitted_hash` and `thresholds_mode`; and, if the owner
+accepts the engine plan's `legacy` pin, moving D3a's `legacy` extracted pin, X2 and row 17 with
+it. Nothing below is rewritten until the owner confirms.
+
+**Update 2026-12-04:** the owner confirmed those calls on 2026-12-04 (integration Q5, Q7 and Q8, as
+proposed; Q7's pins move only if engine open question 1 is accepted). The integration's section 11
+lists the scoring requirements that came later, among them schemas per class and subclass (D3a's
+`extracted` versions would follow them: inferred, no source states it yet). The confirmed calls
+supersede the body below where they touch it: D3a's `legacy` field list, X2 and row 17 (Q7, with
+engine open question 1), R-H's widening (Q5) and decision 8 (Q8).
 
 ## 1. Scope
 

@@ -1,0 +1,16 @@
+# Workspace fields the EDA field registry lacks: a generator input of
+# packages/labels/scripts/build_profile.py, which adds each field to its class in profile.yaml and
+# records this file's sha256 in the profile header. Each entry gives the Dojo field type and the
+# reason. A field the registry, the Hub or the script's own tables already define is refused, so
+# an entry is dropped here once the registry gains it. Edit this file, then rebuild the profile
+# from the sources (not with --reuse-sources, which copies the classes as they were).
+schema: mailroom-labels/profile-extensions/v1
+classes:
+  merger_agreement:
+    agreement_date:
+      type: date
+      reason: >-
+        The sandbox's near-gold merger labels (labels/near-gold-2026-11-30) carry it and the core
+        extraction schema design proposes it as a core merger field; it was a sandbox schema
+        extension the EDA registry never gained. The Dojo scoring profile declares it as a date
+        (core extraction schema plan, steps 0.1 and 0.3).

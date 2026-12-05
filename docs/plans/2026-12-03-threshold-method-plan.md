@@ -1,0 +1,253 @@
+# Threshold Method Implementation Plan
+
+**Decision records:** [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md) (limits fitting to gold and ground truth), [ADR-0012](../adr/0012-the-gold-gate-and-the-labeling-benchmark.md) (adds the gate's numbers to the registry as policy entries). The registry and fit method have no decision record of their own yet.
+
+> **Amended 2026-12-03.** `2026-12-03-gold-gate-and-subclass-schemas-design.md` adds policy entries to the registry and restricts fitting to gold and ground truth labels (ADR-0011). See `docs/plans/README.md` for what is current.
+
+> **Update 2026-12-04.** The integration's section 11 (`docs/plans/2026-12-03-design-integration.md`) lists the later scoring requirements. Task 1 is built in PR #61 (open: the registry, schema `mailroom.thresholds/v1`, with the `gold_gate.*` entries; #68 moves it to v2), the fit tasks in PR #67 (open) and the judge band per class and subclass in PR #68 (open). As built, PR #67 fits on `dev`, while the owner's Q3 moves the fit to `calibration`: an open owner call.
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** One registry of every number the workspace decides with, and one fit command that
+picks the fitted ones by minimising expected cost, cross-fitted on dev, writing a hashed file
+that runs pin.
+
+**Architecture:** The registry loader is domain-free and lives in `mailroom_common`, so every
+package (dojo, desk, engine) reads numbers the same way. The cost-minimising cutoff, its
+cross-fit and the sweep live in `mailroom_dojo.statistics.cost` beside the existing calibration
+functions. The fit command (`mailroom-dojo fit`) is the Dojo's first console script; it reads
+fit rows from a JSONL file until the Dojo's outcome layer (D6) can produce them from sealed
+records.
+
+**Tech Stack:** Python 3.11, pydantic (through `mailroom_common.config`), PyYAML, pytest,
+hypothesis.
+
+**Spec:** `docs/plans/2026-12-03-threshold-method-design.md` (approved 2026-12-03).
+
+**Integration (2026-12-03, proposed, for the owner):** `docs/plans/2026-12-03-design-integration.md` asks Task 1 for a `reproduced`
+registry section for the `legacy` lineage, puts the fitted-file reader (not the writer) in
+`mailroom_common.thresholds` so the engine can read it without importing the Dojo, adds
+`agent_models` to the fitted file's `inputs` (Task 5), and records the owner's split decision: the fit
+reads `calibration`, not `dev` (its Q3, decided 2026-12-03); the test split is `heldout`.
+Its section 10 adds review findings for Tasks 2, 3, 5 and 6: F19 (`FitRow` gains the decision
+point), F20 (`ClassFit` gains the unscorable count and the missed-field rate with its bound) and
+F21 (each fitted input records its source, so `--check` can recompute it).
+
+## Global Constraints
+
+- Every owner-set entry has a non-empty `reason`; the loader refuses one without it.
+- `provisional: true` entries are printed as provisional in every report that uses them.
+- Provisional costs: `wrong_archive` 20, `missed_key_field` 2, `dollars_per_review` 1.5; review
+  is the unit (1). Sweeps: `[5, 10, 20, 50, 100]`, `[0.5, 1, 2, 5]`, `[0.5, 1, 1.5, 3, 5]`.
+- Method: `folds` 5, `seed` 42, `confidence` 0.95, `min_documents` 60 (provisional).
+- Ties in the cost search go to the higher cutoff (more review).
+- Rates are reported only out of fold, with Clopper-Pearson bounds at `confidence`.
+- A class below `min_documents` takes the pooled cutoff (`basis: pooled`); one whose pooled
+  cutoff archives nothing correct is `basis: review_all`.
+- `config/thresholds-fitted.yaml` is written only by the fit command; the same inputs give
+  byte-identical output.
+- The test split never feeds a fit.
+- No real model call in any test; tests use `tmp_path`; they pass under `-n auto`.
+- Package boundaries: `mailroom_common` imports nothing of ours; `dojo` imports `common`,
+  `record` and `labels` only.
+
+## Review Focus
+
+1. A class with zero scorable documents, or with documents but no correct archive at any
+   cutoff: the fit must say `review_all`, never crash or emit a cutoff of 0.
+2. All documents with the same score: one candidate cutoff; the tie rule must still give a
+   deterministic answer.
+3. A `source` entry whose file was edited after the registry: the loader names the entry and
+   both values.
+4. Rows file order shuffled: identical fitted bytes (the fit sorts by document id before
+   folding).
+5. A cost of 0 for `missed_key_field` or a sweep containing the current value: the sweep keeps
+   working, and the current value's row equals the main fit.
+
+---
+
+### Task 1: Registry loader and the first registry
+
+**Files:**
+- Create: `packages/common/src/mailroom_common/thresholds.py`
+- Create: `config/thresholds.yaml`
+- Test: `packages/common/tests/test_thresholds.py`, `tests/test_thresholds_registry.py`
+
+**Interfaces:**
+- Produces:
+  - `load_registry(path: str | Path) -> Registry` (pydantic `ConfigModel`): sections `costs`,
+    `method`, `fitted`, `measures`, `policy`, `targets`.
+  - `Registry.value(entry_id: str) -> float | list[float]` for owner-set ids (dotted, for
+    example `costs.wrong_archive`, `measures.scoring.list_match_threshold`).
+  - `Registry.provisional_ids() -> list[str]`
+  - `check_sources(registry: Registry, root: Path) -> list[str]`: one message per `source`
+    entry whose file value differs, empty when all match.
+  - `registry_sha256(path) -> str` (`sha256_file`).
+
+- [ ] **Step 1: Write failing tests** in `packages/common/tests/test_thresholds.py`:
+  `test_owner_set_entry_without_reason_is_refused` (raises `ConfigError` naming the id),
+  `test_provisional_ids_lists_marked_entries`, `test_unknown_section_is_refused`,
+  `test_source_mismatch_names_entry_and_both_values` (tmp files), `test_fitted_entry_needs_per_fit_score`.
+- [ ] **Step 2: Run** `.venv/bin/python -m pytest packages/common/tests/test_thresholds.py -q`. Expected: FAIL (import error).
+- [ ] **Step 3: Implement** the loader with `mailroom_common.config.load_config`. A `source`
+  entry reads its file with strict YAML and a dotted `key` (for example
+  `thresholds.list_match_threshold`).
+- [ ] **Step 4: Write `config/thresholds.yaml`** with the design's section 2 content. Use these real entries:
+  - `costs` and `method` from Global Constraints;
+  - `fitted.route.archive_cutoff` and `fitted.route.judge_band` (`per: class`, `fit: cost_min`, `score: specialist_confidence`);
+  - `measures` for each numeric leaf of `config/clients/mailroom-dataset/scoring.yaml` (`thresholds.ambiguous_band`, `thresholds.list_match_threshold`, `audit.token_coverage`, `presence.embedding_threshold`, `embedding.rescue_below`), each with a `source`;
+  - `policy.desk.sample.rate` with `source: config/review/default.yaml`;
+  - the core extraction design's evidence rules and admission bars as `policy.core_extraction.*`, provisional, `source` the design (a value, not a file key: `source_doc`);
+  - `targets: {}`.
+
+  Every reason is one line. Where none was ever recorded, write "set by hand before the threshold method; review at the baseline" and mark it provisional.
+- [ ] **Step 5: Workspace test** `tests/test_thresholds_registry.py`: the committed registry
+  loads, `check_sources` is empty, and every numeric leaf in the two named config files is
+  registered (a new number added there without a registry entry fails).
+- [ ] **Step 6: Run** both test files and `make lint typecheck spell`. Expected: PASS; quote each exit code.
+- [ ] **Step 7: Commit** `feat(common): the threshold registry and its first entries`.
+
+### Task 2: The cost-minimising cutoff
+
+**Files:**
+- Create: `packages/dojo/src/mailroom_dojo/statistics/cost.py`
+- Test: `packages/dojo/tests/test_statistics_cost.py`
+
+**Interfaces:**
+- Produces:
+  - `FitRow` (frozen dataclass): `doc_id: str`, `doc_class: str`, `score: float`,
+    `archive_wrong: bool`, `missed_key_fields: int`, `spend_usd: float`, `scorable: bool`.
+  - `Costs` (frozen dataclass): `wrong_archive: float`, `missed_key_field: float`,
+    `dollars_per_review: float` (review is 1).
+  - `doc_cost(row: FitRow, archived: bool, costs: Costs) -> float`: archived →
+    `wrong_archive*archive_wrong + missed_key_field*missed_key_fields`, else `1.0`; plus
+    `spend_usd / dollars_per_review` either way.
+  - `cutoff_at_min_cost(rows: Sequence[FitRow], costs: Costs) -> float | None`: candidates are
+    the distinct scores plus "above every score" (returned as `None`, meaning review all); a row
+    is archived when `score >= cutoff`; the lowest mean cost wins, ties to the higher cutoff.
+
+- [ ] **Step 1: Write failing tests:**
+  - `test_known_answer`: five rows with scores 0.9 (right), 0.8 (right), 0.7 (wrong), 0.6 (right), 0.5 (wrong), costs 20/2/1.5 and no spend. The answer is 0.8.
+  - `test_tie_goes_to_higher_cutoff`.
+  - `test_no_correct_archive_returns_none`.
+  - `test_all_equal_scores_is_deterministic`.
+  - `test_spend_adds_the_same_to_every_cutoff`: spend never moves the cutoff.
+  - A hypothesis property: the chosen cutoff's mean cost is no greater than any candidate's.
+- [ ] **Step 2: Run** `.venv/bin/python -m pytest packages/dojo/tests/test_statistics_cost.py -q`. Expected: FAIL.
+- [ ] **Step 3: Implement** with one sorted pass (cumulative sums from the top score down), not
+  a loop over candidates times rows.
+- [ ] **Step 4: Run** the test, then mutate: flip the tie rule. `test_tie_goes_to_higher_cutoff` must go red. Restore it.
+- [ ] **Step 5: Commit** `feat(dojo): the cost-minimising cutoff`.
+
+### Task 3: Cross-fit, pooling and bounds
+
+**Files:**
+- Modify: `packages/dojo/src/mailroom_dojo/statistics/cost.py`
+- Test: `packages/dojo/tests/test_statistics_cost.py`
+
+**Interfaces:**
+- Consumes: `cutoff_at_min_cost`, `clopper_pearson_upper` (calibration).
+- Produces:
+  - `ClassFit` (frozen): `doc_class`, `cutoff: float | None`, `basis: Literal["fitted", "pooled", "review_all"]`, `n`, `archived`, `wrong`, `reviewed`, `missed_key_fields`, `mean_cost`, `wrong_rate`, `wrong_rate_upper`, `review_rate`, `review_rate_upper`.
+  - `cross_fit_by_class(rows, costs, *, folds, seed, confidence, min_documents) -> list[ClassFit]`, sorted by class. All counts and rates are out of fold. Rows are sorted by `doc_id` before a `random.Random(seed)` shuffle. Unscorable rows are excluded and counted separately (`unscorable`).
+
+- [ ] **Step 1: Write failing tests:**
+  - `test_rates_are_out_of_fold`: a planted row that alone would move the in-sample cutoff does not change its own fold's decision.
+  - `test_small_class_uses_pooled_cutoff` (59 rows, then 60).
+  - `test_class_with_no_correct_archive_is_review_all`.
+  - `test_row_order_does_not_change_the_result`.
+  - `test_unscorable_rows_are_counted_not_scored`.
+- [ ] **Step 2: Run** and expect FAIL.
+- [ ] **Step 3: Implement.** The final per-class cutoff is fitted on all of that class's rows (or on all rows for `pooled`), while the reported rates come from the folds.
+- [ ] **Step 4: Run** the tests. Mutate: fit each fold on all rows. `test_rates_are_out_of_fold` must go red. Restore it.
+- [ ] **Step 5: Commit** `feat(dojo): cross-fitted cost cutoffs by class`.
+
+### Task 4: The cost sweep
+
+**Files:**
+- Modify: `packages/dojo/src/mailroom_dojo/statistics/cost.py`
+- Test: `packages/dojo/tests/test_statistics_cost.py`
+
+**Interfaces:**
+- Produces: `sweep(rows, costs, sweeps: Mapping[str, Sequence[float]], **fit_args) -> dict[str, list[tuple[float, list[ClassFit]]]]`, keyed by cost name. For each value, that one cost is changed (the others are held) and `cross_fit_by_class` is rerun.
+
+- [ ] **Step 1: Failing tests:** `test_sweep_row_at_current_value_equals_main_fit`,
+  `test_zero_missed_field_cost_is_allowed`, `test_higher_wrong_archive_cost_never_lowers_the_cutoff`
+  (monotonic on a fixed fixture).
+- [ ] **Step 2–4:** Run red, implement, run green.
+- [ ] **Step 5: Commit** `feat(dojo): the cost sweep`.
+
+### Task 5: The fitted file, `fit` and `fit --check`
+
+**Files:**
+- Create: `packages/dojo/src/mailroom_dojo/fit.py`, `packages/dojo/src/mailroom_dojo/cli.py`
+- Modify: `packages/dojo/pyproject.toml` (`[project.scripts] mailroom-dojo = "mailroom_dojo.cli:main"`)
+- Test: `packages/dojo/tests/test_fit.py`
+
+**Interfaces:**
+- Consumes: `mailroom_common.thresholds.load_registry`, `registry_sha256`, Tasks 2–4.
+- Produces:
+  - `read_fit_rows(path) -> list[FitRow]` (JSONL; one object per row; unknown keys refused).
+  - `fit(registry_path, rows_path, *, inputs: Mapping[str, str]) -> dict`: the fitted
+    document has `schema: mailroom.thresholds_fitted/v1`; `inputs` (registry sha, rows sha,
+    plus caller-given hashes such as `labels_manifest` and `runs`); `costs` (with `provisional`
+    flags); `method`; `fitted: {<id>: {<class>: ClassFit as dict}}`; and `sweep`.
+  - `write_fitted(doc, path)`: canonical YAML (sorted keys, fixed float format), so bytes are
+    stable.
+  - `check(path, registry_path, rows_path) -> list[str]`: names each input whose hash moved.
+  - CLI: `mailroom-dojo fit --registry R --rows F [--labels-manifest M] [--out O]` and
+    `mailroom-dojo fit --check --registry R --rows F [--out O]` (exit 1 with the stale names).
+    Both default to `config/thresholds.yaml` and `config/thresholds-fitted.yaml`.
+
+- [ ] **Step 1: Failing tests:**
+  - `test_same_inputs_give_identical_bytes`.
+  - `test_check_names_the_moved_input` (registry, rows and labels each separately).
+  - `test_provisional_costs_are_marked_in_the_output`.
+  - `test_unknown_key_in_rows_is_refused`.
+  - `test_cli_fit_then_check_passes`, `test_cli_check_fails_after_registry_edit` (exit 1, names it).
+- [ ] **Step 2–4:** Run red, implement, run green. Run the dojo boundary test (`packages/dojo/tests/test_boundaries.py`); it must allow `mailroom_common`.
+- [ ] **Step 5: Commit** `feat(dojo): mailroom-dojo fit and fit --check`.
+
+### Task 6: The fit report and the docs
+
+**Files:**
+- Create: `packages/dojo/src/mailroom_dojo/fit_report.py`
+- Modify: `packages/dojo/README.md`, `AGENTS.md` ("Configuration, not code"), `README.md`
+  (layout map: `config/thresholds.yaml`, `config/thresholds-fitted.yaml`),
+  `docs/plans/2026-11-18-dojo-d2-measures-plan.md` and the dojo port plans (D5 schema gates
+  and D6 outcomes produce `FitRow`s; D7 comparison holds targets), and
+  `.claude/hooks` guarded paths, if the hook lists generated files, so that
+  `config/thresholds-fitted.yaml` is never hand-edited.
+- Test: `packages/dojo/tests/test_fit_report.py`
+
+**Interfaces:**
+- Produces: `render_report(fitted: dict) -> str`: markdown with a provisional banner when any
+  cost is provisional; per fitted id a class table (cutoff, basis, n, wrong rate with upper
+  bound, review rate with upper bound, mean cost); and one sweep table per cost. It never
+  includes document ids or text. `mailroom-dojo fit --report <path>` writes it (the owner
+  points it under `docs/reports/`).
+
+- [ ] **Step 1: Failing tests:** `test_report_shows_provisional_banner`,
+  `test_report_has_no_document_ids`, `test_report_is_deterministic`.
+- [ ] **Step 2–4:** Run red, implement, run green.
+- [ ] **Step 5: Docs.** Every path and command named exists or is marked "(after D6)". Quote the probe.
+- [ ] **Step 6: Commit** `feat(dojo): the fit report; docs for the threshold method`.
+
+## Not in this plan (owned elsewhere)
+
+- **Producing `FitRow`s from sealed records.** The Dojo's outcome layer (D6) does this. Until
+  then a fit reads a JSONL rows file, and the D6 plan gains an update note in Task 6.
+- **The engine.** It refuses an unregistered decision point and a pin mismatch, and stores the
+  registry and fitted hashes in the record. This goes into the engine plan when it is written.
+  Task 6 adds the requirement to the workspace-port design.
+- **The paired target check.** Holding a target uses the existing
+  `mailroom_dojo.statistics.paired`. Wiring it to `targets` belongs to D7 (comparison).
+- **Choosing the costs and setting targets.** These are owner steps after the first baseline.
+
+## Test strategy (R8)
+
+- Known-answer, tie, empty and constant-score cases.
+- Hypothesis properties on optimality and order independence.
+- Byte-determinism of the fitted file.
+- One deliberate mutation per behavioural task (Tasks 2 and 3 name theirs).
+- Every test uses `tmp_path` and passes under `-n auto`.

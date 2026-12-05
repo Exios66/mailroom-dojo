@@ -2,15 +2,17 @@
 
 The labels package (``mailroom_labels``) owns label snapshots: per document, the
 class, subclass, content hash, whether the document text matched the dataset hash,
-and per field a label with its status (``hub``, ``interim``, ``near_gold`` or
-``gold``), source and reviewer. The Dojo never imports that package: these
+and per field a label with its status (``hub``, ``interim``, ``near_gold``, ``gold`` or
+``staged``), its tier (``gold``, ``ground_truth`` or ``silver``, ADR-0011), source and
+reviewer. The Dojo never imports that package: these
 Protocols name only the attributes the Dojo reads, so any object with them works.
 
 :func:`expected_values` turns one labelled document into the expected-value mapping
 :func:`~mailroom_dojo.field_scoring.score_extraction` takes. It keeps only the
 document's scorable fields and refuses an unverified document unless the caller
 asks for it, in which case the result is flagged; an unverified document is never
-scored silently.
+scored silently. It carries each field's tier (``field_tier``), which
+``score_extraction(expected_tiers=...)`` turns into per-tier scores.
 """
 
 from __future__ import annotations
@@ -19,11 +21,13 @@ from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol, TypedDict, runtime_checkable
 
+from ..measures.measure import LABEL_TIERS
 from ..profile import FrozenMapping, ScoringProfile
 from ..values import is_empty_value
 
 __all__ = [
     "LABEL_STATUSES",
+    "LABEL_TIERS",
     "ExpectedDocument",
     "ExpectedValues",
     "FieldLabel",
@@ -33,8 +37,10 @@ __all__ = [
     "expected_values",
 ]
 
-#: Label statuses in precedence order, lowest first.
-LABEL_STATUSES = ("hub", "interim", "near_gold", "gold")
+#: Label statuses: the labels package's status words (``STATUS_WORDS``), in its order. The
+#: first four run from least to most trusted; ``staged`` (a staged overlay cut, ADR-0011) was
+#: added last. A label's tier (gold, ground_truth, silver) is not a status.
+LABEL_STATUSES = ("hub", "interim", "near_gold", "gold", "staged")
 
 
 class PresenceExpectation(TypedDict):
@@ -57,7 +63,11 @@ class FieldLabel(Protocol):
 
     @property
     def status(self) -> str:
-        """``hub``, ``interim``, ``near_gold`` or ``gold``."""
+        """``hub``, ``interim``, ``near_gold``, ``gold`` or ``staged``."""
+
+    @property
+    def tier(self) -> str:
+        """``gold``, ``ground_truth`` or ``silver`` (one of :data:`LABEL_TIERS`)."""
 
     @property
     def source(self) -> str:
@@ -146,7 +156,9 @@ class ExpectedValues:
 
     ``fields`` holds the scorable fields' label values (and any row-variant marker
     derived from the subclass, named in ``derived_fields``); ``field_status`` holds
-    each field's label status. ``unscored_fields`` names labelled fields left out
+    each field's label status and ``field_tier`` its tier (a derived marker takes no tier
+    of its own: :func:`expected_values` gives it the lowest tier of the document's scored
+    labels, silver when there are none). ``unscored_fields`` names labelled fields left out
     because they are not scorable. ``verified`` is False only when the caller asked
     to score an unverified document.
     """
@@ -160,6 +172,7 @@ class ExpectedValues:
     unscored_fields: tuple[str, ...] = ()
     derived_fields: tuple[str, ...] = ()
     unverified_reasons: tuple[str, ...] = field(default=())
+    field_tier: FrozenMapping[str, str] = field(default_factory=FrozenMapping)  # last: positional order holds
 
 
 def expected_values(
@@ -172,10 +185,11 @@ def expected_values(
 
     Only fields in ``scorable_fields`` that carry a label are kept, with their values
     as labelled. A field status outside :data:`LABEL_STATUSES` raises ``ValueError``
-    naming the document and field; a class the profile does not know raises
-    ``KeyError``. For each row variant of the class whose marker is derived from the
-    subclass, an empty marker field is filled with the subclass token when it is a
-    marker value. An unverified document raises :class:`UnverifiedDocumentError`
+    naming the document and field, and so does a tier outside :data:`LABEL_TIERS`; a
+    class the profile does not know raises ``KeyError``. For each row variant of the
+    class whose marker is derived from the subclass, an empty marker field is filled
+    with the subclass token when it is a marker value (its tier is the lowest of the
+    document's scored labels). An unverified document raises :class:`UnverifiedDocumentError`
     unless ``unverified="flag"``, which returns it with ``verified=False``.
     """
     if unverified not in ("refuse", "flag"):
@@ -187,6 +201,7 @@ def expected_values(
     scorable = set(document.scorable_fields)
     values: dict[str, Any] = {}
     statuses: dict[str, str] = {}
+    tiers: dict[str, str] = {}
     unscored: list[str] = []
     for name, label in document.fields.items():
         if label.status not in LABEL_STATUSES:
@@ -194,11 +209,18 @@ def expected_values(
                 f"document {document.document_id!r} field {name!r}: label status {label.status!r} "
                 f"is not one of {', '.join(LABEL_STATUSES)}"
             )
+        tier = getattr(label, "tier", None)
+        if tier not in LABEL_TIERS:
+            raise ValueError(
+                f"document {document.document_id!r} field {name!r}: label tier {tier!r} "
+                f"is not one of {', '.join(LABEL_TIERS)}"
+            )
         if name not in scorable:
             unscored.append(name)
             continue
         values[name] = label.value
         statuses[name] = label.status
+        tiers[name] = tier
     derived: list[str] = []
     for variant in spec.variants:
         marker = variant.marker
@@ -208,6 +230,11 @@ def expected_values(
         if token in marker.values:
             values[marker.field] = token
             derived.append(marker.field)
+    # A marker derived from the subclass rests on the document's labels; it gets their least
+    # trusted tier (silver when none), so it can never lift a silver document into a headline.
+    lowest = next((t for t in reversed(LABEL_TIERS) if t in tiers.values()), "silver")
+    for name in derived:
+        tiers[name] = lowest
     return ExpectedValues(
         document_id=document.document_id,
         class_key=spec.key,
@@ -215,6 +242,7 @@ def expected_values(
         verified=bool(document.verified),
         fields=FrozenMapping(values),
         field_status=FrozenMapping(statuses),
+        field_tier=FrozenMapping(tiers),
         unscored_fields=tuple(sorted(unscored)),
         derived_fields=tuple(derived),
         unverified_reasons=reasons if not document.verified else (),

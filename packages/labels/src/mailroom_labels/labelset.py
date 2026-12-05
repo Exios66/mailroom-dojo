@@ -25,6 +25,12 @@ read-only view). Its surface:
   ``label_snapshot_ids`` (``<snapshot_id>@<manifest_hash>``);
 - ``report``: the quality report (warnings stay visible; known ones are marked).
 
+Named sets: a client's ``label-sets.yaml`` (``config/clients/<client>/``) names which committed
+snapshots are read together (for example ``current``). ``load_label_set_names(path)`` reads and
+checks it; ``label_set_directories(path, name, labels_root)`` gives a set's snapshot directories
+under ``labels_root`` and refuses a set that holds two snapshots of a layer that may appear once
+(``SINGLE_SNAPSHOT_KINDS``: two would label the same document field twice).
+
 ``load_label_set`` is strict by default: it also refuses a set with a warning that the
 snapshot raising it does not accept, the same rule as ``mailroom-labels verify --strict``,
 so a scorer never runs on an unreviewed warning (a Hub import without the text check only
@@ -33,23 +39,40 @@ warns ``text_unchecked``). ``strict=False`` loads such a set for inspection only
 
 from __future__ import annotations
 
+import json
+import re
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
-from mailroom_labels.errors import LabelsError, ManifestMismatch
+import yaml
+
+from mailroom_labels.errors import ConfigError, LabelsError, ManifestMismatch
 from mailroom_labels.findings import finding
 from mailroom_labels.layers import corpus_index, read_layers
-from mailroom_labels.models import DocumentLabels, FieldLabel, LayerFact
-from mailroom_labels.profile import ClientProfile
+from mailroom_labels.models import SNAPSHOT_ID_PATTERN, DocumentLabels, FieldLabel, LayerFact
+from mailroom_labels.profile import ClientProfile, load_unique_yaml
 from mailroom_labels.quality import QualityReport, check_dirs, verify
 from mailroom_labels.resolve import resolve
 from mailroom_labels.snapshot import LabelSnapshot, label_snapshot_ids, snapshot_refs
 from mailroom_record.hashing import hash_obj
 
-__all__ = ["LabelSet", "QualityGateFailed", "load_label_set"]
+__all__ = [
+    "LABEL_SETS_SCHEMA",
+    "SINGLE_SNAPSHOT_KINDS",
+    "LabelSet",
+    "QualityGateFailed",
+    "label_set_directories",
+    "load_label_set",
+    "load_label_set_names",
+]
+
+LABEL_SETS_SCHEMA = "mailroom-labels/label-sets/v1"
+#: Layers a named set may hold at most one snapshot of: two overlay imports of one layer would
+#: label the same (document, field) twice at the same rank.
+SINGLE_SNAPSHOT_KINDS: tuple[str, ...] = ("hub", "interim", "near_gold", "subclass_correction")
 
 
 class QualityGateFailed(LabelsError):
@@ -165,11 +188,82 @@ def load_label_set(
     if verify(report, strict=strict) != 0:
         raise QualityGateFailed(report, strict=strict)
     try:
-        read = read_layers(loaded)
+        read = read_layers(loaded, legacy_gold_reviews=profile.legacy_gold_reviews)
         for snap in loaded:  # the manifest too: the set must not name one the directory lost
             snap.check_manifest()
     except ManifestMismatch as exc:  # a file or manifest changed after the gate read it
         changed = finding("manifest_mismatch", location=str(exc.path), detail=f"{exc.kind}: {exc.detail}")
         raise QualityGateFailed(QualityReport((changed, *report.findings))) from exc
-    docs = resolve(read.records, profile, corpus_index(read.corpus))
+    docs = resolve(read.records, profile, corpus_index(read.corpus), read.subclass_corrections)
     return LabelSet(snapshots=tuple(loaded), profile=profile, report=report, _documents=docs)
+
+
+def load_label_set_names(path: Path | str) -> dict[str, tuple[str, ...]]:
+    """The named snapshot sets of a ``label-sets.yaml``: ``{name: (snapshot_id, ...)}`` in file
+    order. Raises ``ConfigError`` listing every problem: a wrong schema, an unknown key, a set
+    with no snapshots, a snapshot id that is not one or is named twice in a set."""
+    path = Path(path)
+    try:
+        raw = load_unique_yaml(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, yaml.YAMLError, RecursionError) as exc:
+        raise ConfigError(path, [f"cannot read: {exc}"]) from exc
+    if not isinstance(raw, dict) or set(raw) != {"schema", "sets"}:
+        raise ConfigError(path, ["top-level keys must be schema and sets"])
+    problems: list[str] = []
+    if raw["schema"] != LABEL_SETS_SCHEMA:
+        problems.append(f"schema must be {LABEL_SETS_SCHEMA!r}")
+    sets = raw["sets"]
+    if not isinstance(sets, dict) or not sets:
+        raise ConfigError(path, [*problems, "sets must be a non-empty mapping"])
+    out: dict[str, tuple[str, ...]] = {}
+    for name, spec in sets.items():
+        if not isinstance(name, str) or not name.strip():
+            problems.append(f"set name {name!r} is not a name")
+            continue
+        if (
+            not isinstance(spec, dict)
+            or not set(spec) <= {"description", "snapshots"}
+            or "snapshots" not in spec
+        ):
+            problems.append(f"{name}: a set has snapshots and an optional description, nothing else")
+            continue
+        ids = spec["snapshots"]
+        if not isinstance(ids, list) or not ids:
+            problems.append(f"{name}: snapshots must be a non-empty list")
+            continue
+        for sid in ids:
+            if not isinstance(sid, str) or not re.fullmatch(SNAPSHOT_ID_PATTERN, sid):
+                problems.append(f"{name}: {sid!r} is not a snapshot id")
+        if len(set(map(str, ids))) != len(ids):
+            problems.append(f"{name}: a snapshot is named twice")
+        out[name] = tuple(str(s) for s in ids)
+    if problems:
+        raise ConfigError(path, problems)
+    return out
+
+
+def label_set_directories(path: Path | str, name: str, labels_root: Path | str) -> list[Path]:
+    """The snapshot directories of set ``name`` of ``label-sets.yaml``, under ``labels_root``.
+    Raises ``ConfigError`` for an unknown set, a missing directory or manifest, and a set with
+    two snapshots of one ``SINGLE_SNAPSHOT_KINDS`` layer (read from each manifest's ``kind``;
+    the manifest itself is verified when the set is loaded)."""
+    sets = load_label_set_names(path)
+    if name not in sets:
+        raise ConfigError(Path(path), [f"no set named {name!r} (sets: {', '.join(sets)})"])
+    root = Path(labels_root)
+    dirs = [root / sid for sid in sets[name]]
+    problems: list[str] = []
+    kinds: dict[str, list[str]] = {}
+    for directory in dirs:
+        try:
+            kind = json.loads((directory / "manifest.json").read_text(encoding="utf-8")).get("kind")
+        except (OSError, ValueError, AttributeError, RecursionError) as exc:
+            problems.append(f"{name}: {directory.name}: no readable manifest ({exc.__class__.__name__})")
+            continue
+        kinds.setdefault(str(kind), []).append(directory.name)
+    for kind in SINGLE_SNAPSHOT_KINDS:
+        if len(kinds.get(kind, [])) > 1:
+            problems.append(f"{name}: two {kind} snapshots ({', '.join(kinds[kind])}); a set holds one")
+    if problems:
+        raise ConfigError(Path(path), problems)
+    return dirs
