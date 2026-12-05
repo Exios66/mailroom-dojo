@@ -337,6 +337,6 @@ Each gets its own plan, written against the study's numbers.
 
 ## Tracking
 
-On approval: claim a new item L6 on tracker #54 (and Part A's row on #52), then open two
-detailed issues ("Routing quality: AURC in the Dojo" and "Field risk study"), each linked from
-#54 and #45 and closed only with its merged PR's evidence.
+Issue #91 (L6 on tracker #54) carries both parts; its live-work row on #54 was claimed on
+2026-12-05 before any code. Each part's merge is recorded on #91, #54 and #45 with its
+evidence; #91 closes only when both parts' evidence is linked.
