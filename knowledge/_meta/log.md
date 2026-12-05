@@ -280,3 +280,13 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
 - [[syn-work-in-progress]]: rows for #78 and #84 gone (merged), the label EDA branch moved to
   PR #90. No ingest: the generated pages still read `bb8414b`; the next `make wiki` adds the
   `2026-12-05` report source pages.
+
+## [2026-12-05] lint | after #90 (label EDA) merged; evidence-bars branch
+
+- [[syn-core-extraction-schemas]]: the label EDA row is on `main` (`6393a42`, #90); the rules
+  `2026-12-05.2` (bars sized on the pooled sets' documents), the four cleared corporate subclass
+  `too_little_truth` verdicts, the contracts' `officer_title` and `withheld` record (with
+  `uncovered_fields`) and derivation rules `2026-12-05.1` are ahead of `main` on
+  `claude/project-thread-zdwhvx-bars`.
+- [[syn-work-in-progress]]: the #90 row gone (merged); a row for the evidence-bars branch (PR not
+  opened yet). No ingest: the generated pages still read `bb8414b`.

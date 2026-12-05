@@ -18,11 +18,15 @@
 #
 # Corporate rights_instrument `instrument_kind` has no contract: the owner removed it from the
 # add-on candidates on 2026-12-04 (see the rulings source). It can return through an admission.
+# The `withheld` mapping records that ruling, so the coverage check (every field the field
+# evidence report passes or leaves to the gold gate has a contract) accounts for it by name; the
+# loader refuses a withheld field that also has a contract. Delete the entry when the field
+# returns with its contract.
 #
 # Status: provisional until the owner approves the wording. Text marked "Guess:" in an open
 # question is an inference from the labels, not from a written rule.
 schema: mailroom-labels/field-contracts/v1
-version: "2026-12-04.7"
+version: "2026-12-05.2"
 status: provisional
 design: docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md
 sources:
@@ -81,6 +85,8 @@ type_rules:
   "entity_list:name": A list of names, each as the name rule says, each distinct entity once, in the order the document gives them; an empty list when the document names none.
   entity_list: A list of short items, each one concrete thing the document states; an empty list when it states none.
   label: Exactly one of the listed tokens, never a new token.
+withheld:
+  corporate_record.instrument_kind: Owner ruling 4 of 2026-12-04 (rulings source) removed it for label quality; it returns only through an admission with verified, kind-only labels.
 contracts:
   # --- insurance_claim: template documents; each value comes from one fixed printed line -----
   insurance_claim.claim_number:
@@ -467,6 +473,21 @@ contracts:
     lessons:
       - lesson: The person who signs the certification, not an officer merely named in the body.
         source: registry
+  corporate_record.officer_title:
+    type: name
+    what: The office held by the officer who signs an officer's certificate.
+    source: The title line of the certificate's signature block, under or beside the signing officer's name.
+    empty: When the certificate has no signature block, or is a form whose title line is left blank.
+    normalisation: The title as printed, in full ("Vice President and Treasurer"); a title, not a person, so the name rule's first-last order does not apply. Without the officer's name or the company's name.
+    lessons:
+      - lesson: The title of the officer the certifying_officer field names, taken from the same signature block, not an office the body only mentions.
+        source: registry
+      - lesson: A title that joins two offices with "and" is one value, kept whole; about a third of the valued labels do this.
+        source: near_gold_r4
+      - lesson: A form with a blank title line, or a document with no signature block, has no value; these are most of the empty labels.
+        source: near_gold_r4
+    open_questions:
+      - "Guess: an abbreviated title stays as printed rather than spelled out; one valued label is an abbreviation and no written rule says either way."
   corporate_record.registered_agent:
     type: name
     what: The registered agent for service of process.
