@@ -468,12 +468,20 @@ def test_list_field_prompt_does_not_ask_for_null_where_its_field_says_empty_list
         assert "empty list" in null_rule, prompt.file
 
 
-def test_a_bundled_filing_is_not_read_from_its_first_record_alone(built: PromptSet) -> None:
-    """Regression (PR #76): the corporate role said a bundled filing is read from its first
-    record, so a signature on a later record was left out. The kind still comes from the first
-    record; a signature on every record in the bundle is read."""
+def test_a_bundled_filing_reads_every_record_s_signature_and_nothing_else_beyond_the_first(
+    built: PromptSet,
+) -> None:
+    """Regression (PR #76, PR #86 review): the corporate role said a bundled filing is read from
+    its first record, so a signature on a later record was left out. Every other value still
+    comes from the first record (the jurisdiction and date contracts say so), only an execution
+    signature on a later record counts, and only the Secretary of State's certifying signature
+    and a notary acknowledgment are excluded, so an officer's own certificate keeps its signer."""
     corporate = [p for p in built.prompts if p.file.startswith("corporate_record/")]
     assert corporate
     for prompt in corporate:
-        assert "read from its first record" not in prompt.text
-        assert "Read a signature on every record in the bundle" in prompt.text
+        role = prompt.text.splitlines()[0]
+        assert "is read from its first record, except that a signature" in role, prompt.file
+        assert "execution block of any record in the bundle" in role, prompt.file
+        assert "Secretary of State's certifying signature" in role, prompt.file
+        assert "notary acknowledgment" in role, prompt.file
+        assert "not a certifying signature" not in role, prompt.file
