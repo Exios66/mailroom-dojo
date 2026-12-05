@@ -452,7 +452,9 @@ def _withheld(
             problems.append(f"withheld.{key}: a withheld field has no contract; remove one of the two")
             continue
         text = _text(reason, f"withheld.{key}", problems)
-        if text:
+        if text and "\n" in text:
+            problems.append(f"withheld.{key}: the reason must be one line")
+        elif text:
             out[key] = text
     return out
 

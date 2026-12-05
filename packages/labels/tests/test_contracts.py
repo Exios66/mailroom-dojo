@@ -139,7 +139,7 @@ def test_the_committed_contracts_load_against_the_profile(committed_profile: Cli
 def test_every_proposed_core_and_add_on_field_has_a_contract(committed_profile: ClientProfile) -> None:
     contracts = load_contracts(CONTRACTS_FILE, committed_profile)
     wanted = {f"{cls}.{f}" for cls, fields in PROPOSED.items() for f in fields}
-    assert uncovered_fields(contracts, wanted) == []
+    assert missing_contracts(contracts, wanted) == []  # a withheld entry does not stand in here
 
 
 def test_every_field_the_evidence_report_passes_or_leaves_to_the_gate_has_a_contract(
@@ -364,11 +364,22 @@ def test_a_candidate_with_neither_a_contract_nor_a_withheld_entry_is_missing(
         ({"correspondence": "Owner ruling."}, "withheld: key 'correspondence' must be <class>.<field>"),
         ({"correspondence.recipient": " "}, "withheld.correspondence.recipient: must be non-blank text"),
         (
+            {"correspondence.recipient": "Owner ruling.\nA second line."},
+            "withheld.correspondence.recipient: the reason must be one line",
+        ),
+        (
             ["correspondence.recipient"],
             "withheld: must map <class>.<field> to the owner's ruling that withholds it",
         ),
     ],
-    ids=["also-contracted", "unknown-field", "not-class-dot-field", "blank-reason", "not-a-mapping"],
+    ids=[
+        "also-contracted",
+        "unknown-field",
+        "not-class-dot-field",
+        "blank-reason",
+        "multi-line-reason",
+        "not-a-mapping",
+    ],
 )
 def test_a_bad_withheld_entry_is_refused(
     committed_profile: ClientProfile, withheld: Any, problem: str
