@@ -42,6 +42,17 @@ Every notable change to this workspace, newest first. The format follows
   counts and evidence bars leave held-out out.
   ([#69](https://github.com/Exios66/mailroom-dojo/pull/69))
 
+### Fixed
+
+- **labels:** The evidence bars and family member eligibility are sized on the pool,
+  calibration and dev documents only, as the pooled counts already were. The class bars
+  drop (contract 25 valued and 10 confirming, corporate_record 20 valued, correspondence
+  16 and insurance_claim 17 confirming, merger_agreement 10 valued), four corporate record
+  subclass fields clear `too_little_truth`, and no field changes status. `contracts.yaml`
+  gains a `withheld` record for fields kept out of the contracts by an owner ruling
+  (`instrument_kind`) and a provisional `officer_title` contract.
+  ([#93](https://github.com/Exios66/mailroom-dojo/pull/93))
+
 ## [0.0.1] - 2026-12-05
 
 The first pre-release. It collects the groundwork of the lean Mailroom rewrite from the

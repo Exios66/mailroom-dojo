@@ -309,7 +309,7 @@
           "dominant_value": "(empty)",
           "evidence": {
             "failing": ["unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 12, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 600, "valued": 88, "valued_in_set_weighted": {"dev": 33}, "valued_weighted": 44},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 25}, "confirming": 0, "documents": 352, "valued": 88, "valued_in_set_weighted": {"dev": 33}, "valued_weighted": 44},
             "verdict": "fail"
           },
           "labelled": 116,
@@ -632,7 +632,7 @@
           "dominant_value": "(empty)",
           "evidence": {
             "failing": ["unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 12, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 600, "valued": 69, "valued_in_set_weighted": {"dev": 23}, "valued_weighted": 34.5},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 25}, "confirming": 0, "documents": 352, "valued": 69, "valued_in_set_weighted": {"dev": 23}, "valued_weighted": 34.5},
             "verdict": "fail"
           },
           "labelled": 279,
@@ -955,7 +955,7 @@
           "dominant_value": "string of 1366 chars, sha256:fc481436a2f1",
           "evidence": {
             "failing": ["free_text"],
-            "measures": {"bars": {"confirming_min": 12, "dev_min": 10, "valued_min": 30}, "confirming": 306, "documents": 600, "valued": 306, "valued_in_set_weighted": {"dev": 210}, "valued_weighted": 306},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 25}, "confirming": 306, "documents": 352, "valued": 306, "valued_in_set_weighted": {"dev": 210}, "valued_weighted": 306},
             "verdict": "fail"
           },
           "labelled": 306,
@@ -1278,7 +1278,7 @@
           "dominant_value": null,
           "evidence": {
             "failing": ["free_text", "no_truth", "too_little_truth", "unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 12, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 600, "valued": 0, "valued_in_set_weighted": {"dev": 0}, "valued_weighted": 0},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 25}, "confirming": 0, "documents": 352, "valued": 0, "valued_in_set_weighted": {"dev": 0}, "valued_weighted": 0},
             "verdict": "fail"
           },
           "labelled": 0,
@@ -1601,7 +1601,7 @@
           "dominant_value": null,
           "evidence": {
             "failing": ["no_truth", "too_little_truth", "unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 12, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 600, "valued": 0, "valued_in_set_weighted": {"dev": 0}, "valued_weighted": 0},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 25}, "confirming": 0, "documents": 352, "valued": 0, "valued_in_set_weighted": {"dev": 0}, "valued_weighted": 0},
             "verdict": "fail"
           },
           "labelled": 0,
@@ -1924,7 +1924,7 @@
           "dominant_value": "(empty)",
           "evidence": {
             "failing": ["unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 12, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 600, "valued": 185, "valued_in_set_weighted": {"dev": 67.5}, "valued_weighted": 92.5},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 25}, "confirming": 0, "documents": 352, "valued": 185, "valued_in_set_weighted": {"dev": 67.5}, "valued_weighted": 92.5},
             "verdict": "fail"
           },
           "labelled": 319,
@@ -2247,7 +2247,7 @@
           "dominant_value": "string of 20 chars, sha256:cccd1317555f",
           "evidence": {
             "failing": ["too_little_truth", "unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 12, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 600, "valued": 49, "valued_in_set_weighted": {"dev": 24.5}, "valued_weighted": 24.5},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 25}, "confirming": 0, "documents": 352, "valued": 49, "valued_in_set_weighted": {"dev": 24.5}, "valued_weighted": 24.5},
             "verdict": "fail"
           },
           "labelled": 50,
@@ -2570,7 +2570,7 @@
           "dominant_value": "(empty)",
           "evidence": {
             "failing": ["too_little_truth", "unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 12, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 600, "valued": 37, "valued_in_set_weighted": {"dev": 18}, "valued_weighted": 18.5},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 25}, "confirming": 0, "documents": 352, "valued": 37, "valued_in_set_weighted": {"dev": 18}, "valued_weighted": 18.5},
             "verdict": "fail"
           },
           "labelled": 107,
@@ -2893,7 +2893,7 @@
           "dominant_value": "(empty)",
           "evidence": {
             "failing": ["too_little_truth", "unconfirmed_by_truth", "near_constant", "fixed_by_subclass"],
-            "measures": {"bars": {"confirming_min": 12, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 600, "valued": 24, "valued_in_set_weighted": {"dev": 8}, "valued_weighted": 12},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 25}, "confirming": 0, "documents": 352, "valued": 24, "valued_in_set_weighted": {"dev": 8}, "valued_weighted": 12},
             "verdict": "fail"
           },
           "labelled": 291,
@@ -3216,7 +3216,7 @@
           "dominant_value": "(empty)",
           "evidence": {
             "failing": ["too_little_truth", "unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 12, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 600, "valued": 28, "valued_in_set_weighted": {"dev": 14}, "valued_weighted": 14},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 25}, "confirming": 0, "documents": 352, "valued": 28, "valued_in_set_weighted": {"dev": 14}, "valued_weighted": 14},
             "verdict": "fail"
           },
           "labelled": 37,
@@ -3539,7 +3539,7 @@
           "dominant_value": "list of 2, sha256:b53db32cc9e1",
           "evidence": {
             "failing": ["unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 12, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 600, "valued": 86, "valued_in_set_weighted": {"dev": 39.5}, "valued_weighted": 43},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 25}, "confirming": 0, "documents": 352, "valued": 86, "valued_in_set_weighted": {"dev": 39.5}, "valued_weighted": 43},
             "verdict": "fail"
           },
           "labelled": 86,
@@ -3862,7 +3862,7 @@
           "dominant_value": "list of 4, sha256:32375ac7b954",
           "evidence": {
             "failing": ["free_text", "unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 12, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 600, "valued": 312, "valued_in_set_weighted": {"dev": 110}, "valued_weighted": 156},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 25}, "confirming": 0, "documents": 352, "valued": 312, "valued_in_set_weighted": {"dev": 110}, "valued_weighted": 156},
             "verdict": "fail"
           },
           "labelled": 312,
@@ -4185,7 +4185,7 @@
           "dominant_value": "(empty)",
           "evidence": {
             "failing": ["free_text", "unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 12, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 600, "valued": 258, "valued_in_set_weighted": {"dev": 92.5}, "valued_weighted": 129},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 25}, "confirming": 0, "documents": 352, "valued": 258, "valued_in_set_weighted": {"dev": 92.5}, "valued_weighted": 129},
             "verdict": "fail"
           },
           "labelled": 323,
@@ -4508,7 +4508,7 @@
           "dominant_value": "(empty)",
           "evidence": {
             "failing": ["free_text", "too_little_truth", "unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 12, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 600, "valued": 41, "valued_in_set_weighted": {"dev": 20.5}, "valued_weighted": 20.5},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 25}, "confirming": 0, "documents": 352, "valued": 41, "valued_in_set_weighted": {"dev": 20.5}, "valued_weighted": 20.5},
             "verdict": "fail"
           },
           "labelled": 70,
@@ -4831,7 +4831,7 @@
           "dominant_value": "(empty)",
           "evidence": {
             "failing": ["unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 12, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 600, "valued": 224, "valued_in_set_weighted": {"dev": 85}, "valued_weighted": 112},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 25}, "confirming": 0, "documents": 352, "valued": 224, "valued_in_set_weighted": {"dev": 85}, "valued_weighted": 112},
             "verdict": "fail"
           },
           "labelled": 306,
@@ -5154,7 +5154,7 @@
           "dominant_value": "(empty)",
           "evidence": {
             "failing": ["free_text", "too_little_truth", "unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 12, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 600, "valued": 35, "valued_in_set_weighted": {"dev": 17.5}, "valued_weighted": 17.5},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 25}, "confirming": 0, "documents": 352, "valued": 35, "valued_in_set_weighted": {"dev": 17.5}, "valued_weighted": 17.5},
             "verdict": "fail"
           },
           "labelled": 58,
@@ -5477,7 +5477,7 @@
           "dominant_value": "(empty)",
           "evidence": {
             "failing": ["free_text", "unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 12, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 600, "valued": 164, "valued_in_set_weighted": {"dev": 60}, "valued_weighted": 82},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 25}, "confirming": 0, "documents": 352, "valued": 164, "valued_in_set_weighted": {"dev": 60}, "valued_weighted": 82},
             "verdict": "fail"
           },
           "labelled": 261,
@@ -5800,7 +5800,7 @@
           "dominant_value": "(empty)",
           "evidence": {
             "failing": ["free_text", "unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 12, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 600, "valued": 128, "valued_in_set_weighted": {"dev": 49}, "valued_weighted": 64},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 25}, "confirming": 0, "documents": 352, "valued": 128, "valued_in_set_weighted": {"dev": 49}, "valued_weighted": 64},
             "verdict": "fail"
           },
           "labelled": 321,
@@ -5847,7 +5847,7 @@
               "dominant_share": 1.0,
               "evidence": {
                 "failing": ["too_little_truth", "unconfirmed_by_truth", "near_constant"],
-                "measures": {"bars": {"confirming_min": 5, "dev_min": 3, "valued_min": 6}, "confirming": 0, "documents": 2, "valued": 1, "valued_in_set_weighted": {"dev": 0.5}, "valued_weighted": 0.5},
+                "measures": {"bars": {"confirming_min": 5, "dev_min": 3, "valued_min": 6}, "confirming": 0, "documents": 1, "valued": 1, "valued_in_set_weighted": {"dev": 0.5}, "valued_weighted": 0.5},
                 "verdict": "fail"
               },
               "labelled": 1,
@@ -5979,7 +5979,7 @@
               "dominant_share": 1.0,
               "evidence": {
                 "failing": ["free_text", "too_little_truth", "unconfirmed_by_truth", "near_constant"],
-                "measures": {"bars": {"confirming_min": 5, "dev_min": 3, "valued_min": 6}, "confirming": 0, "documents": 2, "valued": 1, "valued_in_set_weighted": {"dev": 0.5}, "valued_weighted": 0.5},
+                "measures": {"bars": {"confirming_min": 5, "dev_min": 3, "valued_min": 6}, "confirming": 0, "documents": 1, "valued": 1, "valued_in_set_weighted": {"dev": 0.5}, "valued_weighted": 0.5},
                 "verdict": "fail"
               },
               "labelled": 1,
@@ -6159,7 +6159,7 @@
               "dominant_share": 1.0,
               "evidence": {
                 "failing": ["no_truth", "too_little_truth", "unconfirmed_by_truth", "near_constant"],
-                "measures": {"bars": {"confirming_min": 6, "dev_min": 6, "valued_min": 15}, "confirming": 0, "documents": 55, "valued": 0, "valued_in_set_weighted": {"dev": 0}, "valued_weighted": 0},
+                "measures": {"bars": {"confirming_min": 5, "dev_min": 6, "valued_min": 12}, "confirming": 0, "documents": 39, "valued": 0, "valued_in_set_weighted": {"dev": 0}, "valued_weighted": 0},
                 "verdict": "fail"
               },
               "labelled": 39,
@@ -6267,7 +6267,7 @@
               "dominant_share": 0.090909,
               "evidence": {
                 "failing": ["free_text", "unconfirmed_by_truth"],
-                "measures": {"bars": {"confirming_min": 9, "dev_min": 8, "valued_min": 15}, "confirming": 0, "documents": 89, "valued": 66, "valued_in_set_weighted": {"dev": 15}, "valued_weighted": 33},
+                "measures": {"bars": {"confirming_min": 7, "dev_min": 8, "valued_min": 15}, "confirming": 0, "documents": 66, "valued": 66, "valued_in_set_weighted": {"dev": 15}, "valued_weighted": 33},
                 "verdict": "fail"
               },
               "labelled": 66,
@@ -6399,7 +6399,7 @@
               "dominant_share": 0.909091,
               "evidence": {
                 "failing": ["too_little_truth", "unconfirmed_by_truth", "near_constant"],
-                "measures": {"bars": {"confirming_min": 9, "dev_min": 8, "valued_min": 15}, "confirming": 0, "documents": 89, "valued": 6, "valued_in_set_weighted": {"dev": 1}, "valued_weighted": 3},
+                "measures": {"bars": {"confirming_min": 7, "dev_min": 8, "valued_min": 15}, "confirming": 0, "documents": 66, "valued": 6, "valued_in_set_weighted": {"dev": 1}, "valued_weighted": 3},
                 "verdict": "fail"
               },
               "labelled": 66,
@@ -6567,7 +6567,7 @@
               "dominant_share": 0.125,
               "evidence": {
                 "failing": ["unconfirmed_by_truth"],
-                "measures": {"bars": {"confirming_min": 5, "dev_min": 3, "valued_min": 8}, "confirming": 0, "documents": 26, "valued": 16, "valued_in_set_weighted": {"dev": 4.5}, "valued_weighted": 8},
+                "measures": {"bars": {"confirming_min": 5, "dev_min": 3, "valued_min": 6}, "confirming": 0, "documents": 16, "valued": 16, "valued_in_set_weighted": {"dev": 4.5}, "valued_weighted": 8},
                 "verdict": "fail"
               },
               "labelled": 16,
@@ -6699,7 +6699,7 @@
               "dominant_share": 0.125,
               "evidence": {
                 "failing": ["free_text", "unconfirmed_by_truth"],
-                "measures": {"bars": {"confirming_min": 5, "dev_min": 3, "valued_min": 8}, "confirming": 0, "documents": 26, "valued": 16, "valued_in_set_weighted": {"dev": 4.5}, "valued_weighted": 8},
+                "measures": {"bars": {"confirming_min": 5, "dev_min": 3, "valued_min": 6}, "confirming": 0, "documents": 16, "valued": 16, "valued_in_set_weighted": {"dev": 4.5}, "valued_weighted": 8},
                 "verdict": "fail"
               },
               "labelled": 16,
@@ -6759,7 +6759,7 @@
               "dominant_share": 0.071429,
               "evidence": {
                 "failing": ["free_text", "unconfirmed_by_truth"],
-                "measures": {"bars": {"confirming_min": 8, "dev_min": 8, "valued_min": 15}, "confirming": 0, "documents": 72, "valued": 40, "valued_in_set_weighted": {"dev": 12}, "valued_weighted": 20},
+                "measures": {"bars": {"confirming_min": 5, "dev_min": 8, "valued_min": 13}, "confirming": 0, "documents": 43, "valued": 40, "valued_in_set_weighted": {"dev": 12}, "valued_weighted": 20},
                 "verdict": "fail"
               },
               "labelled": 42,
@@ -6951,7 +6951,7 @@
               "dominant_share": 0.051282,
               "evidence": {
                 "failing": ["free_text", "unconfirmed_by_truth"],
-                "measures": {"bars": {"confirming_min": 6, "dev_min": 6, "valued_min": 15}, "confirming": 0, "documents": 55, "valued": 37, "valued_in_set_weighted": {"dev": 8.5}, "valued_weighted": 18.5},
+                "measures": {"bars": {"confirming_min": 5, "dev_min": 6, "valued_min": 12}, "confirming": 0, "documents": 39, "valued": 37, "valued_in_set_weighted": {"dev": 8.5}, "valued_weighted": 18.5},
                 "verdict": "fail"
               },
               "labelled": 39,
@@ -7047,7 +7047,7 @@
               "dominant_share": 0.5,
               "evidence": {
                 "failing": ["too_little_truth", "unconfirmed_by_truth"],
-                "measures": {"bars": {"confirming_min": 5, "dev_min": 6, "valued_min": 13}, "confirming": 0, "documents": 42, "valued": 10, "valued_in_set_weighted": {"dev": 5}, "valued_weighted": 5},
+                "measures": {"bars": {"confirming_min": 5, "dev_min": 6, "valued_min": 6}, "confirming": 0, "documents": 20, "valued": 10, "valued_in_set_weighted": {"dev": 5}, "valued_weighted": 5},
                 "verdict": "fail"
               },
               "labelled": 20,
@@ -7088,7 +7088,7 @@
               "dominant_share": 0.410256,
               "evidence": {
                 "failing": ["too_little_truth", "unconfirmed_by_truth"],
-                "measures": {"bars": {"confirming_min": 6, "dev_min": 6, "valued_min": 15}, "confirming": 0, "documents": 55, "valued": 23, "valued_in_set_weighted": {"dev": 6}, "valued_weighted": 11.5},
+                "measures": {"bars": {"confirming_min": 5, "dev_min": 6, "valued_min": 12}, "confirming": 0, "documents": 39, "valued": 23, "valued_in_set_weighted": {"dev": 6}, "valued_weighted": 11.5},
                 "verdict": "fail"
               },
               "labelled": 39,
@@ -7267,7 +7267,7 @@
           "dominant_value": "(empty)",
           "evidence": {
             "failing": ["unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 30}, "confirming": 2, "documents": 444, "valued": 173, "valued_in_set_weighted": {"dev": 51}, "valued_weighted": 87.5},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 20}, "confirming": 2, "documents": 282, "valued": 173, "valued_in_set_weighted": {"dev": 51}, "valued_weighted": 87.5},
             "verdict": "fail"
           },
           "labelled": 282,
@@ -7398,7 +7398,7 @@
           "dominant_value": "string of 18 chars, sha256:08ddbd1c427d",
           "evidence": {
             "failing": [],
-            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 30}, "confirming": 260, "documents": 444, "valued": 279, "valued_in_set_weighted": {"dev": 152}, "valued_weighted": 269.5},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 20}, "confirming": 260, "documents": 282, "valued": 279, "valued_in_set_weighted": {"dev": 152}, "valued_weighted": 269.5},
             "verdict": "pass"
           },
           "labelled": 282,
@@ -7506,7 +7506,7 @@
               "dominant_share": 0.740741,
               "evidence": {
                 "failing": ["too_little_truth", "unconfirmed_by_truth"],
-                "measures": {"bars": {"confirming_min": 5, "dev_min": 6, "valued_min": 15}, "confirming": 0, "documents": 48, "valued": 7, "valued_in_set_weighted": {"dev": 1.5}, "valued_weighted": 3.5},
+                "measures": {"bars": {"confirming_min": 5, "dev_min": 6, "valued_min": 9}, "confirming": 0, "documents": 27, "valued": 7, "valued_in_set_weighted": {"dev": 1.5}, "valued_weighted": 3.5},
                 "verdict": "fail"
               },
               "labelled": 27,
@@ -7626,7 +7626,7 @@
               "dominant_share": 1.0,
               "evidence": {
                 "failing": ["no_truth", "too_little_truth", "unconfirmed_by_truth", "near_constant"],
-                "measures": {"bars": {"confirming_min": 5, "dev_min": 3, "valued_min": 8}, "confirming": 0, "documents": 26, "valued": 0, "valued_in_set_weighted": {"dev": 0}, "valued_weighted": 0},
+                "measures": {"bars": {"confirming_min": 5, "dev_min": 3, "valued_min": 6}, "confirming": 0, "documents": 16, "valued": 0, "valued_in_set_weighted": {"dev": 0}, "valued_weighted": 0},
                 "verdict": "fail"
               },
               "labelled": 16,
@@ -7793,7 +7793,7 @@
           "dominant_value": "(empty)",
           "evidence": {
             "failing": ["too_little_truth", "unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 444, "valued": 23, "valued_in_set_weighted": {"dev": 6.5}, "valued_weighted": 11.5},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 20}, "confirming": 0, "documents": 282, "valued": 23, "valued_in_set_weighted": {"dev": 6.5}, "valued_weighted": 11.5},
             "verdict": "fail"
           },
           "labelled": 184,
@@ -7865,7 +7865,7 @@
               "dominant_share": 0.72973,
               "evidence": {
                 "failing": ["too_little_truth", "unconfirmed_by_truth"],
-                "measures": {"bars": {"confirming_min": 6, "dev_min": 6, "valued_min": 15}, "confirming": 0, "documents": 57, "valued": 10, "valued_in_set_weighted": {"dev": 3.5}, "valued_weighted": 5},
+                "measures": {"bars": {"confirming_min": 5, "dev_min": 6, "valued_min": 12}, "confirming": 0, "documents": 37, "valued": 10, "valued_in_set_weighted": {"dev": 3.5}, "valued_weighted": 5},
                 "verdict": "fail"
               },
               "labelled": 37,
@@ -8033,7 +8033,7 @@
               "dominant_share": 0.481481,
               "evidence": {
                 "failing": ["too_little_truth", "unconfirmed_by_truth"],
-                "measures": {"bars": {"confirming_min": 5, "dev_min": 6, "valued_min": 15}, "confirming": 0, "documents": 48, "valued": 14, "valued_in_set_weighted": {"dev": 4.5}, "valued_weighted": 7},
+                "measures": {"bars": {"confirming_min": 5, "dev_min": 6, "valued_min": 9}, "confirming": 0, "documents": 27, "valued": 14, "valued_in_set_weighted": {"dev": 4.5}, "valued_weighted": 7},
                 "verdict": "fail"
               },
               "labelled": 27,
@@ -8081,7 +8081,7 @@
               "dominant_share": 0.604651,
               "evidence": {
                 "failing": ["too_little_truth", "unconfirmed_by_truth"],
-                "measures": {"bars": {"confirming_min": 8, "dev_min": 8, "valued_min": 15}, "confirming": 0, "documents": 72, "valued": 17, "valued_in_set_weighted": {"dev": 4.5}, "valued_weighted": 8.5},
+                "measures": {"bars": {"confirming_min": 5, "dev_min": 8, "valued_min": 13}, "confirming": 0, "documents": 43, "valued": 17, "valued_in_set_weighted": {"dev": 4.5}, "valued_weighted": 8.5},
                 "verdict": "fail"
               },
               "labelled": 43,
@@ -8296,8 +8296,8 @@
               "documents_by_set": {"calibration": 9, "dev": 18, "heldout": 21, "heldout-retired": 0, "pool": 0},
               "dominant_share": 0.37037,
               "evidence": {
-                "failing": ["too_little_truth", "unconfirmed_by_truth"],
-                "measures": {"bars": {"confirming_min": 5, "dev_min": 6, "valued_min": 15}, "confirming": 0, "documents": 48, "valued": 26, "valued_in_set_weighted": {"dev": 8.5}, "valued_weighted": 13},
+                "failing": ["unconfirmed_by_truth"],
+                "measures": {"bars": {"confirming_min": 5, "dev_min": 6, "valued_min": 9}, "confirming": 0, "documents": 27, "valued": 26, "valued_in_set_weighted": {"dev": 8.5}, "valued_weighted": 13},
                 "verdict": "fail"
               },
               "labelled": 27,
@@ -8323,7 +8323,7 @@
           },
           "dominant_share": 0.37037,
           "dominant_value": "string of 19 chars, sha256:e00c91f29e2b",
-          "evidence": {"failing": ["too_little_truth", "unconfirmed_by_truth"], "verdict": "fail"},
+          "evidence": {"failing": ["unconfirmed_by_truth"], "verdict": "fail"},
           "labelled": 27,
           "labelled_by_set": {"calibration": 9, "dev": 18, "heldout": 1, "heldout-retired": 0, "pool": 0},
           "labelled_by_tier": {"gold": 0, "ground_truth": 0, "silver": 27},
@@ -8452,7 +8452,7 @@
           "dominant_value": "string of 16 chars, sha256:5e97333bb931",
           "evidence": {
             "failing": ["descriptive", "fixed_by_subclass"],
-            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 30}, "confirming": 282, "documents": 444, "valued": 282, "valued_in_set_weighted": {"dev": 160}, "valued_weighted": 282},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 20}, "confirming": 282, "documents": 282, "valued": 282, "valued_in_set_weighted": {"dev": 160}, "valued_weighted": 282},
             "verdict": "fail"
           },
           "labelled": 282,
@@ -8583,7 +8583,7 @@
           "dominant_value": "string of 8 chars, sha256:4f77490bc70d",
           "evidence": {
             "failing": ["unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 444, "valued": 228, "valued_in_set_weighted": {"dev": 63}, "valued_weighted": 114},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 20}, "confirming": 0, "documents": 282, "valued": 228, "valued_in_set_weighted": {"dev": 63}, "valued_weighted": 114},
             "verdict": "fail"
           },
           "labelled": 257,
@@ -8714,7 +8714,7 @@
           "dominant_value": "list of 2, sha256:a42c78af873e",
           "evidence": {
             "failing": ["descriptive"],
-            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 30}, "confirming": 282, "documents": 444, "valued": 282, "valued_in_set_weighted": {"dev": 160}, "valued_weighted": 282},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 20}, "confirming": 282, "documents": 282, "valued": 282, "valued_in_set_weighted": {"dev": 160}, "valued_weighted": 282},
             "verdict": "fail"
           },
           "labelled": 282,
@@ -8762,7 +8762,7 @@
               "dominant_share": 0.4,
               "evidence": {
                 "failing": ["too_little_truth", "unconfirmed_by_truth"],
-                "measures": {"bars": {"confirming_min": 5, "dev_min": 6, "valued_min": 13}, "confirming": 0, "documents": 42, "valued": 12, "valued_in_set_weighted": {"dev": 5.5}, "valued_weighted": 6},
+                "measures": {"bars": {"confirming_min": 5, "dev_min": 6, "valued_min": 6}, "confirming": 0, "documents": 20, "valued": 12, "valued_in_set_weighted": {"dev": 5.5}, "valued_weighted": 6},
                 "verdict": "fail"
               },
               "labelled": 20,
@@ -8918,7 +8918,7 @@
               "dominant_share": 0.888889,
               "evidence": {
                 "failing": ["too_little_truth", "unconfirmed_by_truth"],
-                "measures": {"bars": {"confirming_min": 6, "dev_min": 6, "valued_min": 15}, "confirming": 0, "documents": 57, "valued": 4, "valued_in_set_weighted": {"dev": 1}, "valued_weighted": 2},
+                "measures": {"bars": {"confirming_min": 5, "dev_min": 6, "valued_min": 12}, "confirming": 0, "documents": 37, "valued": 4, "valued_in_set_weighted": {"dev": 1}, "valued_weighted": 2},
                 "verdict": "fail"
               },
               "labelled": 36,
@@ -9061,8 +9061,8 @@
               "documents_by_set": {"calibration": 20, "dev": 19, "heldout": 16, "heldout-retired": 0, "pool": 0},
               "dominant_share": 0.384615,
               "evidence": {
-                "failing": ["too_little_truth", "unconfirmed_by_truth"],
-                "measures": {"bars": {"confirming_min": 6, "dev_min": 6, "valued_min": 15}, "confirming": 0, "documents": 55, "valued": 24, "valued_in_set_weighted": {"dev": 6}, "valued_weighted": 12},
+                "failing": ["unconfirmed_by_truth"],
+                "measures": {"bars": {"confirming_min": 5, "dev_min": 6, "valued_min": 12}, "confirming": 0, "documents": 39, "valued": 24, "valued_in_set_weighted": {"dev": 6}, "valued_weighted": 12},
                 "verdict": "fail"
               },
               "labelled": 39,
@@ -9112,7 +9112,7 @@
           },
           "dominant_share": 0.384615,
           "dominant_value": "(empty)",
-          "evidence": {"failing": ["too_little_truth", "unconfirmed_by_truth"], "verdict": "fail"},
+          "evidence": {"failing": ["unconfirmed_by_truth"], "verdict": "fail"},
           "labelled": 39,
           "labelled_by_set": {"calibration": 20, "dev": 19, "heldout": 0, "heldout-retired": 0, "pool": 0},
           "labelled_by_tier": {"gold": 0, "ground_truth": 0, "silver": 39},
@@ -9350,7 +9350,7 @@
               "dominant_share": 0.125,
               "evidence": {
                 "failing": ["unconfirmed_by_truth"],
-                "measures": {"bars": {"confirming_min": 5, "dev_min": 3, "valued_min": 8}, "confirming": 0, "documents": 26, "valued": 16, "valued_in_set_weighted": {"dev": 4.5}, "valued_weighted": 8},
+                "measures": {"bars": {"confirming_min": 5, "dev_min": 3, "valued_min": 6}, "confirming": 0, "documents": 16, "valued": 16, "valued_in_set_weighted": {"dev": 4.5}, "valued_weighted": 8},
                 "verdict": "fail"
               },
               "labelled": 16,
@@ -9458,7 +9458,7 @@
               "dominant_share": 0.65625,
               "evidence": {
                 "failing": ["too_little_truth", "unconfirmed_by_truth"],
-                "measures": {"bars": {"confirming_min": 6, "dev_min": 6, "valued_min": 15}, "confirming": 0, "documents": 57, "valued": 11, "valued_in_set_weighted": {"dev": 3.5}, "valued_weighted": 5.5},
+                "measures": {"bars": {"confirming_min": 5, "dev_min": 6, "valued_min": 12}, "confirming": 0, "documents": 37, "valued": 11, "valued_in_set_weighted": {"dev": 3.5}, "valued_weighted": 5.5},
                 "verdict": "fail"
               },
               "labelled": 32,
@@ -9578,7 +9578,7 @@
               "dominant_share": 0.893939,
               "evidence": {
                 "failing": ["too_little_truth", "unconfirmed_by_truth"],
-                "measures": {"bars": {"confirming_min": 9, "dev_min": 8, "valued_min": 15}, "confirming": 0, "documents": 89, "valued": 7, "valued_in_set_weighted": {"dev": 3}, "valued_weighted": 3.5},
+                "measures": {"bars": {"confirming_min": 7, "dev_min": 8, "valued_min": 15}, "confirming": 0, "documents": 66, "valued": 7, "valued_in_set_weighted": {"dev": 3}, "valued_weighted": 3.5},
                 "verdict": "fail"
               },
               "labelled": 66,
@@ -9781,7 +9781,7 @@
           "dominant_value": "string of 5 chars, sha256:d448c0e0f65d",
           "evidence": {
             "failing": ["fixed_by_subclass"],
-            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 30}, "confirming": 282, "documents": 444, "valued": 282, "valued_in_set_weighted": {"dev": 160}, "valued_weighted": 282},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 20}, "confirming": 282, "documents": 282, "valued": 282, "valued_in_set_weighted": {"dev": 160}, "valued_weighted": 282},
             "verdict": "fail"
           },
           "labelled": 282,
@@ -9805,7 +9805,7 @@
               "dominant_share": 0.209302,
               "evidence": {
                 "failing": ["unconfirmed_by_truth"],
-                "measures": {"bars": {"confirming_min": 8, "dev_min": 8, "valued_min": 15}, "confirming": 0, "documents": 72, "valued": 34, "valued_in_set_weighted": {"dev": 9.5}, "valued_weighted": 17},
+                "measures": {"bars": {"confirming_min": 5, "dev_min": 8, "valued_min": 13}, "confirming": 0, "documents": 43, "valued": 34, "valued_in_set_weighted": {"dev": 9.5}, "valued_weighted": 17},
                 "verdict": "fail"
               },
               "labelled": 43,
@@ -9966,7 +9966,7 @@
               "dominant_share": 1.0,
               "evidence": {
                 "failing": ["free_text", "too_little_truth", "unconfirmed_by_truth", "near_constant"],
-                "measures": {"bars": {"confirming_min": 5, "dev_min": 3, "valued_min": 6}, "confirming": 0, "documents": 2, "valued": 1, "valued_in_set_weighted": {"dev": 0.5}, "valued_weighted": 0.5},
+                "measures": {"bars": {"confirming_min": 5, "dev_min": 3, "valued_min": 6}, "confirming": 0, "documents": 1, "valued": 1, "valued_in_set_weighted": {"dev": 0.5}, "valued_weighted": 0.5},
                 "verdict": "fail"
               },
               "labelled": 1,
@@ -10170,7 +10170,7 @@
               "dominant_share": 0.962963,
               "evidence": {
                 "failing": ["too_little_truth", "unconfirmed_by_truth", "near_constant"],
-                "measures": {"bars": {"confirming_min": 5, "dev_min": 6, "valued_min": 15}, "confirming": 0, "documents": 48, "valued": 1, "valued_in_set_weighted": {"dev": 0.5}, "valued_weighted": 0.5},
+                "measures": {"bars": {"confirming_min": 5, "dev_min": 6, "valued_min": 9}, "confirming": 0, "documents": 27, "valued": 1, "valued_in_set_weighted": {"dev": 0.5}, "valued_weighted": 0.5},
                 "verdict": "fail"
               },
               "labelled": 27,
@@ -10301,8 +10301,8 @@
               "documents_by_set": {"calibration": 9, "dev": 18, "heldout": 21, "heldout-retired": 0, "pool": 0},
               "dominant_share": 0.074074,
               "evidence": {
-                "failing": ["free_text", "too_little_truth", "unconfirmed_by_truth"],
-                "measures": {"bars": {"confirming_min": 5, "dev_min": 6, "valued_min": 15}, "confirming": 0, "documents": 48, "valued": 26, "valued_in_set_weighted": {"dev": 9}, "valued_weighted": 13},
+                "failing": ["free_text", "unconfirmed_by_truth"],
+                "measures": {"bars": {"confirming_min": 5, "dev_min": 6, "valued_min": 9}, "confirming": 0, "documents": 27, "valued": 26, "valued_in_set_weighted": {"dev": 9}, "valued_weighted": 13},
                 "verdict": "fail"
               },
               "labelled": 27,
@@ -10328,7 +10328,7 @@
           },
           "dominant_share": 0.074074,
           "dominant_value": "string of 75 chars, sha256:ea9d8ab32f60",
-          "evidence": {"failing": ["free_text", "too_little_truth", "unconfirmed_by_truth"], "verdict": "fail"},
+          "evidence": {"failing": ["free_text", "unconfirmed_by_truth"], "verdict": "fail"},
           "labelled": 27,
           "labelled_by_set": {"calibration": 9, "dev": 18, "heldout": 0, "heldout-retired": 0, "pool": 0},
           "labelled_by_tier": {"gold": 0, "ground_truth": 0, "silver": 27},
@@ -10397,8 +10397,8 @@
               "documents_by_set": {"calibration": 17, "dev": 20, "heldout": 20, "heldout-retired": 0, "pool": 0},
               "dominant_share": 0.222222,
               "evidence": {
-                "failing": ["too_little_truth", "unconfirmed_by_truth"],
-                "measures": {"bars": {"confirming_min": 6, "dev_min": 6, "valued_min": 15}, "confirming": 0, "documents": 57, "valued": 28, "valued_in_set_weighted": {"dev": 8}, "valued_weighted": 14},
+                "failing": ["unconfirmed_by_truth"],
+                "measures": {"bars": {"confirming_min": 5, "dev_min": 6, "valued_min": 12}, "confirming": 0, "documents": 37, "valued": 28, "valued_in_set_weighted": {"dev": 8}, "valued_weighted": 14},
                 "verdict": "fail"
               },
               "labelled": 36,
@@ -10460,7 +10460,7 @@
           },
           "dominant_share": 0.222222,
           "dominant_value": "(empty)",
-          "evidence": {"failing": ["too_little_truth", "unconfirmed_by_truth"], "verdict": "fail"},
+          "evidence": {"failing": ["unconfirmed_by_truth"], "verdict": "fail"},
           "labelled": 36,
           "labelled_by_set": {"calibration": 16, "dev": 20, "heldout": 1, "heldout-retired": 0, "pool": 0},
           "labelled_by_tier": {"gold": 0, "ground_truth": 0, "silver": 36},
@@ -10589,7 +10589,7 @@
           "dominant_value": "(empty)",
           "evidence": {
             "failing": ["unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 30}, "confirming": 1, "documents": 444, "valued": 176, "valued_in_set_weighted": {"dev": 49.5}, "valued_weighted": 88.5},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 20}, "confirming": 1, "documents": 282, "valued": 176, "valued_in_set_weighted": {"dev": 49.5}, "valued_weighted": 88.5},
             "verdict": "fail"
           },
           "labelled": 265,
@@ -10720,7 +10720,7 @@
           "dominant_value": "string of 46 chars, sha256:a3b640104ae1",
           "evidence": {
             "failing": ["free_text", "descriptive"],
-            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 30}, "confirming": 282, "documents": 444, "valued": 282, "valued_in_set_weighted": {"dev": 160}, "valued_weighted": 282},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 10, "valued_min": 20}, "confirming": 282, "documents": 282, "valued": 282, "valued_in_set_weighted": {"dev": 160}, "valued_weighted": 282},
             "verdict": "fail"
           },
           "labelled": 282,
@@ -10840,7 +10840,7 @@
               "dominant_share": 0.030303,
               "evidence": {
                 "failing": ["unconfirmed_by_truth"],
-                "measures": {"bars": {"confirming_min": 6, "dev_min": 6, "valued_min": 15}, "confirming": 0, "documents": 53, "valued": 33, "valued_in_set_weighted": {"dev": 10}, "valued_weighted": 16.5},
+                "measures": {"bars": {"confirming_min": 5, "dev_min": 6, "valued_min": 10}, "confirming": 0, "documents": 33, "valued": 33, "valued_in_set_weighted": {"dev": 10}, "valued_weighted": 16.5},
                 "verdict": "fail"
               },
               "labelled": 33,
@@ -10972,7 +10972,7 @@
               "dominant_share": 0.121212,
               "evidence": {
                 "failing": ["unconfirmed_by_truth"],
-                "measures": {"bars": {"confirming_min": 6, "dev_min": 6, "valued_min": 15}, "confirming": 0, "documents": 53, "valued": 31, "valued_in_set_weighted": {"dev": 9.5}, "valued_weighted": 15.5},
+                "measures": {"bars": {"confirming_min": 5, "dev_min": 6, "valued_min": 10}, "confirming": 0, "documents": 33, "valued": 31, "valued_in_set_weighted": {"dev": 9.5}, "valued_weighted": 15.5},
                 "verdict": "fail"
               },
               "labelled": 33,
@@ -11056,7 +11056,7 @@
               "dominant_share": 0.243243,
               "evidence": {
                 "failing": ["unconfirmed_by_truth"],
-                "measures": {"bars": {"confirming_min": 6, "dev_min": 6, "valued_min": 15}, "confirming": 0, "documents": 57, "valued": 37, "valued_in_set_weighted": {"dev": 10}, "valued_weighted": 18.5},
+                "measures": {"bars": {"confirming_min": 5, "dev_min": 6, "valued_min": 12}, "confirming": 0, "documents": 37, "valued": 37, "valued_in_set_weighted": {"dev": 10}, "valued_weighted": 18.5},
                 "verdict": "fail"
               },
               "labelled": 37,
@@ -11135,7 +11135,7 @@
       },
       "passing_fields": ["entity_name"],
       "subclass_documents": {"articles_of_incorporation": 72, "board_resolution": 2, "bylaws": 42, "charter_amendment": 89, "indenture": 57, "officer_certificate": 55, "powers_of_attorney": 26, "rights_instrument": 48, "subsidiary_list": 53},
-      "unconfirmed_only_fields": ["attorneys_in_fact", "effective_date", "jurisdiction", "principal", "signatories", "subsidiaries", "subsidiary_jurisdictions", "trustee"],
+      "unconfirmed_only_fields": ["attorneys_in_fact", "effective_date", "instrument_kind", "jurisdiction", "officer_title", "principal", "securities_series", "signatories", "subsidiaries", "subsidiary_jurisdictions", "trustee"],
       "unverified_document_ids": ["DOC-033adce2fbdff0ec", "DOC-4a8f1db0546e42be", "DOC-5c087a08edcb4a91", "DOC-691191d21d96b75d", "DOC-e00ef4799dbd6b37", "DOC-ea4b0e70dc4677d1"],
       "unverified_documents": 6,
       "verified_documents": 444,
@@ -11246,7 +11246,7 @@
           "dominant_value": "(empty)",
           "evidence": {
             "failing": ["free_text", "unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 20, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 1000, "valued": 298, "valued_in_set_weighted": {"dev": 38.5}, "valued_weighted": 149},
+            "measures": {"bars": {"confirming_min": 16, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 751, "valued": 298, "valued_in_set_weighted": {"dev": 38.5}, "valued_weighted": 149},
             "verdict": "fail"
           },
           "labelled": 751,
@@ -11365,7 +11365,7 @@
           "dominant_value": "(empty)",
           "evidence": {
             "failing": ["free_text", "unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 20, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 1000, "valued": 277, "valued_in_set_weighted": {"dev": 39}, "valued_weighted": 138.5},
+            "measures": {"bars": {"confirming_min": 16, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 751, "valued": 277, "valued_in_set_weighted": {"dev": 39}, "valued_weighted": 138.5},
             "verdict": "fail"
           },
           "labelled": 751,
@@ -11484,7 +11484,7 @@
           "dominant_value": "(empty)",
           "evidence": {
             "failing": ["unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 20, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 1000, "valued": 459, "valued_in_set_weighted": {"dev": 58}, "valued_weighted": 229.5},
+            "measures": {"bars": {"confirming_min": 16, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 751, "valued": 459, "valued_in_set_weighted": {"dev": 58}, "valued_weighted": 229.5},
             "verdict": "fail"
           },
           "labelled": 751,
@@ -11603,7 +11603,7 @@
           "dominant_value": "string of 5 chars, sha256:d55b99efba68",
           "evidence": {
             "failing": ["unconfirmed_by_truth", "fixed_by_subclass"],
-            "measures": {"bars": {"confirming_min": 20, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 1000, "valued": 232, "valued_in_set_weighted": {"dev": 44.5}, "valued_weighted": 116},
+            "measures": {"bars": {"confirming_min": 16, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 751, "valued": 232, "valued_in_set_weighted": {"dev": 44.5}, "valued_weighted": 116},
             "verdict": "fail"
           },
           "labelled": 232,
@@ -11722,7 +11722,7 @@
           "dominant_value": "string of 16 chars, sha256:753e93c7763e",
           "evidence": {
             "failing": ["free_text"],
-            "measures": {"bars": {"confirming_min": 20, "dev_min": 10, "valued_min": 30}, "confirming": 751, "documents": 1000, "valued": 751, "valued_in_set_weighted": {"dev": 201}, "valued_weighted": 751},
+            "measures": {"bars": {"confirming_min": 16, "dev_min": 10, "valued_min": 30}, "confirming": 751, "documents": 751, "valued": 751, "valued_in_set_weighted": {"dev": 201}, "valued_weighted": 751},
             "verdict": "fail"
           },
           "labelled": 751,
@@ -11841,7 +11841,7 @@
           "dominant_value": "(empty)",
           "evidence": {
             "failing": ["no_truth", "too_little_truth", "unconfirmed_by_truth", "near_constant", "fixed_by_subclass"],
-            "measures": {"bars": {"confirming_min": 20, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 1000, "valued": 0, "valued_in_set_weighted": {"dev": 0}, "valued_weighted": 0},
+            "measures": {"bars": {"confirming_min": 16, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 751, "valued": 0, "valued_in_set_weighted": {"dev": 0}, "valued_weighted": 0},
             "verdict": "fail"
           },
           "labelled": 751,
@@ -11960,7 +11960,7 @@
           "dominant_value": "string of 7 chars, sha256:8869ad22943e",
           "evidence": {
             "failing": ["descriptive"],
-            "measures": {"bars": {"confirming_min": 20, "dev_min": 10, "valued_min": 30}, "confirming": 751, "documents": 1000, "valued": 751, "valued_in_set_weighted": {"dev": 201}, "valued_weighted": 751},
+            "measures": {"bars": {"confirming_min": 16, "dev_min": 10, "valued_min": 30}, "confirming": 751, "documents": 751, "valued": 751, "valued_in_set_weighted": {"dev": 201}, "valued_weighted": 751},
             "verdict": "fail"
           },
           "labelled": 751,
@@ -12079,7 +12079,7 @@
           "dominant_value": "list of 5, sha256:77b9376af296",
           "evidence": {
             "failing": ["descriptive"],
-            "measures": {"bars": {"confirming_min": 20, "dev_min": 10, "valued_min": 30}, "confirming": 751, "documents": 1000, "valued": 751, "valued_in_set_weighted": {"dev": 201}, "valued_weighted": 751},
+            "measures": {"bars": {"confirming_min": 16, "dev_min": 10, "valued_min": 30}, "confirming": 751, "documents": 751, "valued": 751, "valued_in_set_weighted": {"dev": 201}, "valued_weighted": 751},
             "verdict": "fail"
           },
           "labelled": 751,
@@ -12198,7 +12198,7 @@
           "dominant_value": "(empty)",
           "evidence": {
             "failing": ["unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 20, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 1000, "valued": 555, "valued_in_set_weighted": {"dev": 73.5}, "valued_weighted": 277.5},
+            "measures": {"bars": {"confirming_min": 16, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 751, "valued": 555, "valued_in_set_weighted": {"dev": 73.5}, "valued_weighted": 277.5},
             "verdict": "fail"
           },
           "labelled": 751,
@@ -12317,7 +12317,7 @@
           "dominant_value": "(empty)",
           "evidence": {
             "failing": ["unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 20, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 1000, "valued": 649, "valued_in_set_weighted": {"dev": 85.5}, "valued_weighted": 324.5},
+            "measures": {"bars": {"confirming_min": 16, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 751, "valued": 649, "valued_in_set_weighted": {"dev": 85.5}, "valued_weighted": 324.5},
             "verdict": "fail"
           },
           "labelled": 751,
@@ -12436,7 +12436,7 @@
           "dominant_value": "string of 7 chars, sha256:9d3b02424c51",
           "evidence": {
             "failing": ["free_text"],
-            "measures": {"bars": {"confirming_min": 20, "dev_min": 10, "valued_min": 30}, "confirming": 751, "documents": 1000, "valued": 751, "valued_in_set_weighted": {"dev": 201}, "valued_weighted": 751},
+            "measures": {"bars": {"confirming_min": 16, "dev_min": 10, "valued_min": 30}, "confirming": 751, "documents": 751, "valued": 751, "valued_in_set_weighted": {"dev": 201}, "valued_weighted": 751},
             "verdict": "fail"
           },
           "labelled": 751,
@@ -12555,7 +12555,7 @@
           "dominant_value": "string of 43 chars, sha256:381c0a049338",
           "evidence": {
             "failing": ["free_text", "descriptive"],
-            "measures": {"bars": {"confirming_min": 20, "dev_min": 10, "valued_min": 30}, "confirming": 751, "documents": 1000, "valued": 751, "valued_in_set_weighted": {"dev": 201}, "valued_weighted": 751},
+            "measures": {"bars": {"confirming_min": 16, "dev_min": 10, "valued_min": 30}, "confirming": 751, "documents": 751, "valued": 751, "valued_in_set_weighted": {"dev": 201}, "valued_weighted": 751},
             "verdict": "fail"
           },
           "labelled": 751,
@@ -12674,7 +12674,7 @@
           "dominant_value": "string of 7 chars, sha256:82f552a6a429",
           "evidence": {
             "failing": ["unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 20, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 1000, "valued": 751, "valued_in_set_weighted": {"dev": 100.5}, "valued_weighted": 375.5},
+            "measures": {"bars": {"confirming_min": 16, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 751, "valued": 751, "valued_in_set_weighted": {"dev": 100.5}, "valued_weighted": 375.5},
             "verdict": "fail"
           },
           "labelled": 751,
@@ -12780,7 +12780,7 @@
           "dominant_value": "(empty)",
           "evidence": {
             "failing": [],
-            "measures": {"bars": {"confirming_min": 20, "dev_min": 10, "valued_min": 30}, "confirming": 112, "documents": 1100, "valued": 112, "valued_in_set_weighted": {"dev": 31}, "valued_weighted": 112},
+            "measures": {"bars": {"confirming_min": 17, "dev_min": 10, "valued_min": 30}, "confirming": 112, "documents": 820, "valued": 112, "valued_in_set_weighted": {"dev": 31}, "valued_weighted": 112},
             "verdict": "pass"
           },
           "labelled": 820,
@@ -12875,7 +12875,7 @@
           "dominant_value": null,
           "evidence": {
             "failing": ["free_text", "no_truth", "too_little_truth", "unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 20, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 1100, "valued": 0, "valued_in_set_weighted": {"dev": 0}, "valued_weighted": 0},
+            "measures": {"bars": {"confirming_min": 17, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 820, "valued": 0, "valued_in_set_weighted": {"dev": 0}, "valued_weighted": 0},
             "verdict": "fail"
           },
           "labelled": 0,
@@ -12970,7 +12970,7 @@
           "dominant_value": "string of 15 chars, sha256:3ca68b1d7630",
           "evidence": {
             "failing": [],
-            "measures": {"bars": {"confirming_min": 20, "dev_min": 10, "valued_min": 30}, "confirming": 820, "documents": 1100, "valued": 820, "valued_in_set_weighted": {"dev": 229}, "valued_weighted": 820},
+            "measures": {"bars": {"confirming_min": 17, "dev_min": 10, "valued_min": 30}, "confirming": 820, "documents": 820, "valued": 820, "valued_in_set_weighted": {"dev": 229}, "valued_weighted": 820},
             "verdict": "pass"
           },
           "labelled": 820,
@@ -13065,7 +13065,7 @@
           "dominant_value": "string of 6 chars, sha256:69b7c75b4a02",
           "evidence": {
             "failing": ["fixed_by_subclass"],
-            "measures": {"bars": {"confirming_min": 20, "dev_min": 10, "valued_min": 30}, "confirming": 820, "documents": 1100, "valued": 820, "valued_in_set_weighted": {"dev": 229}, "valued_weighted": 820},
+            "measures": {"bars": {"confirming_min": 17, "dev_min": 10, "valued_min": 30}, "confirming": 820, "documents": 820, "valued": 820, "valued_in_set_weighted": {"dev": 229}, "valued_weighted": 820},
             "verdict": "fail"
           },
           "labelled": 820,
@@ -13160,7 +13160,7 @@
           "dominant_value": "string of 4 chars, sha256:95d90d488a0d",
           "evidence": {
             "failing": [],
-            "measures": {"bars": {"confirming_min": 20, "dev_min": 10, "valued_min": 30}, "confirming": 820, "documents": 1100, "valued": 820, "valued_in_set_weighted": {"dev": 229}, "valued_weighted": 820},
+            "measures": {"bars": {"confirming_min": 17, "dev_min": 10, "valued_min": 30}, "confirming": 820, "documents": 820, "valued": 820, "valued_in_set_weighted": {"dev": 229}, "valued_weighted": 820},
             "verdict": "pass"
           },
           "labelled": 820,
@@ -13255,7 +13255,7 @@
           "dominant_value": "string of 10 chars, sha256:9ae73c8fd297",
           "evidence": {
             "failing": ["free_text", "unconfirmed_by_truth", "fixed_by_subclass"],
-            "measures": {"bars": {"confirming_min": 20, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 1100, "valued": 445, "valued_in_set_weighted": {"dev": 61.5}, "valued_weighted": 222.5},
+            "measures": {"bars": {"confirming_min": 17, "dev_min": 10, "valued_min": 30}, "confirming": 0, "documents": 820, "valued": 445, "valued_in_set_weighted": {"dev": 61.5}, "valued_weighted": 222.5},
             "verdict": "fail"
           },
           "labelled": 445,
@@ -13350,7 +13350,7 @@
           "dominant_value": "string of 8 chars, sha256:70ab47ec8fbd",
           "evidence": {
             "failing": ["fixed_by_subclass"],
-            "measures": {"bars": {"confirming_min": 20, "dev_min": 10, "valued_min": 30}, "confirming": 820, "documents": 1100, "valued": 820, "valued_in_set_weighted": {"dev": 229}, "valued_weighted": 820},
+            "measures": {"bars": {"confirming_min": 17, "dev_min": 10, "valued_min": 30}, "confirming": 820, "documents": 820, "valued": 820, "valued_in_set_weighted": {"dev": 229}, "valued_weighted": 820},
             "verdict": "fail"
           },
           "labelled": 820,
@@ -13445,7 +13445,7 @@
           "dominant_value": "string of 68 chars, sha256:7dfdce8528f2",
           "evidence": {
             "failing": ["free_text"],
-            "measures": {"bars": {"confirming_min": 20, "dev_min": 10, "valued_min": 30}, "confirming": 820, "documents": 1100, "valued": 820, "valued_in_set_weighted": {"dev": 229}, "valued_weighted": 820},
+            "measures": {"bars": {"confirming_min": 17, "dev_min": 10, "valued_min": 30}, "confirming": 820, "documents": 820, "valued": 820, "valued_in_set_weighted": {"dev": 229}, "valued_weighted": 820},
             "verdict": "fail"
           },
           "labelled": 820,
@@ -13540,7 +13540,7 @@
           "dominant_value": "string of 10 chars, sha256:b838994af347",
           "evidence": {
             "failing": [],
-            "measures": {"bars": {"confirming_min": 20, "dev_min": 10, "valued_min": 30}, "confirming": 820, "documents": 1100, "valued": 820, "valued_in_set_weighted": {"dev": 229}, "valued_weighted": 820},
+            "measures": {"bars": {"confirming_min": 17, "dev_min": 10, "valued_min": 30}, "confirming": 820, "documents": 820, "valued": 820, "valued_in_set_weighted": {"dev": 229}, "valued_weighted": 820},
             "verdict": "pass"
           },
           "labelled": 820,
@@ -13635,7 +13635,7 @@
           "dominant_value": "string of 10 chars, sha256:57f559295801",
           "evidence": {
             "failing": [],
-            "measures": {"bars": {"confirming_min": 20, "dev_min": 10, "valued_min": 30}, "confirming": 820, "documents": 1100, "valued": 820, "valued_in_set_weighted": {"dev": 229}, "valued_weighted": 820},
+            "measures": {"bars": {"confirming_min": 17, "dev_min": 10, "valued_min": 30}, "confirming": 820, "documents": 820, "valued": 820, "valued_in_set_weighted": {"dev": 229}, "valued_weighted": 820},
             "verdict": "pass"
           },
           "labelled": 820,
@@ -13730,7 +13730,7 @@
           "dominant_value": "(empty)",
           "evidence": {
             "failing": ["free_text", "too_little_truth", "near_constant", "fixed_by_subclass"],
-            "measures": {"bars": {"confirming_min": 20, "dev_min": 10, "valued_min": 30}, "confirming": 28, "documents": 1100, "valued": 28, "valued_in_set_weighted": {"dev": 9}, "valued_weighted": 28},
+            "measures": {"bars": {"confirming_min": 17, "dev_min": 10, "valued_min": 30}, "confirming": 28, "documents": 820, "valued": 28, "valued_in_set_weighted": {"dev": 9}, "valued_weighted": 28},
             "verdict": "fail"
           },
           "labelled": 820,
@@ -13825,7 +13825,7 @@
           "dominant_value": "string of 14 chars, sha256:0bde3e359568",
           "evidence": {
             "failing": [],
-            "measures": {"bars": {"confirming_min": 20, "dev_min": 10, "valued_min": 30}, "confirming": 820, "documents": 1100, "valued": 820, "valued_in_set_weighted": {"dev": 229}, "valued_weighted": 820},
+            "measures": {"bars": {"confirming_min": 17, "dev_min": 10, "valued_min": 30}, "confirming": 820, "documents": 820, "valued": 820, "valued_in_set_weighted": {"dev": 229}, "valued_weighted": 820},
             "verdict": "pass"
           },
           "labelled": 820,
@@ -13920,7 +13920,7 @@
           "dominant_value": "string of 12 chars, sha256:315537518d64",
           "evidence": {
             "failing": [],
-            "measures": {"bars": {"confirming_min": 20, "dev_min": 10, "valued_min": 30}, "confirming": 820, "documents": 1100, "valued": 820, "valued_in_set_weighted": {"dev": 229}, "valued_weighted": 820},
+            "measures": {"bars": {"confirming_min": 17, "dev_min": 10, "valued_min": 30}, "confirming": 820, "documents": 820, "valued": 820, "valued_in_set_weighted": {"dev": 229}, "valued_weighted": 820},
             "verdict": "pass"
           },
           "labelled": 820,
@@ -14015,7 +14015,7 @@
           "dominant_value": "string of 17 chars, sha256:eea66e1e5138",
           "evidence": {
             "failing": ["descriptive"],
-            "measures": {"bars": {"confirming_min": 20, "dev_min": 10, "valued_min": 30}, "confirming": 820, "documents": 1100, "valued": 820, "valued_in_set_weighted": {"dev": 229}, "valued_weighted": 820},
+            "measures": {"bars": {"confirming_min": 17, "dev_min": 10, "valued_min": 30}, "confirming": 820, "documents": 820, "valued": 820, "valued_in_set_weighted": {"dev": 229}, "valued_weighted": 820},
             "verdict": "fail"
           },
           "labelled": 820,
@@ -14110,7 +14110,7 @@
           "dominant_value": "list of 7, sha256:444cd691c1f1",
           "evidence": {
             "failing": ["descriptive"],
-            "measures": {"bars": {"confirming_min": 20, "dev_min": 10, "valued_min": 30}, "confirming": 820, "documents": 1100, "valued": 820, "valued_in_set_weighted": {"dev": 229}, "valued_weighted": 820},
+            "measures": {"bars": {"confirming_min": 17, "dev_min": 10, "valued_min": 30}, "confirming": 820, "documents": 820, "valued": 820, "valued_in_set_weighted": {"dev": 229}, "valued_weighted": 820},
             "verdict": "fail"
           },
           "labelled": 820,
@@ -14205,7 +14205,7 @@
           "dominant_value": "string of 16 chars, sha256:0f7ad42b2371",
           "evidence": {
             "failing": [],
-            "measures": {"bars": {"confirming_min": 20, "dev_min": 10, "valued_min": 30}, "confirming": 820, "documents": 1100, "valued": 820, "valued_in_set_weighted": {"dev": 229}, "valued_weighted": 820},
+            "measures": {"bars": {"confirming_min": 17, "dev_min": 10, "valued_min": 30}, "confirming": 820, "documents": 820, "valued": 820, "valued_in_set_weighted": {"dev": 229}, "valued_weighted": 820},
             "verdict": "pass"
           },
           "labelled": 820,
@@ -14300,7 +14300,7 @@
           "dominant_value": "string of 63 chars, sha256:88747e5b224d",
           "evidence": {
             "failing": ["free_text", "descriptive"],
-            "measures": {"bars": {"confirming_min": 20, "dev_min": 10, "valued_min": 30}, "confirming": 820, "documents": 1100, "valued": 820, "valued_in_set_weighted": {"dev": 229}, "valued_weighted": 820},
+            "measures": {"bars": {"confirming_min": 17, "dev_min": 10, "valued_min": 30}, "confirming": 820, "documents": 820, "valued": 820, "valued_in_set_weighted": {"dev": 229}, "valued_weighted": 820},
             "verdict": "fail"
           },
           "labelled": 820,
@@ -14395,7 +14395,7 @@
           "dominant_value": "list of 1, sha256:551182defaef",
           "evidence": {
             "failing": ["free_text"],
-            "measures": {"bars": {"confirming_min": 20, "dev_min": 10, "valued_min": 30}, "confirming": 816, "documents": 1100, "valued": 816, "valued_in_set_weighted": {"dev": 229}, "valued_weighted": 816},
+            "measures": {"bars": {"confirming_min": 17, "dev_min": 10, "valued_min": 30}, "confirming": 816, "documents": 820, "valued": 816, "valued_in_set_weighted": {"dev": 229}, "valued_weighted": 816},
             "verdict": "fail"
           },
           "labelled": 820,
@@ -14489,7 +14489,7 @@
           "dominant_value": "string of 16 chars, sha256:b2952fda73b1",
           "evidence": {
             "failing": ["unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 11}, "confirming": 0, "documents": 152, "valued": 27, "valued_in_set_weighted": {"dev": 13}, "valued_weighted": 13.5},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 10}, "confirming": 0, "documents": 93, "valued": 27, "valued_in_set_weighted": {"dev": 13}, "valued_weighted": 13.5},
             "verdict": "fail"
           },
           "labelled": 27,
@@ -14572,7 +14572,7 @@
           "dominant_value": "string of 10 chars, sha256:f4bec44e4df9",
           "evidence": {
             "failing": ["unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 11}, "confirming": 0, "documents": 152, "valued": 43, "valued_in_set_weighted": {"dev": 21.5}, "valued_weighted": 21.5},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 10}, "confirming": 0, "documents": 93, "valued": 43, "valued_in_set_weighted": {"dev": 21.5}, "valued_weighted": 21.5},
             "verdict": "fail"
           },
           "labelled": 43,
@@ -14655,7 +14655,7 @@
           "dominant_value": "string of 28 chars, sha256:4c6322abd824",
           "evidence": {
             "failing": ["unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 11}, "confirming": 0, "documents": 152, "valued": 42, "valued_in_set_weighted": {"dev": 19}, "valued_weighted": 21},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 10}, "confirming": 0, "documents": 93, "valued": 42, "valued_in_set_weighted": {"dev": 19}, "valued_weighted": 21},
             "verdict": "fail"
           },
           "labelled": 42,
@@ -14738,7 +14738,7 @@
           "dominant_value": "(empty)",
           "evidence": {
             "failing": ["too_little_truth", "unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 11}, "confirming": 0, "documents": 152, "valued": 15, "valued_in_set_weighted": {"dev": 6}, "valued_weighted": 7.5},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 10}, "confirming": 0, "documents": 93, "valued": 15, "valued_in_set_weighted": {"dev": 6}, "valued_weighted": 7.5},
             "verdict": "fail"
           },
           "labelled": 61,
@@ -14821,7 +14821,7 @@
           "dominant_value": "string of 365 chars, sha256:cd637c76be72",
           "evidence": {
             "failing": ["free_text", "unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 11}, "confirming": 0, "documents": 152, "valued": 57, "valued_in_set_weighted": {"dev": 28}, "valued_weighted": 28.5},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 10}, "confirming": 0, "documents": 93, "valued": 57, "valued_in_set_weighted": {"dev": 28}, "valued_weighted": 28.5},
             "verdict": "fail"
           },
           "labelled": 58,
@@ -14904,7 +14904,7 @@
           "dominant_value": "(empty)",
           "evidence": {
             "failing": ["free_text", "too_little_truth", "unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 11}, "confirming": 0, "documents": 152, "valued": 16, "valued_in_set_weighted": {"dev": 8}, "valued_weighted": 8},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 10}, "confirming": 0, "documents": 93, "valued": 16, "valued_in_set_weighted": {"dev": 8}, "valued_weighted": 8},
             "verdict": "fail"
           },
           "labelled": 45,
@@ -14987,7 +14987,7 @@
           "dominant_value": "list of 3, sha256:6082b60ad36e",
           "evidence": {
             "failing": ["unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 11}, "confirming": 0, "documents": 152, "valued": 55, "valued_in_set_weighted": {"dev": 27.5}, "valued_weighted": 27.5},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 10}, "confirming": 0, "documents": 93, "valued": 55, "valued_in_set_weighted": {"dev": 27.5}, "valued_weighted": 27.5},
             "verdict": "fail"
           },
           "labelled": 55,
@@ -15070,7 +15070,7 @@
           "dominant_value": "string of 17 chars, sha256:d921ec48259c",
           "evidence": {
             "failing": ["unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 11}, "confirming": 0, "documents": 152, "valued": 41, "valued_in_set_weighted": {"dev": 18.5}, "valued_weighted": 20.5},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 10}, "confirming": 0, "documents": 93, "valued": 41, "valued_in_set_weighted": {"dev": 18.5}, "valued_weighted": 20.5},
             "verdict": "fail"
           },
           "labelled": 41,
@@ -15153,7 +15153,7 @@
           "dominant_value": null,
           "evidence": {
             "failing": ["descriptive", "no_truth", "too_little_truth", "unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 11}, "confirming": 0, "documents": 152, "valued": 0, "valued_in_set_weighted": {"dev": 0}, "valued_weighted": 0},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 10}, "confirming": 0, "documents": 93, "valued": 0, "valued_in_set_weighted": {"dev": 0}, "valued_weighted": 0},
             "verdict": "fail"
           },
           "labelled": 0,
@@ -15236,7 +15236,7 @@
           "dominant_value": null,
           "evidence": {
             "failing": ["descriptive", "no_truth", "too_little_truth", "unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 11}, "confirming": 0, "documents": 152, "valued": 0, "valued_in_set_weighted": {"dev": 0}, "valued_weighted": 0},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 10}, "confirming": 0, "documents": 93, "valued": 0, "valued_in_set_weighted": {"dev": 0}, "valued_weighted": 0},
             "verdict": "fail"
           },
           "labelled": 0,
@@ -15319,7 +15319,7 @@
           "dominant_value": "list of 2, sha256:ac121edc4548",
           "evidence": {
             "failing": ["unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 11}, "confirming": 0, "documents": 152, "valued": 30, "valued_in_set_weighted": {"dev": 15}, "valued_weighted": 15},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 10}, "confirming": 0, "documents": 93, "valued": 30, "valued_in_set_weighted": {"dev": 15}, "valued_weighted": 15},
             "verdict": "fail"
           },
           "labelled": 30,
@@ -15402,7 +15402,7 @@
           "dominant_value": "string of 6379 chars, sha256:3aa87288dda9",
           "evidence": {
             "failing": ["free_text"],
-            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 11}, "confirming": 93, "documents": 152, "valued": 93, "valued_in_set_weighted": {"dev": 59}, "valued_weighted": 93},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 10}, "confirming": 93, "documents": 93, "valued": 93, "valued_in_set_weighted": {"dev": 59}, "valued_weighted": 93},
             "verdict": "fail"
           },
           "labelled": 93,
@@ -15485,7 +15485,7 @@
           "dominant_value": null,
           "evidence": {
             "failing": ["free_text", "no_truth", "too_little_truth", "unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 11}, "confirming": 0, "documents": 152, "valued": 0, "valued_in_set_weighted": {"dev": 0}, "valued_weighted": 0},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 10}, "confirming": 0, "documents": 93, "valued": 0, "valued_in_set_weighted": {"dev": 0}, "valued_weighted": 0},
             "verdict": "fail"
           },
           "labelled": 0,
@@ -15568,7 +15568,7 @@
           "dominant_value": null,
           "evidence": {
             "failing": ["no_truth", "too_little_truth", "unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 11}, "confirming": 0, "documents": 152, "valued": 0, "valued_in_set_weighted": {"dev": 0}, "valued_weighted": 0},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 10}, "confirming": 0, "documents": 93, "valued": 0, "valued_in_set_weighted": {"dev": 0}, "valued_weighted": 0},
             "verdict": "fail"
           },
           "labelled": 0,
@@ -15651,7 +15651,7 @@
           "dominant_value": "(empty)",
           "evidence": {
             "failing": ["unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 11}, "confirming": 0, "documents": 152, "valued": 45, "valued_in_set_weighted": {"dev": 22}, "valued_weighted": 22.5},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 10}, "confirming": 0, "documents": 93, "valued": 45, "valued_in_set_weighted": {"dev": 22}, "valued_weighted": 22.5},
             "verdict": "fail"
           },
           "labelled": 53,
@@ -15734,7 +15734,7 @@
           "dominant_value": "string of 10 chars, sha256:5ce8fdc631b0",
           "evidence": {
             "failing": ["unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 11}, "confirming": 0, "documents": 152, "valued": 31, "valued_in_set_weighted": {"dev": 15.5}, "valued_weighted": 15.5},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 10}, "confirming": 0, "documents": 93, "valued": 31, "valued_in_set_weighted": {"dev": 15.5}, "valued_weighted": 15.5},
             "verdict": "fail"
           },
           "labelled": 31,
@@ -15817,7 +15817,7 @@
           "dominant_value": "(empty)",
           "evidence": {
             "failing": ["too_little_truth", "unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 11}, "confirming": 0, "documents": 152, "valued": 17, "valued_in_set_weighted": {"dev": 8.5}, "valued_weighted": 8.5},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 10}, "confirming": 0, "documents": 93, "valued": 17, "valued_in_set_weighted": {"dev": 8.5}, "valued_weighted": 8.5},
             "verdict": "fail"
           },
           "labelled": 43,
@@ -15900,7 +15900,7 @@
           "dominant_value": "list of 3, sha256:68a4ae4a67d7",
           "evidence": {
             "failing": ["unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 11}, "confirming": 0, "documents": 152, "valued": 50, "valued_in_set_weighted": {"dev": 25}, "valued_weighted": 25},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 10}, "confirming": 0, "documents": 93, "valued": 50, "valued_in_set_weighted": {"dev": 25}, "valued_weighted": 25},
             "verdict": "fail"
           },
           "labelled": 50,
@@ -15983,7 +15983,7 @@
           "dominant_value": "(empty)",
           "evidence": {
             "failing": ["unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 11}, "confirming": 0, "documents": 152, "valued": 30, "valued_in_set_weighted": {"dev": 14.5}, "valued_weighted": 15},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 10}, "confirming": 0, "documents": 93, "valued": 30, "valued_in_set_weighted": {"dev": 14.5}, "valued_weighted": 15},
             "verdict": "fail"
           },
           "labelled": 48,
@@ -16066,7 +16066,7 @@
           "dominant_value": "list of 2, sha256:35f7d5ca5eb8",
           "evidence": {
             "failing": ["unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 11}, "confirming": 0, "documents": 152, "valued": 56, "valued_in_set_weighted": {"dev": 28}, "valued_weighted": 28},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 10}, "confirming": 0, "documents": 93, "valued": 56, "valued_in_set_weighted": {"dev": 28}, "valued_weighted": 28},
             "verdict": "fail"
           },
           "labelled": 56,
@@ -16149,7 +16149,7 @@
           "dominant_value": null,
           "evidence": {
             "failing": ["free_text", "descriptive", "no_truth", "too_little_truth", "unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 11}, "confirming": 0, "documents": 152, "valued": 0, "valued_in_set_weighted": {"dev": 0}, "valued_weighted": 0},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 10}, "confirming": 0, "documents": 93, "valued": 0, "valued_in_set_weighted": {"dev": 0}, "valued_weighted": 0},
             "verdict": "fail"
           },
           "labelled": 0,
@@ -16232,7 +16232,7 @@
           "dominant_value": "string of 39 chars, sha256:0998df26df32",
           "evidence": {
             "failing": ["unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 11}, "confirming": 0, "documents": 152, "valued": 22, "valued_in_set_weighted": {"dev": 10.5}, "valued_weighted": 11},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 10}, "confirming": 0, "documents": 93, "valued": 22, "valued_in_set_weighted": {"dev": 10.5}, "valued_weighted": 11},
             "verdict": "fail"
           },
           "labelled": 22,
@@ -16315,7 +16315,7 @@
           "dominant_value": "string of 12 chars, sha256:bf91ee646916",
           "evidence": {
             "failing": ["unconfirmed_by_truth"],
-            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 11}, "confirming": 0, "documents": 152, "valued": 43, "valued_in_set_weighted": {"dev": 21.5}, "valued_weighted": 21.5},
+            "measures": {"bars": {"confirming_min": 10, "dev_min": 5, "valued_min": 10}, "confirming": 0, "documents": 93, "valued": 43, "valued_in_set_weighted": {"dev": 21.5}, "valued_weighted": 21.5},
             "verdict": "fail"
           },
           "labelled": 43,
@@ -16343,7 +16343,7 @@
   },
   "client": "mailroom-dataset",
   "counted_tiers": ["gold", "ground_truth", "silver"],
-  "evidence_rules": {"contracts": {"name": "contracts.yaml", "sha256": "e8ddc9357229c5e7ba46e6f51f35c7a72d7185116b407beb5162e10a349b41c0"}, "name": "evidence-rules.yaml", "sha256": "050bfd1c504d56a02893cd74bf62dfad65b8b3493d8cd120c7334b7bba0b4a18", "source": "docs/plans/2026-12-03-core-extraction-schema-design.md (section 2)", "status": "provisional", "threshold_method": "docs/plans/2026-12-03-threshold-method-design.md", "version": "2026-12-05.1"},
+  "evidence_rules": {"contracts": {"name": "contracts.yaml", "sha256": "99dc4f36e6d7715526520b92032cac67f8fa849c1053ccb7b2234dc27b4dbb9f"}, "name": "evidence-rules.yaml", "sha256": "c62ca709965f175de1ca45166163ad6188fa8fbb7f1e83bb5b536d20dab2cd79", "source": "docs/plans/2026-12-03-core-extraction-schema-design.md (section 2)", "status": "provisional", "threshold_method": "docs/plans/2026-12-03-threshold-method-design.md", "version": "2026-12-05.2"},
   "label_set": {
     "manifest_hash": "be22f72371566d294613ffa0909024a8f62f7e7f679b22c51551706a1a184cae",
     "name": "current",

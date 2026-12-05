@@ -281,10 +281,20 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   PR #90. No ingest: the generated pages still read `bb8414b`; the next `make wiki` adds the
   `2026-12-05` report source pages.
 
+## [2026-12-05] lint | after #90 (label EDA) merged; evidence-bars branch
+
+- [[syn-core-extraction-schemas]]: the label EDA row is on `main` (`6393a42`, #90); the rules
+  `2026-12-05.2` (bars sized on the pooled sets' documents), the four cleared corporate subclass
+  `too_little_truth` verdicts, the contracts' `officer_title` and `withheld` record (with
+  `uncovered_fields`) and derivation rules `2026-12-05.1` are ahead of `main` on
+  `claude/project-thread-zdwhvx-bars`.
+- [[syn-work-in-progress]]: the #90 row gone (merged); a row for the evidence-bars branch (PR not
+  opened yet). No ingest: the generated pages still read `bb8414b`.
+
 ## [2026-12-05] lint | open pull requests checked against GitHub (#88 branch)
 
-- Ref `main` at `81ad5be` (`git fetch origin`); generated pages still read `bb8414b`, so no ingest
+- Ref `main` at `81ad5be`, then `fbabda0` after #93 merged (`git fetch origin`); generated pages still read `bb8414b`, so no ingest
   here: the next `make wiki` belongs in its own refresh PR.
 - [[syn-work-in-progress]]: every open row checked against GitHub's open list at about 18:55 UTC.
   Heads updated (#73, #80, #82, #86, #89); #80 is now based on `main`; rows added for #92, #93
-  and #94 from their titles; #69, #74 and #90 moved to the merged line; a #88 merge note added.
+  and #94 from their titles; #69, #74, #90 and #93 moved to the merged line; a #88 merge note added.

@@ -16,9 +16,12 @@ and ``dev``) adds to the per-set columns (``*_by_set``, ``valued_by_set_by_tier`
 document counts only. It never adds to the pooled ``labelled``, ``valued``,
 ``labelled_by_tier``, ``valued_by_tier``, the value counts behind ``dominant_share`` and
 ``within_subclass_dominant_share``: those are what the evidence rules and the schema derivation
-read as "pooled". The replication check on the held-out set (``schema_families.heldout_failing``)
-reads that set's own columns, which stay. The report lists the excluded sets
-(``pooled_exclude_sets``).
+read as "pooled". The document counts (``verified_documents``, ``documents``) keep every set,
+beside their ``*_by_set`` split; the readers size their bars and the family member eligibility on
+the pooled sets' documents by leaving the excluded sets' ``documents_by_set`` out
+(``evidence_rules.pooled_documents``). The replication check on the held-out set
+(``schema_families.heldout_failing``) reads that set's own columns, which stay. The report lists
+the excluded sets (``pooled_exclude_sets``).
 
 Per field (of each class the profile defines):
 
@@ -65,6 +68,7 @@ from typing import Any
 import yaml
 
 from mailroom_labels.errors import ConfigError
+from mailroom_labels.evidence_rules import pooled_documents
 from mailroom_labels.models import TIERS, DocumentLabels
 from mailroom_labels.profile import ClientProfile, load_unique_yaml
 from mailroom_labels.splits import RETIRED_SUFFIX, SplitAssignments, load_splits
@@ -479,7 +483,9 @@ def _verdict_cell(evidence: Mapping[str, Any]) -> str:
 
 def render_evidence_markdown(report: Mapping[str, Any]) -> str:
     """A Markdown rendering of ``field_evidence(...)``: the header, then per class a field table
-    and, for subclass-scoped fields, a per-subclass table. A report judged by the evidence rules
+    and, for subclass-scoped fields, a per-subclass table with each subclass's documents over
+    every set and in the pooled sets (``evidence_rules.pooled_documents``), which its scaled
+    bars are sized on. A report judged by the evidence rules
     (``mailroom_labels.evidence_rules.judge_report``) also shows the rules' status, the passing
     fields and a verdict column. Counts, field names, hashes and tokens only."""
     sets = list(report["sets"])
@@ -509,7 +515,8 @@ def render_evidence_markdown(report: Mapping[str, Any]) -> str:
         "- pooled counts leave out: "
         + (
             f"{', '.join(excluded)} (their documents count only in their own `Valued <set>` columns; "
-            "`Labelled`, `Valued`, the by-tier columns and the shares leave them out)"
+            "`Labelled`, `Valued`, the by-tier columns, the shares and the documents the scaled "
+            "bars are sized on leave them out)"
             if excluded
             else "none (every set is pooled)"
         ),
@@ -539,17 +546,17 @@ def render_evidence_markdown(report: Mapping[str, Any]) -> str:
                     f"gold or ground truth; gold gate candidates): {_cell(unconfirmed)}.",
                     "",
                 ]
-            bars = next(
-                (
-                    f["evidence"]["measures"]["bars"]
-                    for f in c["fields"].values()
-                    if "measures" in f["evidence"]
-                ),
+            class_measures = next(
+                (f["evidence"]["measures"] for f in c["fields"].values() if "measures" in f["evidence"]),
                 None,
             )
-            if bars:
-                shown = ", ".join(f"{k} {v}" for k, v in bars.items())
-                lines += [f"Class-scope bars, scaled to the class's documents: {shown}.", ""]
+            if class_measures and class_measures["bars"]:
+                shown = ", ".join(f"{k} {v}" for k, v in class_measures["bars"].items())
+                lines += [
+                    f"Class-scope bars, scaled to the class's {class_measures['documents']} documents "
+                    f"in the pooled sets: {shown}.",
+                    "",
+                ]
         lines += [
             "| Field | Type | Scope | Labelled | Valued | "
             + " | ".join(f"Valued {s}" for s in sets)
@@ -577,18 +584,19 @@ def render_evidence_markdown(report: Mapping[str, Any]) -> str:
             lines += [
                 f"### {cls}: subclass-scoped fields",
                 "",
-                "| Field | Subclass | Documents | Labelled | Valued | Valued per set"
+                "| Field | Subclass | Documents | Pooled documents | Labelled | Valued | Valued per set"
                 + " | Valued by tier (gold/gt/silver) | Dominant share |"
                 + (" Verdict |" if judged else ""),
-                "| --- | --- | ---: | ---: | ---: | --- | --- | ---: |" + (" --- |" if judged else ""),
+                "| --- | --- | ---: | ---: | ---: | ---: | --- | --- | ---: |" + (" --- |" if judged else ""),
             ]
             for name, f in scoped.items():
                 for sub in f["offered_by"]:
                     s = f["by_subclass"][sub]
                     per_set = ", ".join(f"{k} {s['valued_by_set'][k]}" for k in sets)
                     sub_tiers = "/".join(str(s["valued_by_tier"][t]) for t in TIERS)
+                    pooled = pooled_documents(s["documents"], s["documents_by_set"], excluded)
                     lines.append(
-                        f"| {_cell(name)} | {_cell(sub)} | {s['documents']} | {s['labelled']} | "
+                        f"| {_cell(name)} | {_cell(sub)} | {s['documents']} | {pooled} | {s['labelled']} | "
                         f"{s['valued']} | {per_set} | {sub_tiers} | {_fmt(s['dominant_share'])} |"
                         + (f" {_verdict_cell(s['evidence'])} |" if judged else "")
                     )

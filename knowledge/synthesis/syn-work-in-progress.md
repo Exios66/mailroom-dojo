@@ -25,7 +25,7 @@ Drafted by an agent on 2026-12-04 from the open pull requests and their branch h
 GitHub listed them at about 05:50 UTC, refreshed at about 09:20 UTC, 17:30 UTC, 19:15 UTC and 21:30 UTC, and on 2026-12-05 at about 05:00 UTC after #61, #63, #62, #32, #67 and #68 merged; the open pull request rows were refreshed again at
 about 09:40 UTC on 2026-12-05 from GitHub's open list (heads and draft states), after #71, #72, #76
 and #77 merged; and again at about 18:55 UTC (heads, bases and draft states; #92 to #94 added from
-their titles, #69 moved to merged); rows for pull requests first listed then (#80 to #89) are drawn from their titles
+their titles, #69 moved to merged; #93 merged at about 19:20 UTC); rows for pull requests first listed then (#80 to #89) are drawn from their titles
 and bases only; not reviewed by a person. The generated pages describe
 `main` only (the last ingest is in `knowledge/_meta/log.md`); this page, with
 [[syn-core-extraction-schemas]] for the schema work, is where the wiki describes work that is
@@ -46,7 +46,6 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
 | #94 | `claude/project-thread-tujkjj` (`c02c6bf`) | Labels: extraction schema lineages with the gold gate derivation, step G2 (from its title) | Not read beyond its title |
-| #93 | `claude/project-thread-zdwhvx-bars` (`8827245`) | Labels: the evidence bars sized on the pooled sets' documents, held-out left out (from its title); tracked on #21 | Not read beyond its title |
 | #92 | `claude/project-thread-kv1jgg` (`16e9c4c`) | Dojo: routing AURC beside every signal check, L6 Part A (from its title); tracked on #54 | Not read beyond its title |
 | #89 | `claude/wonderful-ride-uvy58x` (`41f9dfd`) | Dojo: per-tier metric rows, with headlines read from gold and ground truth (from its title) | Not read beyond its title |
 | #88 | `claude/project-thread-pr4xng` (`0675a6c` as GitHub listed it at about 18:55 UTC, before this row's commit) | The offline intake classifier in the Dojo (`mailroom_dojo.intake_classifier`, `mailroom-dojo intake-classifier train`, `diagnose`, `disagree`; settings in `config/intake-classifier.yaml`): diagnostics and a class-level disagreement check against a sorter run, never a prompt input; a documents or sorter file naming a held-out document is refused; tracked on issue #79 | Its review and the owner's merge go-ahead |
@@ -62,7 +61,8 @@ refresh): every PR then open merged cleanly; not re-run for the heads above. Mer
 #71 (`3bade75`), #72 (`1f00ec4`), #76 (`9245565`), #77 (`79135bc`) and #78 (`463aea1`,
 with #84 merged into it), read from `origin/main` fetched at about 16:00 UTC; then #90
 (`6393a42`) and #74 (`6c1112b`), read at about 17:50 UTC; then #69 (`81ad5be`), read at
-about 18:55 UTC, when every open row above was checked against GitHub's open list. ADR numbers: 0013 and 0014 (#16), 0018 and 0019 (#32) and 0021 (#63) are
+about 18:55 UTC, when every open row above was checked against GitHub's open list; then #93
+(`fbabda0`), read at about 19:20 UTC. ADR numbers: 0013 and 0014 (#16), 0018 and 0019 (#32) and 0021 (#63) are
 on `main`, and 0025 since #77; #73 uses 0023 and #74 uses 0024.
 
 ## Branches with no pull request yet
@@ -83,8 +83,10 @@ on `main`, and 0025 since #77; #73 uses 0023 and #74 uses 0024.
 - **#78 (merged, `463aea1`):** [[syn-core-extraction-schemas]] moved the Task 0 rules,
   reports and lineages to `main` by hand; the source pages for `field-evidence-2026-12-05` and
   `schema-calibration-2026-12-05` wait for the next ingest (`make wiki`).
-- **#90 (the label EDA, merged, `6393a42`):** [[syn-core-extraction-schemas]] moves its EDA row to `main`; source
-  pages for the EDA digest and the notebooks README.
+- **#90 (merged, `6393a42`, the label EDA):** source pages for the EDA digest and the notebooks
+  README wait for the next ingest (`make wiki`).
+- **#93 (merged, `fbabda0`, the evidence bars):** [[syn-core-extraction-schemas]] reads its bars
+  and contracts lines as on `main` at the next refresh.
 
 After any of these merges: `git fetch origin`, `make wiki`, update the synthesis pages
 named above, move the row out of this page, and append an `ingest` entry to

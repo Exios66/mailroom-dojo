@@ -125,7 +125,7 @@ policy:
   core_extraction.no_truth.valued.fail_at_or_below:
     {value: 0, provisional: true, reason: "a field with no non-empty truth in the counted tiers fails", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.no_truth.valued.fail_at_or_below}
   core_extraction.too_little_truth.class.valued.share_of_documents:
-    {value: 0.07, provisional: true, reason: "every class of 400 or more verified documents in the current data keeps the earlier 30 valued", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.class.valued.share_of_documents}
+    {value: 0.07, provisional: true, reason: "sized on the pooled sets' documents (held-out left out, rules 2026-12-05.2): correspondence (751) and insurance_claim (820) reach the cap of 30, contract (352) needs 25, corporate_record (282) 20, merger_agreement (93) the floor of 10", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.class.valued.share_of_documents}
   core_extraction.too_little_truth.class.valued.floor:
     {value: 10, provisional: true, reason: "the least valued truth a small class needs, whatever its size", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.class.valued.floor}
   core_extraction.too_little_truth.class.valued.cap:
