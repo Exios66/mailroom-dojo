@@ -272,3 +272,13 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   prompts; [[syn-core-extraction-schemas]] moves threshold tasks 1 to 6 and the prompts to done.
 - [[syn-work-in-progress]]: rows for #61, #62, #63, #32, #67 and #68 gone (merged); rows added for
   #72, #73 and #74; heads from GitHub at about 05:00 UTC; every open PR merges cleanly.
+
+## [2026-12-05] lint | work in progress after #71, #72, #76 and #77; G3b opened
+
+- Last ingest `bb8414b`; `origin/main` at `79135bc`, four merges ahead (#71, #72, #76, #77). Not
+  re-ingested here: a trial `make wiki` from `79135bc` rewrote 131 generated files, which belong in
+  a refresh pull request of their own, not in a feature one. `make wiki-check` exit 0.
+- [[syn-work-in-progress]]: rows for #72, #76, #77 and the refresh gone (merged); rows added for
+  #78, #80, #82, #84, #86, #87 and the G3b branch (#47, tracker #52); heads from GitHub at about
+  07:30 UTC; `git merge-tree` against `79135bc`: #84 and #78 conflict in the v2 schema files, #82,
+  #80 and #74 in `docs/adr/README.md`; the rest merge cleanly.
