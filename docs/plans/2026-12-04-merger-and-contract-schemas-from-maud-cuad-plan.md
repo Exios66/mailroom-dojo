@@ -146,9 +146,9 @@ State of `main` at `208f8b1` (2026-12-04), and what each piece means for this pl
   list and the registry entries follow in the threshold plan's next task.
 - **The held-out replication test.** On `main` since #29 (`heldout_set: heldout` in
   `derivation-rules.yaml`); the owner's 2026-12-04 ruling makes it the one sanctioned held-out use,
-  and #69 (open) writes that into `.claude/rules/label-work.md`. #69 also records the pooled
+  and #69 (open) writes that into `.claude/rules/label-work.md`. #69 first recorded the pooled
   held-out evidence counts (which Tasks 7 and 10 read through the evidence report) as an open owner
-  question. The owner answered it on 2026-12-04, in line with Q9 of the design integration notes
+  question; it now records the answer. The owner answered it on 2026-12-04, in line with Q9 of the design integration notes
   (2026-12-03): held-out and `heldout-retired` documents leave the pooled counts. `evidence.py`
   counts every set into the pooled numbers on `main`, so Task 0 changes that first, in its own
   pull request; every later task's report step then reads pooled counts over `pool`,
@@ -1166,5 +1166,6 @@ ordinal constants, Task 3's fields and Task 7's report (the evidence rules read 
 scale), and Task 8's ledger. Task 10 needs Tasks 7, 8 and 9: G2 refuses an add without a contract,
 and the `has_*` evidence comes from the `transformed` set. Task 10, and any calibration, fit or
 headline on the `transformed` set, also need condition C's signed audit round to pass for the class
-(after Task 8a) and the owner's answer on #69's pooled held-out counts (condition A). Task 11 reads
+(after Task 8a) and the owner's answer on #69's pooled held-out counts (condition A; answered 2026-12-04, built in
+#78). Task 11 reads
 only the Hub snapshot and needs nothing from the other tasks.

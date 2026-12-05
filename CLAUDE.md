@@ -199,7 +199,7 @@ Not hook-enforced but equally binding: a committed label snapshot is never edite
   local `bash .circleci/check_no_session_links.sh` run and a read-back of the PR title and
   body are the evidence. There are two guard scripts: `make session-links` runs the narrow
   `scripts/check_no_session_links.sh` (no PR text); CI and you run the full one.
-- **Never sample from the held-out split**, for a gold gate packet, an admission, a fit or a
+- **Never sample from or decide on the held-out split**, for a gold gate packet, an admission, a fit or a
   quick look, unless the owner opens a held-out round or calls a milestone check
   (`.claude/rules/label-work.md`; its one exception is the owner-ruled
   subclass replication check in schema derivation).
