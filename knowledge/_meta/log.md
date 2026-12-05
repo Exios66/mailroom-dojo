@@ -272,3 +272,28 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   prompts; [[syn-core-extraction-schemas]] moves threshold tasks 1 to 6 and the prompts to done.
 - [[syn-work-in-progress]]: rows for #61, #62, #63, #32, #67 and #68 gone (merged); rows added for
   #72, #73 and #74; heads from GitHub at about 05:00 UTC; every open PR merges cleanly.
+
+## [2026-12-05] lint | work in progress after #71, #72, #76 and #77; G3b opened
+
+- Last ingest `bb8414b`; `origin/main` at `79135bc`, four merges ahead (#71, #72, #76, #77). Not
+  re-ingested here: a trial `make wiki` from `79135bc` rewrote 131 generated files, which belong in
+  a refresh pull request of their own, not in a feature one. `make wiki-check` exit 0.
+- [[syn-work-in-progress]]: rows for #72, #76, #77 and the refresh gone (merged); rows added for
+  #78, #80, #82, #84, #86, #87 and the G3b branch (#47, tracker #52); heads from GitHub at about
+  07:50 UTC (#73's head moved; #84, #82 and #80 are stacked on #78, #73 and #74); `git merge-tree`
+  against `79135bc`: #78 conflicts in the v2 schema files and #74 in `docs/adr/README.md`; the rest
+  merge cleanly, the stacked three into their own bases.
+
+## [2026-12-05] lint | G3b row after the owner's tier decision (ADR-0026)
+
+- [[syn-work-in-progress]]: the G3b row now names PR #89 and describes the reworked model (the
+  tier as a key of each result, no `_vs_silver` rows, views and the archive gate on the trusted
+  slice) and ADR-0026. `make wiki-check` exit 0.
+
+## [2026-12-05] lint | Open pull requests against GitHub, before #89's second push
+
+- [[syn-work-in-progress]]: heads from GitHub at about 09:20 UTC. #78 moved to `420b0cd` and #69
+  to `8266358`; #87 is no longer a draft; #88 (an offline intake classifier in the Dojo) added.
+  `git merge-tree` against `79135bc`: #78, #88 and #69 now merge cleanly; #88 and #89 conflict
+  with each other only in `docs/test-strategy-dojo-core.md` and this page. The ADR-numbers line
+  names 0026 for #89. `make wiki-check` exit 0.

@@ -22,6 +22,7 @@ from hypothesis import strategies as st
 
 from mailroom_dojo.measures import (
     COST_BASES,
+    LABEL_SLICES,
     LABEL_STATUS_WORDS,
     LABEL_STATUSES,
     LABEL_TIERS,
@@ -37,6 +38,7 @@ from mailroom_dojo.measures import (
     combined_label_status,
     combined_label_tier,
     comparability_problems,
+    label_slice,
 )
 
 #: The old Dojo's COST_BASIS_VALUES (metrics/scorecard_honesty.py at 23f8234c).
@@ -418,6 +420,33 @@ def test_combined_label_status_refuses_nothing_and_unknown_words() -> None:
         combined_label_status([])
     with pytest.raises(MeasureError, match="unknown label status 'platinum'"):
         combined_label_status(["gold", "platinum"])
+
+
+@pytest.mark.parametrize(
+    ("tiers", "expected"),
+    [
+        ([], "none"),
+        (["gold"], "trusted"),
+        (["ground_truth"], "trusted"),
+        (["gold", "ground_truth", "gold"], "trusted"),
+        (["silver"], "silver"),
+        (["gold", "silver"], "pooled"),
+        (["ground_truth", "silver"], "pooled"),
+        (["gold", "platinum"], ValueError),
+    ],
+)
+def test_label_slice_keys_a_result_by_trusted_or_silver_and_names_the_rest(
+    tiers: list[str], expected: str | type[ValueError]
+) -> None:
+    """ADR-0026: gold and ground truth are the trusted slice, silver alone the silver slice; no tier
+    is ``none`` and silver with either trusted tier is ``pooled``, neither of them a result key
+    (:data:`LABEL_SLICES`); a word outside :data:`LABEL_TIERS` is refused."""
+    if not isinstance(expected, str):
+        with pytest.raises(expected, match=r"label tier \['platinum'\] is not one of"):
+            label_slice(tiers)
+        return
+    assert label_slice(tiers) == expected
+    assert (expected in LABEL_SLICES) is (expected not in ("none", "pooled"))
 
 
 @given(valid_measures())

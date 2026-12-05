@@ -2,6 +2,8 @@
 
 **Decision records:** [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md) (this plan's family layer extends it for contract and merger), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md). ADR-0017 (the transform layer) is pending: Task 1 writes it.
 
+> **Amended 2026-12-05.** [ADR-0026](../adr/0026-label-tier-is-a-key-of-each-result.md) makes the label tier a key of each result: `MetricTable.check` files a silver measure under its metric's silver slice, and `MetricTable.check_for_view` is what raises `SilverInHeadlineError` for a headline, a default view or the archive gate. Task 1's headline test calls `check_for_view`. See `docs/plans/README.md` for what is current.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:subagent-driven-development
 > (recommended) or superpowers:executing-plans to build this plan task by task. Each task is one
 > pull request. Read `docs/plans/README.md` first. Steps use checkbox (`- [ ]`) syntax.
@@ -121,7 +123,8 @@ State of `main` at `208f8b1` (2026-12-04), and what each piece means for this pl
   words, `LABEL_STATUSES` in `labels_interface/__init__.py`, and `expected_values` refuses any other
   status. Task 1 therefore changes all three (the profile, `STATUS_TIER` and `LABEL_STATUSES`) and
   adds two Dojo tests: `test_transformed_heuristic_never_reaches_a_headline` in `test_measure.py` (a
-  measure over a `transformed_heuristic` cell raises `SilverInHeadlineError` as a headline) and
+  measure over a `transformed_heuristic` cell raises `SilverInHeadlineError` from
+  `MetricTable.check_for_view` as a headline, ADR-0026) and
   `test_transformed_exact_reports_as_ground_truth` in `test_extraction_scoring.py` (a document with a
   `transformed_exact` label goes through `expected_values` on the regenerated committed profile and
   `score_extraction`, and the field lands in `overall_by_tier["ground_truth"]`).

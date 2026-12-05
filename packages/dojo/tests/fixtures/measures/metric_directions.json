@@ -246,6 +246,26 @@
    "direction": "lower",
    "name_rule": "none",
    "why": "fewer fields without gold is better; the name has no rule word"
+  },
+  "labeling_agreement_rate": {
+   "direction": "higher",
+   "name_rule": "none",
+   "why": "a share of right answers (the labeling model agrees with the person), so higher is better; the name does not say so"
+  },
+  "labeling_distance": {
+   "direction": "lower",
+   "name_rule": "none",
+   "why": "a distance from the person's value (1 minus the field score), so lower is better; the name does not say so"
+  },
+  "labeling_over_correction_rate": {
+   "direction": "lower",
+   "name_rule": "none",
+   "why": "a share of needless changes to values the person kept, so lower is better; the name does not say so"
+  },
+  "labeling_verdict_kappa": {
+   "direction": "higher",
+   "name_rule": "none",
+   "why": "an agreement coefficient (Cohen's kappa; 1 is perfect agreement), so higher is better; the name does not say so"
   }
  },
  "directions": {
@@ -469,6 +489,15 @@
   "log_chains_verified": "higher",
   "cost_estimate_to_billed_ratio": "none",
   "fields_without_gold": "lower",
-  "intake_class_accuracy": "higher"
+  "intake_class_accuracy": "higher",
+  "labeling_agreement_rate": "higher",
+  "labeling_distance": "lower",
+  "labeling_wrong_accept_rate": "lower",
+  "labeling_wrong_accept_upper_95": "lower",
+  "labeling_over_correction_rate": "lower",
+  "labeling_verdict_kappa": "higher",
+  "labeling_confidence_ece": "lower",
+  "labeling_confidence_brier": "lower",
+  "labeling_confidence_reliability": "none"
  }
 }
