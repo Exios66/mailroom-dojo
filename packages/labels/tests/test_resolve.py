@@ -212,6 +212,10 @@ def test_resolver_equals_the_oracle(data) -> None:
     assert as_oracle_shape(resolve(records, PROFILE, index)) == oracle(records, index)
 
 
+def _value_json(value: object) -> str:
+    return json.dumps(value, sort_keys=True)
+
+
 def _one_cell(*rows: tuple[str, object, str]) -> tuple[list[LayerRecord], dict[str, CorpusEntry]]:
     """One verified document and one field, labelled by ``rows`` of (rank, value, presence)."""
     records = [
@@ -315,6 +319,22 @@ def test_resolver_invariants(data, rnd) -> None:
                 assert label.rank in {"hub", "review:gold", "interim:correction", "staged"} or (
                     label.rank == "hub:absent" and top in ("review:gold", "staged") and confirmed_by(top)
                 ), "Hub is never replaced by a fill"
+            golds = {
+                (_value_json(r.value), r.presence)
+                for r in mine
+                if r.field == name
+                and r.rank == "review:gold"
+                and not oracle_stale(r, index.get(doc.document_id))
+            }
+            hub_equal = any(
+                r.rank in ("hub", "hub:absent") and (_value_json(r.value), r.presence) in golds
+                for r in mine
+                if r.field == name and not oracle_stale(r, index.get(doc.document_id))
+            )
+            if len(golds) == 1 and hub_equal:
+                assert label.rank in ("hub", "hub:absent"), (
+                    "a gold decision equal to a Hub label keeps the Hub label"
+                )
             if "hub:absent" in fresh:
                 assert label.rank != "near_gold", "a Hub absence is never replaced by a near_gold label"
             assert len(label.layers_seen) == len([r for r in mine if r.field == name])
