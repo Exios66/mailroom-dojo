@@ -66,7 +66,8 @@ def test_reversed_ranking_is_worst(correct, seed):
     """Guards direction: ranking every error first is at least as bad as any other ordering,
     and no ordering beats the optimum."""
     worst = aurc([float(index) if item else 1000.0 + index for index, item in enumerate(correct)], correct)
-    scores = [random.Random(seed).random() for _ in correct]
+    rng = random.Random(seed)
+    scores = [rng.random() for _ in correct]
     assert worst is not None
     other = aurc(scores, correct)
     assert other is not None
