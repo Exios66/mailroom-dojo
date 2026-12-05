@@ -22,6 +22,10 @@ domain-free: it knows nothing of classes, clients or the fit itself.
 Values and sweeps are tuples and every model is frozen, but the sections are plain dicts: the
 registry is not deep-frozen, so callers read it and never change it. The design's per-entry
 ``date`` (when an owner set a value) is deferred; no entry carries one yet.
+
+Schema ``mailroom.thresholds/v2`` (judge band design, section 5) lets a fitted entry be fitted
+``per: subclass`` with ``fit: cost_min_band``; a ``v1`` file is refused, so a registry written
+for the one-cutoff fit is never read as a band registry.
 """
 
 from __future__ import annotations
@@ -49,7 +53,7 @@ __all__ = [
     "registry_sha256",
 ]
 
-SCHEMA = "mailroom.thresholds/v1"
+SCHEMA = "mailroom.thresholds/v2"
 OWNER_SECTIONS = ("costs", "method", "measures", "policy", "targets")
 
 _DOTTED = re.compile(r"^[a-z0-9_]+(\.[a-z0-9_]+)*$")
@@ -165,10 +169,15 @@ class Costs(ConfigModel):
 
 
 class FittedEntry(ConfigModel):
-    """A number the fit command produces: per what, by which fit, from which score."""
+    """A number the fit command produces: per what, by which fit, from which score.
 
-    per: Literal["class"]
-    fit: Literal["cost_min"]
+    ``per: class`` with ``fit: cost_min`` is one cutoff per class; ``per: subclass`` with
+    ``fit: cost_min_band`` is a two-sided band per class and subclass (judge band design). Which
+    pairings the fit accepts is the fit's business; this module only checks the words.
+    """
+
+    per: Literal["class", "subclass"]
+    fit: Literal["cost_min", "cost_min_band"]
     score: str = Field(min_length=1)
     reason: str = ""
 
@@ -176,7 +185,7 @@ class FittedEntry(ConfigModel):
 class Registry(ConfigModel):
     """``config/thresholds.yaml``, validated. Every entry id is ``<section>.<key>``."""
 
-    schema_: Literal["mailroom.thresholds/v1"] = Field(alias="schema")
+    schema_: Literal["mailroom.thresholds/v2"] = Field(alias="schema")
     costs: Costs
     method: dict[str, OwnerEntry]
     fitted: dict[str, FittedEntry]

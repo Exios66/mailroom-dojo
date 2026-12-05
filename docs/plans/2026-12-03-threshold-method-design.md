@@ -4,6 +4,12 @@
 
 > **Amended 2026-12-03.** `2026-12-03-gold-gate-and-subclass-schemas-design.md` adds policy entries to the registry: the audit rate and minimum, the gate's wrong-accept bar and the subclass derivation limits. `dojo fit` reads gold and ground truth labels only (ADR-0011). See `docs/plans/README.md` for what is current.
 
+> **Amended 2026-12-04 (owner ruling Q3, design integration).** Every "dev" below that names where
+> the fit reads means the `calibration` set (1,000 documents in runbook-v2): cutoffs and bands are
+> fitted and cross-fitted on calibration only. Dev stays for admission arms; held-out (the
+> "test split" below) is read only at a release sign-off. `FIT_SPLIT` in `mailroom_dojo.fit` and
+> the split cross-check enforce it.
+
 Status: approved by the owner (2026-12-03). The cost values in it are provisional by the
 owner's decision; they are chosen after the first baseline run (section 4). The build plan is
 `2026-12-03-threshold-method-plan.md`. It proposes an
@@ -17,13 +23,12 @@ internal bands can be fitted. See `docs/plans/2026-12-03-design-integration.md`,
 
 **Update 2026-12-04:** `docs/plans/2026-12-03-design-integration.md`, section 11, lists what
 the scoring side added after approval. For this design: the registry file and loader arrive with
-PR #61 (open), including the gold gate's `gold_gate.*` entries; `route.judge_band` becomes a band
+PR #61 (on `main` as `b325bb7`), including the gold gate's `gold_gate.*` entries; `route.judge_band` becomes a band
 (`low`, `high`) fitted per class and subclass, with a judge quality bar per subclass, a small
 subclass borrowing its own class's band, review-all where the score has no signal, and a review
-ceiling that is reported only (PRs #67 and #68, open; `docs/plans/2026-12-04-judge-band-per-class-design.md`
-after PR #68 merges); a document an `integrity` contract rule excludes yields no fit row, and an
-`output` failure stays in as a row. Open: PR #67's fit reads `dev`, against the update above that
-moves the fit to `calibration`; the owner decides which changes (integration, section 11).
+ceiling that is reported only (on `main`: #67 as `fcb8a0e`, #68 as `bb8414b`; `docs/plans/2026-12-04-judge-band-per-class-design.md`); a document an `integrity` contract rule excludes yields no fit row, and an
+`output` failure stays in as a row. Decided 2026-12-04: the fit reads `calibration`, as the update above
+says: the fit on `main` reads it (#67, `fcb8a0e`), and so does the band fit (#68, `bb8414b`) (integration, section 11).
 
 ## Intent and why
 

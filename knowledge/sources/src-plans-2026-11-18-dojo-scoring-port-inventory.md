@@ -20,7 +20,7 @@ relations:
 
 # Dojo port inventory: field scoring, classification, goldens
 
-Repository path: `docs/plans/2026-11-18-dojo-scoring-port-inventory.md` (at `90651bc`).
+Repository path: `docs/plans/2026-11-18-dojo-scoring-port-inventory.md` (at `bb8414b`).
 
 First paragraph: Read-only investigation, 2026-11-18. Old Dojo: `<old-dojo-checkout>` at `23f8234c3c548bdc203033388bb316e52e588a2c` (version 0.30.1). New target: `<repo>/packages/dojo/src/mailroom_dojo/`. Nothing in either repo was changed. Two of my output files briefly landed in the old repo's root and were moved out at once; `git status --short` there is empty.
 
@@ -28,8 +28,8 @@ First paragraph: Read-only investigation, 2026-11-18. Old Dojo: `<old-dojo-check
 
 - [[cfg-clients-mailroom-dataset]] (backticked repo path)
 - [[pkg-dojo]] (backticked repo path, names the package)
+- [[pkg-engine]] (names the package)
 - [[pkg-labels]] (names the package)
-- [[planned-engine]] (names the planned package)
 - [[req-r4]] (requirement reference)
 - [[req-r8]] (requirement reference)
 - [[src-packages-dojo-docs-score-changelog]] (backticked repo path)

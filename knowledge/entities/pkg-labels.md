@@ -12,6 +12,10 @@ tags:
 repo_path: packages/labels
 lifecycle: built
 relations:
+- target: cfg-prompts
+  type: references
+  confidence: extracted
+  because: path string in mailroom_labels/specialist_prompts.py
 - target: pkg-record
   type: depends-on
   confidence: extracted
@@ -20,6 +24,6 @@ relations:
 
 # mailroom_labels (packages/labels)
 
-Built package at `packages/labels/` (`90651bc`). Distribution `mailroom-labels`, import name `mailroom_labels`.
+Built package at `packages/labels/` (`bb8414b`). Distribution `mailroom-labels`, import name `mailroom_labels`.
 
 Description (pyproject): Versioned, hash-checked label snapshots, their precedence and their quality gate for the Mailroom.

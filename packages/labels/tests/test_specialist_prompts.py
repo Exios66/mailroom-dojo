@@ -455,3 +455,14 @@ def test_select_prompt_follows_the_effective_schema(
     chosen = select_prompt(built, schema)
     assert chosen.id == expected
     assert chosen.schema.field_names == schema.field_names
+
+
+def test_list_field_prompt_does_not_ask_for_null_where_its_field_says_empty_list(built: PromptSet) -> None:
+    """Regression (PR #76): a prompt with a list field (corporate `signatories`) told the model
+    "an empty list" in the field and "Answer null" in the shared output rules. Every prompt that
+    asks for a list field must carry the empty-list exception in its null rule."""
+    with_lists = [p for p in built.prompts if "entity_list:name:" in p.text]
+    assert with_lists, "the committed set has a prompt with a list field"
+    for prompt in with_lists:
+        null_rule = next(line for line in prompt.text.splitlines() if line.startswith("- Answer null"))
+        assert "empty list" in null_rule, prompt.file

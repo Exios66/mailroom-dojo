@@ -2,7 +2,7 @@
 title: Core extraction schemas
 type: synthesis
 created: '2026-12-04'
-updated: '2026-12-04'
+updated: '2026-12-05'
 status: draft
 author: llm
 summary: The core and subclass extraction schemas per document class, where each version lives, and the rollout steps still ahead.
@@ -57,6 +57,7 @@ exactly those. The designs are [[src-plans-2026-12-03-core-extraction-schema-des
 | Loader, family rules, calibration and derivation script | `packages/labels/src/mailroom_labels/extraction_schema.py`, `schema_families.py`, `schema_calibration.py`, `subclass_names.py`, `packages/labels/scripts/derive_schemas.py` (`--check` verifies the committed files; `--calibrate` writes `docs/reports/labels/schema-calibration-<date>.md`) | `main` (`5b481c0`); [[src-reports-labels-schema-calibration-2026-12-04]] |
 | Hand-off with the v1 field lists and the four-check table | `docs/handoff/2026-12-04-schema-lineages.md` | `main` (`5b481c0`); [[src-handoff-2026-12-04-schema-lineages]] |
 | Merger and contract design from MAUD and CUAD | `docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md` | `main` (`35e744a`, from #22); [[src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design]] |
+| Merger and contract build plan from MAUD and CUAD (13 tasks, Task 0 first; approved on three conditions) | `docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan.md` | `main` (`2b94334`, from #35); [[src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan]] |
 | Field contracts | `config/clients/mailroom-dataset/extraction-schema/contracts.yaml` (45 provisional contracts), `packages/labels/src/mailroom_labels/contracts.py` | `main` (`558c8b0`, from #24); [[src-handoff-2026-12-04-field-contracts]] |
 
 To try a schema on the full pipeline, read the files on `main`, for example
@@ -69,8 +70,16 @@ To try a schema on the full pipeline, read the files on `main`, for example
 | insurance_claim | claim_number, policy_number, insured_party, date_of_loss, claimed_amount | confirmed |
 | correspondence | sender, recipient, communication_date | provisional |
 | corporate_record | entity_name (confirmed); jurisdiction, effective_date (provisional) | mixed |
-| contract | parties, agreement_date, signatories | provisional; placeholder until the CUAD-grounded design |
-| merger_agreement | parties, agreement_date, per_share_cash_amount, target_termination_fee, outside_date | provisional; placeholder until the MAUD-grounded design |
+| contract | parties, agreement_date, signatories | provisional; placeholder until the MAUD and CUAD plan's Task 10 |
+| merger_agreement | parties, agreement_date, per_share_cash_amount, target_termination_fee, outside_date | provisional; placeholder until the MAUD and CUAD plan's Task 10, which moves `per_share_cash_amount` out of the core (owner, 2026-12-04: no consideration field in the merger core) |
+
+**v2, open (branch `claude/project-thread-2h4q17`, not on `main` yet).** Owner rulings of
+2026-12-05 on held-out-free evidence: the insurance core adds `insurer` and `date_filed`
+(confirmed; every claim of every subclass is valued); the corporate core keeps only
+`entity_name`, and a new `governing_records` family (every corporate subclass except
+`subsidiary_list` and `other`) adds `jurisdiction`, `effective_date` and `signatories` as
+provisional, replacing `certified_records`. `property_casualty` stays, as a grouping by
+insurance type. Correspondence is unchanged.
 
 A **provisional** field fails only the rule that it has no gold or ground-truth label (an
 owner ruling of 2026-12-04); the gold gate later confirms or evicts it. No subclass has an
@@ -88,14 +97,18 @@ ADR-0012; core plan steps 0.1 to 2 (the near-gold import as r4, split sets, merg
 (label tiers and the `staged` rank). Done on `main` since: G5 part 1 (field contracts, #24, `558c8b0`) and the MAUD and CUAD design
 (#22, `35e744a`), and G2 (the v1 lineages, the family layer and the calibration, #29,
 `5b481c0`), and G3 (the Dojo scores on the effective subclass schemas and reports label
-tiers, #53, `abc20b2`). The G9 round-one review packet is drafted on `main` (#28, `b56b57e`,
-`docs/gold-gate/2026-12-04-round-1/`), not run. In review: threshold method task 1, the registry (#61, `b40caee`).
+tiers, #53, `abc20b2`), and the MAUD and CUAD build plan (#35, `2b94334`; no task started). The G9 round-one review packet is drafted on `main` (#28, `b56b57e`,
+`docs/gold-gate/2026-12-04-round-1/`), not run. Threshold method task 1, the registry, is on
+`main` (#61, `b325bb7`), and tasks 2 to 6, the fit on the `calibration` set (#67, `fcb8a0e`); the
+core specialist prompts generated from the v1 cores and field contracts are on `main` (#32,
+`7b5cdef`, ADR-0018 and ADR-0019, `config/prompts/`). The judge band per class and
+subclass (#68, `bb8414b`, registry schema `mailroom.thresholds/v2`) is on `main` too.
 
-Ahead, in the plans' order: the evidence rules counting only `pool`, `calibration` and `dev`;
+Ahead, in the plans' order: the evidence rules counting only `pool`, `calibration` and `dev`
+(the MAUD and CUAD plan's Task 0);
 G4 (the rc.19 staged import); G5
 part 2 (generated labeler and reviewer prompts); G6 to G9 (gate rounds, the labeling
-benchmark, admission on gold, round one); threshold method tasks 2 to 6 (task 1 is #61; tasks 2 to 6 are in review as #67, stacked on it)
-(`config/thresholds.yaml`); core plan steps 4 to 7; the MAUD and CUAD build plan and build,
+benchmark, admission on gold, round one); core plan steps 4 to 7; the MAUD and CUAD build,
 which replace the merger and contract placeholders. The full checklist is in tracking issue
 #21.
 

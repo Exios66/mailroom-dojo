@@ -20,10 +20,6 @@ relations:
   type: documents
   confidence: inferred
   because: package named in the doc's first lines, not its title or first paragraph
-- target: planned-engine
-  type: mentions
-  confidence: inferred
-  because: phrase 'the engine' appears 9 time(s); no import name
 - target: planned-launcher
   type: mentions
   confidence: inferred
@@ -52,7 +48,7 @@ relations:
 
 # Plan: core extraction schema and field admission
 
-Repository path: `docs/plans/2026-12-03-core-extraction-schema-plan.md` (at `90651bc`).
+Repository path: `docs/plans/2026-12-03-core-extraction-schema-plan.md` (at `bb8414b`).
 
 First paragraph: **Decision records:** ADR-0009, ADR-0010, ADR-0011.
 
@@ -75,7 +71,10 @@ First paragraph: **Decision records:** ADR-0009, ADR-0010, ADR-0011.
 - [[src-claude-rules-orchestration]] (backticked repo path)
 - [[src-packages-dojo-docs-score-changelog]] (backticked repo path)
 - [[src-plans-2026-12-03-core-extraction-schema-design]] (backticked repo path)
+- [[src-plans-2026-12-03-design-integration]] (backticked repo path)
 - [[src-plans-2026-12-03-gold-gate-and-subclass-schemas-design]] (backticked repo path)
+- [[src-plans-2026-12-03-threshold-method-design]] (backticked repo path)
+- [[src-plans-2026-12-03-threshold-method-plan]] (backticked repo path)
 - [[src-plans-readme]] (backticked repo path)
 - [[src-specs-2026-11-18-lean-rewrite-design]] (backticked repo path)
 - [[src-test-strategy-dojo-core]] (backticked repo path)
