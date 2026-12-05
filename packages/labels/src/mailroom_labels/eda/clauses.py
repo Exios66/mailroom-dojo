@@ -301,20 +301,14 @@ def answer_table(data: EdaData, doc_class: str, field: str, point: str) -> dict[
 
 
 def presence_rows_of_fields(
-    data: EdaData, doc_class: str, *, exclude: Iterable[str] = (), labelled_only: bool = False
+    data: EdaData, doc_class: str, *, exclude: Iterable[str] = ()
 ) -> tuple[list[PresenceRow], list[str]]:
-    """Field presence rows of a class and the fields they cover (profile fields minus
-    ``exclude``). Document level by default (every field known on every document);
-    ``labelled_only`` makes a field known only where it is labelled, or where the scoring
-    profile does not offer it (counted at share zero there), the denominators the family
-    rules read."""
+    """Document-level field presence rows of a class (every field known on every document) and
+    the fields they cover (profile fields minus ``exclude``)."""
     skip = set(exclude)
     names = sorted(n for n in data.fields.get(doc_class, {}) if n not in skip)
-    rows = []
-    for r in data.rows_of(doc_class):
-        present = frozenset(n for n in r.valued if n in names)
-        known = None
-        if labelled_only:
-            known = frozenset(n for n in names if n in r.cells or not data.offered(doc_class, n, r.subclass))
-        rows.append(PresenceRow(subclass=r.subclass or "(none)", present=present, known=known))
+    rows = [
+        PresenceRow(subclass=r.subclass or "(none)", present=frozenset(n for n in r.valued if n in names))
+        for r in data.rows_of(doc_class)
+    ]
     return rows, names
