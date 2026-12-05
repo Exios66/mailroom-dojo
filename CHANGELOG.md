@@ -34,6 +34,11 @@ Every notable change to this workspace, newest first. The format follows
   disagrees with a sorter run, as a free second opinion that is never a prompt input; its
   settings live in `config/intake-classifier.yaml`.
   ([#88](https://github.com/Exios66/mailroom-dojo/pull/88))
+- **dojo:** The threshold fit now reports each routing score's AURC (area under the
+  risk-coverage curve) beside its signal check, with a perfect ranking's AURC for scale, so
+  routing scores can be compared by how well they order documents for review; the fitted
+  file moves to `mailroom.thresholds_fitted/v3`
+  ([#92](https://github.com/Exios66/mailroom-dojo/pull/92)).
 
 ### Changed
 

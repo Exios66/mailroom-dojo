@@ -1119,6 +1119,8 @@ RUN_DENOMINATOR = frozenset(
         "wrong_archive_upper95",
         "slot_override_rate",
         "cost_per_decision",
+        "routing_aurc",
+        "routing_aurc_optimal",
     }
 )
 

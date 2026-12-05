@@ -39,6 +39,7 @@ imports nothing from any engine or from `llm_dojo_scoring`.
 | `statistics/cost.py` | the threshold method's fit: `FitRow`, `Costs`, `doc_cost`, `cutoff_at_min_cost` (lowest mean cost in review units, ties to the higher cutoff, exact fractions), `cutoff_within_ceiling` (the cheapest cutoff within a review-share ceiling; one always exists, so the cross-fit flags where the ceiling binds and what it cost), `cross_fit_by_class` (per-class cutoffs with out-of-fold counts, rates and Clopper-Pearson bounds; `fitted`, `pooled`, `review_all` or `no_signal`) and `sweep` (one cost changed at a time). |
 | `statistics/band.py` | the judge band (judge band design, 2026-12-04): `Band`, `action` (where a band sends a row: archive, judge or review), `band_at_min_cost` (the cheapest `low <= high` pair in one sorted pass, ties to more review), `cross_fit_band` (per class and subclass, out of fold; a small subclass pooled only within its own class; `fitted`, `class_pooled`, `too_few`, `review_all`, `no_signal`, `judge_unreliable` when the judge's out-of-fold miss-rate bound is above the bar, or `judge_unproven` when it never missed but has too few out-of-fold passes, none included, to bring the bound under the bar; each subclass's result is a `BandFit`), `cross_fit_band_with_actions` (the same, plus each row's action, which the fit's projections count), `judge_quality` (each class's `JudgeQuality`: the judge's miss and false-alarm rates) and `sweep_band`. |
 | `statistics/signal_check.py` | the check before a cutoff is fitted: `rank_auroc` (exact Mann-Whitney, ties half), `hanley_mcneil_se`, `signal_check` (the one-sided lower bound) and `has_signal`. |
+| `statistics/risk_coverage.py` | how well a score routes (field risk routing design, stage 1): `risk_coverage_curve` (`CoveragePoint`s, one per distinct score, ties together), `aurc` (the mean risk over the curve, lower is better, independent of input order) and `optimal_aurc` (a perfect ranking's). The fit records both beside each signal check. |
 | `fit.py` | `read_fit_rows`, `read_splits` (the split assignments every row is checked against), `fit`, `write_fitted` and `write_text_atomic` (fsynced temporary file, then a rename), `check` (moved inputs and a hand-edited body): from the registry, a rows file and the split assignments to the fitted document (see "The threshold fit" below). |
 | `fit_report.py` | `render_report`: the fitted document as a markdown report (provisional banner, class tables, projections, binding and breached review ceilings, sweep tables); no document id or text. |
 | `cli.py` | the `mailroom-dojo` console script: `mailroom-dojo fit` and `fit --check`, and `mailroom-dojo intake-classifier train`, `diagnose` and `disagree`. |
@@ -221,6 +222,14 @@ mailroom-dojo fit --check --rows <rows.jsonl> [--labels-manifest <manifest>]   #
   fails every row is reviewed in every fold (a cautious direction, so those figures are not
   strictly out of fold); when it passes each fold is also gated on its own training rows, and a
   fold whose training rows fail it reviews its held-out rows.
+- **AURC beside the signal check** (field risk routing design, stage 1). Every class and band
+  fit also records `aurc` and `aurc_optimal` (the fitted file's schema is
+  `mailroom.thresholds_fitted/v3`): the area under the score's risk-coverage curve (the mean,
+  over the documents sorted best score first, of the share not safe to archive, a wrong archive
+  or a missed key field, among those automated at each cut; tied scores enter together; lower
+  is better) and the same for a perfect ranking, on exactly the rows and the "safe to archive"
+  outcome the signal check reads. They are report only: no cutoff, basis or gate reads them,
+  and the report prints them as an `AURC (optimal)` column beside the AUROC.
 - **Per class and subclass, at a judge band point** (`docs/plans/2026-12-04-judge-band-per-class-design.md`).
   Archive at or above `high`, judge from `low` up to `high`, review below `low`, cut to
   minimise exact cost, cross-fitted like the cutoff. A subclass below `method.min_documents`
