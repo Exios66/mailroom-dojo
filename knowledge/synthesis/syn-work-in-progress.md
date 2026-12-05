@@ -44,7 +44,7 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| #92 | `claude/project-thread-kv1jgg` | L6 Part A (#91 on #54): a risk-coverage curve and AURC in the Dojo, recorded beside every signal check in `mailroom-dojo fit` (fitted schema v3) and planned Measure rows; the approved field risk routing design and plan (`docs/plans/2026-12-05-field-risk-routing-design.md`) | Its Opus review, then the owner's merge go-ahead; Part B (the offline field risk study) follows on #91 |
+| #92 | `claude/project-thread-kv1jgg` (`d75abc2` or later; check its head) | L6 Part A (#91 on #54): a risk-coverage curve and AURC in the Dojo, recorded beside every signal check in `mailroom-dojo fit` (fitted schema v3) and planned Measure rows; the approved field risk routing design and plan (`docs/plans/2026-12-05-field-risk-routing-design.md`) | Its Opus review, then the owner's merge go-ahead; Part B (the offline field risk study) follows on #91 |
 | #89 | `claude/wonderful-ride-uvy58x` (`55abb92`) | Dojo: per-tier metric rows, with headlines read from gold and ground truth (from its title) | Not read beyond its title |
 | #88 | `claude/project-thread-pr4xng` (`10a3d1b`) | Dojo: an offline intake classifier, diagnostics and a sorter cross-check (from its title) | Not read beyond its title |
 | #87 | `cursor/readme-overhaul-f3a6` (`7b96af9`) | `README.md`: what the workspace does today (from its title) | Not read beyond its title |

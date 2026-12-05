@@ -112,8 +112,9 @@ hypothesis to test on our calibration set, not a result we import.
 
 - Add to `mailroom_dojo.statistics` the risk-coverage curve (sort by score, descending; at each
   coverage, the error rate of what is automated) and AURC (its area), over the same
-  `(score, correct)` pairs `statistics/calibration.py` already takes. Pure and deterministic,
-  like the module it joins. Amended 2026-12-05 (PR #92): the fit reports each AURC with the
+  `(score, correct)` pairs `statistics/calibration.py` already takes (as built: Python int or
+  float scores, as `signal_check` takes; NumPy scalars are refused, so a caller converts them). Pure and deterministic,
+  like the module it joins. Amended 2026-12-05 (PR #92): the fitted file records each AURC with the
   counts it rests on (n, safe and not safe) and a perfect ranking's AURC, but no interval. The
   interval that decides anything is the paired document bootstrap of the difference between
   two scores on the same documents, which the stage 2a study reports (plan, Task 7); a lone
@@ -235,7 +236,7 @@ call at 20 million documents.
 | Step | What | Tracker |
 |:--|:--|:--|
 | 0 | This design, with its row in `docs/plans/README.md` | #54 (new item L6, the signal L3 asks for) |
-| 1 | Stage 1 statistics, fit report rows and planned Measures | #52 (Dojo) and #54 |
+| 1 | Stage 1 statistics, fit report rows and planned Measures | #54 (L6, issue #91; #52 is not used: the step changes no scoring refactor item) |
 | 2a | Feature extractor and the offline study on imported calibration runs; a report with the AURC of `field_risk` against `specialist_confidence` per class | #54 |
 | 2b | `field_risk` fit, fitted file, registry score; the engine contract and a Dojo reference implementation | #54 |
 | 2c | Desk: risk order, marks, one-action approve, minutes measure | #54 and the desk plan |

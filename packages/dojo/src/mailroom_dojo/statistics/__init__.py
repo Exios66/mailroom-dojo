@@ -4,8 +4,8 @@ cost-minimising cutoffs.
 Pure, deterministic functions with explicit seeds; no global state, environment,
 clock or network. ``bootstrap`` and ``calibration`` are ported from llm-dojo-scoring
 0.30.1 with the same numbers; ``paired`` is new (the design's "Comparing runs"); ``cost`` holds the
-threshold method's cutoff, cross-fit and sweep (threshold method design, section 3), and
-``signal_check`` the AUROC check before a cutoff is fitted (predecessor lessons design, L3), and
+threshold method's cutoff, cross-fit and sweep (threshold method design, section 3);
+``signal_check`` the AUROC check before a cutoff is fitted (predecessor lessons design, L3); and
 ``risk_coverage`` the risk-coverage curve and AURC of a routing score (field risk routing design).
 """
 

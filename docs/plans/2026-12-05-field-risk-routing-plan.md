@@ -134,7 +134,10 @@ A NaN or infinite score raises `ValueError` (as `signal_check._finite`).
 - [ ] **Step 2: Run** `.venv/bin/python -m pytest packages/dojo/tests/test_fit.py packages/dojo/tests/test_fit_report.py -q`,
   expect failures.
 - [ ] **Step 3: Implement.** Report only: no cutoff, basis or gate changes. A class with no
-  signal check (too few rows) carries `None`.
+  signal check (too few rows) carries `None`. As built (PR #92): every entry carries the AURC
+  of the rows its signal check read, so a cutoff class below `min_documents` carries the
+  pool's (basis `pooled`) and a band subclass that borrows its class's band carries the
+  class pool's (the report marks it `pool:`); `None` only where those rows hold one outcome.
 - [ ] **Step 4: Run** the package suite `.venv/bin/python -m pytest packages/dojo/tests -q`
   and `make lint`; expect all passed. Mutation: compute AURC on all rows instead of the
   signal rows, see `test_fit_records_aurc_on_signal_rows` go red, restore.
@@ -146,7 +149,8 @@ A NaN or infinite score raises `ValueError` (as `signal_check._finite`).
 - Modify: `packages/dojo/src/mailroom_dojo/measures/metrics.yaml`
 - Test: the existing `packages/dojo/tests/test_measure.py` and `test_metric_table.py`
 
-Add `routing.aurc` and `routing.aurc_optimal` rows, per decision point, class and subclass,
+Add `routing.aurc` and `routing.aurc_optimal` rows (built as `routing_aurc` and
+`routing_aurc_optimal`: metric ids take no dots), per decision point, class and subclass,
 lower is better for `routing.aurc`, label tiers gold and ground truth in the headline and
 silver apart, citing the design. Copy the shape of the nearest existing calibration row
 (`reviewer_confidence_ece`).
@@ -155,7 +159,8 @@ silver apart, citing the design. Copy the shape of the nearest existing calibrat
   **Step 3:** commit `feat(dojo): routing AURC measure rows`.
 
 **Part A done means:** the PR's evidence holds the fit report on the committed synthetic
-fixture, the mutation outputs, `make check` exit 0, and the wiki and tracker updates of
+fixture (as built, PR #92: the report's AURC column is checked by `test_report_prints_aurc_column`
+instead, and a rendered excerpt is listed as not verified), the mutation outputs, `make check` exit 0, and the wiki and tracker updates of
 `pr-flow.md`. The baseline AURC of `specialist_confidence` on real calibration rows waits for
 Task 9 (the rows are not in the repository).
 
