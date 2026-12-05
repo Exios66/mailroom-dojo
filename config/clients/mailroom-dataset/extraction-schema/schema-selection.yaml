@@ -31,7 +31,7 @@
 #   - subclasses (under `subclasses` and in a family's `members`) are named by their schema name
 #     (subclass-names.yaml), not by the dataset's folder name: `license`, not `License_Agreements`.
 schema: mailroom-labels/schema-selection/v1
-version: "2026-12-04.1"
+version: "2026-12-05.1"
 source: docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md (sections 1 and 6)
 classes:
   insurance_claim:
@@ -41,13 +41,12 @@ classes:
       - {field: insured_party, reason: "Who is covered; ground truth on every claim."}
       - {field: date_of_loss, reason: "When the loss happened, the date coverage turns on; ground truth on every claim."}
       - {field: claimed_amount, reason: "What is asked for, a plain money value; ground truth on every claim."}
-    candidates:
-      - {field: insurer, reason: "Passes the class rules; first admission candidate (core design, section 3)."}
-      - {field: date_filed, reason: "Passes the class rules; first admission candidate (core design, section 3)."}
+      - {field: insurer, reason: "Who holds the policy; ground truth on every claim, valued on every claim of every subclass with held-out left out, passes every rule (owner ruling, 2026-12-05: into the core on this evidence)."}
+      - {field: date_filed, reason: "When the claim was filed; ground truth on every claim, valued on every claim of every subclass with held-out left out, passes every rule (owner ruling, 2026-12-05: into the core on this evidence)."}
     families:
       property_casualty:
         members: [auto, property]
-        reason: "Property and casualty claims on a loss event; adjuster is valued only here (150 of 300 auto claims)."
+        reason: "Property and casualty claims on a loss event, grouped by insurance type (owner ruling, 2026-12-05). No field unites them yet: adjuster is valued on auto only (150 of 300 auto claims, 112 of 224 with held-out left out; none on property)."
       medicare:
         members: [carrier, inpatient, outpatient, pde]
         reason: "CMS Medicare claim records; cms_source_table is valued on every labelled claim of these four and on no other."
@@ -61,6 +60,9 @@ classes:
     core:
       - {field: sender, reason: "Who wrote it; the most often valued entity of the class."}
       - {field: recipient, reason: "Who it is addressed to; valued on most documents."}
+      # communication_date is valued on under half of meeting requests, demands and letters (held-out
+      # left out: 8 of 32, 18 of 43, 24 of 53), but no subclass lacks it and it travels with sender and
+      # recipient inside every subclass (phi 0.3 to 0.6): a named exception, as governing law in joint ventures.
       - {field: communication_date, reason: "When it was sent; a plain date."}
     subclasses:
       demand:
@@ -87,13 +89,18 @@ classes:
       - {field: dispute_forum, reason: "Valued on 206 contracts; passes every rule but unconfirmed_by_truth."}
   corporate_record:
     core:
-      - {field: entity_name, reason: "The entity the record is about; ground truth on the Hub."}
-      - {field: jurisdiction, reason: "Where the entity is organised; a plain name."}
-      - {field: effective_date, reason: "When the record takes effect; a plain date."}
+      # Owner ruling, 2026-12-05: the core holds only fields common to the whole class. Subsidiary
+      # lists carry neither jurisdiction (0 of 11 labelled, held-out left out) nor effective_date
+      # (1 of 33), so both move to the governing_records family with signatories.
+      - {field: entity_name, reason: "The entity the record is about; ground truth on the Hub; valued on at least 0.93 of every subclass."}
     families:
-      certified_records:
-        members: [bylaws, officer_certificate]
-        reason: "Records certified by an officer; certifying_officer is offered only for these two and valued on 33 of 59 labelled."
+      governing_records:
+        members: [articles_of_incorporation, board_resolution, bylaws, charter_amendment, indenture, officer_certificate, powers_of_attorney, rights_instrument]
+        reason: "Records an entity adopts, files or signs; jurisdiction, effective_date and signatories are valued across these and absent from subsidiary lists (held-out left out: valued on 0.69 to 0.93 of the labelled member documents and on at most 1 of 33 subsidiary lists). board_resolution joins so it keeps these fields; with 1 labelled document outside held-out it does not count towards the quorum. Replaces certified_records (owner ruling, 2026-12-05)."
+        rulings:
+          - {field: jurisdiction, date: "2026-12-05", ruling: "Enters the family as provisional on silver evidence until the gold gate (owner card: core entity_name only, plus this family)."}
+          - {field: effective_date, date: "2026-12-05", ruling: "Enters the family as provisional on silver evidence until the gold gate (owner card: core entity_name only, plus this family)."}
+          - {field: signatories, date: "2026-12-05", ruling: "Enters the family as provisional on silver evidence until the gold gate (owner card: core entity_name only, plus this family)."}
     subclasses:
       subsidiary_list:
         candidates:
@@ -105,7 +112,10 @@ classes:
           - {field: securities_series, reason: "Valued on 29 of 37 labelled indentures; competes with trustee (gold gate design, section 6)."}
       officer_certificate:
         candidates:
-          - {field: certifying_officer, reason: "Approved add-on (core design, section 3)."}
+          - {field: certifying_officer, reason: "Approved add-on (core design, section 3); valued on 23 of 39 labelled, held-out left out."}
+      bylaws:
+        candidates:
+          - {field: certifying_officer, reason: "Valued on 10 of 20 labelled bylaws, held-out left out; a subclass candidate since certified_records folded into governing_records (owner ruling, 2026-12-05)."}
       rights_instrument:
         candidates:
           - {field: instrument_kind, reason: "Approved add-on (core design, section 3)."}

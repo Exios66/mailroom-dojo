@@ -73,6 +73,14 @@ To try a schema on the full pipeline, read the files on `main`, for example
 | contract | parties, agreement_date, signatories | provisional; placeholder until the MAUD and CUAD plan's Task 10 |
 | merger_agreement | parties, agreement_date, per_share_cash_amount, target_termination_fee, outside_date | provisional; placeholder until the MAUD and CUAD plan's Task 10, which moves `per_share_cash_amount` out of the core (owner, 2026-12-04: no consideration field in the merger core) |
 
+**v2, open (branch `claude/project-thread-2h4q17`, not on `main` yet).** Owner rulings of
+2026-12-05 on held-out-free evidence: the insurance core adds `insurer` and `date_filed`
+(confirmed; every claim of every subclass is valued); the corporate core keeps only
+`entity_name`, and a new `governing_records` family (every corporate subclass except
+`subsidiary_list` and `other`) adds `jurisdiction`, `effective_date` and `signatories` as
+provisional, replacing `certified_records`. `property_casualty` stays, as a grouping by
+insurance type. Correspondence is unchanged.
+
 A **provisional** field fails only the rule that it has no gold or ground-truth label (an
 owner ruling of 2026-12-04); the gold gate later confirms or evicts it. No subclass has an
 `add` yet: no corporate candidate passes held-out replication (0 to 8 labelled
