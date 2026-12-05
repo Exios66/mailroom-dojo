@@ -957,6 +957,27 @@ def test_atomic_write_keeps_the_old_mode_or_gives_0644(tmp_path):
     assert kept.read_text(encoding="utf-8") == "new\n"
 
 
+@pytest.mark.skipif(not Path("/proc/self/fd").is_dir(), reason="counts open descriptors in /proc")
+def test_a_failure_setting_the_mode_closes_the_temporary_file(tmp_path, monkeypatch):
+    """Regression (PR #67 bot review): the mode was set before ``os.fdopen`` owned the descriptor
+    from ``mkstemp``, so a failure there leaked it. The old file and no temporary file are left,
+    and no descriptor stays open."""
+    target = tmp_path / "kept.yaml"
+    target.write_text("old\n", encoding="utf-8")
+
+    def refuse(*args, **kwargs):
+        raise OSError("mode not supported")
+
+    monkeypatch.setattr(os, "chmod", refuse)
+    monkeypatch.setattr(os, "fchmod", refuse)
+    open_before = len(os.listdir("/proc/self/fd"))
+    with pytest.raises(OSError, match="mode not supported"):
+        fit_module.write_text_atomic("new\n", target)
+    assert len(os.listdir("/proc/self/fd")) == open_before
+    assert target.read_text(encoding="utf-8") == "old\n"
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["kept.yaml"]
+
+
 def test_a_report_that_fails_to_render_leaves_the_fitted_file_untouched(workspace, tmp_path, monkeypatch):
     """Regression (fit review 2, finding 11): the fitted file was written before the report was
     rendered, so a report failure left a new fitted file beside an old report. Both are rendered

@@ -782,8 +782,9 @@ def write_text_atomic(text: str, path: str | Path) -> None:
         mode = 0o644
     handle, temporary = tempfile.mkstemp(dir=target.parent, prefix=f".{target.name}.", suffix=".tmp")
     try:
-        os.chmod(temporary, mode)
+        # The stream owns the descriptor from here, so a failure setting the mode closes it too.
         with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as stream:
+            os.chmod(temporary, mode)
             stream.write(text)
             stream.flush()
             os.fsync(stream.fileno())
