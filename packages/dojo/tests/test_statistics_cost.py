@@ -248,6 +248,29 @@ def test_a_fold_whose_training_rows_lack_a_signal_reviews_its_rows():
     assert fit.reviewed in (20, 21) and fit.archived == 101 - fit.reviewed
 
 
+def test_folds_beyond_the_rows_cost_nothing_and_change_nothing(monkeypatch):
+    """Regression (PR #67 bot review): every fold index up to ``folds`` was fitted, held-out rows
+    or not, so ``method.folds: 1000000`` ran a million training fits per class and sweep value.
+    Only occupied folds are fitted: past one fold per row the result is that of one fold per row,
+    and the number of training fits stays bounded by the rows."""
+    from mailroom_dojo.statistics import cost
+
+    rows = [row(f"r{i:03d}", 0.5 + i / 100, wrong=i < 10, doc_class=f"c{i % 2}") for i in range(30)]
+    settings = {**FIT, "min_documents": 10}
+    expected = cross_fit_by_class(rows, COSTS, **{**settings, "folds": len(rows)})
+    assert {fit.basis for fit in expected} == {"fitted"}
+    real_signal, calls = cost._signal, []
+
+    def counted(fit_rows, confidence):
+        calls.append(len(fit_rows))
+        if len(calls) > 1000:
+            raise AssertionError("a training fit ran for a fold with no rows")
+        return real_signal(fit_rows, confidence)
+
+    monkeypatch.setattr(cost, "_signal", counted)
+    assert cross_fit_by_class(rows, COSTS, **{**settings, "folds": 1_000_000}) == expected
+
+
 def test_small_class_uses_pooled_cutoff():
     """Below min_documents a class takes the cutoff fitted on every class (59 rows), at it its own (60)."""
     big = [row(f"a{i:03d}", (0.5, 0.7, 0.9)[i % 3], doc_class="big") for i in range(120)]

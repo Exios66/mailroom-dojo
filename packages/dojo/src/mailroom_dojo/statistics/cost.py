@@ -362,7 +362,7 @@ def _class_fit(
     doc_class: str,
     rows: Sequence[FitRow],
     unscorable: int,
-    decide: Sequence[float | None] | None,
+    decide: Mapping[int, float | None] | None,
     fold_of: dict[str, int],
     cutoff: float | None,
     basis: Basis,
@@ -370,8 +370,8 @@ def _class_fit(
     costs: Costs,
     confidence: float,
 ) -> ClassFit:
-    """Count one class's out-of-fold decisions. ``decide`` holds each fold's cutoff, or is
-    ``None`` when every row is reviewed."""
+    """Count one class's out-of-fold decisions. ``decide`` holds the cutoff of each fold that
+    holds rows, or is ``None`` when every row is reviewed."""
     archived = wrong = missed = missed_archives = 0
     cost_terms: list[Fraction] = []
     for row in rows:
@@ -414,20 +414,21 @@ def _class_fit(
 def _fold_cutoffs(
     rows: Sequence[FitRow],
     fold_of: dict[str, int],
-    folds: int,
     costs: Costs,
     ceiling: Fraction,
     confidence: float,
     signal_min: float,
-) -> list[float | None]:
-    """Each fold's cutoff, fitted on the rows of every other fold. A fold whose training rows
-    fail the signal check gets none (its rows are reviewed), so a held-out row's own label
-    never passes the gate for its fold."""
-    out: list[float | None] = []
-    for fold in range(folds):
+) -> dict[int, float | None]:
+    """Each fold's cutoff, fitted on the rows of every other fold, keyed by fold. Only the folds
+    that hold one of ``rows`` are fitted: a fold with no held-out row decides nothing, so a
+    ``folds`` far above the row count costs no extra fits. A fold whose training rows fail the
+    signal check gets none (its rows are reviewed), so a held-out row's own label never passes
+    the gate for its fold."""
+    out: dict[int, float | None] = {}
+    for fold in sorted({fold_of[row.doc_id] for row in rows}):
         train = [row for row in rows if fold_of[row.doc_id] != fold]
         gated = has_signal(_signal(train, confidence), signal_min)
-        out.append(_within_ceiling(train, costs, ceiling).cutoff if gated else None)
+        out[fold] = _within_ceiling(train, costs, ceiling).cutoff if gated else None
     return out
 
 
@@ -476,7 +477,7 @@ def cross_fit_by_class(
     pooled_signal_ok = has_signal(pooled_signal, signal_min)
     pooled_choice = _within_ceiling(scorable, costs, ceiling)
     pooled_folds = (
-        _fold_cutoffs(scorable, fold_of, folds, costs, ceiling, confidence, signal_min)
+        _fold_cutoffs(scorable, fold_of, costs, ceiling, confidence, signal_min)
         if pooled_signal_ok
         else None
     )
@@ -485,7 +486,7 @@ def cross_fit_by_class(
         own = own_rows[doc_class]
         unscorable = unscorable_rows[doc_class]
         basis: Basis
-        decide: list[float | None] | None
+        decide: dict[int, float | None] | None
         choice = _CeilingChoice(None, False, 0, 0.0)
         if not any(_safe_to_archive(row) for row in own):
             # Nothing safe to archive at any cutoff (or no scorable row): nothing to rank.
@@ -496,7 +497,7 @@ def cross_fit_by_class(
                 basis = "fitted"
                 choice = _within_ceiling(own, costs, ceiling)
                 cutoff = choice.cutoff
-                decide = _fold_cutoffs(own, fold_of, folds, costs, ceiling, confidence, signal_min)
+                decide = _fold_cutoffs(own, fold_of, costs, ceiling, confidence, signal_min)
             else:
                 basis, cutoff, decide = "no_signal", None, None
         else:
