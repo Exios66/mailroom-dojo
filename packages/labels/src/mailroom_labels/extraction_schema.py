@@ -509,6 +509,9 @@ def _families(
                 seen[m] = name
         if len(set(members)) != len(members):
             problems.append(f"{fwhere}.members: lists a subclass twice")
+        elif len(members) < 2:
+            # one member always meets the quorum, so its fields would skip the subclass-add bar
+            problems.append(f"{fwhere}.members: a family needs at least two members")
         if not _one_line(body["reason"]):
             problems.append(f"{fwhere}.reason: must be one non-empty line")
         rulings: dict[str, tuple[str, str]] = {}

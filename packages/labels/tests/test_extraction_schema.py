@@ -210,6 +210,33 @@ def report(**over: Any) -> dict[str, Any]:
     return out
 
 
+#: A family needs two members, so selections with families run on a profile where each class
+#: has a twin subclass whose report rows copy its sibling's: filing restated (of amendment),
+#: letter note (of memo).
+TWINS = {"filing": ("amendment", "restated"), "letter": ("memo", "note")}
+
+
+def twin_profile() -> Any:
+    prof = synthetic_profile()
+    classes = dict(prof.classes)
+    for cls, (_, twin) in TWINS.items():
+        classes[cls] = classes[cls].model_copy(update={"subclasses": (*classes[cls].subclasses, twin)})
+    return prof.model_copy(update={"classes": classes})
+
+
+def with_twins(rep: dict[str, Any]) -> dict[str, Any]:
+    """The report with each twin's rows copied from its sibling where a test set none."""
+    rep = copy.deepcopy(rep)
+    for cls, (sib, twin) in TWINS.items():
+        for row in rep["classes"].get(cls, {}).get("fields", {}).values():
+            if sib in row["by_subclass"] and twin not in row["by_subclass"]:
+                row["by_subclass"][twin] = copy.deepcopy(row["by_subclass"][sib])
+            offered = row.get("offered_by")
+            if isinstance(offered, list) and sib in offered and twin not in offered:
+                offered.append(twin)
+    return rep
+
+
 SELECTION_RAW: dict[str, Any] = {
     "schema": "mailroom-labels/schema-selection/v1",
     "version": "test",
@@ -240,11 +267,14 @@ def inputs(
     evidence_rules: Any = None,
     **rules_over: Any,
 ) -> DerivationInputs:
-    prof = synthetic_profile()
+    has_families = any("families" in c for c in (selection or SELECTION_RAW)["classes"].values())
+    prof = twin_profile() if has_families else synthetic_profile()
     sel = parse_selection(
         copy.deepcopy(selection or SELECTION_RAW), name="schema-selection.yaml", digest="s" * 64, profile=prof
     )
     rep = rep or report()
+    if has_families:
+        rep = with_twins(rep)
     if contracts_sha is not None:
         rep["evidence_rules"]["contracts"]["sha256"] = contracts_sha
     return DerivationInputs(
@@ -1028,7 +1058,10 @@ def test_an_interrupted_write_resumes_after_its_inputs_change(
 
 
 def with_family(
-    cls: str = "filing", name: str = "amended", members: tuple[str, ...] = ("amendment",), **extra: Any
+    cls: str = "filing",
+    name: str = "amended",
+    members: tuple[str, ...] = ("amendment", "restated"),
+    **extra: Any,
 ) -> dict[str, Any]:
     sel = copy.deepcopy(SELECTION_RAW)
     sel["classes"][cls]["families"] = {name: {"members": list(members), "reason": "r", **extra}}
@@ -1060,7 +1093,7 @@ def test_the_script_picks_a_family_add_and_members_derive_from_the_family(tmp_pa
     contracts = frozenset({"filing.signers"})
     derive_into(tmp_path, inputs(selection=with_family(), contracts=contracts))
     fam = family_file(tmp_path, "filing", "amended")
-    assert fam["base"]["id"] == "filing/core@v1" and fam["members"] == ["amendment"]
+    assert fam["base"]["id"] == "filing/core@v1" and fam["members"] == ["amendment", "restated"]
     assert [(a["name"], a["status"], a["contract"]) for a in fam["add"]] == [
         ("signers", "confirmed", "filing.signers")
     ]
@@ -1120,13 +1153,13 @@ def test_family_adds_are_capped_in_rank_order(tmp_path: Path) -> None:
         inputs(rep=uniting_report(), selection=with_family(), contracts=contracts, family_max_adds=1),
     )
     fam = family_file(tmp_path, "filing", "amended")
-    # both unite one member fully; notes_ref ranks first (unbounded lift, then by name)
+    # both unite both members fully; notes_ref ranks first (unbounded lift, then by name)
     assert [a["name"] for a in fam["add"]] == ["notes_ref"]
     assert ("signers", ["family_max_adds"]) in [(c["field"], c["blocked_by"]) for c in fam["candidates"]]
 
 
 def test_a_family_excludes_a_core_field_every_member_lacks(tmp_path: Path) -> None:
-    derive_into(tmp_path, inputs(selection=with_family("letter", "internal", ("memo",))))
+    derive_into(tmp_path, inputs(selection=with_family("letter", "internal", ("memo", "note"))))
     fam = family_file(tmp_path, "letter", "internal")
     assert [e["field"] for e in fam["exclude"]] == ["sent_on"]
     memo = yaml.safe_load((tmp_path / "letter/memo.v1.yaml").read_text())
@@ -1135,7 +1168,7 @@ def test_a_family_excludes_a_core_field_every_member_lacks(tmp_path: Path) -> No
 
 
 def test_a_subclass_add_that_unites_its_family_is_proposed(tmp_path: Path) -> None:
-    sel = with_family("filing", "all", ("annual", "amendment"))
+    sel = with_family("filing", "all", ("annual", "amendment", "restated"))
     sel["classes"]["filing"]["subclasses"]["amendment"] = {
         "add": [{"field": "kind", "reason": "r", **SIGNED}]
     }
@@ -1158,10 +1191,13 @@ def test_a_subclass_add_that_unites_its_family_is_proposed(tmp_path: Path) -> No
         ({"a": {"members": ["memo"], "reason": "r"}}, "not a subclass"),
         ({"core": {"members": ["annual"], "reason": "r"}}, "not core"),
         ({"a": {"members": [], "reason": "r"}}, "non-empty list"),
+        # a one-member family would carry a field past the subclass-add bar (no held-out
+        # replication, stability or sign-off), since one member always meets the quorum
+        ({"a": {"members": ["annual"], "reason": "r"}}, "at least two members"),
         (
             {
                 "a": {
-                    "members": ["annual"],
+                    "members": ["annual", "amendment"],
                     "reason": "r",
                     "rulings": [{"field": "entity", "date": "2026-12-04", "ruling": "x"}],
                 }
@@ -1171,7 +1207,7 @@ def test_a_subclass_add_that_unites_its_family_is_proposed(tmp_path: Path) -> No
         (
             {
                 "a": {
-                    "members": ["annual"],
+                    "members": ["annual", "amendment"],
                     "reason": "r",
                     "rulings": [{"field": "kind", "date": "soon", "ruling": "x"}],
                 }
