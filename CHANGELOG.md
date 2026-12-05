@@ -48,6 +48,7 @@ Every notable change to this workspace, newest first. The format follows
   agrees with the absence: that resolves as the Hub's absence (ground truth), as the
   resolver's documented rule says, and both cases are pinned as fixed examples.
   The resolver itself is unchanged.
+  ([#97](https://github.com/Exios66/mailroom-dojo/pull/97))
 
 - **labels:** The evidence bars and family member eligibility are sized on the pool,
   calibration and dev documents only, as the pooled counts already were. The class bars
