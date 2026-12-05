@@ -531,6 +531,7 @@ folder (`.claude/`, `.github/`, `.circleci/`, `tools/governance/`).
 |:---|:---|
 | `CLAUDE.md` | Short rules Claude Code loads every session. |
 | `AGENTS.md` | This manual. |
+| `.claude/project-memory.md` | Running project memory: owner preferences, rulings and their status, gotchas, work in flight. Read at task start; update in the PR that changes a line. |
 | `.claude/rules/orchestration.md` | Model tiers, one review per PR, orchestrator verification. |
 | `.claude/rules/evidence-contract.md` | What counts as proof, claim by claim. |
 | `.claude/rules/pr-flow.md` | No session links, local gate, the one pre-PR review, merge gate, squash messages. |

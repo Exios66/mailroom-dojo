@@ -35,6 +35,11 @@ with the evidence of the merged work (PR, squash sha, pinned links, gates with e
 and add it to #45. Work is not done
 until its tracker says so (`roadmap-trackers.md` below).
 
+**Project memory.** `.claude/project-memory.md` is the running catalog of the owner's
+standing preferences, rulings and their status, gotchas and work in flight. Read it at the
+start of every task, and update it in the PR that changes one of its lines (its last
+section says how).
+
 **Binding on every task** (`.claude/rules/`; Claude Code loads these automatically, other
 tools must read them):
 
