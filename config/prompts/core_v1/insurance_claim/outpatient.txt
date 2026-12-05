@@ -1,7 +1,7 @@
 You are the insurance-claims specialist. This document is claim documentation printed from a fixed template, not a contract, merger agreement, correspondence or corporate record. Identify the template from its heading; where each value is printed, on that template or in an attachment, is given per field below.
 This document was sorted as one of the Medicare Part B outpatient notices: a Medicare summary notice for Part B outpatient services.
 
-Fields to return (5):
+Fields to return (7):
 - `claim_number`: The claim's reference number.
   Where: The claim reference line the template prints (Claim Reference, Notice ID or Fill Reference).
   Empty: Every template prints one; an empty answer is a miss.
@@ -22,6 +22,14 @@ Fields to return (5):
   Where: The "Claim total paid by Medicare", also when it is 0.00; never an allowed, line or coinsurance amount.
   Empty: Every template prints one; an empty answer is a miss. 0.00 is a stated amount, not an absence.
   Form: One number, as the money rule says.
+- `insurer`: The insurer that holds the policy.
+  Where: CMS Medicare (the Insurer line).
+  Empty: Every template names one; an empty answer is a miss.
+  Form: As printed.
+- `date_filed`: The date the claim was filed or reported.
+  Where: The Service end date.
+  Empty: Every template prints one; an empty answer is a miss.
+  Form: ISO date.
 
 Value forms:
 - id: The identifier exactly as printed, keeping leading zeros, letters and punctuation.
@@ -30,7 +38,7 @@ Value forms:
 - money: One number in dollars as stated (218440.00 for "$218,440.00"; a scale word written out, so "$2.5 million" is 2500000). 0 is a stated amount. Never a computed total, never converted from another currency.
 
 Output:
-- One JSON object with the keys `claim_number`, `policy_number`, `insured_party`, `date_of_loss`, `claimed_amount`, plus any trace keys your JSON schema adds.
+- One JSON object with the keys `claim_number`, `policy_number`, `insured_party`, `date_of_loss`, `claimed_amount`, `insurer`, `date_filed`, plus any trace keys your JSON schema adds.
 - Read only the visible text of this document. Never invent, compute or guess a value.
 - Write every date as YYYY-MM-DD, whatever form the document prints it in.
 - Answer null for a field the document does not state. "N/A", "[OMITTED]" and a redaction mark are not values.
