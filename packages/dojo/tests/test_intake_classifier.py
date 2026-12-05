@@ -366,8 +366,11 @@ def _config_with(tmp_path: Path, name: str, change: Callable[[dict], object]) ->
         ),
         (_config_edit(lambda d: d["check"].update(min_confidence=1.5)), "min_confidence"),
         (_config_edit(lambda d: d["check"].update(min_confidence=True)), "min_confidence"),
+        # Regression (#88 CodeRabbit): the YAML loader's text, which quotes the bad value, reached
+        # the error; the refusal names the file and line only.
+        (lambda c: re.sub(r"min_confidence: .*", "min_confidence: !!int notanumber", c), "not valid YAML"),
     ],
-    ids=["schema", "unknown-key", "missing-key", "top-level", "folds", "grid", "floor", "floor-bool"],
+    ids=["schema", "unknown-key", "missing-key", "top-level", "folds", "grid", "floor", "floor-bool", "yaml"],
 )
 def test_the_config_refuses_a_missing_unknown_or_bad_value(tmp_path, edit, message) -> None:
     original = CONFIG.read_text(encoding="utf-8")
@@ -375,8 +378,9 @@ def test_the_config_refuses_a_missing_unknown_or_bad_value(tmp_path, edit, messa
     assert changed != original
     path = tmp_path / "intake-classifier.yaml"
     path.write_text(changed, encoding="utf-8")
-    with pytest.raises(ConfigError, match=message):
+    with pytest.raises(ConfigError, match=message) as refused:
         read_settings(path)
+    assert "notanumber" not in str(refused.value)
 
 
 # --- diagnostics -------------------------------------------------------------------------------

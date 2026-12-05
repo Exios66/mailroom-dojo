@@ -200,9 +200,18 @@ _SETTINGS_SCHEMA = "mailroom-dojo/intake-classifier-config/v1"
 def read_settings(path: str | Path) -> tuple[ClassifierSettings, float]:
     """The training settings and the cross-check's default ``min_confidence`` from the config
     file. Every training setting is required and an unknown key is refused, so the file, not the
-    code, decides every value."""
-    data = load_yaml(path)
-    where = {"path": str(path)}
+    code, decides every value. A file that is not valid YAML is refused with the file and line
+    only: the loader's own text can quote the bad value."""
+    where: dict[str, object] = {"path": str(path)}
+    try:
+        data = load_yaml(path)
+    except ConfigError as error:
+        if not error.message.startswith("invalid YAML"):
+            raise ConfigError("cannot read the intake classifier config", **where) from error
+        line = error.context.get("line")
+        raise ConfigError(
+            "the config is not valid YAML", **where, **({} if line is None else {"line": line})
+        ) from error
     if not isinstance(data, dict) or data.get("schema") != _SETTINGS_SCHEMA:
         raise ConfigError(f"not an intake classifier config (schema {_SETTINGS_SCHEMA})", **where)
     if set(data) != {"schema", "training", "check"}:
