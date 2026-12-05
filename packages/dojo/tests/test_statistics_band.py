@@ -50,7 +50,8 @@ def row(
     doc_subclass: str = "notice",
     scorable: bool = True,
 ) -> FitRow:
-    """A synthetic gold calibration row at the judge band; by default the judge passes exactly the safe rows."""
+    """A synthetic gold calibration row at the judge band; by default the judge passes exactly the
+    safe rows."""
     return FitRow(
         doc_id=doc_id,
         doc_class=doc_class,
