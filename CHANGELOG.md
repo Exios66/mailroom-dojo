@@ -102,6 +102,9 @@ specialist prompts, and the rules, CI and wiki that hold the work together.
 - **labels:** The v2 insurance and corporate record schemas: the insurance core adds
   insurer and date filed, and corporate records gain a governing records family.
   ([#76](https://github.com/Exios66/mailroom-dojo/pull/76))
+- **labels:** A held-out-free label EDA for every class (field profiles, co-occurrence,
+  clause clusters, deal points, family checks), a dated digest with `--check`, and a review
+  notebook. ([#90](https://github.com/Exios66/mailroom-dojo/pull/90))
 
 #### Designs, plans and label work
 
@@ -118,6 +121,9 @@ specialist prompts, and the rules, CI and wiki that hold the work together.
 - **plans:** The agent development loop design: hand-off cards, a finding taxonomy, tiered
   review and telemetry for the agents that build this repository.
   ([#72](https://github.com/Exios66/mailroom-dojo/pull/72))
+- **adr:** ADR-0025: one `mailroom` command, owned by the launcher, over a registry where
+  every command declares its effect class, shared by the CLI, the TUI and agents.
+  ([#77](https://github.com/Exios66/mailroom-dojo/pull/77))
 
 #### Governance, CI and the knowledge wiki
 
@@ -168,6 +174,8 @@ specialist prompts, and the rules, CI and wiki that hold the work together.
   ([#15](https://github.com/Exios66/mailroom-dojo/pull/15))
 - **wiki:** The generator drops relative links from quoted prose.
   ([#36](https://github.com/Exios66/mailroom-dojo/pull/36))
+- **labels:** The evidence counts pool only the pool, calibration and dev splits; held-out
+  documents no longer leak into them. ([#78](https://github.com/Exios66/mailroom-dojo/pull/78))
 
 [Unreleased]: https://github.com/Exios66/mailroom-dojo/compare/v0.0.1...HEAD
 [0.0.1]: https://github.com/Exios66/mailroom-dojo/releases/tag/v0.0.1
