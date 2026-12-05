@@ -419,6 +419,8 @@ account. `.circleci/config.yml` is on `main` (since #2). Its `checks` workflow r
 - `release-suggest`: `python3 scripts/suggest_release.py --check-changelog`, a notice that
   never fails the build: it prints the changes since the last release tag, the suggested
   next version once a threshold is met, and any merged PR the changelog misses (ADR-0024).
+  If `git fetch --tags` fails, the job skips the count and exits 0, so a checkout with
+  stale tags cannot suggest a release from the wrong baseline.
 - `promotion-path`: `scripts/check_promotion_path.py --from-circleci` fails a PR into
   `main` that does not come from `staging` (or carry the owner's `hotfix` label), and a PR
   into `staging` that does not come from `develop` or `main` (ADR-0021). It passes
