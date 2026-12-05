@@ -577,6 +577,7 @@ def test_command_trains_diagnoses_and_cross_checks_without_printing_document_tex
         s == "dev" for s in assignments.values()
     )
     assert diagnosed["model"] == trained.content_hash
+    assert diagnosed["labels_tier"] == "ground_truth"  # published Hub values (ADR-0011)
 
     dev_ids = [doc_id for doc_id, s in assignments.items() if s == "dev"]
     sorter = tmp_path / "sorter.jsonl"
@@ -589,6 +590,7 @@ def test_command_trains_diagnoses_and_cross_checks_without_printing_document_tex
     assert report["n"] == len(dev_ids) and report["flag_rate"]["count"] > 0
     assert report["min_confidence"] == COMMITTED_FLOOR
     assert json.loads(out)["inputs"]["settings"] == sha256_file(CONFIG)
+    assert json.loads(out)["labels_tier"] == "ground_truth"
     assert "licensor" not in out and "meeting" not in out  # the class words of the synthetic texts
 
     # The floor comes from the config; --min-confidence overrides it for one run.

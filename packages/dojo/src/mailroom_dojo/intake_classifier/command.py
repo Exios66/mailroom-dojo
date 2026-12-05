@@ -20,7 +20,9 @@ Training reads ``pool`` and ``calibration``; the other two read ``dev`` only. A 
 sorter file naming a held-out or retired document is refused (:mod:`.inputs`). A bad input
 exits 2 with a message naming it (a flag, a count, a file and row), never a value from it.
 Reports are JSON with the hashes of every input; they hold counts, rates, labels and document
-ids, never document text.
+ids, never document text. Each names the tier of the labels it was scored against,
+``"labels_tier": "ground_truth"``: the documents file holds the published Hub values, which
+are ground truth under ADR-0011 (``.claude/rules/label-work.md``).
 The model file holds words from the training documents' vocabulary, so it is kept out of git.
 """
 
@@ -78,6 +80,9 @@ __all__ = ["add_parser", "run"]
 
 #: The classifier's settings and the cross-check's default floor.
 DEFAULT_SETTINGS = "config/intake-classifier.yaml"
+#: The tier of the labels the checks score against: the documents file's published Hub values
+#: (ADR-0011). Every report says it, so no number reads as gold.
+LABELS_TIER = "ground_truth"
 
 
 def add_parser(commands: Any, default_splits: str) -> None:
@@ -217,6 +222,7 @@ def _evaluate(arguments: argparse.Namespace) -> int:
     report: dict[str, Any] = {
         "set": arguments.split_set,
         "level": level,
+        "labels_tier": LABELS_TIER,
         "model": model.content_hash,
         "inputs": before,
     }
