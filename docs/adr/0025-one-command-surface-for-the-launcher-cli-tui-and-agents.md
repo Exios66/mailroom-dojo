@@ -1,11 +1,11 @@
 # ADR-0025: One command surface for the launcher's CLI, its TUI and agents
 
-**Status:** Proposed
+**Status:** Accepted (the owner accepted the four recommendations under "Owner decisions" on 2026-12-05)
 **Date:** 2026-12-05
 **Deciders:** JJB (request of 2026-12-05: a refined and improved sandbox CLI and TUI in this
 workspace, adapted from the `local-mailroom-sandbox` one, for experimental runs, launch, agent
-interfacing and the full assistive command set). The questions the owner still has to answer
-are under "Open for the owner".
+interfacing and the full assistive command set; the owner's answers of 2026-12-05 are under
+"Owner decisions").
 **Design:** [`2026-12-02-launcher-operator-tools-plan.md`](../plans/2026-12-02-launcher-operator-tools-plan.md) (the operator viewers and their build order)
 **Related:** [the master design](../specs/2026-11-18-lean-rewrite-design.md) (R5 providers, R7 CLI and TUI, R9 one-way dependencies); [`2026-11-18-launcher-inventory.md`](../plans/2026-11-18-launcher-inventory.md) (section 3.4, the fate of each sandbox command group; chunks L1 to L9); [`2026-11-18-workspace-port-design.md`](../plans/2026-11-18-workspace-port-design.md) (owner decision 5: the run driver waits for the engine); [`2026-12-04-mailroom-mcp-gateway-design.md`](../plans/2026-12-04-mailroom-mcp-gateway-design.md) (section 5: the gateway, the CLI and the TUI call the same package APIs); [ADR-0007](0007-shared-leaf-packages.md); [ADR-0013](0013-the-policy-file-is-the-graph.md); [ADR-0021](0021-development-staging-main-promotion.md). Issue #75 carries the build steps; the MCP gateway tracker #37 links to it.
 
@@ -268,25 +268,26 @@ walks an argparse tree; the new shell walks the registry instead, which works wi
 - **Cross-repo:** none for now. The sandbox, `llm-mailroom` and `llm-dojo-scoring` keep their
   command lines until cutover; this record only describes what replaces the sandbox's here.
 
-## Open for the owner
+## Owner decisions
 
-Each has a recommendation; the build steps that depend on it wait for the answer.
+The owner accepted the recommended option of each question on 2026-12-05; the alternatives are
+kept for the record.
 
-1. **Entry point name.** Recommended: `mailroom` (short, one name for everything), with the
+1. **Entry point name.** Decided: `mailroom` (short, one name for everything), with the
    package entry points kept. Alternative: `mailroom-launcher`, as the operator tools plan
    wrote it.
-2. **Typer for the launcher.** Recommended: yes, as `record` and `labels` already do, with
+2. **Typer for the launcher.** Decided: yes, as `record` and `labels` already do, with
    `mailroom-dojo` mounted through an adapter. Alternative: argparse everywhere (the sandbox's
    and the Dojo's choice).
-3. **Agents and `write-local`.** Recommended: agents may run `write-local` commands inside the
+3. **Agents and `write-local`.** Decided: agents may run `write-local` commands inside the
    store root they are given. Alternative: agents get `read` only, and every write waits for a
    person.
-4. **Dropping the model flags.** Recommended: drop `--model`, `--prompt` and `--agent-model`;
+4. **Dropping the model flags.** Decided: drop `--model`, `--prompt` and `--agent-model`;
    use `run spec derive`. Alternative: keep them for mock runs only, recorded as a derived spec.
 
 ## Action items
 
-Issue #75 tracks these as steps C1 to C6, after this record is accepted.
+Issue #75 tracks these as steps C1 to C6.
 
 1. [ ] C1: launcher scaffold, the `mailroom` entry point, the registry with effect classes, the
    `mailroom.cli/v1` envelope, the surface check, and the mounted package command lines.

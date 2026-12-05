@@ -1,6 +1,6 @@
 # Launcher operator tools: refreshed inventory and port plan
 
-**Decision records:** [ADR-0025](../adr/0025-one-command-surface-for-the-launcher-cli-tui-and-agents.md) (proposed: one `mailroom` command over a registry of declared effects, shared by the CLI, the TUI shell and the MCP gateway).
+**Decision records:** [ADR-0025](../adr/0025-one-command-surface-for-the-launcher-cli-tui-and-agents.md) (accepted 2026-12-05: one `mailroom` command over a registry of declared effects, shared by the CLI, the TUI shell and the MCP gateway).
 
 Date: 2026-12-02. Serves R7 (and R8, R9) of `docs/specs/2026-11-18-lean-rewrite-design.md`.
 Package: `packages/launcher/` (`mailroom_launcher`, planned, project 6). Docs only: nothing in
