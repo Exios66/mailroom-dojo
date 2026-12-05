@@ -80,8 +80,9 @@ Two variables change where the venv comes from: `PY` chooses the interpreter tha
 it, and `VENV` its location.
 
 `make session-links` checks commit messages only when `origin/main` resolves; otherwise it
-notes the skip. CI's `no-session-links` job fetches `origin/main` and runs the same script
-with `--require-base`, so there the check cannot be skipped.
+notes the skip. CI's `no-session-links` job runs the full guard,
+`.circleci/check_no_session_links.sh`, which fails rather than skip when `origin/main`
+cannot be fetched.
 
 ## Knowledge wiki
 
@@ -159,7 +160,7 @@ mailroom-dojo/
 │   ├── governance/            the session-link guard and agent-hook tests
 │   └── wiki/                  the wiki generator, the lint and graph runner, vendored MIT tools (`vendor/`)
 ├── .circleci/                 CI (CircleCI only) and the full session-link guard script
-├── .claude/                   agent rules, subagents, hooks and settings
+├── .claude/                   agent rules, subagents, hooks, settings and the project memory
 ├── .codeant/                  CodeAnt review rules (`review.json`); CodeRabbit's settings are `.coderabbit.yaml` at the root
 └── .github/                   PR templates and the contributing guide
 ```
