@@ -66,8 +66,8 @@ requirements that came after it; for the engine they mean, without rewriting the
   E4's provider errors (timeout, rate limit, repair) are neither: they keep their own cause token
   and stage, and gain no second class field. Affects E2, which writes the `engine` lineage's
   rules.
-- **The registry** is `config/thresholds.yaml` with `mailroom_common.thresholds` (after PR #61
-  merges).
+- **The registry** is `config/thresholds.yaml` with `mailroom_common.thresholds` (on `main`
+  since #61).
 - **The owner's targets** are the cost at about 20 million documents and a small human-review
   backlog. Every edge into `human_review` keeps its cause token (HF-036), so the Dojo and the desk
   can count reviews by cause, class and subclass; the review-all fallbacks of the band fit are the

@@ -245,3 +245,30 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   `legacy` contract under `config/contracts/` and `scripts/check_stage_contracts.py` (#65).
 - [[syn-work-in-progress]]: the #65 row gone (merged); rows added for #66 and #69; heads
   refreshed for #16, #61, #67 and #68 from GitHub at about 19:15 UTC; #68 is no longer a draft.
+
+## [2026-12-04] ingest | main after #16 and #35
+
+- Ref `origin/main` at `2b94334` (`git fetch origin`, a new branch from it, then `make wiki`).
+- `make wiki`: source pages for the engine plan, ADR-0013, ADR-0014, the engine README and test
+  strategy, the design integration notes, the archive integration design, the launcher operator
+  tools plan (#16) and the MAUD and CUAD build plan (#35); `planned-engine` became [[pkg-engine]].
+- [[syn-package-architecture]] and [[syn-workspace-overview]] point at [[pkg-engine]];
+  [[syn-core-extraction-schemas]] names the build plan and its Task 0 and Task 10.
+- [[syn-package-architecture]]: seven `depends-on` edges, the engine's three included.
+  [[syn-requirements-map]]: the table re-read from the generated `serves` edges, adding the
+  engine, launcher operator tools, core extraction schema and MCP gateway plans; fourteen ADRs.
+- [[syn-work-in-progress]]: the #16, #35 and #66 rows gone (merged); heads refreshed from GitHub
+  at about 21:30 UTC (#67 at `fef0c2a` reads `calibration`; #68 still `dev`). `git merge-tree`
+  against `2b94334`: #61, #67 and #68 conflict in this page; #62 in `CLAUDE.md`; #63 in
+  `docs/adr/README.md`; #32 in six files; #17 and #69 merge cleanly.
+
+## [2026-12-05] ingest | main after #61, #63, #62, #32, #67 and #68
+
+- Ref `main` at `bb8414b` (`git fetch origin main`, merged into the refresh branch, then `make wiki`).
+- `make wiki`: source pages for ADR-0018, ADR-0019 and ADR-0021, the promotion-flow rule and
+  template, the project memory catalog, the prompts README and hand-off; a config page for
+  `config/prompts/`.
+- [[syn-workspace-overview]] names the promotion-flow rule, the project memory catalog and the
+  prompts; [[syn-core-extraction-schemas]] moves threshold tasks 1 to 6 and the prompts to done.
+- [[syn-work-in-progress]]: rows for #61, #62, #63, #32, #67 and #68 gone (merged); rows added for
+  #72, #73 and #74; heads from GitHub at about 05:00 UTC; every open PR merges cleanly.

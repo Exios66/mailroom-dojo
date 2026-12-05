@@ -11,7 +11,7 @@ tag format); `CHANGELOG.md`; `scripts/suggest_release.py`; `config/release/polic
 
 ## Context
 
-Thirty-nine pull requests landed on `main` without a version or a changelog. To learn what changed
+More than forty pull requests landed on `main` without a version or a changelog. To learn what changed
 between two points a reader had to walk the commit log, and there was no named point to roll
 back to. ADR-0021 planned a date tag (`vYYYY.MM.DD`) on each release, but a date says only
 when a release happened, not how much it changed or whether it breaks anything, and nothing

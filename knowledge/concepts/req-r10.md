@@ -15,11 +15,11 @@ relations:
   type: involves
   confidence: extracted
   because: 'spec table: R10 lists ''Record (decision events), Dojo, engine, launcher'''
-- target: pkg-record
+- target: pkg-engine
   type: involves
   confidence: extracted
   because: 'spec table: R10 lists ''Record (decision events), Dojo, engine, launcher'''
-- target: planned-engine
+- target: pkg-record
   type: involves
   confidence: extracted
   because: 'spec table: R10 lists ''Record (decision events), Dojo, engine, launcher'''

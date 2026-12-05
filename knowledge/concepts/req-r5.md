@@ -11,7 +11,7 @@ tags:
 sources:
 - '[[src-specs-2026-11-18-lean-rewrite-design]]'
 relations:
-- target: planned-engine
+- target: pkg-engine
   type: involves
   confidence: extracted
   because: 'spec table: R5 lists ''Engine, launcher'''

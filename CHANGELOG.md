@@ -92,6 +92,16 @@ specialist prompts, and the rules, CI and wiki that hold the work together.
 - **labels:** Generated `core_v1` specialist prompts, one per class core and per subclass,
   built from the v1 schemas and field contracts, with a drift check in `make check`
   (ADR-0018, ADR-0019). ([#32](https://github.com/Exios66/mailroom-dojo/pull/32))
+- **dojo:** `mailroom-dojo fit`: per-class cost-minimising routing cutoffs fitted on the
+  calibration set, with out-of-fold rates and bounds, a signal check that sends no-signal
+  classes to review, and a hashed fitted file that `fit --check` verifies.
+  ([#67](https://github.com/Exios66/mailroom-dojo/pull/67))
+- **dojo:** A judge band fitted per class and subclass (below it reviews, above it
+  archives, inside it goes to the judge), kept only where the judge meets its quality bar.
+  ([#68](https://github.com/Exios66/mailroom-dojo/pull/68))
+- **labels:** The v2 insurance and corporate record schemas: the insurance core adds
+  insurer and date filed, and corporate records gain a governing records family.
+  ([#76](https://github.com/Exios66/mailroom-dojo/pull/76))
 
 #### Designs, plans and label work
 
@@ -105,6 +115,9 @@ specialist prompts, and the rules, CI and wiki that hold the work together.
   ([#44](https://github.com/Exios66/mailroom-dojo/pull/44))
 - **plans:** The MAUD and CUAD schema build plan, with the owner's approval conditions.
   ([#35](https://github.com/Exios66/mailroom-dojo/pull/35))
+- **plans:** The agent development loop design: hand-off cards, a finding taxonomy, tiered
+  review and telemetry for the agents that build this repository.
+  ([#72](https://github.com/Exios66/mailroom-dojo/pull/72))
 
 #### Governance, CI and the knowledge wiki
 
@@ -143,7 +156,7 @@ specialist prompts, and the rules, CI and wiki that hold the work together.
   ([#64](https://github.com/Exios66/mailroom-dojo/pull/64))
 - **wiki:** Re-ingests that kept the generated wiki and its status pages current.
   ([#31](https://github.com/Exios66/mailroom-dojo/pull/31),
-  [#66](https://github.com/Exios66/mailroom-dojo/pull/66))
+  [#66](https://github.com/Exios66/mailroom-dojo/pull/66), [#71](https://github.com/Exios66/mailroom-dojo/pull/71))
 
 ### Fixed
 

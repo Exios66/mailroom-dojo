@@ -12,10 +12,6 @@ tags:
 bibkey: mailroomdojo-2026-adr-0006-importing-sandbox-runs
 repo_path: docs/adr/0006-importing-sandbox-runs.md
 relations:
-- target: planned-engine
-  type: mentions
-  confidence: inferred
-  because: phrase 'the engine' appears 1 time(s); no import name
 - target: planned-launcher
   type: mentions
   confidence: inferred
@@ -24,7 +20,7 @@ relations:
 
 # ADR-0006: Importing sandbox run folders
 
-Repository path: `docs/adr/0006-importing-sandbox-runs.md` (at `90651bc`).
+Repository path: `docs/adr/0006-importing-sandbox-runs.md` (at `bb8414b`).
 
 Status line: Accepted
 

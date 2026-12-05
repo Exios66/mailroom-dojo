@@ -570,6 +570,63 @@ and reliability functions keep the old lenient reading (`bool(correct)`, and onl
   `606528b88e228a07f181191524b23461cd3f449456cbd8a794260fd02537e970` before,
   `afe8350d668d6289e1ac180d4b6482be5b430188e76c51811daec4d8da913199` after.
 
+## New (threshold fit and the L3 signal check)
+
+Not a score change: no measure, scorer or reported rate of a run moves. `mailroom-dojo fit`
+(`mailroom_dojo.fit`, `statistics/cost.py`, `statistics/signal_check.py`) is new, so it is
+not a difference from the old Dojo either. It reads gold and ground-truth calibration rows only (owner ruling Q3)
+(rows labelled silver and every other split are refused, and each row's document must be a
+calibration document in the committed split assignments, so no test or held-out row is fitted; the
+tier is taken from the rows file) and writes fitted routing cutoffs, which nothing reads until
+the engine does. What the fit decides, and where its method lives:
+
+- A document is safe to archive when it is not a wrong archive and missed no key field;
+  this is the threshold method design's definition of a correct archive, not a tunable. The
+  signal check and the `review_all` decision use it alike.
+- Each fitted class's cutoff minimises its own expected cost (the registry's `costs.*`),
+  cross-fitted by class with out-of-fold rates and Clopper-Pearson upper bounds (each with its
+  sample size). A pooled class (fewer than `method.min_documents` scorable rows) takes one cutoff
+  fitted on every class's rows; it minimises the pooled cost, so it may not minimise the class's
+  own.
+- A class gets no cutoff unless its score ranks safe documents above unsafe ones: the
+  AUROC's one-sided lower bound must be above `method.signal_min_auroc_lower`.
+- An owner-set review ceiling (`policy.review_ceiling_share`) can lower a cutoff; the
+  fitted file flags when it binds, with the change in wrong archives and cost that it causes
+  (a binding ceiling archives more, but not necessarily more wrong documents).
+- Each class also reports the out-of-fold missed-field rate (archives that missed a key field,
+  per archive) with its bound; the projections per million add QA spot checks
+  (`policy.desk.sample.rate` of the archives) and human reviews (flagged plus spot checks),
+  except at a cutoff point whose documents below the cutoff go on to a next step (as at
+  `route.judge_band` while it was one cutoff, below which the judge decided).
+
+## New (judge band per class and subclass)
+
+Not a score change: no measure, scorer or reported rate of a run moves. The judge band
+(`statistics/band.py`, fitted by `mailroom-dojo fit` at `fitted.route.judge_band`; judge band
+design, `docs/plans/2026-12-04-judge-band-per-class-design.md`) is new, so it is not a
+difference from the old Dojo either. It reads the same gold and ground-truth calibration rows as the
+threshold fit, plus each row's subclass, judge verdict and judge spend, and writes fitted
+routing bands, which nothing reads until the engine does. The fitted file's schema moves to
+`mailroom.thresholds_fitted/v2`, since a band point holds two cutoffs per class and subclass.
+What the band decides, and what can change routing:
+
+- Per class and subclass, two cutoffs on the score: archive at or above `high`, let the judge
+  decide from `low` up to `high` (its pass archives, its flag sends to review), review below
+  `low`. The pair minimises the exact expected cost; a judge miss costs what its archive costs.
+- A subclass below `method.min_documents` takes its own class's pooled band
+  (`policy.judge_band_class_pool`), never another class's, or reviews everything.
+- The judge keeps its step only where its out-of-fold miss rate per pass has an upper bound at
+  most `policy.judge_max_miss_rate_upper` (0.10): decided on all the fitting rows, then per fold
+  on that fold's training rows, and for a pooled subclass also on its own passes. Otherwise the
+  band has no judge step (`judge_unreliable` or `judge_unproven`).
+- A band reports the missed-field rate per archive (on the score or passed by the judge) with its
+  bound, and its projections are human reviews: below `low` plus the judge's flags, with the QA
+  spot checks its archives draw (`policy.desk.sample.rate`). Each decision point's projections
+  count its own rows, so two points' figures are not added up (`projection_overlap`).
+- Routing changes when any of these move: the costs, `method.*`, the two policy entries, the
+  review ceiling (reported for bands, never binding), the rows (labels, scores, judge verdicts
+  and spend) or the band code; `mailroom-dojo fit --check` names the input that moved.
+
 ## Intended additions (G3: effective schemas and label tiers)
 
 Nothing here changes a score for a caller that passes neither a schema nor tiers (two
