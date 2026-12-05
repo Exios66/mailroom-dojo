@@ -5,6 +5,8 @@
 * Sorter answers: JSON Lines with string ``document_id`` and ``doc_class`` (a sorter run's
   class per document).
 * Split assignments: the committed runbook-v2 file, read by :func:`mailroom_dojo.fit.read_splits`.
+* Settings: ``config/intake-classifier.yaml`` (:func:`read_settings`): the training settings and
+  the cross-check's default confidence floor.
 
 Training reads ``pool`` and ``calibration`` (``pool`` alone holds two of the five classes).
 Diagnostics and the disagreement check read ``dev`` only, so they never score the sets the
@@ -16,12 +18,16 @@ Errors name the file and row or a count, never a document id or text.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from pathlib import Path
 
 from mailroom_common.errors import ConfigError, IntegrityError
 from mailroom_common.jsonl import iter_jsonl
+from mailroom_common.yamlio import load_yaml
+
+from .model import ClassifierSettings
 
 __all__ = [
     "EVALUATION_SETS",
@@ -29,6 +35,7 @@ __all__ = [
     "Document",
     "label_of",
     "read_documents",
+    "read_settings",
     "read_sorter_answers",
     "refuse_held_out_ids",
     "select",
@@ -137,3 +144,33 @@ def refuse_held_out_ids(
     count = sum(1 for doc_id in ids if _is_held_out(doc_id, assignments, retired))
     if count:
         raise ConfigError(f"{source} names {count} held-out documents; held-out is never read here")
+
+
+_SETTINGS_SCHEMA = "mailroom-dojo/intake-classifier-config/v1"
+
+
+def read_settings(path: str | Path) -> tuple[ClassifierSettings, float]:
+    """The training settings and the cross-check's default ``min_confidence`` from the config
+    file. Every training setting is required and an unknown key is refused, so the file, not the
+    code, decides every value."""
+    data = load_yaml(path)
+    where = {"path": str(path)}
+    if not isinstance(data, dict) or data.get("schema") != _SETTINGS_SCHEMA:
+        raise ConfigError(f"not an intake classifier config (schema {_SETTINGS_SCHEMA})", **where)
+    if set(data) != {"schema", "training", "check"}:
+        raise ConfigError("the config holds exactly schema, training and check", **where)
+    training, check = data["training"], data["check"]
+    names = {field.name for field in fields(ClassifierSettings)}
+    if not isinstance(training, dict) or set(training) != names:
+        raise ConfigError(f"training must set exactly: {', '.join(sorted(names))}", **where)
+    try:
+        settings = ClassifierSettings(**training)
+    except ValueError as error:
+        raise ConfigError(f"training: {error}", **where) from error
+    if not isinstance(check, dict) or set(check) != {"min_confidence"}:
+        raise ConfigError("check must set exactly: min_confidence", **where)
+    floor = check["min_confidence"]
+    is_number = isinstance(floor, (int, float)) and not isinstance(floor, bool)
+    if not is_number or not math.isfinite(floor) or not 0 <= floor <= 1:
+        raise ConfigError("check.min_confidence must be a number in [0, 1]", **where)
+    return settings, float(floor)

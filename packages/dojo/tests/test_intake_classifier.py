@@ -7,11 +7,13 @@ from __future__ import annotations
 
 import json
 import random
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from mailroom_common.errors import ConfigError
+from mailroom_common.hashing import sha256_file
 from mailroom_dojo import cli
 from mailroom_dojo.intake_classifier import (
     ClassifierSettings,
@@ -21,9 +23,18 @@ from mailroom_dojo.intake_classifier import (
     disagreement_report,
     train_classifier,
 )
-from mailroom_dojo.intake_classifier.inputs import Document, refuse_held_out_ids, select
+from mailroom_dojo.intake_classifier.inputs import Document, read_settings, refuse_held_out_ids, select
 
-FAST = ClassifierSettings(min_doc_freq=1, steps=200, folds=3)
+CONFIG = Path(__file__).resolve().parents[3] / "config" / "intake-classifier.yaml"
+COMMITTED, COMMITTED_FLOOR = read_settings(CONFIG)
+
+
+def _settings(**changes: object) -> ClassifierSettings:
+    """The committed settings with ``changes``: tests train small models quickly."""
+    return replace(COMMITTED, **changes)
+
+
+FAST = _settings(min_doc_freq=1, steps=200, folds=3)
 WORDS = {
     "contract": ["licensor", "licensee", "royalty", "term"],
     "correspondence": ["meeting", "regards", "thanks", "tomorrow"],
@@ -80,7 +91,7 @@ def test_temperature_is_fitted_out_of_fold_so_noise_labels_give_low_confidence()
     vocabulary = [f"w{a}{b}" for a in "abcdefghij" for b in "klmnopqrst"]  # 100 made-up words
     texts = [" ".join(rng.choice(vocabulary) for _ in range(30)) for _ in range(80)]
     labels = [rng.choice(["a", "b"]) for _ in texts]
-    model = train_classifier(texts, labels, ClassifierSettings(min_doc_freq=1, steps=400, folds=4))
+    model = train_classifier(texts, labels, _settings(min_doc_freq=1, steps=400, folds=4))
     probe = [" ".join(rng.choice(vocabulary) for _ in range(30)) for _ in range(40)]
     mean_confidence = sum(p.confidence for p in model.predict(probe)) / len(probe)
     assert mean_confidence < 0.7
@@ -99,7 +110,9 @@ def test_temperature_is_fitted_out_of_fold_so_noise_labels_give_low_confidence()
         (lambda d: d["labels"].__setitem__(0, None), "labels"),
         (lambda d: d["weights"][0].__setitem__(0, "licensor"), "weights"),
         (lambda d: d["idf"].__setitem__(0, True), "idf"),
-        (lambda d: d.update(out_of_fold_accuracy=float("inf")), "out_of_fold_accuracy"),
+        (lambda d: d.update(out_of_fold_correct=d["training_documents"] + 1), "out_of_fold_correct"),
+        (lambda d: d.update(out_of_fold_correct=True), "out_of_fold_correct"),
+        (lambda d: d["settings"].pop("min_word_length"), "settings"),
     ],
     ids=[
         "schema",
@@ -112,7 +125,9 @@ def test_temperature_is_fitted_out_of_fold_so_noise_labels_give_low_confidence()
         "labels-null",
         "weight-text",
         "idf-bool",
-        "accuracy-inf",
+        "correct-above-documents",
+        "correct-bool",
+        "settings-missing-key",
     ],
 )
 def test_refuses_a_model_file_that_does_not_fit(change, message) -> None:
@@ -144,10 +159,65 @@ def test_every_fold_holds_documents_so_the_temperature_is_never_fitted_on_zeros(
     texts, labels = _corpus(4, seed=1)
     labels = ["a", "b", "a", "b"]
     for seed in range(12):
-        model = train_classifier(
-            texts, labels, ClassifierSettings(min_doc_freq=1, steps=50, folds=2, seed=seed)
-        )
+        model = train_classifier(texts, labels, _settings(min_doc_freq=1, steps=50, folds=2, seed=seed))
         assert model.temperature > 0.051, seed
+
+
+def test_out_of_fold_accuracy_carries_its_wilson_interval_and_count() -> None:
+    texts, labels = _corpus(45, seed=3)
+    data = train_classifier(texts, labels, FAST).to_dict()
+    low, high = data["out_of_fold_ci"]
+    assert data["out_of_fold_accuracy"] == pytest.approx(data["out_of_fold_correct"] / 45, abs=1e-6)
+    assert low <= data["out_of_fold_accuracy"] <= high and 0 < high - low < 1
+
+
+def test_min_word_length_from_the_settings_decides_the_vocabulary() -> None:
+    texts, labels = _corpus(45, seed=3)
+    short = train_classifier(texts, labels, _settings(min_doc_freq=1, steps=50, folds=3, min_word_length=2))
+    long = train_classifier(texts, labels, _settings(min_doc_freq=1, steps=50, folds=3, min_word_length=5))
+    assert {"of", "and", "the"} <= set(short.vocabulary)
+    assert long.vocabulary and min(len(word) for word in long.vocabulary) >= 5
+
+
+def test_the_temperature_grid_comes_from_the_settings() -> None:
+    grid = _settings(temperature_low=0.5, temperature_high=8.0, temperature_points=5).temperatures()
+    assert grid == pytest.approx((0.5, 1.0, 2.0, 4.0, 8.0))
+    texts, labels = _corpus(30, seed=6)
+    narrow = _settings(min_doc_freq=1, steps=50, folds=3, temperature_low=3.0, temperature_high=3.5)
+    assert 3.0 <= train_classifier(texts, labels, narrow).temperature <= 3.5
+
+
+# --- the settings file -------------------------------------------------------------------------
+
+
+def test_the_committed_config_sets_every_setting_and_flags_every_disagreement() -> None:
+    assert COMMITTED.temperatures()[0] == pytest.approx(COMMITTED.temperature_low)
+    assert COMMITTED.temperatures()[-1] == pytest.approx(COMMITTED.temperature_high)
+    assert COMMITTED_FLOOR == 0.0
+
+
+@pytest.mark.parametrize(
+    ("edit", "message"),
+    [
+        (lambda c: c.replace("schema: mailroom", "schema: other"), "not an intake classifier"),
+        (lambda c: c.replace("  folds: 5", "  folds: 5\n  extra: 1"), "training must set exactly"),
+        (lambda c: c.replace("  seed: 20261118", ""), "training must set exactly"),
+        (lambda c: c + "other: 1\n", "exactly schema, training and check"),
+        (lambda c: c.replace("  folds: 5", "  folds: 1"), "folds"),
+        (lambda c: c.replace("temperature_low: 0.05", "temperature_low: 30.0"), "temperature grid"),
+        (lambda c: c.replace("min_confidence: 0.0", "min_confidence: 1.5"), "min_confidence"),
+        (lambda c: c.replace("min_confidence: 0.0", "min_confidence: true"), "min_confidence"),
+    ],
+    ids=["schema", "unknown-key", "missing-key", "top-level", "folds", "grid", "floor", "floor-bool"],
+)
+def test_the_config_refuses_a_missing_unknown_or_bad_value(tmp_path, edit, message) -> None:
+    original = CONFIG.read_text(encoding="utf-8")
+    changed = edit(original)
+    assert changed != original
+    path = tmp_path / "intake-classifier.yaml"
+    path.write_text(changed, encoding="utf-8")
+    with pytest.raises(ConfigError, match=message):
+        read_settings(path)
 
 
 # --- diagnostics -------------------------------------------------------------------------------
@@ -299,7 +369,7 @@ def _write_inputs(tmp_path: Path, *, with_held_out: bool = False) -> tuple[Path,
 def _train(tmp_path: Path, docs: Path, splits: Path, level: str = "class") -> Path:
     model = tmp_path / f"model-{level}.json"
     argv = ["intake-classifier", "train", "--docs", str(docs), "--splits", str(splits), "--out", str(model)]
-    assert cli.main([*argv, "--level", level]) == 0
+    assert cli.main([*argv, "--level", level, "--settings", str(CONFIG)]) == 0
     return model
 
 
@@ -308,9 +378,11 @@ def test_command_trains_diagnoses_and_cross_checks_without_printing_document_tex
     model = _train(tmp_path, docs, splits)
     trained = IntakeClassifier.from_dict(json.loads(model.read_text()))
     assert trained.training_documents == sum(1 for s in assignments.values() if s in {"pool", "calibration"})
+    assert trained.settings == COMMITTED
+    printed = capsys.readouterr().out
+    assert "95% Wilson" in printed and f"n={trained.training_documents}" in printed
 
-    capsys.readouterr()
-    base = ["--model", str(model), "--docs", str(docs), "--splits", str(splits)]
+    base = ["--model", str(model), "--docs", str(docs), "--splits", str(splits), "--settings", str(CONFIG)]
     assert cli.main(["intake-classifier", "diagnose", *base]) == 0
     diagnosed = json.loads(capsys.readouterr().out)
     assert diagnosed["set"] == "dev" and diagnosed["diagnostics"]["n"] == sum(
@@ -327,14 +399,27 @@ def test_command_trains_diagnoses_and_cross_checks_without_printing_document_tex
     out = capsys.readouterr().out
     report = json.loads(out)["disagreement"]
     assert report["n"] == len(dev_ids) and report["flag_rate"]["count"] > 0
+    assert report["min_confidence"] == COMMITTED_FLOOR
+    assert json.loads(out)["inputs"]["settings"] == sha256_file(CONFIG)
     assert "licensor" not in out and "meeting" not in out  # the class words of the synthetic texts
+
+    # The floor comes from the config; --min-confidence overrides it for one run.
+    strict = tmp_path / "strict.yaml"
+    strict.write_text(CONFIG.read_text().replace("min_confidence: 0.0", "min_confidence: 1.0"))
+    strict_base = [*base[:-1], str(strict)]
+    assert cli.main(["intake-classifier", "disagree", *strict_base, "--sorter", str(sorter)]) == 0
+    strict_report = json.loads(capsys.readouterr().out)["disagreement"]
+    assert strict_report["min_confidence"] == 1.0
+    argv = ["intake-classifier", "disagree", *strict_base, "--sorter", str(sorter), "--min-confidence", "0"]
+    assert cli.main(argv) == 0
+    assert json.loads(capsys.readouterr().out)["disagreement"]["min_confidence"] == 0.0
 
 
 def test_command_scores_a_subclass_model_per_subclass_and_cross_checks_by_class(tmp_path, capsys) -> None:
     docs, splits, assignments = _write_inputs(tmp_path)
     model = _train(tmp_path, docs, splits, level="subclass")
     capsys.readouterr()
-    base = ["--model", str(model), "--docs", str(docs), "--splits", str(splits)]
+    base = ["--model", str(model), "--docs", str(docs), "--splits", str(splits), "--settings", str(CONFIG)]
     assert cli.main(["intake-classifier", "diagnose", *base]) == 0
     diagnosed = json.loads(capsys.readouterr().out)
     assert diagnosed["level"] == "subclass"
@@ -373,6 +458,8 @@ def test_command_names_the_bad_input(tmp_path, capsys, argv_tail, message) -> No
         str(docs),
         "--splits",
         str(splits),
+        "--settings",
+        str(CONFIG),
     ]
     if argv_tail[0] == "disagree":
         argv += ["--sorter", str(sorter)]
@@ -396,6 +483,8 @@ def test_command_refuses_held_out_documents_and_in_sample_sets(tmp_path, capsys)
         str(splits),
         "--out",
         str(tmp_path / "m.json"),
+        "--settings",
+        str(CONFIG),
     ]
     assert cli.main(argv) == 2
     assert "held-out" in capsys.readouterr().err
@@ -406,6 +495,7 @@ def test_command_refuses_held_out_documents_and_in_sample_sets(tmp_path, capsys)
     clean_docs, _, _ = _write_inputs(clean)
     model = _train(tmp_path, clean_docs, splits)
     base = ["--model", str(model), "--docs", str(clean_docs), "--splits", str(splits)]
+    base += ["--settings", str(CONFIG)]
     held = next(doc_id for doc_id, s in assignments.items() if s == "heldout")
     sorter = tmp_path / "sorter.jsonl"
     sorter.write_text(json.dumps({"document_id": held, "doc_class": "contract"}) + "\n")
@@ -416,6 +506,11 @@ def test_command_refuses_held_out_documents_and_in_sample_sets(tmp_path, capsys)
         with pytest.raises(SystemExit):
             cli.main(["intake-classifier", "diagnose", *base, "--set", in_sample])
     assert cli.main(["intake-classifier", "diagnose", *base, "--out", str(clean_docs)]) == 2
+    settings_copy = tmp_path / "settings-copy.yaml"
+    settings_copy.write_text(CONFIG.read_text(encoding="utf-8"), encoding="utf-8")
+    copy_base = [*base[:-1], str(settings_copy)]  # never aim --out at the committed config
+    assert cli.main(["intake-classifier", "diagnose", *copy_base, "--out", str(settings_copy)]) == 2
+    assert settings_copy.read_text(encoding="utf-8") == CONFIG.read_text(encoding="utf-8")
 
     # A retired document is refused in --docs even when its assignment says dev.
     retired_id = next(doc_id for doc_id, s in assignments.items() if s == "dev")

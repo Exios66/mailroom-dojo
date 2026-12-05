@@ -2,9 +2,9 @@
 
 TF-IDF over the first ``max_chars`` characters, then a softmax regression trained by plain
 gradient descent, then one temperature fitted on out-of-fold logits so the reported
-confidence means what it says. Prediction takes milliseconds per document on CPU; training
-on about 1,400 documents takes tens of seconds. It makes no model call. It
-is a diagnostic beside the sorter (issue #79), never an input to a prompt.
+confidence means what it says. Every setting comes from ``config/intake-classifier.yaml``
+(:class:`ClassifierSettings`). It runs on CPU and makes no model call. It is a diagnostic beside
+the sorter (issue #79), never an input to a prompt.
 
 Everything is a pure function of its inputs and the settings: the fold assignment comes from
 ``settings.seed``, there is no clock, no environment variable and no file access here.
@@ -16,12 +16,15 @@ import math
 import re
 from collections import Counter
 from collections.abc import Sequence
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
+from functools import lru_cache
 from typing import Any
 
 import numpy as np
 
 from mailroom_common.hashing import hash_obj
+
+from ..statistics.bootstrap import wilson_ci
 
 __all__ = [
     "ClassifierSettings",
@@ -31,34 +34,47 @@ __all__ = [
     "train_classifier",
 ]
 
-_WORD = re.compile(r"[a-z]{2,}")
-#: The temperatures tried when fitting; a fixed log grid keeps the fit deterministic.
-_TEMPERATURES = tuple(
-    math.exp(math.log(0.05) + (math.log(20.0) - math.log(0.05)) * i / 199) for i in range(200)
-)
-
 
 @dataclass(frozen=True)
 class ClassifierSettings:
-    """What the classifier reads and how it is trained. Hashed into the model."""
+    """What the classifier reads and how it is trained. Every value comes from
+    ``config/intake-classifier.yaml`` (``inputs.read_settings``); there are no defaults in code.
+    Written into each model file, so a model says how it was trained."""
 
-    max_chars: int = 8000
-    min_doc_freq: int = 3
-    vocab_size: int = 5000
-    steps: int = 500
-    learning_rate: float = 5.0
-    l2: float = 1e-4
-    folds: int = 5
-    seed: int = 20261118
+    max_chars: int
+    min_word_length: int
+    min_doc_freq: int
+    vocab_size: int
+    steps: int
+    learning_rate: float
+    l2: float
+    folds: int
+    seed: int
+    temperature_low: float
+    temperature_high: float
+    temperature_points: int
 
     def __post_init__(self) -> None:
-        for name in ("max_chars", "min_doc_freq", "vocab_size", "steps", "folds"):
+        whole_numbers = (
+            "max_chars",
+            "min_word_length",
+            "min_doc_freq",
+            "vocab_size",
+            "steps",
+            "folds",
+            "temperature_points",
+        )
+        for name in whole_numbers:
             value = getattr(self, name)
             if isinstance(value, bool) or not isinstance(value, int) or value < 1:
                 raise ValueError(f"{name} must be a positive integer")
+        if isinstance(self.seed, bool) or not isinstance(self.seed, int) or self.seed < 0:
+            raise ValueError("seed must be a whole number, zero or more")
         if self.folds < 2:
             raise ValueError("folds must be at least 2")
-        for name in ("learning_rate", "l2"):
+        if self.temperature_points < 2:
+            raise ValueError("temperature_points must be at least 2")
+        for name in ("learning_rate", "l2", "temperature_low", "temperature_high"):
             value = getattr(self, name)
             if (
                 isinstance(value, bool)
@@ -69,6 +85,16 @@ class ClassifierSettings:
                 raise ValueError(f"{name} must be a finite number, zero or more")
         if self.learning_rate == 0:
             raise ValueError("learning_rate must be above zero")
+        if not 0 < self.temperature_low < self.temperature_high:
+            raise ValueError("the temperature grid needs 0 < temperature_low < temperature_high")
+
+    def temperatures(self) -> tuple[float, ...]:
+        """The temperatures tried when fitting: ``temperature_points`` log-spaced values from
+        ``temperature_low`` to ``temperature_high``, both included (a fixed grid keeps the fit
+        deterministic)."""
+        low, high = math.log(self.temperature_low), math.log(self.temperature_high)
+        last = self.temperature_points - 1
+        return tuple(math.exp(low + (high - low) * i / last) for i in range(self.temperature_points))
 
 
 @dataclass(frozen=True)
@@ -86,9 +112,15 @@ class Prediction:
         return any(name == label for name, _ in self.ranked[:k])
 
 
-def tokenize(text: str, max_chars: int) -> list[str]:
-    """The lowercase words of two or more letters in the first ``max_chars`` characters."""
-    return _WORD.findall(text[:max_chars].lower())
+@lru_cache(maxsize=8)
+def _word_pattern(min_word_length: int) -> re.Pattern[str]:
+    return re.compile(f"[a-z]{{{min_word_length},}}")
+
+
+def tokenize(text: str, max_chars: int, min_word_length: int) -> list[str]:
+    """The lowercase words of at least ``min_word_length`` letters in the first ``max_chars``
+    characters."""
+    return _word_pattern(min_word_length).findall(text[:max_chars].lower())
 
 
 def _softmax(scores: np.ndarray) -> np.ndarray:
@@ -137,11 +169,11 @@ def _fit(
     return weights, bias
 
 
-def _fit_temperature(logits: np.ndarray, y: np.ndarray) -> float:
+def _fit_temperature(logits: np.ndarray, y: np.ndarray, temperatures: Sequence[float]) -> float:
     """The grid temperature with the lowest negative log-likelihood (ties to the first, lowest)."""
     best_loss, best = math.inf, 1.0
     rows = np.arange(len(y))
-    for temperature in _TEMPERATURES:
+    for temperature in temperatures:
         loss = float(-np.log(_softmax(logits / temperature)[rows, y].clip(1e-12)).mean())
         if loss < best_loss:
             best_loss, best = loss, temperature
@@ -190,12 +222,23 @@ class IntakeClassifier:
     weights: tuple[tuple[float, ...], ...]
     bias: tuple[float, ...]
     temperature: float
-    out_of_fold_accuracy: float
+    out_of_fold_correct: int
     training_documents: int
-    settings: ClassifierSettings = field(default_factory=ClassifierSettings)
+    settings: ClassifierSettings
+
+    @property
+    def out_of_fold_accuracy(self) -> float:
+        """Out-of-fold correct over training documents (each scored by a model that never saw it)."""
+        return round(self.out_of_fold_correct / self.training_documents, 6)
+
+    @property
+    def out_of_fold_ci(self) -> tuple[float, float] | None:
+        """The 95% Wilson interval of :attr:`out_of_fold_accuracy`."""
+        interval = wilson_ci(self.out_of_fold_correct / self.training_documents, self.training_documents)
+        return None if interval is None else (interval.lo, interval.hi)
 
     def _logits(self, texts: Sequence[str]) -> np.ndarray:
-        tokens = [tokenize(text, self.settings.max_chars) for text in texts]
+        tokens = [tokenize(text, self.settings.max_chars, self.settings.min_word_length) for text in texts]
         x = _matrix(tokens, self.vocabulary, np.array(self.idf))
         result: np.ndarray = x @ np.array(self.weights).reshape(
             len(self.vocabulary), len(self.labels)
@@ -233,7 +276,9 @@ class IntakeClassifier:
             "weights": [list(row) for row in self.weights],
             "bias": list(self.bias),
             "temperature": self.temperature,
+            "out_of_fold_correct": self.out_of_fold_correct,
             "out_of_fold_accuracy": self.out_of_fold_accuracy,
+            "out_of_fold_ci": None if self.out_of_fold_ci is None else list(self.out_of_fold_ci),
             "training_documents": self.training_documents,
             "settings": asdict(self.settings),
         }
@@ -261,10 +306,12 @@ class IntakeClassifier:
             raise ValueError("intake classifier field missing or malformed: weights")
         weights = tuple(tuple(_numbers({"weights": row}, "weights")) for row in rows)
         temperature = _number(data.get("temperature"), "temperature")
-        accuracy = _number(data.get("out_of_fold_accuracy"), "out_of_fold_accuracy")
         documents = data.get("training_documents")
         if isinstance(documents, bool) or not isinstance(documents, int) or documents < 1:
             raise ValueError("intake classifier field missing or malformed: training_documents")
+        correct = data.get("out_of_fold_correct")
+        if isinstance(correct, bool) or not isinstance(correct, int) or not 0 <= correct <= documents:
+            raise ValueError("intake classifier field missing or malformed: out_of_fold_correct")
         if len(set(labels)) != len(labels) or len(labels) < 2:
             raise ValueError("an intake classifier needs two or more distinct labels")
         if len(idf) != len(vocabulary) or len(weights) != len(vocabulary) or len(bias) != len(labels):
@@ -273,11 +320,11 @@ class IntakeClassifier:
             raise ValueError("intake classifier shapes do not fit its vocabulary and labels")
         if not math.isfinite(temperature) or temperature <= 0:
             raise ValueError("intake classifier temperature must be a finite number above zero")
-        return cls(labels, vocabulary, idf, weights, bias, temperature, accuracy, documents, settings)
+        return cls(labels, vocabulary, idf, weights, bias, temperature, correct, documents, settings)
 
 
 def train_classifier(
-    texts: Sequence[str], labels: Sequence[str], settings: ClassifierSettings | None = None
+    texts: Sequence[str], labels: Sequence[str], settings: ClassifierSettings
 ) -> IntakeClassifier:
     """Train on ``texts`` with their ``labels`` (two or more distinct labels).
 
@@ -285,7 +332,6 @@ def train_classifier(
     fitted on out-of-fold logits: each document is scored by a model trained without its fold
     (folds dealt from ``settings.seed``), so the confidence is not fitted on what the model saw.
     """
-    settings = settings or ClassifierSettings()
     if len(texts) != len(labels):
         raise ValueError("texts and labels must have the same length")
     names = tuple(sorted(set(labels)))
@@ -295,7 +341,7 @@ def train_classifier(
         raise ValueError("training needs at least as many documents as folds")
     index = {name: j for j, name in enumerate(names)}
     y = np.array([index[label] for label in labels])
-    tokens = [tokenize(text, settings.max_chars) for text in texts]
+    tokens = [tokenize(text, settings.max_chars, settings.min_word_length) for text in texts]
     vocabulary, idf = _vocabulary(tokens, settings)
     if not vocabulary:
         raise ValueError("no word reaches the minimum document frequency")
@@ -307,8 +353,8 @@ def train_classifier(
         held = fold == k
         weights_k, bias_k = _fit(x[~held], y[~held], len(names), settings)
         out_of_fold[held] = x[held] @ weights_k + bias_k
-    temperature = _fit_temperature(out_of_fold, y)
-    oof_accuracy = float((out_of_fold.argmax(axis=1) == y).mean())
+    temperature = _fit_temperature(out_of_fold, y, settings.temperatures())
+    oof_correct = int((out_of_fold.argmax(axis=1) == y).sum())
     weights, bias = _fit(x, y, len(names), settings)
     return IntakeClassifier(
         labels=names,
@@ -317,7 +363,7 @@ def train_classifier(
         weights=tuple(tuple(float(value) for value in row) for row in weights),
         bias=tuple(float(value) for value in bias),
         temperature=temperature,
-        out_of_fold_accuracy=round(oof_accuracy, 6),
+        out_of_fold_correct=oof_correct,
         training_documents=len(texts),
         settings=settings,
     )

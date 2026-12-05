@@ -3,12 +3,16 @@
 ::
 
     mailroom-dojo intake-classifier train --docs <docs.jsonl> --out <model.json>
-        [--level class|subclass] [--splits <assignments.jsonl>]
+        [--level class|subclass] [--splits <assignments.jsonl>] [--settings <config.yaml>]
     mailroom-dojo intake-classifier diagnose --model <model.json> --docs <docs.jsonl>
         [--set dev] [--top-k 3] [--splits ...] [--out <report.json>]
     mailroom-dojo intake-classifier disagree --model <model.json> --docs <docs.jsonl>
-        --sorter <answers.jsonl> [--set dev] [--min-confidence 0] [--allow-unpaired]
-        [--splits ...] [--out <report.json>]
+        --sorter <answers.jsonl> [--set dev] [--min-confidence <floor>] [--allow-unpaired]
+        [--splits ...] [--settings ...] [--out <report.json>]
+
+Training settings and the default floor come from ``config/intake-classifier.yaml``
+(``--settings``); ``--min-confidence`` overrides the floor for one run, and the report says
+which floor was used.
 
 Training reads ``pool`` and ``calibration``; the other two read ``dev`` only. A documents or
 sorter file naming a held-out or retired document is refused (:mod:`.inputs`). A bad input
@@ -38,6 +42,7 @@ from .inputs import (
     TRAINING_SETS,
     label_of,
     read_documents,
+    read_settings,
     read_sorter_answers,
     refuse_held_out_ids,
     select,
@@ -68,6 +73,10 @@ def _probability(text: str) -> float:
 __all__ = ["add_parser", "run"]
 
 
+#: The classifier's settings and the cross-check's default floor.
+DEFAULT_SETTINGS = "config/intake-classifier.yaml"
+
+
 def add_parser(commands: Any, default_splits: str) -> None:
     """Add the ``intake-classifier`` command and its three subcommands."""
     command = commands.add_parser(
@@ -80,6 +89,7 @@ def add_parser(commands: Any, default_splits: str) -> None:
     train.add_argument("--out", required=True, help="the model file to write (keep it out of git)")
     train.add_argument("--level", choices=("class", "subclass"), default="class")
     train.add_argument("--splits", default=default_splits, help="the split assignments")
+    train.add_argument("--settings", default=DEFAULT_SETTINGS, help="the classifier config")
 
     for name, text in (
         ("diagnose", "score the model on one split"),
@@ -90,17 +100,18 @@ def add_parser(commands: Any, default_splits: str) -> None:
         action.add_argument("--docs", required=True, help="documents, JSON Lines with their text")
         action.add_argument("--set", choices=sorted(EVALUATION_SETS), default="dev", dest="split_set")
         action.add_argument("--splits", default=default_splits, help="the split assignments")
+        action.add_argument("--settings", default=DEFAULT_SETTINGS, help="the classifier config")
         action.add_argument("--out", help="also write the JSON report here")
         if name == "diagnose":
             action.add_argument("--top-k", type=_whole_number_at_least_one, default=3)
         else:
             action.add_argument("--sorter", required=True, help="sorter answers, JSON Lines")
-            action.add_argument("--min-confidence", type=_probability, default=0.0)
+            action.add_argument("--min-confidence", type=_probability, help="override the config's floor")
             action.add_argument("--allow-unpaired", action="store_true")
 
 
 def _refuse_output_over_input(arguments: argparse.Namespace) -> None:
-    named = [("--docs", arguments.docs), ("--splits", arguments.splits)]
+    named = [("--docs", arguments.docs), ("--splits", arguments.splits), ("--settings", arguments.settings)]
     named += [("retired list", str(path)) for path in fitting.split_files(arguments.splits)[1:]]
     for flag in ("model", "sorter"):
         if getattr(arguments, flag, None) is not None:
@@ -125,7 +136,11 @@ def _report_text(report: dict[str, Any]) -> str:
 
 
 def _inputs(arguments: argparse.Namespace) -> dict[str, str]:
-    hashes = {"docs": sha256_file(arguments.docs), "splits": fitting.splits_sha256(arguments.splits)}
+    hashes = {
+        "docs": sha256_file(arguments.docs),
+        "splits": fitting.splits_sha256(arguments.splits),
+        "settings": sha256_file(arguments.settings),
+    }
     if getattr(arguments, "model", None) is not None:
         hashes["model_file"] = sha256_file(arguments.model)
     if getattr(arguments, "sorter", None) is not None:
@@ -133,7 +148,12 @@ def _inputs(arguments: argparse.Namespace) -> dict[str, str]:
     return hashes
 
 
+def _interval(ci: tuple[float, float] | None) -> str:
+    return "no interval" if ci is None else f"95% Wilson {ci[0]:.3f}-{ci[1]:.3f}"
+
+
 def _train(arguments: argparse.Namespace) -> int:
+    settings, _ = read_settings(arguments.settings)
     assignments, retired = fitting.read_splits(arguments.splits)
     documents = select(
         read_documents(arguments.docs, assignments, retired), assignments, retired, TRAINING_SETS
@@ -142,14 +162,17 @@ def _train(arguments: argparse.Namespace) -> int:
         raise ConfigError("no training document (pool or calibration) is in --docs")
     try:
         model = train_classifier(
-            [d.text for d in documents], [label_of(d, arguments.level) for d in documents]
+            [d.text for d in documents],
+            [label_of(d, arguments.level) for d in documents],
+            settings,
         )
     except ValueError as error:  # its messages carry counts and setting names only
         raise ConfigError(f"cannot train: {error}") from error
     fitting.write_text_atomic(canonical_json(model.to_dict()).decode("utf-8") + "\n", arguments.out)
     print(
         f"wrote {arguments.out}: {model.training_documents} documents, {len(model.labels)} labels, "
-        f"out-of-fold accuracy {model.out_of_fold_accuracy:.3f}, temperature {model.temperature:.3f}, "
+        f"out-of-fold accuracy {model.out_of_fold_accuracy:.3f} ({_interval(model.out_of_fold_ci)}, "
+        f"n={model.training_documents}), temperature {model.temperature:.3f}, "
         f"model {model.content_hash[:12]}"
     )
     return 0
@@ -178,6 +201,8 @@ def _evaluate(arguments: argparse.Namespace) -> int:
         truths = [label_of(d, level) for d in documents]
         report["diagnostics"] = diagnose(predictions, truths, model.labels, top_k=arguments.top_k).to_dict()
     else:
+        _, config_floor = read_settings(arguments.settings)
+        floor = config_floor if arguments.min_confidence is None else arguments.min_confidence
         sorter = read_sorter_answers(arguments.sorter)
         refuse_held_out_ids(sorter, assignments, retired, "--sorter")
         by_id = {d.document_id: p for d, p in zip(documents, predictions, strict=True)}
@@ -187,7 +212,7 @@ def _evaluate(arguments: argparse.Namespace) -> int:
                 by_id,
                 sorter,
                 truth,
-                min_confidence=arguments.min_confidence,
+                min_confidence=floor,
                 allow_unpaired=arguments.allow_unpaired,
             ).to_dict()
         except ValueError as error:  # its messages carry counts only
