@@ -17,7 +17,6 @@ import re
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
-from functools import lru_cache
 from typing import Any
 
 import numpy as np
@@ -112,15 +111,10 @@ class Prediction:
         return any(name == label for name, _ in self.ranked[:k])
 
 
-@lru_cache(maxsize=8)
-def _word_pattern(min_word_length: int) -> re.Pattern[str]:
-    return re.compile(f"[a-z]{{{min_word_length},}}")
-
-
 def tokenize(text: str, max_chars: int, min_word_length: int) -> list[str]:
     """The lowercase words of at least ``min_word_length`` letters in the first ``max_chars``
     characters."""
-    return _word_pattern(min_word_length).findall(text[:max_chars].lower())
+    return re.findall(f"[a-z]{{{min_word_length},}}", text[:max_chars].lower())
 
 
 def _softmax(scores: np.ndarray) -> np.ndarray:
