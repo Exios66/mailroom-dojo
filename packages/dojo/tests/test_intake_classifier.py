@@ -145,6 +145,17 @@ def test_temperature_is_fitted_out_of_fold_so_noise_labels_give_low_confidence()
         (lambda d: d.update(training_inputs={"docs": 5, "settings": "a", "splits": "b"}), "training_inputs"),
         (lambda d: d.update(training_inputs={"docs": "a", "settings": "b", "other": "c"}), "training_inputs"),
         (lambda d: d.update(training_inputs=["docs"]), "training_inputs"),
+        # Regression (#88 CodeRabbit): a model mixing class and subclass labels read as a
+        # subclass model, so its class predictions were scored wrong against subclass truths.
+        (lambda d: d["labels"].__setitem__(0, d["labels"][0] + "/lease"), "mix class and subclass"),
+        (lambda d: d["labels"].__setitem__(0, "Licensor Terms"), "labels"),
+        (
+            lambda d: d.update(
+                labels=[f"{x}/ok" for x in d["labels"][:-1]] + [d["labels"][-1] + "/a, licensor"]
+            ),
+            "labels",
+        ),
+        (lambda d: d.update(labels=[f"{x}/ok/licensor" for x in d["labels"]]), "labels"),
     ],
     ids=[
         "schema",
@@ -165,6 +176,10 @@ def test_temperature_is_fitted_out_of_fold_so_noise_labels_give_low_confidence()
         "training-inputs-number",
         "training-inputs-unknown-key",
         "training-inputs-list",
+        "labels-mixed-levels",
+        "labels-class-syntax",
+        "labels-subclass-syntax",
+        "labels-two-separators",
     ],
 )
 def test_refuses_a_model_file_that_does_not_fit(change, message) -> None:

@@ -27,6 +27,7 @@ import numpy as np
 
 from mailroom_common.hashing import hash_obj
 
+from ..fit import TOKEN
 from ..statistics.bootstrap import wilson_ci
 
 __all__ = [
@@ -34,6 +35,7 @@ __all__ = [
     "ClassifierSettings",
     "IntakeClassifier",
     "Prediction",
+    "SUBCLASS_VALUE",
     "tokenize",
     "train_classifier",
 ]
@@ -41,6 +43,9 @@ __all__ = [
 
 #: The inputs whose hashes a trained model records (``IntakeClassifier.training_inputs``).
 TRAINING_INPUTS = ("docs", "settings", "splits")
+#: A published subclass value: capitals and spaces allowed, punctuation and prose refused, at
+#: most 64 characters (``inputs`` checks documents against it; a model's labels are checked too).
+SUBCLASS_VALUE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_ -]{0,63}")
 
 
 @dataclass(frozen=True)
@@ -241,6 +246,17 @@ def _strings(data: dict[str, Any], name: str) -> list[str]:
     return value
 
 
+def _refuse_labels(labels: Sequence[str]) -> None:
+    """All class tokens or all ``class/subclass`` labels: a model of mixed levels would be read
+    as a subclass model and score its class predictions against subclass truths."""
+    if len({"/" in label for label in labels}) > 1:
+        raise ValueError("intake classifier labels mix class and subclass levels")
+    for label in labels:
+        doc_class, separator, subclass = label.partition("/")
+        if TOKEN.fullmatch(doc_class) is None or (separator and SUBCLASS_VALUE.fullmatch(subclass) is None):
+            raise _malformed("labels")
+
+
 def _number(value: Any, name: str) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
         raise _malformed(name)
@@ -345,7 +361,8 @@ class IntakeClassifier:
 
     @classmethod
     def from_dict(cls, data: Any) -> IntakeClassifier:
-        """Read :meth:`to_dict`'s form. A wrong schema or a shape that does not fit is a ``ValueError``."""
+        """Read :meth:`to_dict`'s form. A wrong schema, a shape that does not fit, or labels that
+        mix class and ``class/subclass`` levels or lack their level's shape is a ``ValueError``."""
         if not isinstance(data, dict) or data.get("schema") != "mailroom-dojo/intake-classifier/v1":
             raise ValueError("not an intake classifier (schema mailroom-dojo/intake-classifier/v1)")
         try:
@@ -371,6 +388,7 @@ class IntakeClassifier:
             raise _malformed("vocabulary")
         if len(set(labels)) != len(labels) or len(labels) < 2:
             raise ValueError("an intake classifier needs two or more distinct labels")
+        _refuse_labels(labels)
         if len(idf) != len(vocabulary) or len(weights) != len(vocabulary) or len(bias) != len(labels):
             raise ValueError("intake classifier shapes do not fit its vocabulary and labels")
         if any(len(row) != len(labels) for row in weights):

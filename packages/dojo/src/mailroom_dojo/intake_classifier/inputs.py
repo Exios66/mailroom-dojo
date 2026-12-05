@@ -41,7 +41,7 @@ from mailroom_common.jsonl import iter_jsonl
 from mailroom_common.yamlio import load_yaml
 
 from .. import fit as fitting
-from .model import ClassifierSettings
+from .model import SUBCLASS_VALUE, ClassifierSettings
 
 __all__ = [
     "EVALUATION_SETS",
@@ -63,8 +63,6 @@ EVALUATION_SETS = frozenset({"dev"})
 _HELD_OUT = "heldout"
 #: A document id: no spaces, no punctuation beyond ``_``, ``.`` and ``-``.
 _DOCUMENT_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
-#: A published subclass value: capitals and spaces allowed, punctuation and prose refused.
-_SUBCLASS = re.compile(r"[A-Za-z0-9][A-Za-z0-9_ -]{0,63}")
 
 
 @dataclass(frozen=True)
@@ -129,7 +127,9 @@ def read_documents(
             held_out += 1
             continue
         _refuse_class(path, number, data["doc_class"])
-        _refuse_shape(path, number, data["doc_subclass"], _SUBCLASS, "doc_subclass is not a subclass value")
+        _refuse_shape(
+            path, number, data["doc_subclass"], SUBCLASS_VALUE, "doc_subclass is not a subclass value"
+        )
         documents.append(Document(doc_id, data["doc_class"], data["doc_subclass"], data["doc_text"]))
     if held_out:
         raise ConfigError(
