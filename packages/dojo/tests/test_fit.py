@@ -783,6 +783,40 @@ def test_a_registry_edited_while_it_is_read_is_refused(workspace, monkeypatch):
         fit(workspace["registry"], workspace["rows"], splits_path=workspace["splits"], inputs={})
 
 
+def test_split_files_edited_while_they_are_read_are_refused(workspace, monkeypatch):
+    """Regression (PR #67 bot review): as for the registry, a split file edited while the check
+    reads it is refused, so the recorded hash always names the files the check read."""
+    real_read = fit_module.read_splits
+
+    def read_then_retire(path):
+        read = real_read(path)
+        (Path(path).parent / "calibration-retired.ids").write_text("retired\n", encoding="utf-8")
+        return read
+
+    monkeypatch.setattr(fit_module, "read_splits", read_then_retire)
+    with pytest.raises(ConfigError, match="the split files changed while the fit read them"):
+        fit(workspace["registry"], workspace["rows"], splits_path=workspace["splits"], inputs={})
+
+
+def test_the_splits_hash_is_that_of_the_files_the_rows_were_checked_against(workspace, monkeypatch):
+    """Regression (PR #67 bot review): the split files were read for the check, then hashed again
+    after the fit, so a document retired in between was in the recorded hash although the fit had
+    read it, and `--check` called the file current. The hash recorded is that of the files the
+    check read, so the later retirement makes `--check` name ``splits``."""
+    real_cross_fit = fit_module.cross_fit_by_class
+    retired = workspace["splits"].parent / "calibration-retired.ids"
+
+    def retire_then_fit(rows, *args, **kwargs):
+        retired.write_text(f"{rows[0].doc_id}\n", encoding="utf-8")
+        return real_cross_fit(rows, *args, **kwargs)
+
+    monkeypatch.setattr(fit_module, "cross_fit_by_class", retire_then_fit)
+    doc = fit(workspace["registry"], workspace["rows"], splits_path=workspace["splits"], inputs={})
+    write_fitted(doc, workspace["out"])
+    moved = check(workspace["out"], workspace["registry"], workspace["rows"], splits_path=workspace["splits"])
+    assert moved == ["splits"]
+
+
 def set_registry_value(registry: Path, key: str, value: str) -> None:
     """Set one registry entry's ``value`` in the copied registry's text (inline or wrapped form)."""
     text = registry.read_text(encoding="utf-8")

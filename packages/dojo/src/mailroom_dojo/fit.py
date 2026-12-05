@@ -631,7 +631,12 @@ def fit(
         raise ConfigError("the registry changed while the fit read it", path=str(registry_path))
     rows = read_fit_rows(rows_path)
     _admit(rows)
+    # The same for the split files: the hash recorded is that of the files the rows were checked
+    # against, so a document retired later makes ``--check`` name ``splits``.
+    splits_hash = splits_sha256(splits_path)
     _check_splits(rows, splits_path)
+    if splits_sha256(splits_path) != splits_hash:
+        raise ConfigError("the split files changed while the fit read them", splits=str(splits_path))
     costs_used = {name: _entry(registry, f"costs.{name}") for name in COST_IDS}
     method = {name: _entry(registry, f"method.{name}") for name in METHOD_IDS}
     policy = {name: _entry(registry, f"policy.{name}") for name in POLICY_IDS}
@@ -717,7 +722,7 @@ def fit(
         "inputs": {
             "registry": registry_hash,
             "rows": rows_sha256(rows),
-            "splits": splits_sha256(splits_path),
+            "splits": splits_hash,
             "code": code_sha256(),
             **dict(inputs),
         },
