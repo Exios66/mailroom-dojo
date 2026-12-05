@@ -68,6 +68,11 @@ tools must read them):
 - `promotion-flow.md`: after the cutover, feature PRs target `develop`; `develop` is promoted
   to `staging` and `staging` to `main` by merge-commit PRs with the whole gate re-run; hotfixes
   only with the owner's `hotfix` label, then merged back.
+- `review-feedback.md`: the self-improvement loop: log every handled review-bot finding,
+  bot silence and agent mistake in `docs/review-feedback/observations.jsonl`; a regular round
+  refines the bot rules (`.coderabbit.yaml`, `.codeant/review.json`, `.cursor/BUGBOT.md`), the
+  reviewer's lessons and the project memory from it; owner rulings outrank bot suggestions
+  (ADR-0023).
 - `wiki-upkeep.md`: the wiki is the first resource reference; a regular check (last ingest
   against `origin/main`, `make wiki-check`, the work-in-progress page against the open PRs)
   and repairs, and the page each event updates.

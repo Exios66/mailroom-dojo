@@ -191,12 +191,17 @@ the owner. Never review an unchanged commit.
   the next commit message, and resolve the thread without replying (step 0). Never answer
   a bot by comment, including its bot commands.
 - **Out of scope:** note a follow-up in the PR body; do not grow the PR.
+- **Log it.** Each finding handled, and each bot that hit a limit, skipped the PR or never
+  ran, gets a line in `docs/review-feedback/observations.jsonl`, in the commit with your last
+  fix, or in a commit of its own when nothing needed a fix (`.claude/rules/review-feedback.md`).
 
 ## 6. Close the loop
 
 When a bot or reviewer finds a careless mistake that steps 1 to 3 should have caught, add
 one line to "Lessons from bot reviews" in `.claude/agents/pre-pr-reviewer.md` in the same
-PR, so the next fresh reviewer checks for it.
+PR, so the next fresh reviewer checks for it. Patterns across PRs (a bot rule that keeps
+misfiring, an escape that recurs) are the review-feedback round's job
+(`.claude/rules/review-feedback.md`).
 
 ## 7. Merge: one clean commit per PR (only when asked)
 
