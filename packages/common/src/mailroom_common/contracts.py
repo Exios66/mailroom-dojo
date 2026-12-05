@@ -535,7 +535,8 @@ def _seq(event: Mapping[str, Any]) -> int | None:
 
 
 class _MinDocsParams(_Params):
-    min: int = Field(default=1, ge=1)
+    min: int = Field(ge=1)
+    """Required: the contract names its own floor (tuning is configuration, not a code default)."""
 
 
 def _min_documents(p: _MinDocsParams, view: RunView) -> tuple[int, list[RunFailure]]:

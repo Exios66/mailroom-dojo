@@ -649,7 +649,9 @@ DOC_B = "b" * 64
 def test_min_documents_fails_the_run_itself(listed: list[str], events: list[Any], failed: bool) -> None:
     """An empty run fails on the run (no document), and its error refuses the run."""
     report = check_run(
-        _contract(_run_rule("S0.docs", "min_documents")), {**RUN, "document_ids": listed}, events
+        _contract(_run_rule("S0.docs", "min_documents", params={"min": 1})),
+        {**RUN, "document_ids": listed},
+        events,
     )
     (result,) = report.results
     assert (result.scope, result.checked) == ("run", 1)
@@ -737,12 +739,21 @@ def test_run_event_empty_reads_matching_run_events_only(payload: dict[str, Any],
     [
         ("header_field", {"path": "models[]"}, {}, True),  # a [] path could resolve to nothing
         ("header_field", {"path": "backend"}, {"kind": ["output"]}, True),
-        ("min_documents", {}, {"node": ["import"]}, True),
+        ("min_documents", {"min": 1}, {"node": ["import"]}, True),
+        ("min_documents", {}, {}, True),  # the floor has no code default
         ("documents_listed", {}, {"kind": ["output"]}, True),
         ("run_event_empty", {"path": "payload.torn"}, {"node": ["import"]}, False),
-        ("min_documents", {}, {"run": {"kind": ["full_pipeline"]}}, False),
+        ("min_documents", {"min": 1}, {"run": {"kind": ["full_pipeline"]}}, False),
     ],
-    ids=["header-list-path", "header-kind", "docs-node", "listed-kind", "run-event-node", "run-condition"],
+    ids=[
+        "header-list-path",
+        "header-kind",
+        "docs-node",
+        "docs-no-min",
+        "listed-kind",
+        "run-event-node",
+        "run-condition",
+    ],
 )
 def test_a_run_rule_refuses_a_filter_it_would_ignore(
     check: str, params: dict[str, Any], match: dict[str, Any], refused: bool
@@ -758,7 +769,9 @@ def test_a_run_rule_refuses_a_filter_it_would_ignore(
 
 def test_run_rules_honour_run_conditions() -> None:
     """A run-scope rule limited to some runs checks nothing on the others."""
-    rule = _run_rule("S0.docs", "min_documents", match={"run": {"kind": ["full_pipeline"]}})
+    rule = _run_rule(
+        "S0.docs", "min_documents", params={"min": 1}, match={"run": {"kind": ["full_pipeline"]}}
+    )
     report = check_run(_contract(rule), {**RUN, "kind": "specialist_only"}, [])
     assert report.results[0].checked == 0 and report.ok
 
