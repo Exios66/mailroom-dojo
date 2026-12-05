@@ -125,7 +125,8 @@ JUDGE_BAR_NOTE = (
 
 #: Added to every report's header: what the AURC column is and that it moves nothing.
 AURC_NOTE = (
-    " AURC is the mean risk (the share of the documents automated that were not safe to archive: a wrong archive or a missed key field) over the score's "
+    " AURC is the mean risk (the share of the documents automated that were not safe to archive: "
+    "a wrong archive or a missed key field) over the score's "
     "risk-coverage curve, lower is better, with a perfect ranking's in brackets; it is on the same "
     "rows and outcome as the AUROC and sets no cutoff."
 )

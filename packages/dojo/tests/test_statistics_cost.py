@@ -17,7 +17,6 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from mailroom_dojo.statistics.calibration import clopper_pearson_upper
-from mailroom_dojo.statistics.risk_coverage import aurc, optimal_aurc
 from mailroom_dojo.statistics.cost import (
     ClassFit,
     Costs,
@@ -28,6 +27,7 @@ from mailroom_dojo.statistics.cost import (
     doc_cost,
     sweep,
 )
+from mailroom_dojo.statistics.risk_coverage import aurc, optimal_aurc
 
 COSTS = Costs(wrong_archive=20, missed_key_field=2, dollars_per_review=1.5)
 

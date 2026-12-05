@@ -17,9 +17,10 @@ much of the gap is left (field risk routing design, stage 1; paper section 4.3).
   :func:`~.calibration.auroc` does.
 - :func:`optimal_aurc` is the AURC when every correct item is ranked before every error.
 
-Scores are Python ints or floats, as :mod:`.signal_check` takes; a NaN, infinite, bool or NumPy
-scalar score raises ``ValueError``, so a caller with arrays converts them first. Pure and deterministic: correctly rounded
-sums (``math.fsum``, linear time), no global state, clock or randomness.
+Scores are Python ints or floats, as :mod:`.signal_check` takes; a NaN, infinite, bool or
+NumPy scalar score raises ``ValueError``, so a caller with arrays converts them first. Pure
+and deterministic: correctly rounded sums (``math.fsum``, linear time), no global state,
+clock or randomness.
 """
 
 from __future__ import annotations
