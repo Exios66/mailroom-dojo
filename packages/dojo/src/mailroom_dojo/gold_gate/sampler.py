@@ -5,6 +5,12 @@ numbers come from the threshold registry (``policy.gold_gate.audit_rate``,
 ``policy.gold_gate.audit_min_per_class``, ``policy.gold_gate.audit_stratum_min_cells``), never
 from code.
 
+**Which cells to pass.** The design draws the audit from the cells the model review *accepted*
+(``draw_audit(accepted, ...)`` in the plan): once the round's model review has run, pass only the
+accepted subset. Drawing from the whole cell list before any model review is a direct person audit
+of the silver candidates, which departs from the design; the owner decides whether a round does
+that. The sampler does not read verdicts and cannot tell the two apart.
+
 Per class, over its ``N`` cells:
 
 - **Target.** ``max(ceil(rate x N), min_per_class)``, capped at ``N`` (all cells when fewer). The
@@ -14,11 +20,15 @@ Per class, over its ``N`` cells:
 - **Strata.** A (subclass, field) pair with at least ``audit_stratum_min_cells`` cells is its own
   stratum; smaller ones are pooled into one stratum per field (labelled ``*/<field>``). Every
   stratum with at least ``audit_stratum_min_cells`` cells (own or pooled) is owed one cell.
-- **Allocation.** Each stratum first gets what it is owed. The rest is handed out one cell at a
-  time to the stratum furthest below its proportional quota ``target x size / N`` (exact
-  fractions), which is the largest-remainder rule: every stratum reaches the floor of its quota,
-  then the largest remainders get one more. Ties go to the larger stratum, then to the stratum
-  label in sorted order. A stratum never gets more cells than it has (it is taken whole).
+- **Allocation.** Each owed stratum first gets one cell. The rest of the target is handed out one
+  cell at a time to the stratum furthest below its proportional quota ``target x size / N``
+  (exact fractions). When the owed cells fit inside the quotas this is the largest-remainder rule
+  (every stratum reaches the floor of its quota, then the largest remainders get one more). When
+  owed cells exceed some strata's quotas, those extra cells come out of what is left, so another
+  stratum can end below the floor of its quota (strata of 4, 4 and 22 cells with a target of 3
+  draw 1, 1 and 1). Ties go to the larger stratum, then to the stratum label in sorted order. A
+  stratum never gets more cells than it has (it is taken whole). A pooled stratum smaller than
+  ``audit_stratum_min_cells`` is owed nothing and can draw 0.
 - **Draw.** Within a stratum, cells are ranked by the sha256 of ``{document_id, field, seed}``
   (the design's rule) and the first ones taken, so the draw depends on the seed and never on the
   input order. The same seed gives the same draw.
@@ -37,7 +47,7 @@ from types import MappingProxyType
 from mailroom_common.hashing import hash_obj
 from mailroom_common.thresholds import Registry, load_registry
 
-from .cells import Cell, GateInputError
+from .cells import Cell, GateInputError, cells_sha256
 
 __all__ = [
     "POLICY_IDS",
@@ -45,6 +55,7 @@ __all__ = [
     "AuditPolicy",
     "ClassAllocation",
     "StratumAllocation",
+    "audit_manifest",
     "class_target",
     "draw_audit",
     "load_audit_policy",
@@ -203,3 +214,40 @@ def draw_audit(cells: Iterable[Cell], policy: AuditPolicy, seed: int) -> AuditDr
             ClassAllocation(doc_class=doc_class, cells=len(members), target=target, drawn=class_drawn)
         )
     return AuditDraw(seed=seed, cells=tuple(drawn), classes=tuple(classes), strata=tuple(strata_out))
+
+
+AUDIT_MANIFEST_SCHEMA = "mailroom.gate_audit_manifest/v1"
+
+
+def audit_manifest(
+    draw: AuditDraw, policy: AuditPolicy, input_cells: Iterable[Cell], *, registry_sha256: str
+) -> dict[str, object]:
+    """The record of one draw: seed, policy (entry ids and values, and the registry file's hash),
+    the hashes of the input and drawn cell lists, and the allocation per class and stratum. Ids,
+    counts and hashes only; the same inputs give the same manifest."""
+    return {
+        "schema": AUDIT_MANIFEST_SCHEMA,
+        "seed": draw.seed,
+        "policy": {
+            POLICY_IDS["rate"]: str(policy.rate),
+            POLICY_IDS["min_per_class"]: policy.min_per_class,
+            POLICY_IDS["stratum_min_cells"]: policy.stratum_min_cells,
+        },
+        "registry_sha256": registry_sha256,
+        "input_cells_sha256": cells_sha256(input_cells),
+        "audit_cells_sha256": cells_sha256(draw.cells),
+        "classes": [
+            {"doc_class": c.doc_class, "cells": c.cells, "target": c.target, "drawn": c.drawn}
+            for c in draw.classes
+        ],
+        "strata": [
+            {
+                "doc_class": s.doc_class,
+                "stratum": s.stratum,
+                "pooled": s.pooled,
+                "cells": s.cells,
+                "drawn": s.drawn,
+            }
+            for s in draw.strata
+        ],
+    }

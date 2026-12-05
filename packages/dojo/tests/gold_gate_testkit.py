@@ -15,10 +15,14 @@ from types import ModuleType
 
 from dojo_testkit import PACKAGE_ROOT, REPOSITORY_ROOT
 from mailroom_dojo.gold_gate import Cell, candidate_hash
+from mailroom_labels.layers import REVIEW_V1_SCHEMA
+from mailroom_labels.snapshot import write_snapshot
 
 ROUND = "round-test"
 SCRIPT_PATH = PACKAGE_ROOT / "scripts" / "gate_round.py"
 REGISTRY_PATH = REPOSITORY_ROOT / "config" / "thresholds.yaml"
+PROFILE_PATH = REPOSITORY_ROOT / "config" / "clients" / "mailroom-dataset" / "profile.yaml"
+REVIEW_SNAPSHOT_ID = "test-review-r1"
 QUEUE_HEADER = [
     *("doc_id", "doc_class", "subclass", "field", "runbook_v2_set", "value", "chosen_source"),
     *("agreeing_sources", "agreement", "n_sources", "reason", "core_role_v1", "schema_role"),
@@ -90,6 +94,8 @@ def queue_row(
     doc_class: str = "cls_a",
     subclass: str = "sub_a",
     reason: str = "near_gold_reviewed",
+    schema_role: str = "core",
+    selection_status: str = "selected",
 ) -> dict[str, str]:
     return {
         "doc_id": document_id,
@@ -104,10 +110,10 @@ def queue_row(
         "n_sources": "2",
         "reason": reason,
         "core_role_v1": "core",
-        "schema_role": "core",
+        "schema_role": schema_role,
         "schema_status": "provisional",
         "schema_lineage": f"{doc_class}/{subclass}@v1",
-        "selection_status": "selected",
+        "selection_status": selection_status,
     }
 
 
@@ -130,4 +136,36 @@ def write_decisions(
             *((key, {"model": "model_x", "role": "audit"}) for key in model),
         ]:
             handle.write(json.dumps({"doc_id": document_id, "field": field, "reviewer": reviewer}) + "\n")
+    return path
+
+
+def write_review_snapshot(
+    directory: Path, human: Iterable[tuple[str, str]], model: Iterable[tuple[str, str]] = ()
+) -> str:
+    """A synthetic v1 review snapshot (``decisions.jsonl`` and its manifest); returns its manifest hash."""
+    rows = [
+        *({"doc_id": d, "field": f, "reviewer": {"model": "human", "role": "review_desk"}} for d, f in human),
+        *({"doc_id": d, "field": f, "reviewer": {"model": "model_x", "role": "audit"}} for d, f in model),
+    ]
+    manifest = write_snapshot(
+        directory,
+        {"decisions.jsonl": rows},
+        snapshot_id=REVIEW_SNAPSHOT_ID,
+        kind="review",
+        layer_schema=REVIEW_V1_SCHEMA,
+        source={"note": "synthetic test snapshot"},
+        builder="gold_gate_testkit",
+    )
+    return manifest.manifest_hash
+
+
+def write_profile(path: Path, pins: Mapping[str, str]) -> Path:
+    """The committed client profile with its ``legacy_gold_reviews`` pins replaced by ``pins``."""
+    lines = PROFILE_PATH.read_text(encoding="utf-8").splitlines(keepends=True)
+    start = lines.index("legacy_gold_reviews:\n")
+    end = start + 1
+    while lines[end].startswith("  "):
+        end += 1
+    block = ["legacy_gold_reviews:\n", *(f"  {key}: {value}\n" for key, value in pins.items())]
+    path.write_text("".join(lines[:start] + block + lines[end:]), encoding="utf-8")
     return path

@@ -125,6 +125,15 @@ def test_largest_remainders_and_ties_follow_the_documented_rule():
     assert {s.stratum: s.drawn for s in draw.strata} == {"w/f": 2, "x/f": 1}
 
 
+def test_owed_strata_can_leave_another_stratum_below_its_quota_floor():
+    """Strata of 4, 4 and 22 cells with a target of 3 draw 1, 1 and 1: the owed cells come first,
+    so the 22-cell stratum ends below the floor (2) of its quota 2.2, as the docstring says."""
+    cells = cells_from_counts({("c", "a", "f"): 4, ("c", "b", "f"): 4, ("c", "z", "f"): 22})
+    draw = draw_audit(cells, AuditPolicy(rate=Fraction(1, 10), min_per_class=1, stratum_min_cells=4), seed=1)
+    assert draw.classes[0].target == 3
+    assert {s.stratum: s.drawn for s in draw.strata} == {"a/f": 1, "b/f": 1, "z/f": 1}
+
+
 def test_small_strata_pool_per_field_and_a_small_class_is_taken_whole():
     """Pairs under the stratum minimum join one pooled stratum per field; a class under its
     target is drawn whole."""

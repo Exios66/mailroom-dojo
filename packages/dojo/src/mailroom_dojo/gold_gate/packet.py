@@ -11,9 +11,14 @@ from, and it never fills in a decision or initials.
   ``[round_id, seed, document_id, field]``: stable for a round and seed, and unreadable without them.
 - Rows are sorted by ``item_id``, which is a seeded hash, so their order says nothing about the
   queue or source a cell came from.
-- The manifest holds the round id, the seed, the item count, the sha256 of the cell list
-  (:func:`~mailroom_dojo.gold_gate.cells.cells_sha256`), the sha256 of the packet CSV and the
-  ``item_id`` -> cell key map (document id, field, candidate hash): ids and hashes only, no value.
+- The manifest holds the round id, the seed, the item count, the allowed decisions, the sha256 of
+  the cell list (:func:`~mailroom_dojo.gold_gate.cells.cells_sha256`), the sha256 of the packet
+  CSV bytes as written, a note on opening the CSV, and the ``item_id`` -> cell key map (document
+  id, field, candidate hash): ids and hashes only, no value.
+- ``candidate_value`` is written exactly as the queue holds it. Open ``packet.csv`` with every
+  column as text: a value starting with ``=``, ``+``, ``-`` or ``@`` would otherwise be read by a
+  spreadsheet as a formula. Values are never altered to prevent that.
+- Both files are written to temporary files first and renamed into place, the manifest last.
   The manifest may be committed; the CSV holds values and stays out of git (the project's shared
   files hold it, ``.claude/rules/label-work.md``).
 """
@@ -23,6 +28,8 @@ from __future__ import annotations
 import csv
 import io
 import json
+import os
+import tempfile
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -30,7 +37,7 @@ from typing import Any
 
 from mailroom_common.hashing import hash_obj, sha256_hex
 
-from .cells import Cell, GateInputError, candidate_hash, cells_sha256
+from .cells import Cell, GateInputError, candidate_hash, cells_sha256, check_round_id
 
 __all__ = [
     "DECISIONS",
@@ -57,6 +64,11 @@ PACKET_COLUMNS = (
     "field",
     "candidate_value",
     *PERSON_COLUMNS,
+)
+#: The manifest's note on opening the CSV (values are never altered).
+OPEN_AS_TEXT_NOTE = (
+    "open packet.csv with every column as text: a candidate_value starting with = + - or @ "
+    "would otherwise be read by a spreadsheet as a formula"
 )
 PACKET_FILE = "packet.csv"
 MANIFEST_FILE = "manifest.json"
@@ -90,6 +102,7 @@ def build_packet(
     whose hash differs from the cell's ``candidate_hash`` and a duplicate cell are refused."""
     if isinstance(seed, bool) or not isinstance(seed, int):
         raise GateInputError("the packet seed must be a whole number")
+    check_round_id(round_id)
     cell_list = list(cells)
     rows: list[dict[str, str]] = []
     items: dict[str, dict[str, str]] = {}
@@ -131,23 +144,42 @@ def build_packet(
         "round_id": round_id,
         "seed": seed,
         "items": len(rows),
+        "decisions": list(DECISIONS),
+        "open_as_text": OPEN_AS_TEXT_NOTE,
         "cells_sha256": cells_sha256(cell_list),
         "item_cells": dict(sorted(items.items())),
     }
-    packet = Packet(rows=tuple(rows), manifest=manifest)
-    manifest["packet_csv_sha256"] = sha256_hex(packet.csv_text().encode("utf-8"))
-    return packet
+    return Packet(rows=tuple(rows), manifest=manifest)
 
 
-def write_packet(packet: Packet, out_dir: str | Path) -> tuple[Path, Path]:
-    """Write ``packet.csv`` and ``manifest.json`` into ``out_dir`` (created if needed). An existing
-    packet there is refused, never overwritten. Where the directory may be is the caller's check."""
+def _write_atomic(path: Path, data: bytes) -> None:
+    """Write ``data`` to a temporary file beside ``path``, fsync it, then rename it into place."""
+    handle, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
+    try:
+        with os.fdopen(handle, "wb") as stream:
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+    except BaseException:
+        Path(temporary).unlink(missing_ok=True)
+        raise
+
+
+def write_packet(packet: Packet, out_dir: str | Path) -> tuple[Path, Path, dict[str, Any]]:
+    """Write ``packet.csv`` and ``manifest.json`` into ``out_dir`` (created if needed), each through a
+    temporary file and a rename, the manifest last. The manifest written gains
+    ``packet_csv_sha256``, the hash of the CSV bytes written; it is returned with the two paths.
+    An existing packet there is refused, never overwritten. Where the directory may be is the
+    caller's check."""
     directory = Path(out_dir)
     directory.mkdir(parents=True, exist_ok=True)
     csv_path, manifest_path = directory / PACKET_FILE, directory / MANIFEST_FILE
     for path in (csv_path, manifest_path):
         if path.exists():
             raise GateInputError("a packet is already written here; choose a new directory", file=path.name)
-    csv_path.write_text(packet.csv_text(), encoding="utf-8", newline="")
-    manifest_path.write_text(json.dumps(packet.manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    return csv_path, manifest_path
+    csv_bytes = packet.csv_text().encode("utf-8")
+    manifest = {**packet.manifest, "packet_csv_sha256": sha256_hex(csv_bytes)}
+    _write_atomic(csv_path, csv_bytes)
+    _write_atomic(manifest_path, (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8"))
+    return csv_path, manifest_path, manifest

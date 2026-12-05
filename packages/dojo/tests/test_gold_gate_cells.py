@@ -18,6 +18,7 @@ from gold_gate_testkit import (
 from mailroom_dojo.gold_gate import (
     Candidate,
     GateInputError,
+    build_cell_list,
     build_cells,
     candidate_hash,
     load_assignments,
@@ -30,23 +31,24 @@ from mailroom_dojo.gold_gate import (
 )
 
 
-def candidate(
-    document_id: str, field: str = "f_a", set_name: str = "dev", reason: str = "near_gold_reviewed"
-):
-    return Candidate(
-        document_id=document_id,
-        doc_class="cls_a",
-        subclass="sub_a",
-        field=field,
-        set_name=set_name,
-        value=value_for(document_id, field),
-        reason=reason,
-        schema_id="cls_a/sub_a@v1",
-    )
+def candidate(document_id: str, field: str = "f_a", set_name: str = "dev", **extra: str) -> Candidate:
+    """A synthetic dev candidate; ``extra`` overrides any other Candidate field."""
+    data = {
+        "document_id": document_id,
+        "doc_class": "cls_a",
+        "subclass": "sub_a",
+        "field": field,
+        "set_name": set_name,
+        "value": value_for(document_id, field),
+        "reason": "near_gold_reviewed",
+        "schema_id": "cls_a/sub_a@v1",
+    }
+    return Candidate(**{**data, **extra})
 
 
 def build(candidates, assignments, **kwargs):
-    return build_cells(candidates, assignments, split=kwargs.pop("split", "dev"), round_id=ROUND, **kwargs)
+    split, round_id = kwargs.pop("split", "dev"), kwargs.pop("round_id", ROUND)
+    return build_cells(candidates, assignments, split=split, round_id=round_id, **kwargs)
 
 
 @pytest.mark.parametrize("split", ["heldout", "heldout-retired", "calibration", "pool"])
@@ -91,6 +93,54 @@ def test_other_splits_and_existing_gold_are_left_out():
     assignments = {"DOC-dev": "dev", "DOC-cal": "calibration", "DOC-pool": "pool"}
     cells = build(candidates, assignments, existing_gold={("DOC-dev", "f_gold")})
     assert [cell.key for cell in cells] == [("DOC-dev", "f_a")]
+
+
+def test_without_a_selection_only_selected_core_and_family_add_rows_are_kept():
+    """A placeholder selection and a not_in_schema or candidate row give no cell without --select."""
+    candidates = [
+        candidate("DOC-1"),
+        candidate("DOC-2", schema_role="family_add"),
+        candidate("DOC-3", selection_status="placeholder"),
+        candidate("DOC-4", schema_role="not_in_schema"),
+        candidate("DOC-5", schema_role="candidate"),
+    ]
+    build = build_cell_list(
+        candidates, {c.document_id: "dev" for c in candidates}, split="dev", round_id=ROUND
+    )
+    assert [cell.document_id for cell in build.cells] == ["DOC-1", "DOC-2"]
+    assert (build.on_split, build.not_in_round) == (5, 3)
+
+
+def test_a_queue_without_the_selection_columns_is_refused(tmp_path):
+    """read_queue needs schema_role and selection_status to apply the default round filter."""
+    row = {k: v for k, v in queue_row("DOC-1", "f_a").items() if k != "schema_role"}
+    with pytest.raises(GateInputError, match="lacks columns"):
+        read_queue(write_csv(tmp_path / "queue.csv", list(row), [row]))
+
+
+def test_only_gold_cells_that_would_be_kept_are_counted_as_gold_left_out():
+    """The gold count covers cells the round would have kept, not gold keys on other splits."""
+    candidates = [candidate("DOC-1"), candidate("DOC-2"), candidate("DOC-cal", set_name="calibration")]
+    assignments = {"DOC-1": "dev", "DOC-2": "dev", "DOC-cal": "calibration"}
+    gold = {("DOC-1", "f_a"), ("DOC-cal", "f_a"), ("DOC-9", "f_a")}
+    build = build_cell_list(candidates, assignments, split="dev", round_id=ROUND, existing_gold=gold)
+    assert ([c.document_id for c in build.cells], build.gold_left_out) == (["DOC-2"], 1)
+
+
+@pytest.mark.parametrize("round_id", ["", "../escape", "a..b", "round one", "round/1"])
+def test_a_round_id_that_is_not_a_token_is_refused(round_id):
+    """A round id names a folder later, so only [A-Za-z0-9_.-]+ without '..' is accepted."""
+    with pytest.raises(GateInputError, match="round id"):
+        build([candidate("DOC-1")], {"DOC-1": "dev"}, round_id=round_id)
+
+
+@pytest.mark.parametrize("key", ["doc_class", "subclass", "field", "schema_id"])
+def test_an_empty_or_odd_id_is_refused_when_the_cell_is_built(key):
+    """An empty class, subclass, field or schema id is refused by cells, not later by sample."""
+    with pytest.raises(GateInputError, match="token"):
+        build([candidate("DOC-1", **{key: ""})], {"DOC-1": "dev"})
+    with pytest.raises(GateInputError, match="token"):
+        build([candidate("DOC-1", **{key: "a b"})], {"DOC-1": "dev"})
 
 
 def test_a_duplicate_document_field_is_refused():

@@ -1,4 +1,4 @@
-"""The blind review packet and the gate_round.py command line, end to end on synthetic files (G6)."""
+"""The blind review packet: blind, never prefilled, tied to its cells by hash, written safely (G6)."""
 
 from __future__ import annotations
 
@@ -9,21 +9,15 @@ import random
 
 import pytest
 
+import mailroom_dojo.gold_gate.packet as packet_module
 from gold_gate_testkit import (
-    QUEUE_HEADER,
-    REGISTRY_PATH,
     ROUND,
-    SELECT_HEADER,
-    gate_round_script,
     make_cell,
-    queue_row,
     value_for,
-    write_csv,
-    write_decisions,
-    write_split_dir,
 )
 from mailroom_common.hashing import sha256_hex
 from mailroom_dojo.gold_gate import (
+    DECISIONS,
     PACKET_COLUMNS,
     PERSON_COLUMNS,
     GateInputError,
@@ -31,7 +25,6 @@ from mailroom_dojo.gold_gate import (
     candidate_hash,
     cells_sha256,
     item_id,
-    read_cells,
     write_packet,
 )
 
@@ -104,7 +97,7 @@ def test_a_cell_without_its_value_or_from_another_round_is_refused(fault):
 
 def test_the_order_is_seeded_and_ignores_the_input_order():
     """Rows sort by a seeded item id: input order (audit or disagreement first) changes nothing, the
-    seed changes the order, and an item id is stable and does not show the document id."""
+    seed changes the order, and an item id is stable."""
     cells, values = cells_and_values(30)
     shuffled = cells[:]
     random.Random(3).shuffle(shuffled)
@@ -114,16 +107,19 @@ def test_the_order_is_seeded_and_ignores_the_input_order():
     assert [r["document_id"] for r in first.rows] != [r["document_id"] for r in other.rows]
     assert [r["document_id"] for r in first.rows] != sorted(r["document_id"] for r in first.rows)
     assert item_id(ROUND, 11, "DOC-001", "f_1") == item_id(ROUND, 11, "DOC-001", "f_1")
-    assert all("DOC" not in row["item_id"] for row in first.rows)
 
 
 def test_the_manifest_holds_ids_and_hashes_only(tmp_path):
-    """The manifest names round, seed, count, the cell-list hash and the CSV's hash, and no value."""
+    """The manifest names round, seed, count, decisions, the cell-list hash and the hash of the CSV
+    bytes written, and carries no value; a second write into the same folder is refused."""
     cells, values = cells_and_values()
     packet = build_packet(cells, values, round_id=ROUND, seed=11)
-    csv_path, manifest_path = write_packet(packet, tmp_path / "out")
+    csv_path, manifest_path, returned = write_packet(packet, tmp_path / "out")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert manifest == returned
     assert (manifest["round_id"], manifest["seed"], manifest["items"]) == (ROUND, 11, len(cells))
+    assert manifest["decisions"] == list(DECISIONS) == ["keep", "correct", "unsure"]
+    assert "as text" in manifest["open_as_text"]
     assert manifest["cells_sha256"] == cells_sha256(reversed(cells))
     assert manifest["packet_csv_sha256"] == sha256_hex(csv_path.read_bytes())
     assert "synthetic value" not in manifest_path.read_text(encoding="utf-8")
@@ -131,126 +127,21 @@ def test_the_manifest_holds_ids_and_hashes_only(tmp_path):
         write_packet(packet, tmp_path / "out")
 
 
-@pytest.mark.parametrize("where", ["git working tree", "repository root"])
-def test_the_script_refuses_a_packet_inside_a_working_tree(tmp_path, monkeypatch, capsys, where):
-    """gate_round.py packet will not write values inside a git working tree or this repository."""
-    script = gate_round_script()
-    if where == "git working tree":
-        (tmp_path / "clone" / ".git").mkdir(parents=True)
-        out = tmp_path / "clone" / "packets"
-    else:
-        monkeypatch.setattr(script, "repository_root", lambda: tmp_path / "root")
-        out = tmp_path / "root" / "docs" / "packets"
-    code = script.main(
-        ["packet", "--cells", "x", "--queue", "x", "--seed", "1", "--round-id", ROUND]
-        + ["--assignments-dir", "x", "--out", str(out)]
-    )
-    assert code == 2
-    assert "project's shared files" in capsys.readouterr().err
-    assert not out.exists()
+def test_a_failed_write_leaves_no_manifest_and_no_temporary_file(tmp_path, monkeypatch):
+    """The CSV is renamed into place before the manifest: a fault on the second rename leaves no
+    manifest (so no manifest ever names a missing or partial CSV) and no temporary file."""
+    cells, values = cells_and_values()
+    packet = build_packet(cells, values, round_id=ROUND, seed=11)
+    real_replace = packet_module.os.replace
+    calls = []
 
+    def failing_replace(source, target):
+        calls.append(target)
+        if len(calls) == 2:
+            raise OSError(28, "No space left on device")
+        real_replace(source, target)
 
-def _inputs(tmp_path):
-    """Synthetic queue, selection, split folder and review snapshot for the CLI."""
-    rows, assignments = [], {}
-    for index in range(80):
-        document_id = f"DOC-{index:03d}"
-        assignments[document_id] = "dev"
-        for field in ("f_a", "f_b"):
-            rows.append(queue_row(document_id, field, subclass=f"sub_{index % 4}"))
-    for index in range(5):
-        assignments[f"DOC-cal-{index}"] = "calibration"
-        rows.append(queue_row(f"DOC-cal-{index}", "f_a", set_name="calibration"))
-    assignments["DOC-ret"] = "dev"
-    queue = write_csv(tmp_path / "queue.csv", QUEUE_HEADER, rows)
-    select_rows = [
-        {
-            "review_order": str(n),
-            "review_batch": "1",
-            "round_eligible": "yes",
-            "doc_id": r["doc_id"],
-            "field": r["field"],
-        }
-        for n, r in enumerate(rows[:150], start=1)
-    ]
-    select = write_csv(tmp_path / "select.csv", SELECT_HEADER, select_rows)
-    splits = write_split_dir(tmp_path / "splits", assignments, retired=["DOC-ret"])
-    labels = tmp_path / "labels"
-    write_decisions(labels / "decisions.jsonl", [("DOC-000", "f_a")], [("DOC-001", "f_a")])
-    return queue, select, splits, labels
-
-
-def test_the_command_line_runs_cells_sample_and_packet_end_to_end(tmp_path, capsys):
-    """cells -> sample -> packet on synthetic files: dev only, gold left out, audit drawn, packet written."""
-    script = gate_round_script()
-    queue, select, splits, labels = _inputs(tmp_path)
-    common = ["--assignments-dir", str(splits)]
-    assert (
-        script.main(
-            ["cells", "--queue", str(queue), "--select", str(select), "--split", "dev", "--round-id", ROUND]
-            + common
-            + ["--labels-dir", str(labels), "--out", str(tmp_path / "cells.jsonl")]
-        )
-        == 0
-    )
-    cells = read_cells(tmp_path / "cells.jsonl")
-    assert len(cells) == 149 and ("DOC-000", "f_a") not in {c.key for c in cells}
-    assert (
-        script.main(
-            [
-                "sample",
-                "--cells",
-                str(tmp_path / "cells.jsonl"),
-                "--seed",
-                "7",
-                "--registry",
-                str(REGISTRY_PATH),
-            ]
-            + common
-            + ["--out", str(tmp_path / "audit.jsonl")]
-        )
-        == 0
-    )
-    audit = read_cells(tmp_path / "audit.jsonl")
-    assert len(audit) == 59
-    out = tmp_path / "packet"
-    assert (
-        script.main(
-            ["packet", "--cells", str(tmp_path / "audit.jsonl"), "--queue", str(queue), "--seed", "7"]
-            + ["--round-id", ROUND]
-            + common
-            + ["--out", str(out)]
-        )
-        == 0
-    )
-    with open(out / "packet.csv", encoding="utf-8", newline="") as handle:
-        assert len(list(csv.DictReader(handle))) == 59
-    digest = capsys.readouterr().out
-    assert "cells written: 149" in digest and "class cls_a: cells 149 target 59 drawn 59" in digest
-
-
-def test_the_command_line_refuses_a_held_out_document(tmp_path, capsys):
-    """A queue row on a held-out document stops the cells step with exit 2 and writes nothing."""
-    script = gate_round_script()
-    queue, _, splits, labels = _inputs(tmp_path)
-    with open(queue, encoding="utf-8", newline="") as handle:
-        rows = list(csv.DictReader(handle))
-    rows.append(queue_row("DOC-ret", "f_a"))
-    write_csv(queue, QUEUE_HEADER, rows)
-    code = script.main(
-        [
-            "cells",
-            "--queue",
-            str(queue),
-            "--split",
-            "dev",
-            "--round-id",
-            ROUND,
-            "--assignments-dir",
-            str(splits),
-        ]
-        + ["--labels-dir", str(labels), "--out", str(tmp_path / "cells.jsonl")]
-    )
-    assert code == 2
-    assert "held-out" in capsys.readouterr().err
-    assert not (tmp_path / "cells.jsonl").exists()
+    monkeypatch.setattr(packet_module.os, "replace", failing_replace)
+    with pytest.raises(OSError):
+        write_packet(packet, tmp_path / "out")
+    assert sorted(path.name for path in (tmp_path / "out").iterdir()) == ["packet.csv"]

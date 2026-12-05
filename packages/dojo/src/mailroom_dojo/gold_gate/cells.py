@@ -6,12 +6,26 @@ the cell list can be committed and handed to the sandbox (S5) as the round's con
 
 - ``candidate_hash`` is the lowercase hex sha256 of the candidate value's text, UTF-8 encoded,
   exactly as the promotion queue's ``value`` cell holds it (no trimming, no JSON re-encoding).
-  A list or number value is hashed as the JSON text the queue wrote.
+  A list or number value is hashed as the JSON text the queue wrote. The hash is for integrity
+  (the packet's value must be the cell's value), not for secrecy: a short value can be guessed
+  by hashing candidates.
 - ``source_tier`` is ``silver`` for every rc.19 candidate (ADR-0011: nothing outside a signed
   round is gold).
 - ``source_rank`` orders where the candidate came from, lower first, from the queue's ``reason``:
   ``near_gold_reviewed`` 1, ``near_gold_two_pass`` 2, ``multi_source_unanimous`` 3, anything else 9
   (the plan puts the near-gold value first where one exists).
+- Every id is a token: ``round_id`` matches ``[A-Za-z0-9_.-]+`` without ``..``; document ids,
+  classes, subclasses, fields and schema ids match ``[A-Za-z0-9][A-Za-z0-9_.@/:-]*``. An empty or
+  other id is refused when the cell is built, never later.
+
+**Where the candidates come from, and what that leaves out.** The input is the rc.19 promotion
+queue (the format of the file PR #95 adds; not on ``main`` yet). That queue applies the
+promotion-candidate rule that is still a pending owner ruling on tracker #25 (ruling 1), so the
+round's population is a guess until that ruling and G4 (the staged rc.19 snapshot) land: Hub
+cells and rc.19 values the queue did not promote are not in it. Without a selection file, only
+rows with ``selection_status == selected`` and ``schema_role`` ``core`` or ``family_add`` are
+kept (placeholder selections and ``not_in_schema`` or ``candidate`` rows are left out); with one
+(the core-field review queue, PR #98), its ``round_eligible == yes`` rows decide.
 
 :func:`build_cells` refuses any split but ``dev`` (the first rounds cover ``dev`` only,
 ``.claude/rules/label-work.md``), refuses a candidate on a ``heldout`` or ``heldout-retired``
@@ -23,6 +37,7 @@ already gold. Cells serialise as canonical JSON (sorted keys), one per line, in 
 from __future__ import annotations
 
 import csv
+import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
@@ -38,13 +53,17 @@ __all__ = [
     "ALLOWED_SPLITS",
     "HELD_OUT_SETS",
     "QUEUE_COLUMNS",
+    "ROUND_SCHEMA_ROLES",
     "SOURCE_RANKS",
     "Candidate",
     "Cell",
+    "CellBuild",
     "GateInputError",
+    "build_cell_list",
     "build_cells",
     "candidate_hash",
     "cells_sha256",
+    "check_round_id",
     "load_assignments",
     "load_existing_gold",
     "read_cells",
@@ -68,6 +87,9 @@ SOURCE_RANKS: Mapping[str, int] = MappingProxyType(
 )
 OTHER_SOURCE_RANK = 9
 SOURCE_TIER = "silver"
+#: Without a selection file, the queue rows a round keeps: selected, and in the schema.
+ROUND_SELECTION_STATUS = "selected"
+ROUND_SCHEMA_ROLES = frozenset({"core", "family_add"})
 #: The columns the rc.19 promotion queue must carry (more are allowed and ignored).
 QUEUE_COLUMNS = (
     "doc_id",
@@ -78,15 +100,30 @@ QUEUE_COLUMNS = (
     "value",
     "reason",
     "schema_lineage",
+    "schema_role",
+    "selection_status",
 )
 SELECT_COLUMNS = ("review_order", "round_eligible", "doc_id", "field")
+ROUND_ID = re.compile(r"[A-Za-z0-9_.-]+")
+TOKEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.@/:-]*")
+SHA256_HEX = re.compile(r"[0-9a-f]{64}")
+TOKEN_KEYS = ("document_id", "doc_class", "subclass", "field", "schema_id", "source_tier")
 
 
 class GateInputError(MailroomError):
     """A gate round input is refused: a held-out document, a split the round may not draw from,
-    a duplicate cell, or a malformed file."""
+    a duplicate cell, an id that is not a token, or a malformed file."""
 
     code = "gate_input_error"
+
+
+def check_round_id(round_id: object) -> str:
+    """A round id is ``[A-Za-z0-9_.-]+`` without ``..`` (it names a folder later)."""
+    if not isinstance(round_id, str) or not ROUND_ID.fullmatch(round_id) or ".." in round_id:
+        raise GateInputError(
+            "a round id must match [A-Za-z0-9_.-]+ without '..'", round_id=str(round_id)[:80]
+        )
+    return round_id
 
 
 @dataclass(frozen=True)
@@ -101,6 +138,8 @@ class Candidate:
     value: str
     reason: str
     schema_id: str
+    schema_role: str = "core"
+    selection_status: str = "selected"
 
     @property
     def key(self) -> tuple[str, str]:
@@ -109,7 +148,8 @@ class Candidate:
 
 @dataclass(frozen=True)
 class Cell:
-    """One gate cell: a candidate named by its hash, with where it came from."""
+    """One gate cell: a candidate named by its hash, with where it came from. Every id is checked
+    when the cell is made (the module docstring's token rules)."""
 
     round_id: str
     document_id: str
@@ -120,6 +160,19 @@ class Cell:
     candidate_hash: str
     source_tier: str
     source_rank: int
+
+    def __post_init__(self) -> None:
+        check_round_id(self.round_id)
+        for name in TOKEN_KEYS:
+            value = getattr(self, name)
+            if not isinstance(value, str) or not TOKEN.fullmatch(value):
+                raise GateInputError("a cell id must be a token", key=name, value=str(value)[:80])
+        if not isinstance(self.candidate_hash, str) or not SHA256_HEX.fullmatch(self.candidate_hash):
+            raise GateInputError(
+                "a cell's candidate_hash must be 64 lowercase hex", document_id=self.document_id
+            )
+        if not isinstance(self.source_rank, int) or isinstance(self.source_rank, bool):
+            raise GateInputError("a cell's source_rank must be a whole number", document_id=self.document_id)
 
     @property
     def key(self) -> tuple[str, str]:
@@ -135,12 +188,21 @@ class Cell:
         names = {item.name for item in fields(cls)}
         if not isinstance(data, dict) or set(data) != names:
             raise GateInputError("a cell needs exactly the cell keys", expected=sorted(names), **context)
-        for name in names - {"source_rank"}:
-            if not isinstance(data[name], str) or not data[name]:
-                raise GateInputError("a cell key must be a non-empty string", key=name, **context)
-        if not isinstance(data["source_rank"], int) or isinstance(data["source_rank"], bool):
-            raise GateInputError("a cell's source_rank must be a whole number", **context)
-        return cls(**data)
+        try:
+            return cls(**data)
+        except GateInputError as error:
+            raise GateInputError(error.message, **{**error.context, **context}) from None
+
+
+@dataclass(frozen=True)
+class CellBuild:
+    """The cells of a round and what :func:`build_cell_list` counted on the way."""
+
+    cells: list[Cell]
+    candidates: int
+    on_split: int
+    not_in_round: int
+    gold_left_out: int
 
 
 def candidate_hash(value: str) -> str:
@@ -161,7 +223,13 @@ def _check_split(split: str) -> None:
         )
 
 
-def build_cells(
+def _in_round_without_selection(candidate: Candidate) -> bool:
+    return (
+        candidate.selection_status == ROUND_SELECTION_STATUS and candidate.schema_role in ROUND_SCHEMA_ROLES
+    )
+
+
+def build_cell_list(
     candidates: Iterable[Candidate],
     assignments: Mapping[str, str],
     *,
@@ -169,24 +237,25 @@ def build_cells(
     round_id: str,
     existing_gold: Iterable[tuple[str, str]] = (),
     selection: Sequence[tuple[str, str]] | None = None,
-) -> list[Cell]:
-    """The round's cells from the queue's candidates.
+) -> CellBuild:
+    """The round's cells from the queue's candidates, with counts of what was left out.
 
     ``assignments`` maps a document id to its committed set (:func:`load_assignments`).
     Every candidate is checked before any is kept: a held-out or retired document, a document
     with no assignment, a row whose set differs from its assignment and a (document, field) given
-    twice are refused. Candidates on another split and cells in ``existing_gold`` are left out.
-    With ``selection`` (an ordered list of (document, field) keys) only those cells are kept, in
-    that order; a selected key with no candidate is refused. Without it cells are sorted by
-    (document_id, field).
+    twice are refused. Candidates on another split are left out. With ``selection`` (an ordered
+    list of (document, field) keys) only those cells are kept, in that order, and a selected key
+    with no candidate is refused; without it only selected rows of a core or family-add field are
+    kept, sorted by (document_id, field). Of the cells that would be kept, those in
+    ``existing_gold`` are left out and counted.
     """
     _check_split(split)
-    if not round_id:
-        raise GateInputError("a gate round needs a round id")
+    check_round_id(round_id)
     gold = set(existing_gold)
     seen: set[tuple[str, str]] = set()
-    kept: dict[tuple[str, str], Cell] = {}
-    for candidate in candidates:
+    candidate_list = list(candidates)
+    on_split: dict[tuple[str, str], Candidate] = {}
+    for candidate in candidate_list:
         where = {"document_id": candidate.document_id, "field": candidate.field}
         if candidate.key in seen:
             raise GateInputError("a (document, field) appears twice among the candidates", **where)
@@ -203,36 +272,70 @@ def build_cells(
                 assigned=assigned,
                 **where,
             )
-        if assigned != split or candidate.key in gold:
-            continue
-        if not candidate.schema_id:
-            raise GateInputError("a candidate needs a schema id (schema_lineage)", **where)
-        kept[candidate.key] = Cell(
-            round_id=round_id,
-            document_id=candidate.document_id,
-            doc_class=candidate.doc_class,
-            subclass=candidate.subclass,
-            field=candidate.field,
-            schema_id=candidate.schema_id,
-            candidate_hash=candidate_hash(candidate.value),
-            source_tier=SOURCE_TIER,
-            source_rank=_source_rank(candidate.reason),
-        )
+        if assigned == split:
+            on_split[candidate.key] = candidate
     if selection is None:
-        return [kept[key] for key in sorted(kept)]
-    order: list[Cell] = []
-    chosen: set[tuple[str, str]] = set()
-    for key in selection:
-        if key in chosen:
-            raise GateInputError("a (document, field) is selected twice", document_id=key[0], field=key[1])
-        chosen.add(key)
-        if key in kept:
-            order.append(kept[key])
-        elif key not in seen:
-            raise GateInputError(
-                "a selected cell has no candidate in the queue", document_id=key[0], field=key[1]
+        wanted = [key for key in sorted(on_split) if _in_round_without_selection(on_split[key])]
+    else:
+        wanted = []
+        chosen: set[tuple[str, str]] = set()
+        for key in selection:
+            if key in chosen:
+                raise GateInputError(
+                    "a (document, field) is selected twice", document_id=key[0], field=key[1]
+                )
+            chosen.add(key)
+            if key not in seen:
+                raise GateInputError(
+                    "a selected cell has no candidate in the queue", document_id=key[0], field=key[1]
+                )
+            if key in on_split:
+                wanted.append(key)
+    cells = []
+    for key in wanted:
+        if key in gold:
+            continue
+        candidate = on_split[key]
+        cells.append(
+            Cell(
+                round_id=round_id,
+                document_id=candidate.document_id,
+                doc_class=candidate.doc_class,
+                subclass=candidate.subclass,
+                field=candidate.field,
+                schema_id=candidate.schema_id,
+                candidate_hash=candidate_hash(candidate.value),
+                source_tier=SOURCE_TIER,
+                source_rank=_source_rank(candidate.reason),
             )
-    return order
+        )
+    return CellBuild(
+        cells=cells,
+        candidates=len(candidate_list),
+        on_split=len(on_split),
+        not_in_round=len(on_split) - len(wanted),
+        gold_left_out=len(wanted) - len(cells),
+    )
+
+
+def build_cells(
+    candidates: Iterable[Candidate],
+    assignments: Mapping[str, str],
+    *,
+    split: str,
+    round_id: str,
+    existing_gold: Iterable[tuple[str, str]] = (),
+    selection: Sequence[tuple[str, str]] | None = None,
+) -> list[Cell]:
+    """The cells of :func:`build_cell_list`, without its counts."""
+    return build_cell_list(
+        candidates,
+        assignments,
+        split=split,
+        round_id=round_id,
+        existing_gold=existing_gold,
+        selection=selection,
+    ).cells
 
 
 def refuse_outside_split(cells: Iterable[Cell], assignments: Mapping[str, str], *, split: str) -> None:
@@ -262,16 +365,19 @@ def load_assignments(splits_dir: str | Path) -> dict[str, str]:
 
 def load_existing_gold(decisions_path: str | Path) -> set[tuple[str, str]]:
     """The (document, field) pairs a person decided in a review snapshot's ``decisions.jsonl``
-    (rows whose ``reviewer.model`` is ``human``: the legacy desk decisions read as gold)."""
+    (rows whose ``reviewer.model`` is ``human``: the legacy desk decisions read as gold). The
+    caller checks that the snapshot is the one the client profile pins (``gate_round.py`` does)."""
     gold: set[tuple[str, str]] = set()
     for number, row in enumerate(iter_jsonl(decisions_path), start=1):
         if not isinstance(row, dict):
-            raise GateInputError("a decision row must be an object", path=str(decisions_path), row=number)
+            raise GateInputError(
+                "a decision row must be an object", path=Path(decisions_path).name, row=number
+            )
         reviewer = row.get("reviewer")
         if isinstance(reviewer, dict) and reviewer.get("model") == "human":
             if not isinstance(row.get("doc_id"), str) or not isinstance(row.get("field"), str):
                 raise GateInputError(
-                    "a human decision needs doc_id and field", path=str(decisions_path), row=number
+                    "a human decision needs doc_id and field", path=Path(decisions_path).name, row=number
                 )
             gold.add((row["doc_id"], row["field"]))
     return gold
@@ -298,6 +404,8 @@ def read_queue(path: str | Path) -> list[Candidate]:
             value=row["value"],
             reason=row["reason"],
             schema_id=row["schema_lineage"],
+            schema_role=row["schema_role"],
+            selection_status=row["selection_status"],
         )
         for row in _read_csv(path, QUEUE_COLUMNS)
     ]
