@@ -30,8 +30,10 @@ What gets a line:
   One line per bot per PR.
 - **CI that posted no status** on the PR's head (`source: circleci`, `kind: absent`), until
   CircleCI reports (`AGENTS.md`, section 12).
-- **A finding of the one pre-PR review** that a bot or the owner also raised, or that the
-  self-review checklist should have caught (`source: pre-pr-reviewer`).
+- **A finding of the required review** that a bot or the owner also raised, or that the
+  self-review checklist should have caught (`source` is the reviewer that ran it:
+  `pre-pr-reviewer`, `adversarial-reviewer`, or `first-pass-reviewer` for the Sonnet first
+  pass once PR #72's design is built).
 - **An agent mistake** that reached a pushed commit, a PR body or the owner (`source: agent`,
   `kind: mistake`): a wrong claim, a skipped gate, a rule misread. Name the rule it broke in
   `rule`.
@@ -103,10 +105,8 @@ that a round may tune, with its reason in the round entry):
 
 Each round's changes go in **one pull request of their own** under the normal flow
 (`.claude/rules/pr-flow.md`), titled `chore(review-feedback): round <date>`, citing the digest
-counts behind each change. It gets the one pre-PR review like any PR; a change to a
-governance guard (`.claude/hooks/`, `.claude/settings.json`, either
-`check_no_session_links.sh`, `tools/governance/`) gets the `adversarial-reviewer` instead
-(`.claude/rules/orchestration.md`). It merges only with the owner's go-ahead (`pr-flow.md`,
+counts behind each change. It gets the review `.claude/rules/orchestration.md` requires of
+any PR, by the reviewer that rule names. It merges only with the owner's go-ahead (`pr-flow.md`,
 step 7).
 
 ## Safeguards

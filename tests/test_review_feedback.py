@@ -237,3 +237,10 @@ def test_digest_counts_each_finding_rule_by_verdict_below_any_threshold() -> Non
     assert "  codeant/public-repository-hygiene: invalid 1, valid-fixed 1" in out
     assert "  codeant/topic:t: invalid 1" in out
     assert "0 triggers fired" in out
+
+
+@pytest.mark.parametrize("source", ["pre-pr-reviewer", "adversarial-reviewer", "first-pass-reviewer"])
+def test_each_reviewer_can_log_a_finding_and_is_not_counted_as_a_bot(source: str) -> None:
+    """Reviewer findings are accepted, and their noise never fires a bot-rule trigger."""
+    items = records(*(noise(n, source=source) for n in (1, 2, 3)))
+    assert fired_triggers(items) == []

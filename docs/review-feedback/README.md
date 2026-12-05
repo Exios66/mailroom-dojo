@@ -27,7 +27,7 @@ local merge of two branches that each append lines keeps both sides' lines.
 | `date` | `YYYY-MM-DD`: when the signal appeared (the PR's creation date when only that is known) |
 | `pr` | The pull request number |
 | `head` | The PR head the signal was about, a 7 to 12 character lowercase sha, or empty when not known |
-| `source` | `coderabbit`, `codeant`, `bugbot`, `circleci`, `pre-pr-reviewer`, `owner` or `agent` |
+| `source` | `coderabbit`, `codeant`, `bugbot`, `circleci`, `pre-pr-reviewer`, `adversarial-reviewer`, `first-pass-reviewer` (the Sonnet first pass, once PR #72's design is built), `owner` or `agent` |
 | `kind` | `finding`; `limit` (the bot hit a usage limit), `skip` (the bot skipped the PR), `absent` (it never ran or posted no status); `mistake` (an agent mistake; only with `source: agent`) |
 | `rule` | The bot's rule id where it names one (a CodeAnt rule id, a CodeRabbit custom check in kebab case), or the repository rule an agent mistake broke (`pr-flow`; required on a `mistake` line); empty otherwise |
 | `topic` | A short kebab-case name for what the signal is about, reused across lines so they group (`footer-exemption`, `large-pr-skip`) |
