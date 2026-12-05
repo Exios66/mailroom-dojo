@@ -1285,6 +1285,62 @@ def test_resamples_spread_around_the_observed_share() -> None:
     assert min(shares) < 0.45 and max(shares) > 0.55  # it does move
 
 
+def _stability_at(site: str, rep: dict[str, Any]) -> float:
+    """The amendment add ``signers``'s bootstrap stability on ``rep``, as ``site`` computes it:
+    the derivation's subclass-add bar or the calibration sweep."""
+    from mailroom_labels.extraction_schema import subclass_add_stability
+    from mailroom_labels.schema_calibration import calibrate
+
+    cal = {**DERIVATION_RAW["calibration"], "resamples": 100}
+    inp = inputs(
+        rep=rep, selection=with_add("signers"), contracts=frozenset({"filing.signers"}), calibration=cal
+    )
+    if site == "derivation":
+        return float(subclass_add_stability(inp, "filing", "amendment", "signers"))
+    (row,) = calibrate(inp, date="2026-12-05")["settings"]
+    assert row["subclass_adds"] == 1  # the add passes on the observed counts
+    return float(row["min_stability"])
+
+
+@pytest.mark.parametrize("site", ["derivation", "calibration"])
+@pytest.mark.parametrize(
+    "control",
+    [
+        pytest.param({"pooled_exclude_sets": []}, id="excluded-set"),
+        pytest.param({"counted_tiers": TIER_NAMES}, id="uncounted-tier"),
+    ],
+)
+def test_resamples_count_as_the_report_counts(site: str, control: dict[str, Any]) -> None:
+    """Both callers of ``resamples`` (the subclass-add bar and the calibration sweep) pass the
+    report's ``pooled_exclude_sets`` and ``counted_tiers``. The report leaves held-out out of
+    its pooled counts and counts no silver; held-out holds only valued documents and dev 20
+    silver values, so the observed pooled count sits on the bar and the add is unstable, while
+    the same report pooling held-out (or counting silver) calls it stable. Regression (MAUD/CUAD plan, Task 0
+    review): dropping either argument at either call site left every test green, and the
+    subclass-add bar drew silver that the report did not count."""
+    amendment = {
+        "documents": 80,
+        "documents_by_set": {"calibration": 0, "dev": 60, "heldout": 20},
+        "labelled": 40,
+        "labelled_by_set": {"calibration": 0, "dev": 40, "heldout": 20},
+        "valued": 15,
+        "valued_by_tier": tiers(0, 15),
+        "valued_by_set": {"calibration": 0, "dev": 15, "heldout": 20},
+        "valued_by_set_by_tier": {"calibration": tiers(0), "dev": tiers(20, 15), "heldout": tiers(0, 20)},
+        "dominant_share": 0.2,
+    }
+
+    def with_amendment(**over: Any) -> dict[str, Any]:
+        rep = report(**over)
+        rep["classes"]["filing"]["fields"]["signers"]["by_subclass"]["amendment"] = copy.deepcopy(amendment)
+        return rep
+
+    restricted = {"pooled_exclude_sets": ["heldout"], "counted_tiers": ["gold", "ground_truth"]}
+    bar = float(DERIVATION_RAW["calibration"]["min_stability"])
+    stable = _stability_at(site, with_amendment(**{**restricted, **control}))
+    assert _stability_at(site, with_amendment(**restricted)) < bar <= stable
+
+
 # --- the calibration sweep -------------------------------------------------------------------
 
 

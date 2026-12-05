@@ -1013,7 +1013,8 @@ def subclass_add_stability(
     inputs: DerivationInputs, cls: str, sub: str, name: str, policy: FamilyPolicy | None = None
 ) -> Fraction:
     """The share of bootstrap resamples in which a subclass add passes the checks the counts
-    decide (``schema_families.subclass_add_failing``)."""
+    decide (``schema_families.subclass_add_failing``), drawn as the report counts: from its
+    ``counted_tiers``, with its ``pooled_exclude_sets`` out of the pooled counts."""
     rules = inputs.derivation_rules
     policy = policy or rules.policy
     row = inputs.report["classes"][cls]["fields"][name]
@@ -1027,6 +1028,7 @@ def subclass_add_stability(
         row["by_subclass"],
         rules.calibration.resamples,
         rules.calibration.seed,
+        inputs.report["counted_tiers"],
         pooled_exclude_sets=inputs.report.get("pooled_exclude_sets", ()),
     )
     passed = sum(
