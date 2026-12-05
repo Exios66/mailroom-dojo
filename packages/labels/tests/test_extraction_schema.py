@@ -1488,6 +1488,69 @@ def test_family_member_eligibility_counts_only_pooled_documents() -> None:
     assert reaching(every_set, policy) == (1, 2)
 
 
+def _heldout_member_report(excluded: list[str]) -> dict[str, Any]:
+    """Family ``all`` of filing (annual and amendment), on a report that leaves ``excluded`` out
+    of its pooled counts. ``ref_no`` is valued on all 40 labelled amendments (ground truth) and
+    on none of annual's 2 labelled dev documents; annual's other 40 documents are held-out. On
+    the pooled sets annual has 2 documents, under ``family_member_min_docs`` of 3, so only the
+    amendment is eligible and ``ref_no`` reaches the quorum of 0.6 (1 of 1). Counting held-out
+    makes annual eligible on held-out documents alone, and 1 of 2 misses the quorum."""
+    rep = report(pooled_exclude_sets=excluded)
+    rep["classes"]["filing"]["fields"]["ref_no"] = field_row(
+        "id",
+        [],
+        {
+            "annual": sub_row(0, 2, documents=42, heldout=(40, 0)),
+            "amendment": sub_row(40, 40, gt=40, heldout=(20, 20)),
+        },
+    )
+    return rep
+
+
+def _unites_at(site: str, excluded: list[str], tmp_path: Path) -> bool:
+    """Whether ``ref_no`` unites family ``all`` as ``site`` reports it: the derivation's family
+    add, the calibration sweep's count of family adds, or ``unites_family`` on a subclass add
+    of ``ref_no`` to amendment (with the family's adds capped at 0, so the add stays open)."""
+    from mailroom_labels.schema_calibration import calibrate
+
+    sel = with_family("filing", "all", ("annual", "amendment"))
+    over: dict[str, Any] = {"family_member_quorum": 0.6}
+    if site == "subclass-add":
+        sel["classes"]["filing"]["subclasses"]["amendment"] = {
+            "add": [{"field": "ref_no", "reason": "r", **SIGNED}]
+        }
+        over["family_max_adds"] = 0
+    inp = inputs(
+        rep=_heldout_member_report(excluded),
+        selection=sel,
+        contracts=frozenset({"filing.ref_no"}),
+        evidence_rules=replace(RULES, pooled_exclude_sets=tuple(excluded)),
+        **over,
+    )
+    if site == "derivation":
+        derive_into(tmp_path, inp)
+        return [a["name"] for a in family_file(tmp_path, "filing", "all")["add"]] == ["ref_no"]
+    if site == "calibration":
+        (row,) = calibrate(inp, date="2026-12-05")["settings"]
+        adds: int = row["family_adds"]
+        assert adds in (0, 1)
+        return adds == 1
+    derive_into(tmp_path, inp)
+    return "unites_family" in proposed(tmp_path, "filing", "amendment").get("ref_no", [])
+
+
+@pytest.mark.parametrize("site", ["derivation", "calibration", "subclass-add"])
+def test_family_member_eligibility_leaves_heldout_out_at_every_caller(site: str, tmp_path: Path) -> None:
+    """Every caller of ``family_numbers`` (the derivation's family adds, the calibration sweep
+    and the subclass add's ``unites_family`` check) passes the excluded sets, so a member never
+    reaches ``family_member_min_docs`` on held-out documents alone (owner's ruling of
+    2026-12-05). Regression (pre-PR review of the pooled-bars branch): passing
+    ``pooled_exclude_sets=()`` at any one call site left every test green."""
+    assert _unites_at(site, ["heldout"], tmp_path / "pooled")
+    # Control: the same counts on a report that pools held-out do not unite the family.
+    assert not _unites_at(site, [], tmp_path / "every-set")
+
+
 def test_unlabelled_documents_do_not_dilute_a_heldout_share() -> None:
     from mailroom_labels.schema_families import heldout_failing
 
