@@ -127,6 +127,7 @@ specialist prompts, and the rules, CI and wiki that hold the work together.
 - **release:** This changelog, semantic versioning (ADR-0024) and `make release-check`,
   which suggests the next release from the changes since the last tag and checks that this
   file names every merged pull request.
+  ([#74](https://github.com/Exios66/mailroom-dojo/pull/74))
 
 ### Changed
 
