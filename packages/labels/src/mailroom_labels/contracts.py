@@ -19,10 +19,11 @@ mappings are read-only.
 A field the owner has ruled out of the contracts is named under the top-level ``withheld``
 mapping, ``<class>.<field>`` to one line giving the ruling and how the field can return. The
 loader refuses a withheld key that is not a profile field, a blank reason, and a field that is
-both withheld and contracted. ``missing_contracts`` counts a withheld field as accounted for, so
-a coverage check (every candidate the field evidence report names has a contract) passes on it
-only while the owner's ruling is on record in the file, and fails on any other field without a
-contract.
+both withheld and contracted. ``missing_contracts`` names every key without a contract, withheld
+or not; ``uncovered_fields`` also leaves out the withheld ones, so a coverage check (every
+candidate the field evidence report names has a contract or a recorded ruling) passes on a
+withheld field only while the owner's ruling is on record in the file, and fails on any other
+field without a contract.
 
 The evidence rules read only each contract's ``scale``
 (``mailroom_labels.evidence_rules.load_contract_scales``); this module reads the rest.
@@ -468,6 +469,12 @@ def load_contracts(path: Path | str, profile: ClientProfile) -> FieldContracts:
 
 
 def missing_contracts(contracts: FieldContracts, keys: Iterable[str]) -> list[str]:
-    """The ``<class>.<field>`` keys among ``keys`` that have no contract and are not withheld by
-    an owner's ruling recorded in the file (``FieldContracts.withheld``), sorted."""
-    return sorted(k for k in set(keys) if k not in contracts.contracts and k not in contracts.withheld)
+    """The ``<class>.<field>`` keys among ``keys`` that have no contract, sorted."""
+    return sorted(k for k in set(keys) if k not in contracts.contracts)
+
+
+def uncovered_fields(contracts: FieldContracts, keys: Iterable[str]) -> list[str]:
+    """The keys among ``keys`` that the file does not account for, sorted: those with no
+    contract (``missing_contracts``) that no owner's ruling recorded in the file withholds
+    either (``FieldContracts.withheld``)."""
+    return [k for k in missing_contracts(contracts, keys) if k not in contracts.withheld]

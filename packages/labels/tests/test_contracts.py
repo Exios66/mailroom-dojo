@@ -15,7 +15,7 @@ import yaml
 from hypothesis import given
 from hypothesis import strategies as st
 
-from mailroom_labels.contracts import load_contracts, missing_contracts, parse_contracts
+from mailroom_labels.contracts import load_contracts, missing_contracts, parse_contracts, uncovered_fields
 from mailroom_labels.errors import ConfigError
 from mailroom_labels.evidence_rules import load_contract_scales, load_evidence_rules
 from mailroom_labels.profile import ClientProfile, load_profile
@@ -139,7 +139,7 @@ def test_the_committed_contracts_load_against_the_profile(committed_profile: Cli
 def test_every_proposed_core_and_add_on_field_has_a_contract(committed_profile: ClientProfile) -> None:
     contracts = load_contracts(CONTRACTS_FILE, committed_profile)
     wanted = {f"{cls}.{f}" for cls, fields in PROPOSED.items() for f in fields}
-    assert missing_contracts(contracts, wanted) == []
+    assert uncovered_fields(contracts, wanted) == []
 
 
 def test_every_field_the_evidence_report_passes_or_leaves_to_the_gate_has_a_contract(
@@ -156,7 +156,7 @@ def test_every_field_the_evidence_report_passes_or_leaves_to_the_gate_has_a_cont
         for f in [*c["passing_fields"], *c["unconfirmed_only_fields"]]
     }
     assert "correspondence.urgency" in candidates  # its contract moved it into the candidates
-    assert missing_contracts(contracts, candidates) == []
+    assert uncovered_fields(contracts, candidates) == []
 
 
 def test_every_field_the_rules_say_needs_a_contract_has_its_scale(committed_profile: ClientProfile) -> None:
@@ -324,26 +324,30 @@ def test_an_unknown_key_is_refused(committed_profile: ClientProfile) -> None:
     ]
 
 
-def test_a_withheld_field_is_read_and_counts_as_accounted_for(committed_profile: ClientProfile) -> None:
+def test_a_withheld_field_is_read_and_left_out_of_uncovered_fields(committed_profile: ClientProfile) -> None:
+    """A withheld field is read with its ruling; it still has no contract (``missing_contracts``
+    names it), but ``uncovered_fields`` counts it as accounted for."""
     raw = minimal()
     raw["withheld"] = {"correspondence.recipient": "Owner ruling of a date; returns through an admission."}
     loaded = parse_contracts(raw, committed_profile, digest="0" * 64)
     assert dict(loaded.withheld) == {
         "correspondence.recipient": "Owner ruling of a date; returns through an admission."
     }
-    assert "correspondence.recipient" not in loaded.contracts
+    keys = {"correspondence.sender", "correspondence.recipient"}
+    assert missing_contracts(loaded, keys) == ["correspondence.recipient"]
+    assert uncovered_fields(loaded, keys) == []
 
 
 def test_a_candidate_with_neither_a_contract_nor_a_withheld_entry_is_missing(
     committed_profile: ClientProfile,
 ) -> None:
-    """The coverage check honours only the fields the file withholds by name: any other field
-    without a contract is still missing."""
+    """The coverage check (``uncovered_fields``) honours only the fields the file withholds by
+    name: any other field without a contract is still uncovered."""
     raw = minimal()
     raw["withheld"] = {"correspondence.recipient": "Owner ruling."}
     loaded = parse_contracts(raw, committed_profile, digest="0" * 64)
     candidates = {"correspondence.sender", "correspondence.recipient", "correspondence.urgency"}
-    assert missing_contracts(loaded, candidates) == ["correspondence.urgency"]
+    assert uncovered_fields(loaded, candidates) == ["correspondence.urgency"]
 
 
 @pytest.mark.parametrize(
