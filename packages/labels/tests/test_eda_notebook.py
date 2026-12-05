@@ -3,8 +3,9 @@
 Guards (the notebook is public and never executed in CI): it is valid nbformat 4 JSON; it is
 committed without outputs or execution counts (outputs would carry label counts of a moment and
 could carry values); it holds no machine path; its code calls ``mailroom_labels.eda`` and defines
-no function of its own (the analyses live in the tested module); and its write step is off unless
-a person turns it on.
+no function of its own (the analyses live in the tested module); it reads no digest list at a fixed
+position (a revision with fewer rows would raise); and its write step is off unless a person turns
+it on.
 """
 
 from __future__ import annotations
@@ -46,6 +47,10 @@ def problems(nb: dict[str, Any]) -> list[str]:
             found.append(f"cell {i} names a machine path")
     if any(re.search(r"^\s*def \w+\(", _source(c), re.M) for c in code):
         found.append("a code cell defines a function")
+    if any(re.search(r"\]\[-?\d+\]", _source(c)) for c in code):
+        # Regression (PR #90 review): ``dp["deal_points"][2]`` raised IndexError on a revision
+        # with fewer than three answered deal points; the module picks such rows instead.
+        found.append("a code cell reads a digest list at a fixed position")
     if not any("mailroom_labels.eda" in _source(c) for c in code):
         found.append("no cell calls mailroom_labels.eda")
     flags = [m.group(1) for c in code for m in re.finditer(r"^WRITE_NEW_LABEL_SET = (\w+)", _source(c), re.M)]
@@ -69,8 +74,9 @@ def test_the_committed_notebook_is_clean() -> None:
         (lambda c: c.update(source=["ROOT = '/" + "home/someone/repo'\n"]), "machine path"),
         (lambda c: c.update(source=["def helper(x):\n", "    return x\n"]), "defines a function"),
         (lambda c: c.update(source=["WRITE_NEW_LABEL_SET = True\n"]), "write flag"),
+        (lambda c: c.update(source=['POINT = dp["deal_points"][2]["deal_point"]\n']), "fixed position"),
     ],
-    ids=["outputs", "execution-count", "machine-path", "function", "write-on"],
+    ids=["outputs", "execution-count", "machine-path", "function", "write-on", "fixed-position"],
 )
 def test_the_check_sees_each_broken_rule(edit: Any, problem: str) -> None:
     """Positive controls: each rule the clean test relies on fires on a notebook that breaks it."""

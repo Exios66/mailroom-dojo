@@ -7,8 +7,8 @@ empty. A mapping that is empty (``"{}"``), or whose spans are all empty, or a co
 the field, is **unlabelled**, never "no clause": such a contract is not a CUAD contract, and it
 never enters a share's denominator (the merger and contract design's survey: 91 contracts).
 
-**MAUD** (``maud_answers``, ``deal_points``): a merger's ``maud_clause_labels`` maps each deal
-point to ``{answer, valid_classes, ...}``. An answer is counted by its token, never by its
+**MAUD** (``maud_answers``, ``deal_points``, ``answer_table``, ``cross_table_point``): a
+merger's ``maud_clause_labels`` maps each deal point to ``{answer, valid_classes, ...}``. An answer is counted by its token, never by its
 text: ``a:`` and the first 8 hex digits of the sha256 of the answer, or ``x:`` and the same for
 an answer outside the document's ``valid_classes``. (Not the answer's position in
 ``valid_classes``: that list's order differs between documents for some deal points.) Per deal
@@ -30,7 +30,7 @@ from __future__ import annotations
 import json
 import math
 from collections import Counter
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from hashlib import sha256
 from typing import Any
 
@@ -43,6 +43,7 @@ __all__ = [
     "clause_rows",
     "core_test",
     "cramers_v",
+    "cross_table_point",
     "cuad_presence",
     "deal_points",
     "item_shares",
@@ -286,6 +287,16 @@ def deal_points(
         "unknown_subclasses": sorted(unknown_subclasses),
         "deal_points": out_points,
     }
+
+
+def cross_table_point(table: Mapping[str, Any]) -> str | None:
+    """The deal point whose cross-table a reader is shown first: the most answered one in a
+    ``deal_points`` table, ties kept in the table's order (the higher V first); None when no
+    deal point was answered."""
+    points = list(table["deal_points"])
+    if not points:
+        return None
+    return str(max(points, key=lambda p: p["answered"])["deal_point"])
 
 
 def answer_table(

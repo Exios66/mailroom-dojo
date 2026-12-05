@@ -4,7 +4,8 @@ Guards: an empty or all-empty CUAD mapping is unlabelled and never dilutes a sha
 answer is a stable token whatever the order of its document's valid classes, and never its
 text; Cramer's V on known tables; deal points leave unknown consideration out of V and flag
 small cells only over the bar and count their own class only; an answer table counts its own
-class only and leaves out the subclasses V leaves out; the core test needs every large subclass
+class only and leaves out the subclasses V leaves out; the cross-table point is the most answered
+and exists for any number of deal points; the core test needs every large subclass
 and passes nothing when no subclass is large enough; subclass profiles pick what sets a
 subclass apart, on enough documents.
 """
@@ -22,6 +23,7 @@ from mailroom_labels.eda.clauses import (
     clause_rows,
     core_test,
     cramers_v,
+    cross_table_point,
     cuad_presence,
     deal_points,
     item_shares,
@@ -119,6 +121,23 @@ def test_deal_points_leave_unknown_consideration_out_of_v_and_flag_small_cells()
         small_cell_max_share=0.2,
     )
     assert sparse["deal_points"][0]["small_cell"]
+
+
+@pytest.mark.parametrize(
+    ("points", "expected"),
+    [
+        ([], None),
+        ([{"deal_point": "A", "answered": 3}], "A"),
+        ([{"deal_point": "A", "answered": 3}, {"deal_point": "B", "answered": 5}], "B"),
+        ([{"deal_point": "A", "answered": 5}, {"deal_point": "B", "answered": 5}], "A"),  # the higher V
+    ],
+    ids=["none-answered", "one-point", "most-answered", "tie-keeps-table-order"],
+)
+def test_the_cross_table_point_is_the_most_answered_on_any_number_of_points(
+    points: list[dict[str, Any]], expected: str | None
+) -> None:
+    """Regression (PR #90 review): the notebook read the third deal point by position."""
+    assert cross_table_point({"deal_points": points}) == expected
 
 
 @pytest.mark.parametrize(
