@@ -44,7 +44,7 @@ imports nothing from any engine or from `llm_dojo_scoring`.
 | `fit_report.py` | `render_report`: the fitted document as a markdown report (provisional banner, class tables, projections, binding and breached review ceilings, sweep tables); no document id or text. |
 | `cli.py` | the `mailroom-dojo` console script: `mailroom-dojo fit` and `fit --check`. |
 | `labels_interface/` | structural Protocols (`LabelSource`, `ExpectedDocument`, `PresenceExpectation`) meant to match the labels package's shapes (tested with stand-ins; not yet checked against `mailroom_labels`, where `doc_class` and `content_sha256` may be None), `expected_values(...)` (keeps scorable fields only, with each field's status and tier; refuses or flags unverified documents), and `hub_rows.py`, a reference adapter for Hub rows that is meant to move to `mailroom_labels`. |
-| `gold_gate/` | gold gate rounds, step G6 (cells, audit sample, blind packet): `cells.py` builds the round's cell list (`build_cells`: `dev` only, a held-out or retired document refused, a candidate named by `candidate_hash` and never by its value, already-gold cells left out), `sampler.py` draws the seeded, stratified audit (`draw_audit`, policy from `policy.gold_gate.*` in the threshold registry), `packet.py` writes the blind review packet (`build_packet`, `write_packet`: no source, tier, rank, verdict or queue, person columns empty). The round outcome, signing and the import of filled packets are later steps. |
+| `gold_gate/` | gold gate rounds, step G6 (cells, audit sample, blind packet): `cells.py` builds the round's cell list (`build_cells`, `build_cell_list` with its counts: `dev` only, a held-out or retired document refused, ids checked as tokens, a candidate named by `candidate_hash` and never by its value, already-gold cells left out), `sampler.py` draws the seeded, stratified audit (`draw_audit`, policy from `policy.gold_gate.*` in the threshold registry, `audit_manifest`), `packet.py` writes the blind review packet (`build_packet`, `write_packet`: no source, tier, rank, verdict or queue, person columns empty, written atomically). The round outcome, signing and the import of filled packets are later steps. |
 
 ## The scoring profile
 
@@ -278,20 +278,41 @@ real calibration rows. Tests call `mailroom_dojo.cli.main(argv)` directly.
 `scripts/gate_round.py` prepares a gold gate round (gold gate plan, step G6; design section 3,
 "Person review, blind"). It draws from the **`dev` split only** and refuses any other split, and
 it refuses every held-out or retired document (`heldout`, `heldout-retired`) at each step: the
-committed split list is read only to refuse them. Its module docstring has the full commands.
+committed split list is read only to refuse them. Its module docstring has the full commands. A
+refused input exits 2 with a one-line message that names files by name only.
 
-1. `cells` reads the rc.19 promotion queue (`--queue`) and, when given, the core-field review
-   queue (`--select`, its `round_eligible == yes` rows in `review_order`), leaves out the cells a
-   person already decided (`<labels-dir>/decisions.jsonl` rows with `reviewer.model == human`)
-   and writes the cell list (JSON Lines, ids and hashes only).
-2. `sample --seed N` draws the audit: per class `max(ceil(audit_rate x N), audit_min_per_class)`
-   cells, capped at the class's cells, spread over (subclass, field) strata by largest remainder
-   with one cell for every stratum of at least `audit_stratum_min_cells` (smaller pairs pool per
-   field); within a stratum the sha256 of `{document_id, field, seed}` ranks the cells. It prints
-   the allocation per class and stratum.
-3. `packet` writes `packet.csv` (the values, for a person to fill in) and `manifest.json` (round,
-   seed, counts and hashes). It refuses an output directory inside a git working tree: the packet
-   holds values, so it goes to the project's shared files, never into git.
+**Inputs, and what the population leaves out.** `--queue` (the rc.19 promotion queue) and
+`--select` (the core-field review queue) take the formats of the files PRs #95 and #98 add, not
+on `main` yet. The queue applies the promotion-candidate rule that is still pending as tracker
+#25's ruling 1, so the round's population is a guess until that ruling and G4 (the staged rc.19
+snapshot) land: Hub cells and rc.19 values the queue did not promote are not in it.
+
+1. `cells` builds the cell list (JSON Lines, ids and hashes only). With `--select` it keeps that
+   file's `round_eligible == yes` rows in `review_order`; without it, only rows with
+   `selection_status == selected` and `schema_role` `core` or `family_add`. It leaves out the
+   cells a person already decided (`<labels-dir>/decisions.jsonl` rows with
+   `reviewer.model == human`) and refuses a labels snapshot that the client profile (`--profile`,
+   default `config/clients/mailroom-dataset/profile.yaml`) does not pin under
+   `legacy_gold_reviews` by snapshot id and manifest hash. `candidate_hash` is for integrity, not
+   secrecy: a short value can be guessed.
+2. `sample --seed N` draws the audit. **Pass the cells the round's model review accepted**: the
+   design draws the audit from the accepted cells. Run on the whole cell list before any model
+   review, it is a direct person audit of silver candidates, a departure the owner decides. Per
+   class it takes `max(ceil(audit_rate x N), audit_min_per_class)` cells, capped at the class's
+   cells (raised to the number of owed strata if that is larger). Strata are (subclass, field)
+   pairs; pairs under `audit_stratum_min_cells` pool per field. Every stratum of at least that
+   size gets one cell first, then the rest goes by largest remainder; so another stratum can end
+   below the floor of its quota, and a small pooled stratum can draw 0. Within a stratum the
+   sha256 of `{document_id, field, seed}` ranks the cells. It prints the allocation and writes
+   `<out stem>.manifest.json` beside the audit file: seed, policy, registry hash, the input and
+   audit cell-list hashes and the allocation.
+3. `packet` writes `packet.csv` (the values, for a person to fill in: `decision` is `keep`,
+   `correct` or `unsure`) and `manifest.json` (round, seed, counts, allowed decisions and
+   hashes), each through a temporary file and a rename, the manifest last. It refuses an output
+   directory inside a git working tree: the packet holds values, so it goes to the project's
+   shared files, never into git. **Open `packet.csv` with every column as text**: a value
+   starting with `=`, `+`, `-` or `@` would otherwise be read by a spreadsheet as a formula.
+   Values are never altered.
 
 ## Tests
 
