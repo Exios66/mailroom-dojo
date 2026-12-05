@@ -574,9 +574,9 @@ and reliability functions keep the old lenient reading (`bool(correct)`, and onl
 
 Not a score change: no measure, scorer or reported rate of a run moves. `mailroom-dojo fit`
 (`mailroom_dojo.fit`, `statistics/cost.py`, `statistics/signal_check.py`) is new, so it is
-not a difference from the old Dojo either. It reads gold and ground-truth dev rows only
+not a difference from the old Dojo either. It reads gold and ground-truth calibration rows only (owner ruling Q3)
 (rows labelled silver and every other split are refused, and each row's document must be a
-dev document in the committed split assignments, so no test or held-out row is fitted; the
+calibration document in the committed split assignments, so no test or held-out row is fitted; the
 tier is taken from the rows file) and writes fitted routing cutoffs, which nothing reads until
 the engine does. What the fit decides, and where its method lives:
 
