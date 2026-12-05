@@ -854,8 +854,9 @@ def test_status_in_the_header_follows_the_file(tmp_path: Path) -> None:
 
 
 def test_changing_one_number_in_a_copy_moves_the_verdict(tmp_path: Path) -> None:
-    """Contract effective_date has 42 silver values (21 weighted, under the bar of 30): a copy
-    weighting silver at 1.0 lifts it to 42, and only unconfirmed_by_truth is left."""
+    """Contract effective_date has 37 silver values (18.5 weighted, under the bar of 25 on its
+    352 pooled documents; 18 of 36 in dev): a copy weighting silver at 1.0 lifts it to 37 and
+    36, and only unconfirmed_by_truth is left."""
     text = RULES_FILE.read_text(encoding="utf-8")
     assert text.count("silver: 0.5") == 1
     copy_file = tmp_path / "evidence-rules.yaml"
