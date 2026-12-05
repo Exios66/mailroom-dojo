@@ -224,13 +224,25 @@ def twin_profile() -> Any:
     return prof.model_copy(update={"classes": classes})
 
 
-def with_twins(rep: dict[str, Any]) -> dict[str, Any]:
-    """The report with each twin's rows copied from its sibling where a test set none."""
+def with_twins(rep: dict[str, Any], selection: dict[str, Any]) -> dict[str, Any]:
+    """The report with each twin that is a family member given its sibling's rows where a test
+    set none, the field totals counting them; a twin outside every family stays unvalued, so it
+    never shifts a family's outside share."""
     rep = copy.deepcopy(rep)
     for cls, (sib, twin) in TWINS.items():
+        families = selection["classes"].get(cls, {}).get("families") or {}
+        if not any(twin in f.get("members", []) for f in families.values()):
+            continue
         for row in rep["classes"].get(cls, {}).get("fields", {}).values():
             if sib in row["by_subclass"] and twin not in row["by_subclass"]:
-                row["by_subclass"][twin] = copy.deepcopy(row["by_subclass"][sib])
+                copied = copy.deepcopy(row["by_subclass"][sib])
+                row["by_subclass"][twin] = copied
+                row["labelled"] += copied["labelled"]
+                row["valued"] += copied["valued"]
+                for t, v in copied["valued_by_tier"].items():
+                    row["valued_by_tier"][t] = row["valued_by_tier"].get(t, 0) + v
+                for k, v in copied["valued_by_set"].items():
+                    row["valued_by_set"][k] = row["valued_by_set"].get(k, 0) + v
             offered = row.get("offered_by")
             if isinstance(offered, list) and sib in offered and twin not in offered:
                 offered.append(twin)
@@ -274,7 +286,7 @@ def inputs(
     )
     rep = rep or report()
     if has_families:
-        rep = with_twins(rep)
+        rep = with_twins(rep, selection or SELECTION_RAW)
     if contracts_sha is not None:
         rep["evidence_rules"]["contracts"]["sha256"] = contracts_sha
     return DerivationInputs(
@@ -1194,6 +1206,7 @@ def test_a_subclass_add_that_unites_its_family_is_proposed(tmp_path: Path) -> No
         # a one-member family would carry a field past the subclass-add bar (no held-out
         # replication, stability or sign-off), since one member always meets the quorum
         ({"a": {"members": ["annual"], "reason": "r"}}, "at least two members"),
+        ({"a": {"members": ["annual", "amendment"], "reason": "r", "rulings": 5}}, "rulings: must be a list"),
         (
             {
                 "a": {

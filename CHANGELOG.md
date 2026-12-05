@@ -26,19 +26,19 @@ Every notable change to this workspace, newest first. The format follows
 
 ## [Unreleased]
 
-### Fixed
-
-- **labels:** The schema selection refuses a family with one member. One member always meets
-  the family quorum, so a field unique to one subclass could enter as a family add and skip
-  the subclass-add bar (held-out replication, stability and the owner's sign-off).
-  ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
-
 ### Changed
 
 - **governance:** The label rules name the one sanctioned held-out use, the subclass
   replication check in schema derivation, and record the owner's rulings that pooled evidence
   counts and evidence bars leave held-out out.
   ([#69](https://github.com/Exios66/mailroom-dojo/pull/69))
+
+### Fixed
+
+- **labels:** The schema selection refuses a family with one member. One member always meets
+  the family quorum, so a field unique to one subclass could enter as a family add and skip
+  the subclass-add bar (held-out replication, stability and the owner's sign-off).
+  ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
 
 ## [0.0.1] - 2026-12-05
 

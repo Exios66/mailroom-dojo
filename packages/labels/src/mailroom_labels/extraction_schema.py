@@ -515,7 +515,11 @@ def _families(
         if not _one_line(body["reason"]):
             problems.append(f"{fwhere}.reason: must be one non-empty line")
         rulings: dict[str, tuple[str, str]] = {}
-        for i, r in enumerate(body.get("rulings") or []):
+        raw_rulings = body.get("rulings") or []
+        if not isinstance(raw_rulings, list):
+            problems.append(f"{fwhere}.rulings: must be a list")
+            raw_rulings = []
+        for i, r in enumerate(raw_rulings):
             if not isinstance(r, dict) or set(r) != {"field", "date", "ruling"}:
                 problems.append(f"{fwhere}.rulings[{i}]: must be exactly {{field, date, ruling}}")
                 continue
