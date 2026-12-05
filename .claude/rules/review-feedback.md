@@ -13,11 +13,6 @@ regular round, and **refine** the files the round names, in their own pull reque
 ## 1. Log: one line per signal, when you handle it
 
 The log is `docs/review-feedback/observations.jsonl`, one JSON object per line, append-only.
-A repeat of a line (the same record, in any key order or spacing) fails the check, unless it
-is a valid separate instance (one bot comment posted on several lines): that line carries
-`"occurrence": 2`, 3 and so on, and a copy of it still fails (owner ruling, 2026-12-05). A second wording of a finding already logged is
-appended with the verdict `duplicate`, never by editing the existing line, because the log is
-append-only and a union merge keeps both.
 Its fields, closed vocabularies and an example are in `docs/review-feedback/README.md`;
 `scripts/check_review_feedback.py` checks every line (`make review-feedback`, and
 `tests/test_review_feedback.py` checks the committed file in `make test`).
@@ -44,10 +39,16 @@ What gets a line:
   `rule`.
 
 When: append the lines in the same commit as your last fix for the PR's review findings, so
-they merge with the PR and do not trigger an extra bot run. Lines for a PR that is already
+they merge with the PR and do not trigger an extra bot run. When nothing needs a fix (every
+finding is invalid, or a bot never ran), commit the lines on their own before the merge. Lines for a PR that is already
 merged go into the next round's pull request. `.gitattributes` gives this file the union merge
 driver, so a local `git merge origin/main` keeps both sides' appended lines (GitHub's own
-conflict check may still show a conflict; resolve it the same way, keeping every line). Check
+conflict check may still show a conflict; resolve it the same way, keeping every line).
+An identical line fails the check (owner ruling, 2026-12-05), in any key order or spacing: it
+is one signal counted twice, as a union merge of the same append makes it. A real separate
+instance, such as one bot comment posted on several lines, says so with `occurrence` (2, 3,
+and so on; left out on the first). A second wording of a finding already logged is appended
+with the verdict `duplicate`, so it is not counted twice; a line on `main` is never edited. Check
 the result with `make review-feedback` after any merge.
 
 What a line never holds: bot or model text (paraphrase in your own words, at most 200
@@ -79,10 +80,12 @@ the open pull requests for a branch or title naming a review-feedback round
    `.venv/bin/python scripts/check_review_feedback.py --digest --since <last round's date>`.
    It prints the counts per source, kind and verdict, and every trigger that fired in that
    window. A trigger is read over the window, so a pattern that a refinement fixed stops firing;
-   run it without `--since` too when a slow pattern needs the whole history.
+   run it without `--since` too when a slow pattern needs the whole history, and whenever step 1
+   added lines dated before the window (a backlog catch-up): those keep their own dates, so only
+   the whole-history run counts them.
 3. Decide each fired trigger (the table below): refine, record why not, or name a follow-up.
-4. Measure the last round's refinements: for each rule changed, compare its `invalid` and
-   `valid-fixed` counts (the digest's per-rule rows) before the change (`--until <the change's merge date>`) and after it
+4. Measure the last round's refinements: for each rule changed, compare its noise (`invalid` plus
+   `owner-ruling`) and, apart from it, its `valid-fixed` count (the digest's per-rule rows) before the change (`--until <the change's merge date>`) and after it
    (`--since <the day after that date>`). Lines carry only a date, so lines dated on the merge
    day are left out of both windows rather than guessed into one. A refinement that did not lower the noise,
    or after which a class of valid findings stopped appearing, is reverted or redone.

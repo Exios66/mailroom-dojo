@@ -79,6 +79,9 @@ REFUSALS = {
     "topic with newline": ({"topic": "t\n"}, "topic must be"),
     "rule with spaces": ({"rule": "Has Spaces"}, "kebab-case"),
     "extra field": ({"extra": "x"}, "unknown fields: extra"),
+    "zero occurrence": ({"occurrence": 0}, "occurrence must be a whole number from 2"),
+    "occurrence one": ({"occurrence": 1}, "occurrence must be a whole number from 2"),
+    "bool occurrence": ({"occurrence": True}, "occurrence must be a whole number from 2"),
     "owner silence": ({"source": "owner", "kind": "absent", "verdict": "n/a"}, "only a bot or CI"),
     "reviewer silence": (
         {"source": "pre-pr-reviewer", "kind": "skip", "verdict": "n/a"},
@@ -126,37 +129,21 @@ def test_missing_field_bad_json_and_hostile_input_are_refused_per_line() -> None
     ]
 
 
-def test_an_exact_repeat_of_a_line_is_refused() -> None:
-    """A union merge of the same append must not count one finding twice."""
-    raw = json.dumps(line())
-    _, problems = check_lines([raw, raw])
-    assert problems == ["line 2: repeats an earlier line"]
-
-
-def test_a_repeat_with_reordered_keys_or_spacing_is_refused() -> None:
-    """Regression (PR #82, CodeAnt): the repeat check compared raw text, so the same record
-    with its keys reordered or respaced passed and counted one finding twice."""
+def test_a_repeat_is_refused_unless_it_names_its_occurrence() -> None:
+    """Owner ruling 2026-12-05: an identical line is refused (a union merge counting one finding
+    twice); a real separate instance, such as one bot comment posted on several lines, says so
+    with ``occurrence``. Key order and spacing do not hide a repeat."""
     record = line()
-    reordered = json.dumps(dict(reversed(list(record.items()))), indent=None, separators=(", ", ":  "))
-    _, problems = check_lines([json.dumps(record), reordered])
-    assert problems == ["line 2: repeats an earlier line"]
-
-
-def test_a_separate_instance_with_its_occurrence_is_kept_and_a_copy_of_it_is_refused() -> None:
-    """Owner ruling (2026-12-05): identical lines are refused unless they are valid separate
-    instances; a second instance carries ``occurrence`` and is kept, an identical copy of it is not."""
-    first = json.dumps(line())
-    second = json.dumps({**line(), "occurrence": 2})
-    records, problems = check_lines([first, second, second])
-    assert len(records) == 2
-    assert problems == ["line 3: repeats an earlier line"]
-
-
-@pytest.mark.parametrize("bad", [1, 0, "2", True, 2.0])
-def test_occurrence_must_be_a_whole_number_of_two_or_more(bad: object) -> None:
-    """The first instance has no ``occurrence``; anything else is refused rather than read."""
-    _, problems = check_lines([json.dumps({**line(), "occurrence": bad})])
-    assert problems == ["line 1: occurrence must be a whole number of 2 or more (leave it out on the first)"]
+    reordered = json.dumps(dict(reversed(list(record.items()))), separators=(", ", ":  "))
+    _, problems = check_lines([json.dumps(record), json.dumps(record), reordered])
+    assert problems == ["line 2: repeats line 1", "line 3: repeats line 1"]
+    parsed, problems = check_lines(
+        [json.dumps(record), json.dumps(line(occurrence=2)), json.dumps(line(occurrence=3))]
+    )
+    assert problems == []
+    assert len(parsed) == 3
+    _, problems = check_lines([json.dumps(line(occurrence=2)), json.dumps(line(occurrence=2))])
+    assert problems == ["line 2: repeats line 1"]
 
 
 def test_duplicate_key_is_refused_so_a_hidden_link_cannot_pass() -> None:
@@ -178,37 +165,22 @@ def escape(pr: int, **overrides: object) -> dict[str, object]:
 
 
 def mistake(pr: int, **overrides: object) -> dict[str, object]:
-    base: dict[str, object] = {
-        "source": "agent",
-        "kind": "mistake",
-        "rule": "pr-flow",
-        "verdict": "valid-fixed",
-        "fix": "abc1234",
-    }
-    base.update(overrides)
+    base: dict[str, object] = {"source": "agent", "kind": "mistake", "rule": "pr-flow"}
+    base.update({"verdict": "valid-fixed", "fix": "abc1234", **overrides})
     return line(pr=pr, **base)
 
 
 def silent(pr: int, source: str = "codeant", **overrides: object) -> dict[str, object]:
-    base: dict[str, object] = {
-        "source": source,
-        "kind": "skip",
-        "verdict": "n/a",
-        "rule": "",
-        "topic": "large-pr-skip",
-    }
-    base.update(overrides)
+    base: dict[str, object] = {"source": source, "kind": "skip", "verdict": "n/a", "rule": ""}
+    base.update({"topic": "large-pr-skip", **overrides})
     return line(pr=pr, **base)
 
 
 BOUNDARIES = {
     "noise: 2 lines on 2 PRs": ([noise(1), noise(2)], None),
-    "noise: 3 lines on 1 PR": (
-        [noise(1, note="a"), noise(1, note="b"), noise(1, note="c")],
-        None,
-    ),
+    "noise: 3 lines on 1 PR": ([noise(1), noise(1, occurrence=2), noise(1, occurrence=3)], None),
     "noise: 3 lines on 2 PRs": (
-        [noise(1, note="a"), noise(1, note="b"), noise(2, verdict="owner-ruling")],
+        [noise(1), noise(1, occurrence=2), noise(2, verdict="owner-ruling")],
         ("recurring-false-positive", "codeant/public-repository-hygiene", (1, 2)),
     ),
     "noise from a non-bot source": (
@@ -216,11 +188,11 @@ BOUNDARIES = {
         None,
     ),
     "noise without a rule groups by topic": (
-        [noise(1, rule=""), noise(2, rule="", note="a"), noise(2, rule="", note="b")],
+        [noise(1, rule=""), noise(2, rule=""), noise(2, rule="", occurrence=2)],
         ("recurring-false-positive", "codeant/topic:footer-exemption", (1, 2)),
     ),
     "escape: 1 line": ([escape(1)], None),
-    "escape: 2 lines on 1 PR": ([escape(1, note="a"), escape(1, note="b")], None),
+    "escape: 2 lines on 1 PR": ([escape(1), escape(1, occurrence=2)], None),
     "escape: 2 lines on 2 PRs": ([escape(1), escape(2)], ("recurring-escape", "t", (1, 2))),
     "escape raised by the owner": (
         [escape(1, source="owner"), escape(2, source="owner")],
@@ -232,12 +204,12 @@ BOUNDARIES = {
     ),
     "mistake: 1 line": ([mistake(4)], None),
     "mistake: 2 lines": (
-        [mistake(4, note="a"), mistake(4, note="b")],
+        [mistake(4), mistake(4, occurrence=2)],
         ("recurring-agent-mistake", "pr-flow", (4,)),
     ),
     "silent: 2 lines": ([silent(1), silent(2)], None),
     "silent: 3 lines on 1 PR": (
-        [silent(1, note="a"), silent(1, note="b"), silent(1, note="c")],
+        [silent(1), silent(1, occurrence=2), silent(1, occurrence=3)],
         None,
     ),
     "silent: 3 lines": (

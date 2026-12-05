@@ -1,7 +1,8 @@
 """Check the review-feedback log and print its digest (the self-improvement loop, ADR-0023).
 
 The log is ``docs/review-feedback/observations.jsonl``: one JSON object per line, one line
-per review-bot finding, silent bot, missing CI status or agent mistake. Its fields and
+per review-bot finding, silent bot, missing CI status or agent mistake. A line identical to an
+earlier one (in any key order) is refused; a real separate instance names its ``occurrence``. Its fields and
 vocabularies are in ``docs/review-feedback/README.md``; the loop is
 ``.claude/rules/review-feedback.md``.
 
@@ -36,9 +37,8 @@ __all__ = ["DEFAULT_LOG", "Trigger", "check_lines", "digest", "fired_triggers", 
 DEFAULT_LOG = Path("docs/review-feedback/observations.jsonl")
 
 FIELDS = ("date", "pr", "head", "source", "kind", "rule", "topic", "verdict", "fix", "note")
-#: Optional: 2, 3, ... on a valid separate instance of a finding whose other fields equal an
-#: earlier line's (one bot comment posted on several lines). It keeps the instance distinct, so
-#: the repeat check still refuses an identical copy (owner ruling, 2026-12-05).
+# Optional: absent on the first instance of a signal; 2, 3, ... on each further real instance
+# (one bot comment posted on several lines), so an identical line is always a mistaken repeat.
 OCCURRENCE = "occurrence"
 SOURCES = frozenset(
     {
@@ -126,7 +126,7 @@ def _check_record(record: object) -> list[str]:
     if OCCURRENCE in record:
         occurrence = record[OCCURRENCE]
         if not isinstance(occurrence, int) or isinstance(occurrence, bool) or occurrence < 2:
-            problems.append("occurrence must be a whole number of 2 or more (leave it out on the first)")
+            problems.append("occurrence must be a whole number from 2 (leave it out on the first)")
     if problems:
         return problems
     if not _is_date(record["date"]):
@@ -189,14 +189,13 @@ def check_lines(lines: Sequence[str]) -> tuple[list[dict[str, object]], list[str
     """Parse and check the log's lines; return the valid records and the problems found."""
     records: list[dict[str, object]] = []
     problems: list[str] = []
-    seen: set[str] = set()
+    first_seen: dict[str, int] = {}
     for number, raw in enumerate(lines, start=1):
-        stripped = raw.strip()
-        if not stripped:
+        if not raw.strip():
             problems.append(f"line {number}: blank line")
             continue
         try:
-            record = json.loads(stripped, object_pairs_hook=_no_duplicates)
+            record = json.loads(raw, object_pairs_hook=_no_duplicates)
         except _DuplicateFieldError as exc:
             problems.append(f"line {number}: duplicate field: {exc}")
             continue
@@ -207,10 +206,10 @@ def check_lines(lines: Sequence[str]) -> tuple[list[dict[str, object]], list[str
             problems.append(f"line {number}: not JSON (too large or too deeply nested)")
             continue
         canonical = json.dumps(record, sort_keys=True, separators=(",", ":"))
-        if canonical in seen:
-            problems.append(f"line {number}: repeats an earlier line")
+        if canonical in first_seen:
+            problems.append(f"line {number}: repeats line {first_seen[canonical]}")
             continue
-        seen.add(canonical)
+        first_seen[canonical] = number
         found = _check_record(record)
         if found:
             problems.extend(f"line {number}: {p}" for p in found)

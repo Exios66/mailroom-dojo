@@ -33,12 +33,10 @@ local merge of two branches that each append lines keeps both sides' lines.
 | `topic` | A short kebab-case name for what the signal is about, reused across lines so they group (`footer-exemption`, `large-pr-skip`) |
 | `verdict` | `valid-fixed` (needs `fix`), `valid-deferred`, `invalid`, `duplicate`, `owner-ruling` (contradicts an owner ruling or accepted ADR), `unknown` (not recorded; never guessed), `n/a` (for `limit`, `skip` and `absent`) |
 | `fix` | The short sha of the commit that fixed it, or empty |
-| `occurrence` | Optional: 2 or more, only on a valid separate instance of a finding whose other fields equal an earlier line's; leave it out on the first |
+| `occurrence` | Optional. Left out on the first instance of a signal; 2, 3, and so on for each further real instance with the same fields (one bot comment posted on several lines). An identical line without it fails the check |
 | `note` | At most 200 characters, in our own words: no bot or model text, document text, names, handles, secrets, paths or links (the checker refuses URLs, bare hosts with a path, session ids and email addresses) |
 
 One line per finding the bot posted (each inline comment), and one line per bot per PR for a
-limit, skip or absence. A repeat of a line, in any key order or spacing, is an error, unless it is a valid separate
-instance: give the second and later instances `"occurrence": 2`, 3 and so on (owner ruling,
-2026-12-05). A second wording of a finding
-already logged is appended with the verdict `duplicate`, so it is not counted twice; an existing
-line is never edited.
+limit, skip or absence. A line identical to an earlier one, in any key order or spacing, is an
+error; a real repeat names its `occurrence`, and a second wording of a finding already logged is
+appended with the verdict `duplicate`.
