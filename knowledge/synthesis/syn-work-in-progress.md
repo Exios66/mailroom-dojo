@@ -41,6 +41,7 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
+| #77 | `claude/project-thread-aphw1p` | ADR-0025 (accepted by the owner 2026-12-05): one `mailroom` command owned by the launcher, over a registry where every command declares its effect class (read, network-read, write-local, write-config, spend, hosted-write, destructive) shared by the CLI, the TUI shell and the MCP gateway; build steps C1 to C6 on issue #75, linked from #37 | The owner's merge go-ahead (review done and fixed; four questions decided) |
 | #76 | `claude/project-thread-2h4q17` | Insurance and corporate record schemas v2 (owner rulings 2026-12-05): insurance core adds `insurer` and `date_filed`; corporate core `entity_name` only plus the `governing_records` family; tracked on #21 | Nothing: the owner confirmed `board_resolution` in the family and gave the merge go-ahead (2026-12-05); MAUD and CUAD Task 0 re-derives if it merges after |
 | #74 | `claude/project-thread-628upx` (`f5d3aba`) | `CHANGELOG.md` (every merged PR under 0.0.1), ADR-0024 (semantic version tags, amending ADR-0021's date tags) and a release suggestion check | Its reviews and the owner's merge go-ahead |
 | #73 | `claude/project-thread-ct08gq` (`7543f52`, draft) | ADR-0023: a self-improvement loop for review-bot rules and project memory (`docs/review-feedback/`) | Draft; its reviews |
@@ -51,7 +52,7 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 
 `git merge-tree` against `main` at `bb8414b` (about 05:10 UTC on 2026-12-05): every open PR
 above merges cleanly. ADR numbers: 0013 and 0014 (#16), 0018 and 0019 (#32) and 0021 (#63) are
-on `main`; #73 uses 0023 and #74 uses 0024.
+on `main`; #73 uses 0023, #74 uses 0024 and `claude/project-thread-aphw1p` uses 0025.
 
 ## Branches with no pull request yet
 
