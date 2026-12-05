@@ -771,7 +771,9 @@ def write_text_atomic(text: str, path: str | Path) -> None:
 
     The text goes to a temporary file in the same folder, which is flushed and fsynced, then
     moved over ``path`` with ``os.replace``; the folder is then fsynced so the rename lasts. If
-    anything fails before the rename, the temporary file is removed and the old file is kept.
+    anything fails before the rename, the temporary file is removed and the old file is kept; if
+    the folder sync fails after it, the error is raised, and ``path`` already holds the new text
+    though the rename may not survive a crash.
     The new file keeps the old one's permission bits, or gets ``0644`` when there was none
     (``mkstemp`` alone would leave ``0600``).
     """
@@ -796,10 +798,12 @@ def write_text_atomic(text: str, path: str | Path) -> None:
 
 
 def _fsync_folder(folder: Path) -> None:
-    try:
-        descriptor = os.open(folder, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
-    except OSError:  # a platform that cannot open a folder (Windows): the rename is all we have
+    """Sync the folder so a rename in it lasts. A platform with no ``O_DIRECTORY`` (Windows)
+    cannot open a folder to sync it, so there the rename is all we have; anywhere else an error
+    opening or syncing the folder is raised, never read as success."""
+    if not hasattr(os, "O_DIRECTORY"):
         return
+    descriptor = os.open(folder, os.O_RDONLY | os.O_DIRECTORY)
     try:
         os.fsync(descriptor)
     finally:

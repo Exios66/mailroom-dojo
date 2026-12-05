@@ -4,6 +4,7 @@ plan, task 5, with the predecessor lessons' L3 additions). Every row here is syn
 from __future__ import annotations
 
 import ast
+import errno
 import importlib.util
 import json
 import os
@@ -976,6 +977,25 @@ def test_a_failure_setting_the_mode_closes_the_temporary_file(tmp_path, monkeypa
     assert len(os.listdir("/proc/self/fd")) == open_before
     assert target.read_text(encoding="utf-8") == "old\n"
     assert sorted(path.name for path in tmp_path.iterdir()) == ["kept.yaml"]
+
+
+@pytest.mark.skipif(not hasattr(os, "O_DIRECTORY"), reason="a platform that can open a folder to sync it")
+def test_a_folder_that_cannot_be_opened_for_sync_is_an_error(tmp_path, monkeypatch):
+    """Regression (PR #67 bot review): any error opening the folder for its sync was read as a
+    platform that cannot sync folders, so an I/O error reported a durable write. It is raised; the
+    rename has happened, so the file already holds the new text."""
+    target = tmp_path / "fitted.yaml"
+    real_open = os.open
+
+    def fail_on_the_folder(path, flags, *args, **kwargs):
+        if Path(path) == tmp_path:
+            raise OSError(errno.EIO, "input/output error")
+        return real_open(path, flags, *args, **kwargs)
+
+    monkeypatch.setattr(os, "open", fail_on_the_folder)
+    with pytest.raises(OSError, match="input/output error"):
+        fit_module.write_text_atomic("new\n", target)
+    assert target.read_text(encoding="utf-8") == "new\n"
 
 
 def test_a_report_that_fails_to_render_leaves_the_fitted_file_untouched(workspace, tmp_path, monkeypatch):
