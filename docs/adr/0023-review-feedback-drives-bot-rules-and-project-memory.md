@@ -8,7 +8,7 @@
 
 ## Context
 
-Three review bots (CodeRabbit, CodeAnt, Cursor Bugbot) comment on every pull request, beside
+Three review bots (CodeRabbit, CodeAnt, Cursor Bugbot) are set up to review every pull request, beside
 the one pre-PR review and the owner. Their rule files were written once (PR #26) and changed
 only when an agent happened to notice a problem. Nothing recorded which findings were right,
 which kept firing on decisions the owner had already made, or which bot did not review at all.

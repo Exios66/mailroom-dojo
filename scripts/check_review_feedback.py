@@ -52,6 +52,7 @@ SOURCES = frozenset(
 BOTS = frozenset({"coderabbit", "codeant", "bugbot"})
 KINDS = frozenset({"finding", "limit", "skip", "absent", "mistake"})
 SILENT_KINDS = frozenset({"limit", "skip", "absent"})
+SILENT_SOURCES = BOTS | {"circleci"}
 VERDICTS = frozenset(
     {"valid-fixed", "valid-deferred", "invalid", "duplicate", "owner-ruling", "unknown", "n/a"}
 )
@@ -146,6 +147,8 @@ def _check_record(record: object) -> list[str]:
     kind, verdict, source = record["kind"], record["verdict"], record["source"]
     if kind in SILENT_KINDS and verdict != "n/a":
         problems.append(f"a {kind} line has verdict n/a")
+    if kind in SILENT_KINDS and source not in SILENT_SOURCES:
+        problems.append(f"a {kind} line is only a bot or CI going silent")
     if kind == "finding" and verdict == "n/a":
         problems.append("a finding needs a verdict other than n/a")
     if kind == "mistake" and verdict == "n/a":
@@ -161,6 +164,19 @@ def _check_record(record: object) -> list[str]:
     return problems
 
 
+class _DuplicateFieldError(ValueError):
+    """A JSON object names one field twice; ``json`` would keep only the last value."""
+
+
+def _no_duplicates(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    seen: dict[str, object] = {}
+    for key, value in pairs:
+        if key in seen:
+            raise _DuplicateFieldError(key)
+        seen[key] = value
+    return seen
+
+
 def check_lines(lines: Sequence[str]) -> tuple[list[dict[str, object]], list[str]]:
     """Parse and check the log's lines; return the valid records and the problems found."""
     records: list[dict[str, object]] = []
@@ -170,7 +186,10 @@ def check_lines(lines: Sequence[str]) -> tuple[list[dict[str, object]], list[str
             problems.append(f"line {number}: blank line")
             continue
         try:
-            record = json.loads(raw)
+            record = json.loads(raw, object_pairs_hook=_no_duplicates)
+        except _DuplicateFieldError as exc:
+            problems.append(f"line {number}: duplicate field: {exc}")
+            continue
         except json.JSONDecodeError as exc:
             problems.append(f"line {number}: not JSON ({exc.msg})")
             continue
@@ -229,7 +248,7 @@ def fired_triggers(records: Sequence[dict[str, object]]) -> list[Trigger]:
             ("source",),
             lambda r: r["kind"] in SILENT_KINDS,
             SILENT_MIN_LINES,
-            1,
+            SILENT_MIN_LINES,
         ),
     )
     fired: list[Trigger] = []

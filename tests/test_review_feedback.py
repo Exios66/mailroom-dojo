@@ -79,6 +79,11 @@ REFUSALS = {
     "topic with newline": ({"topic": "t\n"}, "topic must be"),
     "rule with spaces": ({"rule": "Has Spaces"}, "kebab-case"),
     "extra field": ({"extra": "x"}, "unknown fields: extra"),
+    "owner silence": ({"source": "owner", "kind": "absent", "verdict": "n/a"}, "only a bot or CI"),
+    "reviewer silence": (
+        {"source": "pre-pr-reviewer", "kind": "skip", "verdict": "n/a"},
+        "only a bot or CI",
+    ),
 }
 
 
@@ -119,6 +124,14 @@ def test_missing_field_bad_json_and_hostile_input_are_refused_per_line() -> None
         "line 4: not JSON (too large or too deeply nested)",
         "line 5: not JSON (too large or too deeply nested)",
     ]
+
+
+def test_duplicate_key_is_refused_so_a_hidden_link_cannot_pass() -> None:
+    """Regression (PR #73, CodeAnt): json keeps the last duplicate, which hid a link in the first."""
+    raw = json.dumps(line())[:-1] + ', "note": "fine"}'
+    raw = raw.replace('"note": "Flagged', '"note": "see https://example.org/x Flagged', 1)
+    _, problems = check_lines([raw])
+    assert problems == ["line 1: duplicate field: note"]
 
 
 def noise(pr: int, **overrides: object) -> dict[str, object]:
@@ -171,6 +184,7 @@ BOUNDARIES = {
         ("recurring-agent-mistake", "pr-flow", (4,)),
     ),
     "silent: 2 lines": ([silent(1), silent(2)], None),
+    "silent: 3 lines on 1 PR": ([silent(1), silent(1), silent(1)], None),
     "silent: 3 lines": (
         [silent(1), silent(2), silent(3)],
         ("bot-not-reviewing", "codeant", (1, 2, 3)),

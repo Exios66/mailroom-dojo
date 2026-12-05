@@ -78,7 +78,8 @@ the open pull requests for a branch or title naming a review-feedback round
 3. Decide each fired trigger (the table below): refine, record why not, or name a follow-up.
 4. Measure the last round's refinements: for each rule changed, compare its `invalid` and
    `valid-fixed` counts (the digest's per-rule rows) before the change (`--until <the change's merge date>`) and after it
-   (`--since <that date>`). A refinement that did not lower the noise,
+   (`--since <the day after that date>`). Lines carry only a date, so lines dated on the merge
+   day are left out of both windows rather than guessed into one. A refinement that did not lower the noise,
    or after which a class of valid findings stopped appearing, is reverted or redone.
 5. Record the round in `docs/review-feedback/rounds.md`: the date, the commit, the window, the
    digest's counts, the triggers and what was decided for each, and the pull request that
@@ -92,7 +93,7 @@ that a round may tune, with its reason in the round entry):
 | Recurring false positive | One `source` and `rule` (or `topic`, where no rule is named) has 3 or more `invalid` or `owner-ruling` lines across 2 or more PRs | Teach the bot the decision: a "Not a finding" clause in that rule, citing the ruling or ADR (CodeAnt `review.json`, CodeRabbit `path_instructions`, `.cursor/BUGBOT.md`) |
 | Recurring escape | One `topic` has 2 or more `valid-fixed` lines from bots or the owner across 2 or more PRs | A line in "Lessons from bot reviews" (`.claude/agents/pre-pr-reviewer.md`); a bot rule if a bot should catch it every time |
 | Recurring agent mistake | One `rule` has 2 or more `agent` `mistake` lines | A gotcha in the project memory, or a sharper line in the rule that was misread |
-| Bot not reviewing | One `source` has 3 or more `limit`, `skip` or `absent` lines | A note in the project memory on what that bot's silence means for the merge gate, and a process change (smaller PRs, a plan change) for the owner to decide |
+| Bot not reviewing | One bot or CI `source` has `limit`, `skip` or `absent` lines on 3 or more PRs | A note in the project memory on what that bot's silence means for the merge gate, and a process change (smaller PRs, a plan change) for the owner to decide |
 
 ## 3. Refine: what each round may change, and who decides
 
