@@ -17,10 +17,11 @@
   when the file is byte-identical to what was planned against (checked again just before the
   replace) and the result still reads back with the new set in it; refuses otherwise and
   writes nothing. The file keeps its permission bits. It never touches a snapshot.
-- ``revision_commands(paths, snapshot_id)``: the repository commands that rebuild or derive a
-  snapshot of that kind, each in its ``--check`` form (compare only), with placeholders for
-  sources outside the repository. A committed snapshot is never edited in place: a new
-  revision is a new snapshot id (``labels/README.md``).
+- ``revision_commands(paths, snapshot_id)``: the repository commands that verify, rebuild or
+  derive a snapshot of that kind, with placeholders for sources outside the repository. A
+  command naming the committed snapshot as its output is the ``--check`` form (compare only);
+  a command that writes names a new snapshot id. A committed snapshot is never edited in
+  place: a new revision is a new snapshot id (``labels/README.md``).
 """
 
 from __future__ import annotations
@@ -279,14 +280,30 @@ def revision_commands(
             }
         )
     if kind == "review":
-        out.append(
-            {
-                "purpose": "derive a new review snapshot from this one (notes name the reviewing role), "
-                "compare only",
-                "command": "python packages/labels/scripts/derive_review_snapshot.py "
-                f"--source <scratch>/{snapshot_id} --out {labels}/{new_id} "
-                "--known-warnings config/clients/mailroom-dataset/known-warnings.yaml --check",
-                "runs_offline": "yes, from a copy of the source snapshot outside labels/",
-            }
-        )
+        raw_source = manifest.get("source")
+        derived = raw_source.get("derived_from") if isinstance(raw_source, dict) else None
+        script = "python packages/labels/scripts/derive_review_snapshot.py"
+        warnings = f"{paths.client.relative_to(paths.root).as_posix()}/known-warnings.yaml"
+        if isinstance(derived, dict) and derived.get("snapshot_id"):
+            # A derivation cannot be derived from again (the script refuses): compare it with a
+            # fresh derivation from its own source, which is not kept under labels/.
+            out.append(
+                {
+                    "purpose": "derive it again from its source snapshot and compare, writing nothing "
+                    "(how to extract the source: the script's docstring)",
+                    "command": f"{script} --source <scratch>/labels/{derived['snapshot_id']} "
+                    f"--out {labels}/{snapshot_id} --known-warnings {warnings} --check",
+                    "runs_offline": "yes, from the source snapshot extracted to <scratch>",
+                }
+            )
+        else:
+            out.append(
+                {
+                    "purpose": "derive a new review snapshot from this one, notes naming the reviewing "
+                    "role (writes a new folder; never replaces this one)",
+                    "command": f"{script} --source {labels}/{snapshot_id} --out {labels}/{new_id} "
+                    f"--known-warnings {warnings}",
+                    "runs_offline": "yes",
+                }
+            )
     return out

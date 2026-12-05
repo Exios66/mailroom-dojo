@@ -190,3 +190,18 @@ def test_a_command_writing_to_a_committed_snapshot_only_compares(snapshot_id: st
     for c in commands:
         if f"--out labels/{snapshot_id} " in c["command"] + " ":
             assert c["command"].endswith("--check"), c
+        if c["command"].endswith("--check"):
+            # regression: a compare-only command compared with a folder that does not exist
+            out = c["command"].split("--out ", 1)[1].split()[0]
+            assert (ROOT / out / "manifest.json").is_file(), c
+
+
+def test_a_derived_review_snapshot_is_checked_against_its_own_source() -> None:
+    """Its derivation is compared again from the snapshot it was derived from (the script
+    refuses to derive from a snapshot that is itself a derivation)."""
+    sid = "gold-review-2026-11-18-r2"
+    source = json.loads((ROOT / "labels" / sid / "manifest.json").read_text(encoding="utf-8"))["source"]
+    (derive,) = [c for c in revision_commands(PATHS, sid) if "derive_review_snapshot.py" in c["command"]]
+    words = derive["command"].split()
+    assert words[words.index("--source") + 1].endswith("/" + source["derived_from"]["snapshot_id"])
+    assert words[words.index("--out") + 1] == f"labels/{sid}" and words[-1] == "--check"
