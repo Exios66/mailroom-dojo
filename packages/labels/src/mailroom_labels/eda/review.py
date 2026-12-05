@@ -20,8 +20,10 @@
 - ``revision_commands(paths, snapshot_id)``: the repository commands that verify, rebuild or
   derive a snapshot of that kind, with placeholders for sources outside the repository. A
   command naming the committed snapshot as its output is the ``--check`` form (compare only);
-  a command that writes names a new snapshot id. A committed snapshot is never edited in
-  place: a new revision is a new snapshot id (``labels/README.md``).
+  a command that writes names a new snapshot id. A snapshot derived from another
+  (``source.derived_from``) is offered no importer command, only its re-derivation. A
+  committed snapshot is never edited in place: a new revision is a new snapshot id
+  (``labels/README.md``).
 """
 
 from __future__ import annotations
@@ -259,7 +261,13 @@ def revision_commands(
             "runs_offline": "yes",
         }
     ]
-    importer = _IMPORTERS.get(kind)
+    raw_source = manifest.get("source")
+    derived = raw_source.get("derived_from") if isinstance(raw_source, dict) else None
+    is_derived = isinstance(derived, dict) and bool(derived.get("snapshot_id"))
+    # A derived snapshot was not imported: its importer's --check could never match (importers
+    # write no derived_from) and a re-import would undo the derivation, so only the
+    # re-derivation below is offered.
+    importer = None if is_derived else _IMPORTERS.get(kind)
     if importer is not None:
         out.append(
             {
@@ -280,11 +288,9 @@ def revision_commands(
             }
         )
     if kind == "review":
-        raw_source = manifest.get("source")
-        derived = raw_source.get("derived_from") if isinstance(raw_source, dict) else None
         script = "python packages/labels/scripts/derive_review_snapshot.py"
         warnings = f"{paths.client.relative_to(paths.root).as_posix()}/known-warnings.yaml"
-        if isinstance(derived, dict) and derived.get("snapshot_id"):
+        if is_derived and isinstance(derived, dict):
             # A derivation cannot be derived from again (the script refuses): compare it with a
             # fresh derivation from its own source, which is not kept under labels/.
             out.append(
