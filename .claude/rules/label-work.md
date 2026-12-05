@@ -59,10 +59,14 @@ The runbook-v2 split assignments (`pool`, `calibration`, `dev`, `heldout`, plus 
     MAUD and CUAD design, "What each level must show", item 2, and the code applies it to
     every class). Within a derivation replication only adds blockers, never an add; through
     `--calibrate` it is one input to the chosen family thresholds.
-  - **Not an exception, an open owner question:** on `main` the evidence counts and verdicts
-    behind core, family and subclass decisions pool every split, held-out included, although
-    the core extraction schema design says held-out is not read for admissions. Nothing may
-    rely on it or widen it until the owner rules.
+  - **Not an exception, owner-ruled (2026-12-04, MAUD and CUAD plan, decision 1):** the
+    pooled evidence counts and verdicts behind core, family and subclass decisions leave
+    out `heldout` and `heldout-retired` (`pooled_exclude_sets` in
+    `config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml`); those
+    documents stay only in their own per-set columns, which the replication check reads.
+    That is Task 0 of the plan (PR #78). Until it merges, `main` still pools every split:
+    nothing may rely on the held-out part of those counts or widen it. Whether the bars
+    (`scope_measures`) should also be sized without held-out is still the owner's call.
   Nothing else may read `heldout`: no sampling, packet, threshold fit, prompt change or
   admission outside these scripts, and a change to how they use it is the owner's call.
 - `heldout-retired` documents are counted in their own bucket, never folded into `heldout`
