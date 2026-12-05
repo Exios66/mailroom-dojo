@@ -243,3 +243,70 @@ count, the dataset-spelling lookup dropped, the names check dropped from the rep
 a candidate's stability not computed, and the missing-name check dropped; and, for the
 family-rules row, `pooled_exclude_sets` dropped at either caller of `resamples`, or
 `counted_tiers` dropped at the calibration sweep's.
+
+## Label EDA (`mailroom_labels.eda`, the label EDA notebook)
+
+`mailroom_labels.eda` (`data`, `config`, `profiling`, `cooccurrence`, `clauses`, `families`,
+`review`, `digest`), `packages/labels/scripts/label_eda_report.py`,
+`config/clients/mailroom-dataset/label-eda.yaml` and `docs/notebooks/label-eda/label-eda.ipynb`;
+tests in `test_eda_data.py`, `test_eda_profiling.py`, `test_eda_cooccurrence.py`,
+`test_eda_clauses.py`, `test_eda_families.py`, `test_eda_review.py`, `test_eda_digest.py` and
+`test_eda_notebook.py`. Unit cases use synthetic rows (`labels_testkit.eda_data`) or the
+synthetic four-layer set; the committed-data cases read the committed configuration and labels
+only, and never write under the workspace.
+
+| Claim | Test |
+| --- | --- |
+| Held-out is never counted, shown or returned: a document of an excluded set never reaches a row and is refused by id; a request for an excluded set is refused, for a committed revision before any label is read; the excluded sets are the evidence rules' `pooled_exclude_sets`; a retired member counts in its own bucket | `test_held_out_documents_never_reach_a_row_and_are_refused_by_id`, `test_a_request_for_an_excluded_set_is_refused`, `test_the_committed_exclusion_is_the_evidence_rules_and_refused_before_loading`, `test_a_committed_held_out_document_is_refused`, `test_a_retired_member_counts_in_its_retired_bucket_and_can_be_excluded` |
+| Valued is the field evidence report's test (populated and not empty), and the EDA's labelled and valued counts equal the committed report's for every class and field | `test_valued_means_populated_and_not_empty`, `test_a_documented_absence_is_labelled_not_valued`, `test_valued_counts_match_the_committed_field_evidence_report` |
+| An empty exclusion, a misspelt excluded set, an unknown counted set and a document with no set are configuration errors; an overlay snapshot is read on the committed Hub snapshot | `test_configuration_errors`, `test_a_revision_resolves_to_its_snapshots`, `test_an_unknown_revision_is_a_configuration_error` |
+| Completeness bands at their edges; each quality flag fires on its field only; only the field types `format_types` names get a format check; a presence contradiction counts both ways (populated but empty, absent with a value); completeness counts only the offering subclasses, in its numerator too (a valued cell on a subclass not offered the field is counted apart); a profile shows value tokens, never values (positive control) | `test_a_share_lands_in_its_completeness_band`, `test_each_quality_flag_fires_on_its_field_only`, `test_only_the_configured_field_types_get_a_format_check`, `test_a_presence_contradiction_is_counted_in_both_directions`, `test_completeness_counts_only_the_subclasses_offering_the_field`, `test_completeness_counts_only_valued_cells_on_offering_subclasses`, `test_a_profile_shows_value_tokens_never_values` |
+| Phi and lift on known tables; a pair lists only items inside the share band (share 0 and share 1 are outside it); average linkage by mean phi (a mean equal to the cut merges), independent of pair order; within-subclass phi skips small subclasses | `test_eda_cooccurrence.py` |
+| CUAD: an empty or all-empty mapping is unlabelled and never dilutes a share; MAUD: an answer is a stable token whatever the order of its valid classes, never its text; Cramer's V on known tables; unknown consideration stays out of V and small cells are flagged only over the bar; a deal-point table and an answer table each count their own class only, and the answer table leaves out the subclasses V leaves out; the cross-table point is the most answered deal point (ties in table order) and None when none was answered; the core test needs every large subclass and passes nothing when none is large enough; subclass profiles need `min_present` documents | `test_eda_clauses.py` |
+| Families use the derivation's uniting rules (gap, lift, quorum); a member not offered counts at zero and the outside pools offering subclasses only; a CUAD item counts annotated contracts only; a subclass add is a family of one | `test_eda_families.py` |
+| The catalog lists every committed snapshot and set; a diff counts cells and subclass moves, never values, counts the cells of a document only one revision holds as removed or added, and counts a document that changed class as removed under its old class and added under its new one; a planned set names its problems (a snapshot named twice included); writing appends only a clean plan to an unchanged file, hashed again just before the replace, keeps the file's mode and leaves no partial file; a command writing to a committed snapshot folder only compares, and every compare-only command names a committed folder; a derived review snapshot is checked against its own source and offered no importer command | `test_eda_review.py` |
+| The settings refuse a malformed file (`format_types` not a list of names; a copied derivation threshold; a hypothesis class that is not a profile class, a family member or a subclass add that is not a schema subclass); the committed digest equals a fresh build; the schema view lists only the selected families; subclass profiles read the derivation rules' gap and lift (each raised in turn on the committed contract data); it counts no held-out document and reproduces the cross-checked numbers (306 CUAD contracts, channel's Post-Termination Services failing at lift 1.445, shown as 1.45, 93 mergers, demand action_items 24 of 43 at lift 1.44); no machine path; `--check` fails on a missing or stale digest | `test_eda_digest.py` |
+| The committed notebook has no outputs, execution counts, machine paths or functions of its own, reads no digest list at a fixed position, calls the module, and keeps its write flag off (with a positive control per rule) | `test_eda_notebook.py` |
+
+Mutations shown red (one each, restored): the held-out skip dropped, the excluded-set refusal
+dropped, the committed refusal moved after loading, valued ignoring empty values, the overlay not
+read on the Hub, the top band edge made inclusive, placeholders matched case-sensitively,
+completeness over every document, a value printed instead of its token, a missing pair counted as phi 1, an all-empty CUAD mapping read as labelled, an unlabelled
+contract counted in a share, a MAUD token by position in `valid_classes`, unknown consideration
+kept in V, the core test on small subclasses, every document counted as labelled in a family, an
+unlabelled contract counted in a family, the single-snapshot layer check dropped, the write
+ignoring a changed file, added and removed swapped in a diff, the digest listing five pairs, the
+config's family overlap allowed, `--check` always passing, the notebook output check dropped, and
+the notebook's write flag turned on. (The earlier "unknown items counted in a pair" mutation no
+longer applies: rows carry no known-items set since `PresenceRow.known` was removed.)
+
+Mutations shown red over the review fixes (one each, restored; run together on 2026-12-05 by a
+scratch script that applies each, runs the named test file and restores it): the second hash just
+before the replace dropped (`[concurrent-edit]`), the temporary file's `chmod` dropped (`[0o644]`,
+`[0o664]`), the temporary-file cleanup dropped (`[concurrent-edit]`, `[replace-fails]`), an empty
+exclusion allowed in `rows_from_documents` (`[empty-exclusion]`), each hypothesis check dropped:
+the class (`[class-typo]`), a family member (`[member-typo]`) and a subclass add
+(`[subclass-add-typo]`), the schema view listing every family lineage file instead of the
+selection's families, a derived review snapshot given no re-derivation row or offered its
+importer's commands, a small-cell share at the bar flagged (`[share-at-bar]`), linkage stopping at
+a mean phi equal to the cut (`[cut-at-phi]`), the profile lift and the profile share gap each
+hard-coded in the digest (`[min_lift]`, `[min_share_gap]`), the deal-point table's class filter
+dropped, the pair share band dropped; and the eight earlier survivors, now red: a subclass move not
+counted in a diff, the profile `min_present` bar made inclusive (`[at-bar]`), the core test
+passing with no subclass tested (`[no-subclass-tested]`), an absent cell with a value not counted
+as a contradiction (`[absent-with-value]`), the answer table's class filter dropped and the
+snapshot-named-twice check dropped (`[snapshot-twice]`) (the small-cell and linkage boundaries,
+listed above, are the other two).
+
+Mutations shown red over the PR #90 bot-review fixes (one each, restored): the answer table's
+unknown-subclass filter dropped (`test_an_answer_table_leaves_out_the_subclasses_its_cramers_v_leaves_out`);
+completeness counting valued cells from every document again
+(`test_completeness_counts_only_valued_cells_on_offering_subclasses`); a diff attributing every
+cell to the first revision's class again (`test_a_diff_counts_a_document_that_changed_class_under_each_class`); the cross-table point
+returning the first row instead of the most answered (`[most-answered]`). The CodeAnt fixes were
+red before the code changed: a diff walking only the documents both revisions hold
+(`test_a_diff_counts_the_cells_of_a_document_only_one_revision_holds`), the format-checked types
+fixed in code (`test_only_the_configured_field_types_get_a_format_check`) and `format_types`
+missing from the settings (`[format-types-not-a-list]`). The notebook's
+fixed-position read was red on the committed notebook before it moved to `cross_table_point`
+(`test_the_committed_notebook_is_clean`), with a positive control (`[fixed-position]`).

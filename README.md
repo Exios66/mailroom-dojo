@@ -123,7 +123,7 @@ mailroom-dojo/
 │       (each package: pyproject.toml, README.md, src/<module>/, tests/, scripts/)
 ├── config/                    everything tuned without code (from project 2 on)
 │   ├── clients/<client>/      a client profile: document classes, schemas, thresholds, label snapshot
-│   │   └── mailroom-dataset/  profile.yaml (from build_profile.py and profile-extensions.yaml), known-warnings.yaml, hub-revisions.yaml, label-sets.yaml (named snapshot sets), overlay-import.yaml (evidence excerpt cap of the overlay importers), scoring.yaml (the Dojo's scoring profile)
+│   │   └── mailroom-dataset/  profile.yaml (from build_profile.py and profile-extensions.yaml), known-warnings.yaml, hub-revisions.yaml, label-sets.yaml (named snapshot sets), overlay-import.yaml (evidence excerpt cap of the overlay importers), scoring.yaml (the Dojo's scoring profile), label-eda.yaml (the label EDA settings and family hypotheses)
 │   │       ├── extraction-schema/  evidence-rules.yaml (the provisional evidence rules a schema field must pass), contracts.yaml (the field contracts the labeler and reviewer prompts are generated from), schema-selection.yaml (the proposed fields with reasons), derivation-rules.yaml (the provisional family and subclass derivation limits and the calibration grid), subclass-names.yaml (the schema name of each dataset subclass name), admission-log.jsonl (the hash-chained log of every lineage version)
 │   │       │   └── <class>/        core.v<N>.yaml, families/<family>.v<N>.yaml and <subclass>.v<N>.yaml: the schema lineages, written by derive_schemas.py, never by hand
 │   │       └── splits/        split assignments, one folder per split (runbook-v2/: assignments.jsonl, heldout-retired.ids and the manifest, from import-splits)
@@ -146,8 +146,9 @@ mailroom-dojo/
 │   ├── handoff/               dated notes handing a chunk of work to the next session
 │   ├── gold-gate/             one dated folder per gold gate round: its cell packet, reviewer prompt and build script, with a README
 │   ├── label-roadmap/         dated label coverage catalogs behind the label repair and revision roadmap issue
+│   ├── notebooks/             Jupyter notebooks over the committed data, committed without outputs; README.md: the environment and how to run them (label-eda/: label EDA and label review)
 │   └── reports/               gate reports, written by scripts
-│       └── labels/            label data-quality, coverage, field evidence and sandbox cross-check reports
+│       └── labels/            label data-quality, coverage, field evidence, label EDA digest and sandbox cross-check reports
 ├── scripts/                   workspace checks: dependency boundaries, no patch layer, this layout map, session links, dictionary sources, stage contracts
 ├── tests/                     workspace-level tests (the dependency rule, hashing parity, the checks in scripts/, the knowledge-wiki generator)
 ├── knowledge/                 the LLM-maintained wiki and its knowledge graph (rules: `knowledge/_meta/SCHEMA.md`)
