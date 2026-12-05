@@ -15,7 +15,7 @@ relations:
   type: involves
   confidence: extracted
   because: 'spec table: R2 lists ''Dojo (per-field reports), prompts, engine'''
-- target: planned-engine
+- target: pkg-engine
   type: involves
   confidence: extracted
   because: 'spec table: R2 lists ''Dojo (per-field reports), prompts, engine'''

@@ -23,13 +23,12 @@ internal bands can be fitted. See `docs/plans/2026-12-03-design-integration.md`,
 
 **Update 2026-12-04:** `docs/plans/2026-12-03-design-integration.md`, section 11, lists what
 the scoring side added after approval. For this design: the registry file and loader arrive with
-PR #61 (open), including the gold gate's `gold_gate.*` entries; `route.judge_band` becomes a band
+PR #61 (on `main` as `b325bb7`), including the gold gate's `gold_gate.*` entries; `route.judge_band` becomes a band
 (`low`, `high`) fitted per class and subclass, with a judge quality bar per subclass, a small
 subclass borrowing its own class's band, review-all where the score has no signal, and a review
-ceiling that is reported only (PRs #67 and #68, open; `docs/plans/2026-12-04-judge-band-per-class-design.md`
-after PR #68 merges); a document an `integrity` contract rule excludes yields no fit row, and an
-`output` failure stays in as a row. Open: PR #67's fit reads `dev`, against the update above that
-moves the fit to `calibration`; the owner decides which changes (integration, section 11).
+ceiling that is reported only (on `main`: #67 as `fcb8a0e`, #68 as `bb8414b`; `docs/plans/2026-12-04-judge-band-per-class-design.md`); a document an `integrity` contract rule excludes yields no fit row, and an
+`output` failure stays in as a row. Decided 2026-12-04: the fit reads `calibration`, as the update above
+says: the fit on `main` reads it (#67, `fcb8a0e`), and so does the band fit (#68, `bb8414b`) (integration, section 11).
 
 ## Intent and why
 

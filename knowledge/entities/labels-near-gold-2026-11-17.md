@@ -14,7 +14,7 @@ lifecycle: built
 
 # labels/near-gold-2026-11-17
 
-Repository path: `labels/near-gold-2026-11-17/` at `90651bc`.
+Repository path: `labels/near-gold-2026-11-17/` at `bb8414b`.
 
 Files (4):
 - `labels/near-gold-2026-11-17/contract.jsonl`

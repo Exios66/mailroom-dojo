@@ -20,15 +20,11 @@ relations:
   type: documents
   confidence: inferred
   because: package named in the doc's first lines, not its title or first paragraph
-- target: planned-engine
-  type: mentions
-  confidence: inferred
-  because: phrase 'the engine' appears 3 time(s); no import name
 ---
 
 # Test strategy: `mailroom_desk` (project 7)
 
-Repository path: `docs/test-strategy-desk.md` (at `90651bc`).
+Repository path: `docs/test-strategy-desk.md` (at `bb8414b`).
 
 First paragraph: What the review desk must prove, how each claim is tested, and which plan task owns the test. The design is `docs/adr/0008-review-desk-is-event-sourced-on-the-record.md`; the tasks are in `docs/plans/2026-11-18-review-desk-plan.md`. The bar is the record's (`docs/test-strategy-record.md`, "JJB's bar"): real behaviour and failure states, not one-off unit tests.
 

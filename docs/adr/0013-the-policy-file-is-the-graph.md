@@ -16,7 +16,7 @@ Consequences below; the registry-id part of this update is not folded in yet.
 
 **Update 2026-12-04:** the owner decided the integration's Q1 on 2026-12-04 as proposed, so the
 registry-id part above is decided too (this record's own status is unchanged). The registry is
-`config/thresholds.yaml` with its loader in `mailroom_common.thresholds` (after PR #61 merges).
+`config/thresholds.yaml` with its loader in `mailroom_common.thresholds` (on `main` since #61).
 
 ## Context
 
