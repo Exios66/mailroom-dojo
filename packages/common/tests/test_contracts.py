@@ -624,3 +624,129 @@ def test_failures_are_counted_by_kind() -> None:
     ]
     assert report.results[1].reasons == {"out_of_range": 2, "not_finite": 1}
     assert report.to_dict()["failure_summary"] == report.failure_summary()
+
+
+# --- run-scope checks (M1b, issue #38) ---------------------------------------------------
+
+
+def _run_rule(rule_id: str, check: str, severity: str = "error", **extra: Any) -> dict[str, Any]:
+    return {"id": rule_id, "stage": "S0", "severity": severity, "class": "integrity", "check": check, **extra}
+
+
+DOC_B = "b" * 64
+
+
+@pytest.mark.parametrize(
+    ("listed", "events", "failed"),
+    [
+        ([], [], True),
+        ([DOC], [], False),  # listed only: counted
+        ([], [_event(0)], False),  # seen only: counted
+        ([], [_event(0, doc_id="_run")], True),  # run-level events are not documents
+    ],
+    ids=["empty", "listed-only", "seen-only", "run-events-only"],
+)
+def test_min_documents_fails_the_run_itself(listed: list[str], events: list[Any], failed: bool) -> None:
+    """An empty run fails on the run (no document), and its error refuses the run."""
+    report = check_run(
+        _contract(_run_rule("S0.docs", "min_documents")), {**RUN, "document_ids": listed}, events
+    )
+    (result,) = report.results
+    assert (result.scope, result.checked) == ("run", 1)
+    assert result.failed == int(failed) and result.run_failed is failed
+    assert report.run_errors() == (("S0.docs",) if failed else ())
+    assert report.ok is not failed
+    assert not report.excluded_documents() and not report.zeroed_documents()
+    if failed:
+        assert [(f.doc_id, f.seq, f.reason) for f in result.examples] == [(None, None, "too_few")]
+
+
+def test_documents_listed_names_each_unlisted_document() -> None:
+    """A document with events the header does not list fails on itself and leaves the headline."""
+    report = check_run(
+        _contract(_run_rule("S0.listed", "documents_listed")),
+        {**RUN, "document_ids": [DOC]},
+        [_event(0), _event(0, doc_id=DOC_B), _event(0, doc_id="_run")],
+    )
+    (result,) = report.results
+    assert (result.checked, result.failed, result.run_failed) == (2, 1, False)
+    assert report.excluded_documents() == {DOC_B}
+    assert report.run_errors() == ()
+
+
+@pytest.mark.parametrize(
+    ("header", "reasons"),
+    [
+        ({"backend": "openrouter", "source": {"spec_hash": "x"}, "models": {"a": "m"}}, []),
+        ({"backend": "unknown", "source": {"spec_hash": "x"}, "models": {"a": "m"}}, ["placeholder"]),
+        ({"backend": "", "source": {"spec_hash": "x"}, "models": {"a": "m"}}, ["empty"]),
+        ({"backend": None, "source": {"spec_hash": "x"}, "models": {"a": "m"}}, ["null"]),
+        ({"source": {"spec_hash": "x"}, "models": {"a": "m"}}, ["missing"]),
+        ({"backend": "o", "source": {}, "models": {"a": "m"}}, ["missing"]),
+        ({"backend": "o", "source": "flat", "models": {"a": "m"}}, ["wrong_type"]),
+        ({"backend": "o", "source": {"spec_hash": "x"}, "models": {}}, ["empty"]),
+    ],
+    ids=["ok", "placeholder", "empty-string", "null", "missing", "missing-nested", "wrong-type", "empty-map"],
+)
+def test_header_field_flags_each_gap(header: dict[str, Any], reasons: list[str]) -> None:
+    """Each way a header field can be lost is its own reason, on the run itself."""
+    rules = [
+        _run_rule(
+            "S0.backend", "header_field", "warning", params={"path": "backend", "placeholders": ["unknown"]}
+        ),
+        _run_rule("S0.spec", "header_field", "warning", params={"path": "source.spec_hash"}),
+        _run_rule("S0.models", "header_field", "warning", params={"path": "models"}),
+    ]
+    report = check_run(_contract(*rules), {**RUN, **header}, [_event(0)])
+    got = [f.reason for r in report.results for f in r.examples]
+    assert got == reasons
+    assert all(f.doc_id is None for r in report.results for f in r.examples)
+    assert report.ok and report.run_errors() == ()  # warnings never refuse a run
+
+
+@pytest.mark.parametrize(
+    ("payload", "reasons"),
+    [
+        ({}, []),
+        ({"torn": None}, []),
+        ({"torn": []}, []),
+        ({"torn": [{"file": "f", "bytes": 3}]}, ["not_empty"]),
+        ({"torn": 0}, ["not_empty"]),
+    ],
+    ids=["absent", "null", "empty", "listed", "a-number"],
+)
+def test_run_event_empty_reads_matching_run_events_only(payload: dict[str, Any], reasons: list[str]) -> None:
+    """Only run-level events matching the rule are read; a document event with the same field is not."""
+    rule = _run_rule(
+        "S0.torn", "run_event_empty", "warning", match={"node": ["import"]}, params={"path": "payload.torn"}
+    )
+    events = [
+        _event(4, doc_id="_run", node="import", payload=payload),
+        _event(5, doc_id="_run", node="other", payload={"torn": ["x"]}),  # not matched
+        _event(0, node="import", payload={"torn": ["x"]}),  # a document event: not read
+    ]
+    report = check_run(_contract(rule), RUN, events)
+    (result,) = report.results
+    assert result.checked == 1
+    assert [(f.doc_id, f.seq, f.reason) for f in result.examples] == [(None, 4, r) for r in reasons]
+
+
+def test_run_rules_honour_run_conditions() -> None:
+    """A run-scope rule limited to some runs checks nothing on the others."""
+    rule = _run_rule("S0.docs", "min_documents", match={"run": {"kind": ["full_pipeline"]}})
+    report = check_run(_contract(rule), {**RUN, "kind": "specialist_only"}, [])
+    assert report.results[0].checked == 0 and report.ok
+
+
+def test_run_failures_carry_no_header_values() -> None:
+    """Regression guard: a header value (a model or spec name) never reaches the report."""
+    marker = "SECRET-MARKER-9c1d"
+    rules = [
+        _run_rule(
+            "S0.backend", "header_field", "warning", params={"path": "backend", "placeholders": [marker]}
+        ),
+        _run_rule("S0.listed", "documents_listed"),
+    ]
+    report = check_run(_contract(*rules), {**RUN, "backend": marker, "document_ids": []}, [_event(0)])
+    assert {r.rule_id for r in report.results if r.failed} == {"S0.backend", "S0.listed"}
+    assert marker not in repr(report.to_dict()) and marker not in repr(report)

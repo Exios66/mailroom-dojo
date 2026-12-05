@@ -3,12 +3,13 @@
 Usage::
 
     python scripts/check_stage_contracts.py --root <record root> --run <run id> \\
-        [--contract config/contracts/stages/legacy/v1.yaml] [--json]
+        [--contract config/contracts/stages/legacy/v2.yaml] [--json]
 
 Reads the run header and its events from a local record (``mailroom_record``), checks them
 with ``mailroom_common.contracts.check_run`` and prints the report: one line per rule
 (stage, class, severity, checked, failed, reason counts), then the failures counted by
-class, stage and reason. ``--json`` prints ``ContractReport.to_dict()`` instead. The report
+class, stage and reason. A run-scope ``error`` rule that failed on the run itself (an empty
+run, from contract version 2) is named on a "run refused by" line. ``--json`` prints ``ContractReport.to_dict()`` instead. The report
 carries rule ids, document ids, sequence numbers and reason tokens, never a value read
 from an event or a blob. Offline: no network and no model call.
 
@@ -38,7 +39,7 @@ from mailroom_record.blobs import BlobStore
 from mailroom_record.log import EventLog
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_CONTRACT = ROOT / "config/contracts/stages/legacy/v1.yaml"
+DEFAULT_CONTRACT = ROOT / "config/contracts/stages/legacy/v2.yaml"
 
 
 def render(report: ContractReport) -> str:
@@ -48,6 +49,8 @@ def render(report: ContractReport) -> str:
         f"run {report.run_id}: {report.documents} documents, ok={report.ok}, "
         f"excluded={len(report.excluded_documents())}, zeroed={len(report.zeroed_documents())}"
     ]
+    if report.run_errors():  # an error on the run itself: a reader refuses the whole run
+        lines.append(f"  run refused by: {', '.join(report.run_errors())}")
     for name, digest in sorted(report.vocabularies.items()):
         lines.append(f"  vocabulary {name} ({digest[:12]})")
     for r in report.results:

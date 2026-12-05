@@ -1,0 +1,259 @@
+# Stage contract, lineage "legacy", version 2: what a run imported from the old stack
+# (local-mailroom-sandbox, through mailroom_record.importer) must hold at each stage.
+#
+# Checked by mailroom_common.contracts.check_run. Design:
+# docs/plans/2026-12-04-mailroom-mcp-gateway-design.md, section 3 (stage names S0 to S9 are
+# its section 1). The shapes come from the importer's documented mapping
+# (packages/record/src/mailroom_record/importer/sandbox_run.py, module docstring).
+#
+# Never edit a released version in place: a changed rule is a new version (v2.yaml).
+# "error" rules of class "integrity" (the record is broken) leave the document out of headline
+# scores; "error" rules of class "output" (a model's output is bad) keep it in and score the
+# affected fields 0. "warning" rules are counted and reported only. Node names here are the old stack's; the engine lineage will name its own.
+#
+# The S1, S3 and S4 ranges: the sandbox's node trace writes every decision probability through
+# a normalizer that turns a non-finite or out-of-range value into null, so on runs written by
+# the current sandbox these rules are expected to pass. They guard older runs and any other
+# writer of this format. A run-header condition (match.run) limits a rule to some runs.
+#
+# Version 2 (M1b, issue #38) keeps every v1 rule unchanged and adds run-scope rules: the run
+# header against its events, and the run's own events (doc id "_run"). A run-scope failure
+# on the run itself (no document named) has no document to leave out: when its severity is
+# "error", a reader refuses the whole run (ContractReport.run_errors). v1.yaml stays as it
+# was, so a report that recorded its hash can be re-read.
+
+contract: stages
+lineage: legacy
+version: 2
+origins: [imported_sandbox]
+run_doc_ids: [_run]
+max_examples: 20
+
+rules:
+  - id: S0.intake_original
+    stage: S0
+    severity: error
+    class: integrity
+    check: required_event
+    match: {kind: [handoff], node: [dataset]}
+    params: {output_role: original}
+    description: Every document has its dataset intake event carrying the original blob.
+
+  - id: S0.draw_split
+    stage: S0
+    severity: warning
+    class: integrity
+    check: required_field
+    match: {kind: [handoff], node: [dataset]}
+    params: {path: payload.split}
+    description: The intake event names the split the document was drawn from.
+
+  - id: S1.sort_confidence_range
+    stage: S1
+    severity: error
+    class: output
+    check: number_range
+    match: {kind: [decision], node: [classify, retry_classify, review_classify]}
+    params: {path: "decision[].p", min: 0, max: 1, allow_null: true, optional: true}
+    description: A sorter, sorter-retry or sorter-review probability, when given, is a finite number in 0 to 1.
+
+  - id: S3.extract_confidence_range
+    stage: S3
+    severity: error
+    class: output
+    check: number_range
+    match: {kind: [decision], node: [extract, retry_extract]}
+    params: {path: "decision[].p", min: 0, max: 1, allow_null: true, optional: true}
+    description: An extraction confidence, when given, is a finite number in 0 to 1.
+
+  - id: S4.verify_confidence_range
+    stage: S4
+    severity: error
+    class: output
+    check: number_range
+    match: {kind: [decision], node: [judge_verify, arbiter, classification_arbiter]}
+    params: {path: "decision[].p", min: 0, max: 1, allow_null: true, optional: true}
+    description: A judge, arbiter or classification-arbiter probability, when given, is a finite number in 0 to 1.
+
+  - id: S5.error_has_cause
+    stage: S5
+    severity: warning
+    class: output
+    check: required_field
+    match: {kind: [error]}
+    params: {path: cause}
+    description: >-
+      Every error event names its cause token. A warning: the sandbox records a reply that did
+      not parse as a failed item with no error text, so the importer has no cause to write;
+      the item already scores 0 as an error, and this rule counts how many failures say not why.
+
+  - id: S5.item_stage
+    stage: S5
+    severity: error
+    class: output
+    check: one_of
+    match: {kind: [output, error], node: [item], run: {kind: [full_pipeline]}}
+    params:
+      path: decision.stage
+      # The old pipeline's PipelineStage values (llm-mailroom src/schemas/manifest.py), plus
+      # the terminal words other old writers put on a failed item: error (the HF pilot
+      # script, and the record's sandbox fixture), timeout (the Modal tier smoke script) and
+      # crashed (the sandbox gate).
+      values: [inbox, processing, classified, review, failed, archived, error, timeout, crashed]
+    description: >-
+      Every item result of a full pipeline run names the stage the document ended at, from the
+      old pipeline's closed set: a misspelt, empty or non-string stage fails, since it would
+      also slip past S6. Output class: an item that does not say where it stopped scores 0
+      rather than leaving the headline. A specialist-only (isolated agent) run has no stages,
+      so it is not checked.
+
+  - id: S5.item_class_confidence_range
+    stage: S5
+    severity: error
+    class: output
+    check: number_range
+    match: {kind: [output, error], node: [item]}
+    params: {path: decision.classification_confidence, min: 0, max: 1, allow_null: true}
+    description: The item's classification confidence is null or a finite number in 0 to 1.
+
+  - id: S5.item_extraction_confidence_range
+    stage: S5
+    severity: error
+    class: output
+    check: number_range
+    match: {kind: [output, error], node: [item]}
+    params: {path: decision.extraction_confidence, min: 0, max: 1, allow_null: true}
+    description: The item's extraction confidence is null or a finite number in 0 to 1.
+
+  - id: S6.review_has_cause
+    stage: S6
+    severity: error
+    class: output
+    check: nonempty_when
+    match: {kind: [output, error], node: [item]}
+    params:
+      when_path: decision.stage
+      when_equals: review
+      path: decision.review_causes
+    description: >-
+      A document that ended in review, failed or not, names at least one review cause
+      (S6.review_cause_known checks that each is a real one). Output class, like the S5 pair:
+      dropping these documents would lift the headline by leaving out the hardest ones.
+
+  - id: S6.review_cause_known
+    stage: S6
+    severity: error
+    class: output
+    check: in_vocabulary
+    match: {kind: [output, error], node: [item]}
+    params:
+      path: "decision.review_causes[]"
+      vocabulary: review_causes
+      # A decision point's composite token names its slot and its own cause, which vary
+      # (the review_causes dictionary's description says so); it passes on its shape.
+      allow_patterns: ["^decision_point:[A-Za-z0-9_.-]+:[A-Za-z0-9_.:-]{1,64}$"]
+      # Causes the old sandbox adds itself, which the shared dictionary (upstream's
+      # collect_review_causes) does not hold: below_archive_floor (HF-036, for a document
+      # HF-035's archive floor parked; local-mailroom-sandbox src/mailroom_sandbox/
+      # vendor_hotfixes.py) and near_empty (the governor's near-empty park; src/mailroom_sandbox/
+      # eval/runners.py). Both are known causes in the sandbox's own job/gate_causes.py.
+      extra_values: [below_archive_floor, near_empty]
+      # The record importer keeps a token of up to 80 characters and stores a longer one as
+      # its digest ({sha256, chars}); a decision point's composite cause can be that long.
+      # A digest passes: its value cannot be looked up, and it was a string when written.
+      opaque_keys: [sha256, chars]
+    description: >-
+      Every review cause an item names, on any stage, is a key of the review_causes
+      dictionary (mailroom_dictionaries, supplied by the caller and hashed into the report,
+      deprecated keys included), one of the sandbox's own causes above, or a decision point's
+      composite token, which is checked on its shape only (its inner cause is not looked up).
+      Output class: an unknown cause scores 0, and a misspelt, empty or invented cause can
+      no longer stand in for a real one.
+
+  - id: S9.document_terminal
+    stage: S9
+    severity: warning
+    class: integrity
+    check: required_event
+    match: {kind: [output, error], node: [item]}
+    description: Every document reached an item result (a run stopped early leaves some without).
+
+  # --- run scope (new in v2) -------------------------------------------------------------
+
+  - id: S0.run_has_documents
+    stage: S0
+    severity: error
+    class: integrity
+    check: min_documents
+    params: {min: 1}
+    description: >-
+      The run holds at least one document, listed in its header or seen in its events.
+      Regression (v1): a run with no documents and no events reported ok with 0 documents,
+      so a reader could score an empty run as a clean one. A failure here refuses the run.
+
+  - id: S0.documents_listed
+    stage: S0
+    severity: error
+    class: integrity
+    check: documents_listed
+    description: >-
+      Every document that has events is one the run header lists (document_ids); the
+      importer writes the header from the same dataset rows, so an unlisted document means
+      the record does not hold the run it says it does. The document leaves the headline.
+
+  - id: S0.import_torn_lines
+    stage: S0
+    severity: warning
+    class: integrity
+    check: run_event_empty
+    match: {kind: [handoff], node: [import]}
+    params: {path: payload.skipped_torn_lines}
+    description: >-
+      The import skipped no torn line. The importer records a JSONL line cut short (a run
+      stopped mid-write) on a first "_run" event, as file names and byte counts; this warns
+      when there is one, since the skipped rows are missing from the record.
+
+  # The run header's provenance. The importer names what the folder did not capture in
+  # ImportResult.absent_fields, which the record does not store; these rules read the header
+  # fields that absence leaves null, empty or a placeholder. Warnings: the run can still be
+  # scored, but it cannot be tied to the prompts, models, code or spec that produced it.
+
+  - id: S0.run_backend
+    stage: S0
+    severity: warning
+    class: integrity
+    check: header_field
+    params: {path: backend, placeholders: [unknown]}
+    description: The header names the backend the run used (the importer writes "unknown" when the spec lock has none).
+
+  - id: S0.run_agent_models
+    stage: S0
+    severity: warning
+    class: integrity
+    check: header_field
+    params: {path: agent_models}
+    description: The header maps each agent to the model it ran on.
+
+  - id: S0.run_prompt_hashes
+    stage: S0
+    severity: warning
+    class: integrity
+    check: header_field
+    params: {path: prompt_hashes}
+    description: The header records the hash of each agent's prompt, so the prompt that actually ran is known.
+
+  - id: S0.run_code_version
+    stage: S0
+    severity: warning
+    class: integrity
+    check: header_field
+    params: {path: code_version}
+    description: The header names the commit of the code that ran.
+
+  - id: S0.run_spec_hash
+    stage: S0
+    severity: warning
+    class: integrity
+    check: header_field
+    params: {path: source.spec_hash}
+    description: The header's source map keeps the hash of the run spec it was launched from.

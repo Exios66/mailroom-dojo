@@ -26,6 +26,12 @@ Every notable change to this workspace, newest first. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **common:** Stage contracts gain run-scope rules (legacy contract v2): an empty run is
+  refused instead of reported clean, a document missing from the run header leaves the
+  headline, and torn import lines and missing provenance in the header are warned about.
+
 ### Changed
 
 - **governance:** The label rules name the one sanctioned held-out use, the subclass

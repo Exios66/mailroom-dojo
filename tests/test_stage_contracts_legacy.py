@@ -1,8 +1,9 @@
 """The legacy stage contract over a real import of the record's synthetic sandbox fixture.
 
-Imports the fixture folder with mailroom_record's importer, checks it against
-``config/contracts/stages/legacy/v1.yaml``, then breaks one event per rule and checks that
-exactly that rule fails, so every rule in the shipped contract is shown able to fail.
+Imports the fixture folder with mailroom_record's importer, checks it against the newest
+contract, ``config/contracts/stages/legacy/v2.yaml``, then breaks one event (or the run
+header) per rule and checks that exactly that rule fails, so every rule in the shipped
+contract is shown able to fail. v1 stays on disk unchanged; one test pins that.
 """
 
 from __future__ import annotations
@@ -24,7 +25,8 @@ from mailroom_record.importer.sandbox_run import import_sandbox_run
 from mailroom_record.log import EventLog
 
 ROOT = Path(__file__).resolve().parents[1]
-CONTRACT = ROOT / "config/contracts/stages/legacy/v1.yaml"
+CONTRACT = ROOT / "config/contracts/stages/legacy/v2.yaml"
+CONTRACT_V1 = ROOT / "config/contracts/stages/legacy/v1.yaml"
 FIXTURE = ROOT / "packages/record/tests/fixtures/sandbox_run_min"
 
 Event = dict[str, Any]
@@ -146,6 +148,54 @@ BREAKS: dict[str, Callable[[list[Event]], None]] = {
 }
 
 
+# Run-scope breaks change the run header, the run's own events or both.
+def _empty_run(run: Event, events: list[Event]) -> None:
+    run["document_ids"] = []
+    events.clear()
+
+
+def _unlisted(run: Event, events: list[Event]) -> None:
+    run["document_ids"] = run["document_ids"][1:]
+
+
+def _torn(run: Event, events: list[Event]) -> None:
+    events.append(
+        {
+            "run_id": run["run_id"], "doc_id": "_run", "seq": 0, "kind": "handoff", "node": "import",
+            "payload": {"floor": "import", "skipped_torn_lines": [{"file": "nodes.jsonl", "bytes": 12}]},
+        }
+    )  # fmt: skip
+
+
+def _header(**changes: Any) -> Callable[[Event, list[Event]], None]:
+    def apply(run: Event, events: list[Event]) -> None:
+        for path, value in changes.items():
+            *parents, leaf = path.split("__")
+            target = run
+            for key in parents:
+                target = target[key]
+            if value is _DROP:
+                del target[leaf]
+            else:
+                target[leaf] = value
+
+    return apply
+
+
+_DROP = object()
+
+RUN_BREAKS: dict[str, Callable[[Event, list[Event]], None]] = {
+    "S0.run_has_documents": _empty_run,
+    "S0.documents_listed": _unlisted,
+    "S0.import_torn_lines": _torn,
+    "S0.run_backend": _header(backend="unknown"),
+    "S0.run_agent_models": _header(agent_models={}),
+    "S0.run_prompt_hashes": _header(prompt_hashes={}),
+    "S0.run_code_version": _header(code_version=None),
+    "S0.run_spec_hash": _header(source__spec_hash=_DROP),
+}
+
+
 def test_imported_fixture_meets_the_legacy_contract(imported: tuple[Event, list[Event]]) -> None:
     """A clean import passes every rule, and every rule looked at something."""
     run, events = imported
@@ -157,23 +207,31 @@ def test_imported_fixture_meets_the_legacy_contract(imported: tuple[Event, list[
 
 def test_every_shipped_rule_has_a_break_case() -> None:
     """A rule added to the contract without a break case here fails this test."""
-    assert {r.id for r in load_contract(CONTRACT).rules} == set(BREAKS)
+    assert {r.id for r in load_contract(CONTRACT).rules} == set(BREAKS) | set(RUN_BREAKS)
 
 
-@pytest.mark.parametrize("rule_id", sorted(BREAKS))
+@pytest.mark.parametrize("rule_id", sorted(BREAKS) + sorted(RUN_BREAKS))
 def test_each_rule_catches_its_break(imported: tuple[Event, list[Event]], rule_id: str) -> None:
-    """Breaking one event for a rule fails that rule and no other."""
+    """Breaking one event, or the run header, for a rule fails that rule and no other."""
     run, events = imported
-    broken = copy.deepcopy(events)
-    BREAKS[rule_id](broken)
-    report = _check(run, broken)
+    broken_run, broken = copy.deepcopy(run), copy.deepcopy(events)
+    if rule_id in RUN_BREAKS:
+        RUN_BREAKS[rule_id](broken_run, broken)
+    else:
+        BREAKS[rule_id](broken)
+    report = _check(broken_run, broken)
     failed = {r.rule_id for r in report.results if r.failed}
     assert failed == {rule_id}
     result = next(r for r in report.results if r.rule_id == rule_id)
     assert report.ok is (result.severity == "warning")
     blocking = result.severity == "error"
-    assert len(report.excluded_documents()) == (1 if blocking and result.rule_class == "integrity" else 0)
-    assert len(report.zeroed_documents()) == (1 if blocking and result.rule_class == "output" else 0)
+    on_document = not result.run_failed
+    excluded = 1 if blocking and on_document and result.rule_class == "integrity" else 0
+    assert len(report.excluded_documents()) == excluded
+    assert len(report.zeroed_documents()) == (
+        1 if blocking and on_document and result.rule_class == "output" else 0
+    )
+    assert report.run_errors() == ((rule_id,) if blocking and result.run_failed else ())
 
 
 # The class of each shipped rule, pinned here rather than read from the contract, so a rule
@@ -193,12 +251,59 @@ SHIPPED_CLASSES = {
     "S6.review_has_cause": ("output", "error"),
     "S6.review_cause_known": ("output", "error"),
     "S9.document_terminal": ("integrity", "warning"),
+    "S0.run_has_documents": ("integrity", "error"),
+    "S0.documents_listed": ("integrity", "error"),
+    "S0.import_torn_lines": ("integrity", "warning"),
+    "S0.run_backend": ("integrity", "warning"),
+    "S0.run_agent_models": ("integrity", "warning"),
+    "S0.run_prompt_hashes": ("integrity", "warning"),
+    "S0.run_code_version": ("integrity", "warning"),
+    "S0.run_spec_hash": ("integrity", "warning"),
 }
+# v1's rules, ids only: v1 is never edited in place (a changed rule is a new version).
+V1_RULES = set(SHIPPED_CLASSES) - set(RUN_BREAKS)
 
 
 def test_each_shipped_rule_has_its_pinned_class_and_severity() -> None:
     """A rule's class and severity change only with this table."""
     assert {r.id: (r.rule_class, r.severity) for r in load_contract(CONTRACT).rules} == SHIPPED_CLASSES
+
+
+def test_v1_stays_as_released_and_v2_keeps_its_rules_unchanged() -> None:
+    """A released contract version is never edited in place; v2 only adds run-scope rules."""
+    v1, v2 = load_contract(CONTRACT_V1), load_contract(CONTRACT)
+    assert (v1.version, v2.version) == (1, 2)
+    assert {r.id for r in v1.rules} == V1_RULES
+    assert [r for r in v2.rules if r.id in V1_RULES] == list(v1.rules)
+
+
+def test_an_empty_run_is_refused_not_reported_clean(imported: tuple[Event, list[Event]]) -> None:
+    """regression (v1): a run with no documents and no events reported ok with 0 documents."""
+    run, _ = imported
+    empty = {**run, "document_ids": []}
+    old = check_run(load_contract(CONTRACT_V1), empty, [], vocabularies=VOCABULARIES)
+    assert old.ok and old.documents == 0  # the v1 behaviour this version closes
+    report = _check(empty, [])
+    assert not report.ok
+    assert report.run_errors() == ("S0.run_has_documents",)
+    assert report.to_dict()["run_errors"] == ["S0.run_has_documents"]
+    assert "run refused by: S0.run_has_documents" in _cli().render(report)
+
+
+def test_a_real_import_with_a_torn_line_warns(tmp_path: Path) -> None:
+    """The importer's own skipped_torn_lines event (not a hand-made one) trips the warning."""
+    src = _clean_fixture(tmp_path / "src")
+    with (src / "nodes.jsonl").open("a") as f:
+        f.write('{"doc": "DOC-00000000000000a1", "node": "class')  # a run stopped mid-write
+    blobs = BlobStore(tmp_path / "rec")
+    log = EventLog(tmp_path / "rec", blobs)
+    run_id = import_sandbox_run(src, log, blobs).run_id
+    events = [e.model_dump(mode="json") for e in log.iter_events(run_id)]
+    report = _check(log.read_run(run_id).model_dump(mode="json"), events)
+    assert {r.rule_id for r in report.results if r.failed} == {"S0.import_torn_lines"}
+    assert report.ok and not report.run_errors()
+    torn = next(r for r in report.results if r.rule_id == "S0.import_torn_lines")
+    assert [(f.doc_id, f.reason) for f in torn.examples] == [(None, "not_empty")]
 
 
 @pytest.mark.parametrize(
