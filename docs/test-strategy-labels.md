@@ -243,3 +243,39 @@ count, the dataset-spelling lookup dropped, the names check dropped from the rep
 a candidate's stability not computed, and the missing-name check dropped; and, for the
 family-rules row, `pooled_exclude_sets` dropped at either caller of `resamples`, or
 `counted_tiers` dropped at the calibration sweep's.
+
+## Label EDA (`mailroom_labels.eda`, the label EDA notebook)
+
+`mailroom_labels.eda` (`data`, `config`, `profiling`, `cooccurrence`, `clauses`, `families`,
+`review`, `digest`), `packages/labels/scripts/label_eda_report.py`,
+`config/clients/mailroom-dataset/label-eda.yaml` and `docs/notebooks/label-eda/label-eda.ipynb`;
+tests in `test_eda_data.py`, `test_eda_profiling.py`, `test_eda_cooccurrence.py`,
+`test_eda_clauses.py`, `test_eda_families.py`, `test_eda_review.py`, `test_eda_digest.py` and
+`test_eda_notebook.py`. Unit cases use synthetic rows (`labels_testkit.eda_data`) or the
+synthetic four-layer set; the committed-data cases read the committed configuration and labels
+only, and never write under the workspace.
+
+| Claim | Test |
+| --- | --- |
+| Held-out is never read: a document of an excluded set never reaches a row and is refused by id; a request for an excluded set is refused, for a committed revision before any label is read; the excluded sets are the evidence rules' `pooled_exclude_sets`; a retired member counts in its own bucket | `test_held_out_documents_never_reach_a_row_and_are_refused_by_id`, `test_a_request_for_an_excluded_set_is_refused`, `test_the_committed_exclusion_is_the_evidence_rules_and_refused_before_loading`, `test_a_committed_held_out_document_is_refused`, `test_a_retired_member_counts_in_its_retired_bucket_and_can_be_excluded` |
+| Valued is the field evidence report's test (populated and not empty), and the EDA's labelled and valued counts equal the committed report's for every class and field | `test_valued_means_populated_and_not_empty`, `test_a_documented_absence_is_labelled_not_valued`, `test_valued_counts_match_the_committed_field_evidence_report` |
+| A misspelt excluded set, an unknown counted set and a document with no set are configuration errors; an overlay snapshot is read on the committed Hub snapshot | `test_configuration_errors`, `test_a_revision_resolves_to_its_snapshots`, `test_an_unknown_revision_is_a_configuration_error` |
+| Completeness bands at their edges; each quality flag fires on its field only; completeness counts only the offering subclasses; a profile shows value tokens, never values (positive control) | `test_a_share_lands_in_its_completeness_band`, `test_each_quality_flag_fires_on_its_field_only`, `test_completeness_counts_only_the_subclasses_offering_the_field`, `test_a_profile_shows_value_tokens_never_values` |
+| Phi and lift on known tables; pairs count only known documents inside the share band; average linkage by mean phi, independent of pair order; within-subclass phi skips small subclasses | `test_eda_cooccurrence.py` |
+| CUAD: an empty or all-empty mapping is unlabelled and never dilutes a share; MAUD: an answer is a stable token whatever the order of its valid classes, never its text; Cramer's V on known tables; unknown consideration stays out of V and small cells are flagged; the core test needs every large subclass; subclass profiles | `test_eda_clauses.py` |
+| Families use the derivation's uniting rules (gap, lift, quorum); a member not offered counts at zero and the outside pools offering subclasses only; a CUAD item counts annotated contracts only; a subclass add is a family of one | `test_eda_families.py` |
+| The catalog lists every committed snapshot and set; a diff counts cells, never values; a planned set names its problems; writing appends only a clean plan to an unchanged file; a command writing to a committed snapshot folder only compares | `test_eda_review.py` |
+| The settings refuse a malformed file; the committed digest equals a fresh build; it counts no held-out document and reproduces the cross-checked numbers (306 CUAD contracts, channel's Post-Termination Services failing at lift 1.44, 93 mergers, demand action_items 24 of 43 at lift 1.44); no machine path; `--check` fails on a missing or stale digest | `test_eda_digest.py` |
+| The committed notebook has no outputs, execution counts, machine paths or functions of its own, calls the module, and keeps its write flag off (with a positive control per rule) | `test_eda_notebook.py` |
+
+Mutations shown red (one each, restored): the held-out skip dropped, the excluded-set refusal
+dropped, the committed refusal moved after loading, valued ignoring empty values, the overlay not
+read on the Hub, the top band edge made inclusive, placeholders matched case-sensitively,
+completeness over every document, a value printed instead of its token, unknown items counted in
+a pair, a missing pair counted as phi 1, an all-empty CUAD mapping read as labelled, an unlabelled
+contract counted in a share, a MAUD token by position in `valid_classes`, unknown consideration
+kept in V, the core test on small subclasses, every document counted as labelled in a family, an
+unlabelled contract counted in a family, the single-snapshot layer check dropped, the write
+ignoring a changed file, added and removed swapped in a diff, the digest listing five pairs, the
+config's family overlap allowed, `--check` always passing, the notebook output check dropped, and
+the notebook's write flag turned on.
