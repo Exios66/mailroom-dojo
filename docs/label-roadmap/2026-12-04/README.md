@@ -31,8 +31,46 @@ schema class. `out_dir` must be outside every git repository: the script refuses
 
 The script writes a second file, `silver_promotion_queue.csv`, one row per promotion candidate. It
 holds document ids and the raw label value of each cell, which is document content. It is a local
-working file: never commit it (`.gitignore` lists it as a backstop). Only
-`silver_gap_catalog.csv` is committed.
+working file: never commit it (`.gitignore` lists it as a backstop). It is kept in the project's
+shared files (`core-labels-rc19/silver_promotion_queue.csv`, 9,575 rows, sha256 first 12
+`2682d9d607b1`). What is committed from it is the key file below.
+
+## The promotion queue, without values
+
+`silver_promotion_queue_keys.csv` is the work list for the label repair and promotion campaign
+(#25): one row per promotion candidate in `pool`, `calibration` or `dev`, 7,474 rows. It carries
+no label value. To review a candidate, look up its value in the private queue by `doc_id` and
+`field` (that pair is unique in both files).
+
+Built with `python3 -I docs/label-roadmap/2026-12-04/promotion_queue_keys.py <silver_promotion_queue.csv>
+config/clients/mailroom-dataset/splits/runbook-v2 config/clients/mailroom-dataset/extraction-schema
+<out.csv>` from the repository root, on `main` at `81ad5be9`. The script:
+
+- drops the `value` column;
+- leaves out the 2,101 rows on held-out documents (2,078 in `heldout`, 23 in
+  `heldout-retired`), reading the split from the committed runbook-v2 files, and stops if the
+  queue's own set column disagrees with them (it agrees on every row). A held-out row must never
+  feed a promotion (`.claude/rules/label-work.md`), so the campaign works from this file only;
+- renames the queue's `core_role` to `core_role_v1` (the sandbox's core fields v1, PR #603) and
+  adds the field's role in the newest lineage file of its subclass on `main`:
+  `schema_role` (`core`, `family_add`, `subclass_add`, `candidate` or `not_in_schema`),
+  `schema_status` (`confirmed`, `provisional` or `proposed`) and `schema_lineage` (the lineage
+  id, for example `contract/affiliate@v2`).
+
+| `schema_role` | `schema_status` | Rows |
+|:--|:--|--:|
+| `core` | `provisional` | 2,728 |
+| `core` | `confirmed` | 23 |
+| `family_add` | `provisional` | 540 |
+| `candidate` | `proposed` | 272 |
+| `not_in_schema` | | 3,911 |
+
+By set: 3,458 `dev`, 2,918 `calibration`, 1,098 `pool`. The rows for the core extraction fields
+are the 3,291 with `schema_role` `core` or `family_add`; the 272 `candidate` rows are proposed
+subclass adds, and `not_in_schema` rows are admission candidates at most (#25, section 3).
+Every row is still silver: a candidate becomes gold only through a signed gold gate round
+(ADR-0011), and the promotion rule itself is pending an owner ruling (#25). A rebuild after a new
+lineage version reaches `main` changes the schema columns; record the commit it ran on here.
 
 ## Tiers and the promotion rule
 

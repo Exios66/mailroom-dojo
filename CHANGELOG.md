@@ -26,6 +26,13 @@ Every notable change to this workspace, newest first. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **labels:** The rc.19 silver promotion queue is in the repository as a values-free work list
+  for the label repair campaign: 7,474 candidates with their sources and their role in the
+  current extraction schemas; held-out documents are left out and the label values stay
+  private. ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
+
 ### Changed
 
 - **governance:** The label rules name the one sanctioned held-out use, the subclass
