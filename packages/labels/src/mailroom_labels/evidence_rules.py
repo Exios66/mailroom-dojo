@@ -20,8 +20,10 @@ measures:
   (``dev``). Each bar is scaled to the scope's documents, ``clamp(ceil(share_of_documents *
   documents), floor, cap)``: the class's verified documents for a class-scoped field, the
   subclass's for a subclass-scoped one, and for a set bar the scope's documents in that set.
-  Since rules version ``2026-12-05.2`` (the owner's ruling of 2026-12-05) the scope's documents
-  are those of the pooled sets only, ``pooled_exclude_sets`` left out, as in the valued counts.
+  This code counts the scope's documents in the pooled sets only, ``pooled_exclude_sets`` left
+  out, as in the valued counts (the owner's ruling of 2026-12-05); rules ``2026-12-05.2`` is the
+  first rules file written for it. The rules file does not switch it: an older rules file read
+  by this code gets the pooled bars too.
 - ``unconfirmed_by_truth``: the unweighted valued count in the ``confirming_tiers`` (gold and
   ground truth) is below the scope's confirming bar, scaled the same way. Silver supports a
   field but never confirms it, however much there is.

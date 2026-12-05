@@ -108,7 +108,7 @@ subclass (#68, `bb8414b`, registry schema `mailroom.thresholds/v2`) is on `main`
 
 The evidence rules count only `pool`, `calibration` and `dev` since #78 (`463aea1`, the MAUD
 and CUAD plan's Task 0), with the re-derived lineages above. Ahead, in the plans' order:
-the evidence bars sized on those sets too (the owner's 2026-12-05 decision; ahead of `main` on `claude/project-thread-zdwhvx-bars`, no PR yet); G4 (the rc.19 staged import); G5
+the evidence bars sized on those sets too (the owner's 2026-12-05 decision; ahead of `main` on `claude/project-thread-zdwhvx-bars`, PR #93); G4 (the rc.19 staged import); G5
 part 2 (generated labeler and reviewer prompts); G6 to G9 (gate rounds, the labeling
 benchmark, admission on gold, round one); core plan steps 4 to 7; the MAUD and CUAD build,
 which replace the merger and contract placeholders. The full checklist is in tracking issue

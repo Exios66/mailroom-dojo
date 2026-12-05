@@ -468,7 +468,11 @@ def resample_row(
     Pass the report's ``pooled_exclude_sets`` too (``mailroom_labels.evidence``): a drawn
     document of one of those sets counts in its set's columns only, never in the pooled
     ``labelled``, ``valued`` and ``valued_by_tier``, as the report counts it. The empty default
-    reads a report that pooled every set, which is what a report without the key did."""
+    reads a report that pooled every set, which is what a report without the key did.
+
+    Because each draw redraws ``documents_by_set``, a resample's pooled document count varies
+    from draw to draw, and with it the scaled bars and the family ``member_min_docs``
+    eligibility that are sized on it; the stability bootstrap judges them per draw."""
     documents = row["documents"]
     cells: list[tuple[str, str]] = []
     weights: list[float] = []

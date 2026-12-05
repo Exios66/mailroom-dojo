@@ -18,8 +18,8 @@ mappings are read-only.
 
 A field the owner has ruled out of the contracts is named under the top-level ``withheld``
 mapping, ``<class>.<field>`` to one line giving the ruling and how the field can return. The
-loader refuses a withheld key that is not a profile field, a blank reason, and a field that is
-both withheld and contracted. ``missing_contracts`` names every key without a contract, withheld
+loader refuses a withheld key that is not a profile field, a blank or multi-line reason, and a
+field that is both withheld and contracted. ``missing_contracts`` names every key without a contract, withheld
 or not; ``uncovered_fields`` also leaves out the withheld ones, so a coverage check (every
 candidate the field evidence report names has a contract or a recorded ruling) passes on a
 withheld field only while the owner's ruling is on record in the file, and fails on any other
@@ -452,7 +452,7 @@ def _withheld(
             problems.append(f"withheld.{key}: a withheld field has no contract; remove one of the two")
             continue
         text = _text(reason, f"withheld.{key}", problems)
-        if text and "\n" in text:
+        if text and len(text.splitlines()) > 1:
             problems.append(f"withheld.{key}: the reason must be one line")
         elif text:
             out[key] = text

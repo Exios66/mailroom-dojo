@@ -368,6 +368,10 @@ def test_a_candidate_with_neither_a_contract_nor_a_withheld_entry_is_missing(
             "withheld.correspondence.recipient: the reason must be one line",
         ),
         (
+            {"correspondence.recipient": "Owner ruling.\rA second line."},
+            "withheld.correspondence.recipient: the reason must be one line",
+        ),
+        (
             ["correspondence.recipient"],
             "withheld: must map <class>.<field> to the owner's ruling that withholds it",
         ),
@@ -378,6 +382,7 @@ def test_a_candidate_with_neither_a_contract_nor_a_withheld_entry_is_missing(
         "not-class-dot-field",
         "blank-reason",
         "multi-line-reason",
+        "carriage-return-reason",
         "not-a-mapping",
     ],
 )
