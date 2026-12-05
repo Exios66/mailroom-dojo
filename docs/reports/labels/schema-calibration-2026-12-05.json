@@ -11,21 +11,21 @@
   },
   "derivation_rules": {
    "name": "derivation-rules.yaml",
-   "sha256": "96d638c659fed96e726310e2351c018617cbe99ce77ad54ee8538aa566365a7e",
-   "version": "2026-12-04.3",
+   "sha256": "6f5bfb2d54bc6e20354126a14d592318ce104abb0940639df16bc495979e2723",
+   "version": "2026-12-05.1",
    "status": "provisional"
   },
   "evidence_rules": {
    "name": "evidence-rules.yaml",
-   "sha256": "050bfd1c504d56a02893cd74bf62dfad65b8b3493d8cd120c7334b7bba0b4a18"
+   "sha256": "c62ca709965f175de1ca45166163ad6188fa8fbb7f1e83bb5b536d20dab2cd79"
   },
   "contracts": {
    "name": "contracts.yaml",
-   "sha256": "e8ddc9357229c5e7ba46e6f51f35c7a72d7185116b407beb5162e10a349b41c0"
+   "sha256": "99dc4f36e6d7715526520b92032cac67f8fa849c1053ccb7b2234dc27b4dbb9f"
   },
   "evidence_report": {
    "name": "field-evidence-2026-12-05.json",
-   "sha256": "f01766b9c4160754862c3cb095c60decdeb7fe4c3c378ebfc9ea7b684a84d02f"
+   "sha256": "56eeb4d4100eadd258d9dc8163a8e0d0fb40b033b43615e0f8278840338639e4"
   }
  },
  "method": {
