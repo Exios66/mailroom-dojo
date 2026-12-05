@@ -7,7 +7,7 @@ workspace, adapted from the `local-mailroom-sandbox` one, for experimental runs,
 interfacing and the full assistive command set; the owner's answers of 2026-12-05 are under
 "Owner decisions").
 **Design:** [`2026-12-02-launcher-operator-tools-plan.md`](../plans/2026-12-02-launcher-operator-tools-plan.md) (the operator viewers and their build order)
-**Related:** [the master design](../specs/2026-11-18-lean-rewrite-design.md) (R5 providers, R7 CLI and TUI, R9 one-way dependencies); [`2026-11-18-launcher-inventory.md`](../plans/2026-11-18-launcher-inventory.md) (section 3.4, the fate of each sandbox command group; chunks L1 to L9); [`2026-11-18-workspace-port-design.md`](../plans/2026-11-18-workspace-port-design.md) (owner decision 5: the run driver waits for the engine); [`2026-12-04-mailroom-mcp-gateway-design.md`](../plans/2026-12-04-mailroom-mcp-gateway-design.md) (section 5: the gateway, the CLI and the TUI call the same package APIs); [ADR-0007](0007-shared-leaf-packages.md); [ADR-0013](0013-the-policy-file-is-the-graph.md); [ADR-0021](0021-development-staging-main-promotion.md). Issue #75 carries the build steps; the MCP gateway tracker #37 links to it.
+**Related:** [the master design](../specs/2026-11-18-lean-rewrite-design.md) (R5 providers, R7 CLI and TUI, R9 one-way dependencies); [`2026-11-18-launcher-inventory.md`](../plans/2026-11-18-launcher-inventory.md) (section 3.4, the fate of each sandbox command group; chunks L1 to L9); [`2026-11-18-workspace-port-design.md`](../plans/2026-11-18-workspace-port-design.md) (owner decision 5: the run driver waits for the engine); [`2026-12-04-mailroom-mcp-gateway-design.md`](../plans/2026-12-04-mailroom-mcp-gateway-design.md) (section 5: the gateway, the CLI and the TUI call the same package APIs); [ADR-0006](0006-importing-sandbox-runs.md); [ADR-0007](0007-shared-leaf-packages.md); [ADR-0013](0013-the-policy-file-is-the-graph.md); [ADR-0021](0021-development-staging-main-promotion.md). Issue #75 carries the build steps; the MCP gateway tracker #37 links to it.
 
 ## Context
 
@@ -75,6 +75,9 @@ engine (owner decision 5 of 2026-11-18), so until then the launcher works over i
    | `backend` | doctor, Compose up and down, local model weights, Modal and vLLM helpers, tunnels | `doctor`, `up`, `down`, `health`, `pull-models`, `modal`, `vllm`, `tunnel`, `profiles`, `modal-matrix` |
    | `data` | dataset pull, sample, prepare (read-only toward the Hub) | `datasets`, `hf` |
    | `config` | read views of prompt sets, the agent-to-model map, policies and contracts | `prompts`, `agents`, `cutover` |
+   | `score` | scorecards, comparisons, field reports and measures, each a call into the Dojo (decision 9) | `scorecard`, `metrics` read views, `rescore` |
+   | `contracts` | the stage contract check of a stored run (decision 9) | none (new) |
+   | `gateway` | serve, deploy and list the MCP gateway's tools (decision 9) | none (new) |
    | `view` | watch, board, floor, beacon, the interactive shell | `watch`, `web`, `dev`, `board`, `floor`, `beacon`, `tui` |
    | `commands` | the registry itself: list, show, check (decision 2) | `scripts/check_cli_surface.py` |
 
@@ -84,7 +87,8 @@ engine (owner decision 5 of 2026-11-18), so until then the launcher works over i
    `schemas`, `circleci`) are given a fate here:
    - **To another package's mounted group, never re-implemented:** `metrics` (apart from
      `estimate-suite`, above), `scorecard`, `rescore`, `report` and `pain-points` to the Dojo,
-     which is the one place a run is scored and reported; `splits` and `schemas` to the labels
+     which is the one place a run is scored and reported (reached through the mounted `dojo`
+     group or the launcher's `score` group of thin calls, decision 9); `splits` and `schemas` to the labels
      package, which owns the split assignments and the schema lineages; `review` to the desk;
      `pipeline` to the engine.
    - **Retired, not ported:** `traces`, `api`, `subagents`, `fetch-deps`, the snapshot group
@@ -180,6 +184,53 @@ engine (owner decision 5 of 2026-11-18), so until then the launcher works over i
    (section 3.4) makes its browser terminal the shell for the browser surfaces; whether that
    still holds is the operator tools plan's open question 1, which this record leaves to it.
    The registry is what any such shell's command modules list.
+
+9. **The CLI integrates with the Dojo and the MCP gateway through the same registry**
+   (owner requirement of 2026-12-05).
+   - **The Dojo scores; the CLI only asks it.** Every score, comparison or measure a command
+     shows comes from a Dojo public function, and imported sandbox runs are scored by the same
+     path (ADR-0006 import, then the Dojo), so the gateway's backward compatibility with the
+     sandbox scoring format holds on the command line too. Score commands run the stage
+     contract checker (`mailroom_common.contracts`) through the Dojo's optional checker
+     argument: `integrity` failures leave a document out of the headline and are counted
+     beside it by class, stage and reason; bad model output stays in and scores 0. A
+     scorecard printed without the checker says "contracts not checked".
+   - **Each gateway tool is a registry command.** The gateway (M3 onward, #40 to #43) builds
+     its tool list from the registry: a tool is a registered command with a `gateway` flag,
+     the same input and output schema, the same package call and the same effect class. The
+     surface check (decision 7) fails when a gateway tool has no registry command or the two
+     disagree on schema or effect class. The gateway server itself stays one layered server
+     wherever #17 places it (`packages/gateway/` recommended there); the registry is the
+     launcher's, and the gateway reads it as data.
+   - **Gating lines up.** `read` and `network-read` tools are open to the callers the
+     gateway's team table allows; `write-local` tools write only scratch or report files the
+     gateway design names (for example the restore drill's scratch store); `spend` tools
+     (`run_start`, `run_resume`, `classify_document`) pass the spend gate with the human
+     confirmation and initials the gateway collects (decision 5); `hosted-write` commands are
+     not gateway tools; `destructive` commands are never gateway tools.
+
+   | Command (planned) | Calls | Gateway tool | Effect class |
+   |:--|:--|:--|:--|
+   | `mailroom run list` | `mailroom_record` index | `runs_list` | `read` |
+   | `mailroom run status <run>` | record index and seals | `run_status` | `read` |
+   | `mailroom run trace <run> <doc>` | `mailroom_record` replay | `document_trace` | `read` |
+   | `mailroom run preflight <spec>` | launcher preflight, which runs `mailroom-dojo fit --check` | `run_preflight` | `write-local` (writes the preflight receipt the spend gate checks) |
+   | `mailroom run start <spec>`, `mailroom run resume <run>` | launcher spend gate, then the engine | `run_start`, `run_resume` | `spend` |
+   | `mailroom score run <run>` | Dojo `score_run` (#48), with the contract checker | `score_run` | `read` |
+   | `mailroom score compare <a> <b>` | Dojo paired comparison (#51) | `score_compare` | `read` |
+   | `mailroom score field <run> <class> <field>` | Dojo field report | `field_report` | `read` |
+   | `mailroom score measures` | the Dojo's measure catalogue | `measures_list` | `read` |
+   | `mailroom score report <run>` | the Dojo's own report command (D5 to D7) | none (a file writer) | `write-local` |
+   | `mailroom contracts check <run>` | `mailroom_common.contracts`, as `scripts/check_stage_contracts.py` does | `contracts_check_run` | `read` |
+   | `mailroom dojo fit [--check]` | the mounted `mailroom-dojo fit` | none | `write-local` (`--check`: `read`) |
+   | `mailroom gateway serve` | the gateway on loopback, local record | none | `write-local` |
+   | `mailroom gateway deploy` | the gateway on Compose or Modal (M5, #42) | none | `hosted-write` |
+   | `mailroom gateway tools` | the registry's gateway view | none | `read` |
+
+   The review tools (`review_*`) and the archive tools (`archive_*`, `delivery_status`) map
+   the same way onto the desk's and the archive's mounted groups when those exist. The
+   `score` group is a launcher group of thin calls into the Dojo; `mailroom dojo` stays the
+   Dojo's own mounted command line.
 
 ## Options considered
 
@@ -291,8 +342,9 @@ Issue #75 tracks these as steps C1 to C6.
 
 1. [ ] C1: launcher scaffold, the `mailroom` entry point, the registry with effect classes, the
    `mailroom.cli/v1` envelope, the surface check, and the mounted package command lines.
-2. [ ] C2: the read commands (runs, status, trace, scorecard) on the service layer the gateway's
-   M3 (#40) also calls; scorecards wait on `score_run` (#48).
+2. [ ] C2: the read commands (runs, status, trace) and the `score` and `contracts` groups on
+   the service layer the gateway's M3 (#40) also calls, with the gateway's tool list built
+   from the registry; scorecards wait on `score_run` (#48).
 3. [ ] C3: run spec, `run spec derive`, preflight and the spend gate (launcher L1 and L6).
 4. [ ] C4: backends through the run spec's alias: OpenRouter, Docker Compose, Modal with vLLM,
    local (launcher L2), each proven by a mock run with no spend.
