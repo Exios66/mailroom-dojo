@@ -566,7 +566,7 @@ folder (`.claude/`, `.github/`, `.circleci/`, `tools/governance/`).
 | `.claude/rules/test-suite-upkeep.md` | The bar a test must meet, and the regular suite review for speed, effectiveness and bloat. |
 | `.claude/rules/file-organization.md` | Where each kind of file goes, names, READMEs, moves, and the regular tidy review. |
 | `.claude/rules/wiki-upkeep.md` | The knowledge wiki as the first resource reference; its regular check and repairs. |
-| `.claude/rules/label-work.md` | Label tiers, the gold gate, never reading the held-out split, what stays out of the public repository, and the tracking issues. |
+| `.claude/rules/label-work.md` | Label tiers, the gold gate, never reading the held-out split (one named exception), what stays out of the public repository, and the tracking issues. |
 | `.claude/rules/roadmap-trackers.md` | The roadmap trackers (#21, #25, #52, #37) and the evidence map #45: read the tracker and its live-work table first, claim a step before starting it, record shipped work with its evidence. |
 | `.claude/rules/parallel-work.md` | Working beside other agents: who owns a step, open-PR and file-overlap checks, and the files that conflict most. |
 | `.claude/rules/promotion-flow.md` | The develop, staging and main pipeline (ADR-0021): base branches, promotion and release steps, hotfixes, the exempt footer line. |

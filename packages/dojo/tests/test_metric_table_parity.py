@@ -332,6 +332,8 @@ DESIGN_ROWS = frozenset(
         "log_chains_verified",
         "cost_estimate_to_billed_ratio",
         "fields_without_gold",
+        "routing_aurc",
+        "routing_aurc_optimal",
         *(f"{metric}_vs_gold" for metric in ("reviewer_class_accuracy", "reviewer_wrong_accept_upper_95")),
         *(f"{metric}_vs_gold" for metric in ("judge_verdict_accuracy", "judge_escalation_recall")),
         *(f"{metric}_vs_gold" for metric in ("arbiter_decision_accuracy", "arbiter_wrongful_accept_rate")),
@@ -531,6 +533,6 @@ def test_counts(table: MetricTable) -> None:
     assert len(table.headline_rows()) == 13  # bert_elapsed_ms is not ported
     assert {status: statuses.count(status) for status in set(statuses)} == {
         "implemented": 19,
-        "planned": 116,
+        "planned": 118,
         "not_ported": 86,
     }

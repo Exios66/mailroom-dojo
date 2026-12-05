@@ -141,7 +141,9 @@ def _model(inputs: DerivationInputs, cls: str) -> _Class:
                 view_entries.append(
                     FamilyEntry(
                         meta=meta,
-                        numbers=family_numbers(meta, by_sub, members, others),
+                        numbers=family_numbers(
+                            meta, by_sub, members, others, pooled_exclude_sets=pooled_exclude_sets_of(inputs)
+                        ),
                         evidence_failing=tuple(
                             family_evidence(meta, by_sub, members, inputs.evidence_rules, inputs.contracts)
                         ),
