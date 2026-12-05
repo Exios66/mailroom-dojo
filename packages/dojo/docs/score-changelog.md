@@ -583,8 +583,11 @@ the engine does. What the fit decides, and where its method lives:
 - A document is safe to archive when it is not a wrong archive and missed no key field;
   this is the threshold method design's definition of a correct archive, not a tunable. The
   signal check and the `review_all` decision use it alike.
-- Each class's cutoff minimises expected cost (the registry's `costs.*`), cross-fitted by
-  class with out-of-fold rates and Clopper-Pearson upper bounds (each with its sample size).
+- Each fitted class's cutoff minimises its own expected cost (the registry's `costs.*`),
+  cross-fitted by class with out-of-fold rates and Clopper-Pearson upper bounds (each with its
+  sample size). A pooled class (fewer than `method.min_documents` scorable rows) takes one cutoff
+  fitted on every class's rows; it minimises the pooled cost, so it may not minimise the class's
+  own.
 - A class gets no cutoff unless its score ranks safe documents above unsafe ones: the
   AUROC's one-sided lower bound must be above `method.signal_min_auroc_lower`.
 - An owner-set review ceiling (`policy.review_ceiling_share`) can lower a cutoff; the

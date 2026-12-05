@@ -294,7 +294,9 @@ class ClassFit:
     """One class's cutoff and its out-of-fold outcome.
 
     ``cutoff`` is fitted on all the rows its ``basis`` names (``None``: review all). Every
-    count, rate and cost is out of fold: ``n`` scorable documents (``unscorable`` ones are only
+    count, rate and cost is out of fold for a ``fitted`` or ``pooled`` class; a ``no_signal`` or
+    ``review_all`` class counts every row as reviewed, the policy it ships, so its rates are
+    those of reviewing all, not held-out estimates. The counts: ``n`` scorable documents (``unscorable`` ones are only
     counted), ``archived`` of them, ``wrong`` of those archives, ``reviewed``, the
     ``missed_key_fields`` the archives missed and ``missed_archives``, the archives that missed at
     least one. ``wrong_rate`` and ``missed_rate`` (``missed_archives`` per archive: a share of

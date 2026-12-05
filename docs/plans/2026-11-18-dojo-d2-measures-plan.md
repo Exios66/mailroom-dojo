@@ -50,7 +50,10 @@ behind the spend gate).
 
 > **Update 2026-12-04 (threshold method).** `mailroom-dojo fit` also reports a wrong-archive and
 > a review rate per class, out of fold with Clopper-Pearson bounds (threshold method plan, tasks
-> 2 to 6), but not over the same denominator as the review rate this table plans: the fit's
+> 2 to 6) for a class with a cutoff (`fitted` or `pooled`). A `no_signal` or `review_all` class
+> reports the rates of reviewing every scorable row (review rate 1, no wrong-archive rate since
+> nothing is archived): the policy it ships, not a held-out estimate. The rates are not over the
+> same denominator as the review rate this table plans: the fit's
 > per-class review rate is over scorable rows (unscorable documents enter only its per-million
 > projections), while this table's review rate is over all documents. D5's schema gates and
 > D6's outcomes produce the fit's `FitRow`s from sealed records; D7's comparison holds the
