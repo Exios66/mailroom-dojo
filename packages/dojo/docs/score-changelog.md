@@ -688,7 +688,7 @@ its old keys.
 
 ## Intended differences (G3b: label tier slices, 2026-12-05, #47)
 
-The metric table is `version: 4` (content hash `62a5be76ce5477ee70f45a76cfb2cca94baf07c5bcb65c7f6878b4a3eab68486`,
+The metric table is `version: 4` (content hash `1fa96637747571b867baeda44a844e9cb86124c8aecbe43c97fd04a8e90cb129`,
 was `316eec8718a4fe4d1ec46a9751ce0ef1bf9c924bde4415355207cd8f695f04e4` at version 3). No
 old id's meaning changes and no value an existing producer computes changes; what a measure
 may carry, and what a view may show, does. The model is the owner's of 2026-12-05,
@@ -754,6 +754,11 @@ label tier is a key of each result, not a separate row.
   computed on each stratum's unweighted counts, and that a population rate weighted by inverse
   sampling rates takes its interval from the Kish effective sample size (or a stratified
   method), never from the raw counts (a review finding: those bounds assume unweighted counts).
+  `labeling_distance`, `labeling_verdict_kappa`, `labeling_confidence_ece`,
+  `labeling_confidence_brier` and `labeling_confidence_reliability` each state their own
+  statistic over every reviewed cell, each audited cell weighted by the inverse of its
+  stratum's sampling rate; the four numbers take any interval from the Kish effective sample
+  size, and the reliability bins (a structure) carry none.
 - **Tests moved, not dropped.** G3's headline tests in `tests/test_metric_table.py` now call
   `check_for_view`, guarding the same behaviour: `test_a_headline_over_silver_or_unstated_labels_is_refused`
   became `test_a_headline_view_over_silver_or_unstated_labels_is_refused` (silver raises
