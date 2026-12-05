@@ -117,8 +117,10 @@ __all__ = [
 ]
 
 #: v2 since the judge band (PR #68): a band point holds ``low`` and ``high`` per class and
-#: subclass where a cutoff point holds one ``cutoff`` per class.
-SCHEMA = "mailroom.thresholds_fitted/v2"
+#: subclass where a cutoff point holds one ``cutoff`` per class. v3 since the field risk routing
+#: design (stage 1): every class and band fit also holds ``aurc`` and ``aurc_optimal``, the
+#: risk-coverage measures of its signal check's rows (report only; no cutoff changes).
+SCHEMA = "mailroom.thresholds_fitted/v3"
 #: The fitted file's key for the sha256 of its own body (every other key, as parsed back), so
 #: ``--check`` can tell a hand-edited file from the one the fit wrote.
 BODY_KEY = "body_sha256"
@@ -182,6 +184,7 @@ CODE_FILES = (
     "mailroom_dojo/statistics/bootstrap.py",
     "mailroom_dojo/statistics/calibration.py",
     "mailroom_dojo/statistics/cost.py",
+    "mailroom_dojo/statistics/risk_coverage.py",
     "mailroom_dojo/statistics/signal_check.py",
     "mailroom_dojo/values/summation.py",
 )

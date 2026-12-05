@@ -74,9 +74,8 @@ The runbook-v2 split assignments (`pool`, `calibration`, `dev`, `heldout`, plus 
     the replication check reads.
   - **Not an exception, owner-ruled (2026-12-05, tracker #21):** the evidence bars
     (`scope_measures`, `scope_failing`) and the family `member_min_docs` are sized on
-    `pool`, `calibration` and `dev` only (PR #93). Until that change is on `main`, those
-    three still count held-out documents: do not call a verdict that turns on them
-    held-out-free, and add no new reader of held-out document counts.
+    `pool`, `calibration` and `dev` only (on `main` since #93, evidence rules
+    `2026-12-05.2`). Add no new reader of held-out document counts.
 
   Reporting held-out in its own per-set columns, where it decides nothing, is allowed
   (Q9 of the design integration notes); loading the split list to drop or refuse held-out

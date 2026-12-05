@@ -246,6 +246,11 @@
    "direction": "lower",
    "name_rule": "none",
    "why": "fewer fields without gold is better; the name has no rule word"
+  },
+  "routing_aurc": {
+   "direction": "lower",
+   "name_rule": "none",
+   "why": "a lower area under the risk-coverage curve means fewer documents not safe to archive among those automated; the name has no rule word"
   }
  },
  "directions": {
@@ -469,6 +474,8 @@
   "log_chains_verified": "higher",
   "cost_estimate_to_billed_ratio": "none",
   "fields_without_gold": "lower",
-  "intake_class_accuracy": "higher"
+  "intake_class_accuracy": "higher",
+  "routing_aurc": "lower",
+  "routing_aurc_optimal": "none"
  }
 }

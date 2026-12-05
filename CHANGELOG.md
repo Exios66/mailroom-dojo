@@ -28,6 +28,11 @@ Every notable change to this workspace, newest first. The format follows
 
 ### Added
 
+- **dojo:** The threshold fit now reports each routing score's AURC (area under the
+  risk-coverage curve) beside its signal check, with a perfect ranking's AURC for scale, so
+  routing scores can be compared by how well they order documents for review; the fitted
+  file moves to `mailroom.thresholds_fitted/v3`
+  ([#92](https://github.com/Exios66/mailroom-dojo/pull/92)).
 - **labels:** The rc.19 silver promotion queue is in the repository as the label repair
   campaign's work list: 7,474 silver candidates with their values, sources and role in the
   current extraction schemas. Held-out documents are left out; committing the values is an
@@ -39,6 +44,17 @@ Every notable change to this workspace, newest first. The format follows
   replication check in schema derivation, and record the owner's rulings that pooled evidence
   counts and evidence bars leave held-out out.
   ([#69](https://github.com/Exios66/mailroom-dojo/pull/69))
+
+### Fixed
+
+- **labels:** The evidence bars and family member eligibility are sized on the pool,
+  calibration and dev documents only, as the pooled counts already were. The class bars
+  drop (contract 25 valued and 10 confirming, corporate_record 20 valued, correspondence
+  16 and insurance_claim 17 confirming, merger_agreement 10 valued), four corporate record
+  subclass fields clear `too_little_truth`, and no field changes status. `contracts.yaml`
+  gains a `withheld` record for fields kept out of the contracts by an owner ruling
+  (`instrument_kind`) and a provisional `officer_title` contract.
+  ([#93](https://github.com/Exios66/mailroom-dojo/pull/93))
 
 ## [0.0.1] - 2026-12-05
 

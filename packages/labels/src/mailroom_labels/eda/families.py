@@ -8,7 +8,8 @@ with the thresholds of ``derivation-rules.yaml``: the share gap, the lift, and t
 members (with at least ``family_member_min_docs`` documents) whose share reaches
 ``family_member_min_share``. Shares are valued over labelled documents; a member whose scoring
 profile does not offer the field counts at share zero, and the outside pools only the
-subclasses that offer it, exactly as in the derivation.
+subclasses that offer it, exactly as in the derivation. The rows already leave the excluded
+sets out, so ``family_numbers`` is passed ``EdaData.excluded_sets`` and subtracts nothing.
 
 This module checks the uniting rules only. It does not apply the evidence rules at family
 scope, the field contract requirement, the calibration stability or the held-out replication a
@@ -129,7 +130,7 @@ def family_check(
     """One item against one family (see the module docstring)."""
     counts, meta = subclass_counts(data, doc_class, item, clause_field=clause_field)
     others = [s for s in counts if s not in members]
-    numbers = family_numbers(meta, counts, list(members), others)
+    numbers = family_numbers(meta, counts, list(members), others, pooled_exclude_sets=data.excluded_sets)
     member_docs = sum(counts.get(m, {}).get("documents", 0) for m in members)
     return {"item": item, "member_documents": member_docs, **_result(numbers, policy)}
 
@@ -173,7 +174,7 @@ def subclass_add_check(
     counts, meta = subclass_counts(data, doc_class, item, clause_field=clause_field)
     row = counts.get(subclass, {"labelled": 0, "valued": 0, "documents": 0})
     others = [s for s in counts if s != subclass]
-    numbers = family_numbers(meta, counts, [subclass], others)
+    numbers = family_numbers(meta, counts, [subclass], others, pooled_exclude_sets=data.excluded_sets)
     return {
         "subclass": subclass,
         "item": item,
