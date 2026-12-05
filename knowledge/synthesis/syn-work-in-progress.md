@@ -41,7 +41,7 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| (this PR) | `claude/project-thread-pr4xng` | The offline intake classifier in the Dojo (`mailroom_dojo.intake_classifier`, `mailroom-dojo intake-classifier train`, `diagnose`, `disagree`): diagnostics and a class-level disagreement check against a sorter run, never a prompt input; a documents or sorter file naming a held-out document is refused; tracked on issue #79 | Its review and the owner's merge go-ahead |
+| #88 | `claude/project-thread-pr4xng` | The offline intake classifier in the Dojo (`mailroom_dojo.intake_classifier`, `mailroom-dojo intake-classifier train`, `diagnose`, `disagree`): diagnostics and a class-level disagreement check against a sorter run, never a prompt input; a documents or sorter file naming a held-out document is refused; tracked on issue #79 | Its review and the owner's merge go-ahead |
 | #87 | `cursor/readme-overhaul-f3a6` (`7b96af9`, draft) | `README.md`: what the workspace does today | Draft; its reviews |
 | #86 | `cursor/bundled-signatories-f3a6` (`78bfe40`) | Prompts: read a signature on every record in a bundled filing | Its reviews and the owner's merge go-ahead |
 | #84 | `cursor/pooled-exclude-guard-f3a6` (`de08dc6`, stacked on #78) | Labels: refuse a report whose pooled sets disagree with the rules | #78, then its reviews |
