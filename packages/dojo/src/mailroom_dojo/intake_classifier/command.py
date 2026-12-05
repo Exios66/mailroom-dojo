@@ -210,7 +210,10 @@ def _evaluate(arguments: argparse.Namespace) -> int:
     )
     if not documents:
         raise ConfigError(f"no {arguments.split_set} document is in --docs")
-    predictions = model.predict([d.text for d in documents])
+    try:
+        predictions = model.predict([d.text for d in documents])
+    except ValueError as error:  # names the fault, never a value
+        raise ConfigError(f"not a usable model file: {error}", path=arguments.model) from error
     report: dict[str, Any] = {
         "set": arguments.split_set,
         "level": level,

@@ -758,6 +758,31 @@ def test_command_refuses_an_input_that_changes_while_it_is_read(tmp_path, capsys
     assert not second.exists()
 
 
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda d: d.update(weights=[[1e308] * len(row) for row in d["weights"]]),
+        lambda d: d.update(temperature=5e-324),
+    ],
+    ids=["extreme-weights", "tiny-temperature"],
+)
+def test_command_refuses_a_model_whose_scores_overflow(tmp_path, capsys, change) -> None:
+    """Regression (#88 audit): finite but extreme values in a model file gave NaN probabilities,
+    which the calibration scores skip, so diagnose exited 0 with silently wrong numbers."""
+    docs, splits, _ = _write_inputs(tmp_path)
+    data = json.loads(_train(tmp_path, docs, splits).read_text())
+    change(data)
+    model = tmp_path / "extreme.json"
+    model.write_text(json.dumps(data), encoding="utf-8")
+    out = tmp_path / "report.json"
+    argv = ["intake-classifier", "diagnose", "--model", str(model), "--docs", str(docs), "--out", str(out)]
+    capsys.readouterr()
+    assert cli.main([*argv, "--splits", str(splits), "--settings", str(CONFIG)]) == 2
+    captured = capsys.readouterr()
+    assert "non-finite scores" in captured.err and captured.out == ""
+    assert not out.exists()
+
+
 def test_command_never_prints_a_key_from_a_malformed_model_file(tmp_path, capsys) -> None:
     """Regression (#88 review): a repeated JSON key's name reached the error text."""
     docs, splits, _ = _write_inputs(tmp_path)
