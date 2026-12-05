@@ -20,6 +20,10 @@ measures:
   (``dev``). Each bar is scaled to the scope's documents, ``clamp(ceil(share_of_documents *
   documents), floor, cap)``: the class's verified documents for a class-scoped field, the
   subclass's for a subclass-scoped one, and for a set bar the scope's documents in that set.
+  This code counts the scope's documents in the pooled sets only, ``pooled_exclude_sets`` left
+  out, as in the valued counts (the owner's ruling of 2026-12-05); rules ``2026-12-05.2`` is the
+  first rules file written for it. The rules file does not switch it: an older rules file read
+  by this code gets the pooled bars too.
 - ``unconfirmed_by_truth``: the unweighted valued count in the ``confirming_tiers`` (gold and
   ground truth) is below the scope's confirming bar, scaled the same way. Silver supports a
   field but never confirms it, however much there is.
@@ -49,7 +53,7 @@ from __future__ import annotations
 
 import copy
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from hashlib import sha256
@@ -462,6 +466,26 @@ def _number(value: Fraction) -> int | float:
     return int(value) if value.denominator == 1 else float(value)
 
 
+def pooled_documents(documents: int, documents_by_set: Mapping[str, int], excluded: Iterable[str]) -> int:
+    """A scope's documents in the pooled sets: ``documents`` less those of the ``excluded`` sets
+    (the evidence rules' ``pooled_exclude_sets``), as the report's pooled valued and labelled
+    counts leave them out (the owner's ruling of 2026-12-05). Raises ``ValueError`` when an
+    excluded set's count is not a whole number of at least 0 (a negative one would raise the
+    bar) or the excluded sets hold more documents than the scope."""
+    counts = []
+    for s in excluded:
+        n = documents_by_set.get(s, 0)
+        if isinstance(n, bool) or not isinstance(n, int) or n < 0:
+            raise ValueError(f"set {s!r} holds {n!r} documents, which is not a count of at least 0")
+        counts.append(n)
+    out = documents - sum(counts)
+    if out < 0:
+        raise ValueError(
+            f"the excluded sets hold more than the scope's {documents} documents: {documents_by_set}"
+        )
+    return out
+
+
 def scope_measures(
     row: Mapping[str, Any],
     documents: int,
@@ -469,11 +493,15 @@ def scope_measures(
     scope: str,
     rules: EvidenceRules,
 ) -> dict[str, Any]:
-    """What a verdict reads at one scope: ``documents``; ``valued`` (unweighted, counted
-    tiers); ``valued_weighted`` and ``valued_in_set_weighted`` (tier weights applied);
-    ``confirming`` (valued in the confirming tiers, unweighted); and the ``bars`` scaled to the
-    scope's documents (``valued_min``, ``<set>_min``, ``confirming_min``). ``row`` is a field
-    row or a subclass row of the evidence report."""
+    """What a verdict reads at one scope: ``documents``, the scope's documents in the pooled
+    sets (``pooled_documents``: those of the rules' ``pooled_exclude_sets`` left out, as the
+    valued counts leave them out); ``valued`` (unweighted, counted tiers); ``valued_weighted``
+    and ``valued_in_set_weighted`` (tier weights applied); ``confirming`` (valued in the
+    confirming tiers, unweighted); and the ``bars`` scaled to those pooled documents
+    (``valued_min``, ``confirming_min``) or to the scope's documents in a named set
+    (``<set>_min``). ``row`` is a field row or a subclass row of the evidence report;
+    ``documents`` and ``documents_by_set`` are its scope's counts over every set."""
+    documents = pooled_documents(documents, documents_by_set, rules.pooled_exclude_sets)
     weights = rules.tier_weights
     truth = rules.truth.get(scope)
     sets = sorted(truth.valued_in_set) if truth else []
