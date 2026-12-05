@@ -54,6 +54,7 @@ tracker (#25), and feed the results into the core entity extraction schema desig
 | Drop `instrument_kind` from the sandbox's core field list (#25, ruling 3) | Pending | #25 |
 | A dedicated changelog under semantic versioning, an automatic release suggestion from a count of changes since the last release, and v0.0.1 as the first pre-release (owner, 2026-12-05) | Settled; ADR-0024 | `CHANGELOG.md`, `config/release/policy.json`, `scripts/suggest_release.py` |
 | Review tiers for agent work (D1 to D5, owner, 2026-12-05): a Sonnet first pass on every code PR and on docs or rule PRs over about 500 lines; `adversarial-reviewer` is the one required Opus review on every PR, fed the first pass's PASS or FAIL per checklist item with its probe (Opus spot-checks one PASS item per PR); raw agent telemetry in the project's private files, recomputable aggregates in the repository; two weeks of measuring before any alarm band; ADR-0022 for D1 and D2 | Decided; not built (rollout A1 to A6 on #70); today's rules still apply until A2 lands | PR #72, `docs/plans/2026-12-04-agent-development-loop-design.md` section 12 |
+| Field risk routing (owner, 2026-12-05): the design is approved with the staged, reviewer-minutes-first approach, and every field of the effective condensed schema counts as a key field | Settled; Part A is PR #92, Part B (the offline study) follows; any paid run needs the owner's approval | #91 on #54, `docs/plans/2026-12-05-field-risk-routing-design.md` |
 
 ## Gotchas
 
