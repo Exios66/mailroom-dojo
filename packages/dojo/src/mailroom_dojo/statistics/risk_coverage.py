@@ -17,15 +17,15 @@ much of the gap is left (field risk routing design, stage 1; paper section 4.3).
   :func:`~.calibration.auroc` does.
 - :func:`optimal_aurc` is the AURC when every correct item is ranked before every error.
 
-A NaN or infinite score raises ``ValueError``. Pure and deterministic: exact fractions inside,
-no global state, clock or randomness.
+A NaN or infinite score raises ``ValueError``. Pure and deterministic: correctly rounded
+sums (``math.fsum``, linear time), no global state, clock or randomness.
 """
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
-from fractions import Fraction
 
 from .signal_check import _finite
 
@@ -76,7 +76,7 @@ def aurc(scores: Sequence[float], correct: Sequence[bool]) -> float | None:
     if not groups or all(correct) or not any(correct):
         return None
     total = len(scores)
-    return float(sum((Fraction(size * errors, end) for size, end, errors in groups), Fraction(0)) / total)
+    return math.fsum(size * errors / end for size, end, errors in groups) / total
 
 
 def optimal_aurc(correct: Sequence[bool]) -> float | None:
@@ -86,4 +86,4 @@ def optimal_aurc(correct: Sequence[bool]) -> float | None:
     right = sum(1 for item in correct if item)
     if not total or right in (0, total):
         return None
-    return float(sum((Fraction(k - right, k) for k in range(right + 1, total + 1)), Fraction(0)) / total)
+    return math.fsum((k - right) / k for k in range(right + 1, total + 1)) / total
