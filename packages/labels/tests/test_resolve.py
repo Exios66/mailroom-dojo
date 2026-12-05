@@ -237,7 +237,11 @@ def _hub_conflict(confirmer: str) -> tuple[list[LayerRecord], dict[str, CorpusEn
         for i, (rank, value, presence) in enumerate(rows)
     ]
     entry = CorpusEntry(
-        document_id="D1", doc_class="letter", subclass=None, content_sha256=text_hash("D1"), text_verified=True
+        document_id="D1",
+        doc_class="letter",
+        subclass=None,
+        content_sha256=text_hash("D1"),
+        text_verified=True,
     )
     return records, {"D1": entry}
 
@@ -268,6 +272,7 @@ def test_resolver_invariants(data, rnd) -> None:
             fresh = {
                 r.rank for r in mine if r.field == name and not oracle_stale(r, index.get(doc.document_id))
             }
+
             def confirmed_by(*ranks: str, name: str = name, label=label, doc=doc, mine=mine) -> bool:
                 """The effective label is a Hub label that a fresh ``ranks`` label agrees with."""
                 return label.rank in ("hub", "hub:absent") and any(
