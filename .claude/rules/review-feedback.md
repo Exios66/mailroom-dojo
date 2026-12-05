@@ -44,9 +44,11 @@ finding is invalid, or a bot never ran), commit the lines on their own before th
 merged go into the next round's pull request. `.gitattributes` gives this file the union merge
 driver, so a local `git merge origin/main` keeps both sides' appended lines (GitHub's own
 conflict check may still show a conflict; resolve it the same way, keeping every line).
-Identical lines are allowed, because one bot comment repeated on several lines logs one line
-each; so after a merge, look at the lines it added for one finding logged twice by two
-branches, and drop the extra copy. Check
+An identical line fails the check (owner ruling, 2026-12-05), in any key order or spacing: it
+is one signal counted twice, as a union merge of the same append makes it. A real separate
+instance, such as one bot comment posted on several lines, says so with `occurrence` (2, 3,
+and so on; left out on the first). A second wording of a finding already logged is appended
+with the verdict `duplicate`, so it is not counted twice; a line on `main` is never edited. Check
 the result with `make review-feedback` after any merge.
 
 What a line never holds: bot or model text (paraphrase in your own words, at most 200

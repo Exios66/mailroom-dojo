@@ -1,7 +1,8 @@
 """Check the review-feedback log and print its digest (the self-improvement loop, ADR-0023).
 
 The log is ``docs/review-feedback/observations.jsonl``: one JSON object per line, one line
-per review-bot finding, silent bot, missing CI status or agent mistake. Its fields and
+per review-bot finding, silent bot, missing CI status or agent mistake. A line identical to an
+earlier one (in any key order) is refused; a real separate instance names its ``occurrence``. Its fields and
 vocabularies are in ``docs/review-feedback/README.md``; the loop is
 ``.claude/rules/review-feedback.md``.
 
@@ -36,6 +37,9 @@ __all__ = ["DEFAULT_LOG", "Trigger", "check_lines", "digest", "fired_triggers", 
 DEFAULT_LOG = Path("docs/review-feedback/observations.jsonl")
 
 FIELDS = ("date", "pr", "head", "source", "kind", "rule", "topic", "verdict", "fix", "note")
+# Optional: absent on the first instance of a signal; 2, 3, ... on each further real instance
+# (one bot comment posted on several lines), so an identical line is always a mistaken repeat.
+OCCURRENCE = "occurrence"
 SOURCES = frozenset(
     {
         "coderabbit",
@@ -107,7 +111,7 @@ def _check_record(record: object) -> list[str]:
     problems: list[str] = []
     keys = set(record)
     missing = [f for f in FIELDS if f not in keys]
-    extra = sorted(keys - set(FIELDS))
+    extra = sorted(keys - set(FIELDS) - {OCCURRENCE})
     if missing:
         problems.append(f"missing fields: {', '.join(missing)}")
     if extra:
@@ -119,6 +123,10 @@ def _check_record(record: object) -> list[str]:
         expected = int if field == "pr" else str
         if not isinstance(value, expected) or isinstance(value, bool):
             problems.append(f"{field} must be {expected.__name__}")
+    if OCCURRENCE in record:
+        occurrence = record[OCCURRENCE]
+        if not isinstance(occurrence, int) or isinstance(occurrence, bool) or occurrence < 2:
+            problems.append("occurrence must be a whole number from 2 (leave it out on the first)")
     if problems:
         return problems
     if not _is_date(record["date"]):
@@ -181,6 +189,7 @@ def check_lines(lines: Sequence[str]) -> tuple[list[dict[str, object]], list[str
     """Parse and check the log's lines; return the valid records and the problems found."""
     records: list[dict[str, object]] = []
     problems: list[str] = []
+    first_seen: dict[str, int] = {}
     for number, raw in enumerate(lines, start=1):
         if not raw.strip():
             problems.append(f"line {number}: blank line")
@@ -196,6 +205,11 @@ def check_lines(lines: Sequence[str]) -> tuple[list[dict[str, object]], list[str
         except (ValueError, RecursionError):
             problems.append(f"line {number}: not JSON (too large or too deeply nested)")
             continue
+        canonical = json.dumps(record, sort_keys=True, separators=(",", ":"))
+        if canonical in first_seen:
+            problems.append(f"line {number}: repeats line {first_seen[canonical]}")
+            continue
+        first_seen[canonical] = number
         found = _check_record(record)
         if found:
             problems.extend(f"line {number}: {p}" for p in found)
