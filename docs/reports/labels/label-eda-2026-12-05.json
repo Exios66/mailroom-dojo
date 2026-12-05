@@ -458,7 +458,6 @@
         "core_id": "corporate_record/core@v3",
         "distinct_effective_schemas": 2,
         "families": {
-          "certified_records": {"adds": [], "id": "corporate_record/families/certified_records@v1", "members": []},
           "governing_records": {
             "adds": [
               {"failing": [], "gap": 0.9268, "item": "jurisdiction", "lift": null, "member_documents": 249, "members_eligible": 7, "members_reaching": 7, "outside": 0.0, "passes": true, "share": 0.9268, "unbounded_lift": true},

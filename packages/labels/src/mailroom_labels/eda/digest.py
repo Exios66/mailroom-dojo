@@ -170,13 +170,14 @@ def _schema_view(inputs: EdaInputs, cls: str, field_core: Mapping[str, Mapping[s
         }
         if s.family:
             family_members.setdefault(s.family, []).append(lf.subclass)
+    # Only the families the current selection names: an older family lineage file (one the
+    # selection dropped) stays on disk as history and is never shown as current.
+    selected = inputs.selection.classes.get(cls)
     families = {}
-    for name in sorted(lin.files[cls]):
-        if not name.startswith("families/"):
+    for fam in sorted(selected.families if selected else ()):
+        lf = lin.latest(cls, f"families/{fam}")
+        if lf is None:
             continue
-        lf = lin.latest(cls, name)
-        assert lf is not None
-        fam = name.split("/", 1)[1]
         members = sorted(family_members.get(fam, []))
         adds = [f.name for f in lf.schema.fields if f.origin == "family"]
         checks = [family_check(inputs.data, cls, members, item, inputs.derivation.policy) for item in adds]

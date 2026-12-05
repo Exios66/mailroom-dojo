@@ -122,6 +122,23 @@ def test_the_digest_reproduces_the_cross_checked_schema_eda_numbers() -> None:
     assert (demand["valued"], demand["labelled"], round(demand["lift"], 2)) == (24, 43, 1.44)
 
 
+def test_the_schema_view_lists_only_the_families_the_selection_names() -> None:
+    """Regression: every ``families/*`` lineage file was listed, so a family the selection
+    dropped (corporate_record's certified_records) showed as current with no members."""
+    from mailroom_labels.extraction_schema import load_selection
+    from mailroom_labels.profile import load_profile
+
+    selection = load_selection(PATHS.selection, load_profile(PATHS.profile))
+    for cls, c in fresh()["classes"].items():
+        if not c["schema"]["lineages"]:
+            continue
+        families = c["schema"]["families"]
+        selected = selection.classes[cls].families
+        assert set(families) == set(selected), cls
+        for fam, body in families.items():
+            assert body["members"] == sorted(selected[fam].members), (cls, fam)
+
+
 def test_the_committed_digest_holds_no_machine_path() -> None:
     pattern = re.compile(r"/(home|Users|tmp|private|var/folders|mnt)/|[A-Z]:\\\\")
     for path in (DIGEST_JSON, DIGEST_MD):
