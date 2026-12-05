@@ -99,8 +99,11 @@ def test_training_is_deterministic_and_the_model_file_round_trips() -> None:
     texts, labels = _corpus(45, seed=3)
     first, second = train_classifier(texts, labels, FAST), train_classifier(texts, labels, FAST)
     assert first.content_hash == second.content_hash
+    hashes = (("docs", "1" * 64), ("settings", "2" * 64), ("splits", "3" * 64))
+    first = replace(first, splits_sha256="3" * 64, training_inputs=hashes)
     reread = IntakeClassifier.from_dict(json.loads(json.dumps(first.to_dict())))
-    assert reread.content_hash == first.content_hash
+    assert reread == first and reread.content_hash == first.content_hash
+    assert reread.training_inputs == hashes
     probe, _ = _corpus(9, seed=4)
     assert reread.predict(probe) == first.predict(probe)
 
@@ -136,6 +139,9 @@ def test_temperature_is_fitted_out_of_fold_so_noise_labels_give_low_confidence()
         (lambda d: d["settings"].pop("min_word_length"), "settings"),
         (lambda d: d["vocabulary"].__setitem__(1, d["vocabulary"][0]), "vocabulary"),
         (lambda d: d.update(splits_sha256=5), "splits_sha256"),
+        (lambda d: d.update(training_inputs={"docs": 5, "settings": "a", "splits": "b"}), "training_inputs"),
+        (lambda d: d.update(training_inputs={"docs": "a", "settings": "b", "other": "c"}), "training_inputs"),
+        (lambda d: d.update(training_inputs=["docs"]), "training_inputs"),
     ],
     ids=[
         "schema",
@@ -153,6 +159,9 @@ def test_temperature_is_fitted_out_of_fold_so_noise_labels_give_low_confidence()
         "settings-missing-key",
         "duplicate-vocabulary",
         "splits-hash-number",
+        "training-inputs-number",
+        "training-inputs-unknown-key",
+        "training-inputs-list",
     ],
 )
 def test_refuses_a_model_file_that_does_not_fit(change, message) -> None:
@@ -582,6 +591,11 @@ def test_command_trains_diagnoses_and_cross_checks_without_printing_document_tex
     trained = IntakeClassifier.from_dict(json.loads(model.read_text()))
     assert trained.training_documents == sum(1 for s in assignments.values() if s in {"pool", "calibration"})
     assert trained.settings == COMMITTED
+    assert json.loads(model.read_text())["training_inputs"] == {
+        "docs": sha256_file(docs),
+        "settings": sha256_file(CONFIG),
+        "splits": trained.splits_sha256,
+    }
     printed = capsys.readouterr().out
     assert "95% Wilson" in printed and f"n={trained.training_documents}" in printed
 

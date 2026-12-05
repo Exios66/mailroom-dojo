@@ -30,12 +30,17 @@ from mailroom_common.hashing import hash_obj
 from ..statistics.bootstrap import wilson_ci
 
 __all__ = [
+    "TRAINING_INPUTS",
     "ClassifierSettings",
     "IntakeClassifier",
     "Prediction",
     "tokenize",
     "train_classifier",
 ]
+
+
+#: The inputs whose hashes a trained model records (``IntakeClassifier.training_inputs``).
+TRAINING_INPUTS = ("docs", "settings", "splits")
 
 
 @dataclass(frozen=True)
@@ -257,6 +262,9 @@ class IntakeClassifier:
     #: The hash of the split files the training documents were chosen under (set by the
     #: command); the checks refuse a model trained under other assignments.
     splits_sha256: str | None = None
+    #: The SHA-256 of each input the model was trained from, as sorted ``(name, hash)`` pairs
+    #: for ``docs``, ``settings`` and ``splits`` (set by the command; ``None`` when unknown).
+    training_inputs: tuple[tuple[str, str], ...] | None = None
 
     @property
     def out_of_fold_accuracy(self) -> float:
@@ -319,6 +327,7 @@ class IntakeClassifier:
             "training_documents": self.training_documents,
             "settings": asdict(self.settings),
             "splits_sha256": self.splits_sha256,
+            "training_inputs": None if self.training_inputs is None else dict(self.training_inputs),
         }
 
     @property
@@ -363,7 +372,26 @@ class IntakeClassifier:
         splits = data.get("splits_sha256")
         if splits is not None and not isinstance(splits, str):
             raise _malformed("splits_sha256")
-        return cls(labels, vocabulary, idf, weights, bias, temperature, correct, documents, settings, splits)
+        inputs = data.get("training_inputs")
+        if inputs is not None and (
+            not isinstance(inputs, dict)
+            or set(inputs) != set(TRAINING_INPUTS)
+            or not all(isinstance(value, str) for value in inputs.values())
+        ):
+            raise _malformed("training_inputs")
+        return cls(
+            labels,
+            vocabulary,
+            idf,
+            weights,
+            bias,
+            temperature,
+            correct,
+            documents,
+            settings,
+            splits,
+            None if inputs is None else tuple(sorted(inputs.items())),
+        )
 
 
 def train_classifier(

@@ -14,7 +14,8 @@ Training settings and the default floor come from ``config/intake-classifier.yam
 (``--settings``); ``--min-confidence`` overrides the floor for one run, and the report says
 which floor was used. ``diagnose`` reads no setting from the file; every command hashes it
 into its report all the same. How a model was trained is the ``settings`` block of the model
-file itself, which may differ from the file's current values.
+file itself, which may differ from the file's current values, and its ``training_inputs``
+block holds the hashes of the documents, split and settings files it was trained from.
 
 Training reads ``pool`` and ``calibration``; the other two read ``dev`` only. A documents or
 sorter file naming a held-out or retired document is refused (:mod:`.inputs`): that holds for
@@ -54,7 +55,7 @@ from .inputs import (
     refuse_held_out_ids,
     select,
 )
-from .model import IntakeClassifier, train_classifier
+from .model import TRAINING_INPUTS, IntakeClassifier, train_classifier
 
 
 def _whole_number_at_least_one(text: str) -> int:
@@ -191,7 +192,11 @@ def _train(arguments: argparse.Namespace) -> int:
     except ValueError as error:  # its messages carry counts and setting names only
         raise ConfigError(f"cannot train: {error}") from error
     _unchanged(arguments, before)
-    model = replace(model, splits_sha256=before["splits"])
+    model = replace(
+        model,
+        splits_sha256=before["splits"],
+        training_inputs=tuple(sorted((name, before[name]) for name in TRAINING_INPUTS)),
+    )
     fitting.write_text_atomic(canonical_json(model.to_dict()).decode("utf-8") + "\n", arguments.out)
     print(
         f"wrote {arguments.out}: {model.training_documents} documents, {len(model.labels)} labels, "
