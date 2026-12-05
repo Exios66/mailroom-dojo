@@ -12,8 +12,8 @@
 #   or when a numeric leaf of a tuned config file is not registered.
 # - A number a design sets, with no config file holding it yet, names that design in
 #   `source_doc`. When a config file takes it over, the entry switches to `source` and `key`.
-# - Fitted entries hold no value: `mailroom-dojo fit` (threshold method task 5; not built yet) will
-#   write config/thresholds-fitted.yaml.
+# - Fitted entries hold no value: `mailroom-dojo fit` (packages/dojo/README.md, "The threshold
+#   fit") writes them to config/thresholds-fitted.yaml, never by hand.
 #
 # Change a value here (or in its source file, keeping both equal) with a new reason; never in code.
 schema: mailroom.thresholds/v1
@@ -25,10 +25,12 @@ costs:
   dollars_per_review: {value: 1.5, provisional: true, sweep: [0.5, 1, 1.5, 3, 5], reason: "placeholder until the baseline sweep"}
 
 method:
-  folds: {value: 5, reason: "each held-out fold is cut on the other four fifths of dev (threshold method design, section 3)"}
+  folds: {value: 5, reason: "each held-out fold is cut on the other four fifths of the calibration set (threshold method design, section 3; owner ruling Q3)"}
   seed: {value: 42, reason: "fixed so the same inputs give the same folds and byte-identical fitted output"}
   confidence: {value: 0.95, reason: "the level of the Clopper-Pearson bounds on every out-of-fold rate (design, section 3)"}
   min_documents: {value: 60, provisional: true, reason: "below this a class is not fitted on its own and takes the pooled cutoff"}
+  spend_bootstrap_resamples: {value: 2000, reason: "bootstrap draws behind the upper bound on projected model spend per document; fixed so the fitted bytes repeat"}
+  signal_min_auroc_lower: {value: 0.5, reason: "no cutoff on a score whose AUROC lower bound is not above chance: the old sorter's confidence ranked nothing (#57, L3)"}
 
 fitted:
   route.archive_cutoff: {per: class, fit: cost_min, score: specialist_confidence, reason: "archive at or above this confidence, cut to minimise expected cost"}
@@ -75,6 +77,14 @@ measures:
     key: contracts.correspondence.urgency.scoring.credit_by_steps
 
 policy:
+  # The most a cutoff may send to review, as a share of the documents it is fitted on. The fit
+  # takes the cheapest cutoff within it (predecessor lessons, 1e). Archiving everything always
+  # meets it, so a tight ceiling buys less review with more archives, which may include wrong
+  # ones: the fit flags each class where it binds, with the change in wrong archives and cost,
+  # and each out-of-fold breach.
+  review_ceiling_share:
+    {value: 1.0, provisional: true, reason: "no ceiling until the owner sets one; 1.0 allows every document to be reviewed; a lower value that binds forces more archives; the fit reports the change in wrong archives and cost"}
+
   # The review desk's QA spot check.
   desk.sample.rate:
     value: 0.02
