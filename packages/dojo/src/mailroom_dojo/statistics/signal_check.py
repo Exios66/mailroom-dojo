@@ -8,7 +8,7 @@ cutoff only when that bound is above a registered minimum.
 
 - :func:`rank_auroc` is the Mann-Whitney statistic: the share of (positive, negative) pairs
   the score orders correctly, ties counting half, computed exactly from counts in one sorted
-  pass.
+  pass over the scores as given (integers are compared exactly, never through a float).
 - :func:`signal_check` adds the one-sided lower bound at ``confidence``, which must be in
   ``[0.5, 1)``: below 0.5 the bound would sit above the AUROC. Its standard error is
   the larger of the Hanley and McNeil (1982) error at the observed AUROC and the error under no
@@ -47,9 +47,13 @@ class SignalCheck:
 
 
 def _finite(score: float) -> float:
-    if isinstance(score, bool) or not isinstance(score, (int, float)) or not math.isfinite(score):
+    """The score unchanged: an integer stays an integer, so two that one float would hold (past
+    2**53) still rank apart, and one past the float range is still ranked."""
+    if isinstance(score, bool) or not isinstance(score, (int, float)):
         raise ValueError(f"a score must be a finite number; got {score!r}")
-    return float(score)
+    if isinstance(score, float) and not math.isfinite(score):
+        raise ValueError(f"a score must be a finite number; got {score!r}")
+    return score
 
 
 def rank_auroc(scores: Sequence[float], positive: Sequence[bool]) -> float | None:

@@ -28,11 +28,14 @@ from mailroom_dojo.statistics.signal_check import (
         ([0.5, 0.5, 0.5, 0.5], [True, False, True, False], 0.5),
         ([0.1, 0.4, 0.35, 0.8], [False, False, True, True], 0.75),
         ([0.3, 0.3, 0.9], [False, True, True], 0.75),
+        ([2**53, 2**53 + 1], [False, True], 1.0),
+        ([10**400, 10**400 + 1], [False, True], 1.0),
     ],
-    ids=["perfect", "reversed", "all-ties", "one-swap", "one-tie"],
+    ids=["perfect", "reversed", "all-ties", "one-swap", "one-tie", "past-2-53", "past-float-range"],
 )
 def test_rank_auroc_known_answers(scores, labels, expected):
-    """Perfect separation is 1, a reversed score 0, all ties 0.5; a swap and a tie count as they must."""
+    """Perfect separation is 1, a reversed score 0, all ties 0.5; a swap and a tie count as they must.
+    Regression (PR #67 bot review): integers a float cannot tell apart are still ranked exactly."""
     assert rank_auroc(scores, labels) == expected
 
 
