@@ -1,7 +1,8 @@
 """mailroom_labels.eda.review: the revision catalog, revision diffs and planning a new label set.
 
 Guards: the catalog lists every committed snapshot and set; a diff counts added, removed and
-changed cells per class and field and documents that changed subclass, never values, and
+changed cells per class and field (a document only one revision holds counts its cells as
+added or removed) and documents that changed subclass, never values, and
 counts a document that changed class under each of its classes; a planned
 set is refused for an existing name, a missing snapshot, two snapshots of a single-snapshot
 layer or one snapshot named twice; writing appends only a clean
@@ -89,6 +90,21 @@ def test_a_diff_counts_a_document_that_changed_class_under_each_class() -> None:
         "k": {"f": zero | {"removed": 1}},
     }
     assert got["documents"]["class_changed"] == 1
+
+
+def test_a_diff_counts_the_cells_of_a_document_only_one_revision_holds() -> None:
+    """Regression (PR #90 review): only documents in both revisions were walked, so a document
+    added or dropped by a revision showed in the document totals but none of its cells did."""
+    fields = {"k": {"f": ("name", None), "g": ("name", None)}}
+    a = eda_data([("D1", "k", "s", "dev", {"f": "x"}), ("D2", "k", "s", "dev", {"f": "x", "g": "y"})], fields)
+    b = eda_data([("D1", "k", "s", "dev", {"f": "x"}), ("D3", "k", "s", "dev", {"g": "z"})], fields)
+    got = diff_revisions(a, b)
+    zero = {"added": 0, "removed": 0, "value_changed": 0, "tier_or_presence_changed": 0, "unchanged": 0}
+    assert got["classes"]["k"] == {
+        "f": zero | {"unchanged": 1, "removed": 1},
+        "g": zero | {"removed": 1, "added": 1},
+    }
+    assert (got["documents"]["only_in_a"], got["documents"]["only_in_b"]) == (1, 1)
 
 
 @pytest.mark.parametrize(

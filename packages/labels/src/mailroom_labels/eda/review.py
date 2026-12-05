@@ -7,8 +7,9 @@
 - ``diff_revisions(a, b)``: per class and field, how many counted cells were added, removed,
   changed in value, changed only in tier or presence, or left unchanged between two loaded
   revisions; documents only one of them counts, and documents whose class or subclass changed.
-  A document that changed class has its old class's cells counted as removed under that class
-  and its new class's cells as added under the new one. Counts only, never a value.
+  A document only one revision holds has its cells counted as removed (only in ``a``) or added
+  (only in ``b``). A document that changed class has its old class's cells counted as removed
+  under that class and its new class's cells as added under the new one. Counts only, never a value.
 - ``plan_label_set(paths, base=..., name=..., replace=..., add=..., remove=...)``: a new named
   set built from a base set by swapping, adding or removing member snapshots. Nothing is
   written: the plan carries the new member list, the text that would be appended to
@@ -98,6 +99,13 @@ def diff_revisions(a: EdaData, b: EdaData) -> dict[str, Any]:
     def counts(cls: str, name: str) -> dict[str, int]:
         return classes.setdefault(cls, {}).setdefault(name, dict.fromkeys(kinds, 0))
 
+    # A document only one revision holds: its cells are removed or added, like a class change.
+    for doc_id in sorted(set(rows_a) - set(rows_b)):
+        for name in rows_a[doc_id].cells:
+            counts(rows_a[doc_id].doc_class, name)["removed"] += 1
+    for doc_id in sorted(set(rows_b) - set(rows_a)):
+        for name in rows_b[doc_id].cells:
+            counts(rows_b[doc_id].doc_class, name)["added"] += 1
     for doc_id in sorted(set(rows_a) & set(rows_b)):
         ra, rb = rows_a[doc_id], rows_b[doc_id]
         if ra.doc_class != rb.doc_class:
