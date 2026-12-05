@@ -25,13 +25,14 @@ import pytest
 import yaml
 
 from mailroom_labels.eda.config import load_eda_config, parse_eda_config
-from mailroom_labels.eda.data import client_paths
+from mailroom_labels.eda.data import client_paths, schema_subclasses
 from mailroom_labels.eda.digest import EdaInputs, build_digest, eda_inputs, render_digest_markdown
 from mailroom_labels.errors import ConfigError
 from mailroom_labels.evidence import report_json
 
 ROOT = Path(__file__).resolve().parents[3]
 PATHS = client_paths(ROOT)
+SUBCLASSES = schema_subclasses(PATHS)
 DATE = "2026-12-05"
 DIGEST_JSON = PATHS.reports / f"label-eda-{DATE}.json"
 DIGEST_MD = PATHS.reports / f"label-eda-{DATE}.md"
@@ -39,6 +40,18 @@ DIGEST_MD = PATHS.reports / f"label-eda-{DATE}.md"
 
 def _raw() -> dict[str, Any]:
     return dict(yaml.safe_load(PATHS.eda_config.read_text(encoding="utf-8")))
+
+
+def _hypothesis(raw: dict[str, Any], **change: Any) -> dict[str, Any]:
+    """The settings with contract's licensing_ip members or its subclass adds replaced."""
+    contract = dict(raw["family_hypotheses"]["contract"])
+    if "members" in change:
+        families = dict(contract["families"])
+        families["licensing_ip"] = families["licensing_ip"] | {"members": change["members"]}
+        contract["families"] = families
+    if "subclass_adds" in change:
+        contract["subclass_adds"] = change["subclass_adds"]
+    return raw | {"family_hypotheses": raw["family_hypotheses"] | {"contract": contract}}
 
 
 def _without(key: str) -> dict[str, Any]:
@@ -75,6 +88,15 @@ def _without(key: str) -> dict[str, Any]:
         (lambda r: r | {"clause_fields": {"contract": {"field": "x", "kind": "ledger"}}}, "kind one of"),
         # the share gap and lift are the derivation rules' family thresholds, never a copy here
         (lambda r: r | {"subclass_profile": r["subclass_profile"] | {"min_lift": 1.5}}, "subclass_profile"),
+        (
+            lambda r: _hypothesis(r, members=["ip", "licence"]),
+            "'licence' is not a schema subclass of contract",
+        ),
+        (lambda r: _hypothesis(r, subclass_adds={"distributer": "Warranty Duration"}), "'distributer'"),
+        (
+            lambda r: r | {"family_hypotheses": {"contracts": _raw()["family_hypotheses"]["contract"]}},
+            "not a class",
+        ),
     ],
     ids=[
         "schema",
@@ -85,16 +107,19 @@ def _without(key: str) -> dict[str, Any]:
         "two-families",
         "clause-kind",
         "copied-derivation-threshold",
+        "member-typo",
+        "subclass-add-typo",
+        "class-typo",
     ],
 )
 def test_the_eda_settings_refuse_a_malformed_file(edit: Any, problem: str) -> None:
     with pytest.raises(ConfigError) as caught:
-        parse_eda_config(edit(_raw()), name="label-eda.yaml", digest="0" * 64)
+        parse_eda_config(edit(_raw()), name="label-eda.yaml", digest="0" * 64, subclasses=SUBCLASSES)
     assert problem in str(caught.value)
 
 
 def test_the_committed_settings_load() -> None:
-    config = load_eda_config(PATHS.eda_config)
+    config = load_eda_config(PATHS.eda_config, subclasses=SUBCLASSES)
     assert set(config.clause_fields) == {"contract", "merger_agreement"}
     assert set(config.family_hypotheses) == {"contract", "merger_agreement"}
 

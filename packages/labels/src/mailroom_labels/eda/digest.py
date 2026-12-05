@@ -47,7 +47,7 @@ from mailroom_labels.eda.clauses import (
 )
 from mailroom_labels.eda.config import EdaConfig, load_eda_config
 from mailroom_labels.eda.cooccurrence import average_linkage, pair_stats, within_subclass_phi
-from mailroom_labels.eda.data import EdaData, client_paths, file_ref, load_revision
+from mailroom_labels.eda.data import EdaData, client_paths, file_ref, load_revision, schema_subclasses
 from mailroom_labels.eda.families import families_of, family_check, family_scan, subclass_add_check
 from mailroom_labels.eda.profiling import class_overview, field_profile, flag_summary, segments
 from mailroom_labels.evidence_rules import EvidenceRules
@@ -114,7 +114,7 @@ def eda_inputs(
     )
     return EdaInputs(
         data=data,
-        config=load_eda_config(paths.eda_config),
+        config=load_eda_config(paths.eda_config, subclasses=schema_subclasses(paths)),
         rules=load_evidence_rules(paths.evidence_rules),
         derivation=load_derivation_rules(paths.derivation_rules),
         selection=load_selection(paths.selection, load_profile(paths.profile)),

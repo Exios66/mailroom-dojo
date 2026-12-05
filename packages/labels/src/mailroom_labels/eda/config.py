@@ -7,13 +7,14 @@ the near-constant bar, the family thresholds, and the share gap and lift a subcl
 needs) is read from the evidence rules and derivation rules instead, so no number lives in two
 places.
 
-``load_eda_config(path)`` returns an ``EdaConfig`` or raises ``ConfigError`` listing every
-problem it finds.
+``load_eda_config(path, subclasses=...)`` returns an ``EdaConfig`` or raises ``ConfigError``
+listing every problem it finds, including a family hypothesis member or subclass add that is not
+a schema subclass of its class (``subclass-names.yaml`` applied to the client profile).
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from hashlib import sha256
 from pathlib import Path
@@ -136,6 +137,28 @@ def _names(raw: Any, where: str, problems: list[str]) -> tuple[str, ...]:
     return tuple(raw)
 
 
+def _check_subclass_names(
+    hypotheses: Mapping[str, FamilyHypotheses],
+    subclasses: Mapping[str, Collection[str]],
+    problems: list[str],
+) -> None:
+    """Every class a hypothesis names is a profile class, and every member and subclass add
+    names one of its schema subclasses, so a typo errors instead of matching no document."""
+    for cls, hyp in hypotheses.items():
+        where = f"family_hypotheses.{cls}"
+        if cls not in subclasses:
+            problems.append(f"{where}: not a class of the client profile")
+            continue
+        known = set(subclasses[cls])
+        for fam, members in hyp.families.items():
+            for m in members:
+                if m not in known:
+                    problems.append(f"{where}.families.{fam}: {m!r} is not a schema subclass of {cls}")
+        for sub in hyp.subclass_adds:
+            if sub not in known:
+                problems.append(f"{where}.subclass_adds: {sub!r} is not a schema subclass of {cls}")
+
+
 def _hypotheses(raw: Any, problems: list[str]) -> dict[str, FamilyHypotheses]:
     if not isinstance(raw, dict):
         problems.append("family_hypotheses: must map a class to its hypotheses")
@@ -181,8 +204,17 @@ def _hypotheses(raw: Any, problems: list[str]) -> dict[str, FamilyHypotheses]:
     return out
 
 
-def parse_eda_config(raw: Any, *, name: str, digest: str, path: Path | None = None) -> EdaConfig:
-    """Check a parsed settings file; ``ConfigError`` lists every problem."""
+def parse_eda_config(
+    raw: Any,
+    *,
+    name: str,
+    digest: str,
+    subclasses: Mapping[str, Collection[str]],
+    path: Path | None = None,
+) -> EdaConfig:
+    """Check a parsed settings file; ``ConfigError`` lists every problem. ``subclasses`` is
+    each profile class's schema subclass names (``subclass-names.yaml`` applied to the
+    profile): every family hypothesis member and subclass add must be one of them."""
     if not isinstance(raw, dict):
         raise ConfigError(path, ["the file must be a mapping"])
     problems: list[str] = []
@@ -210,9 +242,7 @@ def parse_eda_config(raw: Any, *, name: str, digest: str, path: Path | None = No
         problems,
     )
     core = _block(raw, "core_test", {"min_subclass_docs", "min_share"}, problems)
-    prof = _block(
-        raw, "subclass_profile", {"min_docs", "min_present", "top"}, problems
-    )
+    prof = _block(raw, "subclass_profile", {"min_docs", "min_present", "top"}, problems)
     maud = _block(
         raw, "maud", {"unknown_subclasses", "small_cell_expected", "small_cell_max_share"}, problems
     )
@@ -267,17 +297,20 @@ def parse_eda_config(raw: Any, *, name: str, digest: str, path: Path | None = No
     )
     if config.cooc_min_share >= config.cooc_max_share:
         problems.append("cooccurrence: min_share must be below max_share")
+    _check_subclass_names(config.family_hypotheses, subclasses, problems)
     if problems:
         raise ConfigError(path, problems)
     return config
 
 
-def load_eda_config(path: Path | str) -> EdaConfig:
-    """Read and check ``label-eda.yaml``."""
+def load_eda_config(path: Path | str, *, subclasses: Mapping[str, Collection[str]]) -> EdaConfig:
+    """Read and check ``label-eda.yaml`` (``subclasses``: see ``parse_eda_config``)."""
     path = Path(path)
     try:
         data = path.read_bytes()
         raw = load_unique_yaml(data.decode("utf-8"))
     except (OSError, UnicodeDecodeError, yaml.YAMLError, RecursionError) as exc:
         raise ConfigError(path, [f"cannot read: {exc.__class__.__name__}"]) from exc
-    return parse_eda_config(raw, name=path.name, digest=sha256(data).hexdigest(), path=path)
+    return parse_eda_config(
+        raw, name=path.name, digest=sha256(data).hexdigest(), subclasses=subclasses, path=path
+    )

@@ -64,6 +64,7 @@ __all__ = [
     "load_revision",
     "resolve_revision",
     "rows_from_documents",
+    "schema_subclasses",
 ]
 
 #: The client whose committed configuration the EDA reads by default.
@@ -376,6 +377,17 @@ def resolve_revision(paths: ClientPaths, revision: str | Sequence[str]) -> tuple
             None, [f"an overlay snapshot needs exactly one committed Hub snapshot, found {len(hubs)}"]
         )
     return "snapshot", [hubs[0], paths.labels / revision]
+
+
+def schema_subclasses(paths: ClientPaths) -> dict[str, tuple[str, ...]]:
+    """Each profile class's schema subclass names (``subclass-names.yaml`` applied to the
+    client profile): the names family hypotheses and schemas use."""
+    from mailroom_labels.profile import load_profile
+    from mailroom_labels.subclass_names import load_subclass_names
+
+    profile = load_profile(paths.profile)
+    names = load_subclass_names(paths.subclass_names, profile, required=True)
+    return {cls: names.schema_subclasses(cls, spec.subclasses) for cls, spec in profile.classes.items()}
 
 
 def load_revision(
