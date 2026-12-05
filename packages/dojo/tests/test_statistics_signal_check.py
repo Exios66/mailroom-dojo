@@ -5,6 +5,7 @@ bound's direction."""
 from __future__ import annotations
 
 import math
+import types
 
 import pytest
 from hypothesis import given
@@ -28,11 +29,14 @@ from mailroom_dojo.statistics.signal_check import (
         ([0.5, 0.5, 0.5, 0.5], [True, False, True, False], 0.5),
         ([0.1, 0.4, 0.35, 0.8], [False, False, True, True], 0.75),
         ([0.3, 0.3, 0.9], [False, True, True], 0.75),
+        ([2**53, 2**53 + 1], [False, True], 1.0),
+        ([10**400, 10**400 + 1], [False, True], 1.0),
     ],
-    ids=["perfect", "reversed", "all-ties", "one-swap", "one-tie"],
+    ids=["perfect", "reversed", "all-ties", "one-swap", "one-tie", "past-2-53", "past-float-range"],
 )
 def test_rank_auroc_known_answers(scores, labels, expected):
-    """Perfect separation is 1, a reversed score 0, all ties 0.5; a swap and a tie count as they must."""
+    """Perfect separation is 1, a reversed score 0, all ties 0.5; a swap and a tie count as they must.
+    Regression (PR #67 bot review): integers a float cannot tell apart are still ranked exactly."""
     assert rank_auroc(scores, labels) == expected
 
 
@@ -81,6 +85,15 @@ def test_reversed_and_flat_scores_have_no_signal():
     assert not has_signal(signal_check([0.5] * 60, labels, confidence=0.95), 0.5)
 
 
+@pytest.mark.parametrize("confidence", [0.49, 0.01])
+def test_a_confidence_below_one_half_is_refused(confidence):
+    """Regression (PR #67 bot review): below 0.5 the one-sided z is negative, so the "lower" bound
+    sat above the AUROC and a flat score (AUROC exactly 0.5) passed the check."""
+    scores, labels = [0.7] * 100, [True] * 98 + [False] * 2
+    with pytest.raises(ValueError, match="confidence"):
+        signal_check(scores, labels, confidence=confidence)
+
+
 def test_bound_must_be_strictly_above_the_minimum():
     """A lower bound equal to the minimum is not above it."""
     check = SignalCheck(auroc=0.7, auroc_lower=0.5, positives=30, negatives=30)
@@ -104,3 +117,14 @@ def test_tiny_perfectly_separated_sample_is_not_vouched_for(per_side, passes):
     check = signal_check(scores, labels, confidence=0.95)
     assert check.auroc == 1.0
     assert has_signal(check, 0.5) is passes
+
+
+def test_the_statistics_package_keeps_signal_check_bound_to_its_module():
+    """Regression (PR #67 bot review): the package re-exported the ``signal_check`` function under
+    its module's name, so ``mailroom_dojo.statistics.signal_check.rank_auroc`` raised
+    AttributeError. The attribute stays the submodule."""
+    import mailroom_dojo.statistics
+
+    module = mailroom_dojo.statistics.signal_check
+    assert isinstance(module, types.ModuleType)
+    assert module.rank_auroc is rank_auroc and module.signal_check is signal_check

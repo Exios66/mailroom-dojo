@@ -137,10 +137,14 @@ baseline, `provisional: true`. The exceptions are those the threshold method pla
 held in code (`mailroom_dojo/field_scoring/scalar_scorers.py`, a follow-up), and the review
 policy's per-cause SLA hours stay exempt (an open question). A number another config file holds stays there and the
 registry points at it (`source`, `key`); a test fails on an unregistered numeric leaf of a
-tuned config file. Cutoffs are never set by hand: `mailroom-dojo fit` fits each `fitted` entry
-by minimising expected cost, out of fold on calibration gold and ground-truth rows (owner ruling Q3), after checking the
-score ranks anything at all, and writes `config/thresholds-fitted.yaml` with the hash of every
-input; `mailroom-dojo fit --check` names a stale input. Never edit the fitted file by hand
+tuned config file. Cutoffs are never set by hand: `mailroom-dojo fit` reads calibration gold and
+ground-truth rows (owner ruling Q3) and, for each `fitted` entry the rows hold, checks that the
+score ranks anything at all, then writes the cutoff that minimises expected cost on all of a
+class's scorable rows (every class's, for a pooled class). The rates it reports come from
+cutoffs fitted out of fold (a `no_signal` or `review_all` class reports the rates of reviewing
+everything); an entry the rows hold nothing for is listed under `unfitted`, with no cutoff. It
+writes `config/thresholds-fitted.yaml` with the hash of every input; `mailroom-dojo fit
+--check` names a stale input. Never edit the fitted file by hand
 (`packages/dojo/README.md`, "The threshold fit").
 
 ### Adding a document type

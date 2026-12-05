@@ -199,7 +199,7 @@ mailroom-dojo fit --check --rows <rows.jsonl> [--labels-manifest <manifest>]   #
   document given twice at one decision point, and a decision point the registry does not hold,
   each with its count or row number. A registry value outside its domain (a cost or sweep value
   below 0, `dollars_per_review` not above 0, `folds` below 2, `spend_bootstrap_resamples` below
-  1 or above 100000 (a memory guard: one mean is held per draw), `confidence` outside (0, 1), the
+  1 or above 100000 (a memory guard: one mean is held per draw), `confidence` outside [0.5, 1), the
   ceiling or the AUROC floor outside [0, 1]) is refused naming the entry, and a fit whose numbers
   would not be finite (spend near the float maximum) naming the decision point. Every refusal
   is exit 2 with a message; an input error no check names prints only its kind, never the raw

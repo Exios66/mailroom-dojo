@@ -34,7 +34,7 @@ rows, so a held-out row's own label never passes the gate for its fold.
 The review ceiling (``review_ceiling_share``, an owner-set policy) limits the share of a
 class's fitting rows a cutoff may send to review: the cheapest cutoff within it wins. Some
 cutoff always meets it (archiving every row reviews none), so a tight ceiling never fails; it
-lowers the cutoff and archives more, wrong documents included. When the cutoff within the
+lowers the cutoff and archives more, possibly wrong documents too. When the cutoff within the
 ceiling differs from the unconstrained cost-optimal one, the class is flagged
 ``ceiling_binds``, with the extra wrong archives and the extra mean cost the ceiling caused on
 the class's own rows (a pooled class reports its share of the pooled move, and is flagged only when
@@ -286,7 +286,7 @@ def cutoff_within_ceiling(rows: Sequence[FitRow], costs: Costs, review_ceiling_s
     """The cheapest cutoff whose review share on the scorable rows is at most the ceiling.
 
     One always exists: archiving every scorable row reviews none. So a tight ceiling never
-    fails; it moves the cutoff down and archives more, wrong documents included, which
+    fails; it moves the cutoff down and archives more, possibly wrong documents too, which
     :func:`cross_fit_by_class` reports as a binding ceiling. A ceiling of 1 allows every
     document to be reviewed, so it gives :func:`cutoff_at_min_cost`'s answer.
     """
@@ -301,16 +301,18 @@ class ClassFit:
     """One class's cutoff and its out-of-fold outcome.
 
     ``cutoff`` is fitted on all the rows its ``basis`` names (``None``: review all). Every
-    count, rate and cost is out of fold: ``n`` scorable documents (``unscorable`` ones are only
-    counted), ``archived`` of them, ``wrong`` of those archives, ``reviewed``, the
-    ``missed_key_fields`` the archives missed and ``missed_archives``, the archives that missed at
-    least one. ``wrong_rate`` and ``missed_rate`` (``missed_archives`` per archive: a share of
-    documents, so it has an exact bound, where the field count would not) are per archive,
-    ``review_rate`` per document, each with its one-sided upper bound; ``mean_cost`` is in review units per
-    document, spend included, and ``mean_spend_usd`` the mean model spend. A rate with no
-    denominator is ``None``. ``auroc``, ``auroc_lower``, ``positives`` and ``negatives`` are the
-    signal check on all the rows the cutoff is fitted on; each fold is also gated on its own
-    training rows when that check passes.
+    count, rate and cost is out of fold for a ``fitted`` or ``pooled`` class; a ``no_signal`` or
+    ``review_all`` class counts every row as reviewed, the policy it ships, so its rates are
+    those of reviewing all, not held-out estimates. The counts: ``n`` scorable documents
+    (``unscorable`` ones are only counted), ``archived`` of them, ``wrong`` of those archives,
+    ``reviewed``, the ``missed_key_fields`` the archives missed and ``missed_archives``, the
+    archives that missed at least one. ``wrong_rate`` and ``missed_rate`` (``missed_archives``
+    per archive: a share of documents, so it has an exact bound, where the field count would
+    not) are per archive, ``review_rate`` per document, each with its one-sided upper bound;
+    ``mean_cost`` is in review units per document, spend included, and ``mean_spend_usd`` the
+    mean model spend. A rate with no denominator is ``None``. ``auroc``, ``auroc_lower``,
+    ``positives`` and ``negatives`` are the signal check on all the rows the cutoff is fitted
+    on; each fold is also gated on its own training rows when that check passes.
 
     ``ceiling_binds`` is true when the review ceiling moved the cutoff away from the
     unconstrained cost-optimal one; ``ceiling_extra_wrong`` and ``ceiling_extra_mean_cost``
@@ -369,7 +371,7 @@ def _class_fit(
     doc_class: str,
     rows: Sequence[FitRow],
     unscorable: int,
-    decide: Sequence[float | None] | None,
+    decide: Mapping[int, float | None] | None,
     fold_of: dict[str, int],
     cutoff: float | None,
     basis: Basis,
@@ -377,8 +379,8 @@ def _class_fit(
     costs: Costs,
     confidence: float,
 ) -> ClassFit:
-    """Count one class's out-of-fold decisions. ``decide`` holds each fold's cutoff, or is
-    ``None`` when every row is reviewed."""
+    """Count one class's out-of-fold decisions. ``decide`` holds the cutoff of each fold that
+    holds rows, or is ``None`` when every row is reviewed."""
     archived = wrong = missed = missed_archives = 0
     cost_terms: list[Fraction] = []
     for row in rows:
@@ -421,20 +423,21 @@ def _class_fit(
 def _fold_cutoffs(
     rows: Sequence[FitRow],
     fold_of: dict[str, int],
-    folds: int,
     costs: Costs,
     ceiling: Fraction,
     confidence: float,
     signal_min: float,
-) -> list[float | None]:
-    """Each fold's cutoff, fitted on the rows of every other fold. A fold whose training rows
-    fail the signal check gets none (its rows are reviewed), so a held-out row's own label
-    never passes the gate for its fold."""
-    out: list[float | None] = []
-    for fold in range(folds):
+) -> dict[int, float | None]:
+    """Each fold's cutoff, fitted on the rows of every other fold, keyed by fold. Only the folds
+    that hold one of ``rows`` are fitted: a fold with no held-out row decides nothing, so a
+    ``folds`` far above the row count costs no extra fits. A fold whose training rows fail the
+    signal check gets none (its rows are reviewed), so a held-out row's own label never passes
+    the gate for its fold."""
+    out: dict[int, float | None] = {}
+    for fold in sorted({fold_of[row.doc_id] for row in rows}):
         train = [row for row in rows if fold_of[row.doc_id] != fold]
         gated = has_signal(_signal(train, confidence), signal_min)
-        out.append(_within_ceiling(train, costs, ceiling).cutoff if gated else None)
+        out[fold] = _within_ceiling(train, costs, ceiling).cutoff if gated else None
     return out
 
 
@@ -483,16 +486,14 @@ def cross_fit_by_class(
     pooled_signal_ok = has_signal(pooled_signal, signal_min)
     pooled_choice = _within_ceiling(scorable, costs, ceiling)
     pooled_folds = (
-        _fold_cutoffs(scorable, fold_of, folds, costs, ceiling, confidence, signal_min)
-        if pooled_signal_ok
-        else None
+        _fold_cutoffs(scorable, fold_of, costs, ceiling, confidence, signal_min) if pooled_signal_ok else None
     )
     out: list[ClassFit] = []
     for doc_class in classes:
         own = own_rows[doc_class]
         unscorable = unscorable_rows[doc_class]
         basis: Basis
-        decide: list[float | None] | None
+        decide: dict[int, float | None] | None
         choice = _CeilingChoice(None, False, 0, 0.0)
         if not any(_safe_to_archive(row) for row in own):
             # Nothing safe to archive at any cutoff (or no scorable row): nothing to rank.
@@ -503,7 +504,7 @@ def cross_fit_by_class(
                 basis = "fitted"
                 choice = _within_ceiling(own, costs, ceiling)
                 cutoff = choice.cutoff
-                decide = _fold_cutoffs(own, fold_of, folds, costs, ceiling, confidence, signal_min)
+                decide = _fold_cutoffs(own, fold_of, costs, ceiling, confidence, signal_min)
             else:
                 basis, cutoff, decide = "no_signal", None, None
         else:

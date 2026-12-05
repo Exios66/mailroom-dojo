@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import ast
 import dataclasses
+import errno
 import importlib.util
 import json
 import os
@@ -442,6 +443,24 @@ def test_a_change_to_any_fit_module_makes_check_name_the_code(workspace, tmp_pat
     ) == ["code"]
 
 
+@pytest.mark.parametrize("name", ["registry", "rows", "splits", "code"])
+@pytest.mark.parametrize("entry", ["fit", "check"])
+def test_a_caller_hash_may_not_take_an_input_name_the_fit_computes(workspace, entry, name):
+    """``fit`` and ``check`` alike refuse a caller hash named like one of their own inputs.
+    Regression (PR #67 bot review): ``check`` let a caller pass the recorded ``registry`` hash,
+    which replaced the fresh one, so an edited registry read as current."""
+    doc = fit(workspace["registry"], workspace["rows"], splits_path=workspace["splits"], inputs={})
+    write_fitted(doc, workspace["out"])
+    paths = (workspace["registry"], workspace["rows"])
+    with pytest.raises(ConfigError, match="these input names are the fit's own"):
+        if entry == "fit":
+            fit(*paths, splits_path=workspace["splits"], inputs={name: doc["inputs"][name]})
+        else:
+            check(
+                workspace["out"], *paths, splits_path=workspace["splits"], inputs={name: doc["inputs"][name]}
+            )
+
+
 def test_check_without_a_fitted_file_names_it(workspace):
     """No fitted file is never current."""
     assert check(
@@ -724,10 +743,15 @@ def test_fitted_file_and_report_are_synced_before_the_rename(workspace, tmp_path
     monkeypatch.setattr(os, "replace", replace)
     report = tmp_path / "report.md"
     assert run(workspace, "--report", str(report)) == 0
+    replaces = [i for i, (event, _) in enumerate(events) if event.startswith("replace ")]
     for name in (workspace["out"].name, report.name):
         [(index, inode)] = [(i, ino) for i, (event, ino) in enumerate(events) if event == f"replace {name}"]
         assert ("fsync", inode) in events[:index], f"{name} was renamed before its bytes were synced"
-        assert ("fsync", folder) in events[index + 1 :], f"the folder was not synced after renaming {name}"
+        # The folder sync belongs to this rename: before the next one (PR #67 bot review: the
+        # report's later folder sync hid a missing one after the fitted file's rename).
+        following = [i for i in replaces if i > index]
+        window = events[index + 1 : following[0] if following else len(events)]
+        assert ("fsync", folder) in window, f"the folder was not synced after renaming {name}"
 
     report.write_text("old report\n", encoding="utf-8")
     fitted_before = workspace["out"].read_bytes()
@@ -798,6 +822,40 @@ def test_a_registry_edited_while_it_is_read_is_refused(workspace, monkeypatch):
         fit(workspace["registry"], workspace["rows"], splits_path=workspace["splits"], inputs={})
 
 
+def test_split_files_edited_while_they_are_read_are_refused(workspace, monkeypatch):
+    """Regression (PR #67 bot review): as for the registry, a split file edited while the check
+    reads it is refused, so the recorded hash always names the files the check read."""
+    real_read = fit_module.read_splits
+
+    def read_then_retire(path):
+        read = real_read(path)
+        (Path(path).parent / "calibration-retired.ids").write_text("retired\n", encoding="utf-8")
+        return read
+
+    monkeypatch.setattr(fit_module, "read_splits", read_then_retire)
+    with pytest.raises(ConfigError, match="the split files changed while the fit read them"):
+        fit(workspace["registry"], workspace["rows"], splits_path=workspace["splits"], inputs={})
+
+
+def test_the_splits_hash_is_that_of_the_files_the_rows_were_checked_against(workspace, monkeypatch):
+    """Regression (PR #67 bot review): the split files were read for the check, then hashed again
+    after the fit, so a document retired in between was in the recorded hash although the fit had
+    read it, and `--check` called the file current. The hash recorded is that of the files the
+    check read, so the later retirement makes `--check` name ``splits``."""
+    real_cross_fit = fit_module.cross_fit_by_class
+    retired = workspace["splits"].parent / "calibration-retired.ids"
+
+    def retire_then_fit(rows, *args, **kwargs):
+        retired.write_text(f"{rows[0].doc_id}\n", encoding="utf-8")
+        return real_cross_fit(rows, *args, **kwargs)
+
+    monkeypatch.setattr(fit_module, "cross_fit_by_class", retire_then_fit)
+    doc = fit(workspace["registry"], workspace["rows"], splits_path=workspace["splits"], inputs={})
+    write_fitted(doc, workspace["out"])
+    moved = check(workspace["out"], workspace["registry"], workspace["rows"], splits_path=workspace["splits"])
+    assert moved == ["splits"]
+
+
 def set_registry_value(registry: Path, key: str, value: str) -> None:
     """Set one registry entry's ``value`` in the copied registry's text (inline or wrapped form)."""
     text = registry.read_text(encoding="utf-8")
@@ -814,6 +872,7 @@ def set_registry_value(registry: Path, key: str, value: str) -> None:
         ("policy.review_ceiling_share", "-0.1"),
         ("method.folds", "1"),
         ("method.confidence", "1.0"),
+        ("method.confidence", "0.49"),  # PR #67 bot review: a level below 0.5 lifts the AUROC bound
         ("method.min_documents", "-1"),
         ("method.signal_min_auroc_lower", "1.5"),
         ("method.spend_bootstrap_resamples", "100001"),  # PR #67 review: one mean per draw is held
@@ -869,18 +928,32 @@ def test_cli_refuses_a_row_nested_too_deeply(workspace, capsys):
 
 
 @pytest.mark.parametrize(
-    "error",
+    ("error", "message"),
     [
-        ValueError("raw input text"),
-        OverflowError("raw input text"),
-        RecursionError("raw input text"),
-        UnicodeEncodeError("utf-8", "raw input text", 0, 1, "surrogates not allowed"),
+        pytest.param(
+            ValueError("raw input text"), "error: an input value is outside its domain\n", id="ValueError"
+        ),
+        pytest.param(
+            OverflowError("raw input text"),
+            "error: an input number is too large to compute with\n",
+            id="OverflowError",
+        ),
+        pytest.param(
+            RecursionError("raw input text"),
+            "error: an input is nested too deeply to read\n",
+            id="RecursionError",
+        ),
+        pytest.param(
+            UnicodeEncodeError("utf-8", "raw input text", 0, 1, "surrogates not allowed"),
+            "error: an input holds text that is not valid UTF-8\n",
+            id="UnicodeEncodeError",
+        ),
     ],
-    ids=lambda error: type(error).__name__,
 )
-def test_cli_turns_an_unexpected_input_error_into_exit_2(workspace, capsys, monkeypatch, error):
+def test_cli_turns_an_unexpected_input_error_into_exit_2(workspace, capsys, monkeypatch, error, message):
     """The CLI promises exit 2 with a message for a bad input: an input error no check caught is
-    still exit 2, named by its kind, and never echoes the raw input text."""
+    still exit 2, named by its kind (PR #67 bot review: each kind's own message is asserted), and
+    never echoes the raw input text."""
 
     def fail(*args, **kwargs):
         raise error
@@ -888,7 +961,7 @@ def test_cli_turns_an_unexpected_input_error_into_exit_2(workspace, capsys, monk
     monkeypatch.setattr(fit_module, "fit", fail)
     assert run(workspace) == 2
     err = capsys.readouterr().err
-    assert err.startswith("error: ") and "raw input text" not in err
+    assert err == message and "raw input text" not in err
 
 
 @pytest.mark.parametrize("rows_at_max", [1, 160], ids=["one-row", "every-row"])
@@ -938,6 +1011,46 @@ def test_atomic_write_keeps_the_old_mode_or_gives_0644(tmp_path):
     fit_module.write_text_atomic("new\n", kept)
     assert stat.S_IMODE(kept.stat().st_mode) == 0o640
     assert kept.read_text(encoding="utf-8") == "new\n"
+
+
+@pytest.mark.skipif(not Path("/proc/self/fd").is_dir(), reason="counts open descriptors in /proc")
+def test_a_failure_setting_the_mode_closes_the_temporary_file(tmp_path, monkeypatch):
+    """Regression (PR #67 bot review): the mode was set before ``os.fdopen`` owned the descriptor
+    from ``mkstemp``, so a failure there leaked it. The old file and no temporary file are left,
+    and no descriptor stays open."""
+    target = tmp_path / "kept.yaml"
+    target.write_text("old\n", encoding="utf-8")
+
+    def refuse(*args, **kwargs):
+        raise OSError("mode not supported")
+
+    monkeypatch.setattr(os, "chmod", refuse)
+    monkeypatch.setattr(os, "fchmod", refuse)
+    open_before = len(os.listdir("/proc/self/fd"))
+    with pytest.raises(OSError, match="mode not supported"):
+        fit_module.write_text_atomic("new\n", target)
+    assert len(os.listdir("/proc/self/fd")) == open_before
+    assert target.read_text(encoding="utf-8") == "old\n"
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["kept.yaml"]
+
+
+@pytest.mark.skipif(not hasattr(os, "O_DIRECTORY"), reason="a platform that can open a folder to sync it")
+def test_a_folder_that_cannot_be_opened_for_sync_is_an_error(tmp_path, monkeypatch):
+    """Regression (PR #67 bot review): any error opening the folder for its sync was read as a
+    platform that cannot sync folders, so an I/O error reported a durable write. It is raised; the
+    rename has happened, so the file already holds the new text."""
+    target = tmp_path / "fitted.yaml"
+    real_open = os.open
+
+    def fail_on_the_folder(path, flags, *args, **kwargs):
+        if Path(path) == tmp_path:
+            raise OSError(errno.EIO, "input/output error")
+        return real_open(path, flags, *args, **kwargs)
+
+    monkeypatch.setattr(os, "open", fail_on_the_folder)
+    with pytest.raises(OSError, match="input/output error"):
+        fit_module.write_text_atomic("new\n", target)
+    assert target.read_text(encoding="utf-8") == "new\n"
 
 
 def test_a_report_that_fails_to_render_leaves_the_fitted_file_untouched(workspace, tmp_path, monkeypatch):

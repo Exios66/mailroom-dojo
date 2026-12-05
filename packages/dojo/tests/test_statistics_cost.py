@@ -145,17 +145,27 @@ def test_unscorable_rows_do_not_move_the_cutoff():
 
 
 @pytest.mark.parametrize(
-    "costs",
+    ("costs", "message"),
     [
-        Costs(wrong_archive=-1, missed_key_field=2, dollars_per_review=1.5),
-        Costs(wrong_archive=20, missed_key_field=float("nan"), dollars_per_review=1.5),
-        Costs(wrong_archive=20, missed_key_field=2, dollars_per_review=0),
+        (
+            Costs(wrong_archive=-1, missed_key_field=2, dollars_per_review=1.5),
+            "wrong_archive must not be negative",
+        ),
+        (
+            Costs(wrong_archive=20, missed_key_field=float("nan"), dollars_per_review=1.5),
+            "missed_key_field must be a finite number",
+        ),
+        (
+            Costs(wrong_archive=20, missed_key_field=2, dollars_per_review=0),
+            "dollars_per_review must be positive",
+        ),
     ],
     ids=["negative-cost", "nan-cost", "zero-dollars-per-review"],
 )
-def test_bad_costs_are_refused(costs):
-    """A negative or non-finite cost, or a non-positive dollars per review, is refused."""
-    with pytest.raises(ValueError):
+def test_bad_costs_are_refused(costs, message):
+    """A negative or non-finite cost, or a non-positive dollars per review, is refused, naming the
+    cost (PR #67 bot review: any ValueError used to pass)."""
+    with pytest.raises(ValueError, match=message):
         cutoff_at_min_cost([row("a", 0.9)], costs)
 
 
@@ -246,6 +256,29 @@ def test_a_fold_whose_training_rows_lack_a_signal_reviews_its_rows():
     fit = by_class(cross_fit_by_class(rows, COSTS, **FIT))["letter"]
     assert (fit.basis, fit.cutoff, fit.wrong) == ("fitted", 0.9, 0)
     assert fit.reviewed in (20, 21) and fit.archived == 101 - fit.reviewed
+
+
+def test_folds_beyond_the_rows_cost_nothing_and_change_nothing(monkeypatch):
+    """Regression (PR #67 bot review): every fold index up to ``folds`` was fitted, held-out rows
+    or not, so ``method.folds: 1000000`` ran a million training fits per class and sweep value.
+    Only occupied folds are fitted: past one fold per row the result is that of one fold per row,
+    and the number of training fits stays bounded by the rows."""
+    from mailroom_dojo.statistics import cost
+
+    rows = [row(f"r{i:03d}", 0.5 + i / 100, wrong=i < 10, doc_class=f"c{i % 2}") for i in range(30)]
+    settings = {**FIT, "min_documents": 10}
+    expected = cross_fit_by_class(rows, COSTS, **{**settings, "folds": len(rows)})
+    assert {fit.basis for fit in expected} == {"fitted"}
+    real_signal, calls = cost._signal, []
+
+    def counted(fit_rows, confidence):
+        calls.append(len(fit_rows))
+        if len(calls) > 1000:
+            raise AssertionError("a training fit ran for a fold with no rows")
+        return real_signal(fit_rows, confidence)
+
+    monkeypatch.setattr(cost, "_signal", counted)
+    assert cross_fit_by_class(rows, COSTS, **{**settings, "folds": 1_000_000}) == expected
 
 
 def test_small_class_uses_pooled_cutoff():
@@ -364,21 +397,22 @@ def test_duplicate_document_ids_are_refused():
 
 
 @pytest.mark.parametrize(
-    "change",
+    ("change", "message"),
     [
-        {"folds": 1},
-        {"min_documents": -1},
-        {"confidence": 1.0},
-        {"signal_min_auroc_lower": -0.1},
-        {"signal_min_auroc_lower": 1.5},
+        ({"folds": 1}, "folds must be an integer of at least 2"),
+        ({"min_documents": -1}, "min_documents must be between 0"),
+        ({"confidence": 1.0}, r"confidence must be in \(0, 1\)"),
+        ({"signal_min_auroc_lower": -0.1}, r"signal_min_auroc_lower must be in \[0, 1\]"),
+        ({"signal_min_auroc_lower": 1.5}, r"signal_min_auroc_lower must be in \[0, 1\]"),
     ],
     ids=["one-fold", "negative", "conf", "auroc-floor-below-0", "auroc-floor-above-1"],
 )
-def test_bad_method_values_are_refused(change):
+def test_bad_method_values_are_refused(change, message):
     """Fewer than two folds, a negative minimum, a confidence outside (0, 1) or an AUROC floor
-    outside [0, 1] is refused. Regression (PR #67 bot review): a negative floor let a reversed
-    score's lower bound of 0 pass the signal check for a direct caller."""
-    with pytest.raises(ValueError):
+    outside [0, 1] is refused, naming the value. Regression (PR #67 bot review): a negative floor
+    let a reversed score's lower bound of 0 pass the signal check for a direct caller; and any
+    ValueError used to pass here."""
+    with pytest.raises(ValueError, match=message):
         cross_fit_by_class([row("d1", 0.5)], COSTS, **{**FIT, **change})
 
 

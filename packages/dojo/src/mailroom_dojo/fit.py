@@ -63,7 +63,7 @@ file, which lists held-out ids, only to refuse them. A row's ``label_tier`` is t
 rows file gives it: no label snapshot is checked against yet, and ``--labels-manifest`` only
 hashes the manifest into the inputs. Every registry value the fit reads is checked against its domain (a
 cost or sweep value at least 0, ``dollars_per_review`` above 0, ``folds`` at least 2,
-``confidence`` inside (0, 1), the ceiling and the AUROC floor inside [0, 1]), and a value
+``confidence`` at least 0.5 and below 1, the ceiling and the AUROC floor inside [0, 1]), and a value
 outside it is a :class:`ConfigError` naming the entry. :func:`write_fitted` writes canonical
 YAML (sorted keys) with the sha256 of its own body (``body_sha256``), so the same inputs give
 the same bytes; :func:`check` names each input whose hash has moved since a file was written, and
@@ -851,6 +851,16 @@ def _band_rows_complete(point: str, point_rows: Sequence[FitRow]) -> None:
         )
 
 
+#: The input hashes the fit computes itself; a caller-given hash may not take one of these names.
+OWN_INPUTS = ("registry", "rows", "splits", "code")
+
+
+def _refuse_own_names(inputs: Mapping[str, str]) -> None:
+    clash = sorted(set(inputs) & set(OWN_INPUTS))
+    if clash:
+        raise ConfigError("these input names are the fit's own", names=clash)
+
+
 def fit(
     registry_path: str | Path,
     rows_path: str | Path,
@@ -865,9 +875,7 @@ def fit(
     to the document's ``inputs``; they may not reuse the names ``registry``, ``rows``, ``splits``
     or ``code``.
     """
-    clash = sorted(set(inputs) & {"registry", "rows", "splits", "code"})
-    if clash:
-        raise ConfigError("these input names are the fit's own", names=clash)
+    _refuse_own_names(inputs)
     # Hash the registry on both sides of the read, so the hash recorded is that of the bytes
     # the settings were parsed from (rows are hashed from the parsed rows themselves).
     registry_hash = registry_sha256(registry_path)
@@ -876,7 +884,12 @@ def fit(
         raise ConfigError("the registry changed while the fit read it", path=str(registry_path))
     rows = read_fit_rows(rows_path)
     _admit(rows)
+    # The same for the split files: the hash recorded is that of the files the rows were checked
+    # against, so a document retired later makes ``--check`` name ``splits``.
+    splits_hash = splits_sha256(splits_path)
     _check_splits(rows, splits_path)
+    if splits_sha256(splits_path) != splits_hash:
+        raise ConfigError("the split files changed while the fit read them", splits=str(splits_path))
     costs_used = {name: _entry(registry, f"costs.{name}") for name in COST_IDS}
     method = {name: _entry(registry, f"method.{name}") for name in METHOD_IDS}
     policy = {name: _entry(registry, f"policy.{name}") for name in POLICY_IDS}
@@ -889,7 +902,8 @@ def fit(
     arguments: dict[str, Any] = {
         "folds": _whole(method["folds"]["value"], "method.folds", at_least=2),
         "seed": _whole(method["seed"]["value"], "method.seed"),
-        "confidence": _real(method["confidence"]["value"], "method.confidence", above=0.0, below=1.0),
+        # At least 0.5: below it the signal check's one-sided "lower" bound sits above the AUROC.
+        "confidence": _real(method["confidence"]["value"], "method.confidence", at_least=0.5, below=1.0),
         "min_documents": _whole(method["min_documents"]["value"], "method.min_documents", at_least=0),
         "signal_min_auroc_lower": _real(
             method["signal_min_auroc_lower"]["value"],
@@ -995,7 +1009,7 @@ def fit(
         "inputs": {
             "registry": registry_hash,
             "rows": rows_sha256(rows),
-            "splits": splits_sha256(splits_path),
+            "splits": splits_hash,
             "code": code_sha256(),
             **dict(inputs),
         },
@@ -1047,7 +1061,9 @@ def write_text_atomic(text: str, path: str | Path) -> None:
 
     The text goes to a temporary file in the same folder, which is flushed and fsynced, then
     moved over ``path`` with ``os.replace``; the folder is then fsynced so the rename lasts. If
-    anything fails before the rename, the temporary file is removed and the old file is kept.
+    anything fails before the rename, the temporary file is removed and the old file is kept; if
+    the folder sync fails after it, the error is raised, and ``path`` already holds the new text
+    though the rename may not survive a crash.
     The new file keeps the old one's permission bits, or gets ``0644`` when there was none
     (``mkstemp`` alone would leave ``0600``).
     """
@@ -1058,8 +1074,9 @@ def write_text_atomic(text: str, path: str | Path) -> None:
         mode = 0o644
     handle, temporary = tempfile.mkstemp(dir=target.parent, prefix=f".{target.name}.", suffix=".tmp")
     try:
-        os.chmod(temporary, mode)
+        # The stream owns the descriptor from here, so a failure setting the mode closes it too.
         with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as stream:
+            os.chmod(temporary, mode)
             stream.write(text)
             stream.flush()
             os.fsync(stream.fileno())
@@ -1071,10 +1088,12 @@ def write_text_atomic(text: str, path: str | Path) -> None:
 
 
 def _fsync_folder(folder: Path) -> None:
-    try:
-        descriptor = os.open(folder, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
-    except OSError:  # a platform that cannot open a folder (Windows): the rename is all we have
+    """Sync the folder so a rename in it lasts. A platform with no ``O_DIRECTORY`` (Windows)
+    cannot open a folder to sync it, so there the rename is all we have; anywhere else an error
+    opening or syncing the folder is raised, never read as success."""
+    if not hasattr(os, "O_DIRECTORY"):
         return
+    descriptor = os.open(folder, os.O_RDONLY | os.O_DIRECTORY)
     try:
         os.fsync(descriptor)
     finally:
@@ -1096,9 +1115,11 @@ def check(
 ) -> list[str]:
     """The names of every input whose hash differs from the fitted file's, sorted; empty when
     the file is current. An input the file records but the caller did not give (or the reverse)
-    counts as moved. ``fitted_body`` is named when the file's body no longer hashes to the
-    ``BODY_KEY`` it records (edited by hand, or written without one). A missing or unreadable
-    fitted file is ``["fitted_file"]``."""
+    counts as moved; a caller hash named like one :func:`fit` computes (``OWN_INPUTS``) is a
+    :class:`ConfigError`, as in :func:`fit`. ``fitted_body`` is named when the file's body no
+    longer hashes to the ``BODY_KEY`` it records (edited by hand, or written without one). A
+    missing or unreadable fitted file is ``["fitted_file"]``."""
+    _refuse_own_names(inputs or {})
     try:
         stored = load_yaml(path)
     except (OSError, ConfigError):
