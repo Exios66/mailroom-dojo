@@ -52,7 +52,9 @@ from .cost import (
     sweep,
 )
 from .paired import FlipTest, PairedDelta, outcome_flip_test, paired_bootstrap_delta
-from .signal_check import SignalCheck, has_signal, rank_auroc, signal_check
+# ``signal_check`` the function is not re-exported here: that name stays bound to the submodule
+# (``mailroom_dojo.statistics.signal_check``); import the function from there.
+from .signal_check import SignalCheck, has_signal, rank_auroc
 
 __all__ = [
     "DEFAULT_ALPHA",
@@ -93,7 +95,6 @@ __all__ = [
     "required_samples",
     "round_down",
     "round_up",
-    "signal_check",
     "spearman",
     "sweep",
     "wilson_bounds",

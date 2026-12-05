@@ -5,6 +5,7 @@ bound's direction."""
 from __future__ import annotations
 
 import math
+import types
 
 import pytest
 from hypothesis import given
@@ -116,3 +117,14 @@ def test_tiny_perfectly_separated_sample_is_not_vouched_for(per_side, passes):
     check = signal_check(scores, labels, confidence=0.95)
     assert check.auroc == 1.0
     assert has_signal(check, 0.5) is passes
+
+
+def test_the_statistics_package_keeps_signal_check_bound_to_its_module():
+    """Regression (PR #67 bot review): the package re-exported the ``signal_check`` function under
+    its module's name, so ``mailroom_dojo.statistics.signal_check.rank_auroc`` raised
+    AttributeError. The attribute stays the submodule."""
+    import mailroom_dojo.statistics
+
+    module = mailroom_dojo.statistics.signal_check
+    assert isinstance(module, types.ModuleType)
+    assert module.rank_auroc is rank_auroc and module.signal_check is signal_check
