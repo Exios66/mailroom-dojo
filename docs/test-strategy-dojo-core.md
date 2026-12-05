@@ -129,11 +129,11 @@ Plan: `docs/plans/2026-11-18-dojo-d2-measures-plan.md`.
 | Only like is compared with like | `test_measure.py`: method, subject, cost basis, label status and each provenance key; `vary` keys present but free; `draw_seed` absent on both sides allowed unless it is the varied key; a cost basis or label status that is not a `str` (a NumPy array) refused; an unknown `vary` key raises |
 | The table keeps every old id and golden metric | `test_metric_table_parity.py`: 184 registry ids in the old order plus ten golden-only metrics, the old fields kept (units through `UNIT_NORMALISED`), the 28 nested golden blocks and the chained composite accounted for, the owner-dropped intake diagnostics listed, against the re-captured `old_metric_registry.json` |
 | Golden values of dropped rows are listed differences | `test_metric_table_parity.py::test_every_row_a_side_or_binary_block_names_is_kept_or_a_listed_difference` (per-side and binary blocks: kept, `INTENDED_PARITY_DIFFERENCES`, or a run setting or sample size), `test_each_intended_parity_difference_is_dropped_and_in_the_score_changelog` |
-| Design needs are planned rows with readers | `test_metric_table_parity.py::test_design_rows_are_planned_needs_with_a_named_reader`: the 44 `design` rows (eight `<old id>_vs_gold`, eight `<old id>_vs_silver` and nine `labeling_*`), `dojo:<id>` ids, readers, paired keep-rule rows |
+| Design needs are planned rows with readers | `test_metric_table_parity.py::test_design_rows_are_planned_needs_with_a_named_reader`: the 36 `design` rows (eight `<old id>_vs_gold` and nine `labeling_*`), `dojo:<id>` ids, readers, paired keep-rule rows |
 | The registry capture writes only the pinned commit's data, outside the old checkout | `test_metric_registry_capture_script.py`: a checkout at another commit, or with local changes (`git status --porcelain`), is refused before the registry is read; an `llm_dojo_scoring` already imported from elsewhere is refused; a failed write keeps the previous fixture; an `--output` inside the checkout (directly, through `..`, the checkout itself or a symlink) is refused before anything is read; a sibling path is written |
 | The loader refuses a broken table at its path | `test_metric_table.py`: fault cases for every column, duplicate YAML keys, a `table_format` that is not an int (`1.0`, `true`), a noise floor too large for a float (`10**400`, raised `OverflowError` before), a `source` key that is not a non-empty string (`1` and `"1"` collapsed through `str()` before), an id, agent or family with a trailing newline (`$` matched before it), unknown keys of two types (`sorted()` raised `TypeError`), a scalar PyYAML cannot construct (`version: 2026-02-30` raised `ValueError`), the roster, default views and guards (a guard that needs labels in a view with no label layer), label layers, pairing, alias, `same_as` and design ids; `check()` refuses a measure whose subject agent the row does not target, a fractional count, an interval outside the unit range or not around the value, a negative value outside `utility` and `float[-1,1]`, and a measure filed under an alias |
 | Every live agent has a view; none for legacy or retired | `test_metric_table.py`: `test_every_live_agent_has_one_entry_and_no_legacy_or_retired_agent_has_one`, `test_no_default_or_guard_uses_a_directionless_or_dropped_metric`, `test_the_default_views_are_the_reviewed_ones` (views and roster against `fixtures/measures/default_views.json`); agent picks are read from the data, never named in code |
-| Directions are stated and frozen; names are only linted | `test_metric_directions.py`: every direction equals `fixtures/measures/metric_directions.json`; the whole-word name lint reports exactly the 54 reviewed exceptions; whole words only; keep-rule rows have a direction |
+| Directions are stated and frozen; names are only linted | `test_metric_directions.py`: every direction equals `fixtures/measures/metric_directions.json`; the whole-word name lint reports exactly the 53 reviewed exceptions; whole words only; keep-rule rows have a direction |
 | A content change bumps the version | `test_metric_table.py::test_the_version_and_content_hash_are_the_frozen_ones` against `fixtures/measures/table_identity.json` (version 4) |
 | One spelling per unit | `test_metric_table.py::test_the_unit_vocabulary_is_closed` |
 | Every column moves the content hash | `test_metric_table.py::test_every_column_is_part_of_the_hash` (one valid single-column edit each) and `test_the_canonical_form_writes_every_row_and_view_field` |
@@ -299,7 +299,7 @@ Plan: `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-plan.md`, step G3 (A
 | No schema, no change | `test_schema_applicability.py::test_without_a_schema_the_result_serializes_as_before`; the differential and golden corpora pass unchanged |
 | Tiers travel and silver stays apart | `test_labels_interface.py::test_tiers_travel_with_the_expected_values`, `test_a_label_tier_outside_the_vocabulary_is_refused`, `test_a_derived_marker_takes_the_lowest_tier_of_the_documents_labels`; `test_schema_applicability.py::test_scores_are_reported_per_tier_and_silver_stays_apart`, `test_a_scored_field_without_a_tier_is_refused` |
 | A `Measure` states its tiers; unlike tiers are not compared | `test_measure.py::test_label_tier_reads_the_tiers_as_one_word`, `test_a_tier_outside_the_vocabulary_is_refused`, `test_a_measure_on_no_labels_has_no_tiers`, `test_measures_on_different_tiers_are_not_comparable`, `test_one_status_word_states_only_its_own_tier`, `test_label_tiers_are_the_labels_package_tiers` |
-| A headline reads gold and ground truth only | `test_metric_table.py::test_a_headline_over_silver_or_unstated_labels_is_refused`, `test_a_headline_over_gold_and_ground_truth_is_accepted`, `test_silver_is_reported_in_its_own_non_headline_row`, `test_an_optional_labels_headline_measured_without_labels_is_not_refused`, `test_a_headline_with_unstated_ground_truth_still_refuses_silver`; `test_measure.py::test_status_tiers_are_the_client_profiles_tiers` |
+| A headline reads gold and ground truth only (since G3b, through `MetricTable.check_for_view`; the tests were renamed there, ADR-0026) | `test_metric_table.py::test_a_headline_view_over_silver_or_unstated_labels_is_refused`, `test_a_headline_view_over_gold_and_ground_truth_is_accepted`, `test_the_silver_slice_of_a_headline_passes_check_but_not_its_view`, `test_an_optional_labels_headline_measured_without_labels_is_not_refused`, `test_a_headline_with_unstated_ground_truth_still_refuses_silver`; `test_measure.py::test_status_tiers_are_the_client_profiles_tiers` |
 
 Mutation check (G3), each applied by a scratch script that restored the file:
 
@@ -319,29 +319,42 @@ Mutation check (G3), each applied by a scratch script that restored the file:
 | `STATUS_TIER` drifted from the client profile (`staged` made ground truth) | 2 failed |
 | the empty-schema refusal removed | 1 failed |
 
-## G3b: per-tier rows in the metric table
+## G3b: label tier slices in the metric table
 
-Issue #47 (metric table version 4; ADR-0011; gold gate design, sections 2 and 5).
+Issue #47 (metric table version 4; ADR-0011; ADR-0026; gold gate design, sections 2 and 5).
+Each result is keyed by (metric id, tier slice); views and the archive gate read the trusted
+slice.
 
 | Claim | Test |
 |:---|:---|
-| A measure on a tier its row leaves out is refused | `test_metric_table.py::test_a_measure_on_a_tier_its_row_leaves_out_is_refused` (silver under a gold-only row, gold and silver pooled, gold under a silver row, the benchmark off gold, calibration on or pooled with silver), `test_a_row_without_silver_needs_the_tiers_stated_and_takes_its_own` |
-| The loader refuses bad tiers | `test_metric_table.py`'s loader fault table: tiers not a list, a tier twice, out of order, an unknown word, tiers on a label-free row, a kept labelled row without tiers, a headline with silver or on gold alone, a default view on a row that takes silver, a default view's guard on a silver row |
-| Each `*_vs_gold` row reads gold and ground truth; its silver sibling follows it | `test_metric_table_parity.py::test_each_vs_gold_row_reads_gold_and_ground_truth_and_its_silver_sibling_follows_it` |
-| The benchmark's rows rest on gold and feed the benchmark only | `test_metric_table_parity.py::test_the_labeling_rows_rest_on_gold_and_feed_the_benchmark_only` |
+| A valued labelled measure states its tiers under every row | `test_metric_table.py::test_a_valued_labelled_measure_must_state_its_tiers_under_every_row` (a row that takes silver, a default view row, an archive gate row, a gold-only row) |
+| Silver is never pooled with gold or ground truth | `test_metric_table.py::test_a_measure_pooling_silver_with_trusted_tiers_is_refused_under_any_row` (six rows of every kind by three pooled sets) |
+| A measure on a tier its row leaves out is refused | `test_metric_table.py::test_a_measure_on_a_tier_its_row_leaves_out_is_refused` (the benchmark off gold or on silver, calibration on silver) |
+| `check` takes a headline's silver slice; its view does not | `test_metric_table.py::test_the_silver_slice_of_a_headline_passes_check_but_not_its_view`, `test_a_headline_view_over_silver_or_unstated_labels_is_refused`, `test_a_headline_view_over_gold_and_ground_truth_is_accepted`, `test_an_optional_labels_headline_measured_without_labels_is_not_refused`, `test_a_headline_with_unstated_ground_truth_still_refuses_silver` |
+| Default views, guards and the archive gate read the trusted slice | `test_metric_table.py::test_every_trusted_only_view_refuses_silver_and_takes_its_trusted_slice`, `test_reads_trusted_only_is_the_labelled_view_and_gate_rows`, `test_view_measures_keep_the_view_rows_and_drop_the_silver_slice` |
+| The loader refuses bad tiers | `test_metric_table.py`'s loader fault table: tiers not a list, a tier twice, out of order, an unknown word, tiers on a label-free row, a kept labelled row without tiers, a headline on gold alone, an archive gate row, a default view's metric and its guard without gold or ground truth |
+| Each `*_vs_gold` row is computed per slice; no `_vs_silver` row | `test_metric_table_parity.py::test_each_vs_gold_row_is_computed_per_tier_slice_and_its_view_reads_the_trusted_one` |
+| Only calibration and the benchmark leave silver out | `test_metric_table_parity.py::test_only_calibration_and_the_labeling_benchmark_leave_silver_out`, `test_the_labeling_rows_rest_on_gold_and_feed_the_benchmark_only` |
 | Only utility and an agreement coefficient may be negative | `test_metric_table.py::test_only_utility_and_an_agreement_coefficient_may_be_negative` |
 
-Mutation check (G3b), each applied by a scratch script that restored the file, over
-`test_metric_table.py` and `test_metric_table_parity.py`:
+Mutation check (G3b, ADR-0026 model), each applied by a scratch script that restored the
+files, over `test_metric_table.py` and `test_metric_table_parity.py`:
 
 | Mutation | Result |
 |:---|:---|
-| the tier subset check in `MetricTable.check` removed | 6 failed |
-| the unstated-tiers rule in `MetricTable.check` removed | 1 failed |
-| the loader's headline tiers rule removed | 2 failed |
+| the unstated-tiers rule in `MetricTable.check` removed | 5 failed |
+| the pooled-slices rule in `MetricTable.check` removed | 20 failed |
+| the tiers-inside-the-row rule in `MetricTable.check` removed | 4 failed |
+| `label_slice` reads a pooled set as trusted | 20 failed |
+| `check_for_view` lets silver through | 7 failed |
+| archive gate rows left out of the view rows | 3 failed |
+| default view metrics and guards left out of the view rows | 4 failed |
+| `view_measures` keeps the silver slice | 1 failed |
+| the loader's headline and archive-gate tiers rule removed | 2 failed |
+| the loader's default-view metric and guard tiers rule removed | 3 failed |
 | a kept labelled row allowed without tiers | 1 failed |
-| the default-view tier rule removed | 2 failed |
-| the default-view guard tier rule removed | 1 failed |
+| `confidence_calibration_error` widened to silver in `metrics.yaml` | 3 failed |
+| `labeling_distance` widened to silver in `metrics.yaml` | 3 failed |
 
 ## Running
 

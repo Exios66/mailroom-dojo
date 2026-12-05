@@ -686,46 +686,61 @@ its old keys.
   `*_vs_gold` rows of `metrics.yaml` are a follow-up (#47). `Measure.to_dict()` gains
   `label_tier` and `label_tiers`, so a serialized measure has two more keys.
 
-## Intended differences (G3b: per-tier rows, 2026-12-05, #47)
+## Intended differences (G3b: label tier slices, 2026-12-05, #47)
 
-The metric table is `version: 4` (content hash `f01ecade0e258cf099a6af801197e74d8869c00eb4101637f57b40bb7bf1e7fd`,
+The metric table is `version: 4` (content hash `62a5be76ce5477ee70f45a76cfb2cca94baf07c5bcb65c7f6878b4a3eab68486`,
 was `316eec8718a4fe4d1ec46a9751ce0ef1bf9c924bde4415355207cd8f695f04e4` at version 3). No
 old id's meaning changes and no value an existing producer computes changes; what a measure
-may be filed under does.
+may carry, and what a view may show, does. The model is the owner's of 2026-12-05,
+recorded in [ADR-0026](../../../docs/adr/0026-label-tier-is-a-key-of-each-result.md): the
+label tier is a key of each result, not a separate row.
 
-- **Every row names its label tiers (`tiers`).** A kept headline that needs labels (the nine
-  kept headlines with required ground truth: `f1_macro`, `accuracy`, `extraction_overall_score`,
-  `extraction_f1`, `extraction_f2`, `reviewer_class_accuracy`, `reviewer_wrong_accept_rate`,
-  `reviewer_wrong_accept_upper_95` and `content_topic_f1_macro`), the metric of every default
-  view that needs labels, and the two calibration rows `confidence_calibration_error` and
-  `reviewer_confidence_ece` (ADR-0011: calibration reads gold and ground truth only) take
-  `[gold, ground_truth]`; every other kept labelled row of the old
-  registry takes `[gold, ground_truth, silver]`; a row that needs no labels names none. The
-  loader refuses a headline or a default-view metric that may need labels with any other
-  tiers, a kept labelled row with none, a label-free row with some, an unknown or repeated
-  tier, and tiers out of the order `gold`, `ground_truth`, `silver`. A default view's guard
-  that may need labels is reported on gold and ground truth at least (it may add silver, as
-  the specialists' guard `per_field_scores` does), so a `_vs_silver` row is never a guard.
-- **`MetricTable.check` refuses a measure outside its row's tiers (a tightened contract).**
-  A measure whose `label_tiers` are not a subset of the row's `tiers` raises
-  `LabelTierOutsideRowError` (a `MeasureError`); so does a measure with a value that needs
-  labels and states no tier, under a row that leaves silver out. A row with no tiers (no labels
-  needed, or ground truth unstated) checks none, and a row that takes silver accepts a measure
-  that states no tier. Before, only a headline refused silver; a silver measure filed under
-  `judge_verdict_accuracy_vs_gold` passed and is refused now.
-- **The eight `<old id>_vs_gold` rows read gold and ground truth only.** Their ids, units,
+- **Each result is keyed by (metric id, tier slice).** Two slices: *trusted* (gold, ground
+  truth or both) and *silver* (silver alone). `label_slice(tiers)` and `Measure.label_slice`
+  (in `measures/measure.py`, beside `combined_label_tier`) answer `trusted`, `silver`, `none`
+  or `pooled`. A row's `tiers` lists every tier the metric may be computed on. There are no
+  `*_vs_silver` twin rows: the silver slice of a metric is reported under the metric's own id
+  with its tier.
+- **Every row names its label tiers (`tiers`).** Every kept labelled row takes
+  `[gold, ground_truth, silver]` (headlines, default-view metrics and guards, the `*_vs_gold`
+  rows and the archive-gate rows included), with two restrictions: the calibration rows
+  `confidence_calibration_error` and `reviewer_confidence_ece` take `[gold, ground_truth]`
+  (ADR-0011: calibration reads gold and ground truth only), and the nine `labeling_*` rows take
+  `[gold]` (the benchmark rests on gold only). A row that needs no labels names none. The loader
+  refuses a kept labelled row with no tiers, a label-free row with some, an unknown or repeated
+  tier, tiers out of the order `gold`, `ground_truth`, `silver`, and a row that reads trusted
+  only (a kept headline, a default view's metric or guard, a row the archive gate reads) whose
+  tiers leave out gold or ground truth, since its view could never show a value. The earlier
+  draft's rules (a headline and a default-view metric name exactly gold and ground truth, a
+  guard names them at least) are replaced by that one rule.
+- **`MetricTable.check` (a tightened contract).** Besides the unit, range, agent, label-status
+  and cost checks, it refuses: a valued measure that needs labels (ground truth required, or
+  optional or unstated and the measure claims labels) and states no `label_tiers`, under every
+  row (`LabelTiersUnstatedError`; ADR-0026, decision 4); a measure that pools silver with gold
+  or ground truth, under every row (`PooledLabelTiersError`, naming both slices; ADR-0011,
+  "never pooled"); a measure whose tiers fall outside its row's `tiers`
+  (`LabelTierOutsideRowError`: silver under a calibration row, anything but gold under a
+  `labeling_*` row). All three are `MeasureError`s. **`check` no longer raises
+  `SilverInHeadlineError`**: a silver-slice measure under a headline id is that metric's silver
+  slice, and passes.
+- **The trusted-only selection moved to the view.** `MetricTable.reads_trusted_only(id)` is
+  true for a row that may need labels and is a kept headline, a default view's metric or guard,
+  or read by the archive gate (`wrong_archive_rate`, `wrong_archive_upper95`).
+  `MetricTable.check_for_view(measure)` runs `check`, then raises `SilverInHeadlineError`
+  ("silver in a headline view", its meaning unchanged) when such a row is given a valued,
+  labelled measure outside the trusted slice. `MetricTable.view_measures(measures)` returns the
+  measures a headline, view or gate may show (the view rows' measures, label-free ones
+  included, without the silver slice); `score_run` (#48) calls these.
+- **The eight `<old id>_vs_gold` rows are computed per tier slice.** Their ids, units,
   directions, aggregations, readers, pairing notes, denominators and default-view roles are
-  unchanged; their description, status reason, citation and inclusion now say they are
-  computed over documents whose labels are of tier gold or ground truth, a document resting on
-  the lowest tier of the labels its value reads. This replaces the 2026-11-18 decision that
-  this gold comes from every label layer (hub, interim, near_gold, review), as the gold gate
-  design (section 2) and ADR-0011 decided; the table header marks that note superseded. The
-  old ids keep the old rule.
-- **Eight `<old id>_vs_silver` rows (planned, `origin: design`)** carry the silver results of
-  each `_vs_gold` row, right after it, with the same unit, direction, aggregation, agents,
-  ground truth, readers and denominator, tiers `[silver]`, never a headline or a default view.
-- **`intake_class_accuracy` reads gold and ground truth only** (it is intake's default view);
-  its inclusion says so. Silver intake class results have no row yet.
+  unchanged; their description, status reason, citation and inclusion now say each result is
+  computed over the documents of its tier slice, a document resting on the lowest tier of the
+  labels its value reads, and the default view reads the trusted slice. This replaces the
+  2026-11-18 decision that this gold comes from every label layer, pooled (hub, interim,
+  near_gold, review), as the gold gate design (section 2), ADR-0011 and ADR-0026 decided; the
+  table header marks that note superseded. The old ids keep the old rule.
+- **`intake_class_accuracy`** (intake's default view) is computed per tier slice; its inclusion
+  says the view reads the trusted slice and the silver slice is reported under the same id.
 - **Nine `labeling_*` rows (planned, `origin: design`, layer `G7`)** give the labeling
   benchmark's numbers their ids (gold gate design, section 5): `labeling_agreement_rate`,
   `labeling_distance`, `labeling_wrong_accept_rate`, `labeling_wrong_accept_upper_95`,
@@ -734,12 +749,28 @@ may be filed under does.
   agent `labeler` and the new reader `labeling_benchmark`. The vocabularies grow to match: the
   layer `G7`, the reader `labeling_benchmark`, the agent status `labeling` (the roster's new
   `labeler`, no default view) and the unit `float[-1,1]` (Cohen's kappa; `check` refuses a
-  value or interval bound outside `[-1, 1]`). The reviewer-agent rows
-  `audit_disagreement_rate` and `reviewer_wrong_accept_upper_95` are unchanged, and
-  `reviewer_confidence_ece` changes only its tiers (above).
+  value or interval bound outside `[-1, 1]`). The inclusion of `labeling_agreement_rate` and
+  `labeling_wrong_accept_upper_95` now says their Wilson and Clopper-Pearson bounds are
+  computed on each stratum's unweighted counts, and that a population rate weighted by inverse
+  sampling rates takes its interval from the Kish effective sample size (or a stratified
+  method), never from the raw counts (a review finding: those bounds assume unweighted counts).
+- **Tests moved, not dropped.** G3's headline tests in `tests/test_metric_table.py` now call
+  `check_for_view`, guarding the same behaviour: `test_a_headline_over_silver_or_unstated_labels_is_refused`
+  became `test_a_headline_view_over_silver_or_unstated_labels_is_refused` (silver raises
+  `SilverInHeadlineError`; pooled and unstated tiers now fail `check` itself with
+  `PooledLabelTiersError` and `LabelTiersUnstatedError`);
+  `test_a_headline_over_gold_and_ground_truth_is_accepted` became
+  `test_a_headline_view_over_gold_and_ground_truth_is_accepted`;
+  `test_silver_is_reported_in_its_own_non_headline_row` became
+  `test_the_silver_slice_of_a_headline_passes_check_but_not_its_view` (it also shows `check`
+  taking silver under a headline id); `test_an_optional_labels_headline_measured_without_labels_is_not_refused`
+  and `test_a_headline_with_unstated_ground_truth_still_refuses_silver` keep their names and
+  call `check_for_view`. In `tests/test_metric_table_parity.py`,
+  `test_each_vs_gold_row_reads_gold_and_ground_truth_and_its_silver_sibling_follows_it` became
+  `test_each_vs_gold_row_is_computed_per_tier_slice_and_its_view_reads_the_trusted_one`.
 - **Fixtures refreshed, each on purpose:** `tests/fixtures/measures/table_identity.json`
-  (version 4 and the hash above); `metric_directions.json` (17 new rows' directions, and five
-  reviewed name-lint exceptions: `boss_needless_review_rate_vs_silver`,
-  `labeling_agreement_rate`, `labeling_distance`, `labeling_over_correction_rate`,
-  `labeling_verdict_kappa`; no existing direction changes); `default_views.json` (the roster
-  gains `labeler`; no view changes). `old_metric_registry.json` is unchanged.
+  (version 4 and the hash above); `metric_directions.json` (the nine `labeling_*` rows'
+  directions, and four reviewed name-lint exceptions: `labeling_agreement_rate`,
+  `labeling_distance`, `labeling_over_correction_rate`, `labeling_verdict_kappa`; no existing
+  direction changes); `default_views.json` (the roster gains `labeler`; no view changes).
+  `old_metric_registry.json` is unchanged.
