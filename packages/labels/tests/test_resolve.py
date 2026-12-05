@@ -307,9 +307,10 @@ def test_resolver_invariants(data, rnd) -> None:
                     "a gold decision always wins, unless it confirms the Hub label"
                 )
             if "hub" in fresh:
-                # A gold or staged label equal to the Hub's documented absence resolves as that
-                # absence (a Hub label, ground truth), even beside a populated Hub row.
-                # Only when the top fresh label is gold or staged and equals the absence.
+                # A winning gold or staged label equal to a ``hub:absent`` row resolves as that
+                # Hub label (ground truth), even beside a ``hub`` row of another value. Allowed
+                # only when a fresh label at the top rank (gold or staged) equals it; the oracle
+                # test pins which row of that rank wins.
                 top = min((r for r in fresh if r in ORACLE_RANK), key=ORACLE_RANK.__getitem__)
                 assert label.rank in {"hub", "review:gold", "interim:correction", "staged"} or (
                     label.rank == "hub:absent" and top in ("review:gold", "staged") and confirmed_by(top)

@@ -44,9 +44,9 @@ Every notable change to this workspace, newest first. The format follows
 ### Fixed
 
 - **labels:** The resolver's random-input invariant test no longer fails now and then on a
-  cell where the Hub has both a value and a documented absence and a gold or staged label
-  agrees with the absence: that resolves as the Hub's absence (ground truth), as the
-  resolver's documented rule says, and both cases are pinned as fixed examples.
+  cell the Hub labels twice (a `hub` and a `hub:absent` row) where the winning gold or
+  staged label equals the `hub:absent` row: that resolves as the `hub:absent` label (ground
+  truth), as the resolver's documented rule says. Four inputs are pinned as fixed examples.
   The resolver itself is unchanged.
   ([#97](https://github.com/Exios66/mailroom-dojo/pull/97))
 
