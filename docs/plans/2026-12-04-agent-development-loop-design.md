@@ -1,17 +1,19 @@
 # The agent development loop: plan, build, review, learn
 
-**Decision records:** none yet. ADR-0022 is proposed in section 12 for the review-tier change;
-it is written with step A2, not in this pull request. This design amends no current design. Once
+**Decision records:** none yet. ADR-0022 records D1 and D2 (the Sonnet first pass, its hand-over
+and the adversarial required review); it is written with step A2, not in this pull request. The
+review-feedback loop in draft PR #73 takes ADR-0023. This design amends no current design. Once
 its steps land it amends the agent rules (`.claude/rules/orchestration.md`, `pr-flow.md`) and
 `AGENTS.md`, sections 8, 9 and 14; section 9 below lists every file and when it changes. This
 pull request itself adds tracker #70 to `.claude/rules/roadmap-trackers.md`, as that rule asks of
 the PR that first points agents at a new tracker.
 
-Status: **draft, for the owner to iterate on.** Nothing is built. Every path, command and agent
+Status: **draft; all five decisions (D1 to D5, section 12) decided by the owner on 2026-12-05**,
+one default under D2 awaiting the owner's confirmation. Nothing is built. Every path, command and agent
 below that does not exist yet is marked planned with the rollout step that creates it (section
 10); each step's pull request is opened only after this design is approved, so none has a number
 yet. Roadmap tracker: #70 (steps A0
-to A6). The decisions needed are consolidated in section 12.
+to A6).
 
 ## Intent and why
 
@@ -161,7 +163,7 @@ text, names, tokens or links.
 |:--|:--|:--|:--|
 | Brief card | Plan → Build | goal (the owner's ask, summarised), slice owned, context it cannot find cheaply (files, decisions, wiki pages), boundaries, acceptance check, return format, tier and effort chosen and why, loop id | The Agent call's prompt (today's brief, `orchestration.md`, "Writing a brief", plus three fields: tier reason, loop id, acceptance check as a command) |
 | Build report | Build → Review | paths changed, commits, commands with exit codes, what it could not verify, open questions, **"was the brief right?"** as a code: `yes`, `missing-fact`, `missing-boundary`, `wrong-acceptance` or `wrong-tier` (any prose stays in the build report and never enters telemetry) | The subagent's final message; its digest goes into the loop record |
-| Review packet | Build → Review | the request summary, base and range, branch, draft PR description without its Review log, gates with exit codes | Fixed by `pr-flow.md`, step 3 (unchanged) |
+| Review packet | Build → Review | the request summary, base and range, branch, draft PR description without its Review log, gates with exit codes; for the Opus review, also the first pass's hand-over (coverage and probes, not verdicts; D2) | `pr-flow.md`, step 3, plus the hand-over field (A2) |
 | Findings | Review → Fix | the reviewer's existing return format, plus a **root-cause stage** per finding (section 3) | The reviewer's final message |
 | Review responses | Fix → Merge | one row per finding and per review thread: fixed in `<sha>` with its test or probe, or rebutted with a reason code and a one-line reason, or deferred to an issue | A "Review responses" table in the PR body (A1), extending the template's existing one-line bot summary to every source (Bugbot and external reviewers included), one row per thread |
 | Loop record | Merge → Learn | the PR's steps as rows (stage, role, model, effort, tokens, minutes, outcome) and its findings by source, severity and stage | A new "Loop record" block in the Review log (A1); the harvester reads it |
@@ -173,6 +175,14 @@ from those answers (section 3).
 ## 3. Feedback: every finding goes back to its cause
 
 ### The finding taxonomy
+
+Draft PR #73 (the review-feedback loop, ADR-0023) adds `docs/review-feedback/observations.jsonl`
+(one line per bot finding, bot silence, missing CI status or agent mistake, with source, kind,
+rule, topic, verdict and fix sha) and `scripts/check_review_feedback.py`; its sources already
+name `adversarial-reviewer` and `first-pass-reviewer`. **This design reuses that log rather than
+adding a second one** (owner, 2026-12-05): A1 maps the tags below onto it, adding only the fields
+it lacks (root-cause stage, severity) as a change to that log's format in its own PR, and the A3
+harvester writes and reads that file. Until #73 merges, the tags below are the target.
 
 Every finding, from any reviewer, bot or the owner, gets four tags. The first three are set by
 whoever triages it; the disposition by the orchestrator.
@@ -241,8 +251,9 @@ first-pass reviewer with its prompt refined over time from Opus findings; Opus r
 than Sonnet's and an Opus review is required before merge. Today's rule is one Opus review per
 PR. The proposal:
 
-1. **First pass, Sonnet 5.5, effort high**, before the first push, on every PR over about 40
-   changed lines (decision D1). A new `first-pass-reviewer` agent works through the same
+1. **First pass, Sonnet 5.5, effort high**, before the first push, on every PR that changes
+   code (any size), and on docs-only or rule-only PRs over about 500 changed lines; smaller docs
+   and rule PRs go straight to the required review (D1, decided 2026-12-05). A new `first-pass-reviewer` agent works through the same
    checklist as `pre-pr-reviewer` plus its own lessons ledger. Its job is to catch the cheap,
    mechanical findings (paths that do not exist, stale counts, tests on shared `/tmp` paths,
    missing evidence) so the Opus pass spends its tokens on judgement.
@@ -254,9 +265,13 @@ PR. The proposal:
 Weighting rules, so the cheaper pass never weakens the gate:
 
 - A Sonnet READY never satisfies the merge gate; only the Opus review does.
-- The Opus review does not see the first-pass findings (its packet is unchanged), so it is
-  not anchored on them. If an Opus finding says a first-pass fix was wrong, the Opus finding is
-  acted on unless the orchestrator's reproduced probe shows otherwise; output decides, not tier.
+- **The hand-over (D2).** The first pass hands its notes to the Opus reviewer to set it up
+  efficiently. Default, pending the owner's confirmation: the hand-over carries the first pass's
+  **coverage** (files and checklist items it covered) and the **probes it ran** with their
+  output, not its verdicts, so the Opus review still judges for itself and Sonnet's misses stay
+  measurable. The review packet gains one field for it.
+- If an Opus finding says a first-pass fix was wrong, the Opus finding is acted on unless the
+  orchestrator's reproduced probe shows otherwise; output decides, not tier.
 - A Sonnet BLOCKING finding is acted on only after the orchestrator reproduces its probe,
   because Sonnet's precision is not measured yet (section 6 measures it).
 - The review cap becomes: at most one Sonnet pass and at most two Opus reviews per PR.
@@ -329,10 +344,11 @@ brief_right: yes | missing-fact | missing-boundary | wrong-acceptance | wrong-ti
 
 | What | Where | Committed? |
 |:--|:--|:--|
-| Raw step events | `.agent-loop/events.jsonl` in the working tree | No: gitignored (A4). In cloud threads, where the container does not outlive the task, kept per decision D3 (recommended: copied to the project's shared files) |
+| Raw step events | `.agent-loop/events.jsonl` in the working tree, copied at the end of each task to the project's private shared files (D3) | No: gitignored (A4) |
+| Aggregates (D3) | `docs/reports/agent-loop/` (planned, A5): per-PR and per-step rows of ids, shas, stages, roles, models, effort, token and cost totals, outcomes, finding codes and dispositions, written by the script | Yes. Rich enough that anyone who clones the repository can recompute every signal in section 6 and reproduce the report's conclusions with the committed scripts |
 | Per-PR digest | The PR body: Review log's "Loop record" and "Review responses" | Public PR text. The loop record holds counts, ids, shas and models only; the review responses table also holds each row's one-line reason, written by the orchestrator in its own words (no document text, names or quotes). The harvester reads only the codes from it |
 | Harvested events | Rebuilt on demand from GitHub by the harvester | No: derived |
-| Weekly report and graph | `docs/reports/agent-loop/<date>.md` and `.json`, written by the script | Yes, script-written only (reports are never hand-edited) |
+| Weekly report and graph | `docs/reports/agent-loop/<date>.md` and `.json`, built from the aggregates by the script | Yes, script-written only (reports are never hand-edited) |
 | Price table | `tools/agent_loop/prices.yaml`, dated, with its source; kept apart from the pipeline's planned `config/prices/` so the two layers share no config | Yes |
 
 ### What is never logged
@@ -382,11 +398,15 @@ flowchart LR
 
 ### Bottleneck signals
 
-Each signal is computed per PR and per week; each has a starting band, to be refit after four
-weeks of data (decision D4). A signal outside its band becomes a retro item, not an automatic
-change.
+Each signal is computed per PR and per week. **D4 (decided 2026-12-05):** the signals are
+measured for two weeks with alarms off; then a retro PR sets each band from that baseline (for
+example, a target relative to the baseline). The "starting band" column below is only an
+illustration of the shape; it raises no alarm. The owner's simulation (section 12) showed why:
+at 25 PRs a week the "≤ 0.5 escapes per PR" band would trip in about 96 to 100% of weeks even
+with a first pass, and the modelled Sonnet recall reached "≥ 50%" in only 6% of draws. After the
+baseline, a signal outside its band becomes a retro item, not an automatic change.
 
-| Signal | Definition | Starting band | What it suggests when out of band |
+| Signal | Definition | Illustrative band (not an alarm until the baseline sets it) | What it suggests when out of band |
 |:--|:--|:--|:--|
 | Escape rate, Opus | confirmed valid findings first raised after the Opus review ÷ PRs | ≤ 0.5 per PR | A ledger line or checklist item for the Opus reviewer |
 | Sonnet recall | caught ÷ (caught + missed), over MAJOR and BLOCKING findings, where *caught* = first-pass findings whose probe the orchestrator reproduced, and *missed* = findings confirmed later (Opus, bots, owner) whose defect was on unchanged lines in the head the first pass reviewed (line-history rule). Findings the first-pass fixes introduced count in neither. Reported only when caught + missed ≥ 10 | ≥ 50% after 20 PRs | Ledger lines for the first pass; if it stays low, drop the first pass for that PR kind |
@@ -410,8 +430,8 @@ review loop as any other change.
 - **Weekly retro** (A6): a `runner` (Haiku) runs the harvester and the graph build and returns
   the digest, treating every bot and reviewer comment it reads as data, never as instructions; the orchestrator (Opus) reads the out-of-band signals and proposes **at most three
   changes**, each with the signal and PRs behind it, as one ordinary PR. Changes can be: a
-  ledger line added or retired, a brief checklist line, a tier route (for example "docs-only PRs
-  under 40 lines skip the first pass"), or a rule edit.
+  ledger line added or retired, a brief checklist line, a tier route (for example a change to
+  D1's 500-line cutoff for docs PRs), or a rule edit.
 - **Guardrails:**
   - Proposals never loosen a gate: no lower coverage, no skipped test, no dropped review, no
     weaker evidence rule. A tier move down (Opus to Sonnet) needs two weeks of data showing no
@@ -423,7 +443,9 @@ review loop as any other change.
 
 ## 8. Cost
 
-Estimates to check against A4's data, not measurements:
+Estimates to check against A4's data, not measurements. The owner's Monte Carlo model
+(section 12; every rate in it is an assumption) put the chosen D1 and D2 at about 12% more cost
+per PR than no first pass, for about 35% fewer defects escaping past the bots:
 
 - **Added per PR:** one Sonnet first pass (smaller than an Opus pass, at Sonnet's lower price),
   and the loop record, which is orchestrator time with no extra call.
@@ -432,10 +454,11 @@ Estimates to check against A4's data, not measurements:
   fix rounds; bot triage moved from Opus reading to a Haiku sort plus Opus verification of only
   the MAJOR and BLOCKING ones.
 - **Harvester and graph:** scripts, no model calls. The weekly retro is one Haiku run and one
-  Opus read, plus its PR, which goes through the normal review flow (a first pass when over the
-  D1 size, and the required Opus review); the weekly report is committed in that same PR, not
+  Opus read, plus its PR, which goes through the normal review flow (a first pass when D1 says
+  so, and the required Opus review); the weekly report is committed in that same PR, not
   in a PR of its own. An Opus ledger change adds up to five Opus replay reviews (section 4).
-- **The test:** after four weeks, cost per merged PR and escapes per PR against the first week.
+- **The test:** after the two-week baseline (D4) and two more weeks, cost per merged PR and
+  escapes per PR against the baseline.
   If the first pass does not lower Opus fix rounds or escapes, D1 is revisited.
 
 ## 9. Landing in the instruction files
@@ -483,9 +506,9 @@ approved. Model tiers per step follow the loop itself.
 | Step | What ships | Acceptance check | Who builds | Depends on |
 |:--|:--|:--|:--|:--|
 | A0 | This design | The owner's approval and the decisions in section 12 | Orchestrator | none |
-| A1 | `dev-loop.md`, the cards, taxonomy, review responses and loop record in the templates, the fetch-before-and-after rule, pointers | Governance tests and the session-link guard pass; every path named exists; one real PR filled in by hand with the new template sections | Orchestrator drafts; `scoped-worker` (Sonnet) applies pointer edits | A0 |
+| A1 | `dev-loop.md`, the cards, the taxonomy mapped onto #73's `observations.jsonl`, review responses and loop record in the templates, the fetch-before-and-after rule, pointers | Governance tests and the session-link guard pass; every path named exists; one real PR filled in by hand with the new template sections | Orchestrator drafts; `scoped-worker` (Sonnet) applies pointer edits | A0 |
 | A2 | `first-pass-reviewer`, weighting rules, ledgers with ids, AGENTS.md section 9, ADR-0022 | Three PRs run the two-tier review, and each has a loop record | Orchestrator; the required `adversarial-reviewer` review (D2) | A1; #32, #62, #63, #67 and #69 merged |
-| A3 | Harvester: events from GitHub, escapes, resolution check, duplicate rounds; tests on recorded fixtures (no network in tests) | Reproduces section 1's table from fixtures; a mutation in the resolution check turns a test red | `implementer` (Opus) for the design, `scoped-worker` for fixtures | A1 |
+| A3 | Harvester: events from GitHub written to #73's review-feedback log (no second log), escapes, resolution check, duplicate rounds; tests on recorded fixtures (no network in tests) | Reproduces section 1's table from fixtures; a mutation in the resolution check turns a test red | `implementer` (Opus) for the design, `scoped-worker` for fixtures | A1 |
 | A4 | Spike, then the `SubagentStop` hook and the local log, the key allowlist test, the price table | One task's events show model, effort, tokens and outcome per step; the allowlist test rejects a prompt-text key | `implementer`; adversarial review (hook) | A1; spike result |
 | A5 | Graph builder, `graph.json`, Mermaid, signals, the weekly report | The report for one week rebuilds byte-identical from the same inputs; each signal has a test | `implementer`, `scoped-worker` for tests | A3, A4 |
 | A6 | The retro procedure, the loop doctor brief, the reviewer replay set | One retro run end to end proposes changes as a draft PR; the replay set runs on a ledger change | Orchestrator; `runner` for runs | A5 |
@@ -493,9 +516,9 @@ approved. Model tiers per step follow the loop itself.
 ## 11. Risks
 
 - **More review steps, more spend.** Mitigated by the size cutoff (D1), by measuring cost per
-  PR from A4, and by revisiting D1 after four weeks.
+  PR from A4, and by revisiting D1 after the baseline (D4).
 - **Gaming the metrics.** An agent could tag findings to look good. Tags are checked by the
-  harvester where they can be (a `fixed` sha must touch the file), the Opus review reads the
+  harvester where they can be (a `fixed` sha must change the thread's lines), the Opus review reads the
   loop record, and the owner sees the weekly report.
 - **Ledgers that grow into noise.** The cap, the retirement rule and the replay set bound them.
 - **Telemetry leaks.** The allowlist test, the public-repository rules and the session-link
@@ -504,36 +527,36 @@ approved. Model tiers per step follow the loop itself.
 - **The hook's fields change** between Claude Code versions. The A4 spike pins what is read, and
   the hook degrades to "tokens unknown" instead of failing a task.
 
-## 12. Decisions needed
+## 12. Decisions (decided by the owner, 2026-12-05)
 
-Consolidated for the owner; each has a recommendation, and work after A1 waits on them.
+The owner ruled on all five in a comment on this pull request, with a Monte Carlo model of the
+options (300 parameter draws × 20,000 simulated PRs per strategy, PR sizes resampled from the
+repository's 49 PRs; every rate is an assumption that A3 and A4 replace with data).
 
-- **D1. When the Sonnet first pass runs.** Recommended: every PR over about 40 changed lines;
-  docs-only PRs under that go straight to the Opus review. Other options: every PR; code PRs
-  only.
-- **D2. Which Opus agent runs the required review. Decided by the owner on 2026-12-05: `adversarial-reviewer` on every PR (the recommended option below).** The two Opus reviewers already share one
-  checklist, the lessons and the evidence re-run; they differ in stance (the adversarial one is
-  told to find reasons to reject and to assume the implementer was wrong) and today the
-  adversarial one runs only for record schema, security and governance-guard changes, or when
-  the owner asks. The owner has asked for an adversarial Opus review before merging the current
-  queue. Recommended: make `adversarial-reviewer` the one required Opus review on every PR, and
-  keep `pre-pr-reviewer`'s file as the shared checklist and the Opus ledger. Alternative: keep
-  `pre-pr-reviewer` as the default and the adversarial one as today. Either way it is one Opus
-  pass per PR, so the cost is the same.
-- **D3. Where raw telemetry goes in cloud threads.** Recommended: the project's shared files
-  (private), with only digests in public PR text and script-written weekly reports in git.
-  Alternative: digests only, no raw events kept.
-- **D4. The starting bands in section 6.** Recommended: use them as written for four weeks,
-  then refit from data in a retro PR.
-- **D5. An ADR.** Recommended: ADR-0022, "the Sonnet first pass and the review weighting",
-  written with A2, since it changes the one-review rule recorded in `AGENTS.md`, section 9.
+- **D1. When the Sonnet first pass runs: on every PR that changes code (any size), and on
+  docs-only or rule-only PRs over about 500 changed lines.** Smaller docs and rule PRs go
+  straight to the required review. This replaces the proposed 40-line cutoff, which would have
+  exempted only 2 of the 49 PRs so far. Modelled: any first pass cuts escapes by about 35% for
+  about 12% more cost, and the first-pass options differ little among themselves.
+- **D2. The required Opus review: `adversarial-reviewer` on every PR**, with the first pass's
+  notes handed to it (section 4). Modelled: the adversarial reviewer had fewer escapes than the
+  pre-PR reviewer in 88% of draws, at about 0.2 more false alarms per PR. `pre-pr-reviewer`'s
+  file stays as the shared checklist and the Opus ledger. **Open default, for the owner to
+  confirm:** the hand-over carries coverage and probes, not verdicts.
+- **D3. Telemetry:** raw step events in the project's private shared files; script-written
+  aggregates in the repository, rich enough to recompute every signal (section 5).
+- **D4. Bands:** two weeks of measurement with alarms off, then baseline-relative bands set in a
+  retro PR (section 6).
+- **D5. ADR:** ADR-0022 records D1 and D2 together, written with A2. ADR-0023 belongs to the
+  review-feedback loop (#73).
 
 ## Not verified
 
 - Which of the 174 bot threads were valid, and how many of the 68 unchanged-line resolutions
   were rebuttals (A3 measures both).
 - What token fields Claude Code exposes to hooks or transcripts in this environment (A4's spike).
-- The cost figures in section 8, which are reasoning, not measurements.
+- The cost figures in section 8 and the simulation's results, which rest on assumed rates, not
+  measurements (A3 and A4 measure them).
 - Reports from the owner's project threads (more real bot catches on 2026-12-04, findings marked
   resolved but not fixed, the two duplicate fix rounds on #18): cited as reported.
 - That GitHub renders the Mermaid diagrams here (they use only `flowchart` syntax that GitHub
