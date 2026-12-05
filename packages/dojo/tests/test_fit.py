@@ -441,7 +441,9 @@ def test_a_caller_hash_may_not_take_an_input_name_the_fit_computes(workspace, en
         if entry == "fit":
             fit(*paths, splits_path=workspace["splits"], inputs={name: doc["inputs"][name]})
         else:
-            check(workspace["out"], *paths, splits_path=workspace["splits"], inputs={name: doc["inputs"][name]})
+            check(
+                workspace["out"], *paths, splits_path=workspace["splits"], inputs={name: doc["inputs"][name]}
+            )
 
 
 def test_check_without_a_fitted_file_names_it(workspace):
@@ -911,18 +913,32 @@ def test_cli_refuses_a_row_nested_too_deeply(workspace, capsys):
 
 
 @pytest.mark.parametrize(
-    "error",
+    ("error", "message"),
     [
-        ValueError("raw input text"),
-        OverflowError("raw input text"),
-        RecursionError("raw input text"),
-        UnicodeEncodeError("utf-8", "raw input text", 0, 1, "surrogates not allowed"),
+        pytest.param(
+            ValueError("raw input text"), "error: an input value is outside its domain\n", id="ValueError"
+        ),
+        pytest.param(
+            OverflowError("raw input text"),
+            "error: an input number is too large to compute with\n",
+            id="OverflowError",
+        ),
+        pytest.param(
+            RecursionError("raw input text"),
+            "error: an input is nested too deeply to read\n",
+            id="RecursionError",
+        ),
+        pytest.param(
+            UnicodeEncodeError("utf-8", "raw input text", 0, 1, "surrogates not allowed"),
+            "error: an input holds text that is not valid UTF-8\n",
+            id="UnicodeEncodeError",
+        ),
     ],
-    ids=lambda error: type(error).__name__,
 )
-def test_cli_turns_an_unexpected_input_error_into_exit_2(workspace, capsys, monkeypatch, error):
+def test_cli_turns_an_unexpected_input_error_into_exit_2(workspace, capsys, monkeypatch, error, message):
     """The CLI promises exit 2 with a message for a bad input: an input error no check caught is
-    still exit 2, named by its kind, and never echoes the raw input text."""
+    still exit 2, named by its kind (PR #67 bot review: each kind's own message is asserted), and
+    never echoes the raw input text."""
 
     def fail(*args, **kwargs):
         raise error
@@ -930,7 +946,7 @@ def test_cli_turns_an_unexpected_input_error_into_exit_2(workspace, capsys, monk
     monkeypatch.setattr(fit_module, "fit", fail)
     assert run(workspace) == 2
     err = capsys.readouterr().err
-    assert err.startswith("error: ") and "raw input text" not in err
+    assert err == message and "raw input text" not in err
 
 
 @pytest.mark.parametrize("rows_at_max", [1, 160], ids=["one-row", "every-row"])
