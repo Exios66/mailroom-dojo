@@ -142,8 +142,12 @@ def _matrix(tokens: Sequence[Sequence[str]], vocabulary: Sequence[str], idf: np.
             if j is not None:
                 counts[row, j] += 1
     weighted = np.log1p(counts) * idf
-    norms = np.linalg.norm(weighted, axis=1, keepdims=True).clip(min=1e-12)
-    result: np.ndarray = weighted / norms
+    # Scale each row by its largest value before the norm: a finite but huge IDF would square to
+    # an infinite norm and erase the row. A row with no vocabulary word stays all zeros.
+    largest = np.abs(weighted).max(axis=1, keepdims=True, initial=0.0)
+    scaled = weighted / np.where(largest > 0, largest, 1.0)
+    norms = np.linalg.norm(scaled, axis=1, keepdims=True).clip(min=1e-12)
+    result: np.ndarray = scaled / norms
     return result
 
 

@@ -275,6 +275,20 @@ def test_temperature_ties_go_to_the_first_lowest_grid_value() -> None:
     assert _fit_temperature(np.zeros((4, 2)), np.array([0, 1, 0, 1]), (0.5, 1.0, 2.0)) == 0.5
 
 
+def test_features_survive_an_idf_whose_squares_overflow_and_an_empty_document_stays_valid() -> None:
+    """Regression (#88 CodeRabbit): a finite IDF of 1e200 squared to an infinite row norm, which
+    erased every feature and left bias-only predictions. Row normalisation is scale-free, so
+    scaling every IDF must leave the predictions as they were."""
+    texts, labels = _corpus(30, seed=6)
+    model = train_classifier(texts, labels, FAST)
+    scaled = replace(model, idf=tuple(value * 1e200 for value in model.idf))
+    for plain, large in zip(model.predict([*texts[:6], ""]), scaled.predict([*texts[:6], ""]), strict=True):
+        assert large.label == plain.label
+        assert large.confidence == pytest.approx(plain.confidence, rel=1e-9)
+    bias_only = model.predict([""])[0]  # no word of the vocabulary: the bias alone decides
+    assert bias_only.label == model.labels[int(np.argmax(model.bias))]
+
+
 def test_predict_scores_from_the_model_s_own_idf_weights_bias_and_temperature() -> None:
     """One document scored by hand from the model's fields: log-scaled counts times IDF,
     L2-normalised, times the weights plus the bias; calibrated at the model's temperature and
