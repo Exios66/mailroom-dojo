@@ -362,8 +362,9 @@ DESIGN_ROWS = frozenset(
 )
 
 #: The design rows that carry a decision agent's derived gold, read from labels of tier gold or
-#: ground truth only (gold gate design, section 2; table version 4). Derived gold is a new rule, so it gets a new row beside the old id,
-#: which keeps the old rule (port design, section 10, decision 4).
+#: ground truth only (gold gate design, section 2; table version 4). Derived gold is a new rule,
+#: so it gets a new row beside the old id, which keeps the old rule (port design, section 10,
+#: decision 4).
 VS_GOLD_ROWS = frozenset(metric for metric in DESIGN_ROWS if metric.endswith("_vs_gold"))
 
 

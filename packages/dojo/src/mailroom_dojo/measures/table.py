@@ -1096,7 +1096,7 @@ def _default_views(
                 raise _fail(f"{path}.guard", f"{guard!r} is the default metric itself")
             # The guard sits beside the headline number: when it may need labels, its row is
             # reported on gold and ground truth at least, so a silver-only row is never a guard.
-            if guard_row.ground_truth not in _NEEDS_NO_LABELS and not HEADLINE_TIERS <= set(guard_row.tiers):
+            if guard_row.ground_truth not in _NEEDS_NO_LABELS and not set(guard_row.tiers) >= HEADLINE_TIERS:
                 raise _fail(
                     f"{path}.guard",
                     f"{guard!r} is reported on {', '.join(guard_row.tiers) or 'no tier'}; a default view's "
