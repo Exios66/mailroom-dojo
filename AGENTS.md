@@ -227,7 +227,8 @@ Lint, type and spelling gates (owner decision, 2026-11-18): `make lint` (ruff ch
 format check, rules in the root `pyproject.toml`), `make typecheck` (mypy `--strict` over the
 packages in `[tool.mypy] files`; `record`, `labels` and `dojo` join it in follow-ups) and
 `make spell` (codespell). `make check` runs `lint`, `typecheck`, `spell`, `boundaries`,
-`layout`, `session-links` (tracked files and commit messages) and `test` (the `testpaths`
+`no-patch-layer` (no runtime monkeypatching or hotfix modules in any package's `src/`,
+ADR-0014), `layout`, `session-links` (tracked files and commit messages) and `test` (the `testpaths`
 of the root `pyproject.toml`). It does not run the governance tests (the command above) or
 check a pull request's title and description (`CIRCLE_PULL_REQUEST=<url> bash
 .circleci/check_no_session_links.sh`). Rule changes and new ignore entries are their own
