@@ -60,8 +60,10 @@ config/clients/mailroom-dataset/splits/runbook-v2 config/clients/mailroom-datase
 - renames the queue's `core_role` to `core_role_v1` (the sandbox's core fields v1, PR #603) and
   adds the field's role in the newest lineage file of its subclass on `main`:
   `schema_role` (`core`, `family_add`, `subclass_add`, `candidate` or `not_in_schema`),
-  `schema_status` (`confirmed`, `provisional` or `proposed`) and `schema_lineage` (the lineage
-  id, for example `contract/affiliate@v2`).
+  `schema_status` (`confirmed`, `provisional` or `proposed`), `schema_lineage` (the lineage
+  id, for example `contract/affiliate@v2`) and `selection_status` (`selected`, or
+  `placeholder` where `schema-selection.yaml` holds the class's selection until another design
+  replaces it: `contract` and `merger_agreement` today).
 
 | `schema_role` | `schema_status` | Rows |
 |:--|:--|--:|
@@ -72,11 +74,15 @@ config/clients/mailroom-dataset/splits/runbook-v2 config/clients/mailroom-datase
 | `not_in_schema` | | 3,911 |
 
 By set: 3,458 `dev`, 2,918 `calibration`, 1,098 `pool`. The rows for the core extraction fields
-are the 3,291 with `schema_role` `core` or `family_add`; the 272 `candidate` rows are proposed
-subclass adds, and `not_in_schema` rows are admission candidates at most (#25, section 3).
+are the 2,784 with `schema_role` `core` or `family_add` and `selection_status` `selected`
+(2,221 correspondence, 563 corporate_record). Another 507 such rows (344 contract, 163
+merger_agreement) sit on placeholder selections: do not put them forward for promotion until
+those selections are replaced. The 272 `candidate` rows are proposed subclass adds, and
+`not_in_schema` rows are admission candidates at most (#25, section 3).
 Every row is still silver: a candidate becomes gold only through a signed gold gate round
-(ADR-0011), and the promotion rule itself is pending an owner ruling (#25). A rebuild after a new
-lineage version reaches `main` changes the schema columns; record the commit it ran on here.
+(ADR-0011), and the promotion rule itself is pending an owner ruling (#25). This file is a dated
+record: it is never rebuilt in place. A queue from a later label cut or lineage version goes in a
+new dated folder, and committing its values needs a new owner ruling (`.claude/rules/label-work.md`).
 
 ## Tiers and the promotion rule
 
