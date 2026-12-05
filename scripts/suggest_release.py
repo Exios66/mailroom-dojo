@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -58,6 +59,7 @@ _SCOPE = re.compile(r"^[a-z]+\((?P<scope>[^)]*)\)")
 _PR = re.compile(r"\(#(?P<number>\d+)\)\s*$")
 _BREAKING = re.compile(r"^BREAKING[ -]CHANGE: ", re.MULTILINE)
 _SECTION = re.compile(r"^## \[(?P<name>[^\]]+)\]", re.MULTILINE)
+_FENCE = re.compile(r"^ {0,3}(?P<fence>`{3,}|~{3,})(?P<rest>[^\n]*?)\s*$")
 _CHANGELOG_REF = re.compile(r"\[#(?P<number>\d+)\]")
 
 
@@ -234,9 +236,22 @@ def suggest(current: Version | None, counts: Tally, policy: Policy) -> Suggestio
     return Suggestion(current, level, bump(current, level), bool(reasons), reasons, waiting)
 
 
+# Variables that point git at another repository than ``repo`` (a hook sets GIT_DIR, for one).
+_GIT_LOCATION_VARIABLES = (
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_COMMON_DIR",
+    "GIT_NAMESPACE",
+)
+
+
 def _git(repo: Path, *args: str) -> str:
+    env = {k: v for k, v in os.environ.items() if k not in _GIT_LOCATION_VARIABLES}
     try:
-        done = subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, check=True)
+        done = subprocess.run(["git", *args], cwd=repo, env=env, capture_output=True, text=True, check=True)
     except OSError as exc:
         raise ReleaseError(f"git {args[0]} could not run: {exc.strerror}") from exc
     except subprocess.CalledProcessError as exc:
@@ -273,13 +288,24 @@ def read_commits(repo: Path, since_tag: str | None) -> list[Commit]:
 def _without_fences(text: str) -> str:
     """``text`` with every fenced code block blanked, so a quoted heading is not a section."""
     lines: list[str] = []
-    fenced = False
+    fence = (
+        ""  # the opening fence while inside a block; a closing fence repeats its character, at least as long
+    )
     for line in text.splitlines(keepends=True):
-        if line.lstrip().startswith(("```", "~~~")):
-            fenced = not fenced
+        match = _FENCE.match(line)
+        if match and not fence:
+            fence = match["fence"]
+            lines.append("\n")
+        elif (
+            match
+            and match["fence"][0] == fence[0]
+            and len(match["fence"]) >= len(fence)
+            and not match["rest"]
+        ):
+            fence = ""
             lines.append("\n")
         else:
-            lines.append("\n" if fenced else line)
+            lines.append("\n" if fence else line)
     return "".join(lines)
 
 

@@ -124,7 +124,8 @@ Who: the orchestrator of a thread the owner asked to cut a release candidate.
 6. Fetch again and confirm both heads are still the ones gated (re-gate if either moved).
    Merge with a **merge commit**, title `release: <date> (#N)`, body listing the PRs, by
    the same command as for a candidate.
-   Then, with the owner's go-ahead, tag `main`'s new head `vX.Y.Z`, the version of
+   Record the sha of that merge commit. Then, with the owner's go-ahead, tag that sha (not
+   whatever `main`'s head is by then, which a hotfix may have moved) `vX.Y.Z`, the version of
    `CHANGELOG.md`'s newest section (ADR-0024; a GitHub release from that section, marked
    pre-release while the major version is 0), and run `CIRCLE_BRANCH=main bash .circleci/check_no_session_links.sh`
    on it.
@@ -149,10 +150,16 @@ Only for a defect in production that cannot wait for the next release.
 1. Ask the owner. Only the owner applies the `hotfix` label; an agent never does.
 2. Branch from `origin/main`, open the PR into `main`, and follow `pr-flow.md` in full
    (squash, the one review, the owner's go-ahead).
-3. A hotfix is a patch release (ADR-0024, decision 6): its PR also adds its changelog line
-   under a new `## [X.Y.Z] - YYYY-MM-DD` section, the next patch version, and after the
-   merge, with the owner's go-ahead, the squash commit is tagged `vX.Y.Z`. The back-merges
-   below carry that section to `develop` and `staging`.
+3. A hotfix is a patch release (ADR-0024, decision 6). It is the one exception to the
+   `[Unreleased]` rule in `pr-flow.md`: its PR writes its changelog line straight under a
+   new `## [X.Y.Z] - YYYY-MM-DD` section, placed above the newest released version on
+   `main`. Pick X.Y.Z as the next patch above the highest version anywhere: every tag
+   (`git fetch origin --tags`) and every version section on `develop` or `staging` not yet
+   tagged. If a pending candidate already holds that version, the candidate is re-cut to a
+   new version on `develop` and gated again before it is promoted; a version is never used
+   twice. After the merge, with the owner's go-ahead, tag the squash commit `vX.Y.Z` and
+   publish a GitHub release from that section, marked pre-release while the major version
+   is 0. The back-merges below carry that section to `develop` and `staging`.
 4. After it merges, open merge-commit PRs from `main` into `develop` and into `staging`
    (the back-merges, merged by the candidate step's command, and gated on the merged result
    like any promotion, "Gate the merged result" above) so the fix is not lost at the

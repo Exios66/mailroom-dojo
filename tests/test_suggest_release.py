@@ -310,3 +310,23 @@ def test_a_release_tagged_off_this_branch_still_starts_the_count(
     code, out = run_main(path, "## [Unreleased]\n\n- x ([#9](u))\n", capsys, "--check-changelog")
     assert code == 0
     assert "last release: v0.1.0; 1 changes since" in out
+
+
+def test_an_inherited_git_dir_does_not_redirect_the_count(
+    repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    other = tmp_path / "other"
+    other.mkdir()
+    git(other, "init", "-q")
+    commit(other, "feat(x): elsewhere (#99)")
+    monkeypatch.setenv("GIT_DIR", str(other / ".git"))
+    path = repo.parent / "CHANGELOG.md"
+    path.write_text(CHANGELOG, encoding="utf-8")
+    assert main(["--repo", str(repo), "--changelog", str(path)]) == 0
+    assert "last release: v0.10.0; 2 changes since" in capsys.readouterr().out
+
+
+def test_a_shorter_fence_inside_a_longer_one_does_not_close_it() -> None:
+    quoted = "````md\n```\n## [Unreleased]\n```\n````\n"
+    text = f"## [Unreleased]\n\n## [0.1.0] - 2026-12-01\n\n{quoted}- x ([#7](u))\n"
+    assert unreleased_refs(text, (0, 1, 0), "v") == set()

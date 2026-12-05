@@ -72,7 +72,7 @@ lists every target.
 | `make boundaries` | The one-way dependency rule between packages |
 | `make no-patch-layer` | No runtime monkeypatching and no hotfix or patch modules in any package's `src/` (ADR-0014); in CI, the `test` job runs the same scan through `tests/test_no_patch_layer.py` |
 | `make layout` | This README's layout map against the real folders |
-| `make release-check` | The changes since the last release tag, the suggested next version once a threshold in `config/release/policy.json` is met, and any merged PR `CHANGELOG.md` misses (ADR-0024) |
+| `make release-check` | The changes since the last release tag, the suggested next version once a threshold in `config/release/policy.json` is met, and any squash-merged PR `CHANGELOG.md` misses; merge commits (promotions, back-merges) are not counted or checked, since the squash commits they carry are (ADR-0024) |
 | `make session-links` | No session links in tracked files or in commit messages since `origin/main` |
 | `make hooks` | Install the pre-commit and commit-msg hooks (ruff, codespell, file hygiene, no session links) |
 | `make wiki` | Regenerate the knowledge wiki from `origin/main` as fetched (`git fetch origin main` first; `WIKI_REF=` for another ref), lint it and rebuild its graph |

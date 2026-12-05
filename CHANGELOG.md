@@ -15,8 +15,9 @@ Every notable change to this workspace, newest first. The format follows
   `vX.Y.Z` goes on the commit on `main` that carries it.
 - **When to release:** `make release-check` (`scripts/suggest_release.py`) counts the
   changes since the last tag, suggests the next version once a threshold in
-  `config/release/policy.json` is met, and lists any merged pull request this file misses,
-  with a draft line for it.
+  `config/release/policy.json` is met, and lists any squash-merged pull request this file
+  misses, with a draft line for it. Merge commits (promotions and back-merges) are not
+  counted or checked: the squash commits they carry are.
 - While the version is 0.y.z, a breaking change bumps the minor version, a feature the
   minor version, and a fix or a docs-only release the patch version. 1.0.0 is the owner's
   call.
