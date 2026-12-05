@@ -66,6 +66,7 @@ def _without(key: str) -> dict[str, Any]:
         (lambda r: r | {"schema": "other/v1"}, "schema must be"),
         (lambda r: r | {"completeness_bands": [0.8, 0.95, 0.99]}, "highest first"),
         (lambda r: r | {"surprise": 1}, "unknown keys"),
+        (lambda r: r | {"format_types": "date"}, "format_types: must be a list of names"),
         (lambda r: _without("maud"), "missing keys"),
         (lambda r: r | {"cooccurrence": r["cooccurrence"] | {"min_share": 0.99}}, "below max_share"),
         (
@@ -102,6 +103,7 @@ def _without(key: str) -> dict[str, Any]:
         "schema",
         "bands-order",
         "unknown-key",
+        "format-types-not-a-list",
         "missing-key",
         "share-band",
         "two-families",

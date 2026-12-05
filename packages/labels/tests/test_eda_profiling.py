@@ -2,7 +2,7 @@
 
 Guards: a share lands in its band at the edges; each quality flag fires on the cells it names
 and only there (a presence contradiction either way: populated but empty, or absent with a
-value); completeness counts only the subclasses that offer a field, in its numerator too; a value never
+value); only the field types the settings name get a format check; completeness counts only the subclasses that offer a field, in its numerator too; a value never
 appears in a profile, only its token (with a positive control that the token is there).
 """
 
@@ -18,6 +18,7 @@ from mailroom_labels.eda.profiling import band, field_profile, segments, subclas
 from mailroom_labels.evidence import value_token
 
 EDGES = (0.99, 0.95, 0.80)
+FORMAT_TYPES = frozenset({"date", "money", "id"})
 
 
 @pytest.mark.parametrize(
@@ -83,7 +84,7 @@ def _profile_data() -> Any:
     return eda_data(docs, FIELDS)
 
 
-def _profile() -> dict[str, dict[str, Any]]:
+def _profile(format_types: frozenset[str] = FORMAT_TYPES) -> dict[str, dict[str, Any]]:
     rows = field_profile(
         _profile_data(),
         "k",
@@ -91,6 +92,7 @@ def _profile() -> dict[str, dict[str, Any]]:
         placeholders=frozenset({"n/a"}),
         near_constant=0.9,
         format_min_dominant_shape=0.96,
+        format_types=format_types,
     )
     return {r["field"]: r for r in rows}
 
@@ -108,6 +110,13 @@ def test_each_quality_flag_fires_on_its_field_only() -> None:
     }
 
 
+def test_only_the_configured_field_types_get_a_format_check() -> None:
+    """Regression (PR #90 review): the format-checked types were fixed in code; they are
+    ``format_types`` in label-eda.yaml, so a type left out there is never flagged."""
+    assert "format_inconsistent" in _profile()["when"]["flags"]
+    assert _profile(frozenset({"money", "id"}))["when"]["flags"] == []
+
+
 @pytest.mark.parametrize(
     ("cell", "contradictions"),
     [
@@ -123,7 +132,8 @@ def test_a_presence_contradiction_is_counted_in_both_directions(
 ) -> None:
     data = eda_data([("D1", "k", "a", "dev", {"f": cell})], {"k": {"f": ("name", None)}})
     (row,) = field_profile(
-        data, "k", bands=EDGES, placeholders=frozenset(), near_constant=0.9, format_min_dominant_shape=0.9
+        data, "k", bands=EDGES, placeholders=frozenset(), near_constant=0.9, format_min_dominant_shape=0.9,
+        format_types=FORMAT_TYPES,
     )
     assert row["presence_contradictions"] == contradictions
     assert ("presence_contradiction" in row["flags"]) is bool(contradictions)
@@ -144,7 +154,8 @@ def test_completeness_counts_only_valued_cells_on_offering_subclasses() -> None:
     docs += [(f"B{i}", "k", "b", "dev", {"only_a": f"y{i}"}) for i in range(3)]
     data = eda_data(docs, {"k": {"only_a": ("name", ("a",))}})
     (row,) = field_profile(
-        data, "k", bands=EDGES, placeholders=frozenset(), near_constant=0.9, format_min_dominant_shape=0.9
+        data, "k", bands=EDGES, placeholders=frozenset(), near_constant=0.9, format_min_dominant_shape=0.9,
+        format_types=FORMAT_TYPES,
     )
     assert (row["completeness"], row["band"]) == (0.5, "<80%")
     assert (row["offered_documents"], row["valued"], row["valued_not_offered"]) == (2, 4, 3)
@@ -157,7 +168,8 @@ def test_a_profile_shows_value_tokens_never_values() -> None:
         {"k": {"clean": ("name", None)}},
     )
     rows = field_profile(
-        data, "k", bands=EDGES, placeholders=frozenset(), near_constant=0.9, format_min_dominant_shape=0.9
+        data, "k", bands=EDGES, placeholders=frozenset(), near_constant=0.9, format_min_dominant_shape=0.9,
+        format_types=FORMAT_TYPES,
     )
     text = json.dumps(rows)
     assert sentinel not in text

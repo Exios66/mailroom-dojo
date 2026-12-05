@@ -227,6 +227,7 @@ def _class_digest(inputs: EdaInputs, cls: str) -> dict[str, Any]:
         placeholders=config.placeholder_values,
         near_constant=float(rules.near_constant.value),
         format_min_dominant_shape=config.format_min_dominant_shape,
+        format_types=config.format_types,
     )
     skip = set(rules.descriptive_fields) | ({clause.field} if clause else set())
     doc_rows, names = presence_rows_of_fields(data, cls, exclude=skip)

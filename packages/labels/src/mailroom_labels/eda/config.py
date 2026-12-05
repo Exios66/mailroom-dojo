@@ -43,6 +43,7 @@ _TOP_KEYS = {
     "completeness_bands",
     "placeholder_values",
     "format_min_dominant_shape",
+    "format_types",
     "cooccurrence",
     "core_test",
     "subclass_profile",
@@ -79,6 +80,7 @@ class EdaConfig:
     completeness_bands: tuple[float, ...]
     placeholder_values: frozenset[str]
     format_min_dominant_shape: float
+    format_types: frozenset[str]
     cooc_min_share: float
     cooc_max_share: float
     cluster_min_mean_phi: float
@@ -273,6 +275,7 @@ def parse_eda_config(
         format_min_dominant_shape=_share(
             raw["format_min_dominant_shape"], "format_min_dominant_shape", problems
         ),
+        format_types=frozenset(_names(raw["format_types"], "format_types", problems)),
         cooc_min_share=_share(cooc["min_share"], "cooccurrence.min_share", problems),
         cooc_max_share=_share(cooc["max_share"], "cooccurrence.max_share", problems),
         cluster_min_mean_phi=_share(

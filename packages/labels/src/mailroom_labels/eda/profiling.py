@@ -15,8 +15,8 @@ The approach is the standard explore-data profile, applied to label cells rather
 
   - ``placeholder``: valued cells holding a stand-in for "no value" (``placeholder_values``);
   - ``near_constant``: the dominant share reaches the evidence rules' ``near_constant`` bar;
-  - ``format_inconsistent``: a date, money or id field whose most common value shape covers
-    less than ``format_min_dominant_shape`` of its valued cells (a shape maps digits to ``9``
+  - ``format_inconsistent``: a field of a type named in ``format_types`` (date, money and id)
+    whose most common value shape covers less than ``format_min_dominant_shape`` of its valued cells (a shape maps digits to ``9``
     and letters to ``a``, runs collapsed: our own token, never the value);
   - ``presence_contradiction``: a cell marked populated with an empty value, or marked absent
     with a value;
@@ -32,7 +32,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
 from mailroom_labels.eda.data import EdaData, EdaRow
@@ -41,7 +41,6 @@ from mailroom_labels.models import TIERS
 from mailroom_record.hashing import canonical_json
 
 __all__ = [
-    "FORMAT_TYPES",
     "band",
     "class_overview",
     "field_profile",
@@ -51,8 +50,6 @@ __all__ = [
     "value_shape",
 ]
 
-#: The field types whose values have a format to check.
-FORMAT_TYPES = ("date", "money", "id")
 _PLACES = 4
 
 
@@ -159,6 +156,7 @@ def field_profile(
     placeholders: frozenset[str],
     near_constant: float,
     format_min_dominant_shape: float,
+    format_types: Collection[str],
     top: int = 3,
 ) -> list[dict[str, Any]]:
     """One profile row per profile field of the class, sorted by field name (see the module
@@ -188,7 +186,7 @@ def field_profile(
         )
         base_type = ftype.split(":")[-1]
         shapes: Counter[str] = Counter()
-        if base_type in FORMAT_TYPES and not ftype.startswith("entity_list"):
+        if base_type in format_types and not ftype.startswith("entity_list"):
             shapes = Counter(value_shape(c.value) for c in valued)
         dominant_shape = ratio(max(shapes.values(), default=0), sum(shapes.values()))
         valued_offered = sum(name in r.valued for r in offered)

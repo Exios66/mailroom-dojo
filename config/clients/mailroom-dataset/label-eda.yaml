@@ -17,16 +17,18 @@
 #   - the families of a class whose selection names them: schema-selection.yaml families.
 # Change a number here, never in code, then rewrite the digest with its script.
 schema: mailroom-labels/label-eda/v1
-version: "2026-12-05.2"
+version: "2026-12-05.3"
 # Completeness bands (valued documents over the documents that could carry the field): a share
 # above the first edge is the top band, then each later edge opens the next band down.
 completeness_bands: [0.99, 0.95, 0.80]
 # Values that stand in for "no value" (compared lower-cased and trimmed). A valued cell holding
 # one is a quality flag, never a value.
 placeholder_values: ["-", "--", "?", "n/a", "na", "none", "null", "nil", "unknown", "tbd", "not applicable", "not specified", "not stated", "not provided"]
-# Format consistency: a date, money or id field whose most common value shape (digits as 9,
-# letters as a) covers less than this share of its valued cells is flagged.
+# Format consistency: a field of one of format_types whose most common value shape (digits
+# as 9, letters as a) covers less than this share of its valued cells is flagged. A type's last
+# part is matched (entity_list types are never checked).
 format_min_dominant_shape: 0.95
+format_types: [date, money, id]
 # Field presence co-occurrence and clause co-occurrence: only items valued on a share of
 # documents inside [min_share, max_share] are paired (near-universal and rare items carry no
 # signal); pairs are listed by phi; average-linkage clusters merge while the mean phi of two
