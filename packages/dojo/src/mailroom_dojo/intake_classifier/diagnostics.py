@@ -49,6 +49,7 @@ class Diagnostics:
     top_k_correct: int
     ece_raw: float | None
     ece_calibrated: float | None
+    brier_raw: float | None
     brier_calibrated: float | None
     unseen_label_documents: int
     seen_label_documents: int
@@ -68,6 +69,7 @@ class Diagnostics:
             "top_k_correct": self.top_k_correct,
             "ece_raw": self.ece_raw,
             "ece_calibrated": self.ece_calibrated,
+            "brier_raw": self.brier_raw,
             "brier_calibrated": self.brier_calibrated,
             "unseen_label_documents": self.unseen_label_documents,
             "seen_label_documents": self.seen_label_documents,
@@ -139,6 +141,7 @@ def diagnose(
         ece_calibrated=expected_calibration_error(
             (p.confidence, h) for p, h in zip(predictions, hits, strict=True)
         ),
+        brier_raw=brier_score((p.raw_confidence, h) for p, h in zip(predictions, hits, strict=True)),
         brier_calibrated=brier_score((p.confidence, h) for p, h in zip(predictions, hits, strict=True)),
         unseen_label_documents=n - len(seen),
         seen_label_documents=len(seen),

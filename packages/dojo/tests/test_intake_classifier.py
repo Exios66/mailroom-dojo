@@ -382,6 +382,10 @@ def test_diagnostics_count_hits_unseen_labels_groups_and_confusions() -> None:
     assert capped.confusions == report.confusions[:2]
     # Brier on the calibrated confidences: (0.1² + 0.6² + 0.7² + 0.5² + 0.2² + 0.1²) / 6.
     assert report.brier_calibrated == pytest.approx(1.16 / 6, abs=1e-6)
+    # Regression (#88 CodeRabbit): only the calibrated Brier was reported. Raw confidences:
+    # (0.01² + 0.8² + 0.9² + 0.6² + 0.05² + 0.03²) / 6.
+    assert report.brier_raw == pytest.approx(1.8135 / 6, abs=1e-6) != report.brier_calibrated
+    assert report.to_dict()["brier_raw"] == report.brier_raw
     assert report.ece_raw is not None and report.ece_calibrated is not None
     assert report.ece_calibrated < report.ece_raw  # the raw confidences here are the overconfident ones
     assert report.accuracy_ci is not None and report.accuracy_ci[0] < 0.5 < report.accuracy_ci[1]
