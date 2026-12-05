@@ -730,8 +730,43 @@ def check_inputs_agree(inputs: DerivationInputs) -> None:
         problems.append(
             f"heldout_set {inputs.derivation_rules.heldout_set!r} is not a set of the evidence report {sets}"
         )
+    problems.extend(_pooled_exclude_problems(report, inputs.evidence_rules))
     if problems:
         raise ConfigError(None, problems)
+
+
+def _pooled_exclude_problems(report: Mapping[str, Any], rules: EvidenceRules) -> list[str]:
+    """A report judged by rules that leave sets out of the pool must say so.
+
+    Omitting ``pooled_exclude_sets`` used to mean every set was pooled. That reading stays
+    only when the rules themselves exclude nothing. Otherwise a missing key, or a key that is
+    not the rules' list, would resample held-out documents into the pooled counts while the
+    rules hash still matched.
+    """
+    expected = list(sorted(rules.pooled_exclude_sets))
+    if "pooled_exclude_sets" not in report:
+        if not expected:
+            return []
+        return [
+            "the evidence report omits pooled_exclude_sets but the rules "
+            f"{rules.name} leave {expected} out of pooled counts: rewrite the report"
+        ]
+    raw = report["pooled_exclude_sets"]
+    if not isinstance(raw, list) or list(raw) != expected:
+        return [
+            f"the evidence report leaves {list(raw) if isinstance(raw, list) else raw!r} out of its "
+            f"pooled counts but the rules {rules.name} leave out {expected}: rewrite the report"
+        ]
+    return []
+
+
+def pooled_exclude_sets_of(inputs: DerivationInputs) -> tuple[str, ...]:
+    """The sets the report leaves out of its pooled counts, checked against the rules."""
+    problems = _pooled_exclude_problems(inputs.report, inputs.evidence_rules)
+    if problems:
+        raise ConfigError(None, problems)
+    raw = inputs.report.get("pooled_exclude_sets", [])
+    return tuple(raw)
 
 
 def _summary(row: Mapping[str, Any]) -> dict[str, Any]:
@@ -1029,7 +1064,7 @@ def subclass_add_stability(
         rules.calibration.resamples,
         rules.calibration.seed,
         inputs.report["counted_tiers"],
-        pooled_exclude_sets=inputs.report.get("pooled_exclude_sets", ()),
+        pooled_exclude_sets=pooled_exclude_sets_of(inputs),
     )
     passed = sum(
         1
