@@ -41,7 +41,7 @@ from mailroom_labels.evidence_rules import (
 ROOT = Path(__file__).resolve().parents[3]
 CLIENT = ROOT / "config/clients/mailroom-dataset"
 RULES_FILE = CLIENT / "extraction-schema/evidence-rules.yaml"
-REPORT_JSON = ROOT / "docs/reports/labels/field-evidence-2026-12-04.json"
+REPORT_JSON = ROOT / "docs/reports/labels/field-evidence-2026-12-05.json"
 
 
 def scaled(share: float, floor: int, cap: int) -> dict[str, Any]:
@@ -59,6 +59,7 @@ RAW: dict[str, Any] = {
     "source": "test",
     "threshold_method": "test",
     "count_tiers": ["gold", "ground_truth", "silver"],
+    "pooled_exclude_sets": [],
     "tier_weights": {"gold": 1.0, "ground_truth": 1.0, "silver": 0.5},
     "contracts": "contracts.yaml",
     "rules": {
@@ -569,6 +570,10 @@ _DELETE = object()
         ("version", "", "version: must be"),
         ("count_tiers", ["gold", "platinum"], "count_tiers"),
         ("count_tiers", [], "count_tiers"),
+        ("pooled_exclude_sets", ["heldout", "heldout"], "pooled_exclude_sets"),
+        ("pooled_exclude_sets", "heldout", "pooled_exclude_sets"),
+        ("pooled_exclude_sets", [""], "pooled_exclude_sets"),
+        ("pooled_exclude_sets", ["dev"], "valued_in_set names excluded sets"),
         ("tier_weights", {"gold": 1.0, "ground_truth": 1.0}, "tier_weights"),
         ("tier_weights.silver", 0, "tier_weights"),
         ("tier_weights.silver", 1.5, "tier_weights"),
@@ -607,6 +612,15 @@ _DELETE = object()
 def test_the_loader_refuses_each_problem(path: str, value: Any, message: str) -> None:
     with pytest.raises(ConfigError, match=message):
         rules_from(_mutate(path, value))
+
+
+def test_a_report_pooled_on_other_sets_than_the_rules_name_is_refused() -> None:
+    """A verdict must rest on the pooled counts the rules define: a report that pooled held-out
+    is not judged by rules that leave it out."""
+    rules = rules_from(_mutate("pooled_exclude_sets", ["heldout"]))
+    with pytest.raises(ConfigError, match="leave out"):
+        judge_report(tiny_report({}), rules)
+    assert judge_report({**tiny_report({}), "pooled_exclude_sets": ["heldout"]}, rules)["classes"]
 
 
 def test_confirming_tiers_must_be_counted() -> None:
@@ -648,9 +662,10 @@ def test_no_threshold_type_or_field_name_appears_in_the_code() -> None:
 
 def test_the_committed_rules_are_the_chosen_numbers() -> None:
     r = load_evidence_rules(RULES_FILE)
-    assert (r.name, r.status, r.version) == ("evidence-rules.yaml", "provisional", "2026-12-03.2")
+    assert (r.name, r.status, r.version) == ("evidence-rules.yaml", "provisional", "2026-12-05.1")
     assert r.sha256 == sha256(RULES_FILE.read_bytes()).hexdigest()
     assert r.count_tiers == ("gold", "ground_truth", "silver")
+    assert r.pooled_exclude_sets == ("heldout", "heldout-retired")
     assert dict(r.tier_weights) == {"gold": 1, "ground_truth": 1, "silver": Fraction(1, 2)}
     assert r.contracts == "contracts.yaml" and r.requires_contract == {"correspondence.urgency"}
     assert r.simple_types == {"name", "date", "money", "id", "label", "entity_list:name"}
@@ -714,7 +729,8 @@ def test_the_committed_report_carries_the_rules_hash_and_status() -> None:
 def test_the_design_worked_cases_get_their_failing_rules() -> None:
     c = committed_report()["classes"]
     expected = {
-        ("merger_agreement", "effective_date"): ["unconfirmed_by_truth"],  # 11.5 weighted >= 11
+        # 7.5 weighted < 11 once its 8 held-out values leave the pooled count (was 11.5 >= 11)
+        ("merger_agreement", "effective_date"): ["too_little_truth", "unconfirmed_by_truth"],
         ("merger_agreement", "per_share_cash_amount"): ["unconfirmed_by_truth"],
         ("correspondence", "urgency"): ["unconfirmed_by_truth"],  # its contract defines the scale
         ("insurance_claim", "claim_type"): ["fixed_by_subclass"],
