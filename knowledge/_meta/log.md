@@ -289,3 +289,11 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
 - [[syn-work-in-progress]]: the G3b row now names PR #89 and describes the reworked model (the
   tier as a key of each result, no `_vs_silver` rows, views and the archive gate on the trusted
   slice) and ADR-0026. `make wiki-check` exit 0.
+
+## [2026-12-05] lint | Open pull requests against GitHub, before #89's second push
+
+- [[syn-work-in-progress]]: heads from GitHub at about 09:20 UTC. #78 moved to `420b0cd` and #69
+  to `8266358`; #87 is no longer a draft; #88 (an offline intake classifier in the Dojo) added.
+  `git merge-tree` against `79135bc`: #78, #88 and #69 now merge cleanly; #88 and #89 conflict
+  with each other only in `docs/test-strategy-dojo-core.md` and this page. The ADR-numbers line
+  names 0026 for #89. `make wiki-check` exit 0.

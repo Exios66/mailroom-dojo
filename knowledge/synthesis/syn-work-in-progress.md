@@ -41,20 +41,21 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| #89 | `claude/wonderful-ride-uvy58x` | #47 G3b (tracker #52), reworked to ADR-0026 (owner, 2026-12-05): metric table version 4; each labelled row names the tiers it may be computed on, and each result is keyed by its tier slice (trusted: gold and ground truth; silver), never pooled; headlines, default views and the archive gate read the trusted slice (`MetricTable.check_for_view`), calibration never reads silver, every labelled measure states its tier; nine planned `labeling_*` rows; ADR-0026 also records that overridden labels will be flagged (a follow-up) and that `score_run` checks evidence spans only on request | Its second review and the owner's merge go-ahead |
-| #87 | `cursor/readme-overhaul-f3a6` (`7b96af9`, draft) | `README.md`: what the workspace does today | Draft; its reviews |
+| #89 | `claude/wonderful-ride-uvy58x` | #47 G3b (tracker #52), reworked to ADR-0026 (owner, 2026-12-05): metric table version 4; each labelled row names the tiers it may be computed on, and each result is keyed by its tier slice (trusted: gold and ground truth; silver), never pooled; headlines, default views and the archive gate read the trusted slice (`MetricTable.check_for_view`), calibration never reads silver, every labelled measure states its tier under every row; nine planned `labeling_*` rows; ADR-0026 also records that overridden labels will be flagged (a follow-up) and that `score_run` checks evidence spans only on request | The owner's merge go-ahead (its two reviews are done) |
+| #88 | `claude/project-thread-pr4xng` (`bba4366`) | Dojo: an offline intake classifier, its diagnostics and a sorter cross-check | Its reviews and the owner's merge go-ahead; conflicts with #89 only in `docs/test-strategy-dojo-core.md` and this page, where each adds its own section or row |
+| #87 | `cursor/readme-overhaul-f3a6` (`7b96af9`) | `README.md`: what the workspace does today | Its reviews |
 | #86 | `cursor/bundled-signatories-f3a6` (`78bfe40`) | Prompts: read a signature on every record in a bundled filing (`config/prompts/core_v1/corporate_record/`) | Its reviews and the owner's merge go-ahead |
 | #84 | `cursor/pooled-exclude-guard-f3a6` (`de08dc6`, stacked on #78) | Labels: refuse a schema report whose pooled sets disagree with the rules | Its reviews and the owner's merge go-ahead |
 | #82 | `cursor/review-feedback-nits-f3a6` (`2f6e2cb`, stacked on #73) | Governance: refuse an exact repeat in the review-feedback log | Its reviews and the owner's merge go-ahead |
 | #80 | `cursor/release-tag-fetch-f3a6` (`2e37d0a`, draft, stacked on #74) | CI: skip the release suggestion when the tag fetch fails | Draft; its reviews |
-| #78 | `claude/project-thread-zdwhvx` (`6195a1a`) | Labels: keep held-out out of the pooled evidence counts | Its reviews and the owner's merge go-ahead |
+| #78 | `claude/project-thread-zdwhvx` (`420b0cd`) | Labels: keep held-out out of the pooled evidence counts | Its reviews and the owner's merge go-ahead |
 | #74 | `claude/project-thread-628upx` (`6eaaf8e`) | `CHANGELOG.md` (every merged PR under 0.0.1), ADR-0024 (semantic version tags, amending ADR-0021's date tags) and a release suggestion check | Its reviews and the owner's merge go-ahead |
 | #73 | `claude/project-thread-ct08gq` (`27e7354`) | ADR-0023: a self-improvement loop for review-bot rules and project memory (`docs/review-feedback/`) | Its reviews and the owner's merge go-ahead |
-| #69 | `claude/heldout-replication-exception-1796408809` (`6a652e4`) | Rules: the held-out replication test of subclass schema derivation documented as the one sanctioned held-out use (`.claude/rules/label-work.md`) | Its review and the owner's merge go-ahead |
+| #69 | `claude/heldout-replication-exception-1796408809` (`8266358`) | Rules: the held-out replication test of subclass schema derivation documented as the one sanctioned held-out use (`.claude/rules/label-work.md`) | Its review and the owner's merge go-ahead |
 | #17 | `claude/review-gateway-mcp-design` (`274f19d`) | A draft design for an MCP review gateway in front of the desk | The owner fleshing it out; marked not for merge yet; the MCP gateway design on `main` (#44) widens it |
 
-`git merge-tree` at about 07:50 UTC on 2026-12-05: against `main` at `79135bc`, #87, #86, #73, #69, #17 and this PR merge cleanly; #78 conflicts in the v2 extraction schema files, the admission log and `config/prompts/core_v1/manifest.yaml`, which #76 changed (inferred: it branched from `main` before #76), and #74 in `docs/adr/README.md` (ADR-0025 from #77). The stacked #84, #82 and #80 each merge cleanly into their base branch. ADR numbers: 0013 and 0014 (#16), 0018 and 0019 (#32), 0021 (#63) and 0025 (#77) are
-on `main`; #73 uses 0023 and #74 uses 0024.
+`git merge-tree` at about 07:50 UTC on 2026-12-05: against `main` at `79135bc`, #87, #86, #73, #69, #17 and #89 merge cleanly; #74 conflicts in `docs/adr/README.md` (ADR-0025 from #77). Re-checked at about 09:20 UTC against the same `main`: #78 (now `420b0cd`), #88 and #69 (now `8266358`) merge cleanly; #88 and #89 conflict with each other only in `docs/test-strategy-dojo-core.md` and this page. The stacked #84, #82 and #80 each merge cleanly into their base branch. ADR numbers: 0013 and 0014 (#16), 0018 and 0019 (#32), 0021 (#63) and 0025 (#77) are
+on `main`; #73 uses 0023, #74 uses 0024 and #89 uses 0026.
 
 ## Branches with no pull request yet
 
