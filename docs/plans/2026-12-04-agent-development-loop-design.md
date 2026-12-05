@@ -146,7 +146,7 @@ merge or spend.
 | Build | `implementer`, `scoped-worker`, `runner` | Opus medium or higher; Sonnet high; Haiku high | Commits and a build report |
 | First-pass review | `first-pass-reviewer` (new, A2) | Sonnet high | Findings, with a probe each |
 | Fix and verify | Orchestrator, or an `implementer` for a hard fix | Opus | Fix commits, red-then-green tests, re-run gates |
-| Required review | `pre-pr-reviewer` or `adversarial-reviewer` (decision D2) | Opus high | Verdict and findings |
+| Required review | `adversarial-reviewer` (D2, decided 2026-12-05) | Opus high | Verdict and findings |
 | Bot triage | `runner` sorts, orchestrator verifies | Haiku high, then Opus | Each bot finding classified and dispositioned |
 | Merge gate | Orchestrator, owner's go-ahead | Opus | The pinned squash merge |
 | Learn | Orchestrator at merge; the weekly retro | Opus for proposals; Haiku runs the scripts | A loop record; ledger lines; at most three proposed changes |
@@ -248,7 +248,7 @@ PR. The proposal:
    missing evidence) so the Opus pass spends its tokens on judgement.
 2. **The required Opus review, effort high**, after the first-pass fixes, on the final head.
    Exactly one per PR, as today; a second only under today's rule (the fixes changed the design
-   or added more than about 150 lines). Which Opus agent runs it is decision D2.
+   or added more than about 150 lines). It is run by `adversarial-reviewer` (D2, decided by the owner on 2026-12-05).
 3. **Bots and external reviewers** after the push, triaged as in section 3.
 
 Weighting rules, so the cheaper pass never weakens the gate:
@@ -455,7 +455,7 @@ stays small (`.claude/rules/parallel-work.md`).
 | `.claude/rules/roadmap-trackers.md` | Adds #70 to the tracker table | **A0 (this PR)** | none |
 | `.claude/agents/first-pass-reviewer.md` (new) | Sonnet, effort high; the pre-PR checklist by reference plus its own ledger | A2 | none |
 | `.claude/agents/pre-pr-reviewer.md` | Ledger line ids and hit counts on "Lessons from bot reviews"; root-cause stage in its return format; "the PR's one review" wording | A2 | #63, #67, #69, #32 |
-| `.claude/agents/adversarial-reviewer.md` | "The PR's one review" wording, and its role per decision D2 | A2 | #63 |
+| `.claude/agents/adversarial-reviewer.md` | "The PR's one review" wording, and its new role as the required review on every PR (D2) | A2 | #63 |
 | `.claude/agents/implementer.md`, `scoped-worker.md`, `runner.md` | The build report's "was the brief right?" code | A1 | none |
 | `.github/pull_request_template.md` | Review log gains the loop record; a "Review responses" table | A1 | none |
 | `.github/PULL_REQUEST_TEMPLATE/docs.md`, `stage-gate.md` (and #63's planned `promotion.md`) | The same Review log changes | A1 | #63 adds `promotion.md` |
@@ -484,7 +484,7 @@ approved. Model tiers per step follow the loop itself.
 |:--|:--|:--|:--|:--|
 | A0 | This design | The owner's approval and the decisions in section 12 | Orchestrator | none |
 | A1 | `dev-loop.md`, the cards, taxonomy, review responses and loop record in the templates, the fetch-before-and-after rule, pointers | Governance tests and the session-link guard pass; every path named exists; one real PR filled in by hand with the new template sections | Orchestrator drafts; `scoped-worker` (Sonnet) applies pointer edits | A0 |
-| A2 | `first-pass-reviewer`, weighting rules, ledgers with ids, AGENTS.md section 9, ADR-0022 | Three PRs run the two-tier review, and each has a loop record | Orchestrator; the required Opus review per D2 | A1; #32, #62, #63, #67 and #69 merged |
+| A2 | `first-pass-reviewer`, weighting rules, ledgers with ids, AGENTS.md section 9, ADR-0022 | Three PRs run the two-tier review, and each has a loop record | Orchestrator; the required `adversarial-reviewer` review (D2) | A1; #32, #62, #63, #67 and #69 merged |
 | A3 | Harvester: events from GitHub, escapes, resolution check, duplicate rounds; tests on recorded fixtures (no network in tests) | Reproduces section 1's table from fixtures; a mutation in the resolution check turns a test red | `implementer` (Opus) for the design, `scoped-worker` for fixtures | A1 |
 | A4 | Spike, then the `SubagentStop` hook and the local log, the key allowlist test, the price table | One task's events show model, effort, tokens and outcome per step; the allowlist test rejects a prompt-text key | `implementer`; adversarial review (hook) | A1; spike result |
 | A5 | Graph builder, `graph.json`, Mermaid, signals, the weekly report | The report for one week rebuilds byte-identical from the same inputs; each signal has a test | `implementer`, `scoped-worker` for tests | A3, A4 |
@@ -511,7 +511,7 @@ Consolidated for the owner; each has a recommendation, and work after A1 waits o
 - **D1. When the Sonnet first pass runs.** Recommended: every PR over about 40 changed lines;
   docs-only PRs under that go straight to the Opus review. Other options: every PR; code PRs
   only.
-- **D2. Which Opus agent runs the required review.** The two Opus reviewers already share one
+- **D2. Which Opus agent runs the required review. Decided by the owner on 2026-12-05: `adversarial-reviewer` on every PR (the recommended option below).** The two Opus reviewers already share one
   checklist, the lessons and the evidence re-run; they differ in stance (the adversarial one is
   told to find reasons to reject and to assume the implementer was wrong) and today the
   adversarial one runs only for record schema, security and governance-guard changes, or when
