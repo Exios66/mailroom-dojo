@@ -5,14 +5,16 @@
     mailroom-dojo intake-classifier train --docs <docs.jsonl> --out <model.json>
         [--level class|subclass] [--splits <assignments.jsonl>] [--settings <config.yaml>]
     mailroom-dojo intake-classifier diagnose --model <model.json> --docs <docs.jsonl>
-        [--set dev] [--top-k 3] [--splits ...] [--out <report.json>]
+        [--set dev] [--top-k 3] [--splits ...] [--settings ...] [--out <report.json>]
     mailroom-dojo intake-classifier disagree --model <model.json> --docs <docs.jsonl>
         --sorter <answers.jsonl> [--set dev] [--min-confidence <floor>] [--allow-unpaired]
         [--splits ...] [--settings ...] [--out <report.json>]
 
 Training settings and the default floor come from ``config/intake-classifier.yaml``
 (``--settings``); ``--min-confidence`` overrides the floor for one run, and the report says
-which floor was used.
+which floor was used. ``diagnose`` reads no setting from the file; every command hashes it
+into its report all the same. How a model was trained is the ``settings`` block of the model
+file itself, which may differ from the file's current values.
 
 Training reads ``pool`` and ``calibration``; the other two read ``dev`` only. A documents or
 sorter file naming a held-out or retired document is refused (:mod:`.inputs`). A bad input

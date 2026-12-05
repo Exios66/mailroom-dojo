@@ -33,6 +33,7 @@ from mailroom_dojo.intake_classifier.inputs import (
     select,
 )
 from mailroom_dojo.intake_classifier.model import _out_of_fold_logits, tokenize
+from mailroom_dojo.statistics.bootstrap import wilson_ci
 
 CONFIG = Path(__file__).resolve().parents[3] / "config" / "intake-classifier.yaml"
 COMMITTED, COMMITTED_FLOOR = read_settings(CONFIG)
@@ -203,7 +204,8 @@ def test_out_of_fold_accuracy_carries_its_wilson_interval_and_count() -> None:
     data = train_classifier(texts, labels, FAST).to_dict()
     low, high = data["out_of_fold_ci"]
     assert data["out_of_fold_accuracy"] == pytest.approx(data["out_of_fold_correct"] / 45, abs=1e-6)
-    assert low <= data["out_of_fold_accuracy"] <= high and 0 < high - low < 1
+    expected = wilson_ci(data["out_of_fold_correct"] / 45, 45)  # over the training documents
+    assert expected is not None and (low, high) == (expected.lo, expected.hi)
 
 
 def test_min_word_length_from_the_settings_decides_the_vocabulary() -> None:
@@ -273,6 +275,8 @@ def test_diagnostics_count_hits_unseen_labels_groups_and_confusions() -> None:
     assert report.unseen_label_documents == 1 and report.seen_label_documents == 5
     assert report.accuracy_on_seen_labels == pytest.approx(3 / 5)
     low, high = report.accuracy_on_seen_labels_ci
+    seen = wilson_ci(3 / 5, 5)  # the five documents whose label was trained, not all six
+    assert seen is not None and (low, high) == (seen.lo, seen.hi)
     assert low <= 3 / 5 <= high and report.to_dict()["accuracy_on_seen_labels_ci"] == [low, high]
     assert [(g.group, g.correct, g.total) for g in report.by_group] == [("c", 1, 4), ("e", 2, 2)]
     assert [(g.group, g.correct, g.total) for g in report.by_label][:2] == [("c/new", 0, 1), ("c/x", 1, 2)]

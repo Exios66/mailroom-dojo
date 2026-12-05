@@ -363,7 +363,8 @@ interval from the train print; an unbounded `out_of_fold_correct`; allowing `--o
 vocabulary and IDF shared across folds; a repeated vocabulary word accepted from a model file;
 a class name holding `/`; the seen-label accuracy without its interval; a model not pinned to
 its split files; inputs hashed apart from their reads (training and checks); a repeated JSON
-key's name in the error text; the seen-label support counting every document.
+key's name in the error text; the seen-label support counting every document. From the adversarial review: the seen-label interval over every document; the
+out-of-fold interval over the fold count.
 
 ## Running
 
