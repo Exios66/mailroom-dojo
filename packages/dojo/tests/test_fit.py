@@ -726,10 +726,15 @@ def test_fitted_file_and_report_are_synced_before_the_rename(workspace, tmp_path
     monkeypatch.setattr(os, "replace", replace)
     report = tmp_path / "report.md"
     assert run(workspace, "--report", str(report)) == 0
+    replaces = [i for i, (event, _) in enumerate(events) if event.startswith("replace ")]
     for name in (workspace["out"].name, report.name):
         [(index, inode)] = [(i, ino) for i, (event, ino) in enumerate(events) if event == f"replace {name}"]
         assert ("fsync", inode) in events[:index], f"{name} was renamed before its bytes were synced"
-        assert ("fsync", folder) in events[index + 1 :], f"the folder was not synced after renaming {name}"
+        # The folder sync belongs to this rename: before the next one (PR #67 bot review: the
+        # report's later folder sync hid a missing one after the fitted file's rename).
+        following = [i for i in replaces if i > index]
+        window = events[index + 1 : following[0] if following else len(events)]
+        assert ("fsync", folder) in window, f"the folder was not synced after renaming {name}"
 
     report.write_text("old report\n", encoding="utf-8")
     fitted_before = workspace["out"].read_bytes()
