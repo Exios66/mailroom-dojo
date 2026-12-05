@@ -22,10 +22,10 @@ the archive through MCP tools, several of which (`run_preflight`, `run_start`, `
 are launcher actions.
 
 What none of them decides is the shape of the command surface itself. The sandbox's surface,
-read at `local-mailroom-sandbox` `efb11c5` (2026-12-05), shows what goes wrong without that
+read on 2026-12-05 at `local-mailroom-sandbox` `efb11c5`, shows what goes wrong without that
 decision:
 
-- **One very large parser.** `sandbox` has 45 command groups, 145 parser nodes and 118 leaves
+- **One very large parser.** `sandbox` has 46 command groups, 145 parser nodes and 118 leaves
   (its generated `docs/cli-reference.md`). Most are built in one 5,016-line argparse module,
   `src/mailroom_sandbox/cli.py`, with further groups registered from other modules. Command
   logic and argument parsing sit side by side, so the same action reached from the TUI shell, the
@@ -41,7 +41,9 @@ decision:
   rule is that no agent, prompt or policy names a model; the agent-to-model map lives in the
   run spec and the client profile (R5), and everything that tunes a run is hashed into it.
   (The sandbox's own `autoresearch` group already refuses these flags for that reason.)
-- **Agents scrape human output.** Some commands have a `--json` flag (45 lines of the reference name it), but there is no common shape, no version on it, and no common exit code meaning
+- **Agents scrape human output.** Some commands have a `--json` flag (45 lines of the
+  reference name it), but there is no common shape, no version on it, and no common exit code
+  meaning
   "a person has to do this".
 
 This workspace already has three package command lines, each built its own way:
@@ -68,18 +70,30 @@ engine (owner decision 5 of 2026-11-18), so until then the launcher works over i
 
    | Group | Job | Sandbox origin |
    |:--|:--|:--|
-   | `run` | run spec, preflight, start, status, resume, cancel, list | `run`, and `eval`, `pilot`, `hf-pilot`, `matrix` as run-spec presets |
+   | `run` | run spec, preflight, spend estimate, start, status, resume, cancel, list | `run`, and `eval`, `pilot`, `hf-pilot`, `matrix` as run-spec presets; `metrics estimate-suite` as the spend estimate |
    | `experiment` | designs, create, review, preflight, launch, report | `experiment`, `autoresearch` |
-   | `backend` | doctor, Compose up and down, Modal and vLLM helpers, tunnels | `doctor`, `up`, `down`, `health`, `modal`, `vllm`, `tunnel`, `profiles`, `modal-matrix` |
+   | `backend` | doctor, Compose up and down, local model weights, Modal and vLLM helpers, tunnels | `doctor`, `up`, `down`, `health`, `pull-models`, `modal`, `vllm`, `tunnel`, `profiles`, `modal-matrix` |
    | `data` | dataset pull, sample, prepare (read-only toward the Hub) | `datasets`, `hf` |
    | `config` | read views of prompt sets, the agent-to-model map, policies and contracts | `prompts`, `agents`, `cutover` |
    | `view` | watch, board, floor, beacon, the interactive shell | `watch`, `web`, `dev`, `board`, `floor`, `beacon`, `tui` |
    | `commands` | the registry itself: list, show, check (decision 2) | `scripts/check_cli_surface.py` |
 
-   Groups the inventory hands to another package (`metrics`, `scorecard`, `review`, `pipeline`)
-   are reached through that package's mounted group, never re-implemented. Groups it retires
-   (`traces`, `api`, `subagents`, `fetch-deps`, `deps`, the snapshot plumbing, `modernbert`)
-   are not ported; the surface check (decision 7) lists each retirement with its reason.
+   Every one of the sandbox's 46 groups has one of these fates; the inventory's section 3.4
+   covers 40 of them (`beacon` as `beacon update`, `deps` as the snapshots group), and the
+   other six (`report`, `pain-points`, `rescore`, `splits`,
+   `schemas`, `circleci`) are given a fate here:
+   - **To another package's mounted group, never re-implemented:** `metrics` (apart from
+     `estimate-suite`, above), `scorecard`, `rescore`, `report` and `pain-points` to the Dojo,
+     which is the one place a run is scored and reported; `splits` and `schemas` to the labels
+     package, which owns the split assignments and the schema lineages; `review` to the desk;
+     `pipeline` to the engine.
+   - **Retired, not ported:** `traces`, `api`, `subagents`, `fetch-deps`, the snapshot group
+     (`deps`), `modernbert` (as the inventory says) and `circleci` (developer tooling for the
+     sandbox's own CI, not an operator command).
+   - **Still open:** `runbook` (the inventory leaves it open: keep a reader only if runbooks
+     stay).
+
+   The surface check (decision 7) lists each move and retirement with its reason.
 
 2. **A command registry, with a declared effect class for every command.** Each command is
    registered with its name, its group, a one-line purpose, its output schema and exactly one
@@ -113,8 +127,8 @@ engine (owner decision 5 of 2026-11-18), so until then the launcher works over i
 
 4. **One machine interface for agents.** Every command takes `--json`. Its output is one
    envelope, versioned `mailroom.cli/v1`: the command, `ok`, the data in the command's
-   registered schema, an `errors` list whose rows carry kind, stage and reason (the failure
-   classification the MCP gateway design uses), the effect class, and the ids and hashes of
+   registered schema, an `errors` list whose rows carry the failure's class (`integrity` or
+   `output`), stage and reason token (the failure classification the MCP gateway design uses), the effect class, and the ids and hashes of
    what was read (run, snapshot, schema, policy, run spec). Exit codes extend the packages'
    existing table without changing it: 0 done, 1 a check failed or an operation failed, 2 a
    usage error, 3 refused by a gate (a person has to act: sign, confirm or approve), 141 the
@@ -125,8 +139,12 @@ engine (owner decision 5 of 2026-11-18), so until then the launcher works over i
 5. **Spend, hosted writes and destructive actions stay gated by a person.**
    - `spend` commands run only after a preflight whose receipt matches the run spec's hash,
      then a start signed with a person's initials (2 to 6 capital letters, as in the sandbox),
-     recorded as the run's signer. A call with no initials, or from a session that is not a
-     terminal, exits 3. Agents may run every preflight; they never sign. Spend caps and the
+     recorded as the run's signer. A command-line call from a session that is not a terminal
+     and carries no initials exits 3 (launcher inventory, chunk L6). Through the MCP gateway,
+     `run_start` and `run_resume` pass the same gate with the human confirmation and initials
+     the gateway collects from a person (MCP gateway design, section 4.2; PR #17, section 7);
+     the gateway never supplies initials itself. Agents may run every preflight; they never
+     sign. Spend caps and the
      price sheet come from configuration (launcher chunk L6 and Dojo D5), never a parser
      default.
    - `hosted-write` commands need the owner's go-ahead and `--confirm <service>` naming the
@@ -139,14 +157,16 @@ engine (owner decision 5 of 2026-11-18), so until then the launcher works over i
    `mailroom run spec derive <base> --set <key>=<value>`, where the keys are the run spec's own
    agent-to-alias and prompt-set fields (their names are settled by launcher chunk L1), which writes a new run spec whose parent and hash are recorded in the run.
    Model aliases resolve through the client profile, so no command names a provider or a
-   model. The backend (OpenRouter, Docker Compose, Modal with vLLM, a local server, or another
+   model. The backend (an HTTP API, OpenRouter, Docker Compose, Modal with vLLM, a local
+   server, or another
    configured provider) is the run spec's backend alias, the same for every command and every
    gateway tool.
 
 7. **The surface is checked.** `mailroom commands check` (also run by `make check` once the
    launcher exists) fails when a registered command has no effect class, no output schema, no
-   test, or no line in the generated reference, and when a sandbox command group from the
-   inventory has neither a new home nor a listed retirement. The reference
+   test, or no line in the generated reference, and when any sandbox command group in the
+   sandbox's own generated reference (`docs/cli-reference.md` at a pinned sandbox commit, read
+   from a committed copy of its group list) has neither a new home nor a listed retirement. The reference
    (`packages/launcher/docs/cli-reference.md`, planned) is generated from the registry and
    says, for each command, the effect class declared in code instead of a guess.
 
@@ -155,7 +175,11 @@ engine (owner decision 5 of 2026-11-18), so until then the launcher works over i
    (as the sandbox's `tui/shell.py` already does); it shows each command's effect class and
    routes gated commands to the same refusal. The watcher, board and floor follow the
    operator tools plan (L-ops-1 to L-ops-7): they read the record and the Dojo's tables, never
-   run folders, and share one loopback server.
+   run folders, and share one loopback server. R7 makes the `mailroom-reloaded` TUI the
+   starting point, extended with every native sandbox feature, and the launcher inventory
+   (section 3.4) makes its browser terminal the shell for the browser surfaces; whether that
+   still holds is the operator tools plan's open question 1, which this record leaves to it.
+   The registry is what any such shell's command modules list.
 
 ## Options considered
 
