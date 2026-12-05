@@ -459,6 +459,13 @@ Key decisions:
 > unless the spec says `thresholds: unfitted` (a baseline run only). The record stores both
 > hashes (threshold method design, section 6).
 >
+> **Inputs of that start-up check.** `fit --check` recomputes the hash of every input the fit
+> recorded: the registry (`--registry`), the rows file (`--rows`, required), the split files
+> (`--splits`), the fit code and, when the fit recorded one, the labels manifest
+> (`--labels-manifest`). So the engine needs those files, not only the pinned fitted file. Which stage keeps the rows file and
+> the manifest beside a pinned fitted file is not decided yet: the engine plan names it, with
+> the run spec fields that point at them.
+>
 > **Follow-up, not built yet (#57, item 2).** `mailroom-dojo fit --check` refuses a run spec
 > whose policy relies on a decision point and class the fitted file marks `basis: no_signal`
 > (no cutoff: that class reviews everything). It needs the run specs and policies this engine
