@@ -137,8 +137,11 @@ reviewer and the specialist's refusal (HF-028) guard upstream. So stage 1 report
 twice, against "every key field right" and against the full "safe" outcome, and stage 2b offers
 it to `route.archive_cutoff` and `route.judge_band` only for classes where it wins on the full
 outcome. Key fields are the ones the judge band design names: the document's effective core and
-subclass schema decides which fields are key. No schema file marks them yet; until one does,
-every field of the effective schema counts as key, and the report says so.
+subclass schema decides which fields are key. The owner confirmed (2026-12-05) that the
+schemas in this workspace are already condensed to the core fields with the strongest label
+evidence (the class core, admitted on evidence, and at most one evidenced subclass add,
+ADR-0010), so every field of the effective schema is a key field; no separate key marking is
+needed.
 
 **Features.** All computed from what a run records, deterministic, numbers or tokens only:
 
@@ -245,6 +248,5 @@ its merged pull request.
 - `field_risk` as product over key fields, with the minimum reported and chosen when better.
 - The desk change ships behind a registered cutoff and keeps the 2% QA spot check on whole
   cases.
-- Until a schema marks key fields, every field of the effective schema counts as key.
 - `field_risk` is offered to a class's routing only where it beats `specialist_confidence` on
   the full "safe" outcome, not only on field correctness.
