@@ -191,4 +191,6 @@ each one. The orchestrator adds a line when a new one gets through
   first, or use `grep` without `-q` and discard its output.
 - A per-group figure copied from a pooled computation (one class taking a total computed
   over every class's rows): each group then repeats the whole total. Check that a figure
-  reported per group is computed on that group's rows, and that the groups add up.
+  reported per group is computed on that group's rows. Counts and totals over the same
+  population add up across the groups; rates and means do not (their pooled value weights each
+  group by its denominator), so check those groups' denominators and weights instead.
