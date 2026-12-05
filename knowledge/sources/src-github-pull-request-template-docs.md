@@ -15,7 +15,7 @@ repo_path: .github/PULL_REQUEST_TEMPLATE/docs.md
 
 # .github/PULL_REQUEST_TEMPLATE/docs.md
 
-Repository path: `.github/PULL_REQUEST_TEMPLATE/docs.md` (at `551bcad`).
+Repository path: `.github/PULL_REQUEST_TEMPLATE/docs.md` (at `90651bc`).
 
 First paragraph: -
 
@@ -31,4 +31,5 @@ First paragraph: -
 - [[req-r7]] (requirement reference)
 - [[req-r8]] (requirement reference)
 - [[req-r9]] (requirement reference)
+- [[src-claude-rules-roadmap-trackers]] (backticked repo path)
 - [[src-claude-rules-wiki-upkeep]] (backticked repo path)

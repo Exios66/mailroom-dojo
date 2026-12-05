@@ -4,6 +4,8 @@
 
 > **Amended 2026-12-03.** `2026-12-03-gold-gate-and-subclass-schemas-design.md` adds policy entries to the registry and restricts fitting to gold and ground truth labels (ADR-0011). See `docs/plans/README.md` for what is current.
 
+> **Update 2026-12-04.** The integration's section 11 (`docs/plans/2026-12-03-design-integration.md`) lists the later scoring requirements. Task 1 is built in PR #61 (open: the registry, schema `mailroom.thresholds/v1`, with the `gold_gate.*` entries; #68 moves it to v2), the fit tasks in PR #67 (open) and the judge band per class and subclass in PR #68 (open). As built, PR #67 fits on `dev`, while the owner's Q3 moves the fit to `calibration`: an open owner call.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** One registry of every number the workspace decides with, and one fit command that
@@ -21,6 +23,15 @@ records.
 hypothesis.
 
 **Spec:** `docs/plans/2026-12-03-threshold-method-design.md` (approved 2026-12-03).
+
+**Integration (2026-12-03, proposed, for the owner):** `docs/plans/2026-12-03-design-integration.md` asks Task 1 for a `reproduced`
+registry section for the `legacy` lineage, puts the fitted-file reader (not the writer) in
+`mailroom_common.thresholds` so the engine can read it without importing the Dojo, adds
+`agent_models` to the fitted file's `inputs` (Task 5), and records the owner's split decision: the fit
+reads `calibration`, not `dev` (its Q3, decided 2026-12-03); the test split is `heldout`.
+Its section 10 adds review findings for Tasks 2, 3, 5 and 6: F19 (`FitRow` gains the decision
+point), F20 (`ClassFit` gains the unscorable count and the missed-field rate with its bound) and
+F21 (each fitted input records its source, so `--check` can recompute it).
 
 ## Global Constraints
 

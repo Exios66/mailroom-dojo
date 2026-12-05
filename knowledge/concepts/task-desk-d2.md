@@ -24,4 +24,4 @@ Task D2 of `docs/plans/2026-11-18-review-desk-plan.md` (Tasks table).
 
 **Scope:** assign, claim, release, lease expiry, escalate, defer, reopen; resolve (4 resolutions) with correction blob, validation against the client profile, optimistic concurrency; multi-process tests
 
-**Status in the plan:** not started
+**Status in the plan:** done (the caller passes the client's `ClientProfile` to `resolve`; the lease length is the policy's `lease` section)

@@ -383,8 +383,9 @@ def load_dictionary_file(path: str | Path) -> Dictionary:
     """Load and validate one dictionary file (a client profile's own vocabulary, for example).
 
     Checks everything the file can show alone, including the per-dictionary rules for
-    ``doc_classes`` and ``field_types``. References to other dictionaries are checked when the
-    dictionary joins a :class:`DictionarySet`.
+    ``doc_classes``, ``field_types``, ``review_cause_families`` and ``review_causes``.
+    References to other dictionaries are checked when the dictionary joins a
+    :class:`DictionarySet`.
     """
     path = Path(path)
     source = str(path)
@@ -613,11 +614,54 @@ def _check_field_types_refs(dictionary: Dictionary, members: Mapping[str, Dictio
             )
 
 
+def _check_review_cause_families(dictionary: Dictionary) -> None:
+    """Each family says, as true or false, whether it counts as a review and may route in production."""
+    required = {"counts_as_review", "production_route"}
+    for entry in dictionary.entries:
+        _check_attribute_keys(dictionary, entry, required, required)
+        for name in sorted(required):
+            if not isinstance(entry.attributes[name], bool):
+                raise ConfigError(
+                    f"entry {entry.key!r}: {name} must be true or false", source=dictionary.source
+                )
+
+
+def _check_review_causes(dictionary: Dictionary) -> None:
+    """Each review cause names its family as a string."""
+    for entry in dictionary.entries:
+        _check_attribute_keys(dictionary, entry, {"family"}, {"family"})
+        if not isinstance(entry.attributes["family"], str):
+            raise ConfigError(
+                f"entry {entry.key!r}: family must be a review cause family key",
+                source=dictionary.source,
+            )
+
+
+def _check_review_causes_refs(dictionary: Dictionary, members: Mapping[str, Dictionary]) -> None:
+    families = members.get("review_cause_families")
+    if families is None:
+        raise ConfigError(
+            "review_causes needs the review_cause_families dictionary", source=dictionary.source
+        )
+    known = families.keys()  # canonical keys only: no alias or deprecated family
+    for entry in dictionary.entries:
+        family = entry.attributes["family"]
+        if family not in known:
+            raise ConfigError(
+                f"entry {entry.key!r}: family {family!r} is not a review cause family",
+                source=dictionary.source,
+                known=list(known),
+            )
+
+
 _FILE_CHECKS: dict[str, Callable[[Dictionary], None]] = {
     "doc_classes": _check_doc_classes,
     "field_types": _check_field_types,
+    "review_cause_families": _check_review_cause_families,
+    "review_causes": _check_review_causes,
 }
 _SET_CHECKS: dict[str, Callable[[Dictionary, Mapping[str, Dictionary]], None]] = {
     "doc_classes": _check_doc_classes_refs,
     "field_types": _check_field_types_refs,
+    "review_causes": _check_review_causes_refs,
 }
