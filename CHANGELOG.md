@@ -43,6 +43,12 @@ Every notable change to this workspace, newest first. The format follows
 
 ### Fixed
 
+- **labels:** The resolver's random-input invariant test no longer fails now and then on a
+  cell where the Hub has both a value and a documented absence and a gold or staged label
+  agrees with the absence: that resolves as the Hub's absence (ground truth), as the
+  resolver's documented rule says, and both cases are pinned as fixed examples.
+  The resolver itself is unchanged.
+
 - **labels:** The evidence bars and family member eligibility are sized on the pool,
   calibration and dev documents only, as the pooled counts already were. The class bars
   drop (contract 25 valued and 10 confirming, corporate_record 20 valued, correspondence

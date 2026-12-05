@@ -8,7 +8,7 @@ import random
 from pathlib import Path
 
 import pytest
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 
 from labels_testkit import (
@@ -212,6 +212,41 @@ def test_resolver_equals_the_oracle(data) -> None:
     assert as_oracle_shape(resolve(records, PROFILE, index)) == oracle(records, index)
 
 
+def _hub_conflict(confirmer: str) -> tuple[list[LayerRecord], dict[str, CorpusEntry]]:
+    """One cell where the Hub has both a value and a documented absence, and a ``confirmer``
+    (``review:gold`` or ``staged``) agrees with the absence."""
+    rows = [("hub", "a", "populated"), ("hub:absent", None, "schema_documented_absence")]
+    rows.append((confirmer, None, "schema_documented_absence"))
+    records = [
+        LayerRecord(
+            document_id="D1",
+            field="sender",
+            value=value,
+            presence=presence,
+            rank=rank,
+            layer=LAYER_OF.get(rank, rank.split(":")[0]),
+            native_status=rank,
+            source=f"src-{rank}",
+            content_sha256=None,
+            doc_class=None,
+            subclass=None,
+            snapshot_id="s0",
+            file="rows.jsonl",
+            line=i + 1,
+        )
+        for i, (rank, value, presence) in enumerate(rows)
+    ]
+    entry = CorpusEntry(
+        document_id="D1", doc_class="letter", subclass=None, content_sha256=text_hash("D1"), text_verified=True
+    )
+    return records, {"D1": entry}
+
+
+# Regression (flaky on main from fbabda0): a gold or staged label that confirms a Hub
+# documented absence resolves as that ``hub:absent`` label even when a populated ``hub``
+# row exists for the same cell; the invariant wrongly called that a fill replacing the Hub.
+@example(_hub_conflict("review:gold"), random.Random(0))
+@example(_hub_conflict("staged"), random.Random(0))
 @given(layer_sets(), st.randoms(use_true_random=False))
 def test_resolver_invariants(data, rnd) -> None:
     records, index = data
@@ -233,19 +268,24 @@ def test_resolver_invariants(data, rnd) -> None:
             fresh = {
                 r.rank for r in mine if r.field == name and not oracle_stale(r, index.get(doc.document_id))
             }
-            if "review:gold" in fresh:
-                confirms_hub = label.rank in ("hub", "hub:absent") and any(
-                    r.rank == "review:gold" and r.value == label.value and r.presence == label.presence
+            def confirmed_by(*ranks: str, name: str = name, label=label, doc=doc, mine=mine) -> bool:
+                """The effective label is a Hub label that a fresh ``ranks`` label agrees with."""
+                return label.rank in ("hub", "hub:absent") and any(
+                    r.rank in ranks and r.value == label.value and r.presence == label.presence
                     for r in mine
                     if r.field == name and not oracle_stale(r, index.get(doc.document_id))
                 )
-                assert label.rank == "review:gold" or confirms_hub, (
+
+            if "review:gold" in fresh:
+                assert label.rank == "review:gold" or confirmed_by("review:gold"), (
                     "a gold decision always wins, unless it confirms the Hub label"
                 )
             if "hub" in fresh:
-                assert label.rank in {"hub", "review:gold", "interim:correction", "staged"}, (
-                    "Hub is never replaced by a fill"
-                )
+                # A gold or staged label equal to the Hub's documented absence resolves as that
+                # absence (a Hub label, ground truth), even beside a populated Hub row.
+                assert label.rank in {"hub", "review:gold", "interim:correction", "staged"} or (
+                    label.rank == "hub:absent" and confirmed_by("review:gold", "staged")
+                ), "Hub is never replaced by a fill"
             if "hub:absent" in fresh:
                 assert label.rank != "near_gold", "a Hub absence is never replaced by a near_gold label"
             assert len(label.layers_seen) == len([r for r in mine if r.field == name])
