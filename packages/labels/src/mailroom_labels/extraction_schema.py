@@ -1021,7 +1021,14 @@ def subclass_add_stability(
     subs = _subclasses(inputs, cls)
     fam = inputs.selection.classes[cls].family_of(sub)
     members = inputs.selection.classes[cls].families[fam].members if fam else None
-    draws = resamples(cls, name, row["by_subclass"], rules.calibration.resamples, rules.calibration.seed)
+    draws = resamples(
+        cls,
+        name,
+        row["by_subclass"],
+        rules.calibration.resamples,
+        rules.calibration.seed,
+        pooled_exclude_sets=inputs.report.get("pooled_exclude_sets", ()),
+    )
     passed = sum(
         1
         for by_sub in draws

@@ -100,7 +100,13 @@ def _model(inputs: DerivationInputs, cls: str) -> _Class:
         name: [
             row["by_subclass"],
             *resamples(
-                cls, name, row["by_subclass"], cal.resamples, cal.seed, inputs.report["counted_tiers"]
+                cls,
+                name,
+                row["by_subclass"],
+                cal.resamples,
+                cal.seed,
+                inputs.report["counted_tiers"],
+                pooled_exclude_sets=inputs.report.get("pooled_exclude_sets", ()),
             ),
         ]
         for name, row in sorted(fields.items())

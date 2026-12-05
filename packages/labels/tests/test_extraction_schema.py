@@ -1470,6 +1470,32 @@ def test_a_resample_draws_values_from_the_counted_tiers_only() -> None:
     assert 9.0 < mean < 11.0  # 10 of 20 valued, not 20 of 30 weights (about 13.3)
 
 
+def test_a_resample_keeps_excluded_sets_out_of_its_pooled_counts() -> None:
+    """Regression (MAUD/CUAD plan, Task 0): the report leaves held-out out of its pooled counts,
+    so a resample drawing a held-out document counts it in that set's columns only; else every
+    calibration view would pool held-out again while the observed view does not."""
+    from mailroom_labels.schema_families import resamples
+
+    # 20 documents: dev 10 (5 valued, 5 labelled absent), heldout 10 (all valued); pooled is dev.
+    row = {
+        "documents": 20,
+        "documents_by_set": {"dev": 10, "heldout": 10},
+        "labelled": 10,
+        "valued": 5,
+        "labelled_by_set": {"dev": 10, "heldout": 10},
+        "valued_by_tier": tiers(5),
+        "valued_by_set": {"dev": 5, "heldout": 10},
+        "valued_by_set_by_tier": {"dev": tiers(5), "heldout": tiers(10)},
+        "dominant_share": 0.5,
+    }
+    draws = [d["s"] for d in resamples("c", "f", {"s": row}, 200, 3, pooled_exclude_sets=("heldout",))]
+    assert all(d["valued"] == d["valued_by_set"]["dev"] == sum(d["valued_by_tier"].values()) for d in draws)
+    assert all(d["labelled"] == d["labelled_by_set"]["dev"] for d in draws)
+    assert any(d["valued_by_set"]["heldout"] for d in draws)  # held-out is still drawn, per set
+    shares = [d["valued"] / d["labelled"] for d in draws if d["labelled"]]
+    assert 0.4 < sum(shares) / len(shares) < 0.6  # dev's 5 of 10, not 15 of 20
+
+
 def test_a_report_counted_by_other_subclass_names_is_refused(tmp_path: Path) -> None:
     from mailroom_labels.subclass_names import SubclassNames
 
