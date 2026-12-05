@@ -327,9 +327,11 @@ slice.
 
 | Claim | Test |
 |:---|:---|
-| A valued labelled measure states its tiers under every row | `test_metric_table.py::test_a_valued_labelled_measure_must_state_its_tiers_under_every_row` (a row that takes silver, a default view row, an archive gate row, a gold-only row) |
+| A valued labelled measure states its tiers under every row | `test_metric_table.py::test_a_valued_labelled_measure_must_state_its_tiers_under_every_row` (a row that takes silver, a default view row, an archive gate row, a gold-only row, the label-free headline `ttft_seconds`, the structural archive gate row `judge_error_rate`; through `check` and `check_for_view`) |
 | Silver is never pooled with gold or ground truth | `test_metric_table.py::test_a_measure_pooling_silver_with_trusted_tiers_is_refused_under_any_row` (six rows of every kind by three pooled sets) |
-| A measure on a tier its row leaves out is refused | `test_metric_table.py::test_a_measure_on_a_tier_its_row_leaves_out_is_refused` (the benchmark off gold or on silver, calibration on silver) |
+| A measure on a tier its row leaves out is refused | `test_metric_table.py::test_a_measure_on_a_tier_its_row_leaves_out_is_refused` (the benchmark off gold or on silver, calibration on silver, any tier under `ttft_seconds` or `judge_error_rate`, which need no labels; through `check` and `check_for_view`) |
+| `check_for_view` takes exactly what `view_measures` keeps on a view row | `test_metric_table.py::test_check_for_view_takes_exactly_what_view_measures_keeps_on_a_view_row` (a missing silver slice, a silver slice, a trusted slice, a missing measure with no tier, a label-free headline) |
+| `label_slice` keys each result by its slice | `test_measure.py::test_label_slice_keys_a_result_by_trusted_or_silver_and_names_the_rest` (no tier, gold, ground truth, both, silver, each pooled set, an unknown word; only `trusted` and `silver` lie in `LABEL_SLICES`) |
 | `check` takes a headline's silver slice; its view does not | `test_metric_table.py::test_the_silver_slice_of_a_headline_passes_check_but_not_its_view`, `test_a_headline_view_over_silver_or_unstated_labels_is_refused`, `test_a_headline_view_over_gold_and_ground_truth_is_accepted`, `test_an_optional_labels_headline_measured_without_labels_is_not_refused`, `test_a_headline_with_unstated_ground_truth_still_refuses_silver` |
 | Default views, guards and the archive gate read the trusted slice | `test_metric_table.py::test_every_trusted_only_view_refuses_silver_and_takes_its_trusted_slice`, `test_reads_trusted_only_is_the_labelled_view_and_gate_rows`, `test_view_measures_keep_the_view_rows_and_drop_the_silver_slice` |
 | The loader refuses bad tiers | `test_metric_table.py`'s loader fault table: tiers not a list, a tier twice, out of order, an unknown word, tiers on a label-free row, a kept labelled row without tiers, a headline on gold alone, an archive gate row, a default view's metric and its guard without gold or ground truth |
@@ -355,6 +357,16 @@ files, over `test_metric_table.py` and `test_metric_table_parity.py`:
 | a kept labelled row allowed without tiers | 1 failed |
 | `confidence_calibration_error` widened to silver in `metrics.yaml` | 3 failed |
 | `labeling_distance` widened to silver in `metrics.yaml` | 3 failed |
+
+Mutations after the final pre-PR review of PR #89, each restored (the first three over
+`test_metric_table.py`, the last over `test_measure.py -k label_slice`):
+
+| Mutation | Result |
+|:---|:---|
+| the tiers-inside-the-row rule skipped when the row names no tier (`row.tiers and …`) | 2 failed |
+| the unstated-tiers rule skipped under a row that needs no labels | 2 failed |
+| `check_for_view` refuses only a valued, labelled measure outside the trusted slice | 1 failed |
+| `label_slice` without its "no tier is `none`" branch | 1 failed |
 
 ## Running
 

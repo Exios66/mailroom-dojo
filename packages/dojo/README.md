@@ -153,13 +153,14 @@ by its metric id and its tier slice: *trusted* (gold, ground truth or both) or *
 there are no separate silver rows. Every kept labelled row takes all three tiers, except the
 calibration rows (`confidence_calibration_error`, `reviewer_confidence_ece`: gold and ground
 truth, ADR-0011) and the `labeling_*` rows (gold only); a row that needs no labels names none.
-`MetricTable.check` refuses a valued measure that needs labels and states no tier
-(`LabelTiersUnstatedError`), one that pools silver with gold or ground truth
-(`PooledLabelTiersError`), and one whose tiers fall outside its row's
-(`LabelTierOutsideRowError`). A kept headline, a default view's metric and guard, and the
+`MetricTable.check` refuses, under every kept row whatever its ground truth, a valued
+measure whose `label_status` is not `none` and that states no tier (`LabelTiersUnstatedError`),
+one that pools silver with gold or ground truth (`PooledLabelTiersError`), and one whose tiers
+fall outside its row's (`LabelTierOutsideRowError`; a row that needs no labels takes no tier). A kept headline, a default view's metric and guard, and the
 archive gate's rows read the trusted slice only: their rows name gold and ground truth among
-their tiers (the loader checks), and `MetricTable.check_for_view` refuses silver there
-(`SilverInHeadlineError`); the silver slice is reported beside them under the same id. This
+their tiers (the loader checks), and `MetricTable.check_for_view` refuses the silver slice
+there, valued or missing (`SilverInHeadlineError`), which is exactly what
+`MetricTable.view_measures` leaves out; the silver slice is reported beside them under the same id. This
 replaces the 2026-11-18 decision that gold comes from every label layer, pooled.
 
 `agent_roster` lists every agent with a status: the 16 `live` agents of llm-mailroom, the
