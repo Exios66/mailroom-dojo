@@ -1,0 +1,863 @@
+{
+  "classes": {
+    "contract": {
+      "clauses": {
+        "annotated": 306,
+        "categories": 41,
+        "cooccurrence": {
+          "clusters": [["Audit Rights", "Competitive Restriction Exception", "Exclusivity", "Insurance", "Minimum Commitment", "Non-Compete", "Post-Termination Services", "Revenue/Profit Sharing", "Rofr/Rofo/Rofn"], ["Affiliate License-Licensee", "Covenant Not To Sue", "Ip Ownership Assignment", "Irrevocable Or Perpetual License", "License Grant", "Non-Transferable License"], ["Anti-Assignment", "Cap On Liability", "Effective Date", "Expiration Date", "Governing Law", "Uncapped Liability"], ["Notice Period To Terminate Renewal", "Renewal Term", "Warranty Duration"], ["Change Of Control", "Liquidated Damages"], ["No-Solicit Of Customers", "No-Solicit Of Employees"]],
+          "items_paired": 35,
+          "pairs": 595,
+          "top_pairs": [{"a": "Notice Period To Terminate Renewal", "b": "Renewal Term", "both": 55, "documents": 306, "lift": 2.9526, "phi": 0.6509}, {"a": "Anti-Assignment", "b": "Governing Law", "both": 223, "documents": 306, "lift": 1.1461, "phi": 0.599}, {"a": "License Grant", "b": "Non-Transferable License", "both": 85, "documents": 306, "lift": 1.9264, "phi": 0.5945}, {"a": "Cap On Liability", "b": "Uncapped Liability", "both": 66, "documents": 306, "lift": 1.8, "phi": 0.469}, {"a": "Anti-Assignment", "b": "Expiration Date", "both": 210, "documents": 306, "lift": 1.1315, "phi": 0.4689}, {"a": "Anti-Assignment", "b": "License Grant", "both": 147, "documents": 306, "lift": 1.2511, "phi": 0.4446}, {"a": "Competitive Restriction Exception", "b": "Exclusivity", "both": 36, "documents": 306, "lift": 2.5365, "phi": 0.4361}, {"a": "Cap On Liability", "b": "Governing Law", "both": 167, "documents": 306, "lift": 1.1562, "phi": 0.4151}, {"a": "Affiliate License-Licensee", "b": "Non-Transferable License", "both": 28, "documents": 306, "lift": 2.8465, "phi": 0.4149}, {"a": "Audit Rights", "b": "Post-Termination Services", "both": 73, "documents": 306, "lift": 1.631, "phi": 0.3924}],
+          "within_subclass_phi": {"Anti-Assignment + Governing Law": {}, "License Grant + Non-Transferable License": {}, "Notice Period To Terminate Renewal + Renewal Term": {}}
+        },
+        "core_test": [
+          {"below": [], "item": "Document Name", "min_share": 1.0, "min_subclass": "affiliate", "passes": true, "share": 1.0, "subclasses_tested": 24},
+          {"below": [], "item": "Parties", "min_share": 1.0, "min_subclass": "affiliate", "passes": true, "share": 1.0, "subclasses_tested": 24},
+          {"below": [], "item": "Agreement Date", "min_share": 0.7, "min_subclass": "franchise", "passes": true, "share": 0.9346, "subclasses_tested": 24},
+          {
+            "below": [["joint_venture", 0.4286, 14]],
+            "item": "Governing Law",
+            "min_share": 0.4286,
+            "min_subclass": "joint_venture",
+            "passes": false,
+            "share": 0.8497,
+            "subclasses_tested": 24
+          },
+          {
+            "below": [["agency", 0.25, 8], ["joint_venture", 0.3571, 14]],
+            "item": "Expiration Date",
+            "min_share": 0.25,
+            "min_subclass": "agency",
+            "passes": false,
+            "share": 0.8105,
+            "subclasses_tested": 24
+          },
+          {
+            "below": [["agency", 0.375, 8]],
+            "item": "Effective Date",
+            "min_share": 0.375,
+            "min_subclass": "agency",
+            "passes": false,
+            "share": 0.7549,
+            "subclasses_tested": 24
+          },
+          {
+            "below": [["joint_venture", 0.2857, 14], ["agency", 0.375, 8], ["affiliate", 0.4, 5]],
+            "item": "Anti-Assignment",
+            "min_share": 0.2857,
+            "min_subclass": "joint_venture",
+            "passes": false,
+            "share": 0.7484,
+            "subclasses_tested": 24
+          },
+          {
+            "below": [["joint_venture", 0.0714, 14], ["consulting", 0.1667, 6], ["endorsement", 0.1905, 21], ["franchise", 0.3, 10], ["agency", 0.375, 8], ["affiliate", 0.4, 5], ["service", 0.4286, 14]],
+            "item": "Cap On Liability",
+            "min_share": 0.0714,
+            "min_subclass": "joint_venture",
+            "passes": false,
+            "share": 0.5556,
+            "subclasses_tested": 24
+          },
+          {
+            "below": [["transportation", 0.0, 8], ["maintenance", 0.1176, 17], ["agency", 0.125, 8], ["joint_venture", 0.1429, 14], ["consulting", 0.1667, 6], ["affiliate", 0.2, 5], ["service", 0.2143, 14], ["manufacturing", 0.2727, 11], ["outsourcing", 0.3571, 14], ["supply", 0.3636, 11], ["collaboration", 0.4, 15], ["strategic_alliance", 0.4375, 16], ["marketing", 0.4615, 13]],
+            "item": "License Grant",
+            "min_share": 0.0,
+            "min_subclass": "transportation",
+            "passes": false,
+            "share": 0.5131,
+            "subclasses_tested": 24
+          },
+          {
+            "below": [["consulting", 0.0, 6], ["ip", 0.1, 10], ["transportation", 0.125, 8], ["agency", 0.25, 8], ["endorsement", 0.2857, 21], ["hosting", 0.2857, 14], ["joint_venture", 0.2857, 14], ["maintenance", 0.2941, 17], ["sponsorship", 0.3125, 16], ["reseller", 0.375, 8], ["marketing", 0.3846, 13], ["license", 0.3889, 18], ["collaboration", 0.4, 15], ["distributor", 0.4375, 16]],
+            "item": "Audit Rights",
+            "min_share": 0.0,
+            "min_subclass": "consulting",
+            "passes": false,
+            "share": 0.4183,
+            "subclasses_tested": 24
+          }
+        ],
+        "field": "cuad_clause_labels",
+        "shares": [{"documents": 306, "item": "Document Name", "present": 306, "share": 1.0}, {"documents": 306, "item": "Parties", "present": 306, "share": 1.0}, {"documents": 306, "item": "Agreement Date", "present": 286, "share": 0.9346}, {"documents": 306, "item": "Governing Law", "present": 260, "share": 0.8497}, {"documents": 306, "item": "Expiration Date", "present": 248, "share": 0.8105}, {"documents": 306, "item": "Effective Date", "present": 231, "share": 0.7549}, {"documents": 306, "item": "Anti-Assignment", "present": 229, "share": 0.7484}, {"documents": 306, "item": "Cap On Liability", "present": 170, "share": 0.5556}, {"documents": 306, "item": "License Grant", "present": 157, "share": 0.5131}, {"documents": 306, "item": "Audit Rights", "present": 128, "share": 0.4183}, {"documents": 306, "item": "Termination For Convenience", "present": 112, "share": 0.366}, {"documents": 306, "item": "Minimum Commitment", "present": 111, "share": 0.3627}, {"documents": 306, "item": "Insurance", "present": 107, "share": 0.3497}, {"documents": 306, "item": "Post-Termination Services", "present": 107, "share": 0.3497}, {"documents": 306, "item": "Revenue/Profit Sharing", "present": 104, "share": 0.3399}, {"documents": 306, "item": "Exclusivity", "present": 101, "share": 0.3301}, {"documents": 306, "item": "Renewal Term", "present": 100, "share": 0.3268}, {"documents": 306, "item": "Non-Transferable License", "present": 86, "share": 0.281}, {"documents": 306, "item": "Ip Ownership Assignment", "present": 76, "share": 0.2484}, {"documents": 306, "item": "Change Of Control", "present": 73, "share": 0.2386}, {"documents": 306, "item": "Non-Compete", "present": 73, "share": 0.2386}, {"documents": 306, "item": "Uncapped Liability", "present": 66, "share": 0.2157}, {"documents": 306, "item": "Covenant Not To Sue", "present": 63, "share": 0.2059}, {"documents": 306, "item": "Notice Period To Terminate Renewal", "present": 57, "share": 0.1863}, {"documents": 306, "item": "Volume Restriction", "present": 56, "share": 0.183}, {"documents": 306, "item": "Liquidated Damages", "present": 45, "share": 0.1471}, {"documents": 306, "item": "Rofr/Rofo/Rofn", "present": 45, "share": 0.1471}, {"documents": 306, "item": "Competitive Restriction Exception", "present": 43, "share": 0.1405}, {"documents": 306, "item": "Warranty Duration", "present": 42, "share": 0.1373}, {"documents": 306, "item": "Irrevocable Or Perpetual License", "present": 41, "share": 0.134}, {"documents": 306, "item": "No-Solicit Of Employees", "present": 36, "share": 0.1176}, {"documents": 306, "item": "Affiliate License-Licensee", "present": 35, "share": 0.1144}, {"documents": 306, "item": "Non-Disparagement", "present": 25, "share": 0.0817}, {"documents": 306, "item": "Joint Ip Ownership", "present": 24, "share": 0.0784}, {"documents": 306, "item": "No-Solicit Of Customers", "present": 21, "share": 0.0686}, {"documents": 306, "item": "Most Favored Nation", "present": 18, "share": 0.0588}, {"documents": 306, "item": "Third Party Beneficiary", "present": 17, "share": 0.0556}, {"documents": 306, "item": "Affiliate License-Licensor", "present": 12, "share": 0.0392}, {"documents": 306, "item": "Unlimited/All-You-Can-Eat-License", "present": 12, "share": 0.0392}, {"documents": 306, "item": "Price Restrictions", "present": 9, "share": 0.0294}, {"documents": 306, "item": "Source Code Escrow", "present": 8, "share": 0.0261}],
+        "subclass_profiles": {
+          "affiliate": {"documents": 5, "items": [], "too_few": true},
+          "agency": {
+            "documents": 8,
+            "items": [{"item": "Revenue/Profit Sharing", "lift": 2.2806, "present": 6, "rest": 0.3289, "share": 0.75}, {"item": "Insurance", "lift": 1.826, "present": 5, "rest": 0.3423, "share": 0.625}],
+            "too_few": false
+          },
+          "co_branding": {
+            "documents": 14,
+            "items": [{"item": "Cap On Liability", "lift": 1.727, "present": 13, "rest": 0.5377, "share": 0.9286}, {"item": "Uncapped Liability", "lift": 2.8768, "present": 8, "rest": 0.1986, "share": 0.5714}, {"item": "License Grant", "lift": 1.7261, "present": 12, "rest": 0.4966, "share": 0.8571}, {"item": "Non-Compete", "lift": 2.567, "present": 8, "rest": 0.2226, "share": 0.5714}],
+            "too_few": false
+          },
+          "collaboration": {
+            "documents": 15,
+            "items": [{"item": "Non-Compete", "lift": 1.7373, "present": 6, "rest": 0.2302, "share": 0.4}, {"item": "Ip Ownership Assignment", "lift": 1.6629, "present": 6, "rest": 0.2405, "share": 0.4}],
+            "too_few": false
+          },
+          "consulting": {"documents": 6, "items": [], "too_few": true},
+          "development": {
+            "documents": 18,
+            "items": [{"item": "Joint Ip Ownership", "lift": 8.0, "present": 8, "rest": 0.0556, "share": 0.4444}, {"item": "Exclusivity", "lift": 1.9556, "present": 11, "rest": 0.3125, "share": 0.6111}, {"item": "Ip Ownership Assignment", "lift": 2.1493, "present": 9, "rest": 0.2326, "share": 0.5}, {"item": "Rofr/Rofo/Rofn", "lift": 2.9474, "present": 7, "rest": 0.1319, "share": 0.3889}],
+            "too_few": false
+          },
+          "distributor": {
+            "documents": 16,
+            "items": [{"item": "Warranty Duration", "lift": 6.4315, "present": 11, "rest": 0.1069, "share": 0.6875}, {"item": "Renewal Term", "lift": 2.0139, "present": 10, "rest": 0.3103, "share": 0.625}, {"item": "Minimum Commitment", "lift": 1.7946, "present": 10, "rest": 0.3483, "share": 0.625}, {"item": "License Grant", "lift": 1.5, "present": 12, "rest": 0.5, "share": 0.75}],
+            "too_few": false
+          },
+          "endorsement": {
+            "documents": 21,
+            "items": [{"item": "Volume Restriction", "lift": 4.103, "present": 13, "rest": 0.1509, "share": 0.619}, {"item": "License Grant", "lift": 1.648, "present": 17, "rest": 0.4912, "share": 0.8095}, {"item": "Exclusivity", "lift": 2.0049, "present": 13, "rest": 0.3088, "share": 0.619}, {"item": "Post-Termination Services", "lift": 1.7143, "present": 12, "rest": 0.3333, "share": 0.5714}],
+            "too_few": false
+          },
+          "franchise": {
+            "documents": 10,
+            "items": [{"item": "Covenant Not To Sue", "lift": 3.7, "present": 7, "rest": 0.1892, "share": 0.7}, {"item": "No-Solicit Of Employees", "lift": 5.92, "present": 6, "rest": 0.1014, "share": 0.6}, {"item": "Non-Compete", "lift": 3.1394, "present": 7, "rest": 0.223, "share": 0.7}, {"item": "No-Solicit Of Customers", "lift": 9.25, "present": 5, "rest": 0.0541, "share": 0.5}],
+            "too_few": false
+          },
+          "hosting": {
+            "documents": 14,
+            "items": [{"item": "Renewal Term", "lift": 2.0628, "present": 9, "rest": 0.3116, "share": 0.6429}, {"item": "Notice Period To Terminate Renewal", "lift": 2.92, "present": 7, "rest": 0.1712, "share": 0.5}, {"item": "Irrevocable Or Perpetual License", "lift": 2.8968, "present": 5, "rest": 0.1233, "share": 0.3571}, {"item": "Liquidated Damages", "lift": 2.6071, "present": 5, "rest": 0.137, "share": 0.3571}],
+            "too_few": false
+          },
+          "ip": {
+            "documents": 10,
+            "items": [{"item": "Irrevocable Or Perpetual License", "lift": 7.1758, "present": 8, "rest": 0.1115, "share": 0.8}, {"item": "Ip Ownership Assignment", "lift": 3.9761, "present": 9, "rest": 0.2264, "share": 0.9}, {"item": "Non-Transferable License", "lift": 3.4597, "present": 9, "rest": 0.2601, "share": 0.9}, {"item": "Affiliate License-Licensee", "lift": 7.4, "present": 7, "rest": 0.0946, "share": 0.7}],
+            "too_few": false
+          },
+          "joint_venture": {"documents": 14, "items": [], "too_few": false},
+          "license": {
+            "documents": 18,
+            "items": [{"item": "License Grant", "lift": 1.6901, "present": 15, "rest": 0.4931, "share": 0.8333}, {"item": "Revenue/Profit Sharing", "lift": 1.8925, "present": 11, "rest": 0.3229, "share": 0.6111}, {"item": "Rofr/Rofo/Rofn", "lift": 2.4615, "present": 6, "rest": 0.1354, "share": 0.3333}, {"item": "Covenant Not To Sue", "lift": 2.0, "present": 7, "rest": 0.1944, "share": 0.3889}],
+            "too_few": false
+          },
+          "maintenance": {
+            "documents": 17,
+            "items": [{"item": "Warranty Duration", "lift": 2.2973, "present": 5, "rest": 0.128, "share": 0.2941}],
+            "too_few": false
+          },
+          "manufacturing": {
+            "documents": 11,
+            "items": [{"item": "Uncapped Liability", "lift": 2.1982, "present": 5, "rest": 0.2068, "share": 0.4545}, {"item": "Audit Rights", "lift": 1.5515, "present": 7, "rest": 0.4102, "share": 0.6364}, {"item": "Insurance", "lift": 1.5932, "present": 6, "rest": 0.3424, "share": 0.5455}, {"item": "Minimum Commitment", "lift": 1.5325, "present": 6, "rest": 0.3559, "share": 0.5455}],
+            "too_few": false
+          },
+          "marketing": {
+            "documents": 13,
+            "items": [{"item": "Insurance", "lift": 2.0699, "present": 9, "rest": 0.3345, "share": 0.6923}, {"item": "Exclusivity", "lift": 1.6784, "present": 7, "rest": 0.3208, "share": 0.5385}],
+            "too_few": false
+          },
+          "non_compete_no_solicit": {"documents": 2, "items": [], "too_few": true},
+          "outsourcing": {
+            "documents": 14,
+            "items": [{"item": "Audit Rights", "lift": 1.5774, "present": 9, "rest": 0.4075, "share": 0.6429}, {"item": "Insurance", "lift": 1.6854, "present": 8, "rest": 0.339, "share": 0.5714}, {"item": "Warranty Duration", "lift": 2.8185, "present": 5, "rest": 0.1267, "share": 0.3571}, {"item": "Liquidated Damages", "lift": 2.6071, "present": 5, "rest": 0.137, "share": 0.3571}],
+            "too_few": false
+          },
+          "promotion": {"documents": 7, "items": [], "too_few": true},
+          "reseller": {
+            "documents": 8,
+            "items": [{"item": "Termination For Convenience", "lift": 2.1085, "present": 6, "rest": 0.3557, "share": 0.75}, {"item": "Cap On Liability", "lift": 1.5997, "present": 7, "rest": 0.547, "share": 0.875}, {"item": "Renewal Term", "lift": 1.9605, "present": 5, "rest": 0.3188, "share": 0.625}, {"item": "Post-Termination Services", "lift": 1.826, "present": 5, "rest": 0.3423, "share": 0.625}],
+            "too_few": false
+          },
+          "service": {"documents": 14, "items": [], "too_few": false},
+          "sponsorship": {"documents": 16, "items": [], "too_few": false},
+          "strategic_alliance": {
+            "documents": 16,
+            "items": [{"item": "No-Solicit Of Employees", "lift": 4.375, "present": 7, "rest": 0.1, "share": 0.4375}, {"item": "Termination For Convenience", "lift": 1.5837, "present": 9, "rest": 0.3552, "share": 0.5625}, {"item": "Rofr/Rofo/Rofn", "lift": 2.2656, "present": 5, "rest": 0.1379, "share": 0.3125}],
+            "too_few": false
+          },
+          "supply": {
+            "documents": 11,
+            "items": [{"item": "Insurance", "lift": 2.4629, "present": 9, "rest": 0.3322, "share": 0.8182}, {"item": "Warranty Duration", "lift": 4.4697, "present": 6, "rest": 0.122, "share": 0.5455}, {"item": "Uncapped Liability", "lift": 2.6818, "present": 6, "rest": 0.2034, "share": 0.5455}, {"item": "Audit Rights", "lift": 1.7879, "present": 8, "rest": 0.4068, "share": 0.7273}],
+            "too_few": false
+          },
+          "transportation": {
+            "documents": 8,
+            "items": [{"item": "Volume Restriction", "lift": 5.3214, "present": 7, "rest": 0.1644, "share": 0.875}, {"item": "Notice Period To Terminate Renewal", "lift": 3.5817, "present": 5, "rest": 0.1745, "share": 0.625}, {"item": "Renewal Term", "lift": 1.9605, "present": 5, "rest": 0.3188, "share": 0.625}, {"item": "Minimum Commitment", "lift": 1.7571, "present": 5, "rest": 0.3557, "share": 0.625}],
+            "too_few": false
+          }
+        },
+        "unlabelled": 46
+      },
+      "cooccurrence": {
+        "clusters": [["agreement_date", "document_name", "effective_date", "governing_law", "parties", "term_length"], ["contract_value", "payment_terms"], ["dispute_forum", "termination_notice_period"]],
+        "items_paired": 15,
+        "pairs": 105,
+        "top_pairs": [{"a": "agreement_date", "b": "document_name", "both": 38, "documents": 352, "lift": 3.102, "phi": 0.488}, {"a": "document_name", "b": "parties", "both": 37, "documents": 352, "lift": 3.0907, "phi": 0.478}, {"a": "document_name", "b": "governing_law", "both": 18, "documents": 352, "lift": 4.6181, "phi": 0.4277}, {"a": "document_name", "b": "term_length", "both": 18, "documents": 352, "lift": 3.6945, "phi": 0.36}, {"a": "agreement_date", "b": "signatories", "both": 81, "documents": 352, "lift": 1.4464, "phi": 0.341}, {"a": "governing_law", "b": "term_length", "both": 12, "documents": 352, "lift": 4.3102, "phi": 0.3233}, {"a": "effective_date", "b": "parties", "both": 24, "documents": 352, "lift": 2.6549, "phi": 0.3225}, {"a": "document_name", "b": "effective_date", "both": 17, "documents": 352, "lift": 3.3006, "phi": 0.3171}, {"a": "agreement_date", "b": "expiration_date", "both": 18, "documents": 352, "lift": 3.0, "phi": 0.3123}, {"a": "contract_value", "b": "payment_terms", "both": 69, "documents": 352, "lift": 1.3643, "phi": 0.298}],
+        "within_subclass_phi": {"agreement_date + document_name": {}, "document_name + governing_law": {}, "document_name + parties": {}}
+      },
+      "families": {
+        "brand_marketing": {
+          "member_documents": 76,
+          "members": ["marketing", "promotion", "co_branding", "endorsement", "sponsorship", "affiliate"],
+          "named_adds": [
+            {"failing": ["family_member_quorum"], "gap": 0.178, "item": "Revenue/Profit Sharing", "lift": 1.6022, "member_documents": 76, "members_eligible": 6, "members_reaching": 4, "outside": 0.2957, "passes": false, "share": 0.4737, "unbounded_lift": false}
+          ],
+          "passing": [{"item": "Exclusivity", "lift": 1.6049, "outside": 0.287, "share": 0.4605, "unbounded_lift": false}],
+          "passing_count": 1,
+          "source": "docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md (section 4b)"
+        },
+        "channel": {
+          "member_documents": 42,
+          "members": ["distributor", "reseller", "franchise", "agency"],
+          "named_adds": [
+            {"failing": [], "gap": 0.1867, "item": "Minimum Commitment", "lift": 1.5538, "member_documents": 42, "members_eligible": 4, "members_reaching": 4, "outside": 0.3371, "passes": true, "share": 0.5238, "unbounded_lift": false},
+            {"failing": [], "gap": 0.1694, "item": "Exclusivity", "lift": 1.552, "member_documents": 42, "members_eligible": 4, "members_reaching": 3, "outside": 0.3068, "passes": true, "share": 0.4762, "unbounded_lift": false},
+            {"failing": ["family_share_gap", "family_lift"], "gap": 0.1466, "item": "Post-Termination Services", "lift": 1.445, "member_documents": 42, "members_eligible": 4, "members_reaching": 3, "outside": 0.3295, "passes": false, "share": 0.4762, "unbounded_lift": false}
+          ],
+          "passing": [{"item": "Covenant Not To Sue", "lift": 2.1398, "outside": 0.178, "share": 0.381, "unbounded_lift": false}, {"item": "Minimum Commitment", "lift": 1.5538, "outside": 0.3371, "share": 0.5238, "unbounded_lift": false}, {"item": "Exclusivity", "lift": 1.552, "outside": 0.3068, "share": 0.4762, "unbounded_lift": false}],
+          "passing_count": 3,
+          "source": "docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md (section 4b)"
+        },
+        "licensing_ip": {
+          "member_documents": 28,
+          "members": ["license", "ip"],
+          "named_adds": [
+            {"failing": [], "gap": 0.2844, "item": "Covenant Not To Sue", "lift": 2.5814, "member_documents": 28, "members_eligible": 2, "members_reaching": 2, "outside": 0.1799, "passes": true, "share": 0.4643, "unbounded_lift": false},
+            {"failing": [], "gap": 0.3589, "item": "Non-Transferable License", "lift": 2.4462, "member_documents": 28, "members_eligible": 2, "members_reaching": 2, "outside": 0.2482, "passes": true, "share": 0.6071, "unbounded_lift": false},
+            {"failing": [], "gap": 0.418, "item": "License Grant", "lift": 1.8804, "member_documents": 28, "members_eligible": 2, "members_reaching": 2, "outside": 0.4748, "passes": true, "share": 0.8929, "unbounded_lift": false}
+          ],
+          "passing": [{"item": "Covenant Not To Sue", "lift": 2.5814, "outside": 0.1799, "share": 0.4643, "unbounded_lift": false}, {"item": "Non-Transferable License", "lift": 2.4462, "outside": 0.2482, "share": 0.6071, "unbounded_lift": false}, {"item": "License Grant", "lift": 1.8804, "outside": 0.4748, "share": 0.8929, "unbounded_lift": false}, {"item": "Change Of Control", "lift": 1.7615, "outside": 0.223, "share": 0.3929, "unbounded_lift": false}],
+          "passing_count": 4,
+          "source": "docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md (section 4b)"
+        },
+        "partnership": {
+          "member_documents": 63,
+          "members": ["collaboration", "strategic_alliance", "joint_venture", "development"],
+          "named_adds": [
+            {"failing": ["family_share_gap", "family_member_quorum"], "gap": 0.1346, "item": "Rofr/Rofo/Rofn", "lift": 2.1281, "member_documents": 63, "members_eligible": 4, "members_reaching": 2, "outside": 0.1193, "passes": false, "share": 0.254, "unbounded_lift": false},
+            {"failing": ["family_share_gap", "family_lift", "family_member_quorum"], "gap": 0.087, "item": "Ip Ownership Assignment", "lift": 1.3776, "member_documents": 63, "members_eligible": 4, "members_reaching": 2, "outside": 0.2305, "passes": false, "share": 0.3175, "unbounded_lift": false}
+          ],
+          "passing": [],
+          "passing_count": 0,
+          "source": "docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md (section 4b)"
+        },
+        "restrictive_covenant": {"member_documents": 2, "members": ["non_compete_no_solicit"], "named_adds": [], "passing": [], "passing_count": 0, "source": "docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md (section 4b)"},
+        "services": {
+          "member_documents": 51,
+          "members": ["service", "maintenance", "hosting", "consulting"],
+          "named_adds": [
+            {"failing": [], "gap": 0.1725, "item": "Termination For Convenience", "lift": 1.5116, "member_documents": 51, "members_eligible": 4, "members_reaching": 4, "outside": 0.3373, "passes": true, "share": 0.5098, "unbounded_lift": false}
+          ],
+          "passing": [{"item": "Termination For Convenience", "lift": 1.5116, "outside": 0.3373, "share": 0.5098, "unbounded_lift": false}],
+          "passing_count": 1,
+          "source": "docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md (section 4b)"
+        },
+        "supply_chain": {
+          "member_documents": 44,
+          "members": ["supply", "manufacturing", "outsourcing", "transportation"],
+          "named_adds": [
+            {"failing": [], "gap": 0.2337, "item": "Notice Period To Terminate Renewal", "lift": 2.5307, "member_documents": 44, "members_eligible": 4, "members_reaching": 3, "outside": 0.1527, "passes": true, "share": 0.3864, "unbounded_lift": false},
+            {"failing": [], "gap": 0.2817, "item": "Insurance", "lift": 1.9113, "member_documents": 44, "members_eligible": 4, "members_reaching": 4, "outside": 0.3092, "passes": true, "share": 0.5909, "unbounded_lift": false},
+            {"failing": [], "gap": 0.2399, "item": "Minimum Commitment", "lift": 1.731, "member_documents": 44, "members_eligible": 4, "members_reaching": 4, "outside": 0.3282, "passes": true, "share": 0.5682, "unbounded_lift": false}
+          ],
+          "passing": [{"item": "Warranty Duration", "lift": 3.6643, "outside": 0.0992, "share": 0.3636, "unbounded_lift": false}, {"item": "Notice Period To Terminate Renewal", "lift": 2.5307, "outside": 0.1527, "share": 0.3864, "unbounded_lift": false}, {"item": "Insurance", "lift": 1.9113, "outside": 0.3092, "share": 0.5909, "unbounded_lift": false}, {"item": "Minimum Commitment", "lift": 1.731, "outside": 0.3282, "share": 0.5682, "unbounded_lift": false}],
+          "passing_count": 4,
+          "source": "docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md (section 4b)"
+        }
+      },
+      "field_core_test": [
+        {"below": [], "item": "party_roles", "min_share": 0.75, "min_subclass": "distributor", "passes": true, "share": 0.8864, "subclasses_tested": 24}
+      ],
+      "fields_by_band": {"80-95%": 2, "<80%": 16},
+      "flags": {"format_inconsistent": ["contract_value"], "near_constant": ["expiration_date"], "never_valued": ["cuad_clauses", "cuad_family"]},
+      "overview": {"documents": 352, "documents_by_set": {"calibration": 105, "dev": 247, "pool": 0}, "duplicate_ids": 0, "fields_labelled": 16, "labelled_cells_by_tier": {"gold": 0, "ground_truth": 306, "silver": 2936}, "profile_fields": 18, "subclasses": 25, "unverified_documents": 0, "valued_cells_by_tier": {"gold": 0, "ground_truth": 306, "silver": 1728}},
+      "profile": [
+        {"band": "<80%", "completeness": 0.25, "distinct_values": 86, "dominant_share": 0.2414, "field": "agreement_date", "flags": [], "scope": "class", "type": "date", "valued": 88},
+        {"band": "<80%", "completeness": 0.196, "distinct_values": 56, "dominant_share": 0.7527, "field": "contract_value", "flags": ["format_inconsistent"], "scope": "class", "type": "money", "valued": 69},
+        {"band": "80-95%", "completeness": 0.8693, "distinct_values": 306, "dominant_share": 0.0033, "field": "cuad_clause_labels", "flags": [], "scope": "class", "type": "free_text", "valued": 306},
+        {"band": "<80%", "completeness": 0.0, "distinct_values": 0, "dominant_share": null, "field": "cuad_clauses", "flags": ["never_valued"], "scope": "class", "type": "entity_list:free_text", "valued": 0},
+        {"band": "<80%", "completeness": 0.0, "distinct_values": 0, "dominant_share": null, "field": "cuad_family", "flags": ["never_valued"], "scope": "class", "type": "label", "valued": 0},
+        {"band": "<80%", "completeness": 0.5256, "distinct_values": 180, "dominant_share": 0.4201, "field": "dispute_forum", "flags": [], "scope": "class", "type": "name", "valued": 185},
+        {"band": "<80%", "completeness": 0.1392, "distinct_values": 41, "dominant_share": 0.08, "field": "document_name", "flags": [], "scope": "class", "type": "name", "valued": 49},
+        {"band": "<80%", "completeness": 0.1051, "distinct_values": 37, "dominant_share": 0.6542, "field": "effective_date", "flags": [], "scope": "class", "type": "date", "valued": 37},
+        {"band": "<80%", "completeness": 0.0682, "distinct_values": 22, "dominant_share": 0.9175, "field": "expiration_date", "flags": ["near_constant"], "scope": "class", "type": "date", "valued": 24},
+        {"band": "<80%", "completeness": 0.0795, "distinct_values": 16, "dominant_share": 0.2432, "field": "governing_law", "flags": [], "scope": "class", "type": "name", "valued": 28},
+        {"band": "<80%", "completeness": 0.2443, "distinct_values": 86, "dominant_share": 0.0116, "field": "parties", "flags": [], "scope": "class", "type": "entity_list:name", "valued": 86},
+        {"band": "80-95%", "completeness": 0.8864, "distinct_values": 308, "dominant_share": 0.0064, "field": "party_roles", "flags": [], "scope": "class", "type": "entity_list:free_text", "valued": 312},
+        {"band": "<80%", "completeness": 0.733, "distinct_values": 256, "dominant_share": 0.2012, "field": "payment_terms", "flags": [], "scope": "class", "type": "free_text", "valued": 258},
+        {"band": "<80%", "completeness": 0.1165, "distinct_values": 40, "dominant_share": 0.4143, "field": "renewal_terms", "flags": [], "scope": "class", "type": "free_text", "valued": 41},
+        {"band": "<80%", "completeness": 0.6364, "distinct_values": 217, "dominant_share": 0.268, "field": "signatories", "flags": [], "scope": "class", "type": "entity_list:name", "valued": 224},
+        {"band": "<80%", "completeness": 0.0994, "distinct_values": 34, "dominant_share": 0.3966, "field": "term_length", "flags": [], "scope": "class", "type": "free_text", "valued": 35},
+        {"band": "<80%", "completeness": 0.4659, "distinct_values": 162, "dominant_share": 0.3716, "field": "termination_notice_period", "flags": [], "scope": "class", "type": "free_text", "valued": 164},
+        {"band": "<80%", "completeness": 0.3636, "distinct_values": 73, "dominant_share": 0.6012, "field": "territory", "flags": [], "scope": "class", "type": "free_text", "valued": 128}
+      ],
+      "schema": {
+        "core": [
+          {
+            "below": [["affiliate", 0.0, 6], ["endorsement", 0.0, 21], ["promotion", 0.0, 7], ["reseller", 0.0, 8], ["sponsorship", 0.0, 16], ["strategic_alliance", 0.0625, 16], ["co_branding", 0.0714, 14], ["manufacturing", 0.0909, 11], ["development", 0.1111, 18], ["transportation", 0.125, 8], ["distributor", 0.1875, 16], ["hosting", 0.2143, 14], ["joint_venture", 0.2143, 14], ["outsourcing", 0.2143, 14], ["maintenance", 0.2353, 17], ["license", 0.2609, 23], ["ip", 0.2857, 14], ["franchise", 0.3, 10], ["marketing", 0.3077, 13], ["service", 0.3529, 17], ["agency", 0.375, 8], ["supply", 0.4074, 27]],
+            "core_test_passes": false,
+            "evidence_failing": ["unconfirmed_by_truth"],
+            "field": "parties",
+            "min_share": 0.0,
+            "min_subclass": "affiliate",
+            "status": "provisional"
+          },
+          {
+            "below": [["agency", 0.0, 8], ["marketing", 0.0, 13], ["development", 0.0556, 18], ["maintenance", 0.0588, 17], ["strategic_alliance", 0.0625, 16], ["distributor", 0.125, 16], ["reseller", 0.125, 8], ["sponsorship", 0.125, 16], ["collaboration", 0.1333, 15], ["outsourcing", 0.1429, 14], ["affiliate", 0.1667, 6], ["endorsement", 0.1905, 21], ["franchise", 0.2, 10], ["co_branding", 0.2143, 14], ["hosting", 0.2143, 14], ["manufacturing", 0.2727, 11], ["ip", 0.2857, 14], ["promotion", 0.2857, 7], ["service", 0.3529, 17], ["transportation", 0.375, 8], ["license", 0.3913, 23]],
+            "core_test_passes": false,
+            "evidence_failing": ["unconfirmed_by_truth"],
+            "field": "agreement_date",
+            "min_share": 0.0,
+            "min_subclass": "agency",
+            "status": "provisional"
+          },
+          {
+            "below": [["agency", 0.25, 8], ["affiliate", 0.3333, 6], ["marketing", 0.3846, 13], ["franchise", 0.4, 10], ["license", 0.4783, 23]],
+            "core_test_passes": false,
+            "evidence_failing": ["unconfirmed_by_truth"],
+            "field": "signatories",
+            "min_share": 0.25,
+            "min_subclass": "agency",
+            "status": "provisional"
+          }
+        ],
+        "core_id": "contract/core@v2",
+        "distinct_effective_schemas": 1,
+        "families": {},
+        "lineages": true,
+        "selection_status": "placeholder",
+        "subclasses": {
+          "affiliate": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/affiliate@v2"},
+          "agency": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/agency@v2"},
+          "co_branding": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/co_branding@v2"},
+          "collaboration": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/collaboration@v2"},
+          "consulting": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/consulting@v2"},
+          "development": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/development@v2"},
+          "distributor": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/distributor@v2"},
+          "endorsement": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/endorsement@v2"},
+          "franchise": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/franchise@v2"},
+          "hosting": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/hosting@v2"},
+          "ip": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/ip@v2"},
+          "joint_venture": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/joint_venture@v2"},
+          "license": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/license@v2"},
+          "maintenance": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/maintenance@v2"},
+          "manufacturing": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/manufacturing@v2"},
+          "marketing": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/marketing@v2"},
+          "non_compete_no_solicit": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/non_compete_no_solicit@v2"},
+          "outsourcing": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/outsourcing@v2"},
+          "promotion": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/promotion@v2"},
+          "reseller": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/reseller@v2"},
+          "service": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/service@v2"},
+          "sponsorship": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/sponsorship@v2"},
+          "strategic_alliance": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/strategic_alliance@v2"},
+          "supply": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/supply@v2"},
+          "transportation": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/transportation@v2"}
+        }
+      },
+      "segments": {
+        "affiliate": {"by_set": {"calibration": 3, "dev": 3, "pool": 0}, "documents": 6},
+        "agency": {"by_set": {"calibration": 2, "dev": 6, "pool": 0}, "documents": 8},
+        "co_branding": {"by_set": {"calibration": 9, "dev": 5, "pool": 0}, "documents": 14},
+        "collaboration": {"by_set": {"calibration": 3, "dev": 12, "pool": 0}, "documents": 15},
+        "consulting": {"by_set": {"calibration": 1, "dev": 22, "pool": 0}, "documents": 23},
+        "development": {"by_set": {"calibration": 9, "dev": 9, "pool": 0}, "documents": 18},
+        "distributor": {"by_set": {"calibration": 0, "dev": 16, "pool": 0}, "documents": 16},
+        "endorsement": {"by_set": {"calibration": 14, "dev": 7, "pool": 0}, "documents": 21},
+        "franchise": {"by_set": {"calibration": 5, "dev": 5, "pool": 0}, "documents": 10},
+        "hosting": {"by_set": {"calibration": 9, "dev": 5, "pool": 0}, "documents": 14},
+        "ip": {"by_set": {"calibration": 0, "dev": 14, "pool": 0}, "documents": 14},
+        "joint_venture": {"by_set": {"calibration": 6, "dev": 8, "pool": 0}, "documents": 14},
+        "license": {"by_set": {"calibration": 3, "dev": 20, "pool": 0}, "documents": 23},
+        "maintenance": {"by_set": {"calibration": 0, "dev": 17, "pool": 0}, "documents": 17},
+        "manufacturing": {"by_set": {"calibration": 4, "dev": 7, "pool": 0}, "documents": 11},
+        "marketing": {"by_set": {"calibration": 10, "dev": 3, "pool": 0}, "documents": 13},
+        "non_compete_no_solicit": {"by_set": {"calibration": 0, "dev": 2, "pool": 0}, "documents": 2},
+        "outsourcing": {"by_set": {"calibration": 8, "dev": 6, "pool": 0}, "documents": 14},
+        "promotion": {"by_set": {"calibration": 2, "dev": 5, "pool": 0}, "documents": 7},
+        "reseller": {"by_set": {"calibration": 3, "dev": 5, "pool": 0}, "documents": 8},
+        "service": {"by_set": {"calibration": 0, "dev": 17, "pool": 0}, "documents": 17},
+        "sponsorship": {"by_set": {"calibration": 1, "dev": 15, "pool": 0}, "documents": 16},
+        "strategic_alliance": {"by_set": {"calibration": 0, "dev": 16, "pool": 0}, "documents": 16},
+        "supply": {"by_set": {"calibration": 7, "dev": 20, "pool": 0}, "documents": 27},
+        "transportation": {"by_set": {"calibration": 6, "dev": 2, "pool": 0}, "documents": 8}
+      },
+      "subclass_adds": [
+        {"failing": [], "gap": 0.3889, "item": "Joint Ip Ownership", "labelled": 18, "lift": 8.0, "members_eligible": 1, "members_reaching": 1, "outside": 0.0556, "passes": true, "share": 0.4444, "subclass": "development", "unbounded_lift": false, "valued": 8},
+        {"failing": [], "gap": 0.5806, "item": "Warranty Duration", "labelled": 16, "lift": 6.4315, "members_eligible": 1, "members_reaching": 1, "outside": 0.1069, "passes": true, "share": 0.6875, "subclass": "distributor", "unbounded_lift": false, "valued": 11},
+        {"failing": [], "gap": 0.4682, "item": "Volume Restriction", "labelled": 21, "lift": 4.103, "members_eligible": 1, "members_reaching": 1, "outside": 0.1509, "passes": true, "share": 0.619, "subclass": "endorsement", "unbounded_lift": false, "valued": 13},
+        {"failing": [], "gap": 0.5108, "item": "Covenant Not To Sue", "labelled": 10, "lift": 3.7, "members_eligible": 1, "members_reaching": 1, "outside": 0.1892, "passes": true, "share": 0.7, "subclass": "franchise", "unbounded_lift": false, "valued": 7},
+        {"failing": [], "gap": 0.6054, "item": "Affiliate License-Licensee", "labelled": 10, "lift": 7.4, "members_eligible": 1, "members_reaching": 1, "outside": 0.0946, "passes": true, "share": 0.7, "subclass": "ip", "unbounded_lift": false, "valued": 7},
+        {"failing": [], "gap": 0.3375, "item": "No-Solicit Of Employees", "labelled": 16, "lift": 4.375, "members_eligible": 1, "members_reaching": 1, "outside": 0.1, "passes": true, "share": 0.4375, "subclass": "strategic_alliance", "unbounded_lift": false, "valued": 7}
+      ]
+    },
+    "corporate_record": {
+      "cooccurrence": {
+        "clusters": [["amended_provisions", "effective_date", "jurisdiction", "signatories"], ["authorized_capital", "filing_number", "incorporators", "registered_agent"], ["attorneys_in_fact", "authority_scope", "principal"], ["certified_matter", "certifying_officer", "officer_title"], ["instrument_kind", "securities_covered"], ["securities_series", "trustee"], ["subsidiaries", "subsidiary_jurisdictions"]],
+        "items_paired": 20,
+        "pairs": 190,
+        "top_pairs": [{"a": "attorneys_in_fact", "b": "authority_scope", "both": 16, "documents": 282, "lift": 17.625, "phi": 1.0}, {"a": "attorneys_in_fact", "b": "principal", "both": 16, "documents": 282, "lift": 17.625, "phi": 1.0}, {"a": "authority_scope", "b": "principal", "both": 16, "documents": 282, "lift": 17.625, "phi": 1.0}, {"a": "subsidiaries", "b": "subsidiary_jurisdictions", "both": 31, "documents": 282, "lift": 8.5455, "phi": 0.9654}, {"a": "instrument_kind", "b": "securities_covered", "both": 25, "documents": 282, "lift": 10.429, "phi": 0.9576}, {"a": "authorized_capital", "b": "registered_agent", "both": 34, "documents": 282, "lift": 7.05, "phi": 0.9107}, {"a": "securities_series", "b": "trustee", "both": 28, "documents": 282, "lift": 7.6216, "phi": 0.8544}, {"a": "certifying_officer", "b": "officer_title", "both": 23, "documents": 282, "lift": 8.1894, "phi": 0.7983}, {"a": "certified_matter", "b": "officer_title", "both": 24, "documents": 282, "lift": 7.6216, "phi": 0.7848}, {"a": "effective_date", "b": "signatories", "both": 150, "documents": 282, "lift": 1.3893, "phi": 0.6319}],
+        "within_subclass_phi": {"attorneys_in_fact + authority_scope": {"articles_of_incorporation": null, "charter_amendment": null, "indenture": null, "officer_certificate": null, "subsidiary_list": null}, "attorneys_in_fact + principal": {"articles_of_incorporation": null, "charter_amendment": null, "indenture": null, "officer_certificate": null, "subsidiary_list": null}, "authority_scope + principal": {"articles_of_incorporation": null, "charter_amendment": null, "indenture": null, "officer_certificate": null, "subsidiary_list": null}}
+      },
+      "families": {
+        "certified_records": {
+          "member_documents": 59,
+          "members": ["bylaws", "officer_certificate"],
+          "named_adds": [],
+          "passing": [{"item": "certifying_officer", "lift": null, "outside": 0.0, "share": 0.5593, "unbounded_lift": true}],
+          "passing_count": 1,
+          "source": "schema-selection.yaml"
+        }
+      },
+      "field_core_test": [
+        {"below": [], "item": "record_type", "min_share": 1.0, "min_subclass": "articles_of_incorporation", "passes": true, "share": 1.0, "subclasses_tested": 8},
+        {"below": [], "item": "entity_name", "min_share": 0.9302, "min_subclass": "articles_of_incorporation", "passes": true, "share": 0.9894, "subclasses_tested": 8}
+      ],
+      "fields_by_band": {"80-95%": 4, "95-99%": 3, "<80%": 19, ">99%": 13, "no documents": 1},
+      "flags": {"format_inconsistent": ["filing_number", "principal_amount"], "near_constant": ["acting_body", "action_approved", "addressee", "approval_date", "expiration_date", "resolutions", "rights_agent"], "never_valued": ["addressee", "expiration_date", "organizers"]},
+      "overview": {"documents": 282, "documents_by_set": {"calibration": 122, "dev": 160, "pool": 0}, "duplicate_ids": 0, "fields_labelled": 39, "labelled_cells_by_tier": {"gold": 4, "ground_truth": 1388, "silver": 1974}, "profile_fields": 40, "subclasses": 9, "unverified_documents": 4, "valued_cells_by_tier": {"gold": 3, "ground_truth": 1388, "silver": 1171}},
+      "profile": [
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 1, "dominant_share": 1.0, "field": "acting_body", "flags": ["near_constant"], "scope": "subclass", "type": "name", "valued": 1},
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 1, "dominant_share": 1.0, "field": "action_approved", "flags": ["near_constant"], "scope": "subclass", "type": "free_text", "valued": 1},
+        {"band": "<80%", "completeness": 0.0, "distinct_values": 0, "dominant_share": 1.0, "field": "addressee", "flags": ["near_constant", "never_valued"], "scope": "subclass", "type": "name", "valued": 0},
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 58, "dominant_share": 0.0909, "field": "amended_provisions", "flags": [], "scope": "subclass", "type": "entity_list:free_text", "valued": 66},
+        {"band": "<80%", "completeness": 0.0909, "distinct_values": 6, "dominant_share": 0.9091, "field": "approval_date", "flags": ["near_constant"], "scope": "subclass", "type": "date", "valued": 6},
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 15, "dominant_share": 0.125, "field": "attorneys_in_fact", "flags": [], "scope": "subclass", "type": "entity_list:name", "valued": 16},
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 15, "dominant_share": 0.125, "field": "authority_scope", "flags": [], "scope": "subclass", "type": "free_text", "valued": 16},
+        {"band": "80-95%", "completeness": 0.9302, "distinct_values": 32, "dominant_share": 0.0714, "field": "authorized_capital", "flags": [], "scope": "subclass", "type": "free_text", "valued": 40},
+        {"band": "80-95%", "completeness": 0.9487, "distinct_values": 37, "dominant_share": 0.0513, "field": "certified_matter", "flags": [], "scope": "subclass", "type": "free_text", "valued": 37},
+        {"band": "<80%", "completeness": 0.5593, "distinct_values": 29, "dominant_share": 0.4407, "field": "certifying_officer", "flags": [], "scope": "subclass", "type": "name", "valued": 33},
+        {"band": "<80%", "completeness": 0.6135, "distinct_values": 143, "dominant_share": 0.3865, "field": "effective_date", "flags": [], "scope": "class", "type": "date", "valued": 173},
+        {"band": "95-99%", "completeness": 0.9894, "distinct_values": 222, "dominant_share": 0.0319, "field": "entity_name", "flags": [], "scope": "class", "type": "name", "valued": 279},
+        {"band": "<80%", "completeness": 0.2593, "distinct_values": 4, "dominant_share": 0.7407, "field": "exercise_price", "flags": [], "scope": "subclass", "type": "money", "valued": 7},
+        {"band": "<80%", "completeness": 0.0, "distinct_values": 0, "dominant_share": 1.0, "field": "expiration_date", "flags": ["near_constant", "never_valued"], "scope": "subclass", "type": "date", "valued": 0},
+        {"band": "<80%", "completeness": 0.0816, "distinct_values": 18, "dominant_share": 0.875, "field": "filing_number", "flags": ["format_inconsistent"], "scope": "class", "type": "id", "valued": 23},
+        {"band": "<80%", "completeness": 0.2703, "distinct_values": 10, "dominant_share": 0.7297, "field": "guarantors", "flags": [], "scope": "subclass", "type": "entity_list:name", "valued": 10},
+        {"band": "<80%", "completeness": 0.5185, "distinct_values": 11, "dominant_share": 0.4815, "field": "holder", "flags": [], "scope": "subclass", "type": "name", "valued": 14},
+        {"band": "<80%", "completeness": 0.3953, "distinct_values": 15, "dominant_share": 0.6047, "field": "incorporators", "flags": [], "scope": "subclass", "type": "entity_list:name", "valued": 17},
+        {"band": "95-99%", "completeness": 0.963, "distinct_values": 12, "dominant_share": 0.3704, "field": "instrument_kind", "flags": [], "scope": "subclass", "type": "name", "valued": 26},
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 6, "dominant_share": 0.3298, "field": "intent", "flags": [], "scope": "class", "type": "label", "valued": 282},
+        {"band": "80-95%", "completeness": 0.8085, "distinct_values": 19, "dominant_share": 0.5642, "field": "jurisdiction", "flags": [], "scope": "class", "type": "name", "valued": 228},
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 238, "dominant_share": 0.0248, "field": "keywords", "flags": [], "scope": "class", "type": "entity_list:name", "valued": 282},
+        {"band": "<80%", "completeness": 0.6, "distinct_values": 10, "dominant_share": 0.4, "field": "last_amended_date", "flags": [], "scope": "subclass", "type": "date", "valued": 12},
+        {"band": "<80%", "completeness": 0.1081, "distinct_values": 4, "dominant_share": 0.8889, "field": "maturity_date", "flags": [], "scope": "subclass", "type": "date", "valued": 4},
+        {"band": "<80%", "completeness": 0.6154, "distinct_values": 11, "dominant_share": 0.3846, "field": "officer_title", "flags": [], "scope": "subclass", "type": "name", "valued": 24},
+        {"band": null, "completeness": null, "distinct_values": 0, "dominant_share": null, "field": "organizers", "flags": ["never_valued"], "scope": "subclass", "type": "entity_list:name", "valued": 0},
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 14, "dominant_share": 0.125, "field": "principal", "flags": [], "scope": "subclass", "type": "name", "valued": 16},
+        {"band": "<80%", "completeness": 0.2973, "distinct_values": 10, "dominant_share": 0.6562, "field": "principal_amount", "flags": ["format_inconsistent"], "scope": "subclass", "type": "money", "valued": 11},
+        {"band": "<80%", "completeness": 0.1061, "distinct_values": 7, "dominant_share": 0.8939, "field": "prior_entity_name", "flags": [], "scope": "subclass", "type": "name", "valued": 7},
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 5, "dominant_share": 0.4574, "field": "record_type", "flags": [], "scope": "class", "type": "name", "valued": 282},
+        {"band": "<80%", "completeness": 0.7907, "distinct_values": 18, "dominant_share": 0.2093, "field": "registered_agent", "flags": [], "scope": "subclass", "type": "name", "valued": 34},
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 1, "dominant_share": 1.0, "field": "resolutions", "flags": ["near_constant"], "scope": "subclass", "type": "entity_list:free_text", "valued": 1},
+        {"band": "<80%", "completeness": 0.037, "distinct_values": 1, "dominant_share": 0.963, "field": "rights_agent", "flags": ["near_constant"], "scope": "subclass", "type": "name", "valued": 1},
+        {"band": "95-99%", "completeness": 0.963, "distinct_values": 25, "dominant_share": 0.0741, "field": "securities_covered", "flags": [], "scope": "subclass", "type": "free_text", "valued": 26},
+        {"band": "<80%", "completeness": 0.7568, "distinct_values": 25, "dominant_share": 0.2222, "field": "securities_series", "flags": [], "scope": "subclass", "type": "name", "valued": 28},
+        {"band": "<80%", "completeness": 0.6241, "distinct_values": 151, "dominant_share": 0.3358, "field": "signatories", "flags": [], "scope": "class", "type": "entity_list:name", "valued": 176},
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 238, "dominant_share": 0.0248, "field": "subject_matter", "flags": [], "scope": "class", "type": "free_text", "valued": 282},
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 33, "dominant_share": 0.0303, "field": "subsidiaries", "flags": [], "scope": "subclass", "type": "entity_list:name", "valued": 33},
+        {"band": "80-95%", "completeness": 0.9394, "distinct_values": 27, "dominant_share": 0.1212, "field": "subsidiary_jurisdictions", "flags": [], "scope": "subclass", "type": "entity_list:name", "valued": 31},
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 20, "dominant_share": 0.2432, "field": "trustee", "flags": [], "scope": "subclass", "type": "name", "valued": 37}
+      ],
+      "schema": {
+        "core": [
+          {"below": [], "core_test_passes": true, "evidence_failing": [], "field": "entity_name", "min_share": 0.9302, "min_subclass": "articles_of_incorporation", "status": "confirmed"},
+          {
+            "below": [["subsidiary_list", 0.0, 33], ["powers_of_attorney", 0.3125, 16]],
+            "core_test_passes": false,
+            "evidence_failing": ["unconfirmed_by_truth"],
+            "field": "jurisdiction",
+            "min_share": 0.0,
+            "min_subclass": "subsidiary_list",
+            "status": "provisional"
+          },
+          {
+            "below": [["subsidiary_list", 0.0303, 33]],
+            "core_test_passes": false,
+            "evidence_failing": ["unconfirmed_by_truth"],
+            "field": "effective_date",
+            "min_share": 0.0303,
+            "min_subclass": "subsidiary_list",
+            "status": "provisional"
+          }
+        ],
+        "core_id": "corporate_record/core@v2",
+        "distinct_effective_schemas": 2,
+        "families": {
+          "certified_records": {"adds": [], "id": "corporate_record/families/certified_records@v2", "members": ["bylaws", "officer_certificate"]}
+        },
+        "lineages": true,
+        "selection_status": "selected",
+        "subclasses": {
+          "articles_of_incorporation": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "corporate_record/articles_of_incorporation@v2"},
+          "board_resolution": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "corporate_record/board_resolution@v2"},
+          "bylaws": {"adds": [], "core_excluded": [], "family": "certified_records", "family_adds": [], "fields": 3, "id": "corporate_record/bylaws@v2"},
+          "charter_amendment": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "corporate_record/charter_amendment@v2"},
+          "indenture": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "corporate_record/indenture@v2"},
+          "officer_certificate": {"adds": [], "core_excluded": [], "family": "certified_records", "family_adds": [], "fields": 3, "id": "corporate_record/officer_certificate@v2"},
+          "other": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "corporate_record/other@v2"},
+          "powers_of_attorney": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "corporate_record/powers_of_attorney@v2"},
+          "rights_instrument": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "corporate_record/rights_instrument@v2"},
+          "subsidiary_list": {"adds": [], "core_excluded": ["effective_date", "jurisdiction"], "family": null, "family_adds": [], "fields": 1, "id": "corporate_record/subsidiary_list@v2"}
+        }
+      },
+      "segments": {
+        "articles_of_incorporation": {"by_set": {"calibration": 19, "dev": 24, "pool": 0}, "documents": 43},
+        "board_resolution": {"by_set": {"calibration": 0, "dev": 1, "pool": 0}, "documents": 1},
+        "bylaws": {"by_set": {"calibration": 1, "dev": 19, "pool": 0}, "documents": 20},
+        "charter_amendment": {"by_set": {"calibration": 36, "dev": 30, "pool": 0}, "documents": 66},
+        "indenture": {"by_set": {"calibration": 17, "dev": 20, "pool": 0}, "documents": 37},
+        "officer_certificate": {"by_set": {"calibration": 20, "dev": 19, "pool": 0}, "documents": 39},
+        "powers_of_attorney": {"by_set": {"calibration": 7, "dev": 9, "pool": 0}, "documents": 16},
+        "rights_instrument": {"by_set": {"calibration": 9, "dev": 18, "pool": 0}, "documents": 27},
+        "subsidiary_list": {"by_set": {"calibration": 13, "dev": 20, "pool": 0}, "documents": 33}
+      },
+      "subclass_adds": [
+        {"failing": [], "gap": 0.7907, "item": "registered_agent", "labelled": 43, "lift": null, "members_eligible": 1, "members_reaching": 1, "outside": 0.0, "passes": true, "share": 0.7907, "subclass": "articles_of_incorporation", "unbounded_lift": true, "valued": 34},
+        {"failing": [], "gap": 1.0, "item": "trustee", "labelled": 37, "lift": null, "members_eligible": 1, "members_reaching": 1, "outside": 0.0, "passes": true, "share": 1.0, "subclass": "indenture", "unbounded_lift": true, "valued": 37},
+        {"failing": [], "gap": 0.7778, "item": "securities_series", "labelled": 36, "lift": null, "members_eligible": 1, "members_reaching": 1, "outside": 0.0, "passes": true, "share": 0.7778, "subclass": "indenture", "unbounded_lift": true, "valued": 28},
+        {"failing": ["family_share_gap", "family_lift"], "gap": 0.0897, "item": "certifying_officer", "labelled": 39, "lift": 1.1795, "members_eligible": 1, "members_reaching": 1, "outside": 0.5, "passes": false, "share": 0.5897, "subclass": "officer_certificate", "unbounded_lift": false, "valued": 23},
+        {"failing": [], "gap": 1.0, "item": "principal", "labelled": 16, "lift": null, "members_eligible": 1, "members_reaching": 1, "outside": 0.0, "passes": true, "share": 1.0, "subclass": "powers_of_attorney", "unbounded_lift": true, "valued": 16},
+        {"failing": [], "gap": 0.963, "item": "instrument_kind", "labelled": 27, "lift": null, "members_eligible": 1, "members_reaching": 1, "outside": 0.0, "passes": true, "share": 0.963, "subclass": "rights_instrument", "unbounded_lift": true, "valued": 26},
+        {"failing": [], "gap": 1.0, "item": "subsidiaries", "labelled": 33, "lift": null, "members_eligible": 1, "members_reaching": 1, "outside": 0.0, "passes": true, "share": 1.0, "subclass": "subsidiary_list", "unbounded_lift": true, "valued": 33},
+        {"failing": [], "gap": 0.9394, "item": "subsidiary_jurisdictions", "labelled": 33, "lift": null, "members_eligible": 1, "members_reaching": 1, "outside": 0.0, "passes": true, "share": 0.9394, "subclass": "subsidiary_list", "unbounded_lift": true, "valued": 31}
+      ]
+    },
+    "correspondence": {
+      "cooccurrence": {
+        "clusters": [["communication_date", "recipient", "sender"]],
+        "items_paired": 6,
+        "pairs": 15,
+        "top_pairs": [{"a": "communication_date", "b": "sender", "both": 455, "documents": 751, "lift": 1.1471, "phi": 0.4651}, {"a": "communication_date", "b": "recipient", "both": 412, "documents": 751, "lift": 1.2146, "phi": 0.4527}, {"a": "recipient", "b": "sender", "both": 530, "documents": 751, "lift": 1.105, "phi": 0.4459}, {"a": "additional_recipients", "b": "recipient", "both": 225, "documents": 751, "lift": 1.0991, "phi": 0.1275}, {"a": "additional_recipients", "b": "communication_type", "both": 103, "documents": 751, "lift": 1.2037, "phi": 0.1041}, {"a": "additional_recipients", "b": "sender", "both": 248, "documents": 751, "lift": 1.036, "phi": 0.0695}, {"a": "action_items", "b": "additional_recipients", "both": 120, "documents": 751, "lift": 1.0918, "phi": 0.0569}, {"a": "action_items", "b": "communication_type", "both": 98, "documents": 751, "lift": 1.0645, "phi": 0.035}, {"a": "additional_recipients", "b": "communication_date", "both": 175, "documents": 751, "lift": 1.0337, "phi": 0.0323}, {"a": "action_items", "b": "recipient", "both": 223, "documents": 751, "lift": 1.0126, "phi": 0.0172}],
+        "within_subclass_phi": {"communication_date + recipient": {"demand": 0.3753, "email": 0.5305, "letter": 0.1262, "meeting_request": 0.2981, "memo": 0.4498, "notice": 0.3192, "press_release": 0.5169}, "communication_date + sender": {"demand": 0.4366, "email": 0.5588, "letter": null, "meeting_request": 0.1857, "memo": 0.451, "notice": 0.3401, "press_release": 0.5754}, "recipient + sender": {"demand": 0.4631, "email": 0.493, "letter": null, "meeting_request": 0.4152, "memo": 0.3329, "notice": 0.2858, "press_release": 0.3817}}
+      },
+      "families": {},
+      "field_core_test": [
+        {"below": [], "item": "content_topic", "min_share": 1.0, "min_subclass": "demand", "passes": true, "share": 1.0, "subclasses_tested": 7},
+        {"below": [], "item": "sentiment_label", "min_share": 1.0, "min_subclass": "demand", "passes": true, "share": 1.0, "subclasses_tested": 7},
+        {"below": [], "item": "urgency", "min_share": 1.0, "min_subclass": "demand", "passes": true, "share": 1.0, "subclasses_tested": 7},
+        {"below": [], "item": "sender", "min_share": 0.78, "min_subclass": "press_release", "passes": true, "share": 0.8642, "subclasses_tested": 7},
+        {"below": [], "item": "recipient", "min_share": 0.54, "min_subclass": "press_release", "passes": true, "share": 0.739, "subclasses_tested": 7}
+      ],
+      "fields_by_band": {"80-95%": 1, "<80%": 6, ">99%": 6},
+      "flags": {"near_constant": ["demand_amount"], "never_valued": ["demand_amount"]},
+      "overview": {"documents": 751, "documents_by_set": {"calibration": 356, "dev": 201, "pool": 194}, "duplicate_ids": 0, "fields_labelled": 13, "labelled_cells_by_tier": {"gold": 0, "ground_truth": 3755, "silver": 5489}, "profile_fields": 13, "subclasses": 8, "unverified_documents": 0, "valued_cells_by_tier": {"gold": 0, "ground_truth": 3755, "silver": 3221}},
+      "profile": [
+        {"band": "<80%", "completeness": 0.3968, "distinct_values": 297, "dominant_share": 0.6032, "field": "action_items", "flags": [], "scope": "class", "type": "entity_list", "valued": 298},
+        {"band": "<80%", "completeness": 0.3688, "distinct_values": 270, "dominant_share": 0.6312, "field": "additional_recipients", "flags": [], "scope": "class", "type": "entity_list", "valued": 277},
+        {"band": "<80%", "completeness": 0.6112, "distinct_values": 298, "dominant_share": 0.3888, "field": "communication_date", "flags": [], "scope": "class", "type": "date", "valued": 459},
+        {"band": "<80%", "completeness": 0.3089, "distinct_values": 8, "dominant_share": 0.1681, "field": "communication_type", "flags": [], "scope": "class", "type": "label", "valued": 232},
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 11, "dominant_share": 0.5579, "field": "content_topic", "flags": [], "scope": "class", "type": "label", "valued": 751},
+        {"band": "<80%", "completeness": 0.0, "distinct_values": 0, "dominant_share": 1.0, "field": "demand_amount", "flags": ["near_constant", "never_valued"], "scope": "class", "type": "money", "valued": 0},
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 8, "dominant_share": 0.2224, "field": "intent", "flags": [], "scope": "class", "type": "label", "valued": 751},
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 746, "dominant_share": 0.0053, "field": "keywords", "flags": [], "scope": "class", "type": "entity_list:name", "valued": 751},
+        {"band": "<80%", "completeness": 0.739, "distinct_values": 446, "dominant_share": 0.261, "field": "recipient", "flags": [], "scope": "class", "type": "name", "valued": 555},
+        {"band": "80-95%", "completeness": 0.8642, "distinct_values": 507, "dominant_share": 0.1358, "field": "sender", "flags": [], "scope": "class", "type": "name", "valued": 649},
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 3, "dominant_share": 0.5779, "field": "sentiment_label", "flags": [], "scope": "class", "type": "label", "valued": 751},
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 564, "dominant_share": 0.1372, "field": "subject_matter", "flags": [], "scope": "class", "type": "free_text", "valued": 751},
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 4, "dominant_share": 0.8842, "field": "urgency", "flags": [], "scope": "class", "type": "label", "valued": 751}
+      ],
+      "schema": {
+        "core": [
+          {"below": [], "core_test_passes": true, "evidence_failing": ["unconfirmed_by_truth"], "field": "sender", "min_share": 0.78, "min_subclass": "press_release", "status": "provisional"},
+          {"below": [], "core_test_passes": true, "evidence_failing": ["unconfirmed_by_truth"], "field": "recipient", "min_share": 0.54, "min_subclass": "press_release", "status": "provisional"},
+          {
+            "below": [["meeting_request", 0.25, 32], ["demand", 0.4186, 43], ["letter", 0.4528, 53]],
+            "core_test_passes": false,
+            "evidence_failing": ["unconfirmed_by_truth"],
+            "field": "communication_date",
+            "min_share": 0.25,
+            "min_subclass": "meeting_request",
+            "status": "provisional"
+          }
+        ],
+        "core_id": "correspondence/core@v2",
+        "distinct_effective_schemas": 1,
+        "families": {},
+        "lineages": true,
+        "selection_status": "selected",
+        "subclasses": {
+          "attorney_demand": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "correspondence/attorney_demand@v2"},
+          "demand": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "correspondence/demand@v2"},
+          "email": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "correspondence/email@v2"},
+          "letter": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "correspondence/letter@v2"},
+          "meeting_request": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "correspondence/meeting_request@v2"},
+          "memo": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "correspondence/memo@v2"},
+          "notice": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "correspondence/notice@v2"},
+          "press_release": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "correspondence/press_release@v2"}
+        }
+      },
+      "segments": {
+        "attorney_demand": {"by_set": {"calibration": 1, "dev": 1, "pool": 0}, "documents": 2},
+        "demand": {"by_set": {"calibration": 13, "dev": 22, "pool": 8}, "documents": 43},
+        "email": {"by_set": {"calibration": 249, "dev": 72, "pool": 132}, "documents": 453},
+        "letter": {"by_set": {"calibration": 21, "dev": 21, "pool": 11}, "documents": 53},
+        "meeting_request": {"by_set": {"calibration": 7, "dev": 21, "pool": 4}, "documents": 32},
+        "memo": {"by_set": {"calibration": 25, "dev": 23, "pool": 12}, "documents": 60},
+        "notice": {"by_set": {"calibration": 20, "dev": 21, "pool": 17}, "documents": 58},
+        "press_release": {"by_set": {"calibration": 20, "dev": 20, "pool": 10}, "documents": 50}
+      },
+      "subclass_adds": [
+        {"failing": ["family_lift"], "gap": 0.1711, "item": "action_items", "labelled": 43, "lift": 1.4422, "members_eligible": 1, "members_reaching": 1, "outside": 0.387, "passes": false, "share": 0.5581, "subclass": "demand", "unbounded_lift": false, "valued": 24},
+        {"failing": ["family_share_gap", "family_lift"], "gap": 0.1404, "item": "action_items", "labelled": 32, "lift": 1.3593, "members_eligible": 1, "members_reaching": 1, "outside": 0.3908, "passes": false, "share": 0.5312, "subclass": "meeting_request", "unbounded_lift": false, "valued": 17}
+      ]
+    },
+    "insurance_claim": {
+      "cooccurrence": {
+        "clusters": [],
+        "items_paired": 2,
+        "pairs": 1,
+        "top_pairs": [{"a": "adjuster", "b": "cms_source_table", "both": 0, "documents": 820, "lift": 0.0, "phi": -0.4333}],
+        "within_subclass_phi": {"adjuster + cms_source_table": {"auto": null, "carrier": null, "inpatient": null, "outpatient": null, "pde": null, "property": null}}
+      },
+      "families": {
+        "medicare": {
+          "member_documents": 447,
+          "members": ["carrier", "inpatient", "outpatient", "pde"],
+          "named_adds": [],
+          "passing": [{"item": "cms_source_table", "lift": null, "outside": 0.0, "share": 1.0, "unbounded_lift": true}],
+          "passing_count": 1,
+          "source": "schema-selection.yaml"
+        },
+        "property_casualty": {"member_documents": 373, "members": ["auto", "property"], "named_adds": [], "passing": [], "passing_count": 0, "source": "schema-selection.yaml"}
+      },
+      "field_core_test": [
+        {"below": [], "item": "claim_number", "min_share": 1.0, "min_subclass": "auto", "passes": true, "share": 1.0, "subclasses_tested": 6},
+        {"below": [], "item": "claim_type", "min_share": 1.0, "min_subclass": "auto", "passes": true, "share": 1.0, "subclasses_tested": 6},
+        {"below": [], "item": "claimed_amount", "min_share": 1.0, "min_subclass": "auto", "passes": true, "share": 1.0, "subclasses_tested": 6},
+        {"below": [], "item": "coverage_determination", "min_share": 1.0, "min_subclass": "auto", "passes": true, "share": 1.0, "subclasses_tested": 6},
+        {"below": [], "item": "damages_description", "min_share": 1.0, "min_subclass": "auto", "passes": true, "share": 1.0, "subclasses_tested": 6},
+        {"below": [], "item": "date_filed", "min_share": 1.0, "min_subclass": "auto", "passes": true, "share": 1.0, "subclasses_tested": 6},
+        {"below": [], "item": "date_of_loss", "min_share": 1.0, "min_subclass": "auto", "passes": true, "share": 1.0, "subclasses_tested": 6},
+        {"below": [], "item": "insured_party", "min_share": 1.0, "min_subclass": "auto", "passes": true, "share": 1.0, "subclasses_tested": 6},
+        {"below": [], "item": "insurer", "min_share": 1.0, "min_subclass": "auto", "passes": true, "share": 1.0, "subclasses_tested": 6},
+        {"below": [], "item": "policy_number", "min_share": 1.0, "min_subclass": "auto", "passes": true, "share": 1.0, "subclasses_tested": 6},
+        {"below": [], "item": "supporting_documents", "min_share": 0.9821, "min_subclass": "auto", "passes": true, "share": 0.9951, "subclasses_tested": 6}
+      ],
+      "fields_by_band": {"<80%": 4, ">99%": 14},
+      "flags": {"format_inconsistent": ["claim_number", "claimed_amount", "policy_number"], "near_constant": ["denial_reasons"], "never_valued": ["claim_checklist"], "placeholder": ["date_filed", "date_of_loss"]},
+      "overview": {"documents": 820, "documents_by_set": {"calibration": 383, "dev": 229, "pool": 208}, "duplicate_ids": 0, "fields_labelled": 17, "labelled_cells_by_tier": {"gold": 0, "ground_truth": 13120, "silver": 445}, "profile_fields": 18, "subclasses": 6, "unverified_documents": 0, "valued_cells_by_tier": {"gold": 0, "ground_truth": 11616, "silver": 445}},
+      "profile": [
+        {"band": "<80%", "completeness": 0.1366, "distinct_values": 85, "dominant_share": 0.8634, "field": "adjuster", "flags": [], "scope": "class", "type": "name", "valued": 112},
+        {"band": "<80%", "completeness": 0.0, "distinct_values": 0, "dominant_share": null, "field": "claim_checklist", "flags": ["never_valued"], "scope": "class", "type": "entity_list:free_text", "valued": 0},
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 820, "dominant_share": 0.0012, "field": "claim_number", "flags": ["format_inconsistent"], "scope": "class", "type": "id", "valued": 820},
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 3, "dominant_share": 0.5451, "field": "claim_type", "flags": [], "scope": "class", "type": "label", "valued": 820},
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 300, "dominant_share": 0.0707, "field": "claimed_amount", "flags": ["format_inconsistent"], "scope": "class", "type": "money", "valued": 820},
+        {"band": "<80%", "completeness": 0.5427, "distinct_values": 4, "dominant_share": 0.2584, "field": "cms_source_table", "flags": [], "scope": "class", "type": "label", "valued": 445},
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 3, "dominant_share": 0.6037, "field": "coverage_determination", "flags": [], "scope": "class", "type": "label", "valued": 820},
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 691, "dominant_share": 0.0439, "field": "damages_description", "flags": [], "scope": "class", "type": "free_text", "valued": 820},
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 597, "dominant_share": 0.0061, "field": "date_filed", "flags": ["placeholder"], "scope": "class", "type": "date", "valued": 820},
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 597, "dominant_share": 0.0061, "field": "date_of_loss", "flags": ["placeholder"], "scope": "class", "type": "date", "valued": 820},
+        {"band": "<80%", "completeness": 0.0341, "distinct_values": 15, "dominant_share": 0.9659, "field": "denial_reasons", "flags": ["near_constant"], "scope": "class", "type": "entity_list:free_text", "valued": 28},
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 682, "dominant_share": 0.0049, "field": "insured_party", "flags": [], "scope": "class", "type": "name", "valued": 820},
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 12, "dominant_share": 0.5451, "field": "insurer", "flags": [], "scope": "class", "type": "name", "valued": 820},
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 3, "dominant_share": 0.5451, "field": "intent", "flags": [], "scope": "class", "type": "label", "valued": 820},
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 820, "dominant_share": 0.0012, "field": "keywords", "flags": [], "scope": "class", "type": "entity_list:name", "valued": 820},
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 818, "dominant_share": 0.0024, "field": "policy_number", "flags": ["format_inconsistent"], "scope": "class", "type": "id", "valued": 820},
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 819, "dominant_share": 0.0024, "field": "subject_matter", "flags": [], "scope": "class", "type": "free_text", "valued": 820},
+        {"band": ">99%", "completeness": 0.9951, "distinct_values": 451, "dominant_share": 0.1768, "field": "supporting_documents", "flags": [], "scope": "class", "type": "entity_list", "valued": 816}
+      ],
+      "schema": {
+        "core": [
+          {"below": [], "core_test_passes": true, "evidence_failing": [], "field": "claim_number", "min_share": 1.0, "min_subclass": "auto", "status": "confirmed"},
+          {"below": [], "core_test_passes": true, "evidence_failing": [], "field": "policy_number", "min_share": 1.0, "min_subclass": "auto", "status": "confirmed"},
+          {"below": [], "core_test_passes": true, "evidence_failing": [], "field": "insured_party", "min_share": 1.0, "min_subclass": "auto", "status": "confirmed"},
+          {"below": [], "core_test_passes": true, "evidence_failing": [], "field": "date_of_loss", "min_share": 1.0, "min_subclass": "auto", "status": "confirmed"},
+          {"below": [], "core_test_passes": true, "evidence_failing": [], "field": "claimed_amount", "min_share": 1.0, "min_subclass": "auto", "status": "confirmed"}
+        ],
+        "core_id": "insurance_claim/core@v2",
+        "distinct_effective_schemas": 1,
+        "families": {
+          "medicare": {"adds": [], "id": "insurance_claim/families/medicare@v2", "members": ["carrier", "inpatient", "outpatient", "pde"]},
+          "property_casualty": {"adds": [], "id": "insurance_claim/families/property_casualty@v2", "members": ["auto", "property"]}
+        },
+        "lineages": true,
+        "selection_status": "selected",
+        "subclasses": {
+          "auto": {"adds": [], "core_excluded": [], "family": "property_casualty", "family_adds": [], "fields": 5, "id": "insurance_claim/auto@v2"},
+          "carrier": {"adds": [], "core_excluded": [], "family": "medicare", "family_adds": [], "fields": 5, "id": "insurance_claim/carrier@v2"},
+          "inpatient": {"adds": [], "core_excluded": [], "family": "medicare", "family_adds": [], "fields": 5, "id": "insurance_claim/inpatient@v2"},
+          "outpatient": {"adds": [], "core_excluded": [], "family": "medicare", "family_adds": [], "fields": 5, "id": "insurance_claim/outpatient@v2"},
+          "pde": {"adds": [], "core_excluded": [], "family": "medicare", "family_adds": [], "fields": 5, "id": "insurance_claim/pde@v2"},
+          "property": {"adds": [], "core_excluded": [], "family": "property_casualty", "family_adds": [], "fields": 5, "id": "insurance_claim/property@v2"}
+        }
+      },
+      "segments": {
+        "auto": {"by_set": {"calibration": 106, "dev": 62, "pool": 56}, "documents": 224},
+        "carrier": {"by_set": {"calibration": 54, "dev": 25, "pool": 34}, "documents": 113},
+        "inpatient": {"by_set": {"calibration": 49, "dev": 30, "pool": 30}, "documents": 109},
+        "outpatient": {"by_set": {"calibration": 52, "dev": 38, "pool": 26}, "documents": 116},
+        "pde": {"by_set": {"calibration": 53, "dev": 32, "pool": 24}, "documents": 109},
+        "property": {"by_set": {"calibration": 69, "dev": 42, "pool": 38}, "documents": 149}
+      },
+      "subclass_adds": [
+        {"failing": [], "gap": 0.5, "item": "adjuster", "labelled": 224, "lift": null, "members_eligible": 1, "members_reaching": 1, "outside": 0.0, "passes": true, "share": 0.5, "subclass": "auto", "unbounded_lift": true, "valued": 112}
+      ]
+    },
+    "merger_agreement": {
+      "cooccurrence": {
+        "clusters": [["acquirer", "agreement_date", "document_name", "effective_date", "effective_time", "exchange_ratio", "financial_advisors", "governing_law", "legal_counsel", "merger_sub", "outside_date", "parent_termination_fee", "parties", "per_share_cash_amount", "signatories", "target", "target_termination_fee"]],
+        "items_paired": 17,
+        "pairs": 136,
+        "top_pairs": [{"a": "financial_advisors", "b": "signatories", "both": 52, "documents": 93, "lift": 1.5701, "phi": 0.8438}, {"a": "effective_time", "b": "signatories", "both": 53, "documents": 93, "lift": 1.5442, "phi": 0.8424}, {"a": "effective_time", "b": "financial_advisors", "both": 52, "documents": 93, "lift": 1.5426, "phi": 0.8214}, {"a": "acquirer", "b": "target", "both": 21, "documents": 93, "lift": 3.2879, "phi": 0.8146}, {"a": "parties", "b": "signatories", "both": 48, "documents": 93, "lift": 1.5943, "phi": 0.7884}, {"a": "merger_sub", "b": "parties", "both": 42, "documents": 93, "lift": 1.736, "phi": 0.7684}, {"a": "financial_advisors", "b": "parties", "both": 47, "documents": 93, "lift": 1.5895, "phi": 0.7647}, {"a": "agreement_date", "b": "financial_advisors", "both": 42, "documents": 93, "lift": 1.6516, "phi": 0.727}, {"a": "effective_time", "b": "parties", "both": 47, "documents": 93, "lift": 1.5337, "phi": 0.7241}, {"a": "agreement_date", "b": "signatories", "both": 42, "documents": 93, "lift": 1.6221, "phi": 0.7097}],
+        "within_subclass_phi": {"effective_time + financial_advisors": {"all_cash": 0.7944, "other": 0.8918}, "effective_time + signatories": {"all_cash": 0.8944, "other": 0.9443}, "financial_advisors + signatories": {"all_cash": 0.7944, "other": 0.9444}}
+      },
+      "deal_points": {
+        "deal_points": [{"answered": 7, "cells": 4, "cramers_v": 1.0, "deal_point": "Absence of Litigation Closing Condition", "dominant_share": 0.7143, "forms": 3, "known_consideration": 4, "small_cell": true, "small_cell_share": 1.0}, {"answered": 56, "cells": 9, "cramers_v": 1.0, "deal_point": "Type of Consideration", "dominant_share": 0.6607, "forms": 3, "known_consideration": 56, "small_cell": true, "small_cell_share": 0.6667}, {"answered": 93, "cells": 42, "cramers_v": 0.573, "deal_point": "MAE Definition", "dominant_share": 0.4624, "forms": 17, "known_consideration": 58, "small_cell": true, "small_cell_share": 0.9524}, {"answered": 93, "cells": 33, "cramers_v": 0.4976, "deal_point": "Accuracy of Target R&W Closing Condition", "dominant_share": 0.6452, "forms": 16, "known_consideration": 58, "small_cell": true, "small_cell_share": 0.9091}, {"answered": 92, "cells": 27, "cramers_v": 0.492, "deal_point": "Fiduciary exception to COR covenant", "dominant_share": 0.3152, "forms": 10, "known_consideration": 57, "small_cell": true, "small_cell_share": 0.8889}, {"answered": 77, "cells": 24, "cramers_v": 0.4761, "deal_point": "Limitations on FTR Exercise", "dominant_share": 0.2857, "forms": 8, "known_consideration": 50, "small_cell": true, "small_cell_share": 0.875}, {"answered": 74, "cells": 18, "cramers_v": 0.4569, "deal_point": "Agreement provides for matching rights in connection with FTR", "dominant_share": 0.6216, "forms": 7, "known_consideration": 47, "small_cell": true, "small_cell_share": 0.8889}, {"answered": 83, "cells": 15, "cramers_v": 0.3784, "deal_point": "Superior Offer Definition", "dominant_share": 0.5542, "forms": 6, "known_consideration": 53, "small_cell": true, "small_cell_share": 0.7333}, {"answered": 93, "cells": 24, "cramers_v": 0.3536, "deal_point": "Tail Period & Acquisition Proposal Details", "dominant_share": 0.6882, "forms": 9, "known_consideration": 58, "small_cell": true, "small_cell_share": 0.875}, {"answered": 79, "cells": 18, "cramers_v": 0.342, "deal_point": "Fiduciary exception:  Board determination (no-shop)", "dominant_share": 0.7722, "forms": 6, "known_consideration": 51, "small_cell": true, "small_cell_share": 0.8333}, {"answered": 83, "cells": 12, "cramers_v": 0.3366, "deal_point": "No-Shop", "dominant_share": 0.4458, "forms": 4, "known_consideration": 52, "small_cell": true, "small_cell_share": 0.75}, {"answered": 93, "cells": 18, "cramers_v": 0.3222, "deal_point": "Ordinary course covenant", "dominant_share": 0.5699, "forms": 6, "known_consideration": 58, "small_cell": true, "small_cell_share": 0.8333}, {"answered": 86, "cells": 15, "cramers_v": 0.257, "deal_point": "Knowledge Definition", "dominant_share": 0.686, "forms": 5, "known_consideration": 55, "small_cell": true, "small_cell_share": 0.8667}, {"answered": 65, "cells": 6, "cramers_v": 0.2282, "deal_point": "Specific Performance", "dominant_share": 0.9385, "forms": 2, "known_consideration": 37, "small_cell": true, "small_cell_share": 0.5}, {"answered": 78, "cells": 15, "cramers_v": 0.1893, "deal_point": "Intervening Event Definition", "dominant_share": 0.5513, "forms": 6, "known_consideration": 50, "small_cell": true, "small_cell_share": 0.8}, {"answered": 62, "cells": 6, "cramers_v": 0.1865, "deal_point": "Compliance with Covenant Closing Condition", "dominant_share": 0.9355, "forms": 2, "known_consideration": 37, "small_cell": true, "small_cell_share": 0.5}, {"answered": 57, "cells": 6, "cramers_v": 0.1667, "deal_point": "General Antitrust Efforts Standard", "dominant_share": 0.8947, "forms": 2, "known_consideration": 35, "small_cell": true, "small_cell_share": 0.6667}, {"answered": 88, "cells": 12, "cramers_v": 0.1663, "deal_point": "Agreement provides for matching rights in connection with COR", "dominant_share": 0.6705, "forms": 4, "known_consideration": 55, "small_cell": true, "small_cell_share": 0.6667}, {"answered": 89, "cells": 12, "cramers_v": 0.1384, "deal_point": "Negative interim operating covenant", "dominant_share": 0.3933, "forms": 5, "known_consideration": 55, "small_cell": true, "small_cell_share": 0.75}, {"answered": 8, "cells": 2, "cramers_v": null, "deal_point": "Breach of Meeting Covenant", "dominant_share": 1.0, "forms": 1, "known_consideration": 3, "small_cell": true, "small_cell_share": 1.0}, {"answered": 25, "cells": 3, "cramers_v": null, "deal_point": "Breach of No Shop", "dominant_share": 1.0, "forms": 1, "known_consideration": 12, "small_cell": true, "small_cell_share": 0.3333}, {"answered": 45, "cells": 3, "cramers_v": null, "deal_point": "FTR Triggers", "dominant_share": 1.0, "forms": 1, "known_consideration": 28, "small_cell": true, "small_cell_share": 0.3333}],
+        "documents_answered": 93,
+        "documents_by_subclass": {"all_cash": 38, "all_stock": 12, "mixed_cash_stock": 8, "other": 35},
+        "unknown_subclasses": ["other"]
+      },
+      "families": {
+        "cash": {
+          "member_documents": 38,
+          "members": ["all_cash"],
+          "named_adds": [
+            {"failing": [], "gap": 0.5, "item": "per_share_cash_amount", "lift": 2.0, "member_documents": 38, "members_eligible": 1, "members_reaching": 1, "outside": 0.5, "passes": true, "share": 1.0, "unbounded_lift": false}
+          ],
+          "passing": [{"item": "per_share_cash_amount", "lift": 2.0, "outside": 0.5, "share": 1.0, "unbounded_lift": false}],
+          "passing_count": 1,
+          "source": "docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md (section 3b)"
+        },
+        "mixed": {
+          "member_documents": 8,
+          "members": ["mixed_cash_stock", "mixed_cash_stock_election"],
+          "named_adds": [
+            {"failing": [], "gap": 0.5, "item": "exchange_ratio", "lift": 2.6667, "member_documents": 8, "members_eligible": 1, "members_reaching": 1, "outside": 0.3, "passes": true, "share": 0.8, "unbounded_lift": false},
+            {"failing": [], "gap": 0.4286, "item": "per_share_cash_amount", "lift": 1.75, "member_documents": 8, "members_eligible": 1, "members_reaching": 1, "outside": 0.5714, "passes": true, "share": 1.0, "unbounded_lift": false}
+          ],
+          "passing": [{"item": "effective_date", "lift": 3.3125, "outside": 0.1887, "share": 0.625, "unbounded_lift": false}, {"item": "exchange_ratio", "lift": 2.6667, "outside": 0.3, "share": 0.8, "unbounded_lift": false}, {"item": "per_share_cash_amount", "lift": 1.75, "outside": 0.5714, "share": 1.0, "unbounded_lift": false}],
+          "passing_count": 3,
+          "source": "docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md (section 3b)"
+        },
+        "none": {"member_documents": 35, "members": ["other"], "named_adds": [], "passing": [], "passing_count": 0, "source": "docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md (section 3b)"},
+        "stock": {
+          "member_documents": 12,
+          "members": ["all_stock"],
+          "named_adds": [
+            {"failing": [], "gap": 0.7436, "item": "exchange_ratio", "lift": 3.9, "member_documents": 12, "members_eligible": 1, "members_reaching": 1, "outside": 0.2564, "passes": true, "share": 1.0, "unbounded_lift": false}
+          ],
+          "passing": [{"item": "exchange_ratio", "lift": 3.9, "outside": 0.2564, "share": 1.0, "unbounded_lift": false}, {"item": "parent_termination_fee", "lift": 2.0606, "outside": 0.3235, "share": 0.6667, "unbounded_lift": false}],
+          "passing_count": 2,
+          "source": "docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md (section 3b)"
+        }
+      },
+      "field_core_test": [
+        {"below": [], "item": "effective_time", "min_share": 0.5263, "min_subclass": "all_cash", "passes": true, "share": 0.6129, "subclasses_tested": 4},
+        {"below": [], "item": "signatories", "min_share": 0.5143, "min_subclass": "other", "passes": true, "share": 0.6022, "subclasses_tested": 4}
+      ],
+      "fields_by_band": {"<80%": 22, ">99%": 1},
+      "flags": {"format_inconsistent": ["parent_termination_fee", "target_termination_fee"], "never_valued": ["intent", "keywords", "maud_clauses", "merger_consideration", "subject_matter"]},
+      "overview": {"documents": 93, "documents_by_set": {"calibration": 34, "dev": 59, "pool": 0}, "duplicate_ids": 0, "fields_labelled": 18, "labelled_cells_by_tier": {"gold": 0, "ground_truth": 93, "silver": 748}, "profile_fields": 23, "subclasses": 4, "unverified_documents": 0, "valued_cells_by_tier": {"gold": 0, "ground_truth": 93, "silver": 620}},
+      "profile": [
+        {"band": "<80%", "completeness": 0.2903, "distinct_values": 27, "dominant_share": 0.037, "field": "acquirer", "flags": [], "scope": "class", "type": "name", "valued": 27},
+        {"band": "<80%", "completeness": 0.4624, "distinct_values": 40, "dominant_share": 0.0465, "field": "agreement_date", "flags": [], "scope": "class", "type": "date", "valued": 43},
+        {"band": "<80%", "completeness": 0.4516, "distinct_values": 4, "dominant_share": 0.8571, "field": "document_name", "flags": [], "scope": "class", "type": "name", "valued": 42},
+        {"band": "<80%", "completeness": 0.1613, "distinct_values": 15, "dominant_share": 0.7541, "field": "effective_date", "flags": [], "scope": "class", "type": "date", "valued": 15},
+        {"band": "<80%", "completeness": 0.6129, "distinct_values": 55, "dominant_share": 0.0345, "field": "effective_time", "flags": [], "scope": "class", "type": "free_text", "valued": 57},
+        {"band": "<80%", "completeness": 0.172, "distinct_values": 15, "dominant_share": 0.6444, "field": "exchange_ratio", "flags": [], "scope": "class", "type": "free_text", "valued": 16},
+        {"band": "<80%", "completeness": 0.5914, "distinct_values": 53, "dominant_share": 0.0364, "field": "financial_advisors", "flags": [], "scope": "class", "type": "entity_list:name", "valued": 55},
+        {"band": "<80%", "completeness": 0.4409, "distinct_values": 7, "dominant_share": 0.8049, "field": "governing_law", "flags": [], "scope": "class", "type": "name", "valued": 41},
+        {"band": "<80%", "completeness": 0.0, "distinct_values": 0, "dominant_share": null, "field": "intent", "flags": ["never_valued"], "scope": "class", "type": "label", "valued": 0},
+        {"band": "<80%", "completeness": 0.0, "distinct_values": 0, "dominant_share": null, "field": "keywords", "flags": ["never_valued"], "scope": "class", "type": "entity_list:name", "valued": 0},
+        {"band": "<80%", "completeness": 0.3226, "distinct_values": 27, "dominant_share": 0.1, "field": "legal_counsel", "flags": [], "scope": "class", "type": "entity_list:name", "valued": 30},
+        {"band": ">99%", "completeness": 1.0, "distinct_values": 93, "dominant_share": 0.0108, "field": "maud_clause_labels", "flags": [], "scope": "class", "type": "free_text", "valued": 93},
+        {"band": "<80%", "completeness": 0.0, "distinct_values": 0, "dominant_share": null, "field": "maud_clauses", "flags": ["never_valued"], "scope": "class", "type": "entity_list:free_text", "valued": 0},
+        {"band": "<80%", "completeness": 0.0, "distinct_values": 0, "dominant_share": null, "field": "merger_consideration", "flags": ["never_valued"], "scope": "class", "type": "label", "valued": 0},
+        {"band": "<80%", "completeness": 0.4839, "distinct_values": 45, "dominant_share": 0.1509, "field": "merger_sub", "flags": [], "scope": "class", "type": "entity_list:name", "valued": 45},
+        {"band": "<80%", "completeness": 0.3333, "distinct_values": 28, "dominant_share": 0.0645, "field": "outside_date", "flags": [], "scope": "class", "type": "date", "valued": 31},
+        {"band": "<80%", "completeness": 0.1828, "distinct_values": 16, "dominant_share": 0.6047, "field": "parent_termination_fee", "flags": ["format_inconsistent"], "scope": "class", "type": "money", "valued": 17},
+        {"band": "<80%", "completeness": 0.5376, "distinct_values": 50, "dominant_share": 0.02, "field": "parties", "flags": [], "scope": "class", "type": "entity_list:name", "valued": 50},
+        {"band": "<80%", "completeness": 0.3226, "distinct_values": 27, "dominant_share": 0.375, "field": "per_share_cash_amount", "flags": [], "scope": "class", "type": "money", "valued": 30},
+        {"band": "<80%", "completeness": 0.6022, "distinct_values": 55, "dominant_share": 0.0357, "field": "signatories", "flags": [], "scope": "class", "type": "entity_list:name", "valued": 56},
+        {"band": "<80%", "completeness": 0.0, "distinct_values": 0, "dominant_share": null, "field": "subject_matter", "flags": ["never_valued"], "scope": "class", "type": "free_text", "valued": 0},
+        {"band": "<80%", "completeness": 0.2366, "distinct_values": 22, "dominant_share": 0.0455, "field": "target", "flags": [], "scope": "class", "type": "name", "valued": 22},
+        {"band": "<80%", "completeness": 0.4624, "distinct_values": 41, "dominant_share": 0.0465, "field": "target_termination_fee", "flags": ["format_inconsistent"], "scope": "class", "type": "money", "valued": 43}
+      ],
+      "schema": {
+        "core": [
+          {
+            "below": [["all_cash", 0.4211, 38], ["other", 0.4571, 35]],
+            "core_test_passes": false,
+            "evidence_failing": ["unconfirmed_by_truth"],
+            "field": "parties",
+            "min_share": 0.4211,
+            "min_subclass": "all_cash",
+            "status": "provisional"
+          },
+          {
+            "below": [["all_cash", 0.2895, 38], ["other", 0.4571, 35]],
+            "core_test_passes": false,
+            "evidence_failing": ["unconfirmed_by_truth"],
+            "field": "agreement_date",
+            "min_share": 0.2895,
+            "min_subclass": "all_cash",
+            "status": "provisional"
+          },
+          {
+            "below": [["all_stock", 0.0, 12], ["all_cash", 0.3158, 38], ["other", 0.3429, 35]],
+            "core_test_passes": false,
+            "evidence_failing": ["unconfirmed_by_truth"],
+            "field": "per_share_cash_amount",
+            "min_share": 0.0,
+            "min_subclass": "all_stock",
+            "status": "provisional"
+          },
+          {
+            "below": [["all_cash", 0.3684, 38], ["other", 0.4286, 35]],
+            "core_test_passes": false,
+            "evidence_failing": ["unconfirmed_by_truth"],
+            "field": "target_termination_fee",
+            "min_share": 0.3684,
+            "min_subclass": "all_cash",
+            "status": "provisional"
+          },
+          {
+            "below": [["other", 0.1714, 35], ["all_cash", 0.3158, 38]],
+            "core_test_passes": false,
+            "evidence_failing": ["unconfirmed_by_truth"],
+            "field": "outside_date",
+            "min_share": 0.1714,
+            "min_subclass": "other",
+            "status": "provisional"
+          }
+        ],
+        "core_id": "merger_agreement/core@v2",
+        "distinct_effective_schemas": 2,
+        "families": {},
+        "lineages": true,
+        "selection_status": "placeholder",
+        "subclasses": {
+          "all_cash": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 5, "id": "merger_agreement/all_cash@v2"},
+          "all_stock": {"adds": [], "core_excluded": ["per_share_cash_amount"], "family": null, "family_adds": [], "fields": 4, "id": "merger_agreement/all_stock@v2"},
+          "mixed_cash_stock": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 5, "id": "merger_agreement/mixed_cash_stock@v2"},
+          "mixed_cash_stock_election": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 5, "id": "merger_agreement/mixed_cash_stock_election@v2"},
+          "other": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 5, "id": "merger_agreement/other@v2"}
+        }
+      },
+      "segments": {
+        "all_cash": {"by_set": {"calibration": 17, "dev": 21, "pool": 0}, "documents": 38},
+        "all_stock": {"by_set": {"calibration": 0, "dev": 12, "pool": 0}, "documents": 12},
+        "mixed_cash_stock": {"by_set": {"calibration": 0, "dev": 8, "pool": 0}, "documents": 8},
+        "other": {"by_set": {"calibration": 17, "dev": 18, "pool": 0}, "documents": 35}
+      },
+      "subclass_adds": []
+    }
+  },
+  "counted_sets": ["calibration", "dev", "pool"],
+  "counted_tiers": ["gold", "ground_truth", "silver"],
+  "date": "2026-12-05",
+  "derivation_rules": {"name": "derivation-rules.yaml", "sha256": "96d638c659fed96e726310e2351c018617cbe99ce77ad54ee8538aa566365a7e", "status": "provisional", "version": "2026-12-04.3"},
+  "eda_config": {"name": "label-eda.yaml", "sha256": "8f90e6fb0659468ae3bd33d2073f91bc397a1e6bd4ace8b1723fd1ccaa2ef1f4", "version": "2026-12-05.1"},
+  "evidence_rules": {"name": "evidence-rules.yaml", "pooled_exclude_sets": ["heldout", "heldout-retired"], "sha256": "050bfd1c504d56a02893cd74bf62dfad65b8b3493d8cd120c7334b7bba0b4a18", "source": "docs/plans/2026-12-03-core-extraction-schema-design.md (section 2)", "status": "provisional", "threshold_method": "docs/plans/2026-12-03-threshold-method-design.md", "version": "2026-12-05.1"},
+  "excluded_documents": 1000,
+  "excluded_sets": ["heldout", "heldout-retired"],
+  "field_evidence_report": {"name": "field-evidence-2026-12-05.json", "sha256": "f01766b9c4160754862c3cb095c60decdeb7fe4c3c378ebfc9ea7b684a84d02f"},
+  "follow_ups": ["contract.contract_value: format inconsistent; review its cells", "contract core field parties: under the core share in affiliate 0.0, endorsement 0.0, promotion 0.0, reseller 0.0", "contract core field agreement_date: under the core share in agency 0.0, marketing 0.0, development 0.0556, maintenance 0.0588", "contract core field signatories: under the core share in agency 0.25, affiliate 0.3333, marketing 0.3846, franchise 0.4", "contract family hypothesis brand_marketing add Revenue/Profit Sharing: fails family_member_quorum (lift 1.6022)", "contract family hypothesis channel add Post-Termination Services: fails family_share_gap, family_lift (lift 1.445)", "contract family hypothesis partnership add Rofr/Rofo/Rofn: fails family_share_gap, family_member_quorum (lift 2.1281)", "contract family hypothesis partnership add Ip Ownership Assignment: fails family_share_gap, family_lift, family_member_quorum (lift 1.3776)", "contract: 46 documents carry no CUAD annotation (unlabelled, not absent)", "corporate_record.filing_number: format inconsistent; review its cells", "corporate_record.principal_amount: format inconsistent; review its cells", "corporate_record core field jurisdiction: under the core share in subsidiary_list 0.0, powers_of_attorney 0.3125", "corporate_record core field effective_date: under the core share in subsidiary_list 0.0303", "correspondence core field communication_date: under the core share in meeting_request 0.25, demand 0.4186, letter 0.4528", "insurance_claim.date_filed: placeholder; review its cells", "insurance_claim.date_of_loss: placeholder; review its cells", "insurance_claim.claim_number: format inconsistent; review its cells", "insurance_claim.claimed_amount: format inconsistent; review its cells", "insurance_claim.policy_number: format inconsistent; review its cells", "merger_agreement.parent_termination_fee: format inconsistent; review its cells", "merger_agreement.target_termination_fee: format inconsistent; review its cells", "merger_agreement core field parties: under the core share in all_cash 0.4211, other 0.4571", "merger_agreement core field agreement_date: under the core share in all_cash 0.2895, other 0.4571", "merger_agreement core field per_share_cash_amount: under the core share in all_stock 0.0, all_cash 0.3158, other 0.3429", "merger_agreement core field target_termination_fee: under the core share in all_cash 0.3684, other 0.4286", "merger_agreement core field outside_date: under the core share in other 0.1714, all_cash 0.3158", "merger_agreement: Cramer's V of 22 deal points rests on small cells; not evidence for a family"],
+  "profile": {"name": "profile.yaml", "sha256": "5d1f895089c6c436f46126deb8d512b4ec47b4a0ee848598478b0a7b6689bd51"},
+  "report": "mailroom-labels/label-eda-digest/v1",
+  "revision": {
+    "kind": "label_set",
+    "manifest_hash": "be22f72371566d294613ffa0909024a8f62f7e7f679b22c51551706a1a184cae",
+    "name": "current",
+    "snapshots": [{"kind": "review", "manifest_hash": "4e8266d64f0d95259bfe42d4134937bbdb90e510331474657ff7ccdfd8be52f2", "snapshot_id": "gold-review-2026-11-18-r2"}, {"kind": "hub", "manifest_hash": "9b4eec64675844620d223ea5765b80174364366fffc131df9f8d5d2aa188795e", "snapshot_id": "hub-ccd040f6"}, {"kind": "interim", "manifest_hash": "1ddc940d6320eeda66cbbdbf62465e7656cc4488a8e55a92fd0c97048f7457bb", "snapshot_id": "interim-2026-11-01"}, {"kind": "near_gold", "manifest_hash": "e13f04d2bb86b1b924502eb8a04b0a10b1e19a278df738cbc1e424b99dda2e18", "snapshot_id": "near-gold-2026-11-30-r4"}, {"kind": "subclass_correction", "manifest_hash": "842e432b6d1c8305563710ff04b06793f6e804bf55462e2de2f175d65d1ed01e", "snapshot_id": "subclass-corrections-df4dfd1"}],
+    "strict": true
+  },
+  "schema_lineage_files": {"files": 124},
+  "schema_selection": {"name": "schema-selection.yaml", "sha256": "63c8a9ad3b60c653621888fe569c4c61fefb357a44fd9c430feb03b81daf2cc9"},
+  "scoring_profile": {"name": "scoring.yaml", "sha256": "9d5900e1fdbe1cf8b8941e795e1541c3a0719b600dc96a14c765b50a4ecc939a"},
+  "split": {"manifest_hash": "4c48481a551f728e1dbe1ad60e401ac1c96a4f3184e73abc342d045dafa80f13", "split_id": "runbook-v2"},
+  "subclass_names": {"name": "subclass-names.yaml", "sha256": "421bf3a4ceda9d7c54a564688c63afd42acda42a6b98d3f800a404c2b4a0a8cc"}
+}

@@ -1,0 +1,152 @@
+"""mailroom_labels.eda.config and .digest, and packages/labels/scripts/label_eda_report.py.
+
+Guards: the EDA settings refuse a malformed file; the committed digest equals a fresh build of
+its own inputs; the digest counts no held-out document and reproduces the cross-checked numbers
+of the 2026-12-05 schema EDA (306 CUAD contracts without held-out, channel's Post-Termination
+Services failing on lift 1.44, 93 mergers, demand action_items 24 of 43 at lift 1.44); the
+script's ``--check`` fails on a missing or stale digest and writes nothing.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import re
+from functools import lru_cache
+from pathlib import Path
+from types import ModuleType
+from typing import Any
+
+import pytest
+import yaml
+
+from mailroom_labels.eda.config import load_eda_config, parse_eda_config
+from mailroom_labels.eda.data import client_paths
+from mailroom_labels.eda.digest import build_digest, eda_inputs, render_digest_markdown
+from mailroom_labels.errors import ConfigError
+from mailroom_labels.evidence import report_json
+
+ROOT = Path(__file__).resolve().parents[3]
+PATHS = client_paths(ROOT)
+DATE = "2026-12-05"
+DIGEST_JSON = PATHS.reports / f"label-eda-{DATE}.json"
+DIGEST_MD = PATHS.reports / f"label-eda-{DATE}.md"
+
+
+def _raw() -> dict[str, Any]:
+    return dict(yaml.safe_load(PATHS.eda_config.read_text(encoding="utf-8")))
+
+
+def _without(key: str) -> dict[str, Any]:
+    raw = _raw()
+    del raw[key]
+    return raw
+
+
+@pytest.mark.parametrize(
+    ("edit", "problem"),
+    [
+        (lambda r: r | {"schema": "other/v1"}, "schema must be"),
+        (lambda r: r | {"completeness_bands": [0.8, 0.95, 0.99]}, "highest first"),
+        (lambda r: r | {"surprise": 1}, "unknown keys"),
+        (lambda r: _without("maud"), "missing keys"),
+        (lambda r: r | {"cooccurrence": r["cooccurrence"] | {"min_share": 0.99}}, "below max_share"),
+        (
+            lambda r: (
+                r
+                | {
+                    "family_hypotheses": {
+                        "contract": r["family_hypotheses"]["contract"]
+                        | {
+                            "families": {
+                                "one": {"members": ["ip"], "adds": []},
+                                "two": {"members": ["ip"], "adds": []},
+                            }
+                        }
+                    }
+                }
+            ),
+            "in two families",
+        ),
+        (lambda r: r | {"clause_fields": {"contract": {"field": "x", "kind": "ledger"}}}, "kind one of"),
+    ],
+    ids=["schema", "bands-order", "unknown-key", "missing-key", "share-band", "two-families", "clause-kind"],
+)
+def test_the_eda_settings_refuse_a_malformed_file(edit: Any, problem: str) -> None:
+    with pytest.raises(ConfigError) as caught:
+        parse_eda_config(edit(_raw()), name="label-eda.yaml", digest="0" * 64)
+    assert problem in str(caught.value)
+
+
+def test_the_committed_settings_load() -> None:
+    config = load_eda_config(PATHS.eda_config)
+    assert set(config.clause_fields) == {"contract", "merger_agreement"}
+    assert set(config.family_hypotheses) == {"contract", "merger_agreement"}
+
+
+@lru_cache(maxsize=1)
+def committed() -> dict[str, Any]:
+    return dict(json.loads(DIGEST_JSON.read_text(encoding="utf-8")))
+
+
+@lru_cache(maxsize=1)
+def fresh() -> dict[str, Any]:
+    report = PATHS.reports / committed()["field_evidence_report"]["name"]
+    return build_digest(eda_inputs(ROOT, committed()["revision"]["name"], evidence_report=report), DATE)
+
+
+def test_the_committed_digest_matches_a_fresh_build() -> None:
+    digest = fresh()
+    assert DIGEST_JSON.read_text(encoding="utf-8") == report_json(digest)
+    assert DIGEST_MD.read_text(encoding="utf-8") == render_digest_markdown(digest)
+
+
+def test_the_digest_counts_no_held_out_document() -> None:
+    d = committed()
+    assert d["excluded_sets"] == d["evidence_rules"]["pooled_exclude_sets"] == ["heldout", "heldout-retired"]
+    assert not set(d["counted_sets"]) & set(d["excluded_sets"])
+    for cls, c in d["classes"].items():
+        assert set(c["overview"]["documents_by_set"]) == set(d["counted_sets"]), cls
+        for sub in c["segments"].values():
+            assert set(sub["by_set"]) == set(d["counted_sets"]), cls
+
+
+def test_the_digest_reproduces_the_cross_checked_schema_eda_numbers() -> None:
+    c = committed()["classes"]
+    assert c["contract"]["clauses"]["annotated"] == 306
+    channel = {a["item"]: a for a in c["contract"]["families"]["channel"]["named_adds"]}
+    pts = channel["Post-Termination Services"]
+    assert (round(pts["lift"], 2), pts["passes"]) == (1.45, False) and "family_lift" in pts["failing"]
+    assert c["merger_agreement"]["overview"]["documents"] == 93
+    demand = next(a for a in c["correspondence"]["subclass_adds"] if a["subclass"] == "demand")
+    assert (demand["valued"], demand["labelled"], round(demand["lift"], 2)) == (24, 43, 1.44)
+
+
+def test_the_committed_digest_holds_no_machine_path() -> None:
+    pattern = re.compile(r"/(home|Users|tmp|private|var/folders|mnt)/|[A-Z]:\\\\")
+    for path in (DIGEST_JSON, DIGEST_MD):
+        assert not pattern.search(path.read_text(encoding="utf-8")), path.name
+
+
+def _script() -> ModuleType:
+    spec = importlib.util.spec_from_file_location(
+        "label_eda_report_under_test", ROOT / "packages/labels/scripts/label_eda_report.py"
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_check_fails_on_a_missing_or_stale_digest_and_writes_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    script = _script()
+    monkeypatch.setattr(script, "build", lambda args: ('{"x": 1}\n', "# x\n"))
+    argv = ["--date", DATE, "--out-dir", str(tmp_path)]
+    assert script.main([*argv, "--check"]) == 1 and list(tmp_path.iterdir()) == []
+    assert script.main(argv) == 0
+    assert script.main([*argv, "--check"]) == 0
+    (tmp_path / f"label-eda-{DATE}.md").write_text("# edited\n", encoding="utf-8")
+    assert script.main([*argv, "--check"]) == 1
+    assert "DIFFERS" in capsys.readouterr().out

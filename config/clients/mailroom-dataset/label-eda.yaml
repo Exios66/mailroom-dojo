@@ -1,0 +1,118 @@
+# Label EDA settings of the mailroom-dataset client: how the label exploration module
+# (mailroom_labels.eda) profiles the labels, and which family and subclass-add hypotheses it
+# checks for classes whose schema selection does not name them yet.
+#
+# Read by mailroom_labels.eda.config.load_eda_config; used by
+# packages/labels/scripts/label_eda_report.py and docs/notebooks/label-eda/label-eda.ipynb.
+#
+# These numbers shape what an exploration shows (bands, cut-offs for which pairs and clusters
+# are listed, the small-cell flag). They decide nothing: every decision number the module
+# applies is read from its own file instead, never copied here:
+#   - the sets left out of every count: evidence-rules.yaml pooled_exclude_sets;
+#   - the counted tiers and the near-constant bar: evidence-rules.yaml count_tiers and
+#     rules.near_constant;
+#   - the family and subclass-add thresholds: derivation-rules.yaml (family_min_share_gap,
+#     family_min_lift, family_member_min_share, family_member_quorum, family_member_min_docs);
+#   - the families of a class whose selection names them: schema-selection.yaml families.
+# Change a number here, never in code, then rewrite the digest with its script.
+schema: mailroom-labels/label-eda/v1
+version: "2026-12-05.1"
+# Completeness bands (valued documents over the documents that could carry the field): a share
+# above the first edge is the top band, then each later edge opens the next band down.
+completeness_bands: [0.99, 0.95, 0.80]
+# Values that stand in for "no value" (compared lower-cased and trimmed). A valued cell holding
+# one is a quality flag, never a value.
+placeholder_values: ["-", "--", "?", "n/a", "na", "none", "null", "nil", "unknown", "tbd", "not applicable", "not specified", "not stated", "not provided"]
+# Format consistency: a date, money or id field whose most common value shape (digits as 9,
+# letters as a) covers less than this share of its valued cells is flagged.
+format_min_dominant_shape: 0.95
+# Field presence co-occurrence and clause co-occurrence: only items valued on a share of
+# documents inside [min_share, max_share] are paired (near-universal and rare items carry no
+# signal); pairs are listed by phi; average-linkage clusters merge while the mean phi of two
+# clusters is at least cluster_min_mean_phi. A pair's phi is also shown inside each subclass
+# with at least within_subclass_min_docs documents.
+cooccurrence:
+  min_share: 0.05
+  max_share: 0.95
+  cluster_min_mean_phi: 0.20
+  top_pairs: 10
+  within_subclass_min_docs: 30
+# Core test: an item is a core candidate when its share reaches min_share in every subclass
+# with at least min_subclass_docs documents (merger and contract design, section 4a).
+core_test:
+  min_subclass_docs: 5
+  min_share: 0.5
+# Subclass profiles: the items whose share in a subclass beats the rest of the class by at
+# least min_gap with a lift of at least min_lift, on at least min_present documents of a
+# subclass of at least min_docs documents; at most top items listed per subclass.
+subclass_profile:
+  min_docs: 8
+  min_present: 5
+  min_gap: 0.15
+  min_lift: 1.5
+  top: 4
+# Clause-label fields: a class whose expert labels sit in one JSON field. cuad: a mapping of
+# category to spans, where an empty mapping or all-empty spans means unlabelled, never absent.
+# maud: a mapping of deal point to {answer, valid_classes, ...}, answers counted by their index
+# in valid_classes, never by their text.
+clause_fields:
+  contract: {field: cuad_clause_labels, kind: cuad}
+  merger_agreement: {field: maud_clause_labels, kind: maud}
+# MAUD deal points against the merger subclass (the type of consideration): subclasses that
+# mean "unanswered" are left out of Cramer's V; a table where more than small_cell_max_share of
+# the cells expect fewer than small_cell_expected documents is flagged as small-cell.
+maud:
+  unknown_subclasses: [other]
+  small_cell_expected: 5
+  small_cell_max_share: 0.20
+# Family hypotheses for classes whose schema-selection.yaml names no families yet, with the
+# items each family is expected to add. Members are schema subclass names (subclass-names.yaml).
+# Items are CUAD categories for contract and profile fields otherwise.
+family_hypotheses:
+  contract:
+    source: docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md (section 4b)
+    families:
+      licensing_ip:
+        members: [license, ip]
+        adds: [License Grant, Non-Transferable License, Covenant Not To Sue]
+      channel:
+        members: [distributor, reseller, franchise, agency]
+        adds: [Exclusivity, Minimum Commitment, Post-Termination Services]
+      supply_chain:
+        members: [supply, manufacturing, outsourcing, transportation]
+        adds: [Insurance, Minimum Commitment, Notice Period To Terminate Renewal]
+      services:
+        members: [service, maintenance, hosting, consulting]
+        adds: [Termination For Convenience]
+      brand_marketing:
+        members: [marketing, promotion, co_branding, endorsement, sponsorship, affiliate]
+        adds: [Revenue/Profit Sharing]
+      partnership:
+        members: [collaboration, strategic_alliance, joint_venture, development]
+        adds: [Rofr/Rofo/Rofn, Ip Ownership Assignment]
+      restrictive_covenant:
+        members: [non_compete_no_solicit]
+        adds: []
+    subclass_adds:
+      distributor: Warranty Duration
+      endorsement: Volume Restriction
+      ip: Affiliate License-Licensee
+      development: Joint Ip Ownership
+      strategic_alliance: No-Solicit Of Employees
+      franchise: Covenant Not To Sue
+  merger_agreement:
+    source: docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md (section 3b)
+    families:
+      cash:
+        members: [all_cash]
+        adds: [per_share_cash_amount]
+      stock:
+        members: [all_stock]
+        adds: [exchange_ratio]
+      mixed:
+        members: [mixed_cash_stock, mixed_cash_stock_election]
+        adds: [per_share_cash_amount, exchange_ratio]
+      none:
+        members: [other]
+        adds: []
+    subclass_adds: {}

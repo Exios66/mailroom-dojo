@@ -1,0 +1,139 @@
+"""mailroom_labels.eda.clauses: CUAD presence, MAUD answer tokens, Cramer's V, the core test.
+
+Guards: an empty or all-empty CUAD mapping is unlabelled and never dilutes a share; a MAUD
+answer is a stable token whatever the order of its document's valid classes, and never its
+text; Cramer's V on known tables; deal points leave unknown consideration out of V and flag
+small cells; the core test needs every large subclass; subclass profiles pick what sets a
+subclass apart.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+import pytest
+
+from labels_testkit import eda_data
+from mailroom_labels.eda.clauses import (
+    clause_rows,
+    core_test,
+    cramers_v,
+    cuad_presence,
+    deal_points,
+    item_shares,
+    maud_answers,
+    subclass_profiles,
+)
+from mailroom_labels.eda.cooccurrence import PresenceRow
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("{}", None),
+        (json.dumps({"A": [], "B": []}), None),
+        (None, None),
+        ("not json", None),
+        (json.dumps({"A": ["span"], "B": []}), frozenset({"A"})),
+        ({"A": ["span"], "B": ["span"]}, frozenset({"A", "B"})),
+    ],
+    ids=["empty-mapping", "all-empty", "none", "not-json", "one-present", "parsed"],
+)
+def test_cuad_presence_reads_unlabelled_as_none(value: Any, expected: frozenset[str] | None) -> None:
+    assert cuad_presence(value) == expected
+
+
+def test_an_unlabelled_contract_never_dilutes_a_clause_share() -> None:
+    data = eda_data(
+        [
+            ("D1", "c", "s", "dev", {"cuad": json.dumps({"A": ["x"], "B": []})}),
+            ("D2", "c", "s", "dev", {"cuad": "{}"}),
+            ("D3", "c", "s", "dev", {}),
+        ],
+        {"c": {"cuad": ("free_text", None)}},
+    )
+    rows, cats, unlabelled = clause_rows(data, "c", "cuad")
+    assert (len(rows), cats, unlabelled) == (1, ["A", "B"], 2)
+    assert item_shares(rows, cats)[0] == {"item": "A", "present": 1, "documents": 1, "share": 1.0}
+
+
+def test_a_maud_answer_is_a_stable_token_never_its_text() -> None:
+    secret = "SENTINEL-ANSWER-91c2"
+    first = {
+        "P": {"answer": secret, "valid_classes": ["other", secret]},
+        "Q": {"answer": "", "valid_classes": []},
+    }
+    second = {"P": {"answer": secret, "valid_classes": [secret, "other"]}}
+    outside = {"P": {"answer": secret, "valid_classes": ["other"]}}
+    a, b, c = (maud_answers(json.dumps(v)) for v in (first, second, outside))
+    assert a == b and a is not None and set(a) == {"P"}  # the unanswered Q is left out
+    assert a["P"].startswith("a:") and c is not None and c["P"].startswith("x:")
+    assert secret not in json.dumps([a, c])
+
+
+@pytest.mark.parametrize(
+    ("pairs", "v"),
+    [
+        ([("r1", "c1")] * 5 + [("r2", "c2")] * 5, 1.0),
+        ([("r1", "c1"), ("r1", "c2"), ("r2", "c1"), ("r2", "c2")] * 3, 0.0),
+        ([("r1", "c1"), ("r2", "c1")], None),  # one column: no association to measure
+    ],
+    ids=["perfect", "independent", "one-column"],
+)
+def test_cramers_v_on_known_tables(pairs: list[tuple[str, str]], v: float | None) -> None:
+    got = cramers_v(pairs)[0]
+    assert (None if got is None else round(got, 6)) == v
+
+
+def _maud(answer: str) -> str:
+    return json.dumps({"P": {"answer": answer, "valid_classes": ["yes", "no"]}})
+
+
+def test_deal_points_leave_unknown_consideration_out_of_v_and_flag_small_cells() -> None:
+    docs = [(f"C{i}", "m", "cash", "dev", {"maud": _maud("yes")}) for i in range(10)]
+    docs += [(f"S{i}", "m", "stock", "dev", {"maud": _maud("no")}) for i in range(10)]
+    docs += [(f"O{i}", "m", "other", "dev", {"maud": _maud("no" if i % 2 else "yes")}) for i in range(6)]
+    data = eda_data(docs, {"m": {"maud": ("free_text", None)}})
+    table = deal_points(
+        data,
+        "m",
+        "maud",
+        unknown_subclasses=frozenset({"other"}),
+        small_cell_expected=5,
+        small_cell_max_share=0.2,
+    )
+    (point,) = table["deal_points"]
+    assert (point["answered"], point["known_consideration"], point["forms"]) == (26, 20, 2)
+    assert point["cramers_v"] == 1.0 and not point["small_cell"]
+    sparse = deal_points(
+        data,
+        "m",
+        "maud",
+        unknown_subclasses=frozenset({"other"}),
+        small_cell_expected=6,
+        small_cell_max_share=0.2,
+    )
+    assert sparse["deal_points"][0]["small_cell"]
+
+
+@pytest.mark.parametrize(
+    ("b_share", "passes"),
+    [(3, True), (2, False)],  # 3 of 5 reaches 0.5 in the large subclass b; 2 of 5 does not
+)
+def test_the_core_test_needs_every_large_subclass(b_share: int, passes: bool) -> None:
+    rows = [PresenceRow("a", frozenset({"x"})) for _ in range(5)]
+    rows += [PresenceRow("b", frozenset({"x"} if i < b_share else set())) for i in range(5)]
+    rows += [PresenceRow("tiny", frozenset()) for _ in range(2)]  # under min_subclass_docs: not tested
+    (row,) = core_test(rows, ["x"], min_subclass_docs=5, min_share=0.5)
+    assert row["passes"] is passes and row["subclasses_tested"] == 2
+
+
+def test_a_subclass_profile_lists_what_sets_it_apart() -> None:
+    rows = [PresenceRow("a", frozenset({"x", "common"})) for _ in range(8)]
+    rows += [PresenceRow("b", frozenset({"common"} | ({"x"} if i == 0 else set()))) for i in range(8)]
+    profiles = subclass_profiles(
+        rows, ["x", "common"], min_docs=8, min_present=5, min_gap=0.15, min_lift=1.5, top=4
+    )
+    assert [i["item"] for i in profiles["a"]["items"]] == ["x"]
+    assert profiles["b"]["items"] == []
