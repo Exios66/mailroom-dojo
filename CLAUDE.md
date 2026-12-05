@@ -86,7 +86,7 @@ files, is in `.claude/rules/file-organization.md`. Governance files (`.claude/`,
 ```bash
 make install                               # .venv with every package (dependency order) and the dev tools
 make test                                  # every package's suite and the workspace tests (make test-fast: -n auto, stop at first failure)
-make check                                 # lint, typecheck, spell, boundaries, no-patch-layer, layout, session-links, test: CI's order
+make check                                 # lint, typecheck, spell, boundaries, no-patch-layer, layout, prompts, session-links, test: CI's order
 PYTHONDONTWRITEBYTECODE=1 python -m pytest tools/governance/tests -q --import-mode=importlib -p no:cacheprovider   # guard and hook tests (not in make check)
 bash .circleci/check_no_session_links.sh   # the full session-link guard (fetches origin/main when on a branch)
 ```

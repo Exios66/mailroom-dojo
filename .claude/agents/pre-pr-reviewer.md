@@ -194,3 +194,6 @@ each one. The orchestrator adds a line when a new one gets through
   reported per group is computed on that group's rows. Counts and totals over the same
   population add up across the groups; rates and means do not (their pooled value weights each
   group by its denominator), so check those groups' denominators and weights instead.
+- A generated or hand-written prompt whose framing contradicts its own per-field rules (a role
+  line that says every value comes from one printed line, while a field takes its value from
+  an attachment). Read each rendered prompt top to bottom for such conflicts.
