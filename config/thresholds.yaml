@@ -1,0 +1,192 @@
+# The threshold registry: every number the workspace decides with, once, under a stable dotted
+# id (<section>.<key>). Design: docs/plans/2026-12-03-threshold-method-design.md, section 2;
+# plan: docs/plans/2026-12-03-threshold-method-plan.md, Task 1. Loaded by
+# mailroom_common.thresholds.load_registry, which refuses an owner-set entry without a reason,
+# an unknown section and an incomplete fitted entry.
+#
+# - Owner-set entries carry a value, a one-line reason and `provisional: true` until the owner
+#   chooses the value after the first baseline. Every report that uses a provisional entry
+#   prints it as provisional.
+# - A number that lives in another config file stays there: `source` (from the workspace root)
+#   and `key` (dotted) name it, and tests/test_thresholds_registry.py fails when the two differ
+#   or when a numeric leaf of a tuned config file is not registered.
+# - A number a design sets, with no config file holding it yet, names that design in
+#   `source_doc`. When a config file takes it over, the entry switches to `source` and `key`.
+# - Fitted entries hold no value: `mailroom-dojo fit` (threshold method task 5; not built yet) will
+#   write config/thresholds-fitted.yaml.
+#
+# Change a value here (or in its source file, keeping both equal) with a new reason; never in code.
+schema: mailroom.thresholds/v1
+
+costs:
+  units: review   # one human review = 1
+  wrong_archive: {value: 20, provisional: true, sweep: [5, 10, 20, 50, 100], reason: "placeholder until the baseline sweep"}
+  missed_key_field: {value: 2, provisional: true, sweep: [0.5, 1, 2, 5], reason: "placeholder until the baseline sweep"}
+  dollars_per_review: {value: 1.5, provisional: true, sweep: [0.5, 1, 1.5, 3, 5], reason: "placeholder until the baseline sweep"}
+
+method:
+  folds: {value: 5, reason: "each held-out fold is cut on the other four fifths of dev (threshold method design, section 3)"}
+  seed: {value: 42, reason: "fixed so the same inputs give the same folds and byte-identical fitted output"}
+  confidence: {value: 0.95, reason: "the level of the Clopper-Pearson bounds on every out-of-fold rate (design, section 3)"}
+  min_documents: {value: 60, provisional: true, reason: "below this a class is not fitted on its own and takes the pooled cutoff"}
+
+fitted:
+  route.archive_cutoff: {per: class, fit: cost_min, score: specialist_confidence, reason: "archive at or above this confidence, cut to minimise expected cost"}
+  route.judge_band: {per: class, fit: cost_min, score: specialist_confidence, reason: "send this confidence band to the judge, cut to minimise expected cost"}
+
+# Measure definitions: what "correct" means. Owner-set, never fitted; a change re-scores stored runs.
+measures:
+  scoring.ambiguous_band:
+    value: [0.5, 0.85]
+    provisional: true
+    reason: "carried from llm-dojo-scoring 0.30.1; set by hand before the threshold method; review at the baseline"
+    source: config/clients/mailroom-dataset/scoring.yaml
+    key: thresholds.ambiguous_band
+  scoring.list_match_threshold:
+    value: 0.6
+    provisional: true
+    reason: "carried from llm-dojo-scoring 0.30.1; set by hand before the threshold method; review at the baseline"
+    source: config/clients/mailroom-dataset/scoring.yaml
+    key: thresholds.list_match_threshold
+  scoring.audit.token_coverage:
+    value: 0.7
+    provisional: true
+    reason: "carried from llm-dojo-scoring 0.30.1; set by hand before the threshold method; review at the baseline"
+    source: config/clients/mailroom-dataset/scoring.yaml
+    key: audit.token_coverage
+  scoring.presence.embedding_threshold:
+    value: 0.7
+    provisional: true
+    reason: "carried from llm-dojo-scoring 0.30.1; set by hand before the threshold method; review at the baseline"
+    source: config/clients/mailroom-dataset/scoring.yaml
+    key: presence.embedding_threshold
+  scoring.embedding.rescue_below:
+    value: 0.7
+    provisional: true
+    reason: "carried from llm-dojo-scoring 0.30.1; set by hand before the threshold method; review at the baseline"
+    source: config/clients/mailroom-dataset/scoring.yaml
+    key: embedding.rescue_below
+  # Field contracts: per-field scoring rules in the contracts file (ordinal credit by distance).
+  contracts.correspondence.urgency.credit_by_steps:
+    value: [1.0, 0.667, 0.333, 0.0]
+    provisional: true
+    reason: "equal steps of credit by distance in urgency levels until gold urgency labels recalibrate them"
+    source: config/clients/mailroom-dataset/extraction-schema/contracts.yaml
+    key: contracts.correspondence.urgency.scoring.credit_by_steps
+
+policy:
+  # The review desk's QA spot check.
+  desk.sample.rate:
+    value: 0.02
+    provisional: true
+    reason: "set by hand before the threshold method; review at the baseline"
+    source: config/review/default.yaml
+    key: sample.rate
+  # The review desk's claim lease (#18): how long a claim holds a case, and the longest a
+  # reviewer may ask for.
+  desk.lease.minutes:
+    {value: 30, provisional: true, reason: "set by hand with the desk's case actions; review at the baseline", source: config/review/default.yaml, key: lease.minutes}
+  desk.lease.max_minutes:
+    {value: 480, provisional: true, reason: "set by hand with the desk's case actions; review at the baseline", source: config/review/default.yaml, key: lease.max_minutes}
+
+  # Core extraction: the evidence rules (core extraction schema design, section 2, as scaled by
+  # the owner's rulings of 2026-12-03). They live in the evidence rules file; ids follow its keys,
+  # with `rules.` dropped.
+  core_extraction.tier_weights.gold:
+    {value: 1.0, provisional: true, reason: "a gold value counts in full toward too_little_truth (owner ruling B)", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: tier_weights.gold}
+  core_extraction.tier_weights.ground_truth:
+    {value: 1.0, provisional: true, reason: "a ground-truth value counts in full toward too_little_truth (owner ruling B)", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: tier_weights.ground_truth}
+  core_extraction.tier_weights.silver:
+    {value: 0.5, provisional: true, reason: "silver supports a field at half weight in too_little_truth (owner ruling B)", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: tier_weights.silver}
+  core_extraction.no_truth.valued.fail_at_or_below:
+    {value: 0, provisional: true, reason: "a field with no non-empty truth in the counted tiers fails", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.no_truth.valued.fail_at_or_below}
+  core_extraction.too_little_truth.class.valued.share_of_documents:
+    {value: 0.07, provisional: true, reason: "every class of 400 or more verified documents in the current data keeps the earlier 30 valued", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.class.valued.share_of_documents}
+  core_extraction.too_little_truth.class.valued.floor:
+    {value: 10, provisional: true, reason: "the least valued truth a small class needs, whatever its size", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.class.valued.floor}
+  core_extraction.too_little_truth.class.valued.cap:
+    {value: 30, provisional: true, reason: "the earlier 30-valued bar, kept as the most any class needs", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.class.valued.cap}
+  core_extraction.too_little_truth.class.valued_in_set.dev.share_of_documents:
+    {value: 0.07, provisional: true, reason: "every class of 400 or more verified documents in the current data keeps the earlier 10 in dev", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.class.valued_in_set.dev.share_of_documents}
+  core_extraction.too_little_truth.class.valued_in_set.dev.floor:
+    {value: 4, provisional: true, reason: "the least valued dev truth a small class needs", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.class.valued_in_set.dev.floor}
+  core_extraction.too_little_truth.class.valued_in_set.dev.cap:
+    {value: 10, provisional: true, reason: "the earlier 10-in-dev bar, kept as the most any class needs", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.class.valued_in_set.dev.cap}
+  core_extraction.too_little_truth.subclass.valued.share_of_documents:
+    {value: 0.3, provisional: true, reason: "every subclass of 50 or more documents in the current data keeps the earlier 15 valued", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.subclass.valued.share_of_documents}
+  core_extraction.too_little_truth.subclass.valued.floor:
+    {value: 6, provisional: true, reason: "the least valued truth a small subclass needs", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.subclass.valued.floor}
+  core_extraction.too_little_truth.subclass.valued.cap:
+    {value: 15, provisional: true, reason: "the earlier 15-valued subclass bar, kept as the most any subclass needs", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.subclass.valued.cap}
+  core_extraction.too_little_truth.subclass.valued_in_set.dev.share_of_documents:
+    {value: 0.3, provisional: true, reason: "every subclass of 50 or more documents in the current data keeps the earlier 8 in dev", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.subclass.valued_in_set.dev.share_of_documents}
+  core_extraction.too_little_truth.subclass.valued_in_set.dev.floor:
+    {value: 3, provisional: true, reason: "the least valued dev truth a small subclass needs", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.subclass.valued_in_set.dev.floor}
+  core_extraction.too_little_truth.subclass.valued_in_set.dev.cap:
+    {value: 8, provisional: true, reason: "the earlier 8-in-dev subclass bar, kept as the most any subclass needs", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.subclass.valued_in_set.dev.cap}
+  core_extraction.unconfirmed_by_truth.class.share_of_documents:
+    {value: 0.02, provisional: true, reason: "gold or ground truth must confirm a class field in 2% of its documents; silver alone never does", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.unconfirmed_by_truth.class.share_of_documents}
+  core_extraction.unconfirmed_by_truth.class.floor:
+    {value: 10, provisional: true, reason: "at least 10 confirming values for a class field", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.unconfirmed_by_truth.class.floor}
+  core_extraction.unconfirmed_by_truth.class.cap:
+    {value: 20, provisional: true, reason: "at most 20 confirming values asked of a class field", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.unconfirmed_by_truth.class.cap}
+  core_extraction.unconfirmed_by_truth.subclass.share_of_documents:
+    {value: 0.1, provisional: true, reason: "gold or ground truth must confirm a subclass field in 10% of its documents", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.unconfirmed_by_truth.subclass.share_of_documents}
+  core_extraction.unconfirmed_by_truth.subclass.floor:
+    {value: 5, provisional: true, reason: "at least 5 confirming values for a subclass field", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.unconfirmed_by_truth.subclass.floor}
+  core_extraction.unconfirmed_by_truth.subclass.cap:
+    {value: 10, provisional: true, reason: "at most 10 confirming values asked of a subclass field", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.unconfirmed_by_truth.subclass.cap}
+  core_extraction.near_constant.dominant_share.fail_at_or_above:
+    {value: 0.90, provisional: true, reason: "blocks answer-none-and-win on a field that is nearly always one value", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.near_constant.dominant_share.fail_at_or_above}
+  core_extraction.fixed_by_subclass.within_subclass_dominant_share.fail_at_or_above:
+    {value: 0.90, provisional: true, reason: "blocks echo-the-subclass-and-win on a field the subclass already fixes", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.fixed_by_subclass.within_subclass_dominant_share.fail_at_or_above}
+
+  # Core extraction: the admission bars (core extraction schema design, section 5). No
+  # admission policy file holds them yet.
+  core_extraction.admission.accuracy_lower_bound:
+    {value: 0.80, provisional: true, reason: "a candidate field is admitted only when its accuracy lower bound reaches this", source_doc: docs/plans/2026-12-03-core-extraction-schema-design.md}
+  core_extraction.admission.non_inferiority_margin:
+    {value: -0.02, provisional: true, reason: "no existing field's paired delta may have a lower bound below this", source_doc: docs/plans/2026-12-03-core-extraction-schema-design.md}
+
+  # The gold gate and the subclass schema derivation (gold gate design, sections 1 and 3); ids
+  # use the design's own names. The audit and gate numbers have no config file yet; the three
+  # subclass derivation numbers live in the derivation rules (#29) and are read from there.
+  gold_gate.audit_rate:
+    {value: 0.10, provisional: true, reason: "share of a class's model-accepted cells a person audits (owner decision)", source_doc: docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md}
+  gold_gate.audit_min_per_class:
+    {value: 59, provisional: true, reason: "derived from the bar: the smallest audit whose one-sided 95% upper bound with no wrong accept is at most 0.05", source_doc: docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md}
+  gold_gate.audit_stratum_min_cells:
+    {value: 5, provisional: true, reason: "a (subclass, field) stratum this large gets its own audit draw; smaller ones pool per field", source_doc: docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md}
+  gold_gate.gate_wrong_accept_upper_95:
+    {value: 0.05, provisional: true, reason: "a class passes when its audit's Clopper-Pearson upper 95% wrong-accept bound is at most this", source_doc: docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md}
+  gold_gate.audit_rate_on_fail:
+    {value: 0.30, provisional: true, reason: "the raised audit rate for strata that failed the previous round", source_doc: docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md}
+  gold_gate.subclass_exclude_valued_share:
+    {value: 0.10, provisional: true, reason: "a core field valued below this share in a subclass is excluded from it", source: config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml, key: subclass_exclude_valued_share}
+  gold_gate.subclass_min_docs:
+    {value: 10, provisional: true, reason: "the fewest subclass documents the exclusion share is judged on", source: config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml, key: subclass_min_docs}
+  gold_gate.subclass_max_adds:
+    {value: 1, provisional: true, reason: "at most one added field per subclass, as approved; raising it is an admission", source: config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml, key: subclass_max_adds}
+
+  # The family layer and the subclass add bar of the schema derivation (merger and contract
+  # design, section 2; gold gate design, section 1), read from the derivation rules. Each is
+  # provisional until the threshold method refits it; the file's header says what each does.
+  schema_derivation.family_min_share_gap:
+    {value: 0.15, provisional: true, reason: "a field unites a family when its valued share there beats the rest of the class by this", source: config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml, key: family_min_share_gap}
+  schema_derivation.family_min_lift:
+    {value: 1.5, provisional: true, reason: "and when the family's valued share is at least this multiple of the rest of the class", source: config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml, key: family_min_lift}
+  schema_derivation.family_member_min_share:
+    {value: 0.30, provisional: true, reason: "the valued share a family member must reach for the field", source: config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml, key: family_member_min_share}
+  schema_derivation.family_member_quorum:
+    {value: 0.67, provisional: true, reason: "the share of eligible members that must reach it; copied from the calibration (version 2026-12-04.3)", source: config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml, key: family_member_quorum}
+  schema_derivation.family_member_min_docs:
+    {value: 3, provisional: true, reason: "a member counts toward the quorum only with at least this many documents", source: config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml, key: family_member_min_docs}
+  schema_derivation.family_max_adds:
+    {value: 3, provisional: true, reason: "at most this many added fields per family", source: config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml, key: family_max_adds}
+  schema_derivation.heldout_min_labelled:
+    {value: 10, provisional: true, reason: "labelled documents the held-out set must hold before a subclass add can replicate there; set equal to subclass_min_docs", source: config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml, key: heldout_min_labelled}
+  schema_derivation.calibration.min_stability:
+    {value: 0.80, provisional: true, reason: "a calibration setting is chosen only if every add is selected in at least this share of the bootstrap resamples", source: config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml, key: calibration.min_stability}
+
+# Empty until the owner sets targets from a measured baseline (design, section 5).
+targets: {}

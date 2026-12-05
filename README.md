@@ -127,6 +127,7 @@ mailroom-dojo/
 │   │       └── splits/        split assignments, one folder per split (runbook-v2/: assignments.jsonl, heldout-retired.ids and the manifest, from import-splits)
 │   ├── contracts/stages/<lineage>/  stage contracts: v<N>.yaml rules for what each pipeline stage must hand on, checked by mailroom_common.contracts (legacy/ for runs imported from the old stack)
 │   ├── review/                review-desk rules (default.yaml) and the reviewer roster (reviewers.yaml)
+│   ├── thresholds.yaml        the threshold registry: every decision number, with its reason and source (threshold method)
 │   ├── policies/              routing policies (one file each; its hash is stored on every run)
 │   ├── prices/                the price sheet, read by the Dojo's cost layers and the launcher's spend gate; Dojo D5 creates it (project 3)
 │   └── prompts/<prompt_set>/  prompt sets; variants are overlays on the default set
