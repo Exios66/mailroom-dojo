@@ -2,7 +2,7 @@
 title: .claude/agents/pre-pr-reviewer.md
 type: source
 created: '2026-11-18'
-updated: '2026-12-04'
+updated: '2026-12-05'
 status: draft
 author: llm
 generated: true
@@ -15,13 +15,14 @@ repo_path: .claude/agents/pre-pr-reviewer.md
 
 # .claude/agents/pre-pr-reviewer.md
 
-Repository path: `.claude/agents/pre-pr-reviewer.md` (at `90651bc`).
+Repository path: `.claude/agents/pre-pr-reviewer.md` (at `bb8414b`).
 
 First paragraph: --- name: pre-pr-reviewer description: The one fresh-context review of a PR in mailroom-dojo, before its first push. Given a summary of the request, the diff range and the draft PR description, it reviews the final diff in a single pass through a written checklist. Read-only. Always dispatch a NEW instance; never reuse one that saw the implementation. model: opus effort: high tools: Read, Grep, Glob, Bash ---
 
 ## Links (evidence in the repository)
 
 - [[req-r8]] (requirement reference)
+- [[src-adr-0021-development-staging-main-promotion]] (mentions ADR-0021)
 - [[src-claude]] (backticked repo path)
 - [[src-claude-rules-file-organization]] (backticked repo path)
 - [[src-claude-rules-label-work]] (backticked repo path)

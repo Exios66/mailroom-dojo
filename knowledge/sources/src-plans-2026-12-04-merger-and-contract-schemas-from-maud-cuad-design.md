@@ -11,16 +11,11 @@ tags:
 - docs
 bibkey: mailroomdojo-2026-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design
 repo_path: docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md
-relations:
-- target: planned-engine
-  type: mentions
-  confidence: inferred
-  because: phrase 'the engine' appears 2 time(s); no import name
 ---
 
 # Merger and contract schemas built from MAUD and CUAD: design
 
-Repository path: `docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md` (at `90651bc`).
+Repository path: `docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md` (at `bb8414b`).
 
 Status line: approved by the owner (2026-12-04)**, after a builder check
 

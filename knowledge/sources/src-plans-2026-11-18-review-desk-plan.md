@@ -16,10 +16,6 @@ relations:
   type: documents
   confidence: inferred
   because: package named in the doc's first lines, not its title or first paragraph
-- target: planned-engine
-  type: mentions
-  confidence: inferred
-  because: phrase 'the engine' appears 8 time(s); no import name
 - target: planned-launcher
   type: mentions
   confidence: inferred
@@ -92,7 +88,7 @@ relations:
 
 # Project 7: the human review desk
 
-Repository path: `docs/plans/2026-11-18-review-desk-plan.md` (at `90651bc`).
+Repository path: `docs/plans/2026-11-18-review-desk-plan.md` (at `bb8414b`).
 
 First paragraph: **Decision records:** ADR-0008, ADR-0011 (amends this plan), ADR-0012 (amends this plan).
 

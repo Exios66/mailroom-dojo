@@ -15,15 +15,15 @@ relations:
   type: involves
   confidence: extracted
   because: 'spec table: R4 lists ''Record (domain-free), labels, Dojo, engine, launcher'''
+- target: pkg-engine
+  type: involves
+  confidence: extracted
+  because: 'spec table: R4 lists ''Record (domain-free), labels, Dojo, engine, launcher'''
 - target: pkg-labels
   type: involves
   confidence: extracted
   because: 'spec table: R4 lists ''Record (domain-free), labels, Dojo, engine, launcher'''
 - target: pkg-record
-  type: involves
-  confidence: extracted
-  because: 'spec table: R4 lists ''Record (domain-free), labels, Dojo, engine, launcher'''
-- target: planned-engine
   type: involves
   confidence: extracted
   because: 'spec table: R4 lists ''Record (domain-free), labels, Dojo, engine, launcher'''

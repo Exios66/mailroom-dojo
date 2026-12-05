@@ -71,7 +71,7 @@ Each row names the step that writes the test. None of these test files exists ye
 | Toggles (G5 to G7) | schema and `toggles.yaml` agree both ways; a past-`expires` experimental toggle fails on an injected clock; a promoted toggle whose key remains is refused; the experimental cap and the per-node cap hold | `test_toggle_registry.py` (planned) |
 | A contract violation before a write (MCP gateway design, 3.2 and 3.3) | the write is refused; the failure carries the rule's class, the stage and the reason token | `test_engine_contracts.py` (planned) |
 | A numeric literal in a policy (integration Q1) | refused at compile time; a policy names registry ids only | `test_policy_compiler.py` (planned) |
-| The judge band in a new arm (integration section 11, S5; after PR #68 merges) | the compiled policy reads `route.judge_band` per (class, subclass); a `decision` event at the band carries the subclass, the judge's verdict and its spend | `test_decision_events.py` (planned) |
+| The judge band in a new arm (integration section 11, S5; on `main` since #68) | the compiled policy reads `route.judge_band` per (class, subclass); a `decision` event at the band carries the subclass, the judge's verdict and its spend | `test_decision_events.py` (planned) |
 | Every edge goes through the policy router (G4) | a walk of the compiled graph finds no other edge function; `mailroom_engine.__all__` has no rule-registration function | `test_policy_compiler.py` (planned) |
 
 ### E3: node registry and typed handoffs
