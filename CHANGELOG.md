@@ -26,6 +26,14 @@ Every notable change to this workspace, newest first. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **dojo:** The threshold fit now reports each routing score's AURC (area under the
+  risk-coverage curve) beside its signal check, with a perfect ranking's AURC for scale, so
+  routing scores can be compared by how well they order documents for review; the fitted
+  file moves to `mailroom.thresholds_fitted/v3`
+  ([#92](https://github.com/Exios66/mailroom-dojo/pull/92)).
+
 ## [0.0.1] - 2026-12-05
 
 The first pre-release. It collects the groundwork of the lean Mailroom rewrite from the
