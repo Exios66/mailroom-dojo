@@ -385,6 +385,10 @@ def test_diagnostics_count_hits_unseen_labels_groups_and_confusions() -> None:
     assert report.ece_raw is not None and report.ece_calibrated is not None
     assert report.ece_calibrated < report.ece_raw  # the raw confidences here are the overconfident ones
     assert report.accuracy_ci is not None and report.accuracy_ci[0] < 0.5 < report.accuracy_ci[1]
+    # Regression (#88 CodeRabbit): a prediction equal to a truth the classifier never trained on
+    # was credited as a top-1 and a top-k hit, though an unseen truth counts as wrong.
+    unseen = diagnose([_prediction("contract", 0.9, 0.9, "x")], ["contract"], ["correspondence", "x"])
+    assert (unseen.correct, unseen.top_k_correct, unseen.unseen_label_documents) == (0, 0, 1)
 
 
 # --- the disagreement check --------------------------------------------------------------------

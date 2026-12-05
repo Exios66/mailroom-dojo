@@ -98,10 +98,10 @@ def diagnose(
 ) -> Diagnostics:
     """Score ``predictions`` against ``truths`` (same order and length, one or more).
 
-    A true label outside ``trained_labels`` counts as wrong and is also counted in
-    ``unseen_label_documents``, so the accuracy on the labels the classifier could predict is
-    reported beside the headline. Confusions are the ``confusions`` largest
-    ``(expected, predicted)`` cells, ties in label order.
+    A true label outside ``trained_labels`` counts as wrong (never a top-1 or top-k hit, even when
+    a prediction names it) and is also counted in ``unseen_label_documents``, so the accuracy on
+    the labels the classifier could predict is reported beside the headline. Confusions are the
+    ``confusions`` largest ``(expected, predicted)`` cells, ties in label order.
     """
     if len(predictions) != len(truths):
         raise ValueError("predictions and truths must have the same length")
@@ -110,7 +110,10 @@ def diagnose(
     if top_k < 1 or confusions < 0:
         raise ValueError("top_k must be at least 1 and confusions zero or more")
     known = set(trained_labels)
-    hits = [prediction.label == truth for prediction, truth in zip(predictions, truths, strict=True)]
+    hits = [
+        truth in known and prediction.label == truth
+        for prediction, truth in zip(predictions, truths, strict=True)
+    ]
     n, correct = len(hits), sum(hits)
     seen = [hit for hit, truth in zip(hits, truths, strict=True) if truth in known]
     interval = wilson_ci(correct / n, n)
@@ -127,7 +130,9 @@ def diagnose(
         accuracy=round(correct / n, 6),
         accuracy_ci=None if interval is None else (interval.lo, interval.hi),
         top_k=top_k,
-        top_k_correct=sum(p.in_top(t, top_k) for p, t in zip(predictions, truths, strict=True)),
+        top_k_correct=sum(
+            t in known and p.in_top(t, top_k) for p, t in zip(predictions, truths, strict=True)
+        ),
         ece_raw=expected_calibration_error(
             (p.raw_confidence, h) for p, h in zip(predictions, hits, strict=True)
         ),
