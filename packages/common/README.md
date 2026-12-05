@@ -41,6 +41,34 @@ list(iter_jsonl(Path("rows.jsonl")))                       # [{'n': 1}]
 
 `settings.yaml` here holds `name: demo` and `retries: 3`.
 
+## The threshold registry
+
+`config/thresholds.yaml` lists every decision number held in config, once, under a dotted id
+`<section>.<key>` (design: `docs/plans/2026-12-03-threshold-method-design.md`, section 2).
+Owner-set entries (`costs`, `method`, `measures`, `policy`, `targets`) carry a `value`, a
+one-line `reason` and `provisional: true` until the owner chooses the value; fitted entries
+(`fitted`) name how `mailroom-dojo fit` (the Dojo's threshold fit) produces them, in
+`config/thresholds-fitted.yaml`, and hold no value. A number that lives in
+another config file keeps living there: the entry names it with `source` and a dotted `key`, and
+`check_sources` reports any drift. A number a design sets with no file holding it yet names the
+design in `source_doc`.
+
+```python
+from pathlib import Path
+
+from mailroom_common.thresholds import check_sources, load_registry
+
+registry = load_registry("config/thresholds.yaml")    # refuses an entry without a reason
+registry.value("measures.scoring.list_match_threshold")  # 0.6
+registry.provisional_ids()                              # printed as provisional in every report
+check_sources(registry, Path("."))                      # [] while every source file agrees
+```
+
+`tests/test_thresholds_registry.py` (workspace root) also fails when a numeric leaf of the
+scoring profile, the review policy, the evidence rules, the derivation rules, the field
+contracts or the overlay import settings is neither registered nor a named exemption. Whole
+numbers read back as `int`, other numbers as `float`.
+
 ## Modules
 
 | Module | What it gives you |
@@ -48,6 +76,7 @@ list(iter_jsonl(Path("rows.jsonl")))                       # [{'n': 1}]
 | `errors` | `MailroomError` and its family (`ConfigError`, `IntegrityError`, `RegistryError`); every deliberate error carries a `code` and a `context` mapping |
 | `yamlio` | The one way to read YAML: duplicate keys and non-string keys are refused, `no`/`on`/`off` stay strings |
 | `config` | `ConfigModel`, `load_config`, `load_layered` (overlays), `deep_merge`, `config_hash` (stored on a run), optional `${VAR}` interpolation |
+| `thresholds` | The threshold registry (`config/thresholds.yaml`): `load_registry`, `Registry.value`, `Registry.provisional_ids`, `check_sources`, `registry_sha256` |
 | `hashing` | Canonical JSON and SHA-256 (`hash_obj`, `sha256_file`), byte-identical to `mailroom_record.hashing` (enforced by `tests/test_hashing_parity.py` at the workspace root) |
 | `jsonl` | Atomic JSONL append and rewrite; a streaming strict or tolerant reader with line numbers |
 | `ids`, `clock` | Sortable run ids, safe slugs for path segments, an injectable `Clock` so tests never sleep |

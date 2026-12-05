@@ -138,6 +138,8 @@ def loads_yaml(text: str, *, source: str = "<string>") -> Any:
         line = mark.line + 1 if mark is not None else None
         problem = getattr(exc, "problem", None) or str(exc)
         raise ConfigError(f"invalid YAML: {problem}", source=source, line=line) from exc
+    except ValueError as exc:  # an integer past Python's int conversion limit (3.11 and later)
+        raise ConfigError("invalid YAML: a number too large to read", source=source) from exc
 
 
 def load_yaml(path: str | Path) -> Any:

@@ -134,9 +134,9 @@ State of `main` at `208f8b1` (2026-12-04), and what each piece means for this pl
   plan adds no review cause and no pipeline stage. If a task adds a review cause, it adds it to the
   `review_causes` dictionary with its family, because the `legacy` stage contract scores 0 for any
   cause outside that dictionary.
-- **Threshold registry, fit and judge band (PRs #61, #67 and #68, open).** #61 adds
+- **Threshold registry, fit and judge band (PRs #61, #67 and #68, on `main` since 2026-12-05).** #61 adds
   `config/thresholds.yaml`, the one registry for every decision number, with the gold gate's
-  `gold_gate.*` policy entries; condition C's audit bar is read from there (after PR #61 merges).
+  `gold_gate.*` policy entries; condition C's audit bar is read from there (on `main` since #61).
   The owner's rulings on #68 (judge band fitted per class and per subclass, a 10% miss-rate bar per
   subclass, a small subclass pooled within its own class when `policy.judge_band_class_pool` is 1,
   never with another class, a subclass with no signal goes to human review while keeping that queue
@@ -154,7 +154,7 @@ State of `main` at `208f8b1` (2026-12-04), and what each piece means for this pl
   pull request; every later task's report step then reads pooled counts over `pool`,
   `calibration` and `dev` only, and held-out stays in its own per-set columns, deciding nothing
   apart from the replication test.
-- **Specialist prompts and draft field contracts (#32, open; ADR-0018 and ADR-0019 proposed).** #32
+- **Specialist prompts and draft field contracts (#32; ADR-0018 and ADR-0019 accepted 2026-12-05).** #32
   carries draft field contracts for this plan's merger and contract fields and generates the
   specialist prompts from the schemas and contracts. Task 9 starts from those drafts when #32 is on
   `main` (or reconciles with them field by field, recording each difference in its pull request
@@ -841,7 +841,7 @@ another thread owns this change, build on it instead.
 - Create: `config/clients/mailroom-dataset/label-transforms/rank-evaluation.yaml` (`min_known: 30`,
   `interval: wilson_95`; not part of the snapshot id); register `min_known` in
   `config/thresholds.yaml` with `source` and `key`, as the registry does for a number another
-  config file holds (after PR #61 merges)
+  config file holds (on `main` since #61)
 - Create: `packages/labels/src/mailroom_labels/transforms/ledger.py`, `evaluate.py`;
   `packages/labels/scripts/transform_ledger.py`, `maud_cuad_evidence.py`
 - Create (by the scripts): `docs/reports/labels/transform-ledger-<date>.{json,md}`,
