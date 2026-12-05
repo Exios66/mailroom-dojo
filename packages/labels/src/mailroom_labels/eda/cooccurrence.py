@@ -1,11 +1,10 @@
 """Presence co-occurrence: which items (fields or clauses) are present on the same documents.
 
-Everything works on ``PresenceRow``s: a document's subclass, the items present on it, and the
-items known on it (``None``: every item is known, as for CUAD clauses on an annotated contract
-or for document-level field presence). A pair or share is counted over the rows where every
-item involved is known.
+Everything works on ``PresenceRow``s: a document's subclass and the items present on it. Every
+row counts for every item (as for CUAD clauses on an annotated contract or for document-level
+field presence), so callers pass only the rows whose presence is known.
 
-- ``item_counts``: per item, present and known documents;
+- ``item_counts``: per item, present documents and all documents;
 - ``pair_stats``: for every pair of items whose share lies in ``[min_share, max_share]``, the
   documents with both, phi (the Pearson correlation of the two presence indicators) and lift
   (observed both over expected both); sorted by phi, highest first, then by name;
@@ -47,20 +46,11 @@ _PLACES = 4
 class PresenceRow:
     subclass: str
     present: frozenset[str]
-    #: The items known on the document; None when every item is.
-    known: frozenset[str] | None = None
-
-    def knows(self, *items: str) -> bool:
-        return self.known is None or all(i in self.known for i in items)
 
 
 def item_counts(rows: Sequence[PresenceRow], items: Iterable[str]) -> dict[str, tuple[int, int]]:
-    """``{item: (present, known)}``."""
-    out = {}
-    for item in sorted(items):
-        known = [r for r in rows if r.knows(item)]
-        out[item] = (sum(item in r.present for r in known), len(known))
-    return out
+    """``{item: (present, documents)}``."""
+    return {item: (sum(item in r.present for r in rows), len(rows)) for item in sorted(items)}
 
 
 def phi_and_lift(n11: int, n10: int, n01: int, n00: int) -> tuple[float | None, float | None]:
@@ -76,8 +66,6 @@ def phi_and_lift(n11: int, n10: int, n01: int, n00: int) -> tuple[float | None, 
 def _table(rows: Sequence[PresenceRow], a: str, b: str) -> tuple[int, int, int, int]:
     n11 = n10 = n01 = n00 = 0
     for r in rows:
-        if not r.knows(a, b):
-            continue
         pa, pb = a in r.present, b in r.present
         n11 += pa and pb
         n10 += pa and not pb

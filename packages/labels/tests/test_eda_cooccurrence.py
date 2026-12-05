@@ -1,7 +1,7 @@
 """mailroom_labels.eda.cooccurrence: phi, lift, pairs, clusters and within-subclass phi.
 
-Guards: phi and lift on tables with known answers; a pair counts only documents where both
-items are known and only items inside the share band; average linkage merges by mean phi and
+Guards: phi and lift on tables with known answers; a pair counts every row and only items
+inside the share band; average linkage merges by mean phi and
 gives the same clusters whatever order the pairs come in; within-subclass phi skips small
 subclasses.
 """
@@ -40,17 +40,18 @@ def test_phi_and_lift_on_known_tables(
     assert (None if got_lift is None else round(got_lift, 6)) == lift
 
 
-def test_a_pair_counts_only_known_documents_inside_the_share_band() -> None:
+def test_a_pair_lists_only_items_inside_the_share_band() -> None:
     rows = [
-        PresenceRow("s", frozenset({"a", "b"}), frozenset({"a", "b", "c"})),
-        PresenceRow("s", frozenset(), frozenset({"a", "b", "c"})),
-        PresenceRow("s", frozenset({"a"}), frozenset({"a"})),  # b unknown here: not in the a+b pair
-        PresenceRow("s", frozenset({"c"}), frozenset({"a", "b", "c"})),
+        PresenceRow("s", frozenset({"a", "b", "always"})),
+        PresenceRow("s", frozenset({"always"})),
+        PresenceRow("s", frozenset({"a", "always"})),
+        PresenceRow("s", frozenset({"c", "always"})),
     ]
-    pairs = pair_stats(rows, ["a", "b", "c", "never"], min_share=0.1, max_share=0.9)
+    pairs = pair_stats(rows, ["a", "b", "c", "never", "always"], min_share=0.1, max_share=0.9)
     ab = next(p for p in pairs if (p["a"], p["b"]) == ("a", "b"))
-    assert (ab["documents"], ab["both"]) == (3, 1)
-    assert all("never" not in (p["a"], p["b"]) for p in pairs)  # share 0 is outside the band
+    assert (ab["documents"], ab["both"]) == (4, 1)
+    listed = {i for p in pairs for i in (p["a"], p["b"])}
+    assert listed == {"a", "b", "c"}  # share 0 and share 1 are outside the band
 
 
 PAIRS = [
