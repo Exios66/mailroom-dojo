@@ -79,10 +79,11 @@ measures:
 policy:
   # The most a cutoff may send to review, as a share of the documents it is fitted on. The fit
   # takes the cheapest cutoff within it (predecessor lessons, 1e). Archiving everything always
-  # meets it, so a tight ceiling buys less review with more wrong archives: the fit flags each
-  # class where it binds, with the extra wrong archives and cost, and each out-of-fold breach.
+  # meets it, so a tight ceiling buys less review with more archives, which may include wrong
+  # ones: the fit flags each class where it binds, with the change in wrong archives and cost,
+  # and each out-of-fold breach.
   review_ceiling_share:
-    {value: 1.0, provisional: true, reason: "no ceiling until the owner sets one; 1.0 allows every document to be reviewed; a lower value that binds forces wrong archives, which the fit reports"}
+    {value: 1.0, provisional: true, reason: "no ceiling until the owner sets one; 1.0 allows every document to be reviewed; a lower value that binds forces more archives; the fit reports the change in wrong archives and cost"}
 
   # The review desk's QA spot check.
   desk.sample.rate:

@@ -34,7 +34,7 @@ rows, so a held-out row's own label never passes the gate for its fold.
 The review ceiling (``review_ceiling_share``, an owner-set policy) limits the share of a
 class's fitting rows a cutoff may send to review: the cheapest cutoff within it wins. Some
 cutoff always meets it (archiving every row reviews none), so a tight ceiling never fails; it
-lowers the cutoff and archives more, wrong documents included. When the cutoff within the
+lowers the cutoff and archives more, possibly wrong documents too. When the cutoff within the
 ceiling differs from the unconstrained cost-optimal one, the class is flagged
 ``ceiling_binds``, with the extra wrong archives and the extra mean cost the ceiling caused on
 the class's own rows (a pooled class reports its share of the pooled move, and is flagged only when
@@ -279,7 +279,7 @@ def cutoff_within_ceiling(rows: Sequence[FitRow], costs: Costs, review_ceiling_s
     """The cheapest cutoff whose review share on the scorable rows is at most the ceiling.
 
     One always exists: archiving every scorable row reviews none. So a tight ceiling never
-    fails; it moves the cutoff down and archives more, wrong documents included, which
+    fails; it moves the cutoff down and archives more, possibly wrong documents too, which
     :func:`cross_fit_by_class` reports as a binding ceiling. A ceiling of 1 allows every
     document to be reviewed, so it gives :func:`cutoff_at_min_cost`'s answer.
     """

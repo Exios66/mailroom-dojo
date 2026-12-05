@@ -588,7 +588,8 @@ the engine does. What the fit decides, and where its method lives:
 - A class gets no cutoff unless its score ranks safe documents above unsafe ones: the
   AUROC's one-sided lower bound must be above `method.signal_min_auroc_lower`.
 - An owner-set review ceiling (`policy.review_ceiling_share`) can lower a cutoff; the
-  fitted file flags when it binds and the extra wrong archives it forces.
+  fitted file flags when it binds, with the change in wrong archives and cost that it causes
+  (a binding ceiling archives more, but not necessarily more wrong documents).
 - Each class also reports the out-of-fold missed-field rate (archives that missed a key field,
   per archive) with its bound; the projections per million add QA spot checks
   (`policy.desk.sample.rate` of the archives) and human reviews (flagged plus spot checks),
