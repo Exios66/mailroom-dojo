@@ -323,8 +323,11 @@ def train_classifier(
     """Train on ``texts`` with their ``labels`` (two or more distinct labels).
 
     The vocabulary and document frequencies come from these texts only. The temperature is
-    fitted on out-of-fold logits: each document is scored by a model trained without its fold
-    (folds dealt from ``settings.seed``), so the confidence is not fitted on what the model saw.
+    fitted on out-of-fold logits: each document is scored by weights trained without its fold
+    (folds dealt from ``settings.seed``), so the confidence is not fitted on labels the weights
+    saw. The vocabulary and IDF are built once from every training text, without labels, and the
+    fold models share them, so the out-of-fold scores (and ``out_of_fold_accuracy``) carry that
+    label-free overlap and may read slightly optimistic.
     """
     if len(texts) != len(labels):
         raise ValueError("texts and labels must have the same length")

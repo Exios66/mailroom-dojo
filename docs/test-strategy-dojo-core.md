@@ -328,7 +328,7 @@ class, never dataset text).
 |:---|:---|
 | It learns separable classes and ranks labels best first | `test_learns_separable_classes_and_ranks_best_first` |
 | Training is deterministic and the model file round-trips | `test_training_is_deterministic_and_the_model_file_round_trips` |
-| Confidence is calibrated out of fold, not on what the model saw | `test_temperature_is_fitted_out_of_fold_so_noise_labels_give_low_confidence` |
+| Confidence is calibrated on out-of-fold weights, not on labels the weights saw (the label-free vocabulary and IDF are shared across folds) | `test_temperature_is_fitted_out_of_fold_so_noise_labels_give_low_confidence` |
 | Every fold holds documents, so no logit is left at zero | `test_every_fold_holds_documents_so_the_temperature_is_never_fitted_on_zeros` |
 | A model file that does not fit is refused, naming the field and never its value | `test_refuses_a_model_file_that_does_not_fit` (13 cases) |
 | The out-of-fold accuracy carries its Wilson interval and count | `test_out_of_fold_accuracy_carries_its_wilson_interval_and_count`, and the train print in the command test |
