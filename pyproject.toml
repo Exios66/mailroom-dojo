@@ -94,7 +94,7 @@ module = ["pyarrow", "pyarrow.*", "zstandard", "duckdb", "mailroom_record", "mai
 ignore_missing_imports = true
 
 [tool.codespell]
-skip = "./.venv,./.git,*.egg-info,./build,./dist,*.parquet,*.zst,*.lock,./labels/*/*.jsonl,./packages/dojo/tests/fixtures,./tools/wiki/vendor,./knowledge/_meta/graph"
+skip = "./.venv,./.git,*.egg-info,./build,./dist,*.parquet,*.zst,*.lock,./labels/*/*.jsonl,./packages/dojo/tests/fixtures,./tools/wiki/vendor,./knowledge/_meta/graph,./docs/label-roadmap/*/silver_promotion_queue*.csv"
 check-filenames = true
 # `caf` is the start of the byte escape in b"caf\xe9" (a non-UTF-8 test input).
 # `unparseable`: the word the labels package's and the Dojo's own messages use. `nd`: the "2nd"
