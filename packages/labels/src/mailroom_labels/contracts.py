@@ -16,6 +16,14 @@ vocabulary in its order, a credit list that does not start at 1 or that rises, t
 valid Unicode, or an unknown key. Every problem is listed in one ``ConfigError``; the loaded
 mappings are read-only.
 
+A field the owner has ruled out of the contracts is named under the top-level ``withheld``
+mapping, ``<class>.<field>`` to one line giving the ruling and how the field can return. The
+loader refuses a withheld key that is not a profile field, a blank reason, and a field that is
+both withheld and contracted. ``missing_contracts`` counts a withheld field as accounted for, so
+a coverage check (every candidate the field evidence report names has a contract) passes on it
+only while the owner's ruling is on record in the file, and fails on any other field without a
+contract.
+
 The evidence rules read only each contract's ``scale``
 (``mailroom_labels.evidence_rules.load_contract_scales``); this module reads the rest.
 """
@@ -37,7 +45,7 @@ from mailroom_labels.profile import ClientProfile, load_unique_yaml
 SCHEMA = "mailroom-labels/field-contracts/v1"
 STATUSES = ("provisional", "approved")
 
-_TOP_KEYS = {"schema", "version", "status", "design", "sources", "type_rules", "contracts"}
+_TOP_KEYS = {"schema", "version", "status", "design", "sources", "type_rules", "contracts", "withheld"}
 _SOURCE_KEYS = {"repository", "commit", "path", "note"}
 _CONTRACT_REQUIRED = ("type", "what", "source", "empty", "normalisation", "lessons")
 _SCALE_KEYS = {"scale", "levels", "rating_method", "scoring"}
@@ -131,6 +139,9 @@ class FieldContracts:
     sources: Mapping[str, Mapping[str, str]]
     type_rules: Mapping[str, str]
     contracts: Mapping[str, FieldContract]
+    withheld: Mapping[str, str]
+    """``<class>.<field>`` keys the owner ruled out of the contracts, each with its one-line
+    reason (the ruling and how the field can return); none of them has a contract."""
 
     def get(self, doc_class: str, field: str) -> FieldContract | None:
         return self.contracts.get(f"{doc_class}.{field}")
@@ -404,6 +415,7 @@ def parse_contracts(
         if contract.type not in type_rules:
             problems.append(f"contracts.{key}.type: no type_rules entry for {contract.type!r}")
         contracts[contract.key] = contract
+    withheld = _withheld(raw.get("withheld", {}), profile, contracts_raw, problems)
     if problems:
         raise ConfigError(path, problems)
     return FieldContracts(
@@ -413,7 +425,35 @@ def parse_contracts(
         sources=MappingProxyType(sources),
         type_rules=MappingProxyType(type_rules),
         contracts=MappingProxyType(contracts),
+        withheld=MappingProxyType(withheld),
     )
+
+
+def _withheld(
+    raw: Any, profile: ClientProfile, contracts_raw: Mapping[Any, Any], problems: list[str]
+) -> dict[str, str]:
+    """The ``withheld`` mapping: each key a ``<class>.<field>`` of the profile with no contract
+    in this file, each value the one-line reason. Optional; absent means none is withheld."""
+    if not isinstance(raw, Mapping):
+        problems.append("withheld: must map <class>.<field> to the owner's ruling that withholds it")
+        return {}
+    out: dict[str, str] = {}
+    for key, reason in raw.items():
+        if not (isinstance(key, str) and key.count(".") == 1):
+            problems.append(f"withheld: key {_show(key)} must be <class>.<field>")
+            continue
+        doc_class, field = key.split(".")
+        spec = profile.classes.get(doc_class)
+        if spec is None or field not in spec.fields:
+            problems.append(f"withheld.{key}: the profile has no such class and field")
+            continue
+        if key in contracts_raw:
+            problems.append(f"withheld.{key}: a withheld field has no contract; remove one of the two")
+            continue
+        text = _text(reason, f"withheld.{key}", problems)
+        if text:
+            out[key] = text
+    return out
 
 
 def load_contracts(path: Path | str, profile: ClientProfile) -> FieldContracts:
@@ -428,5 +468,6 @@ def load_contracts(path: Path | str, profile: ClientProfile) -> FieldContracts:
 
 
 def missing_contracts(contracts: FieldContracts, keys: Iterable[str]) -> list[str]:
-    """The ``<class>.<field>`` keys among ``keys`` that have no contract, sorted."""
-    return sorted(k for k in set(keys) if k not in contracts.contracts)
+    """The ``<class>.<field>`` keys among ``keys`` that have no contract and are not withheld by
+    an owner's ruling recorded in the file (``FieldContracts.withheld``), sorted."""
+    return sorted(k for k in set(keys) if k not in contracts.contracts and k not in contracts.withheld)
