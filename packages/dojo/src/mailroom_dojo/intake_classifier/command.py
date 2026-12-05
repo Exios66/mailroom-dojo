@@ -1,0 +1,168 @@
+"""``mailroom-dojo intake-classifier``: train, diagnose and cross-check, offline (issue #79).
+
+::
+
+    mailroom-dojo intake-classifier train --docs <docs.jsonl> --out <model.json>
+        [--level class|subclass] [--splits <assignments.jsonl>]
+    mailroom-dojo intake-classifier diagnose --model <model.json> --docs <docs.jsonl>
+        [--set dev] [--top-k 3] [--splits ...] [--out <report.json>]
+    mailroom-dojo intake-classifier disagree --model <model.json> --docs <docs.jsonl>
+        --sorter <answers.jsonl> [--set dev] [--min-confidence 0] [--allow-unpaired]
+        [--splits ...] [--out <report.json>]
+
+Training reads ``pool`` and ``calibration``; the other two read one of ``dev``,
+``calibration`` or ``pool``. Held-out is refused (:mod:`.inputs`). Reports are JSON with the
+hashes of every input; they hold counts, rates, labels and document ids, never document text.
+The model file holds words from the training documents' vocabulary, so it is kept out of git.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+from typing import Any
+
+from mailroom_common.errors import ConfigError
+from mailroom_common.hashing import canonical_json, sha256_file
+from mailroom_common.jsonl import parse_json
+
+from .. import fit as fitting
+from .diagnostics import diagnose
+from .disagreement import disagreement_report
+from .inputs import (
+    EVALUATION_SETS,
+    TRAINING_SETS,
+    label_of,
+    read_documents,
+    read_sorter_answers,
+    refuse_held_out_ids,
+    select,
+)
+from .model import IntakeClassifier, train_classifier
+
+__all__ = ["add_parser", "run"]
+
+
+def add_parser(commands: Any, default_splits: str) -> None:
+    """Add the ``intake-classifier`` command and its three subcommands."""
+    command = commands.add_parser(
+        "intake-classifier", help="offline intake classifier and sorter cross-check"
+    )
+    actions = command.add_subparsers(dest="action", required=True)
+
+    train = actions.add_parser("train", help="train on pool and calibration")
+    train.add_argument("--docs", required=True, help="documents, JSON Lines with their text")
+    train.add_argument("--out", required=True, help="the model file to write (keep it out of git)")
+    train.add_argument("--level", choices=("class", "subclass"), default="class")
+    train.add_argument("--splits", default=default_splits, help="the split assignments")
+
+    for name, text in (
+        ("diagnose", "score the model on one split"),
+        ("disagree", "flag sorter disagreements"),
+    ):
+        action = actions.add_parser(name, help=text)
+        action.add_argument("--model", required=True, help="a model file written by train")
+        action.add_argument("--docs", required=True, help="documents, JSON Lines with their text")
+        action.add_argument("--set", choices=sorted(EVALUATION_SETS), default="dev", dest="split_set")
+        action.add_argument("--splits", default=default_splits, help="the split assignments")
+        action.add_argument("--out", help="also write the JSON report here")
+        if name == "diagnose":
+            action.add_argument("--top-k", type=int, default=3)
+        else:
+            action.add_argument("--sorter", required=True, help="sorter answers, JSON Lines")
+            action.add_argument("--min-confidence", type=float, default=0.0)
+            action.add_argument("--allow-unpaired", action="store_true")
+
+
+def _refuse_output_over_input(arguments: argparse.Namespace) -> None:
+    named = [("--docs", arguments.docs), ("--splits", arguments.splits)]
+    named += [("retired list", str(path)) for path in fitting.split_files(arguments.splits)[1:]]
+    for flag in ("model", "sorter"):
+        if getattr(arguments, flag, None) is not None:
+            named.append((f"--{flag}", getattr(arguments, flag)))
+    out = getattr(arguments, "out", None)
+    if out is None:
+        return
+    for flag, path in named:
+        if Path(out).resolve() == Path(path).resolve():
+            raise ConfigError(f"--out names the same file as {flag}")
+
+
+def _load_model(path: str) -> IntakeClassifier:
+    try:
+        return IntakeClassifier.from_dict(parse_json(Path(path).read_bytes()))
+    except ValueError as error:
+        raise ConfigError(f"not a usable model file: {error}", path=path) from error
+
+
+def _report_text(report: dict[str, Any]) -> str:
+    return json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\n"
+
+
+def _inputs(arguments: argparse.Namespace) -> dict[str, str]:
+    hashes = {"docs": sha256_file(arguments.docs), "splits": fitting.splits_sha256(arguments.splits)}
+    if getattr(arguments, "model", None) is not None:
+        hashes["model_file"] = sha256_file(arguments.model)
+    if getattr(arguments, "sorter", None) is not None:
+        hashes["sorter"] = sha256_file(arguments.sorter)
+    return hashes
+
+
+def _train(arguments: argparse.Namespace) -> int:
+    assignments, retired = fitting.read_splits(arguments.splits)
+    documents = select(read_documents(arguments.docs), assignments, retired, TRAINING_SETS)
+    if not documents:
+        raise ConfigError("no training document (pool or calibration) is in --docs")
+    model = train_classifier([d.text for d in documents], [label_of(d, arguments.level) for d in documents])
+    fitting.write_text_atomic(canonical_json(model.to_dict()).decode("utf-8") + "\n", arguments.out)
+    print(
+        f"wrote {arguments.out}: {model.training_documents} documents, {len(model.labels)} labels, "
+        f"out-of-fold accuracy {model.out_of_fold_accuracy:.3f}, temperature {model.temperature:.3f}, "
+        f"model {model.content_hash[:12]}"
+    )
+    return 0
+
+
+def _evaluate(arguments: argparse.Namespace) -> int:
+    model = _load_model(arguments.model)
+    level = "subclass" if any("/" in label for label in model.labels) else "class"
+    assignments, retired = fitting.read_splits(arguments.splits)
+    documents = select(read_documents(arguments.docs), assignments, retired, frozenset({arguments.split_set}))
+    if not documents:
+        raise ConfigError(f"no {arguments.split_set} document is in --docs")
+    predictions = model.predict([d.text for d in documents])
+    report: dict[str, Any] = {
+        "set": arguments.split_set,
+        "level": level,
+        "model": model.content_hash,
+        "inputs": _inputs(arguments),
+    }
+    if arguments.action == "diagnose":
+        truths = [label_of(d, level) for d in documents]
+        report["diagnostics"] = diagnose(predictions, truths, model.labels, top_k=arguments.top_k).to_dict()
+    else:
+        sorter = read_sorter_answers(arguments.sorter)
+        refuse_held_out_ids(sorter, assignments, retired, "--sorter")
+        by_id = {d.document_id: p for d, p in zip(documents, predictions, strict=True)}
+        truth = {d.document_id: d.doc_class for d in documents}
+        report["disagreement"] = disagreement_report(
+            by_id,
+            sorter,
+            truth,
+            min_confidence=arguments.min_confidence,
+            allow_unpaired=arguments.allow_unpaired,
+        ).to_dict()
+    text = _report_text(report)
+    if arguments.out is not None:
+        fitting.write_text_atomic(text, arguments.out)
+    print(text, end="")
+    return 0
+
+
+def run(arguments: argparse.Namespace) -> int:
+    """Run one ``intake-classifier`` subcommand; returns the exit status."""
+    _refuse_output_over_input(arguments)
+    if arguments.action == "train":
+        return _train(arguments)
+    return _evaluate(arguments)

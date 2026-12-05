@@ -1,0 +1,122 @@
+"""The intake classifier's input files, and the split rule that keeps held-out documents out.
+
+* Documents: JSON Lines, one object per document with string ``document_id``, ``doc_class``,
+  ``doc_subclass`` and ``doc_text`` (built locally from the pinned dataset; never committed).
+* Sorter answers: JSON Lines with string ``document_id`` and ``doc_class`` (a sorter run's
+  class per document).
+* Split assignments: the committed runbook-v2 file, read by :func:`mailroom_dojo.fit.read_splits`.
+
+Training reads ``pool`` and ``calibration`` (``pool`` alone holds two of the five classes).
+Diagnostics and the disagreement check read one of ``dev``, ``calibration`` or ``pool``.
+``heldout`` and the retired held-out documents are refused everywhere: no flag opens them
+(``.claude/rules/label-work.md``). Errors name the file and row, never a document's text.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
+
+from mailroom_common.errors import ConfigError, IntegrityError
+from mailroom_common.jsonl import iter_jsonl
+
+__all__ = [
+    "EVALUATION_SETS",
+    "TRAINING_SETS",
+    "Document",
+    "label_of",
+    "read_documents",
+    "read_sorter_answers",
+    "refuse_held_out_ids",
+    "select",
+]
+
+#: The sets training reads.
+TRAINING_SETS = frozenset({"pool", "calibration"})
+#: The sets diagnostics and the disagreement check may read, one at a time.
+EVALUATION_SETS = frozenset({"dev", "calibration", "pool"})
+_HELD_OUT = "heldout"
+
+
+@dataclass(frozen=True)
+class Document:
+    document_id: str
+    doc_class: str
+    doc_subclass: str
+    text: str = ""
+
+
+def label_of(document: Document, level: str) -> str:
+    """The label the classifier learns: the class, or ``class/subclass``."""
+    if level == "class":
+        return document.doc_class
+    if level == "subclass":
+        return f"{document.doc_class}/{document.doc_subclass}"
+    raise ValueError("level must be 'class' or 'subclass'")
+
+
+def _rows(path: Path, keys: tuple[str, ...]) -> Iterable[tuple[int, dict[str, str]]]:
+    try:
+        for number, data in enumerate(iter_jsonl(path), start=1):
+            if not isinstance(data, dict) or any(not isinstance(data.get(key), str) for key in keys):
+                raise ConfigError(f"each row needs string {', '.join(keys)}", path=str(path), row=number)
+            yield number, data
+    except IntegrityError as error:
+        raise ConfigError("not valid JSON Lines", **error.context) from error
+
+
+def read_documents(path: str | Path) -> list[Document]:
+    """Every document row; an id given twice is refused."""
+    documents: list[Document] = []
+    seen: set[str] = set()
+    for number, data in _rows(Path(path), ("document_id", "doc_class", "doc_subclass", "doc_text")):
+        if data["document_id"] in seen:
+            raise ConfigError("a document id is given twice", path=str(path), row=number)
+        seen.add(data["document_id"])
+        documents.append(
+            Document(data["document_id"], data["doc_class"], data["doc_subclass"], data["doc_text"])
+        )
+    return documents
+
+
+def read_sorter_answers(path: str | Path) -> dict[str, str]:
+    """The sorter's class per document id; an id given twice is refused."""
+    answers: dict[str, str] = {}
+    for number, data in _rows(Path(path), ("document_id", "doc_class")):
+        if data["document_id"] in answers:
+            raise ConfigError("a document id is given twice", path=str(path), row=number)
+        answers[data["document_id"]] = data["doc_class"]
+    return answers
+
+
+def select(
+    documents: Iterable[Document],
+    assignments: Mapping[str, str],
+    retired: frozenset[str],
+    sets: frozenset[str],
+) -> list[Document]:
+    """The documents assigned to one of ``sets``, in input order.
+
+    Asking for ``heldout`` is refused. A document with no assignment is left out, as is every
+    held-out or retired document, whatever ``sets`` says.
+    """
+    if _HELD_OUT in sets:
+        raise ConfigError("the held-out split is never read by the intake classifier")
+    unknown = sets - (TRAINING_SETS | EVALUATION_SETS)
+    if unknown:
+        raise ConfigError(f"unknown split set: {', '.join(sorted(unknown))}")
+    return [
+        document
+        for document in documents
+        if document.document_id not in retired and assignments.get(document.document_id) in sets
+    ]
+
+
+def refuse_held_out_ids(
+    ids: Iterable[str], assignments: Mapping[str, str], retired: frozenset[str], source: str
+) -> None:
+    """Refuse an input that names any held-out or retired document (counted, ids not printed)."""
+    count = sum(1 for doc_id in ids if doc_id in retired or assignments.get(doc_id) == _HELD_OUT)
+    if count:
+        raise ConfigError(f"{source} names {count} held-out documents; held-out is never read here")

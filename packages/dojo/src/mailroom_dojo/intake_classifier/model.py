@@ -1,0 +1,286 @@
+"""A small bag-of-words classifier of document class or subclass, for offline checks only.
+
+TF-IDF over the first ``max_chars`` characters, then a softmax regression trained by plain
+gradient descent, then one temperature fitted on out-of-fold logits so the reported
+confidence means what it says. It runs on CPU in milliseconds and makes no model call. It
+is a diagnostic beside the sorter (issue #79), never an input to a prompt.
+
+Everything is a pure function of its inputs and the settings: the fold assignment comes from
+``settings.seed``, there is no clock, no environment variable and no file access here.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from collections import Counter
+from collections.abc import Sequence
+from dataclasses import asdict, dataclass, field
+from typing import Any
+
+import numpy as np
+
+from mailroom_common.hashing import hash_obj
+
+__all__ = [
+    "ClassifierSettings",
+    "IntakeClassifier",
+    "Prediction",
+    "tokenize",
+    "train_classifier",
+]
+
+_WORD = re.compile(r"[a-z]{2,}")
+#: The temperatures tried when fitting; a fixed log grid keeps the fit deterministic.
+_TEMPERATURES = tuple(
+    math.exp(math.log(0.05) + (math.log(20.0) - math.log(0.05)) * i / 199) for i in range(200)
+)
+
+
+@dataclass(frozen=True)
+class ClassifierSettings:
+    """What the classifier reads and how it is trained. Hashed into the model."""
+
+    max_chars: int = 8000
+    min_doc_freq: int = 3
+    vocab_size: int = 5000
+    steps: int = 500
+    learning_rate: float = 5.0
+    l2: float = 1e-4
+    folds: int = 5
+    seed: int = 20261118
+
+    def __post_init__(self) -> None:
+        for name in ("max_chars", "min_doc_freq", "vocab_size", "steps", "folds"):
+            value = getattr(self, name)
+            if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+                raise ValueError(f"{name} must be a positive integer")
+        if self.folds < 2:
+            raise ValueError("folds must be at least 2")
+        for name in ("learning_rate", "l2"):
+            value = getattr(self, name)
+            if (
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not math.isfinite(value)
+                or value < 0
+            ):
+                raise ValueError(f"{name} must be a finite number, zero or more")
+        if self.learning_rate == 0:
+            raise ValueError("learning_rate must be above zero")
+
+
+@dataclass(frozen=True)
+class Prediction:
+    """One document's prediction: the top label, its calibrated and raw probability, and the
+    ranked labels (best first) with calibrated probabilities."""
+
+    label: str
+    confidence: float
+    raw_confidence: float
+    ranked: tuple[tuple[str, float], ...]
+
+    def in_top(self, label: str, k: int) -> bool:
+        """Whether ``label`` is among the ``k`` best-ranked labels."""
+        return any(name == label for name, _ in self.ranked[:k])
+
+
+def tokenize(text: str, max_chars: int) -> list[str]:
+    """The lowercase words of two or more letters in the first ``max_chars`` characters."""
+    return _WORD.findall(text[:max_chars].lower())
+
+
+def _softmax(scores: np.ndarray) -> np.ndarray:
+    shifted = scores - scores.max(axis=1, keepdims=True)
+    exp = np.exp(shifted)
+    result: np.ndarray = exp / exp.sum(axis=1, keepdims=True)
+    return result
+
+
+def _matrix(tokens: Sequence[Sequence[str]], vocabulary: Sequence[str], idf: np.ndarray) -> np.ndarray:
+    column = {word: j for j, word in enumerate(vocabulary)}
+    counts = np.zeros((len(tokens), len(vocabulary)))
+    for row, words in enumerate(tokens):
+        for word in words:
+            j = column.get(word)
+            if j is not None:
+                counts[row, j] += 1
+    weighted = np.log1p(counts) * idf
+    norms = np.linalg.norm(weighted, axis=1, keepdims=True).clip(min=1e-12)
+    result: np.ndarray = weighted / norms
+    return result
+
+
+def _vocabulary(
+    tokens: Sequence[Sequence[str]], settings: ClassifierSettings
+) -> tuple[tuple[str, ...], np.ndarray]:
+    doc_freq = Counter(word for words in tokens for word in set(words))
+    kept = sorted(
+        (w for w, n in doc_freq.items() if n >= settings.min_doc_freq), key=lambda w: (-doc_freq[w], w)
+    )
+    vocabulary = tuple(kept[: settings.vocab_size])
+    idf = np.log((1 + len(tokens)) / (1 + np.array([doc_freq[w] for w in vocabulary], dtype=float))) + 1
+    return vocabulary, idf
+
+
+def _fit(
+    x: np.ndarray, y: np.ndarray, classes: int, settings: ClassifierSettings
+) -> tuple[np.ndarray, np.ndarray]:
+    weights = np.zeros((x.shape[1], classes))
+    bias = np.zeros(classes)
+    target = np.eye(classes)[y]
+    for _ in range(settings.steps):
+        gradient = (_softmax(x @ weights + bias) - target) / len(x)
+        weights -= settings.learning_rate * (x.T @ gradient + settings.l2 * weights)
+        bias -= settings.learning_rate * gradient.sum(axis=0)
+    return weights, bias
+
+
+def _fit_temperature(logits: np.ndarray, y: np.ndarray) -> float:
+    """The grid temperature with the lowest negative log-likelihood (ties to the first, lowest)."""
+    best_loss, best = math.inf, 1.0
+    rows = np.arange(len(y))
+    for temperature in _TEMPERATURES:
+        loss = float(-np.log(_softmax(logits / temperature)[rows, y].clip(1e-12)).mean())
+        if loss < best_loss:
+            best_loss, best = loss, temperature
+    return best
+
+
+@dataclass(frozen=True)
+class IntakeClassifier:
+    """A trained classifier. Build it with :func:`train_classifier` or :meth:`from_dict`."""
+
+    labels: tuple[str, ...]
+    vocabulary: tuple[str, ...]
+    idf: tuple[float, ...]
+    weights: tuple[tuple[float, ...], ...]
+    bias: tuple[float, ...]
+    temperature: float
+    out_of_fold_accuracy: float
+    training_documents: int
+    settings: ClassifierSettings = field(default_factory=ClassifierSettings)
+
+    def _logits(self, texts: Sequence[str]) -> np.ndarray:
+        tokens = [tokenize(text, self.settings.max_chars) for text in texts]
+        x = _matrix(tokens, self.vocabulary, np.array(self.idf))
+        result: np.ndarray = x @ np.array(self.weights).reshape(
+            len(self.vocabulary), len(self.labels)
+        ) + np.array(self.bias)
+        return result
+
+    def predict(self, texts: Sequence[str]) -> list[Prediction]:
+        """One :class:`Prediction` per text, in order."""
+        if not texts:
+            return []
+        logits = self._logits(texts)
+        calibrated = _softmax(logits / self.temperature)
+        raw = _softmax(logits)
+        predictions = []
+        for row in range(len(texts)):
+            order = sorted(range(len(self.labels)), key=lambda j: (-calibrated[row, j], j))
+            best = order[0]
+            predictions.append(
+                Prediction(
+                    label=self.labels[best],
+                    confidence=float(calibrated[row, best]),
+                    raw_confidence=float(raw[row, best]),
+                    ranked=tuple((self.labels[j], float(calibrated[row, j])) for j in order),
+                )
+            )
+        return predictions
+
+    def to_dict(self) -> dict[str, Any]:
+        """A JSON-ready form; :meth:`from_dict` reads it back exactly."""
+        return {
+            "schema": "mailroom-dojo/intake-classifier/v1",
+            "labels": list(self.labels),
+            "vocabulary": list(self.vocabulary),
+            "idf": list(self.idf),
+            "weights": [list(row) for row in self.weights],
+            "bias": list(self.bias),
+            "temperature": self.temperature,
+            "out_of_fold_accuracy": self.out_of_fold_accuracy,
+            "training_documents": self.training_documents,
+            "settings": asdict(self.settings),
+        }
+
+    @property
+    def content_hash(self) -> str:
+        """The SHA-256 of the canonical JSON of :meth:`to_dict`."""
+        return hash_obj(self.to_dict())
+
+    @classmethod
+    def from_dict(cls, data: Any) -> IntakeClassifier:
+        """Read :meth:`to_dict`'s form. A wrong schema or a shape that does not fit is a ``ValueError``."""
+        if not isinstance(data, dict) or data.get("schema") != "mailroom-dojo/intake-classifier/v1":
+            raise ValueError("not an intake classifier (schema mailroom-dojo/intake-classifier/v1)")
+        try:
+            settings = ClassifierSettings(**data["settings"])
+            labels = tuple(str(label) for label in data["labels"])
+            vocabulary = tuple(str(word) for word in data["vocabulary"])
+            idf = tuple(float(value) for value in data["idf"])
+            weights = tuple(tuple(float(value) for value in row) for row in data["weights"])
+            bias = tuple(float(value) for value in data["bias"])
+            temperature = float(data["temperature"])
+            accuracy = float(data["out_of_fold_accuracy"])
+            documents = int(data["training_documents"])
+        except (KeyError, TypeError) as error:
+            raise ValueError(f"intake classifier field missing or malformed: {error}") from error
+        if len(set(labels)) != len(labels) or len(labels) < 2:
+            raise ValueError("an intake classifier needs two or more distinct labels")
+        if len(idf) != len(vocabulary) or len(weights) != len(vocabulary) or len(bias) != len(labels):
+            raise ValueError("intake classifier shapes do not fit its vocabulary and labels")
+        if any(len(row) != len(labels) for row in weights):
+            raise ValueError("intake classifier shapes do not fit its vocabulary and labels")
+        if not math.isfinite(temperature) or temperature <= 0:
+            raise ValueError("intake classifier temperature must be a finite number above zero")
+        return cls(labels, vocabulary, idf, weights, bias, temperature, accuracy, documents, settings)
+
+
+def train_classifier(
+    texts: Sequence[str], labels: Sequence[str], settings: ClassifierSettings | None = None
+) -> IntakeClassifier:
+    """Train on ``texts`` with their ``labels`` (two or more distinct labels).
+
+    The vocabulary and document frequencies come from these texts only. The temperature is
+    fitted on out-of-fold logits: each document is scored by a model trained without its fold
+    (folds dealt from ``settings.seed``), so the confidence is not fitted on what the model saw.
+    """
+    settings = settings or ClassifierSettings()
+    if len(texts) != len(labels):
+        raise ValueError("texts and labels must have the same length")
+    names = tuple(sorted(set(labels)))
+    if len(names) < 2:
+        raise ValueError("training needs two or more distinct labels")
+    if len(texts) < settings.folds:
+        raise ValueError("training needs at least as many documents as folds")
+    index = {name: j for j, name in enumerate(names)}
+    y = np.array([index[label] for label in labels])
+    tokens = [tokenize(text, settings.max_chars) for text in texts]
+    vocabulary, idf = _vocabulary(tokens, settings)
+    if not vocabulary:
+        raise ValueError("no word reaches the minimum document frequency")
+    x = _matrix(tokens, vocabulary, idf)
+    fold = np.random.default_rng(settings.seed).integers(0, settings.folds, len(texts))
+    out_of_fold = np.zeros((len(texts), len(names)))
+    for k in range(settings.folds):
+        held = fold == k
+        if not held.any() or held.all():
+            continue
+        weights_k, bias_k = _fit(x[~held], y[~held], len(names), settings)
+        out_of_fold[held] = x[held] @ weights_k + bias_k
+    temperature = _fit_temperature(out_of_fold, y)
+    oof_accuracy = float((out_of_fold.argmax(axis=1) == y).mean())
+    weights, bias = _fit(x, y, len(names), settings)
+    return IntakeClassifier(
+        labels=names,
+        vocabulary=vocabulary,
+        idf=tuple(float(value) for value in idf),
+        weights=tuple(tuple(float(value) for value in row) for row in weights),
+        bias=tuple(float(value) for value in bias),
+        temperature=temperature,
+        out_of_fold_accuracy=round(oof_accuracy, 6),
+        training_documents=len(texts),
+        settings=settings,
+    )
