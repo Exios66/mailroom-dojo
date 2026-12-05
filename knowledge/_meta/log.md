@@ -209,3 +209,74 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
 - [[syn-work-in-progress]]: the #27 row is gone; rows for #32, #34 and #35; #16 at
   `aa68d12`; the first MAUD and CUAD plan branch marked as superseded by #35
   (inferred); the prompts checkpoint branch superseded only if ADR-0018 is accepted (#32).
+
+## [2026-12-04] ingest | main after #64, #34, #53, #44 and #18
+
+- Ref `origin/main` at `5a056bf` (`git fetch origin main`, then `make wiki`); the last
+  ingest was at `551bcad`.
+- `make wiki`: 2 new source pages (the roadmap-trackers rule from #34 and the Mailroom MCP
+  gateway design from #44); the package, config, task, label and source pages refreshed to
+  `5a056bf` (#53's Dojo changes and #18's desk D2 and D3). Lint: 0 issues.
+- [[syn-review-desk]]: D2 and D3 done (#18). [[syn-workspace-overview]] names the
+  roadmap-trackers rule. [[syn-dojo]]: a G3 line (#53). [[syn-core-extraction-schemas]]: G3 done (#53); threshold task 1
+  is #61.
+- Open PRs listed from GitHub at about 09:20 UTC: #16, #17, #32, #35, #60, #61, #62, #63,
+  #65. `git merge-tree` against `main`: #16 conflicts in `docs/adr/README.md`, #35 in
+  `docs/plans/README.md`, #62 in `CLAUDE.md`, #60 in this wiki's work-in-progress page;
+  the rest merge cleanly. Against this refresh, #60 and #61 conflict in the
+  work-in-progress page.
+- [[syn-work-in-progress]]: rows for #18 and #44 gone (merged); rows added for #60, #61,
+  #62, #63 and #65; the earlier thresholds branch marked superseded by #61 (inferred).
+
+## [2026-12-04] ingest | main after #60
+
+- Ref `origin/main` at `44336b3` (`git fetch origin`, `git merge origin/main`, then `make wiki`).
+- `make wiki`: a source page for the predecessor lessons design; the dictionaries pages pick up
+  `review_cause_families`.
+- [[syn-work-in-progress]]: the #60 row gone (merged); rows added for #67 and #68 (stacked on
+  #61 and #67); heads refreshed for #16, #35 and #65 from GitHub at about 17:30 UTC.
+  `git merge-tree` against `main`: #16, #61, #67 and #68 conflict in this page; #62 in
+  `CLAUDE.md`; #67 and #68 also in Dojo docs; #17, #32, #35, #63 and #65 merge cleanly.
+
+## [2026-12-04] ingest | main after #65
+
+- Ref `origin/main` at `90651bc` (`git fetch origin`, `git merge origin/main`, then `make wiki`).
+- `make wiki`: pages pick up the stage contract checker `mailroom_common.contracts`, the
+  `legacy` contract under `config/contracts/` and `scripts/check_stage_contracts.py` (#65).
+- [[syn-work-in-progress]]: the #65 row gone (merged); rows added for #66 and #69; heads
+  refreshed for #16, #61, #67 and #68 from GitHub at about 19:15 UTC; #68 is no longer a draft.
+
+## [2026-12-04] ingest | main after #16 and #35
+
+- Ref `origin/main` at `2b94334` (`git fetch origin`, a new branch from it, then `make wiki`).
+- `make wiki`: source pages for the engine plan, ADR-0013, ADR-0014, the engine README and test
+  strategy, the design integration notes, the archive integration design, the launcher operator
+  tools plan (#16) and the MAUD and CUAD build plan (#35); `planned-engine` became [[pkg-engine]].
+- [[syn-package-architecture]] and [[syn-workspace-overview]] point at [[pkg-engine]];
+  [[syn-core-extraction-schemas]] names the build plan and its Task 0 and Task 10.
+- [[syn-package-architecture]]: seven `depends-on` edges, the engine's three included.
+  [[syn-requirements-map]]: the table re-read from the generated `serves` edges, adding the
+  engine, launcher operator tools, core extraction schema and MCP gateway plans; fourteen ADRs.
+- [[syn-work-in-progress]]: the #16, #35 and #66 rows gone (merged); heads refreshed from GitHub
+  at about 21:30 UTC (#67 at `fef0c2a` reads `calibration`; #68 still `dev`). `git merge-tree`
+  against `2b94334`: #61, #67 and #68 conflict in this page; #62 in `CLAUDE.md`; #63 in
+  `docs/adr/README.md`; #32 in six files; #17 and #69 merge cleanly.
+
+## [2026-12-05] ingest | main after #61, #63, #62, #32, #67 and #68
+
+- Ref `main` at `bb8414b` (`git fetch origin main`, merged into the refresh branch, then `make wiki`).
+- `make wiki`: source pages for ADR-0018, ADR-0019 and ADR-0021, the promotion-flow rule and
+  template, the project memory catalog, the prompts README and hand-off; a config page for
+  `config/prompts/`.
+- [[syn-workspace-overview]] names the promotion-flow rule, the project memory catalog and the
+  prompts; [[syn-core-extraction-schemas]] moves threshold tasks 1 to 6 and the prompts to done.
+- [[syn-work-in-progress]]: rows for #61, #62, #63, #32, #67 and #68 gone (merged); rows added for
+  #72, #73 and #74; heads from GitHub at about 05:00 UTC; every open PR merges cleanly.
+
+## [2026-12-05] lint | after #78 (Task 0, with #84) merged
+
+- [[syn-core-extraction-schemas]]: the Task 0 rules, field evidence and calibration reports and
+  the re-derived lineages are on `main` (`463aea1`); the label EDA row names PR #90 on `main`.
+- [[syn-work-in-progress]]: rows for #78 and #84 gone (merged), the label EDA branch moved to
+  PR #90. No ingest: the generated pages still read `bb8414b`; the next `make wiki` adds the
+  `2026-12-05` report source pages.

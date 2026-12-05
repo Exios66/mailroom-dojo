@@ -2,7 +2,7 @@
 title: 'Plan: Dojo D2, `Measure` and the metric table'
 type: source
 created: '2026-11-19'
-updated: '2026-12-04'
+updated: '2026-12-05'
 status: draft
 author: llm
 generated: true
@@ -20,7 +20,7 @@ relations:
 
 # Plan: Dojo D2, `Measure` and the metric table
 
-Repository path: `docs/plans/2026-11-18-dojo-d2-measures-plan.md` (at `551bcad`).
+Repository path: `docs/plans/2026-11-18-dojo-d2-measures-plan.md` (at `bb8414b`).
 
 First paragraph: **Decision records:** ADR-0011 (amends this plan), ADR-0012 (amends this plan).
 

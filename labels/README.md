@@ -18,7 +18,9 @@ snapshots") and check it with `--check`.
 
 Which snapshots are read together is named in `config/clients/mailroom-dataset/label-sets.yaml`:
 `current` (`hub-ccd040f6`, `interim-2026-11-01`, `near-gold-2026-11-30-r4`,
-`gold-review-2026-11-18-r2`, `subclass-corrections-df4dfd1`; what field evidence reads) and `2026-11-18` (the same with
+`gold-review-2026-11-18-r2`, `subclass-corrections-df4dfd1`; what field evidence reads, its pooled counts
+leaving out the documents of the sets the evidence rules name under `pooled_exclude_sets`, today `heldout`
+and `heldout-retired`, which count only in their own per-set columns) and `2026-11-18` (the same with
 `near-gold-2026-11-17`; the set behind the committed 2026-11-18 reports). A set holds one
 near-gold snapshot: the 2026-11-30 import replaces the 2026-11-17 one in `current`, and the older
 snapshot stays committed, unchanged. The rest of this section describes the `2026-11-18` set.

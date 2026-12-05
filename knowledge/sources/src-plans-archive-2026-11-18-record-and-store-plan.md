@@ -20,16 +20,16 @@ relations:
 
 # Record and Store Implementation Plan (project 1 of 6)
 
-Repository path: `docs/plans/archive/2026-11-18-record-and-store-plan.md` (at `551bcad`).
+Repository path: `docs/plans/archive/2026-11-18-record-and-store-plan.md` (at `bb8414b`).
 
 First paragraph: **Decision records:** ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0005, ADR-0006.
 
 ## Links (evidence in the repository)
 
 - [[pkg-dojo]] (backticked repo path, names the package)
+- [[pkg-engine]] (backticked repo path, names the package)
 - [[pkg-labels]] (backticked repo path, names the package)
 - [[pkg-record]] (backticked repo path, names the package)
-- [[planned-engine]] (names the planned package)
 - [[planned-launcher]] (names the planned package)
 - [[req-r1]] (requirement reference)
 - [[req-r2]] (requirement reference)

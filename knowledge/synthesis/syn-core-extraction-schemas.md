@@ -2,7 +2,7 @@
 title: Core extraction schemas
 type: synthesis
 created: '2026-12-04'
-updated: '2026-12-04'
+updated: '2026-12-05'
 status: draft
 author: llm
 summary: The core and subclass extraction schemas per document class, where each version lives, and the rollout steps still ahead.
@@ -51,12 +51,14 @@ exactly those. The designs are [[src-plans-2026-12-03-core-extraction-schema-des
 | What | Path | Branch (head) |
 |:---|:---|:---|
 | Designs and plans (read `docs/plans/README.md` first) | `docs/plans/2026-12-03-core-extraction-schema-design.md`, `...-gold-gate-and-subclass-schemas-design.md`, `...-threshold-method-design.md` and their `-plan.md` files | `main` (`8a54d80`, from #20); [[src-plans-readme]] |
-| Evidence rules and the field evidence report | `config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml`, `docs/reports/labels/field-evidence-2026-12-04.md` (supersedes `field-evidence-2026-12-03.md`) | `main`: `field-evidence-2026-12-04.md` (`5b481c0`, from #29; counts contracts by schema subclass name and adds `labelled_by_set` to each subclass row), [[src-reports-labels-field-evidence-2026-12-04]]; it supersedes [[src-reports-labels-field-evidence-2026-12-03]] |
-| **v1 schema files** (5 cores, 3 families, 54 subclasses) | `config/clients/mailroom-dataset/extraction-schema/<class>/core.v1.yaml`, `<class>/<family>.v1.yaml` and `<class>/<subclass>.v1.yaml` | `main` (`5b481c0`, from #29). Derived afresh as v1; the older `claude/project-thread-tujkjj` files never reached `main` and are superseded |
-| Selection, derivation rules, admission log, subclass names | `schema-selection.yaml`, `derivation-rules.yaml` (`heldout_min_labelled` 10 and `family_member_quorum` 0.67, both open defaults for the owner to keep or change), `admission-log.jsonl`, `subclass-names.yaml` (the 26 CUAD folder spellings onto 25 contract schema names) in the same folder | `main` (`5b481c0`) |
-| Loader, family rules, calibration and derivation script | `packages/labels/src/mailroom_labels/extraction_schema.py`, `schema_families.py`, `schema_calibration.py`, `subclass_names.py`, `packages/labels/scripts/derive_schemas.py` (`--check` verifies the committed files; `--calibrate` writes `docs/reports/labels/schema-calibration-<date>.md`) | `main` (`5b481c0`); [[src-reports-labels-schema-calibration-2026-12-04]] |
+| Evidence rules and the field evidence report | `config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml` (rules version `2026-12-05.1`, which adds `pooled_exclude_sets: [heldout, heldout-retired]`), `docs/reports/labels/field-evidence-2026-12-05.md` (supersedes `field-evidence-2026-12-04.md`) | `main` (`463aea1`, #78, the MAUD and CUAD plan's Task 0): rules `2026-12-05.1` and `field-evidence-2026-12-05.md`, whose pooled counts leave held-out and retired held-out out (their per-set columns stay); a report whose `pooled_exclude_sets` is missing or differs from the rules is refused (#84, merged into #78). Before it: rules `2026-12-03.2` and `field-evidence-2026-12-04.md` (`5b481c0`, from #29), [[src-reports-labels-field-evidence-2026-12-04]]; it supersedes [[src-reports-labels-field-evidence-2026-12-03]] |
+| **Schema files** (5 cores, 3 families, 54 subclasses) | `config/clients/mailroom-dataset/extraction-schema/<class>/core.v<N>.yaml`, `<class>/families/<family>.v<N>.yaml` and `<class>/<subclass>.v<N>.yaml`, each beside the older versions it supersedes | On `main` (`463aea1`, #78, the MAUD and CUAD plan's Task 0): the 62 lineages re-derived from `field-evidence-2026-12-05`, as **v2** for `contract`, `correspondence` and `merger_agreement` and as **v3** for `insurance_claim` and `corporate_record` (over #76's v2, `9245565`, the owner rulings below; `governing_records` to v2). No field added, removed or changed status; recorded counts and input hashes moved. The v1 files (`5b481c0`, from #29) stay beside them; the older `claude/project-thread-tujkjj` files never reached `main` and are superseded |
+| Selection, derivation rules, admission log, subclass names | `schema-selection.yaml`, `derivation-rules.yaml` (`heldout_min_labelled` 10 and `family_member_quorum` 0.67, both open defaults for the owner to keep or change), `admission-log.jsonl`, `subclass-names.yaml` (the 26 CUAD folder spellings onto 25 contract schema names) in the same folder | `main` (`5b481c0`); `schema-selection.yaml` version `2026-12-05.1` (the owner rulings below) and the v2 admission log entries from #76 (`9245565`) |
+| Loader, family rules, calibration and derivation script | `packages/labels/src/mailroom_labels/extraction_schema.py`, `schema_families.py`, `schema_calibration.py`, `subclass_names.py`, `packages/labels/scripts/derive_schemas.py` (`--check` verifies the committed files; `--calibrate` writes `docs/reports/labels/schema-calibration-<date>.md`) | `main` (`5b481c0`); [[src-reports-labels-schema-calibration-2026-12-04]]. Since #78 (`463aea1`): `schema-calibration-2026-12-05.md` (chosen values unchanged, policy matches; the bootstrap pools and counts as the report does; under #76's selection the `governing_records` family adds its three fields) |
+| Label EDA module, digest and review notebook (every class: field profile, schemas against the labels, field and CUAD clause co-occurrence, families, MAUD deal points, revision diff and new label set planning; held-out refused) | `packages/labels/src/mailroom_labels/eda/`, `packages/labels/scripts/label_eda_report.py`, `config/clients/mailroom-dataset/label-eda.yaml`, `docs/reports/labels/label-eda-2026-12-05.md`, `docs/notebooks/label-eda/label-eda.ipynb` | Ahead of `main`, on `claude/project-thread-zdwhvx-eda` (PR #90, open, base `main`; check its head). Reusable per class for the insurance, correspondence and corporate-record schema work |
 | Hand-off with the v1 field lists and the four-check table | `docs/handoff/2026-12-04-schema-lineages.md` | `main` (`5b481c0`); [[src-handoff-2026-12-04-schema-lineages]] |
 | Merger and contract design from MAUD and CUAD | `docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md` | `main` (`35e744a`, from #22); [[src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design]] |
+| Merger and contract build plan from MAUD and CUAD (13 tasks, Task 0 first; approved on three conditions) | `docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan.md` | `main` (`2b94334`, from #35); [[src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan]] |
 | Field contracts | `config/clients/mailroom-dataset/extraction-schema/contracts.yaml` (45 provisional contracts), `packages/labels/src/mailroom_labels/contracts.py` | `main` (`558c8b0`, from #24); [[src-handoff-2026-12-04-field-contracts]] |
 
 To try a schema on the full pipeline, read the files on `main`, for example
@@ -69,8 +71,17 @@ To try a schema on the full pipeline, read the files on `main`, for example
 | insurance_claim | claim_number, policy_number, insured_party, date_of_loss, claimed_amount | confirmed |
 | correspondence | sender, recipient, communication_date | provisional |
 | corporate_record | entity_name (confirmed); jurisdiction, effective_date (provisional) | mixed |
-| contract | parties, agreement_date, signatories | provisional; placeholder until the CUAD-grounded design |
-| merger_agreement | parties, agreement_date, per_share_cash_amount, target_termination_fee, outside_date | provisional; placeholder until the MAUD-grounded design |
+| contract | parties, agreement_date, signatories | provisional; placeholder until the MAUD and CUAD plan's Task 10 |
+| merger_agreement | parties, agreement_date, per_share_cash_amount, target_termination_fee, outside_date | provisional; placeholder until the MAUD and CUAD plan's Task 10, which moves `per_share_cash_amount` out of the core (owner, 2026-12-04: no consideration field in the merger core) |
+
+**v2, on `main` (#76, `9245565`).** Owner rulings of
+2026-12-05 on held-out-free evidence: the insurance core adds `insurer` and `date_filed`
+(confirmed; every claim of every subclass is valued); the corporate core keeps only
+`entity_name`, and a new `governing_records` family (every corporate subclass except
+`subsidiary_list` and `other`) adds `jurisdiction`, `effective_date` and `signatories` as
+provisional, replacing `certified_records`. `property_casualty` stays, as a grouping by
+insurance type. Correspondence is unchanged. Task 0 (#78, `463aea1`) re-derived
+these as v3 with the same fields (counts from the held-out-free pooled evidence).
 
 A **provisional** field fails only the rule that it has no gold or ground-truth label (an
 owner ruling of 2026-12-04); the gold gate later confirms or evicts it. No subclass has an
@@ -87,15 +98,19 @@ ADR-0012; core plan steps 0.1 to 2 (the near-gold import as r4, split sets, merg
 `agreement_date`, the field evidence report, the provisional evidence rules); gold gate G1
 (label tiers and the `staged` rank). Done on `main` since: G5 part 1 (field contracts, #24, `558c8b0`) and the MAUD and CUAD design
 (#22, `35e744a`), and G2 (the v1 lineages, the family layer and the calibration, #29,
-`5b481c0`). The G9 round-one review packet is drafted on `main` (#28, `b56b57e`,
-`docs/gold-gate/2026-12-04-round-1/`), not run. Done on branches: threshold method task 1, the registry
-(`claude/affectionate-noether-h53ah7-thresholds` at `8d52d05`, in review fixes).
+`5b481c0`), and G3 (the Dojo scores on the effective subclass schemas and reports label
+tiers, #53, `abc20b2`), and the MAUD and CUAD build plan (#35, `2b94334`; no task started). The G9 round-one review packet is drafted on `main` (#28, `b56b57e`,
+`docs/gold-gate/2026-12-04-round-1/`), not run. Threshold method task 1, the registry, is on
+`main` (#61, `b325bb7`), and tasks 2 to 6, the fit on the `calibration` set (#67, `fcb8a0e`); the
+core specialist prompts generated from the v1 cores and field contracts are on `main` (#32,
+`7b5cdef`, ADR-0018 and ADR-0019, `config/prompts/`). The judge band per class and
+subclass (#68, `bb8414b`, registry schema `mailroom.thresholds/v2`) is on `main` too.
 
-Ahead, in the plans' order: the evidence rules counting only `pool`, `calibration` and `dev`;
-G3 (the Dojo enforces subclass schemas and reports tiers); G4 (the rc.19 staged import); G5
+The evidence rules count only `pool`, `calibration` and `dev` since #78 (`463aea1`, the MAUD
+and CUAD plan's Task 0), with the re-derived lineages above. Ahead, in the plans' order:
+the evidence bars sized on those sets too (the owner's 2026-12-05 decision, a follow-up PR); G4 (the rc.19 staged import); G5
 part 2 (generated labeler and reviewer prompts); G6 to G9 (gate rounds, the labeling
-benchmark, admission on gold, round one); threshold method tasks 2 to 6 (task 1 is on its branch)
-(`config/thresholds.yaml`); core plan steps 4 to 7; the MAUD and CUAD build plan and build,
+benchmark, admission on gold, round one); core plan steps 4 to 7; the MAUD and CUAD build,
 which replace the merger and contract placeholders. The full checklist is in tracking issue
 #21.
 

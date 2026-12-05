@@ -16,10 +16,6 @@ relations:
   type: documents
   confidence: inferred
   because: package named in the doc's first lines, not its title or first paragraph
-- target: planned-engine
-  type: mentions
-  confidence: inferred
-  because: phrase 'the engine' appears 1 time(s); no import name
 - target: req-r2
   type: serves
   confidence: extracted
@@ -48,7 +44,7 @@ relations:
 
 # Plan: Dojo scoring core (project 3, chunk 1)
 
-Repository path: `docs/plans/2026-11-18-dojo-scoring-core-plan.md` (at `551bcad`).
+Repository path: `docs/plans/2026-11-18-dojo-scoring-core-plan.md` (at `bb8414b`).
 
 First paragraph: **Decision records:** ADR-0009.
 

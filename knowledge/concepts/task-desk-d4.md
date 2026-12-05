@@ -22,6 +22,6 @@ relations:
 
 Task D4 of `docs/plans/2026-11-18-review-desk-plan.md` (Tasks table).
 
-**Scope:** `human_review` node, `Disposition`, entry-point registration, a fake engine loop test (park, wait, resume) over a real record; CLI
+**Scope:** `human_review` node, `Disposition`, entry-point registration, a fake engine loop test (park, wait, resume) over a real record; CLI; **before the `export-labels` CLI ships:** a split filter in the export that refuses documents in `heldout` and `heldout-retired` (runbook-v2 assignments through `mailroom_labels.splits`), listed as a `not_exported` reason, with a test that a held-out document is refused (`.claude/rules/label-work.md`)
 
 **Status in the plan:** not started

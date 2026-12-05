@@ -37,9 +37,12 @@ report lists ``passing_fields`` and ``unconfirmed_only_fields``: the fields fail
 design's section 4c route, which stays separate and explicit).
 
 The report's counted tiers must be the file's ``count_tiers``, so a verdict never rests on tiers
-the rules did not name. The header carries the file's name, sha256, version and status (while
-the file says ``provisional``, so does every report judged by it) and the contracts file's name
-and sha256 (null while that file does not exist).
+the rules did not name, and its ``pooled_exclude_sets`` must be the file's: the sets
+(``heldout`` and ``heldout-retired`` for the committed client) whose documents stay out of every
+pooled count a rule reads (``mailroom_labels.evidence``). A ``valued_in_set`` bar may not name
+one of them. The header carries the file's name, sha256, version and status (while the file says
+``provisional``, so does every report judged by it) and the contracts file's name and sha256
+(null while that file does not exist).
 """
 
 from __future__ import annotations
@@ -87,6 +90,7 @@ _TOP_KEYS = {
     "source",
     "threshold_method",
     "count_tiers",
+    "pooled_exclude_sets",
     "tier_weights",
     "contracts",
     "rules",
@@ -150,6 +154,7 @@ class EvidenceRules:
     source: str
     threshold_method: str
     count_tiers: tuple[str, ...]
+    pooled_exclude_sets: tuple[str, ...]
     tier_weights: Mapping[str, Fraction]
     contracts: str
     applies_to: Mapping[str, frozenset[str]]
@@ -305,6 +310,14 @@ def parse_evidence_rules(raw: Any, *, name: str, digest: str, path: Path | None 
     if contracts in (".", ".."):
         problems.append("contracts: must be a file name beside the rules file")
     counted = _tiers(raw["count_tiers"], "count_tiers", problems)
+    excluded = raw["pooled_exclude_sets"]
+    if not (
+        isinstance(excluded, list)
+        and all(isinstance(x, str) and x.strip() for x in excluded)
+        and len(set(excluded)) == len(excluded)
+    ):
+        problems.append("pooled_exclude_sets: must be a list of distinct set names (may be empty)")
+        excluded = []
     weights = _weights(raw["tier_weights"], counted, problems) if counted else {}
     rules = raw["rules"]
     if not isinstance(rules, dict) or set(rules) != set(RULE_NAMES):
@@ -363,6 +376,9 @@ def parse_evidence_rules(raw: Any, *, name: str, digest: str, path: Path | None 
         "share",
         problems,
     )
+    in_excluded = sorted({s for bars in truth.values() if bars for s in bars.valued_in_set} & set(excluded))
+    if in_excluded:
+        problems.append(f"rules.too_little_truth: valued_in_set names excluded sets {in_excluded}")
     if "subclass" in applies["fixed_by_subclass"]:
         problems.append(
             "rules.fixed_by_subclass.applies_to: a subclass-scoped field has no within-subclass share"
@@ -379,6 +395,7 @@ def parse_evidence_rules(raw: Any, *, name: str, digest: str, path: Path | None 
         source=raw["source"],
         threshold_method=raw["threshold_method"],
         count_tiers=counted,
+        pooled_exclude_sets=tuple(excluded),
         tier_weights=weights,
         contracts=contracts,
         applies_to=applies,
@@ -553,13 +570,22 @@ def judge_report(
     ``evidence`` verdict with its measures and bars on every class-scoped field and on every
     offering subclass of a subclass-scoped field, and per class the sorted ``passing_fields``
     and ``unconfirmed_only_fields``. Raises ``ConfigError`` when the report's counted tiers are
-    not the rules' ``count_tiers`` or a set the rules name is not one of the report's sets."""
+    not the rules' ``count_tiers``, its ``pooled_exclude_sets`` are not the rules', or a set the
+    rules name is not one of the report's sets."""
     if list(report["counted_tiers"]) != list(rules.count_tiers):
         raise ConfigError(
             None,
             [
                 f"the report counts tiers {list(report['counted_tiers'])} but the rules "
                 f"{rules.name} count {list(rules.count_tiers)}"
+            ],
+        )
+    if list(report.get("pooled_exclude_sets", [])) != sorted(rules.pooled_exclude_sets):
+        raise ConfigError(
+            None,
+            [
+                f"the report leaves {list(report.get('pooled_exclude_sets', []))} out of its pooled "
+                f"counts but the rules {rules.name} leave out {sorted(rules.pooled_exclude_sets)}"
             ],
         )
     named_sets = {s for bars in rules.truth.values() for s in bars.valued_in_set}
@@ -620,5 +646,7 @@ def judged_evidence_from_files(*, rules: Path | str, **inputs: Any) -> dict[str,
 
     loaded = load_evidence_rules(rules)
     scales, ref = load_contract_scales(Path(rules).parent / loaded.contracts)
-    report = evidence_from_files(counted_tiers=loaded.count_tiers, **inputs)
+    report = evidence_from_files(
+        counted_tiers=loaded.count_tiers, pooled_exclude_sets=loaded.pooled_exclude_sets, **inputs
+    )
     return judge_report(report, loaded, contracts=scales, contracts_ref=ref)

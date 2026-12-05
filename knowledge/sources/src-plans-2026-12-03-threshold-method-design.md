@@ -2,7 +2,7 @@
 title: 'Threshold method: design'
 type: source
 created: '2026-12-04'
-updated: '2026-12-04'
+updated: '2026-12-05'
 status: draft
 author: llm
 generated: true
@@ -12,15 +12,15 @@ tags:
 bibkey: mailroomdojo-2026-plans-2026-12-03-threshold-method-design
 repo_path: docs/plans/2026-12-03-threshold-method-design.md
 relations:
-- target: planned-engine
-  type: mentions
+- target: pkg-dojo
+  type: documents
   confidence: inferred
-  because: phrase 'the engine' appears 6 time(s); no import name
+  because: package named in the doc's first lines, not its title or first paragraph
 ---
 
 # Threshold method: design
 
-Repository path: `docs/plans/2026-12-03-threshold-method-design.md` (at `551bcad`).
+Repository path: `docs/plans/2026-12-03-threshold-method-design.md` (at `bb8414b`).
 
 Status line: approved by the owner (2026-12-03)
 
@@ -32,7 +32,9 @@ First paragraph: **Decision records:** ADR-0011 (limits fitting to gold and grou
 - [[req-r1]] (requirement reference)
 - [[src-adr-0011-label-tiers-gold-ground-truth-silver]] (markdown link, mentions ADR-0011)
 - [[src-adr-0012-the-gold-gate-and-the-labeling-benchmark]] (markdown link, mentions ADR-0012)
+- [[src-plans-2026-12-03-design-integration]] (backticked repo path)
 - [[src-plans-2026-12-03-gold-gate-and-subclass-schemas-design]] (backticked repo path)
 - [[src-plans-2026-12-03-threshold-method-plan]] (backticked repo path)
+- [[src-plans-2026-12-04-judge-band-per-class-design]] (backticked repo path)
 - [[src-plans-readme]] (backticked repo path)
 - [[src-specs-2026-11-18-lean-rewrite-design]] (backticked repo path)

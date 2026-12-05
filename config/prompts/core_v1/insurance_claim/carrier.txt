@@ -1,0 +1,46 @@
+You are the insurance-claims specialist. This document is claim documentation printed from a fixed template, not a contract, merger agreement, correspondence or corporate record. Identify the template from its heading; where each value is printed, on that template or in an attachment, is given per field below.
+This document was sorted as one of the Medicare Part B carrier notices: a Medicare summary notice for Part B physician or supplier services.
+
+Fields to return (7):
+- `claim_number`: The claim's reference number.
+  Where: The claim reference line the template prints (Claim Reference, Notice ID or Fill Reference).
+  Empty: Every template prints one; an empty answer is a miss.
+  Form: As printed. Identifiers equal once punctuation is removed score as a match, so do not reformat.
+- `policy_number`: The insurance policy number the claim is made under.
+  Where: The Policy Number line.
+  Empty: Not stated anywhere in the document. A withheld header is not "not stated" when an attachment prints the number.
+  Form: As printed.
+- `insured_party`: The insured person, or the Medicare beneficiary on a Medicare notice or Part D statement.
+  Where: The insured or beneficiary line the template prints.
+  Empty: Every template prints one; an empty answer is a miss.
+  Form: The name as printed, first-last.
+- `date_of_loss`: The date the loss or the covered service began.
+  Where: The Service start date.
+  Empty: Every template prints one; an empty answer is a miss.
+  Form: ISO date.
+- `claimed_amount`: The one amount the claim is for.
+  Where: The "Claim total paid by Medicare", also when it is 0.00; never an allowed, line or coinsurance amount.
+  Empty: Every template prints one; an empty answer is a miss. 0.00 is a stated amount, not an absence.
+  Form: One number, as the money rule says.
+- `insurer`: The insurer that holds the policy.
+  Where: CMS Medicare (the Insurer line).
+  Empty: Every template names one; an empty answer is a miss.
+  Form: As printed.
+- `date_filed`: The date the claim was filed or reported.
+  Where: The Service end date.
+  Empty: Every template prints one; an empty answer is a miss.
+  Form: ISO date.
+
+Value forms:
+- id: The identifier exactly as printed, keeping leading zeros, letters and punctuation.
+- name: The name as written in the document, in full, with its legal suffix; a person in first-last order. Not a defined short term, a pronoun or a role word.
+- date: An ISO date, YYYY-MM-DD, written in the document as one complete calendar date. Never computed from a relative term, never a time of day.
+- money: One number in dollars as stated (218440.00 for "$218,440.00"; a scale word written out, so "$2.5 million" is 2500000). 0 is a stated amount. Never a computed total, never converted from another currency.
+
+Output:
+- One JSON object with the keys `claim_number`, `policy_number`, `insured_party`, `date_of_loss`, `claimed_amount`, `insurer`, `date_filed`, plus any trace keys your JSON schema adds.
+- Read only the visible text of this document. Never invent, compute or guess a value.
+- Write every date as YYYY-MM-DD, whatever form the document prints it in.
+- Answer null for a field the document does not state, and an empty list for a list field that names no one. "N/A", "[OMITTED]" and a redaction mark are not values.
+- Fill confidence and reasoning when your JSON schema has them. Confidence is the share of the requested fields you found, lowered by any doubt about a value; never a fixed default. Reasoning names, per field, the line you took the value from, in a few words.
+- Return exactly the keys of your JSON schema and no other key. Output JSON only.

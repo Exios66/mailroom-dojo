@@ -3,7 +3,7 @@
 **Decision records:** none of its own yet. It builds on the master design
 (`docs/specs/2026-11-18-lean-rewrite-design.md`), the threshold method
 (`2026-12-03-threshold-method-design.md`) and the engine plan
-(`docs/plans/2026-12-02-engine-plan.md`, after PR #16 merges), and amends none of them.
+(`docs/plans/2026-12-02-engine-plan.md`, on `main` since #16), and amends none of them.
 
 Status: **approved by the owner (2026-12-04)**, the three questions at the end answered the same
 day. Section 3, L1 is built in the same pull request; L2 to L5 each have an issue on tracker #54.
@@ -128,7 +128,7 @@ What follows from it:
 | Retry loops and call blow-ups | Per-document budgets in the policy (HF-018); arbiter allowed decisions from the remaining budget (HF-015); no verification on a settled park (HF-040) | engine plan, section 1 |
 | Judge parse failures read as verdicts | A parse failure is never a verdict (HF-002, HF-013) | engine plan, section 1 |
 | Wrong hand-offs | The specialist may refuse a wrong class (HF-028) | engine plan, section 1 |
-| Graph shape | The policy file is the graph; `legacy` reproduces today, other policies are experiment arms | ADR-0013 and the engine plan (both after PR #16 merges) |
+| Graph shape | The policy file is the graph; `legacy` reproduces today, other policies are experiment arms | ADR-0013 and the engine plan (both on `main` since #16) |
 | Measuring parks | Document outcomes, the archive gate and oversight behaviour | scoring tracker #52, step #50 |
 
 ## 3. What is still open, and the proposed fixes
@@ -236,7 +236,8 @@ an outage leaves the document `waiting` and never adds a review cause; a documen
 budget goes to dead-letter with its cause, counted as an error; two runs started together never share state
 (sandbox PR 517: two arms in one checkout corrupted each other); a judge reply is never re-asked
 except by the declared repair rule; and the policy compiler refuses a client profile that makes an
-`oracle` cause routable or counted. These go on the engine plan when PR #16 merges.
+`oracle` cause routable or counted. These are to go on the engine plan: #16 has merged (`f96635c`), and the
+engine plan does not carry them yet (a follow-up).
 
 ## Non-goals
 

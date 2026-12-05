@@ -11,16 +11,11 @@ tags:
 - docs
 bibkey: mailroomdojo-2026-adr-0007-shared-leaf-packages
 repo_path: docs/adr/0007-shared-leaf-packages.md
-relations:
-- target: planned-engine
-  type: mentions
-  confidence: inferred
-  because: phrase 'the engine' appears 2 time(s); no import name
 ---
 
 # ADR-0007: Shared leaf packages: `common` and `dictionaries`
 
-Repository path: `docs/adr/0007-shared-leaf-packages.md` (at `551bcad`).
+Repository path: `docs/adr/0007-shared-leaf-packages.md` (at `bb8414b`).
 
 Status line: Accepted
 

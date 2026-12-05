@@ -2,7 +2,7 @@
 title: Work in progress
 type: synthesis
 created: '2026-12-04'
-updated: '2026-12-04'
+updated: '2026-12-05'
 status: draft
 author: llm
 summary: Every open pull request and unmerged branch, what it holds, what it waits on, and which wiki pages change when it merges.
@@ -16,12 +16,16 @@ sources:
 - "[[src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan]]"
 - "[[src-plans-2026-12-03-threshold-method-plan]]"
 - "[[src-adr-readme]]"
+- "[[src-claude-rules-roadmap-trackers]]"
 ---
 
 # Work in progress
 
 Drafted by an agent on 2026-12-04 from the open pull requests and their branch heads as
-GitHub listed them at about 05:50 UTC; not reviewed by a person. The generated pages describe
+GitHub listed them at about 05:50 UTC, refreshed at about 09:20 UTC, 17:30 UTC, 19:15 UTC and 21:30 UTC, and on 2026-12-05 at about 05:00 UTC after #61, #63, #62, #32, #67 and #68 merged; the open pull request rows were refreshed again at
+about 09:40 UTC on 2026-12-05 from GitHub's open list (heads and draft states), after #71, #72, #76
+and #77 merged; rows for pull requests first listed then (#80 to #89) are drawn from their titles
+and bases only; not reviewed by a person. The generated pages describe
 `main` only (the last ingest is in `knowledge/_meta/log.md`); this page, with
 [[syn-core-extraction-schemas]] for the schema work, is where the wiki describes work that is
 not on `main` yet. Paths below exist on the named branch, not on `main`, until that branch
@@ -32,49 +36,49 @@ How to keep this page true is in `knowledge/_meta/SCHEMA.md`, "Keeping the wiki 
 Which design is current is in [[src-plans-readme]]; the step names below (G2, G5, threshold
 tasks) come from [[src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan]] and
 [[src-plans-2026-12-03-threshold-method-plan]].
-Tracking issue #21 (core extraction schemas) and #25 (label repair) hold the live-work
-table, which says which work thread owns which branch.
+The roadmap trackers #21 (core extraction schemas), #25 (label repair), #52 (scoring
+refactor) and #37 (MCP gateway) each hold a live-work table, which says which work thread
+owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-trackers]]).
 
 ## Open pull requests
 
 | PR | Branch (head) | What it holds | Waits on |
-|:---|:---|:---|:---|
-| #60 | `claude/project-thread-36za03` (see the PR for its head) | The predecessor lessons design (`docs/plans/2026-12-04-predecessor-lessons-design.md`: measured pain points, fixes L1 to L5, tracker #54) and L1: the `review_cause_families` dictionary and a `family` on every review cause, checked against the desk's catalog | The owner agreed the design (2026-12-04); the adversarial Opus review's fixes, then the owner's merge go-ahead |
-| #35 | `claude/project-thread-x3dsfb` (`a71b10f`) | The MAUD and CUAD build plan, tasks 1 to 11 (`docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan.md`) and its row in `docs/plans/README.md` | A merge conflict with `main` in `docs/plans/README.md` since #33 merged; then the owner's merge go-ahead |
-| #32 | `claude/project-thread-cnejpb` (`a6eaa7d`) | 27 specialist prompts generated from the v1 core schemas and field contracts (`config/prompts/core_v1/`), the builder and `make prompts` drift check, ADR-0018 and ADR-0019 (proposed), draft MAUD and CUAD field contracts | Merge conflicts with `main` in `docs/adr/README.md` and `docs/plans/README.md` since #33 merged, and in this page once the wiki refresh after #33 lands; the owner's call on ADR-0018 and ADR-0019 and the subclass descriptions |
-| #16 | `claude/sleepy-dijkstra-2psf0y` (`aa68d12`) | Engine plan and the `packages/engine` E1 scaffold, ADR-0013 and ADR-0014, the no-patch-layer check; the design integration notes and the archive integration design; dated update notes on the 2026-12-03 designs | A merge conflict with `main` in `docs/adr/README.md` since #33 merged; its pre-PR review; the owner's answers to Q1 and Q4 to Q8 of its integration notes |
-| #17 | `claude/review-gateway-mcp-design` (`d8c1840`) | A draft design for an MCP review gateway in front of the desk | The owner fleshing it out; marked not for merge yet |
+|:--|:--|:--|:--|
+| #89 | `claude/wonderful-ride-uvy58x` (`55abb92`) | Dojo: per-tier metric rows, with headlines read from gold and ground truth (from its title) | Not read beyond its title |
+| #88 | `claude/project-thread-pr4xng` (`10a3d1b`) | Dojo: an offline intake classifier, diagnostics and a sorter cross-check (from its title) | Not read beyond its title |
+| #87 | `cursor/readme-overhaul-f3a6` (`7b96af9`) | `README.md`: what the workspace does today (from its title) | Not read beyond its title |
+| #86 | `cursor/bundled-signatories-f3a6` (`78bfe40`) | Prompts: read a signature on every record in a bundled filing (from its title) | Not read beyond its title |
+| #82 | `cursor/review-feedback-nits-f3a6` (`2f6e2cb`, base `claude/project-thread-ct08gq`) | Governance: refuses an exact repeat in the review-feedback log; stacked on #73 (from its title) | #73 |
+| #80 | `cursor/release-tag-fetch-f3a6` (`2e37d0a`, draft, base `claude/project-thread-628upx`) | CI: skips the release suggestion when the tag fetch fails; stacked on #74 (from its title) | Draft; #74 |
+| #90 | `claude/project-thread-zdwhvx-eda` (`1139216` or later; check its head) | The label EDA: `mailroom_labels.eda`, `packages/labels/scripts/label_eda_report.py`, `config/clients/mailroom-dataset/label-eda.yaml` (`2026-12-05.3`), the digest `docs/reports/labels/label-eda-2026-12-05.*` and the notebook `docs/notebooks/label-eda/`; see [[syn-core-extraction-schemas]]; tracked on #21 | Its bot reviews and the owner's merge go-ahead |
+| #74 | `claude/project-thread-628upx` (`6eaaf8e`) | `CHANGELOG.md` (every merged PR under 0.0.1), ADR-0024 (semantic version tags, amending ADR-0021's date tags) and a release suggestion check | Its reviews and the owner's merge go-ahead |
+| #73 | `claude/project-thread-ct08gq` (`27e7354`) | ADR-0023: a self-improvement loop for review-bot rules and project memory (`docs/review-feedback/`) | Its reviews |
+| #69 | `claude/heldout-replication-exception-1796408809` (`8266358`) | Rules: the held-out replication test of subclass schema derivation documented as the one sanctioned held-out use (`.claude/rules/label-work.md`) | Its review and the owner's merge go-ahead |
+| #17 | `claude/review-gateway-mcp-design` (`274f19d`) | A draft design for an MCP review gateway in front of the desk | The owner fleshing it out; marked not for merge yet; the MCP gateway design on `main` (#44) widens it |
 
-Three PRs add a row to `docs/adr/README.md` or `docs/plans/README.md`, which #33 reorganised:
-whichever lands later merges by hand (`.claude/rules/parallel-work.md`). ADR numbers: #16
-uses 0013 and 0014, #32 uses 0018 and 0019.
+`git merge-tree` against `main` at `bb8414b` (about 05:10 UTC on 2026-12-05, before the 09:40
+refresh): every PR then open merged cleanly; not re-run for the heads above. Merged since:
+#71 (`3bade75`), #72 (`1f00ec4`), #76 (`9245565`), #77 (`79135bc`) and #78 (`463aea1`,
+with #84 merged into it), read from `origin/main` fetched at about 16:00 UTC. ADR numbers: 0013 and 0014 (#16), 0018 and 0019 (#32) and 0021 (#63) are
+on `main`, and 0025 since #77; #73 uses 0023 and #74 uses 0024.
 
 ## Branches with no pull request yet
 
 | Branch (head) | What it holds | State |
 |:---|:---|:---|
-| `claude/affectionate-noether-h53ah7-thresholds` (`8d52d05`) | Threshold method task 1: `mailroom_common.thresholds` and `config/thresholds.yaml` (49 entries, 44 provisional) | Fixing its final review's MAJOR findings, then a draft PR; merges with `main` cleanly (`git merge-tree`); G6 waits on it |
-| `claude/project-thread-83eej0` (`0c8bcd2`) | The earlier core specialist prompts checkpoint, built on the superseded G2 branch | Conflicts widely with `main` (`git merge-tree`: 71 conflicting files, mostly schema files); #32 says this branch is superseded by its generated set if ADR-0018 is accepted; ADR-0018 is still proposed, and the branch had commits at 05:18 UTC (its owner not asked) |
-| `claude/project-thread-x3dsfb-plan` (`f234237`) | The first cut of the MAUD and CUAD build plan | Superseded by #35 (inferred: same plan, same thread); conflicts with `main` in 4 files |
+| `claude/affectionate-noether-h53ah7-thresholds` (`8d52d05`) | The first cut of threshold method task 1 | Superseded by #61, merged as `b325bb7` (inferred: #61 says it took this work over) |
+| `claude/project-thread-83eej0` (`0c8bcd2`) | The earlier core specialist prompts checkpoint, built on the superseded G2 branch | Conflicts widely with `main` (`git merge-tree` against `2b94334`: 72 conflicting files, mostly schema files); #32 (merged as `7b5cdef`, ADR-0018 accepted) says its generated set supersedes this branch, and the branch had commits at 05:18 UTC (its owner not asked) |
+| `claude/project-thread-x3dsfb-plan` (`f234237`) | The first cut of the MAUD and CUAD build plan | Superseded by #35, merged as `2b94334` (inferred: same plan, same thread); conflicted with `main` at `2b94334` in 5 files |
 
 ## What changes in the wiki when each merges
 
-- **#53** (merged as `abc20b2` on 2026-12-04; re-ingest pending): [[syn-core-extraction-schemas]] says the Dojo scores on the effective schemas; the Dojo package page and the requirements map name `field_scoring/applicability.py` and `Measure.label_tiers` after the re-ingest.
-- **#44** (merged as `5bc9589` on 2026-12-04; re-ingest pending): a new source page for the
-  Mailroom MCP gateway design; the row left the open table here.
-- **#35:** a new source page for the build plan; [[syn-core-extraction-schemas]] names it
-  beside the MAUD and CUAD design.
-- **#34** (merged as `dde66ba` on 2026-12-04; re-ingest pending): a new source page for the
-  roadmap-trackers rule; [[syn-workspace-overview]] lists nine binding rules.
-- **#32:** `config/prompts/` appears in the layout map and gets a config entity page;
-  source pages for ADR-0018 and ADR-0019; [[syn-core-extraction-schemas]] names the prompts
-  beside each core.
-- **#16:** new source pages for the engine plan, ADR-0013, ADR-0014 and the integration
-  notes; [[planned-engine]] becomes a package page; [[syn-package-architecture]] and
-  [[syn-requirements-map]] need a pass.
-- **#18** (merged as `5a056bf` on 2026-12-04; re-ingest pending): the desk tasks D2 and D3 move to done in [[syn-review-desk]]; [[cfg-review]]
-  gains the two policy sections.
+- **#73** and **#74:** source pages for ADR-0023 and ADR-0024; [[syn-workspace-overview]] names the changelog and the release check if #74 merges.
 - **#17:** one new source page for the gateway design.
+- **#78 (merged, `463aea1`):** [[syn-core-extraction-schemas]] moved the Task 0 rules,
+  reports and lineages to `main` by hand; the source pages for `field-evidence-2026-12-05` and
+  `schema-calibration-2026-12-05` wait for the next ingest (`make wiki`).
+- **#90 (the label EDA):** [[syn-core-extraction-schemas]] moves its EDA row to `main`; source
+  pages for the EDA digest and the notebooks README.
 
 After any of these merges: `git fetch origin`, `make wiki`, update the synthesis pages
 named above, move the row out of this page, and append an `ingest` entry to

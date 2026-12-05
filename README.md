@@ -49,8 +49,9 @@ also give a test command.
 | `labels` | `mailroom_labels` | Label snapshots, precedence, the quality gate and coverage | [`packages/labels/README.md`](packages/labels/README.md) |
 | `desk` | `mailroom_desk` | The human review desk: review rules, queue and audit, event-sourced on the record | [`packages/desk/README.md`](packages/desk/README.md) |
 | `dojo` | `mailroom_dojo` | Scoring core: the scoring profile, field-type scorers, classification metrics | [`packages/dojo/README.md`](packages/dojo/README.md) |
+| `engine` | `mailroom_engine` | The engine: a graph compiled from one policy file (step E1: the scaffold) | [`packages/engine/README.md`](packages/engine/README.md) |
 
-Later projects add `engine` and `launcher` (see the layout map below).
+A later project adds `launcher` (see the layout map below).
 
 ## Development
 
@@ -62,13 +63,16 @@ lists every target.
 | `make install` | Create `.venv` with every package (dependency order, dev extras) and the dev tools |
 | `make test` | Run every package's tests and the workspace tests |
 | `make test-fast` | The same tests with `pytest -x -q -n auto`: stop at the first failure, run in parallel |
-| `make check` | Every gate, in CI order: lint, typecheck, spell, boundaries, layout, session-links, test |
+| `make check` | Every gate, in CI order: lint, typecheck, spell, boundaries, no-patch-layer, layout, prompts, session-links, test. CircleCI calls no `make` target for `no-patch-layer`, but its `test` job runs the same scan through `tests/test_no_patch_layer.py` |
+| `make prompts` | The generated specialist prompt sets against their schemas and contracts (CI checks the same through the test suite) |
 | `make lint` | `ruff check` and `ruff format --check` (no changes made) |
 | `make format` | Apply ruff's safe fixes and formatting |
-| `make typecheck` | `mypy --strict` over `common`, `dictionaries`, `scripts/` and `tests/` (`[tool.mypy]` in `pyproject.toml`) |
+| `make typecheck` | `mypy --strict` over `common`, `dictionaries`, `engine`, `scripts/` and `tests/` (`[tool.mypy]` in `pyproject.toml`) |
 | `make spell` | `codespell` over the tracked text (config in `pyproject.toml`) |
 | `make boundaries` | The one-way dependency rule between packages |
+| `make no-patch-layer` | No runtime monkeypatching and no hotfix or patch modules in any package's `src/` (ADR-0014); in CI, the `test` job runs the same scan through `tests/test_no_patch_layer.py` |
 | `make layout` | This README's layout map against the real folders |
+| `make release-check` | The changes since the last release tag, the suggested next version once a threshold in `config/release/policy.json` is met, and any squash-merged PR `CHANGELOG.md` misses; merge commits (promotions, back-merges) are not counted or checked, since the squash commits they carry are (ADR-0024) |
 | `make session-links` | No session links in tracked files or in commit messages since `origin/main` |
 | `make hooks` | Install the pre-commit and commit-msg hooks (ruff, codespell, file hygiene, no session links) |
 | `make wiki` | Regenerate the knowledge wiki from `origin/main` as fetched (`git fetch origin main` first; `WIKI_REF=` for another ref), lint it and rebuild its graph |
@@ -78,8 +82,9 @@ Two variables change where the venv comes from: `PY` chooses the interpreter tha
 it, and `VENV` its location.
 
 `make session-links` checks commit messages only when `origin/main` resolves; otherwise it
-notes the skip. CI's `no-session-links` job fetches `origin/main` and runs the same script
-with `--require-base`, so there the check cannot be skipped.
+notes the skip. CI's `no-session-links` job runs the full guard,
+`.circleci/check_no_session_links.sh`, which fails rather than skip when `origin/main`
+cannot be fetched.
 
 ## Knowledge wiki
 
@@ -105,6 +110,7 @@ mailroom-dojo/
 ├── README.md                  what this is, the quick start, the layout map
 ├── AGENTS.md                  the long-form manual for agents and contributors
 ├── CLAUDE.md                  the short rules Claude Code loads every session
+├── CHANGELOG.md               every release and the unreleased changes, semantic versions (ADR-0024)
 ├── Makefile                   every dev command: install, test, lint, typecheck, check (`make help`)
 ├── pyproject.toml             workspace settings for pytest, ruff, mypy and codespell
 ├── packages/                  one folder per package; each is installable alone
@@ -119,14 +125,18 @@ mailroom-dojo/
 │       (each package: pyproject.toml, README.md, src/<module>/, tests/, scripts/)
 ├── config/                    everything tuned without code (from project 2 on)
 │   ├── clients/<client>/      a client profile: document classes, schemas, thresholds, label snapshot
-│   │   └── mailroom-dataset/  profile.yaml (from build_profile.py and profile-extensions.yaml), known-warnings.yaml, hub-revisions.yaml, label-sets.yaml (named snapshot sets), overlay-import.yaml (evidence excerpt cap of the overlay importers), scoring.yaml (the Dojo's scoring profile)
+│   │   └── mailroom-dataset/  profile.yaml (from build_profile.py and profile-extensions.yaml), known-warnings.yaml, hub-revisions.yaml, label-sets.yaml (named snapshot sets), overlay-import.yaml (evidence excerpt cap of the overlay importers), scoring.yaml (the Dojo's scoring profile), label-eda.yaml (the label EDA settings and family hypotheses)
 │   │       ├── extraction-schema/  evidence-rules.yaml (the provisional evidence rules a schema field must pass), contracts.yaml (the field contracts the labeler and reviewer prompts are generated from), schema-selection.yaml (the proposed fields with reasons), derivation-rules.yaml (the provisional family and subclass derivation limits and the calibration grid), subclass-names.yaml (the schema name of each dataset subclass name), admission-log.jsonl (the hash-chained log of every lineage version)
 │   │       │   └── <class>/        core.v<N>.yaml, families/<family>.v<N>.yaml and <subclass>.v<N>.yaml: the schema lineages, written by derive_schemas.py, never by hand
 │   │       └── splits/        split assignments, one folder per split (runbook-v2/: assignments.jsonl, heldout-retired.ids and the manifest, from import-splits)
+│   ├── contracts/stages/<lineage>/  stage contracts: v<N>.yaml rules for what each pipeline stage must hand on, checked by mailroom_common.contracts (legacy/ for runs imported from the old stack)
+│   ├── release/               policy.json: when scripts/suggest_release.py suggests a release, and which commit types bump what (ADR-0024)
 │   ├── review/                review-desk rules (default.yaml) and the reviewer roster (reviewers.yaml)
+│   ├── thresholds.yaml        the threshold registry: every decision number held in config but the exempt ones, with its reason and source (threshold method)
+│   ├── thresholds-fitted.yaml the fitted cutoffs, their out-of-fold rates and input hashes (written by `mailroom-dojo fit`; not yet produced)
 │   ├── policies/              routing policies (one file each; its hash is stored on every run)
 │   ├── prices/                the price sheet, read by the Dojo's cost layers and the launcher's spend gate; Dojo D5 creates it (project 3)
-│   └── prompts/<prompt_set>/  prompt sets; variants are overlays on the default set
+│   └── prompts/<prompt_set>/  prompt sets; variants are overlays on the default set (README.md: core_v1/, the specialist prompts generated from the schema lineages and contracts)
 ├── labels/                    README.md, and one committed label snapshot per <snapshot>/ with its manifest (project 2)
 ├── docs/
 │   ├── specs/                 the design (the master plan)
@@ -139,9 +149,10 @@ mailroom-dojo/
 │   ├── handoff/               dated notes handing a chunk of work to the next session
 │   ├── gold-gate/             one dated folder per gold gate round: its cell packet, reviewer prompt and build script, with a README
 │   ├── label-roadmap/         dated label coverage catalogs behind the label repair and revision roadmap issue
+│   ├── notebooks/             Jupyter notebooks over the committed data, committed without outputs; README.md: the environment and how to run them (label-eda/: label EDA and label review)
 │   └── reports/               gate reports, written by scripts
-│       └── labels/            label data-quality, coverage, field evidence and sandbox cross-check reports
-├── scripts/                   workspace checks: dependency boundaries, this layout map, session links, dictionary sources
+│       └── labels/            label data-quality, coverage, field evidence, label EDA digest and sandbox cross-check reports
+├── scripts/                   workspace checks: dependency boundaries, no patch layer, this layout map, session links, dictionary sources, stage contracts, promotion path, release suggestion
 ├── tests/                     workspace-level tests (the dependency rule, hashing parity, the checks in scripts/, the knowledge-wiki generator)
 ├── knowledge/                 the LLM-maintained wiki and its knowledge graph (rules: `knowledge/_meta/SCHEMA.md`)
 │   ├── sources/               one generated page per committed Markdown document
@@ -154,14 +165,14 @@ mailroom-dojo/
 │   ├── governance/            the session-link guard and agent-hook tests
 │   └── wiki/                  the wiki generator, the lint and graph runner, vendored MIT tools (`vendor/`)
 ├── .circleci/                 CI (CircleCI only) and the full session-link guard script
-├── .claude/                   agent rules, subagents, hooks and settings
+├── .claude/                   agent rules, subagents, hooks, settings and the project memory
 ├── .codeant/                  CodeAnt review rules (`review.json`); CodeRabbit's settings are `.coderabbit.yaml` at the root
 └── .github/                   PR templates and the contributing guide
 ```
 
 `scripts/check_layout.py` (`make layout`) checks this map against the real folders.
-Folders of projects not built yet (the `engine` and `launcher` packages,
-`config/policies/` and `config/prompts/`) do not exist yet. The requirements behind this layout
+Folders of projects not built yet (the `launcher` package and
+`config/policies/`) do not exist yet. The requirements behind this layout
 are R9 in `docs/specs/2026-11-18-lean-rewrite-design.md`.
 
 Layout rules:

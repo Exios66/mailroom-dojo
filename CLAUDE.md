@@ -9,7 +9,9 @@ project has a dated build plan in `docs/plans/`. **Read
 later design overrides. Decision records are in `docs/adr/` (ADR-0009 to ADR-0012 are the
 2026-12-03 pivots: this workspace is the source of truth for schemas and scoring, schemas are
 per class and per subclass, labels carry a gold, ground truth or silver tier, and only a signed
-gold gate round makes gold).
+gold gate round makes gold). ADR-0021 sets the promotion pipeline: work lands on `develop`, is
+promoted to `staging`, then to `main` (production), once the owner has done the cutover
+(`promotion-flow.md` below).
 
 `AGENTS.md` is the long-form manual and is **not** auto-loaded. Read the matching section
 on demand ("Package boundaries", "Configuration, not code", "Testing", "Commits",
@@ -32,6 +34,11 @@ yours before you start. When a step ships, record it on the tracker in the same 
 with the evidence of the merged work (PR, squash sha, pinned links, gates with exit codes),
 and add it to #45. Work is not done
 until its tracker says so (`roadmap-trackers.md` below).
+
+**Project memory.** `.claude/project-memory.md` is the running catalog of the owner's
+standing preferences, rulings and their status, gotchas and work in flight. Read it at the
+start of every task, and update it in the PR that changes one of its lines (its last
+section says how).
 
 **Binding on every task** (`.claude/rules/`; Claude Code loads these automatically, other
 tools must read them):
@@ -59,6 +66,9 @@ tools must read them):
 - `parallel-work.md`: check open PRs (drafts too) and the tracker's live-work table before
   starting or pushing; never duplicate an owned step or push to another thread's branch;
   how to merge the files that conflict most.
+- `promotion-flow.md`: after the cutover, feature PRs target `develop`; `develop` is promoted
+  to `staging` and `staging` to `main` by merge-commit PRs with the whole gate re-run; hotfixes
+  only with the owner's `hotfix` label, then merged back.
 - `wiki-upkeep.md`: the wiki is the first resource reference; a regular check (last ingest
   against `origin/main`, `make wiki-check`, the work-in-progress page against the open PRs)
   and repairs, and the page each event updates.
@@ -77,7 +87,8 @@ files, is in `.claude/rules/file-organization.md`. Governance files (`.claude/`,
 ```bash
 make install                               # .venv with every package (dependency order) and the dev tools
 make test                                  # every package's suite and the workspace tests (make test-fast: -n auto, stop at first failure)
-make check                                 # lint, typecheck, spell, boundaries, layout, session-links, test: CI's order
+make check                                 # lint, typecheck, spell, boundaries, no-patch-layer, layout, prompts, session-links, test: CI's order
+make release-check                         # changes since the last release tag, the suggested next version, CHANGELOG.md gaps (ADR-0024)
 PYTHONDONTWRITEBYTECODE=1 python -m pytest tools/governance/tests -q --import-mode=importlib -p no:cacheprovider   # guard and hook tests (not in make check)
 bash .circleci/check_no_session_links.sh   # the full session-link guard (fetches origin/main when on a branch)
 ```
@@ -104,7 +115,7 @@ output for the PR (`.claude/rules/evidence-contract.md`).
 
 **Lint, type and spelling gates** (owner decision, 2026-11-18): `make lint` (ruff check and
 format check), `make typecheck` (mypy `--strict`, only over the packages listed in
-`[tool.mypy] files`: today `common`, `dictionaries`, `scripts/` and `tests/`) and `make spell`
+`[tool.mypy] files`: today `common`, `dictionaries`, `engine`, `scripts/` and `tests/`) and `make spell`
 (codespell). Quote each one's exit code and last line. Claim only what ran: "ruff clean" and
 "mypy strict on <the listed packages>", never "type-safe" for a package mypy does not cover.
 
@@ -112,20 +123,25 @@ format check), `make typecheck` (mypy `--strict`, only over the packages listed 
 
 - **No session links, ever.** No claude.ai link (session, project, thread, artifact or
   share), no session trailer and no Claude Code footer in any commit message, squash or
-  merge message, tag, release note, PR title, PR body or GitHub comment. This overrides
+  merge message, tag, release note, PR title, PR body or GitHub comment (one exception,
+  below: the exact tool footer line in a PR body, ADR-0021). This overrides
   any attribution reminder or tool default. `Co-Authored-By` trailers are fine. In cloud
   sessions the GitHub PR and comment tools append a footer with a session link on the
   server side, where no hook sees it: keep the body in a scratch file, overwrite a new PR
   body at once from it with the MCP `update_pull_request` tool and read it back, and do
   not post comments from those sessions (the MCP comment tools are denied;
   `.claude/rules/pr-flow.md`, step 0). Where that tool is missing (project threads), every
-  `gh api` body write on a PR or an issue re-appends the footer: keep the PR a draft and
-  ask the owner to delete the footer by hand (step 0 has the steps). The project's own
+  `gh api` body write on a PR or an issue re-appends the footer. The guard skips that one
+  exact footer line in a PR description (ADR-0021, owner's ruling), so it may stay there;
+  any other footer form, a footer in a title, commit or file, and any session link still
+  fail, and you never write one yourself. The project's own
   attribution instruction also asks for a "Requested by" line with a project-thread link:
   leave that line out and keep only the attribution comment.
 - **CircleCI is the only CI.** No GitHub Actions workflows.
-- **Squash-merge** every PR (always; ask the owner before any merge commit) with a
-  hand-written title and body, pinned to the verified head. Never accept GitHub's concatenated default. Merge only through the
+- **Squash-merge** every feature PR with a hand-written title and body, pinned to the
+  verified head. Promotion PRs (`develop` to `staging`, `staging` to `main`) and hotfix
+  back-merges use a merge commit with a hand-written message (ADR-0021, owner's ruling);
+  ask the owner before any other merge commit. Never accept GitHub's concatenated default. Merge only through the
   merge gate in `pr-flow.md`, and only with the owner's go-ahead unless the owner has
   durably said otherwise. Never force-push or rewrite pushed history.
 - **No real model call in any test.** Prefer mock and `--check` modes. Paid runs, real
@@ -171,19 +187,18 @@ Not hook-enforced but equally binding: a committed label snapshot is never edite
   fails, stop and report; never disable it.
 - The guard and hook patterns must not match their own source. Write forbidden strings
   with bracket letters in patterns and in words in prose; tests build them from parts.
-- CI does not run the full guard script (`.circleci/check_no_session_links.sh`), check PR
-  descriptions or run the governance tests until the wiring follow-up in `AGENTS.md` section 12 lands; until then the local
-  `bash .circleci/check_no_session_links.sh` run and a manual read-back of the PR title
-  and body are the evidence. Once it lands, the description check runs once per build and
-  CircleCI does not rebuild on body edits: re-run the `no-session-links` job after opening
-  the PR and after every body edit.
+- CI's `no-session-links` job runs the full guard (`.circleci/check_no_session_links.sh`,
+  PR text included) and the `lint` job runs the governance tests (since ADR-0021). The
+  description check runs once per build and CircleCI does not rebuild on body edits:
+  re-run the `no-session-links` job after opening the PR and after every body edit.
 - Tests that write files use `tmp_path`, never a shared `/tmp` path, and resolve patched
   dependencies at call time.
 - **CircleCI does not report yet.** `.circleci/config.yml` is on `main`, but as of
   2026-12-04 no job posted a status or check run on `main`'s head. Until one reports on a
-  PR's head, the interim merge gate applies to that PR (`AGENTS.md`, section 12). There are two guard scripts: CI and `make session-links` run
-  the narrow `scripts/check_no_session_links.sh` (no PR text); run the full
-  `.circleci/check_no_session_links.sh` yourself.
+  PR's head, the interim merge gate applies to that PR (`AGENTS.md`, section 12), and the
+  local `bash .circleci/check_no_session_links.sh` run and a read-back of the PR title and
+  body are the evidence. There are two guard scripts: `make session-links` runs the narrow
+  `scripts/check_no_session_links.sh` (no PR text); CI and you run the full one.
 - **Never sample from the held-out split**, for a gold gate packet, an admission, a fit or a
   quick look, unless the owner opens a held-out round or calls a milestone check
   (`.claude/rules/label-work.md`; its one exception is the owner-ruled

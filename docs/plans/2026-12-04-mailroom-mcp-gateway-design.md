@@ -97,7 +97,7 @@ and this design wins on everything else listed above.
 
 ## 1. The pipeline as stages
 
-The engine plan (`docs/plans/2026-12-02-engine-plan.md`, after PR #16 merges) and the
+The engine plan (`docs/plans/2026-12-02-engine-plan.md`, on `main` since #16) and the
 importer (`packages/record/src/mailroom_record/importer/sandbox_run.py`) give the stages a
 document passes through. Each arrow is a boundary with a contract (section 3).
 
@@ -130,7 +130,7 @@ one `output` per item with `doc_type`, `stage`, both confidences and review caus
 contracts are the `legacy` set (section 3.3), so an imported run is checked too. They have no
 S2 event and so name no schema version: `score_run` takes the schema version as an explicit
 argument for them, and it must be the pinned `legacy` schema the old stack asked for (the
-engine plan's D3a pin, after PR #16 merges), never `core.v1`, which would score fields the old
+engine plan's D3a pin, on `main` since #16), never `core.v1`, which would score fields the old
 stack was never asked for as 0. Engine runs name theirs in S2 (the `legacy` policy on the new
 engine also runs schema version `legacy`, per the engine plan).
 
@@ -159,7 +159,7 @@ must exist and what their `payload`, `decision` and referenced blobs must hold. 
 a client profile: it names node roles (`sorter`, `specialist`, `judge`) that the run's policy
 maps to node names, and fields by reference to the run's schema version, never by literal.
 
-Proposed location (does not exist yet; arrives with M1, issue #38): `config/contracts/stages/<lineage>/v<N>.yaml`, one lineage per pipeline
+Location (arrives with M1, issue #38): `config/contracts/stages/<lineage>/v<N>.yaml`, one lineage per pipeline
 generation: `legacy` for runs imported from the old stack and `engine` for the new engine. The
 lineage is chosen by the run header's `origin` (`imported_sandbox` selects `legacy`), never by
 `policy_name`: the engine plan's `legacy` policy runs natively on the new engine and is checked
@@ -171,9 +171,11 @@ Each rule has an id (`S3.value_type`), a severity, a class and a scope:
   writer refuses to write it either way.
 - **`warning`**: the data is usable but degraded (a missing optional timing, an absent field
   the importer named in `absent_fields`). Reported, counted, never blocking.
-- **class `integrity`**: the record itself is broken (a document with no intake blob, an
-  error with no cause token, an item with no stage). Nothing built on it can be trusted, so a
-  reader leaves the document out of headline rows and counts it in `contract_failures`.
+- **class `integrity`**: the record itself is broken (a document with no intake blob). Nothing
+  built on it can be trusted, so a reader leaves the document out of headline rows and counts
+  it in `contract_failures`. A failure that only fails to say why or where (an error with no
+  cause token, an item with no stage, a review with no cause) is class `output` in `legacy`
+  v1 (M1, #65): excluding it would drop the hardest documents from the headline.
 - **class `output`**: the record is sound but a model's output is defective (a value of the
   wrong type, evidence not in the document, a confidence out of range, a judge reply that did
   not parse). Leaving it out would reward the failure (the headline would rise when a model
@@ -188,7 +190,7 @@ Each rule has an id (`S3.value_type`), a severity, a class and a scope:
 | Checkpoint | Who | When | On an `error` |
 |:--|:--|:--|:--|
 | Write | engine nodes (planned) | before appending the event | the node raises a typed `ContractViolation`; the policy routes it like any node error. Nothing invalid is written |
-| Import | the gateway, the `contracts check` command (planned, M1, issue #38) or the launcher, on a finished import (the record package imports nothing of ours and does not run the checker) | after an import, as a report, never by changing the import | the report names the rules and events; the import is unchanged (the record stores what the source said) |
+| Import | the gateway, the stage contract command (`scripts/check_stage_contracts.py`, M1, issue #38) or the launcher, on a finished import (the record package imports nothing of ours and does not run the checker) | after an import, as a report, never by changing the import | the report names the rules and events; the import is unchanged (the record stores what the source said) |
 | Read | Dojo (section 5) | before scoring a run | for an `integrity` rule, the document is excluded from every headline row and counted in a `contract_failures` row per rule; for an `output` rule, the affected fields score 0 and are counted there too; the excluded count and fraction are printed beside every headline, and above a configured fraction (a policy entry in the threshold registry) the run is refused rather than scored on a small remainder |
 | Read | desk | when a case is opened | the case view shows the failed rules as causes; the reviewer sees why |
 | On demand | gateway `contracts_check_run` | when a caller asks | the full report for the run |
@@ -199,12 +201,17 @@ A small, domain-free checker: given a contract, a run header and an iterator of 
 dicts, as `mailroom_record` reads them), it returns a report of rule results with event
 references (run id, document hash, sequence number) and no values. Every failure carries
 its rule's class, its stage and a reason token from a closed list per check kind (for
-example `missing`, `null`, `out_of_range`, `not_finite`, `not_a_number`, `empty`, `absent`),
+example `missing`, `null`, `out_of_range`, `not_finite`, `not_a_number`, `empty`, `absent`,
+`not_allowed`, `unknown_token`),
 and the report counts failures by class, stage and reason, so a reader can tell a broken
 import from a model that misreads dates. It reads blob content only
 for rules that declare `reads_content: true`, and then only through a caller-supplied reader.
+In the same way it reads no dictionary: a rule that checks values against a controlled
+vocabulary (`in_vocabulary`, such as review causes against `review_causes`) names it, the
+caller supplies its keys, a rule whose vocabulary is not supplied stops the check, and the
+report carries each vocabulary's hash beside the contract hash.
 
-Placement (owner decision 2, 2026-12-04): `mailroom_common.contracts` (planned, M1, issue #38), because
+Placement (owner decision 2, 2026-12-04): `mailroom_common.contracts` (M1, issue #38), because
 `common` imports nothing of ours, so the engine, the desk, the Dojo, the launcher and the
 the gateway may all use one checker. The desk, Dojo and engine rows in
 `scripts/check_boundaries.py` already allow `common`; the launcher and the gateway have no row
@@ -380,7 +387,7 @@ tests.
 | Phase | Ships | Needs first | Exit evidence |
 |:--|:--|:--|:--|
 | M0 design | this design and the tracker issues | none | the owner's review of sections 3, 5 and 7 |
-| M1 stage contracts, offline | the checker, the `legacy` contract lineage, a `contracts check` command (all tracked on issue #38), checked against imported sandbox fixtures and, outside git, real old-stack runs | none (placement decided) | the checker's tests (each rule shown to fail on a mutated fixture), a report over the record's importer fixtures |
+| M1 stage contracts, offline | the checker, the `legacy` contract lineage, a command, `scripts/check_stage_contracts.py` (all tracked on issue #38), checked against imported sandbox fixtures and, outside git, real old-stack runs | none (placement decided) | the checker's tests (each rule shown to fail on a mutated fixture), a report over the record's importer fixtures |
 | M2 contracts at the readers | the Dojo refuses to score a document that fails an `error` rule and reports `contract_failures`; the desk case view shows failures | M1; the scoring refactor's `score_run` | a scored fixture run with one broken document: excluded from headline rows, counted in its own row |
 | M3 gateway scaffold, read-only, local | the gateway package with `runs_list`, `run_status`, `document_trace`, `contracts_check_run`, `labels_snapshot`, `field_contract`, `measures_list` over a local record; stdio for tests, Streamable HTTP for the server; bearer keys mapped to a team table, all in development mode | owner answers to PR #17 questions 1 and 2 | in-process MCP client tests over a real record directory; the log-scrubbing test (PR #17 section 9) |
 | M4 scoring and review tools | `score_run`, `score_compare`, `field_report`, `calibration_report`; PR #17's read-only review tools, then its write tools with the confirmation flow | M2, desk D2 to D5 | parity tests (gateway call equals the package call), a test that held-out documents are refused without an owner token, the human-confirmation tests of PR #17 |

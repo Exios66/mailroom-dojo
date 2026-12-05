@@ -11,16 +11,11 @@ tags:
 - docs
 bibkey: mailroomdojo-2026-adr-0010-core-schema-per-class-and-derived-schema-per-subclass
 repo_path: docs/adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md
-relations:
-- target: planned-engine
-  type: mentions
-  confidence: inferred
-  because: phrase 'the engine' appears 1 time(s); no import name
 ---
 
 # ADR-0010: A core schema per class and a derived schema per subclass, each in its own lineage
 
-Repository path: `docs/adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md` (at `551bcad`).
+Repository path: `docs/adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md` (at `bb8414b`).
 
 Status line: Accepted
 

@@ -15,7 +15,7 @@ repo_path: .claude/rules/parallel-work.md
 
 # Working beside other agents
 
-Repository path: `.claude/rules/parallel-work.md` (at `551bcad`).
+Repository path: `.claude/rules/parallel-work.md` (at `bb8414b`).
 
 First paragraph: Several agents work in this repository at once, each in its own thread and branch, and most of them cannot see each other. Two agents building the same step, or two PRs editing the same lines, waste a day of work and leave merge conflicts for the owner. This rule binds every agent that starts work meant for a pull request.
 
@@ -23,9 +23,9 @@ First paragraph: Several agents work in this repository at once, each in its own
 
 - [[src-agents]] (backticked repo path)
 - [[src-claude]] (backticked repo path)
-- [[src-claude-rules-label-work]] (backticked repo path)
 - [[src-claude-rules-orchestration]] (backticked repo path)
 - [[src-claude-rules-pr-flow]] (backticked repo path)
+- [[src-claude-rules-roadmap-trackers]] (backticked repo path)
 - [[src-claude-rules-wiki-upkeep]] (backticked repo path)
 - [[src-plans-readme]] (backticked repo path)
 - [[src-readme]] (backticked repo path)
