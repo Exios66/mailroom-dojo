@@ -34,7 +34,7 @@ imports nothing from any engine or from `llm_dojo_scoring`.
 | `field_scoring/extraction.py` | `score_extraction(profile, class_key, predicted, expected, ...)` → `ExtractionScoreResult` (field scores, overall score, judge-review fields, list scores, audits, trace). A plug-in scorer that returns anything but a finite number in `[0, 1]` raises `ScorerResultError`. |
 | `field_scoring/applicability.py` | the effective extraction schema a document is scored on (gold gate design, section 1), read through the structural `ScoringSchema` Protocol (the labels package's `EffectiveSchema` fits it; no import). `check_scoring_schema` refuses another class, an undeclared field, a type that differs from the profile (`SchemaMismatchError`) and a placeholder selection (`PlaceholderSchemaError`). With `score_extraction(schema=..., subclass=...)` a field outside it is not requested: listed in `not_requested_fields`, never scored or audited. The schema must be the one resolved for the document's labelled class and subclass (a schema for another subclass, an empty one or one naming a field twice is refused), so a misrouted document scores zeros. |
 | `classification/` | `ClassLabelSet.from_profile(profile)` and the classification metrics: `normalize_label`, `exact_match`, `accuracy`, `fbeta`, `per_class_stats`, `macro_accuracy`, `macro_prf`, `confusion_matrix`, `top_confusions`, `binary_metrics`, `class_distribution`. The class set, its match order and retired classes come from the profile. |
-| `measures/` | `Measure(value, n, cost_basis, label_status, method, ci=None, reason=None, subject=Subject(), provenance=None, label_tiers=frozenset())`: an immutable number that carries its sample size, cost basis (closed vocabulary), label status, label tiers (`gold`, `ground_truth`, `silver`; `label_tier` reads them as one tier, `mixed` or `none`; a labelled headline takes gold and ground truth only, else `SilverInHeadlineError`), subject (agent, class, field) and provenance (the old provenance keys), validated when built, plus `comparability_problems` / `assert_comparable` (same method, subject, cost basis, label status and provenance; `vary` for the compared axis) and `combined_label_status`. `load_metric_table()` reads the metric table (`measures/metrics.yaml`, package data) into a `MetricTable` identified by `content_hash`; `MetricTable.check(measure)` applies the per-metric rules (unit range, whole counts, interval in range and around the value, labels required, cost basis, and a subject agent the row targets); `MetricTable.default_view(agent)` gives the agent's one default number. |
+| `measures/` | `Measure(value, n, cost_basis, label_status, method, ci=None, reason=None, subject=Subject(), provenance=None, label_tiers=frozenset())`: an immutable number that carries its sample size, cost basis (closed vocabulary), label status, label tiers (`gold`, `ground_truth`, `silver`; `label_tier` reads them as one tier, `mixed` or `none`; a labelled headline takes gold and ground truth only, else `SilverInHeadlineError`), subject (agent, class, field) and provenance (the old provenance keys), validated when built, plus `comparability_problems` / `assert_comparable` (same method, subject, cost basis, label status and provenance; `vary` for the compared axis) and `combined_label_status`. `load_metric_table()` reads the metric table (`measures/metrics.yaml`, package data) into a `MetricTable` identified by `content_hash`; `MetricTable.check(measure)` applies the per-metric rules (unit range, whole counts, interval in range and around the value, labels required, cost basis, a subject agent the row targets, and label tiers inside the row's `tiers`, else `LabelTierOutsideRowError`); `MetricTable.default_view(agent)` gives the agent's one default number. |
 | `statistics/` | `bootstrap_ci`, `delta_significance` (unpaired), `wilson_ci`, `wilson_bounds`; calibration and risk: `clopper_pearson_upper`, `required_samples`, `cutoff_at_target`, `cross_fit_cutoffs`, `cutoff_for_precision`, `expected_calibration_error`, `brier_score`, `reliability_bins`, `auroc` (ranking power), `spearman`, and `calibration_by_group` (per agent and class). Paired run comparison, over `{document id: value}` mappings paired by id (unpaired documents refused unless `allow_unpaired=True`): `paired_bootstrap_delta` (per-document score differences) and `outcome_flip_test` (exact McNemar). Seeds are arguments; results are frozen dataclasses whose `to_dict()` is the old Dojo's dictionary. |
 | `statistics/cost.py` | the threshold method's fit: `FitRow`, `Costs`, `doc_cost`, `cutoff_at_min_cost` (lowest mean cost in review units, ties to the higher cutoff, exact fractions), `cutoff_within_ceiling` (the cheapest cutoff within a review-share ceiling; one always exists, so the cross-fit flags where the ceiling binds and what it cost), `cross_fit_by_class` (per-class cutoffs with out-of-fold counts, rates and Clopper-Pearson bounds; `fitted`, `pooled`, `review_all` or `no_signal`) and `sweep` (one cost changed at a time). |
 | `statistics/band.py` | the judge band (judge band design, 2026-12-04): `Band`, `action` (where a band sends a row: archive, judge or review), `band_at_min_cost` (the cheapest `low <= high` pair in one sorted pass, ties to more review), `cross_fit_band` (per class and subclass, out of fold; a small subclass pooled only within its own class; `fitted`, `class_pooled`, `too_few`, `review_all`, `no_signal`, `judge_unreliable` when the judge's out-of-fold miss-rate bound is above the bar, or `judge_unproven` when it never missed but has too few out-of-fold passes, none included, to bring the bound under the bar; each subclass's result is a `BandFit`), `cross_fit_band_with_actions` (the same, plus each row's action, which the fit's projections count), `judge_quality` (each class's `JudgeQuality`: the judge's miss and false-alarm rates) and `sweep_band`. |
@@ -129,12 +129,14 @@ the expected values are not ground truth (comparing two model outputs).
 
 `src/mailroom_dojo/measures/metrics.yaml` has one row for every id of the old Dojo's metric
 registry (184, in the old order), ten metrics the old golden baseline emits outside it,
-and 27 planned rows (`origin: design`) for numbers the master design needs that no old
-metric gives (wrong-archive and review rates, utility, silent-wrong per 1,000, per-slot
-summaries, cost per classification and per 1,000 documents, throughput, log health, cost
-truth, the gaps a future gold-generation step fills, intake's class accuracy, and eight
-`<old id>_vs_gold` rows that grade the decision agents on gold derived from the label layers,
-a new rule, while the old ids keep the old one). Each old row keeps the old
+and 44 planned rows (`origin: design`) for numbers the master design and the gold gate
+design need that no old metric gives (wrong-archive and review rates, utility, silent-wrong
+per 1,000, per-slot summaries, cost per classification and per 1,000 documents, throughput,
+log health, cost truth, the gaps a future gold-generation step fills, intake's class
+accuracy; eight `<old id>_vs_gold` rows that grade the decision agents on gold derived from
+labels of tier gold or ground truth, a new rule, while the old ids keep the old one, each
+with an `<old id>_vs_silver` row beside it for the silver results; and nine `labeling_*`
+rows for the gold gate round's labeling benchmark, read by `labeling_benchmark`). Each old row keeps the old
 description, aggregation, agents, ground truth, inclusion and citation, and its unit
 (normalised to one spelling per unit); the nine kept numeric rows whose ground truth the old
 registry left unset (or never listed) now state it, and `confidence_calibration_error`, which
@@ -143,6 +145,15 @@ tier-0 ids), a `layer`, a `status` and the `readers` (gate, report or projection
 it. A row is `implemented` or `planned` only when a named reader uses it; every other id
 stays as a `not_ported` row with its reason, so it can be revived without changing its
 meaning. Duplicates point at their canonical row (`alias_of`, `same_as`).
+
+Every row names the label tiers it may be reported on (`tiers`: `gold`, `ground_truth`,
+`silver`; ADR-0011, gold gate design section 2). A kept headline that needs labels, and the
+metric of every default view, are reported on gold and ground truth only; a row that needs
+no labels names none, and the other labelled rows of the old registry take all three.
+`MetricTable.check` refuses a `Measure` whose `label_tiers` fall outside its row's tiers
+(`LabelTierOutsideRowError`), and a valued measure that states no tier under a row that
+leaves silver out. This replaces the 2026-11-18 decision that gold comes from every label
+layer.
 
 `agent_roster` lists every agent with a status: the 16 `live` agents of llm-mailroom, the
 `legacy` auditors and `retired` specialists (rows kept for golden parity, no default view),
@@ -157,7 +168,7 @@ the owner's decisions, the rest are proposals.
 words. `noise_floor` is unset (D7 measures it). The header of the file documents every
 column, reader and rule. `MetricTable.content_hash` is the sha256 of the table's canonical
 JSON form, so a run can record which table it was scored against; it is frozen with the
-table's `version` (3) in `tests/fixtures/measures/table_identity.json`, so a content change
+table's `version` (4) in `tests/fixtures/measures/table_identity.json`, so a content change
 without a version bump fails a test.
 
 `tests/test_metric_table_parity.py` checks the table against
