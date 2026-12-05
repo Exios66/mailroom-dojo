@@ -126,6 +126,13 @@ def test_missing_field_bad_json_and_hostile_input_are_refused_per_line() -> None
     ]
 
 
+def test_an_exact_repeat_of_a_line_is_refused() -> None:
+    """A union merge of the same append must not count one finding twice."""
+    raw = json.dumps(line())
+    _, problems = check_lines([raw, raw])
+    assert problems == ["line 2: repeats an earlier line"]
+
+
 def test_duplicate_key_is_refused_so_a_hidden_link_cannot_pass() -> None:
     """Regression (PR #73, CodeAnt): json keeps the last duplicate, which hid a link in the first."""
     raw = json.dumps(line())[:-1] + ', "note": "fine"}'
@@ -144,19 +151,38 @@ def escape(pr: int, **overrides: object) -> dict[str, object]:
     return line(pr=pr, **base)
 
 
-def mistake(pr: int) -> dict[str, object]:
-    return line(pr=pr, source="agent", kind="mistake", rule="pr-flow", verdict="valid-fixed", fix="abc1234")
+def mistake(pr: int, **overrides: object) -> dict[str, object]:
+    base: dict[str, object] = {
+        "source": "agent",
+        "kind": "mistake",
+        "rule": "pr-flow",
+        "verdict": "valid-fixed",
+        "fix": "abc1234",
+    }
+    base.update(overrides)
+    return line(pr=pr, **base)
 
 
-def silent(pr: int, source: str = "codeant") -> dict[str, object]:
-    return line(pr=pr, source=source, kind="skip", verdict="n/a", rule="", topic="large-pr-skip")
+def silent(pr: int, source: str = "codeant", **overrides: object) -> dict[str, object]:
+    base: dict[str, object] = {
+        "source": source,
+        "kind": "skip",
+        "verdict": "n/a",
+        "rule": "",
+        "topic": "large-pr-skip",
+    }
+    base.update(overrides)
+    return line(pr=pr, **base)
 
 
 BOUNDARIES = {
     "noise: 2 lines on 2 PRs": ([noise(1), noise(2)], None),
-    "noise: 3 lines on 1 PR": ([noise(1), noise(1), noise(1)], None),
+    "noise: 3 lines on 1 PR": (
+        [noise(1, note="a"), noise(1, note="b"), noise(1, note="c")],
+        None,
+    ),
     "noise: 3 lines on 2 PRs": (
-        [noise(1), noise(1), noise(2, verdict="owner-ruling")],
+        [noise(1, note="a"), noise(1, note="b"), noise(2, verdict="owner-ruling")],
         ("recurring-false-positive", "codeant/public-repository-hygiene", (1, 2)),
     ),
     "noise from a non-bot source": (
@@ -164,11 +190,11 @@ BOUNDARIES = {
         None,
     ),
     "noise without a rule groups by topic": (
-        [noise(1, rule=""), noise(2, rule=""), noise(2, rule="")],
+        [noise(1, rule=""), noise(2, rule="", note="a"), noise(2, rule="", note="b")],
         ("recurring-false-positive", "codeant/topic:footer-exemption", (1, 2)),
     ),
     "escape: 1 line": ([escape(1)], None),
-    "escape: 2 lines on 1 PR": ([escape(1), escape(1)], None),
+    "escape: 2 lines on 1 PR": ([escape(1, note="a"), escape(1, note="b")], None),
     "escape: 2 lines on 2 PRs": ([escape(1), escape(2)], ("recurring-escape", "t", (1, 2))),
     "escape raised by the owner": (
         [escape(1, source="owner"), escape(2, source="owner")],
@@ -180,11 +206,14 @@ BOUNDARIES = {
     ),
     "mistake: 1 line": ([mistake(4)], None),
     "mistake: 2 lines": (
-        [mistake(4), mistake(4)],
+        [mistake(4, note="a"), mistake(4, note="b")],
         ("recurring-agent-mistake", "pr-flow", (4,)),
     ),
     "silent: 2 lines": ([silent(1), silent(2)], None),
-    "silent: 3 lines on 1 PR": ([silent(1), silent(1), silent(1)], None),
+    "silent: 3 lines on 1 PR": (
+        [silent(1, note="a"), silent(1, note="b"), silent(1, note="c")],
+        None,
+    ),
     "silent: 3 lines": (
         [silent(1), silent(2), silent(3)],
         ("bot-not-reviewing", "codeant", (1, 2, 3)),

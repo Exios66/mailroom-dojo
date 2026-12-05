@@ -13,6 +13,8 @@ regular round, and **refine** the files the round names, in their own pull reque
 ## 1. Log: one line per signal, when you handle it
 
 The log is `docs/review-feedback/observations.jsonl`, one JSON object per line, append-only.
+An exact repeat of a line fails the check. A second wording of a finding already logged is
+marked `duplicate`, or the existing line is edited, because a union merge keeps both.
 Its fields, closed vocabularies and an example are in `docs/review-feedback/README.md`;
 `scripts/check_review_feedback.py` checks every line (`make review-feedback`, and
 `tests/test_review_feedback.py` checks the committed file in `make test`).

@@ -13,5 +13,7 @@ knowledge/concepts/** linguist-generated=true
 knowledge/_meta/index.md linguist-generated=true
 
 # The review-feedback log is append-only, one JSON object per line: parallel branches that each
-# append lines merge by union. `make review-feedback` checks the result.
+# append lines merge by union. An exact duplicate line fails the check. A second wording of
+# one finding is kept and counted twice: mark it duplicate, or edit the line.
+# `make review-feedback` checks the result.
 docs/review-feedback/observations.jsonl merge=union

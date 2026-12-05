@@ -181,12 +181,18 @@ def check_lines(lines: Sequence[str]) -> tuple[list[dict[str, object]], list[str
     """Parse and check the log's lines; return the valid records and the problems found."""
     records: list[dict[str, object]] = []
     problems: list[str] = []
+    seen: set[str] = set()
     for number, raw in enumerate(lines, start=1):
-        if not raw.strip():
+        stripped = raw.strip()
+        if not stripped:
             problems.append(f"line {number}: blank line")
             continue
+        if stripped in seen:
+            problems.append(f"line {number}: repeats an earlier line")
+            continue
+        seen.add(stripped)
         try:
-            record = json.loads(raw, object_pairs_hook=_no_duplicates)
+            record = json.loads(stripped, object_pairs_hook=_no_duplicates)
         except _DuplicateFieldError as exc:
             problems.append(f"line {number}: duplicate field: {exc}")
             continue

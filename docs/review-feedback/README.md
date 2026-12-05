@@ -36,4 +36,5 @@ local merge of two branches that each append lines keeps both sides' lines.
 | `note` | At most 200 characters, in our own words: no bot or model text, document text, names, handles, secrets, paths or links (the checker refuses URLs, bare hosts with a path, session ids and email addresses) |
 
 One line per finding the bot posted (each inline comment), and one line per bot per PR for a
-limit, skip or absence.
+limit, skip or absence. An exact repeat of a line is an error. A second wording of a finding
+already logged is marked `duplicate`, or the existing line is edited; appending it counts twice.
