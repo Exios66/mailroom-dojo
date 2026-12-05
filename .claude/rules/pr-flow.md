@@ -112,6 +112,11 @@ Read your own diff top to bottom before handing it to a reviewer:
   Counts, versions, paths and commands named in prose are still true. A new folder has a
   line in the layout map.
 - Cross-repo impact is stated ("none" with a reason is a claim too).
+- `CHANGELOG.md` has this PR's line under `## [Unreleased]`, in the right group, written
+  for a reader who did not see the PR (ADR-0024); a hotfix writes it under its own patch
+  section instead (`.claude/rules/promotion-flow.md`, "Hotfixes"). The PR link needs the PR's number: add it
+  in a commit right after the PR opens, before the final gate run whose output goes into
+  the PR's evidence (evidence comes from the final commit).
 - The knowledge wiki page this change affects is updated, or none is
   (`.claude/rules/wiki-upkeep.md`).
 - No session links or tool footers anywhere (step 0).
@@ -237,3 +242,11 @@ outlives the PR, record a roadmap step on its tracker with its evidence
 (`CIRCLE_BRANCH=main bash .circleci/check_no_session_links.sh` on an up-to-date `main`).
 If `main`'s HEAD carries a link, stop and tell the owner at once. Never force-push `main`
 to remove it; only the owner decides how to repair pushed history.
+
+Then run the release suggestion on the up-to-date branch the PR landed on (`git fetch
+origin --tags` first, then `make release-check`; ADR-0024). If it prints `RELEASE
+SUGGESTED`, put the suggested version, the bump and its reason to the owner in one decision
+card or message, and cut it only with their go-ahead (`.claude/rules/promotion-flow.md`).
+If it lists merged PRs the changelog misses, add their lines in your next PR or tell the
+owner. The CircleCI `release-suggest` job prints the same notice but is passive: it never
+fails a build and nobody is told, so this step is what makes the suggestion reach the owner.
