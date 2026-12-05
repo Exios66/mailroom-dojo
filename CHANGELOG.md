@@ -30,7 +30,8 @@ Every notable change to this workspace, newest first. The format follows
 
 - **governance:** The label rules name the one sanctioned held-out use, the subclass
   replication check in schema derivation, and record the owner's rulings that pooled evidence
-  counts and evidence bars leave held-out out. ([#69](https://github.com/Exios66/mailroom-dojo/pull/69))
+  counts and evidence bars leave held-out out.
+  ([#69](https://github.com/Exios66/mailroom-dojo/pull/69))
 
 ## [0.0.1] - 2026-12-05
 

@@ -109,9 +109,9 @@ past earlier multi-round reviews.
    root clutter, `utils`-style names and drive-by moves.
 14. **Label work** (`.claude/rules/label-work.md`). Nothing reads, samples or decides on the
    `heldout` split outside an owner-opened round, a milestone check or the owner-ruled
-   subclass replication check that `label-work.md` names (the evidence scripts keep
-   held-out only in their per-set columns, which that check reads; pooled counts and bars
-   leave it out by owner ruling); nothing calls a value
+   subclass replication check that `label-work.md` names (pooled evidence counts leave
+   held-out out since #78; the evidence bars and family member eligibility do too only once
+   #93 merges, so until then no verdict that turns on them is held-out-free); nothing calls a value
    gold that neither a signed gate round nor the pinned `legacy_gold_reviews` made gold, and
    every count or score names its tier; no new document text, filled review packet,
    reviewer answers or queue of unpublished values is committed (snapshots of published
