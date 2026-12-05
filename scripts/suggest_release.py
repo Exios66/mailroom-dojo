@@ -226,6 +226,8 @@ def suggest(current: Version | None, counts: Tally, policy: Policy) -> Suggestio
             None, "initial", policy.initial_version, True,
             (f"no version tag yet: the first release is {format_version(policy.initial_version)}",), (),
         )  # fmt: skip
+    if level == "major" and current[0] == 0:
+        level = "minor"  # a breaking change moves the minor version while the major is 0
     checks = (
         ("breaking changes", len(counts.breaking), policy.breaking_at_least),
         ("features", len(counts.minor), policy.features_at_least),

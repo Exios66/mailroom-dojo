@@ -91,9 +91,11 @@ def test_suggest_fires_at_the_total_threshold_with_a_patch_bump_for_docs_alone(p
     assert result.due and result.level == "patch" and result.next_version == (0, 2, 1)
 
 
-def test_suggest_fires_on_one_breaking_change(policy: Policy) -> None:
+def test_suggest_fires_on_one_breaking_change_and_names_the_bump_it_makes(policy: Policy) -> None:
     result = suggest((0, 2, 3), tally(commits("feat(record)!: new format"), policy), policy)
-    assert result.due and result.next_version == (0, 3, 0)
+    assert result.due and result.level == "minor" and result.next_version == (0, 3, 0)
+    after_one = suggest((1, 2, 3), tally(commits("feat(record)!: new format"), policy), policy)
+    assert after_one.level == "major" and after_one.next_version == (2, 0, 0)
 
 
 def test_first_release_is_the_initial_version_and_no_changes_is_never_due(policy: Policy) -> None:
