@@ -4,9 +4,10 @@ Each record (ADR) explains one decision behind this workspace. It states the con
 weighed, the decision and its consequences. 0001 to 0006 cover the `mailroom_record` package,
 0007 the shared leaf packages, 0008 the review desk, 0009 to 0012 the design pivots of
 2026-12-03 (source of truth, schema lineages, label tiers and the gold gate), 0013 and 0014
-the engine (project 5), 0018 and 0019 the specialist prompts built from the core schemas, and 0021
-the development, staging and main promotion pipeline. 0023 is a governance process with no design document:
-the review-feedback loop.
+the engine (project 5), 0018 and 0019 the specialist prompts built from the core schemas, 0021
+the development, staging and main promotion pipeline, and 0025 the launcher's one command surface
+for its CLI, its TUI and agents. 0023 is a governance process with no design document: the
+review-feedback loop.
 
 The decisions come from the master design, `docs/specs/2026-11-18-lean-rewrite-design.md`, and
 the designs in `docs/plans/`. `docs/plans/README.md` says which design is current, and which
@@ -43,6 +44,7 @@ departs from an approved design, or from an accepted record, gets a record of it
 | [0019](0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback.md) | One specialist prompt per subclass with only its own source lines; the class core prompt when the subclass is unknown | Accepted | [gold gate](../plans/2026-12-03-gold-gate-and-subclass-schemas-design.md) |
 | [0021](0021-development-staging-main-promotion.md) | Work lands on `develop`, is promoted to `staging`, then to `main` by merge-commit PRs; CI enforces the path; one exact PR-description footer line is exempt from the guard | Accepted | none (this record is the design); process in [`promotion-flow.md`](../../.claude/rules/promotion-flow.md) |
 | [0023](0023-review-feedback-drives-bot-rules-and-project-memory.md) | Review feedback is logged, and a regular round refines the bot rules and project memory from it | Proposed | none (governance: `.claude/rules/review-feedback.md`) |
+| [0025](0025-one-command-surface-for-the-launcher-cli-tui-and-agents.md) | One `mailroom` command, owned by the launcher, over a registry where every command declares its effect class; the CLI, the TUI shell and the MCP gateway share its gates; `--json` envelope for agents; no model flags outside the run spec | Accepted | [launcher operator tools](../plans/2026-12-02-launcher-operator-tools-plan.md) |
 
 ## Numbers taken on open branches
 
@@ -51,9 +53,10 @@ Take the next number free across every branch, not only `main` (as of 2026-12-04
 (`docs/plans/2026-12-03-archive-integration-design.md`, its step AR0), 0017 is reserved for the MAUD and CUAD transform layer
 (`docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md`; no pull request yet, it comes with that design's first build step), and 0018 and
 0019 are the specialist prompt records of pull request #32, 0020 is
-proposed by `docs/plans/2026-12-04-mailroom-mcp-gateway-design.md`, and 0021 is the promotion
-pipeline (above). 0022 is proposed by the agent development loop design in pull
-request #72 for its review-tier step, and 0023 is the review-feedback loop. Check the open pull requests before you take a number.
+proposed by `docs/plans/2026-12-04-mailroom-mcp-gateway-design.md`, 0021 is the promotion
+pipeline (above), 0022 is reserved by `docs/plans/2026-12-04-agent-development-loop-design.md`,
+0023 and 0024 are taken by pull requests #73 and #74, and 0025 is the launcher's command
+surface (above). Check the open pull requests before you take a number.
 
 ## Status values
 

@@ -49,7 +49,7 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 
 `git merge-tree` against `main` at `bb8414b` (about 05:10 UTC on 2026-12-05): every open PR
 above merges cleanly. ADR numbers: 0013 and 0014 (#16), 0018 and 0019 (#32) and 0021 (#63) are
-on `main`; #73 uses 0023 and #74 uses 0024.
+on `main`; #73 uses 0023, #74 uses 0024 and `claude/project-thread-aphw1p` uses 0025.
 
 ## Branches with no pull request yet
 
