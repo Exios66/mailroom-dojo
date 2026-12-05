@@ -34,6 +34,13 @@ Every notable change to this workspace, newest first. The format follows
   file moves to `mailroom.thresholds_fitted/v3`
   ([#92](https://github.com/Exios66/mailroom-dojo/pull/92)).
 
+### Changed
+
+- **governance:** The label rules name the one sanctioned held-out use, the subclass
+  replication check in schema derivation, and record the owner's rulings that pooled evidence
+  counts and evidence bars leave held-out out.
+  ([#69](https://github.com/Exios66/mailroom-dojo/pull/69))
+
 ## [0.0.1] - 2026-12-05
 
 The first pre-release. It collects the groundwork of the lean Mailroom rewrite from the
