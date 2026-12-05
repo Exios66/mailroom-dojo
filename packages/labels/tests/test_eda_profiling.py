@@ -2,7 +2,7 @@
 
 Guards: a share lands in its band at the edges; each quality flag fires on the cells it names
 and only there (a presence contradiction either way: populated but empty, or absent with a
-value); completeness counts only the subclasses that offer a field; a value never
+value); completeness counts only the subclasses that offer a field, in its numerator too; a value never
 appears in a profile, only its token (with a positive control that the token is there).
 """
 
@@ -135,6 +135,19 @@ def test_completeness_counts_only_the_subclasses_offering_the_field() -> None:
     assert row["completeness_all_documents"] == 0.25
     presence = subclass_presence(_profile_data(), "k")
     assert presence["a"]["fields"]["only_a"] == 0.5 and presence["b"]["fields"]["only_a"] is None
+
+
+def test_completeness_counts_only_valued_cells_on_offering_subclasses() -> None:
+    """Regression (PR #90 review): valued cells on a subclass not offered the field raised the
+    numerator over the offered documents, so completeness could exceed 1."""
+    docs = [("A1", "k", "a", "dev", {"only_a": "x"}), ("A2", "k", "a", "dev", {})]
+    docs += [(f"B{i}", "k", "b", "dev", {"only_a": f"y{i}"}) for i in range(3)]
+    data = eda_data(docs, {"k": {"only_a": ("name", ("a",))}})
+    (row,) = field_profile(
+        data, "k", bands=EDGES, placeholders=frozenset(), near_constant=0.9, format_min_dominant_shape=0.9
+    )
+    assert (row["completeness"], row["band"]) == (0.5, "<80%")
+    assert (row["offered_documents"], row["valued"], row["valued_not_offered"]) == (2, 4, 3)
 
 
 def test_a_profile_shows_value_tokens_never_values() -> None:

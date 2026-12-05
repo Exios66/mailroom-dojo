@@ -5,9 +5,10 @@ The approach is the standard explore-data profile, applied to label cells rather
 - **shape and grain** (``class_overview``): one row per document; documents per class and set,
   subclasses, fields, labelled and valued cells by tier, and the unverified documents left out;
 - **segments** (``segments``): documents per class, subclass and set;
-- **field profile** (``field_profile``): per field, its completeness (valued documents over
-  the documents that could carry it: every document of the class, or only those of the
-  subclasses the scoring profile offers it on) and its band (``completeness_bands``: above the
+- **field profile** (``field_profile``): per field, its completeness (the valued documents
+  among those that could carry it, over those documents: every document of the class, or only
+  those of the subclasses the scoring profile offers it on; a valued cell on a subclass not
+  offered the field is counted apart, in ``valued_not_offered``) and its band (``completeness_bands``: above the
   first edge, between edges, below the last), the distinct values and the top values as
   tokens, the dominant share (empty is one value, as in the field evidence report), and the
   quality flags:
@@ -190,7 +191,8 @@ def field_profile(
         if base_type in FORMAT_TYPES and not ftype.startswith("entity_list"):
             shapes = Counter(value_shape(c.value) for c in valued)
         dominant_shape = ratio(max(shapes.values(), default=0), sum(shapes.values()))
-        completeness = ratio(len(valued), len(offered))
+        valued_offered = sum(name in r.valued for r in offered)
+        completeness = ratio(valued_offered, len(offered))
         flags = []
         if placeholder:
             flags.append("placeholder")
@@ -213,6 +215,7 @@ def field_profile(
                 "labelled": len(cells),
                 "valued": len(valued),
                 "valued_by_tier": {t: sum(c.tier == t for c in valued) for t in TIERS},
+                "valued_not_offered": len(valued) - valued_offered,
                 "completeness": completeness,
                 "completeness_all_documents": ratio(len(valued), len(rows)),
                 "band": band(completeness, bands),
