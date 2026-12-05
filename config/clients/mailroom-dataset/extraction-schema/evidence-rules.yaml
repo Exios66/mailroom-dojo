@@ -94,7 +94,10 @@ rules:
     applies_to: [class, subclass]
     confirming_tiers: [gold, ground_truth]
     # Its own floor: at least 10 gold or ground-truth values for a class field (2% of the
-    # class's documents, at most 20), at least 5 for a subclass field (10%, at most 10).
+    # class's documents, at most 20), at least 5 for a subclass field (10%, at most 10). Sized on
+    # the pooled sets' documents since 2026-12-05.2, the class bars are correspondence 16,
+    # insurance_claim 17 and 10 for the other three (on every set's documents: 20, 20, and 12
+    # for contract).
     class: {share_of_documents: 0.02, floor: 10, cap: 20}
     subclass: {share_of_documents: 0.1, floor: 5, cap: 10}
   near_constant:

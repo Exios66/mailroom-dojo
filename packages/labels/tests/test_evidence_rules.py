@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import ast
 import copy
+import dataclasses
 import json
 import shutil
 from fractions import Fraction
@@ -736,15 +737,33 @@ def test_the_committed_rules_are_the_chosen_numbers() -> None:
     assert r.applies_to["fixed_by_subclass"] == {"class"}
 
 
-def test_large_classes_keep_the_earlier_bars_and_merger_gets_lower_ones() -> None:
+#: The class bars on the pooled sets' documents (held-out and heldout-retired left out; rules
+#: 2026-12-05.2), which the owner accepted on 2026-12-05. On every set's documents they were 30
+#: and 12 for contract, 30 valued for corporate_record, 20 confirming for correspondence and
+#: insurance_claim, and 11 valued for merger_agreement.
+POOLED_CLASS_BARS = {
+    "contract": {"valued_min": 25, "dev_min": 10, "confirming_min": 10},
+    "corporate_record": {"valued_min": 20, "dev_min": 10, "confirming_min": 10},
+    "correspondence": {"valued_min": 30, "dev_min": 10, "confirming_min": 16},
+    "insurance_claim": {"valued_min": 30, "dev_min": 10, "confirming_min": 17},
+    "merger_agreement": {"valued_min": 10, "dev_min": 5, "confirming_min": 10},
+}
+
+
+def test_class_bars_are_sized_on_the_pooled_documents_not_every_set() -> None:
+    """Regression (rules 2026-12-05.2): every class's bars, in the committed report and as the
+    rules compute them from its counts, are the pooled-document bars; the bars sized on every
+    set's documents, held-out included, differ for every class."""
+    rules = load_evidence_rules(RULES_FILE)
+    every_set_rules = dataclasses.replace(rules, pooled_exclude_sets=())
     classes = committed_report()["classes"]
-    first = {
-        cls: next(f for f in c["fields"].values() if f["scope"] == "class")["evidence"]["measures"]["bars"]
-        for cls, c in classes.items()
-    }
-    for cls in ("contract", "corporate_record", "correspondence", "insurance_claim"):
-        assert (first[cls]["valued_min"], first[cls]["dev_min"]) == (30, 10), cls
-    assert first["merger_agreement"] == {"valued_min": 11, "dev_min": 5, "confirming_min": 10}
+    assert set(classes) == set(POOLED_CLASS_BARS)
+    for cls, c in classes.items():
+        field = next(f for f in c["fields"].values() if f["scope"] == "class")
+        counts = (field, c["verified_documents"], c["verified_documents_by_set"], "class")
+        assert field["evidence"]["measures"]["bars"] == POOLED_CLASS_BARS[cls], cls
+        assert scope_measures(*counts, rules)["bars"] == POOLED_CLASS_BARS[cls], cls
+        assert scope_measures(*counts, every_set_rules)["bars"] != POOLED_CLASS_BARS[cls], cls
 
 
 def committed_inputs(rules: Path) -> dict[str, Any]:
