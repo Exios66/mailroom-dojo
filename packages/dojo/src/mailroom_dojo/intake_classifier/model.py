@@ -208,13 +208,17 @@ def _out_of_fold_logits(
 
 
 def _fit_temperature(logits: np.ndarray, y: np.ndarray, temperatures: Sequence[float]) -> float:
-    """The grid temperature with the lowest negative log-likelihood (ties to the first, lowest)."""
-    best_loss, best = math.inf, 1.0
+    """The grid temperature with the lowest finite negative log-likelihood (ties to the first,
+    lowest). A grid where no temperature gives a finite loss is a ``ValueError``."""
+    best_loss: float = math.inf
+    best: float | None = None
     rows = np.arange(len(y))
     for temperature in temperatures:
         loss = float(-np.log(_softmax(logits / temperature)[rows, y].clip(1e-12)).mean())
-        if loss < best_loss:
+        if math.isfinite(loss) and (best is None or loss < best_loss):
             best_loss, best = loss, temperature
+    if best is None:
+        raise ValueError("no temperature in the grid gives a finite loss; widen the temperature grid")
     return best
 
 
@@ -424,11 +428,12 @@ def train_classifier(
     x = _matrix(tokens, vocabulary, idf)
     with np.errstate(over="ignore", invalid="ignore"):  # a diverging fit is refused below
         out_of_fold = _out_of_fold_logits(tokens, y, len(names), settings)
-        temperature = _fit_temperature(out_of_fold, y, settings.temperatures())
-        oof_correct = int((out_of_fold.argmax(axis=1) == y).sum())
         weights, bias = _fit(x, y, len(names), settings)
     if not (np.isfinite(out_of_fold).all() and np.isfinite(weights).all() and np.isfinite(bias).all()):
         raise ValueError("training diverged: the weights are not finite numbers; lower learning_rate")
+    with np.errstate(over="ignore", invalid="ignore"):  # a grid with no finite loss is refused
+        temperature = _fit_temperature(out_of_fold, y, settings.temperatures())
+    oof_correct = int((out_of_fold.argmax(axis=1) == y).sum())
     return IntakeClassifier(
         labels=names,
         vocabulary=vocabulary,

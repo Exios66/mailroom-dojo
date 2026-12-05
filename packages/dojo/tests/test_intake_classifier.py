@@ -185,8 +185,15 @@ def test_refuses_a_model_file_that_does_not_fit(change, message) -> None:
         # Regression (#88 audit): a diverging fit surfaced only as "an input value is outside
         # its domain" when its NaN weights reached the JSON writer.
         (*_corpus(30, seed=6), replace(FAST, learning_rate=1e300), "training diverged"),
+        # Regression (#88 CodeRabbit): a subnormal grid overflowed every candidate's loss and the
+        # fit returned 1.0, a temperature outside the grid that was never evaluated.
+        (
+            *_corpus(30, seed=6),
+            replace(FAST, temperature_low=1e-320, temperature_high=2e-320),
+            "no temperature",
+        ),
     ],
-    ids=["one-label", "lengths", "too-few", "diverges"],
+    ids=["one-label", "lengths", "too-few", "diverges", "no-finite-temperature"],
 )
 def test_refuses_training_it_cannot_do(texts, labels, settings, message) -> None:
     with pytest.raises(ValueError, match=message) as refused:
