@@ -132,12 +132,15 @@ engine (owner decision 5 of 2026-11-18), so until then the launcher works over i
 
 4. **One machine interface for agents.** Every command takes `--json`. Its output is one
    envelope, versioned `mailroom.cli/v1`: the command, `ok`, the data in the command's
-   registered schema, an `errors` list whose rows carry the failure's class (`integrity` or
-   `output`), stage and reason token (the failure classification the MCP gateway design uses), the effect class, and the ids and hashes of
+   registered schema, an `errors` list, the effect class, and the ids and hashes of
    what was read (run, snapshot, schema, policy, run spec). Exit codes extend the packages'
    existing table without changing it: 0 done, 1 a check failed or an operation failed, 2 a
    usage error, 3 refused by a gate (a person has to act: sign, confirm or approve), 141 the
-   reader went away. Text output for people is a rendering of the same result and never
+   reader went away. Each `errors` row has a `kind` from a closed list: `contract` rows carry
+   the failure's class (`integrity` or `output`), stage and reason token, as the MCP gateway
+   design classifies them; `gate` rows name the gate that refused (spend, hosted write,
+   destructive) and what a person must do; `backend`, `usage` and `internal` rows carry a
+   reason token and a stage only when one truly applies, never an invented one. Text output for people is a rendering of the same result and never
    carries document text, secrets or local paths beyond the store root given. Agents use
    `--json` or the gateway; they never parse the text output.
 
