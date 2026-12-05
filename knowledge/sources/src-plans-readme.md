@@ -2,7 +2,7 @@
 title: 'Designs and plans: what is current'
 type: source
 created: '2026-12-04'
-updated: '2026-12-04'
+updated: '2026-12-05'
 status: draft
 author: llm
 generated: true
@@ -20,12 +20,13 @@ relations:
 
 # Designs and plans: what is current
 
-Repository path: `docs/plans/README.md` (at `2b94334`).
+Repository path: `docs/plans/README.md` (at `fcb8a0e`).
 
 First paragraph: Read this before any design or plan in this folder. A document amended by a later one carries a note at its top; where the two differ, the later one wins. Decision records are in `docs/adr/`; each design and plan names its records on a **Decision records** line under its title, and each record names its design on a **Design** line (`docs/adr/README.md`, "Links between records and designs"). Documents that no longer guide any work are in `archive/` (below).
 
 ## Links (evidence in the repository)
 
+- [[cfg-prompts]] (backticked repo path)
 - [[pkg-record]] (names the package)
 - [[req-r1]] (requirement reference)
 - [[req-r10]] (requirement reference)
@@ -47,6 +48,8 @@ First paragraph: Read this before any design or plan in this folder. A document 
 - [[src-adr-0012-the-gold-gate-and-the-labeling-benchmark]] (markdown link, mentions ADR-0012)
 - [[src-adr-0013-the-policy-file-is-the-graph]] (markdown link, mentions ADR-0013)
 - [[src-adr-0014-no-patch-layer]] (markdown link, mentions ADR-0014)
+- [[src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts]] (markdown link, mentions ADR-0018)
+- [[src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback]] (markdown link, mentions ADR-0019)
 - [[src-adr-readme]] (backticked repo path)
 - [[src-packages-record-readme]] (backticked repo path)
 - [[src-plans-2026-11-18-dojo-d2-measures-plan]] (backticked repo path)

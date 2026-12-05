@@ -2,7 +2,7 @@
 title: Score changelog
 type: source
 created: '2026-11-18'
-updated: '2026-12-04'
+updated: '2026-12-05'
 status: draft
 author: llm
 generated: true
@@ -20,7 +20,7 @@ relations:
 
 # Score changelog
 
-Repository path: `packages/dojo/docs/score-changelog.md` (at `2b94334`).
+Repository path: `packages/dojo/docs/score-changelog.md` (at `fcb8a0e`).
 
 First paragraph: Every way `mailroom_dojo` scores differently from the old Dojo (llm-dojo-scoring 0.30.1, commit `23f8234c`), and every old behaviour that looks wrong but was kept on purpose.
 

@@ -15,13 +15,14 @@ repo_path: docs/plans/2026-11-18-workspace-port-inventory.md
 
 # Port inventory: what still has to move into mailroom-dojo
 
-Repository path: `docs/plans/2026-11-18-workspace-port-inventory.md` (at `2b94334`).
+Repository path: `docs/plans/2026-11-18-workspace-port-inventory.md` (at `fcb8a0e`).
 
 First paragraph: Date: 2026-11-18. Read-only investigation for the orchestrator. Nothing in any repository was changed.
 
 ## Links (evidence in the repository)
 
 - [[cfg-clients-mailroom-dataset]] (backticked repo path)
+- [[cfg-prompts]] (backticked repo path)
 - [[labels-interim-2026-11-01]] (backticked repo path)
 - [[pkg-common]] (names the package)
 - [[pkg-dictionaries]] (names the package)

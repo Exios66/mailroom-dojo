@@ -20,6 +20,6 @@ relations:
 
 # mailroom_common (packages/common)
 
-Built package at `packages/common/` (`2b94334`). Distribution `mailroom-common`, import name `mailroom_common`.
+Built package at `packages/common/` (`fcb8a0e`). Distribution `mailroom-common`, import name `mailroom_common`.
 
 Description (pyproject): Shared foundation for the Mailroom packages: errors, hashing, JSONL IO, config loading, logging, model-client interface, plugin registry.

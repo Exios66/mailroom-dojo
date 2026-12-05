@@ -15,7 +15,7 @@ repo_path: .claude/rules/test-suite-upkeep.md
 
 # Test suite upkeep: effective, fast, no bloat
 
-Repository path: `.claude/rules/test-suite-upkeep.md` (at `2b94334`).
+Repository path: `.claude/rules/test-suite-upkeep.md` (at `fcb8a0e`).
 
 First paragraph: The test suite is how this repository proves a run is scored correctly, so every test has to earn its place. A test is kept because it guards a named behaviour or a named regression, not because it raises a count. This rule binds every agent that writes, changes or reviews tests. It sharpens `AGENTS.md`, section 6 (R8), and does not loosen anything there.
 

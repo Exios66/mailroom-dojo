@@ -1,11 +1,11 @@
 {
   "stats": {
-    "nodes": 170,
-    "edges": 1507,
+    "nodes": 179,
+    "edges": 1612,
     "communities": 6,
     "dangling": 0,
-    "relations_total": 181,
-    "relations_inferred_or_ambiguous": 30
+    "relations_total": 185,
+    "relations_inferred_or_ambiguous": 31
   },
   "nodes": [
     {
@@ -23,6 +23,14 @@
       "title": "config/contracts",
       "status": "draft",
       "community": 5
+    },
+    {
+      "id": "cfg-prompts",
+      "type": "entity",
+      "subtype": null,
+      "title": "config/prompts",
+      "status": "draft",
+      "community": 0
     },
     {
       "id": "cfg-review",
@@ -337,6 +345,30 @@
       "community": 5
     },
     {
+      "id": "src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts",
+      "type": "source",
+      "subtype": null,
+      "title": "ADR-0018: Specialist prompts are generated from the core schemas and the field contracts",
+      "status": "draft",
+      "community": 4
+    },
+    {
+      "id": "src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback",
+      "type": "source",
+      "subtype": null,
+      "title": "ADR-0019: One specialist prompt per subclass, with the class core prompt as the fallback",
+      "status": "draft",
+      "community": 4
+    },
+    {
+      "id": "src-adr-0021-development-staging-main-promotion",
+      "type": "source",
+      "subtype": null,
+      "title": "ADR-0021: Changes land on develop, are promoted to staging, then to main",
+      "status": "draft",
+      "community": 2
+    },
+    {
       "id": "src-adr-readme",
       "type": "source",
       "subtype": null,
@@ -350,7 +382,7 @@
       "subtype": null,
       "title": "AGENTS.md: mailroom-dojo manual",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-claude",
@@ -358,7 +390,7 @@
       "subtype": null,
       "title": "CLAUDE.md: mailroom-dojo",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-claude-agents-adversarial-reviewer",
@@ -366,7 +398,7 @@
       "subtype": null,
       "title": ".claude/agents/adversarial-reviewer.md",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-claude-agents-implementer",
@@ -374,7 +406,7 @@
       "subtype": null,
       "title": ".claude/agents/implementer.md",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-claude-agents-pre-pr-reviewer",
@@ -382,7 +414,7 @@
       "subtype": null,
       "title": ".claude/agents/pre-pr-reviewer.md",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-claude-agents-runner",
@@ -390,7 +422,7 @@
       "subtype": null,
       "title": ".claude/agents/runner.md",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-claude-agents-scoped-worker",
@@ -398,7 +430,15 @@
       "subtype": null,
       "title": ".claude/agents/scoped-worker.md",
       "status": "draft",
-      "community": 3
+      "community": 2
+    },
+    {
+      "id": "src-claude-project-memory",
+      "type": "source",
+      "subtype": null,
+      "title": "Project memory",
+      "status": "draft",
+      "community": 2
     },
     {
       "id": "src-claude-rules-code-mode",
@@ -406,7 +446,7 @@
       "subtype": null,
       "title": "Code mode",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-claude-rules-evidence-contract",
@@ -414,7 +454,7 @@
       "subtype": null,
       "title": "Evidence contract",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-claude-rules-file-organization",
@@ -422,7 +462,7 @@
       "subtype": null,
       "title": "File organization: a tree anyone can find their way through",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-claude-rules-label-work",
@@ -430,7 +470,7 @@
       "subtype": null,
       "title": "Label work: tiers, the gold gate, splits and trackers",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-claude-rules-orchestration",
@@ -438,7 +478,7 @@
       "subtype": null,
       "title": "Subagent orchestration",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-claude-rules-parallel-work",
@@ -446,7 +486,7 @@
       "subtype": null,
       "title": "Working beside other agents",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-claude-rules-pr-flow",
@@ -454,7 +494,15 @@
       "subtype": null,
       "title": "Pull request flow",
       "status": "draft",
-      "community": 3
+      "community": 2
+    },
+    {
+      "id": "src-claude-rules-promotion-flow",
+      "type": "source",
+      "subtype": null,
+      "title": "Promotion flow: develop, then staging, then main",
+      "status": "draft",
+      "community": 2
     },
     {
       "id": "src-claude-rules-roadmap-trackers",
@@ -462,7 +510,7 @@
       "subtype": null,
       "title": "Roadmap trackers: read them first, claim live work, record what shipped",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-claude-rules-test-suite-upkeep",
@@ -470,7 +518,7 @@
       "subtype": null,
       "title": "Test suite upkeep: effective, fast, no bloat",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-claude-rules-wiki-upkeep",
@@ -478,7 +526,15 @@
       "subtype": null,
       "title": "Knowledge wiki: the resource reference, kept current",
       "status": "draft",
-      "community": 3
+      "community": 2
+    },
+    {
+      "id": "src-config-prompts-readme",
+      "type": "source",
+      "subtype": null,
+      "title": "Prompt sets",
+      "status": "draft",
+      "community": 4
     },
     {
       "id": "src-file-organization-log",
@@ -486,7 +542,7 @@
       "subtype": null,
       "title": "File organization log",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-github-contributing",
@@ -494,7 +550,7 @@
       "subtype": null,
       "title": "Contributing",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-github-pull-request-template",
@@ -502,7 +558,7 @@
       "subtype": null,
       "title": ".github/pull_request_template.md",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-github-pull-request-template-docs",
@@ -513,12 +569,20 @@
       "community": 0
     },
     {
+      "id": "src-github-pull-request-template-promotion",
+      "type": "source",
+      "subtype": null,
+      "title": ".github/PULL_REQUEST_TEMPLATE/promotion.md",
+      "status": "draft",
+      "community": 2
+    },
+    {
       "id": "src-github-pull-request-template-stage-gate",
       "type": "source",
       "subtype": null,
       "title": ".github/PULL_REQUEST_TEMPLATE/stage-gate.md",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-glossary",
@@ -526,7 +590,7 @@
       "subtype": null,
       "title": "Glossary",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-gold-gate-2026-12-04-round-1-readme",
@@ -601,12 +665,20 @@
       "community": 4
     },
     {
+      "id": "src-handoff-2026-12-04-specialist-prompts",
+      "type": "source",
+      "subtype": null,
+      "title": "Hand-off: specialist prompts from the core schemas, and draft contracts for contract and merger fields",
+      "status": "draft",
+      "community": 4
+    },
+    {
       "id": "src-label-roadmap-2026-12-04-readme",
       "type": "source",
       "subtype": null,
       "title": "Silver-label gap catalog, 2026-12-04",
       "status": "draft",
-      "community": 0
+      "community": 2
     },
     {
       "id": "src-labels-readme",
@@ -886,7 +958,7 @@
       "subtype": null,
       "title": "mailroom-dojo",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-reports-labels-coverage-2026-11-18",
@@ -982,7 +1054,7 @@
       "subtype": null,
       "title": "Test suite log",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-tools-governance-readme",
@@ -990,7 +1062,7 @@
       "subtype": null,
       "title": "tools/governance",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "src-tools-wiki-readme",
@@ -1022,7 +1094,7 @@
       "subtype": null,
       "title": "Package architecture and the one-way dependency rule",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "syn-requirements-map",
@@ -1062,7 +1134,7 @@
       "subtype": null,
       "title": "Overview: the mailroom-dojo workspace",
       "status": "draft",
-      "community": 3
+      "community": 2
     },
     {
       "id": "task-desk-d0",
@@ -1134,7 +1206,7 @@
       "subtype": null,
       "title": "Backend",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-blob",
@@ -1142,7 +1214,7 @@
       "subtype": null,
       "title": "Blob",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-client-profile",
@@ -1150,7 +1222,7 @@
       "subtype": null,
       "title": "Client profile",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-closed-label",
@@ -1158,7 +1230,7 @@
       "subtype": null,
       "title": "Closed label",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-decision-slot",
@@ -1166,7 +1238,7 @@
       "subtype": null,
       "title": "Decision slot",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-dojo",
@@ -1174,7 +1246,7 @@
       "subtype": null,
       "title": "Dojo",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-draw",
@@ -1182,7 +1254,7 @@
       "subtype": null,
       "title": "Draw",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-event",
@@ -1190,7 +1262,7 @@
       "subtype": null,
       "title": "Event",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-field-type",
@@ -1198,7 +1270,7 @@
       "subtype": null,
       "title": "Field type",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-gold",
@@ -1206,7 +1278,7 @@
       "subtype": null,
       "title": "Gold",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-hand-off",
@@ -1214,7 +1286,7 @@
       "subtype": null,
       "title": "Hand-off",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-hash-chain",
@@ -1222,7 +1294,7 @@
       "subtype": null,
       "title": "Hash chain",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-hub",
@@ -1230,7 +1302,7 @@
       "subtype": null,
       "title": "Hub",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-interim",
@@ -1238,7 +1310,7 @@
       "subtype": null,
       "title": "Interim",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-label-snapshot",
@@ -1246,7 +1318,7 @@
       "subtype": null,
       "title": "Label snapshot",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-label-status",
@@ -1254,7 +1326,7 @@
       "subtype": null,
       "title": "Label status",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-near-gold",
@@ -1262,7 +1334,7 @@
       "subtype": null,
       "title": "Near-gold",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-prompt-set",
@@ -1270,7 +1342,7 @@
       "subtype": null,
       "title": "Prompt set",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-review-bin",
@@ -1278,7 +1350,7 @@
       "subtype": null,
       "title": "Review bin",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-review-rate",
@@ -1286,7 +1358,7 @@
       "subtype": null,
       "title": "Review rate",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-routing-policy",
@@ -1294,7 +1366,7 @@
       "subtype": null,
       "title": "Routing policy",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-run-record",
@@ -1302,7 +1374,7 @@
       "subtype": null,
       "title": "Run record",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-scorable-field",
@@ -1310,7 +1382,7 @@
       "subtype": null,
       "title": "Scorable field",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-seal",
@@ -1318,7 +1390,7 @@
       "subtype": null,
       "title": "Seal",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-sorter",
@@ -1326,7 +1398,7 @@
       "subtype": null,
       "title": "Sorter",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-specialist",
@@ -1334,7 +1406,7 @@
       "subtype": null,
       "title": "Specialist",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-stage-gate",
@@ -1342,7 +1414,7 @@
       "subtype": null,
       "title": "Stage gate",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-tombstone",
@@ -1350,7 +1422,7 @@
       "subtype": null,
       "title": "Tombstone",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-utility",
@@ -1358,7 +1430,7 @@
       "subtype": null,
       "title": "Utility",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-wrong-archive",
@@ -1366,7 +1438,7 @@
       "subtype": null,
       "title": "Wrong archive",
       "status": "draft",
-      "community": 2
+      "community": 3
     }
   ],
   "edges": [
@@ -1411,6 +1483,22 @@
       "weight": 1
     },
     {
+      "source": "pkg-dojo",
+      "target": "cfg-clients-mailroom-dataset",
+      "relation_type": "references",
+      "confidence": "extracted",
+      "because": "path string in mailroom_dojo/cli.py, mailroom_dojo/fit.py",
+      "weight": 1
+    },
+    {
+      "source": "pkg-dojo",
+      "target": "pkg-common",
+      "relation_type": "depends-on",
+      "confidence": "extracted",
+      "because": "pyproject dependency 'mailroom-common' in packages/dojo/pyproject.toml; imports mailroom_common in mailroom_dojo/cli.py, mailroom_dojo/fit.py",
+      "weight": 1
+    },
+    {
       "source": "pkg-engine",
       "target": "pkg-common",
       "relation_type": "depends-on",
@@ -1432,6 +1520,14 @@
       "relation_type": "depends-on",
       "confidence": "extracted",
       "because": "pyproject dependency 'mailroom-record' in packages/engine/pyproject.toml",
+      "weight": 1
+    },
+    {
+      "source": "pkg-labels",
+      "target": "cfg-prompts",
+      "relation_type": "references",
+      "confidence": "extracted",
+      "because": "path string in mailroom_labels/specialist_prompts.py",
       "weight": 1
     },
     {
@@ -2088,6 +2184,13 @@
     },
     {
       "source": "src-adr-0014-no-patch-layer",
+      "target": "cfg-prompts",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0014-no-patch-layer",
       "target": "src-adr-0013-the-policy-file-is-the-graph",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -2103,6 +2206,153 @@
     {
       "source": "src-adr-0014-no-patch-layer",
       "target": "src-plans-2026-12-03-design-integration",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts",
+      "target": "cfg-prompts",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts",
+      "target": "src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts",
+      "target": "src-adr-0011-label-tiers-gold-ground-truth-silver",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts",
+      "target": "src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts",
+      "target": "src-agents",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts",
+      "target": "src-claude",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts",
+      "target": "src-plans-2026-12-03-core-extraction-schema-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts",
+      "target": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts",
+      "target": "src-specs-2026-11-18-lean-rewrite-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback",
+      "target": "cfg-prompts",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback",
+      "target": "pkg-dojo",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback",
+      "target": "src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback",
+      "target": "src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback",
+      "target": "src-agents",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback",
+      "target": "src-plans-2026-12-03-core-extraction-schema-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback",
+      "target": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0021-development-staging-main-promotion",
+      "target": "req-r9",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0021-development-staging-main-promotion",
+      "target": "src-agents",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0021-development-staging-main-promotion",
+      "target": "src-claude-rules-promotion-flow",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0021-development-staging-main-promotion",
+      "target": "src-github-pull-request-template-promotion",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0021-development-staging-main-promotion",
+      "target": "src-specs-2026-11-18-lean-rewrite-design",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -2214,6 +2464,34 @@
     },
     {
       "source": "src-adr-readme",
+      "target": "src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-readme",
+      "target": "src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-readme",
+      "target": "src-adr-0021-development-staging-main-promotion",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-readme",
+      "target": "src-claude-rules-promotion-flow",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-readme",
       "target": "src-plans-2026-11-18-review-desk-plan",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -2236,6 +2514,13 @@
     {
       "source": "src-adr-readme",
       "target": "src-plans-2026-12-03-archive-integration-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-readme",
+      "target": "src-plans-2026-12-03-core-extraction-schema-design",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -2288,6 +2573,20 @@
       "relation_type": "documents",
       "confidence": "extracted",
       "because": "package named in the doc's title or first paragraph",
+      "weight": 1
+    },
+    {
+      "source": "src-agents",
+      "target": "pkg-common",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-agents",
+      "target": "pkg-dojo",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
       "weight": 1
     },
     {
@@ -2397,6 +2696,13 @@
     },
     {
       "source": "src-agents",
+      "target": "src-adr-0021-development-staging-main-promotion",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-agents",
       "target": "src-claude",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -2433,6 +2739,13 @@
     {
       "source": "src-agents",
       "target": "src-claude-agents-scoped-worker",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-agents",
+      "target": "src-claude-project-memory",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -2488,6 +2801,13 @@
     },
     {
       "source": "src-agents",
+      "target": "src-claude-rules-promotion-flow",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-agents",
       "target": "src-claude-rules-roadmap-trackers",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -2537,6 +2857,13 @@
     },
     {
       "source": "src-agents",
+      "target": "src-github-pull-request-template-promotion",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-agents",
       "target": "src-github-pull-request-template-stage-gate",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -2552,6 +2879,13 @@
     {
       "source": "src-agents",
       "target": "src-labels-readme",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-agents",
+      "target": "src-packages-dojo-readme",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -2706,7 +3040,21 @@
     },
     {
       "source": "src-claude",
+      "target": "src-adr-0021-development-staging-main-promotion",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude",
       "target": "src-agents",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude",
+      "target": "src-claude-project-memory",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -2804,6 +3152,13 @@
     },
     {
       "source": "src-claude-agents-adversarial-reviewer",
+      "target": "src-adr-0021-development-staging-main-promotion",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-agents-adversarial-reviewer",
       "target": "src-claude",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -2875,6 +3230,13 @@
     {
       "source": "src-claude-agents-pre-pr-reviewer",
       "target": "req-r8",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-agents-pre-pr-reviewer",
+      "target": "src-adr-0021-development-staging-main-promotion",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -2964,6 +3326,118 @@
       "weight": 1
     },
     {
+      "source": "src-claude-project-memory",
+      "target": "cfg-clients-mailroom-dataset",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-project-memory",
+      "target": "pkg-labels",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-project-memory",
+      "target": "src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-project-memory",
+      "target": "src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-project-memory",
+      "target": "src-adr-0021-development-staging-main-promotion",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-project-memory",
+      "target": "src-adr-readme",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-project-memory",
+      "target": "src-agents",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-project-memory",
+      "target": "src-claude",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-project-memory",
+      "target": "src-claude-rules-label-work",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-project-memory",
+      "target": "src-claude-rules-parallel-work",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-project-memory",
+      "target": "src-claude-rules-pr-flow",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-project-memory",
+      "target": "src-claude-rules-roadmap-trackers",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-project-memory",
+      "target": "src-handoff-2026-12-04-schema-lineages",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-project-memory",
+      "target": "src-label-roadmap-2026-12-04-readme",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-project-memory",
+      "target": "src-plans-2026-12-04-mailroom-mcp-gateway-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-project-memory",
+      "target": "src-plans-readme",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
       "source": "src-claude-rules-code-mode",
       "target": "src-claude",
       "relation_type": "wikilink",
@@ -2986,7 +3460,7 @@
     },
     {
       "source": "src-claude-rules-evidence-contract",
-      "target": "src-agents",
+      "target": "src-adr-0021-development-staging-main-promotion",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -3371,6 +3845,13 @@
     },
     {
       "source": "src-claude-rules-pr-flow",
+      "target": "src-adr-0021-development-staging-main-promotion",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-rules-pr-flow",
       "target": "src-agents",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -3399,6 +3880,13 @@
     },
     {
       "source": "src-claude-rules-pr-flow",
+      "target": "src-claude-rules-promotion-flow",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-rules-pr-flow",
       "target": "src-claude-rules-roadmap-trackers",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -3414,6 +3902,48 @@
     {
       "source": "src-claude-rules-pr-flow",
       "target": "src-github-pull-request-template",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-rules-promotion-flow",
+      "target": "src-adr-0021-development-staging-main-promotion",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-rules-promotion-flow",
+      "target": "src-claude",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-rules-promotion-flow",
+      "target": "src-claude-rules-parallel-work",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-rules-promotion-flow",
+      "target": "src-claude-rules-pr-flow",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-rules-promotion-flow",
+      "target": "src-claude-rules-wiki-upkeep",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-rules-promotion-flow",
+      "target": "src-github-pull-request-template-promotion",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -3510,6 +4040,41 @@
       "weight": 1
     },
     {
+      "source": "src-config-prompts-readme",
+      "target": "cfg-clients-mailroom-dataset",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-config-prompts-readme",
+      "target": "cfg-prompts",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-config-prompts-readme",
+      "target": "pkg-labels",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-config-prompts-readme",
+      "target": "src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-config-prompts-readme",
+      "target": "src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
       "source": "src-file-organization-log",
       "target": "pkg-common",
       "relation_type": "wikilink",
@@ -3588,6 +4153,13 @@
     },
     {
       "source": "src-github-contributing",
+      "target": "src-adr-0021-development-staging-main-promotion",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-github-contributing",
       "target": "src-agents",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -3616,6 +4188,13 @@
     },
     {
       "source": "src-github-contributing",
+      "target": "src-claude-rules-promotion-flow",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-github-contributing",
       "target": "src-claude-rules-roadmap-trackers",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -3624,6 +4203,13 @@
     {
       "source": "src-github-contributing",
       "target": "src-claude-rules-wiki-upkeep",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-github-contributing",
+      "target": "src-github-pull-request-template-promotion",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -3729,6 +4315,13 @@
     {
       "source": "src-github-pull-request-template-docs",
       "target": "src-claude-rules-wiki-upkeep",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-github-pull-request-template-promotion",
+      "target": "src-adr-0021-development-staging-main-promotion",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -4526,6 +5119,41 @@
       "weight": 1
     },
     {
+      "source": "src-handoff-2026-12-04-specialist-prompts",
+      "target": "cfg-prompts",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-handoff-2026-12-04-specialist-prompts",
+      "target": "pkg-labels",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-handoff-2026-12-04-specialist-prompts",
+      "target": "src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-handoff-2026-12-04-specialist-prompts",
+      "target": "src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-handoff-2026-12-04-specialist-prompts",
+      "target": "src-plans-readme",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
       "source": "src-label-roadmap-2026-12-04-readme",
       "target": "cfg-clients-mailroom-dataset",
       "relation_type": "wikilink",
@@ -4654,6 +5282,13 @@
     {
       "source": "src-packages-common-readme",
       "target": "src-adr-0007-shared-leaf-packages",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-packages-common-readme",
+      "target": "src-plans-2026-12-03-threshold-method-design",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -4840,6 +5475,13 @@
     },
     {
       "source": "src-packages-dojo-readme",
+      "target": "pkg-common",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-packages-dojo-readme",
       "target": "pkg-dojo",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -4855,6 +5497,13 @@
     {
       "source": "src-packages-dojo-readme",
       "target": "pkg-record",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-packages-dojo-readme",
+      "target": "src-adr-0011-label-tiers-gold-ground-truth-silver",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -4982,6 +5631,13 @@
     },
     {
       "source": "src-packages-labels-readme",
+      "target": "cfg-prompts",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-packages-labels-readme",
       "target": "labels-gold-review-2026-11-18-r2",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -5032,6 +5688,20 @@
     {
       "source": "src-packages-labels-readme",
       "target": "src-adr-0011-label-tiers-gold-ground-truth-silver",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-packages-labels-readme",
+      "target": "src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-packages-labels-readme",
+      "target": "src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -5617,6 +6287,13 @@
     },
     {
       "source": "src-plans-2026-11-18-launcher-inventory",
+      "target": "cfg-prompts",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-11-18-launcher-inventory",
       "target": "pkg-common",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -6006,6 +6683,13 @@
     },
     {
       "source": "src-plans-2026-11-18-workspace-port-design",
+      "target": "cfg-prompts",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-11-18-workspace-port-design",
       "target": "pkg-common",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -6324,6 +7008,13 @@
     },
     {
       "source": "src-plans-2026-11-18-workspace-port-inventory",
+      "target": "cfg-prompts",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-11-18-workspace-port-inventory",
       "target": "labels-interim-2026-11-01",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -6458,6 +7149,13 @@
     {
       "source": "src-plans-2026-11-18-workspace-port-inventory",
       "target": "src-specs-2026-11-18-lean-rewrite-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-02-engine-plan",
+      "target": "cfg-prompts",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -6947,6 +7645,13 @@
     },
     {
       "source": "src-plans-2026-12-03-core-extraction-schema-design",
+      "target": "cfg-prompts",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-design",
       "target": "pkg-dojo",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -6983,6 +7688,20 @@
     {
       "source": "src-plans-2026-12-03-core-extraction-schema-design",
       "target": "src-adr-0011-label-tiers-gold-ground-truth-silver",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-design",
+      "target": "src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-core-extraction-schema-design",
+      "target": "src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -7481,6 +8200,13 @@
     },
     {
       "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "target": "src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
       "target": "src-agents",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -7704,8 +8430,23 @@
       "weight": 1
     },
     {
+      "source": "src-plans-2026-12-03-threshold-method-design",
+      "target": "pkg-dojo",
+      "relation_type": "documents",
+      "confidence": "inferred",
+      "because": "package named in the doc's first lines, not its title or first paragraph",
+      "weight": 1
+    },
+    {
       "source": "src-plans-2026-12-03-threshold-method-plan",
       "target": "cfg-clients-mailroom-dataset",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-03-threshold-method-plan",
+      "target": "cfg-review",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -8125,6 +8866,20 @@
     },
     {
       "source": "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan",
+      "target": "src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan",
+      "target": "src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan",
       "target": "src-adr-readme",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -8413,6 +9168,13 @@
     },
     {
       "source": "src-plans-readme",
+      "target": "cfg-prompts",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
       "target": "pkg-record",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -8554,6 +9316,20 @@
     {
       "source": "src-plans-readme",
       "target": "src-adr-0014-no-patch-layer",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -9407,6 +10183,13 @@
     },
     {
       "source": "src-test-strategy-engine",
+      "target": "cfg-prompts",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-test-strategy-engine",
       "target": "pkg-common",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -9607,6 +10390,13 @@
     {
       "source": "src-test-suite-log",
       "target": "src-claude-rules-test-suite-upkeep",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-tools-governance-readme",
+      "target": "src-adr-0021-development-staging-main-promotion",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -10746,7 +11536,7 @@
       "target": "syn-core-extraction-schemas",
       "relation_type": "wikilink",
       "confidence": "extracted",
-      "weight": 3
+      "weight": 2
     },
     {
       "source": "syn-work-in-progress",
@@ -10775,13 +11565,6 @@
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 2
-    },
-    {
-      "source": "syn-work-in-progress",
-      "target": "pkg-common",
-      "relation_type": "wikilink",
-      "confidence": "extracted",
-      "weight": 1
     },
     {
       "source": "syn-work-in-progress",
@@ -10946,6 +11729,20 @@
     },
     {
       "source": "syn-workspace-overview",
+      "target": "cfg-contracts",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-workspace-overview",
+      "target": "cfg-prompts",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-workspace-overview",
       "target": "labels-interim-2026-11-01",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -11051,6 +11848,13 @@
     },
     {
       "source": "syn-workspace-overview",
+      "target": "src-claude-rules-promotion-flow",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-workspace-overview",
       "target": "src-claude-rules-roadmap-trackers",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -11059,6 +11863,13 @@
     {
       "source": "syn-workspace-overview",
       "target": "src-claude-rules-wiki-upkeep",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-workspace-overview",
+      "target": "src-claude-project-memory",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -12105,7 +12916,12 @@
     {
       "id": "src-specs-2026-11-18-lean-rewrite-design",
       "type": "source",
-      "degree": 98
+      "degree": 100
+    },
+    {
+      "id": "src-agents",
+      "type": "source",
+      "degree": 78
     },
     {
       "id": "src-glossary",
@@ -12115,12 +12931,7 @@
     {
       "id": "src-plans-readme",
       "type": "source",
-      "degree": 71
-    },
-    {
-      "id": "src-agents",
-      "type": "source",
-      "degree": 68
+      "degree": 76
     },
     {
       "id": "src-plans-2026-11-18-review-desk-plan",
@@ -12130,17 +12941,27 @@
     {
       "id": "src-plans-2026-11-18-workspace-port-design",
       "type": "source",
-      "degree": 55
+      "degree": 56
     },
     {
       "id": "pkg-dojo",
       "type": "entity",
-      "degree": 50
+      "degree": 55
     },
     {
       "id": "pkg-labels",
       "type": "entity",
-      "degree": 49
+      "degree": 53
+    },
+    {
+      "id": "syn-workspace-overview",
+      "type": "synthesis",
+      "degree": 52
+    },
+    {
+      "id": "src-claude",
+      "type": "source",
+      "degree": 50
     },
     {
       "id": "pkg-record",
@@ -12148,12 +12969,7 @@
       "degree": 49
     },
     {
-      "id": "syn-workspace-overview",
-      "type": "synthesis",
-      "degree": 48
-    },
-    {
-      "id": "src-claude",
+      "id": "src-plans-2026-12-02-engine-plan",
       "type": "source",
       "degree": 45
     },
@@ -12163,14 +12979,9 @@
       "degree": 44
     },
     {
-      "id": "src-plans-2026-12-02-engine-plan",
-      "type": "source",
-      "degree": 44
-    },
-    {
       "id": "src-adr-0011-label-tiers-gold-ground-truth-silver",
       "type": "source",
-      "degree": 42
+      "degree": 44
     },
     {
       "id": "src-plans-2026-12-03-core-extraction-schema-plan",
@@ -12223,6 +13034,8 @@
       "id": "pkg-dojo",
       "connects": 5,
       "sources": [
+        "src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback",
+        "src-agents",
         "src-claude-rules-file-organization",
         "src-claude-rules-label-work",
         "src-file-organization-log",
@@ -12260,7 +13073,9 @@
       "id": "pkg-labels",
       "connects": 3,
       "sources": [
+        "src-claude-project-memory",
         "src-claude-rules-file-organization",
+        "src-config-prompts-readme",
         "src-file-organization-log",
         "src-handoff-2026-11-18-dojo-scoring-core",
         "src-handoff-2026-11-18-labels",
@@ -12268,6 +13083,7 @@
         "src-handoff-2026-12-03-core-schema-inputs",
         "src-handoff-2026-12-04-field-contracts",
         "src-handoff-2026-12-04-schema-lineages",
+        "src-handoff-2026-12-04-specialist-prompts",
         "src-label-roadmap-2026-12-04-readme",
         "src-labels-readme",
         "src-packages-desk-readme",
@@ -12299,16 +13115,37 @@
       ]
     },
     {
+      "id": "cfg-prompts",
+      "connects": 3,
+      "sources": [
+        "src-adr-0014-no-patch-layer",
+        "src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts",
+        "src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback",
+        "src-config-prompts-readme",
+        "src-handoff-2026-12-04-specialist-prompts",
+        "src-packages-labels-readme",
+        "src-plans-2026-11-18-launcher-inventory",
+        "src-plans-2026-11-18-workspace-port-design",
+        "src-plans-2026-11-18-workspace-port-inventory",
+        "src-plans-2026-12-02-engine-plan",
+        "src-plans-2026-12-03-core-extraction-schema-design",
+        "src-plans-readme",
+        "src-test-strategy-engine"
+      ]
+    },
+    {
       "id": "pkg-common",
       "connects": 2,
       "sources": [
         "src-adr-0007-shared-leaf-packages",
         "src-adr-0013-the-policy-file-is-the-graph",
+        "src-agents",
         "src-file-organization-log",
         "src-handoff-2026-11-18-review-desk-d0-d1",
         "src-handoff-2026-11-18-shared-libs-and-dictionaries",
         "src-packages-common-readme",
         "src-packages-dictionaries-readme",
+        "src-packages-dojo-readme",
         "src-packages-engine-readme",
         "src-plans-2026-11-18-launcher-inventory",
         "src-plans-2026-11-18-workspace-port-design",
@@ -12356,6 +13193,7 @@
         "src-handoff-2026-11-18-review-desk-d0-d1",
         "src-plans-2026-11-18-review-desk-plan",
         "src-plans-2026-12-03-archive-integration-design",
+        "src-plans-2026-12-03-threshold-method-plan",
         "src-plans-2026-12-04-predecessor-lessons-design",
         "src-test-strategy-desk"
       ]
@@ -12367,13 +13205,14 @@
       "size": 42,
       "label": "Workspace port: system design for the r…",
       "by_type": {
-        "entity": 7,
+        "entity": 8,
         "concept": 9,
-        "source": 24,
+        "source": 23,
         "synthesis": 2
       },
       "members": [
         "cfg-clients-mailroom-dataset",
+        "cfg-prompts",
         "labels-gold-review-2026-11-18-r2",
         "labels-interim-2026-11-01",
         "labels-near-gold-2026-11-17",
@@ -12393,7 +13232,6 @@
         "src-handoff-2026-11-18-dojo-scoring-core",
         "src-handoff-2026-11-18-labels",
         "src-handoff-2026-12-03-core-schema-inputs",
-        "src-label-roadmap-2026-12-04-readme",
         "src-packages-dojo-docs-golden-parity",
         "src-packages-dojo-docs-score-changelog",
         "src-packages-dojo-readme",
@@ -12467,6 +13305,48 @@
     {
       "community": 2,
       "size": 31,
+      "label": "AGENTS.md: mailroom-dojo manual",
+      "by_type": {
+        "source": 29,
+        "synthesis": 2
+      },
+      "members": [
+        "src-adr-0021-development-staging-main-promotion",
+        "src-agents",
+        "src-claude",
+        "src-claude-agents-adversarial-reviewer",
+        "src-claude-agents-implementer",
+        "src-claude-agents-pre-pr-reviewer",
+        "src-claude-agents-runner",
+        "src-claude-agents-scoped-worker",
+        "src-claude-project-memory",
+        "src-claude-rules-code-mode",
+        "src-claude-rules-evidence-contract",
+        "src-claude-rules-file-organization",
+        "src-claude-rules-label-work",
+        "src-claude-rules-orchestration",
+        "src-claude-rules-parallel-work",
+        "src-claude-rules-pr-flow",
+        "src-claude-rules-promotion-flow",
+        "src-claude-rules-roadmap-trackers",
+        "src-claude-rules-test-suite-upkeep",
+        "src-claude-rules-wiki-upkeep",
+        "src-file-organization-log",
+        "src-github-contributing",
+        "src-github-pull-request-template",
+        "src-github-pull-request-template-promotion",
+        "src-github-pull-request-template-stage-gate",
+        "src-label-roadmap-2026-12-04-readme",
+        "src-readme",
+        "src-test-suite-log",
+        "src-tools-governance-readme",
+        "syn-package-architecture",
+        "syn-workspace-overview"
+      ]
+    },
+    {
+      "community": 3,
+      "size": 31,
       "label": "Glossary",
       "by_type": {
         "source": 1,
@@ -12507,49 +13387,12 @@
       ]
     },
     {
-      "community": 3,
-      "size": 26,
-      "label": "AGENTS.md: mailroom-dojo manual",
-      "by_type": {
-        "source": 24,
-        "synthesis": 2
-      },
-      "members": [
-        "src-agents",
-        "src-claude",
-        "src-claude-agents-adversarial-reviewer",
-        "src-claude-agents-implementer",
-        "src-claude-agents-pre-pr-reviewer",
-        "src-claude-agents-runner",
-        "src-claude-agents-scoped-worker",
-        "src-claude-rules-code-mode",
-        "src-claude-rules-evidence-contract",
-        "src-claude-rules-file-organization",
-        "src-claude-rules-label-work",
-        "src-claude-rules-orchestration",
-        "src-claude-rules-parallel-work",
-        "src-claude-rules-pr-flow",
-        "src-claude-rules-roadmap-trackers",
-        "src-claude-rules-test-suite-upkeep",
-        "src-claude-rules-wiki-upkeep",
-        "src-file-organization-log",
-        "src-github-contributing",
-        "src-github-pull-request-template",
-        "src-github-pull-request-template-stage-gate",
-        "src-readme",
-        "src-test-suite-log",
-        "src-tools-governance-readme",
-        "syn-package-architecture",
-        "syn-workspace-overview"
-      ]
-    },
-    {
       "community": 4,
-      "size": 23,
+      "size": 27,
       "label": "ADR-0011: Labels carry a tier: gold, gr…",
       "by_type": {
         "entity": 3,
-        "source": 18,
+        "source": 22,
         "synthesis": 2
       },
       "members": [
@@ -12560,10 +13403,14 @@
         "src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass",
         "src-adr-0011-label-tiers-gold-ground-truth-silver",
         "src-adr-0012-the-gold-gate-and-the-labeling-benchmark",
+        "src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts",
+        "src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback",
+        "src-config-prompts-readme",
         "src-gold-gate-2026-12-04-round-1-readme",
         "src-gold-gate-2026-12-04-round-1-reviewer-prompt",
         "src-handoff-2026-12-04-field-contracts",
         "src-handoff-2026-12-04-schema-lineages",
+        "src-handoff-2026-12-04-specialist-prompts",
         "src-labels-readme",
         "src-plans-2026-12-03-core-extraction-schema-design",
         "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",

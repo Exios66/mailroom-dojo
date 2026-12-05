@@ -94,7 +94,7 @@ Dependencies point one way, and a test in each package enforces it:
 - `record` imports nothing of ours.
 - `labels` imports `record`.
 - `desk` imports `record` and `labels`.
-- `dojo` imports `record` and `labels`, and **never** imports `engine` or `desk`.
+- `dojo` imports `common`, `record` and `labels`, and **never** imports `engine` or `desk`.
 - `engine` imports `record` and reads client profiles from `config/`.
 - `launcher` may import all of them; it is the only package that composes the others.
 
@@ -127,6 +127,25 @@ Tuning is configuration and data, versioned in this repository and hashed into e
 (R4, R9, R10). A goal change is a config change and a measured run, never a code fork.
 These directories arrive with project 2 and later; the shapes below are what the design
 fixes, and the exact file formats are the builders' call in each plan.
+
+### Decision numbers: the threshold registry and the fit
+
+Every number the workspace decides with is registered once in `config/thresholds.yaml`
+(`mailroom_common.thresholds`), with a reason and, until the owner chooses it after a
+baseline, `provisional: true`. The exceptions are those the threshold method plan records
+(task 1, as built): the date credits, the near-date window and the money tolerance are still
+held in code (`mailroom_dojo/field_scoring/scalar_scorers.py`, a follow-up), and the review
+policy's per-cause SLA hours stay exempt (an open question). A number another config file holds stays there and the
+registry points at it (`source`, `key`); a test fails on an unregistered numeric leaf of a
+tuned config file. Cutoffs are never set by hand: `mailroom-dojo fit` reads calibration gold and
+ground-truth rows (owner ruling Q3) and, for each `fitted` entry the rows hold, checks that the
+score ranks anything at all, then writes the cutoff that minimises expected cost on all of a
+class's scorable rows (every class's, for a pooled class). The rates it reports come from
+cutoffs fitted out of fold (a `no_signal` or `review_all` class reports the rates of reviewing
+everything); an entry the rows hold nothing for is listed under `unfitted`, with no cutoff. It
+writes `config/thresholds-fitted.yaml` with the hash of every input; `mailroom-dojo fit
+--check` names a stale input. Never edit the fitted file by hand
+(`packages/dojo/README.md`, "The threshold fit").
 
 ### Adding a document type
 
@@ -228,7 +247,7 @@ format check, rules in the root `pyproject.toml`), `make typecheck` (mypy `--str
 packages in `[tool.mypy] files`; `record`, `labels` and `dojo` join it in follow-ups) and
 `make spell` (codespell). `make check` runs `lint`, `typecheck`, `spell`, `boundaries`,
 `no-patch-layer` (no runtime monkeypatching or hotfix modules in any package's `src/`,
-ADR-0014), `layout`, `session-links` (tracked files and commit messages) and `test` (the `testpaths`
+ADR-0014), `layout`, `prompts` (the generated specialist prompts against their schemas and contracts; CI has no `prompts` step and catches drift through `test`), `session-links` (tracked files and commit messages) and `test` (the `testpaths`
 of the root `pyproject.toml`). It does not run the governance tests (the command above) or
 check a pull request's title and description (`CIRCLE_PULL_REQUEST=<url> bash
 .circleci/check_no_session_links.sh`). Rule changes and new ignore entries are their own
@@ -269,7 +288,8 @@ The full flow is `.claude/rules/pr-flow.md`. The points that matter most:
 
 - **Templates:** `.github/pull_request_template.md` by default;
   `.github/PULL_REQUEST_TEMPLATE/docs.md` for specs, plans, ADRs and guidance;
-  `.github/PULL_REQUEST_TEMPLATE/stage-gate.md` for a project stage gate.
+  `.github/PULL_REQUEST_TEMPLATE/stage-gate.md` for a project stage gate;
+  `.github/PULL_REQUEST_TEMPLATE/promotion.md` for a promotion (ADR-0021).
   `.github/CONTRIBUTING.md` is the one-page guide.
 - **Executive summary, never a transcript:** no direct quotes of the requester, no names,
   handles, credentials, local paths or document text, except the one-line attribution
@@ -284,19 +304,29 @@ The full flow is `.claude/rules/pr-flow.md`. The points that matter most:
   comment and `Fixes #N` in the PR body. A PR body may start with the single
   `<!-- claude-projects-attribution: {"github_login":"<login>"} -->` comment; keep it as
   the first line when you overwrite the body, and add nothing that links back. The MCP
-  comment and review tools are denied in `.claude/settings.json` for this reason.
+  comment and review tools are denied in `.claude/settings.json` for this reason. The
+  guard skips one exact line, the footer those tools append, in a PR description
+  (ADR-0021, the owner's ruling of 2026-12-04); never write it, or any other footer, yourself.
+- **Base branch and promotion (ADR-0021):** before the cutover, PRs target `main`. After it
+  (`git ls-remote origin refs/heads/develop` prints that ref), feature, fix and docs PRs target
+  `develop`; `develop` is promoted to `staging`, and `staging` to `main`, by promotion PRs
+  (`.github/PULL_REQUEST_TEMPLATE/promotion.md`) with the whole gate re-run on the merged
+  result; a hotfix goes to `main` only with the owner's `hotfix` label and is merged back.
+  The steps are in `.claude/rules/promotion-flow.md`.
 - **Review bots** may re-wrap the description under their own heading and append a
   section inviting bot commands. Overwrite from your scratch file again before merging,
   and never reply to a bot by comment.
-- **Merge gate:** CircleCI `test` and `no-session-links` green on the verified head, every
+- **Merge gate:** every CircleCI job that reports (`test`, `lint`, `no-session-links`,
+  `promotion-path`) green on the verified head, re-run after the last body, base or label change, every
   review thread handled, the PR's one independent Opus review with its fixes verified on
   the final head, a clean final sweep for session links, and the owner's go-ahead (unless the owner has durably said otherwise). Until CircleCI reports a commit status or check run on the PR's head (section 12), gate item 1 is replaced by the local runs of the governance suite and the guard script, with their exit codes quoted in the PR, and the owner's go-ahead must name this exception. (Section 12.)
 - **Squash-merge** with a hand-written title (`type(scope): summary (#N)`) and body (what,
   why, `Fixes #N`, optional `Co-Authored-By`), pinned to the verified head sha: pass
   `commit_title` and `commit_message` explicitly, so neither GitHub's default nor the PR
   body becomes the squash message. End `commit_title` with `(#N)` yourself: GitHub adds
-  no suffix when a title is given. Always squash; if a merge commit ever seems needed, ask
-  the owner first.
+  no suffix when a title is given. Squash every feature PR. Promotion PRs and hotfix
+  back-merges use a merge commit with a hand-written message (ADR-0021); for any other
+  merge commit, ask the owner first.
 - **Never force-push** or rewrite pushed history. Deleting a PR's branch or emptying it
   closes the PR, and a closed PR whose head was force-pushed has not been reopenable here;
   open a replacement instead.
@@ -378,14 +408,21 @@ account. `.circleci/config.yml` is on `main` (since #2). Its `checks` workflow r
 - `test`: `make install` and `make test` (every package's suite and the workspace tests,
   serially) on Python 3.11, 3.12 and 3.13.
 - `lint`: `make lint`, `make typecheck`, `make spell`, `make boundaries` and `make layout`.
-- `no-session-links`: `scripts/check_no_session_links.sh --require-base`, a short script
-  with a narrower pattern than the full guard. It checks commit messages since
-  `origin/main` and tracked files, not PR titles or descriptions.
+- `lint` also runs the governance tests (`tools/governance/tests`).
+- `no-session-links`: `bash .circleci/check_no_session_links.sh`, the full guard (below):
+  commits, PR titles and descriptions, and tracked files.
+- `promotion-path`: `scripts/check_promotion_path.py --from-circleci` fails a PR into
+  `main` that does not come from `staging` (or carry the owner's `hotfix` label), and a PR
+  into `staging` that does not come from `develop` or `main` (ADR-0021). It passes
+  everything before the cutover (no `develop` on the remote). It sees only the PRs that
+  exist when the build runs, and CircleCI does not rebuild when a PR is opened later
+  (unless the project builds pull requests only), nor on a base or label change: re-run it,
+  or run the script's explicit form locally and quote it (`.claude/rules/promotion-flow.md`).
 
 There are two guard scripts. `scripts/check_no_session_links.sh` (also `make
-session-links` and the commit-msg hook) is the narrow one the CI config names;
-`.circleci/check_no_session_links.sh` is the full guard, with PR text and the footer
-variants. Run the full one before every push.
+session-links` and the commit-msg hook) is the narrow one; `.circleci/check_no_session_links.sh`
+is the full guard, with PR text and the footer variants, which CI runs. Run the full one
+before every push.
 
 **CircleCI does not report yet.** As checked on 2026-12-04, `main`'s head carried no commit
 status and no check run, so the jobs above do not gate anything until the owner finishes
@@ -397,13 +434,11 @@ gh api repos/<owner>/<repo>/commits/<sha>/check-runs --jq '.check_runs[] | "\(.n
 ```
 
 Only when both print nothing has no job reported. The merge gate covers every job that
-reports (`test` on each Python version, `lint`, `no-session-links`).
+reports (`test` on each Python version, `lint`, `no-session-links`, `promotion-path`).
 
-**Until the wiring follow-up below lands, CI does not run
-`.circleci/check_no_session_links.sh`, does not read PR titles or descriptions and does
-not run the governance tests.** Until then the evidence is a local
-`bash .circleci/check_no_session_links.sh` run (exit 0) on the final commit and a manual
-read-back of the PR title and body after the last edit.
+**Until CircleCI reports on a PR's head**, the evidence for its session-link check is a
+local `bash .circleci/check_no_session_links.sh` run (exit 0) on the final commit and a
+manual read-back of the PR title and body after the last edit.
 
 **Interim merge gate.** Until CircleCI reports a commit status or check run on a PR's head, for that PR
 merge-gate item 1 (CircleCI green) is replaced by the local runs, on the verified head, of
@@ -418,15 +453,14 @@ A local run checks PR text only when you name the PR: `CIRCLE_PULL_REQUEST=https
 
 The governance PR touches no file that PR #1, #2 or #3 touch (checked with
 `git diff --name-only` on each), so it merged independently of them. It and #2 are both on
-`main` now; one small follow-up PR is still to come:
+`main` now. The wiring follow-up is done except one item (ADR-0021):
 
-1. Point the `no-session-links` job at `bash .circleci/check_no_session_links.sh` instead of
-   the narrow `scripts/check_no_session_links.sh`. The full guard adds what the narrow one lacks:
-   PR titles and descriptions, case-insensitive matching, the trailer, id and footer
-   variants, merge commits on `main`, shallow-clone handling, and logs that never print
-   the matched text.
-2. Add `python -m pytest tools/governance/tests -q --import-mode=importlib` to the `test`
-   job, and `-n auto` to the package suites.
+1. (Done.) The `no-session-links` job runs `bash .circleci/check_no_session_links.sh`. The
+   full guard adds what the narrow one lacks: PR titles and descriptions, case-insensitive
+   matching, the trailer, id and footer variants, merge commits on `main`, shallow-clone
+   handling, and logs that never print the matched text.
+2. (Done in the `lint` job.) The governance tests run in CI. Still open: `-n auto` for the
+   package suites.
 3. (Done: `README.md`'s layout map has lines for `.claude/`, `.github/` and `tools/`.)
 
 The owner sets, in the service settings:
@@ -434,10 +468,14 @@ The owner sets, in the service settings:
 - a **read-only `GITHUB_TOKEN`** in the CircleCI project, so the PR check can read PRs
   without rate limits (with the token set, an unreadable PR fails the job; without it, the
   job only warns);
-- branch protection on `main` requiring `ci/circleci: test` and
-  `ci/circleci: no-session-links` (unverified: `test` is a matrix over three Python
-  versions, so CircleCI may report one context per version; require the names it actually
-  emits).
+- the ADR-0021 cutover: `develop` and `staging` created from `main`, `develop` made the
+  default branch, the `hotfix` label, rebase merging off, and a ruleset on `main`,
+  `staging` and `develop` (pull request required, no force push or deletion, and the CI
+  contexts required once they report: `lint`, `no-session-links`, `promotion-path` and the
+  `test` matrix; unverified: CircleCI may report one `test` context per Python version, so
+  require the names it actually emits), CircleCI's "Only build pull requests" setting, and
+  the default squash and merge commit messages set to the PR title. ADR-0021 lists the
+  steps.
 
 CircleCI does not rebuild when a PR description is edited. Re-run the `no-session-links`
 job after opening the PR and after every body edit.
@@ -458,6 +496,11 @@ job after opening the PR and after every body edit.
   to `CIRCLE_PULL_REQUEST`), title and description, through the GitHub API. The token is
   handed to `curl` on stdin, never on its command line;
 - every tracked text file in the final tree.
+
+One exception (ADR-0021, the owner's ruling of 2026-12-04): a PR-description line that is
+exactly the footer the cloud GitHub tools append (after trimming trailing spaces and a
+carriage return) is skipped. The same footer in a title, commit or file still fails, as do
+other footer forms, anything added to that line, and any other link anywhere in the text.
 
 A grep or `git grep` that errors, or reports read errors, is a failed scan, never a clean
 one. A link needs a host boundary after the domain, so a longer host name that merely
@@ -507,6 +550,7 @@ folder (`.claude/`, `.github/`, `.circleci/`, `tools/governance/`).
 |:---|:---|
 | `CLAUDE.md` | Short rules Claude Code loads every session. |
 | `AGENTS.md` | This manual. |
+| `.claude/project-memory.md` | Running project memory: owner preferences, rulings and their status, gotchas, work in flight. Read at task start; update in the PR that changes a line. |
 | `.claude/rules/orchestration.md` | Model tiers, one review per PR, orchestrator verification. |
 | `.claude/rules/evidence-contract.md` | What counts as proof, claim by claim. |
 | `.claude/rules/pr-flow.md` | No session links, local gate, the one pre-PR review, merge gate, squash messages. |
@@ -517,6 +561,7 @@ folder (`.claude/`, `.github/`, `.circleci/`, `tools/governance/`).
 | `.claude/rules/label-work.md` | Label tiers, the gold gate, never reading the held-out split, what stays out of the public repository, and the tracking issues. |
 | `.claude/rules/roadmap-trackers.md` | The roadmap trackers (#21, #25, #52, #37) and the evidence map #45: read the tracker and its live-work table first, claim a step before starting it, record shipped work with its evidence. |
 | `.claude/rules/parallel-work.md` | Working beside other agents: who owns a step, open-PR and file-overlap checks, and the files that conflict most. |
+| `.claude/rules/promotion-flow.md` | The develop, staging and main pipeline (ADR-0021): base branches, promotion and release steps, hotfixes, the exempt footer line. |
 | `.claude/agents/implementer.md` | Opus subagent for heavy lifting. |
 | `.claude/agents/scoped-worker.md` | Sonnet subagent (effort high) for tightly scoped tasks. |
 | `.claude/agents/runner.md` | Haiku subagent for fetches, commands and mechanical edits. |
@@ -528,6 +573,7 @@ folder (`.claude/`, `.github/`, `.circleci/`, `tools/governance/`).
 | `.github/pull_request_template.md` | Default PR template: executive summary, blast map (risk per area, other repositories included), evidence table, review log, squash message. |
 | `.github/PULL_REQUEST_TEMPLATE/docs.md` | PR template for specs, plans, ADRs and guidance. |
 | `.github/PULL_REQUEST_TEMPLATE/stage-gate.md` | PR template for a project stage gate. |
+| `.github/PULL_REQUEST_TEMPLATE/promotion.md` | PR template for a promotion (`develop` to `staging`, `staging` to `main`): what it carries, the combined review, the gates on the merged result. |
 | `.github/CONTRIBUTING.md` | One-page PR guidance. |
 | `.coderabbit.yaml` | CodeRabbit settings: path rules from this file, generated files filtered out, summary kept out of the PR description, no commits or chat replies from the bot. |
 | `.codeant/review.json` | CodeAnt custom review rules drawn from CLAUDE.md's hard rules and this manual (boundaries, configuration, record, scoring, tests, public-repository hygiene). |

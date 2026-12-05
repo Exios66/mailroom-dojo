@@ -20,7 +20,7 @@ relations:
 
 # Handoff: project 2 (labels package and EDA move)
 
-Repository path: `docs/handoff/2026-11-18-labels.md` (at `2b94334`).
+Repository path: `docs/handoff/2026-11-18-labels.md` (at `fcb8a0e`).
 
 First paragraph: Branch: `claude/project-thread-pbvxf9` (PR #5). PR #2 (record) is on `main` and was merged into the branch, so PR #5 is no longer stacked: it targets `main`. Plan: `docs/plans/2026-11-18-labels-plan.md`.
 

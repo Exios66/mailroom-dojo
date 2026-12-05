@@ -2,7 +2,7 @@
 title: 'Threshold method: design'
 type: source
 created: '2026-12-04'
-updated: '2026-12-04'
+updated: '2026-12-05'
 status: draft
 author: llm
 generated: true
@@ -11,11 +11,16 @@ tags:
 - docs
 bibkey: mailroomdojo-2026-plans-2026-12-03-threshold-method-design
 repo_path: docs/plans/2026-12-03-threshold-method-design.md
+relations:
+- target: pkg-dojo
+  type: documents
+  confidence: inferred
+  because: package named in the doc's first lines, not its title or first paragraph
 ---
 
 # Threshold method: design
 
-Repository path: `docs/plans/2026-12-03-threshold-method-design.md` (at `2b94334`).
+Repository path: `docs/plans/2026-12-03-threshold-method-design.md` (at `fcb8a0e`).
 
 Status line: approved by the owner (2026-12-03)
 

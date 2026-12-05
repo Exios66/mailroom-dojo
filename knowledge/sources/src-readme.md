@@ -2,7 +2,7 @@
 title: mailroom-dojo
 type: source
 created: '2026-11-18'
-updated: '2026-12-04'
+updated: '2026-12-05'
 status: draft
 author: llm
 generated: true
@@ -15,7 +15,7 @@ repo_path: README.md
 
 # mailroom-dojo
 
-Repository path: `README.md` (at `2b94334`).
+Repository path: `README.md` (at `fcb8a0e`).
 
 First paragraph: The workspace for the lean Mailroom rewrite: installable packages built around one append-only, hash-chained run record. Every package lives under `packages/`: `packages/record/` (`mailroom_record`: the run record and its blob store), `packages/labels/` (`mailroom_labels`: label snapshots, precedence, the quality gate and coverage), `packages/desk/` (`mailroom_desk`: the human review desk), and the shared libraries `packages/common/` and `packages/dictionaries/`.
 

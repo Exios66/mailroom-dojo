@@ -63,7 +63,8 @@ lists every target.
 | `make install` | Create `.venv` with every package (dependency order, dev extras) and the dev tools |
 | `make test` | Run every package's tests and the workspace tests |
 | `make test-fast` | The same tests with `pytest -x -q -n auto`: stop at the first failure, run in parallel |
-| `make check` | Every gate, in CI order: lint, typecheck, spell, boundaries, no-patch-layer, layout, session-links, test. CircleCI calls no `make` target for `no-patch-layer`, but its `test` job runs the same scan through `tests/test_no_patch_layer.py` |
+| `make check` | Every gate, in CI order: lint, typecheck, spell, boundaries, no-patch-layer, layout, prompts, session-links, test. CircleCI calls no `make` target for `no-patch-layer`, but its `test` job runs the same scan through `tests/test_no_patch_layer.py` |
+| `make prompts` | The generated specialist prompt sets against their schemas and contracts (CI checks the same through the test suite) |
 | `make lint` | `ruff check` and `ruff format --check` (no changes made) |
 | `make format` | Apply ruff's safe fixes and formatting |
 | `make typecheck` | `mypy --strict` over `common`, `dictionaries`, `engine`, `scripts/` and `tests/` (`[tool.mypy]` in `pyproject.toml`) |
@@ -80,8 +81,9 @@ Two variables change where the venv comes from: `PY` chooses the interpreter tha
 it, and `VENV` its location.
 
 `make session-links` checks commit messages only when `origin/main` resolves; otherwise it
-notes the skip. CI's `no-session-links` job fetches `origin/main` and runs the same script
-with `--require-base`, so there the check cannot be skipped.
+notes the skip. CI's `no-session-links` job runs the full guard,
+`.circleci/check_no_session_links.sh`, which fails rather than skip when `origin/main`
+cannot be fetched.
 
 ## Knowledge wiki
 
@@ -127,9 +129,11 @@ mailroom-dojo/
 │   │       └── splits/        split assignments, one folder per split (runbook-v2/: assignments.jsonl, heldout-retired.ids and the manifest, from import-splits)
 │   ├── contracts/stages/<lineage>/  stage contracts: v<N>.yaml rules for what each pipeline stage must hand on, checked by mailroom_common.contracts (legacy/ for runs imported from the old stack)
 │   ├── review/                review-desk rules (default.yaml) and the reviewer roster (reviewers.yaml)
+│   ├── thresholds.yaml        the threshold registry: every decision number held in config but the exempt ones, with its reason and source (threshold method)
+│   ├── thresholds-fitted.yaml the fitted cutoffs, their out-of-fold rates and input hashes (written by `mailroom-dojo fit`; not yet produced)
 │   ├── policies/              routing policies (one file each; its hash is stored on every run)
 │   ├── prices/                the price sheet, read by the Dojo's cost layers and the launcher's spend gate; Dojo D5 creates it (project 3)
-│   └── prompts/<prompt_set>/  prompt sets; variants are overlays on the default set
+│   └── prompts/<prompt_set>/  prompt sets; variants are overlays on the default set (README.md: core_v1/, the specialist prompts generated from the schema lineages and contracts)
 ├── labels/                    README.md, and one committed label snapshot per <snapshot>/ with its manifest (project 2)
 ├── docs/
 │   ├── specs/                 the design (the master plan)
@@ -157,14 +161,14 @@ mailroom-dojo/
 │   ├── governance/            the session-link guard and agent-hook tests
 │   └── wiki/                  the wiki generator, the lint and graph runner, vendored MIT tools (`vendor/`)
 ├── .circleci/                 CI (CircleCI only) and the full session-link guard script
-├── .claude/                   agent rules, subagents, hooks and settings
+├── .claude/                   agent rules, subagents, hooks, settings and the project memory
 ├── .codeant/                  CodeAnt review rules (`review.json`); CodeRabbit's settings are `.coderabbit.yaml` at the root
 └── .github/                   PR templates and the contributing guide
 ```
 
 `scripts/check_layout.py` (`make layout`) checks this map against the real folders.
-Folders of projects not built yet (the `launcher` package, `config/policies/` and
-`config/prompts/`) do not exist yet. The requirements behind this layout
+Folders of projects not built yet (the `launcher` package and
+`config/policies/`) do not exist yet. The requirements behind this layout
 are R9 in `docs/specs/2026-11-18-lean-rewrite-design.md`.
 
 Layout rules:

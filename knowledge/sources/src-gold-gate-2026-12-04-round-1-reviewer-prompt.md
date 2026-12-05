@@ -15,6 +15,6 @@ repo_path: docs/gold-gate/2026-12-04-round-1/reviewer-prompt.md
 
 # Gold review: check one candidate value
 
-Repository path: `docs/gold-gate/2026-12-04-round-1/reviewer-prompt.md` (at `2b94334`).
+Repository path: `docs/gold-gate/2026-12-04-round-1/reviewer-prompt.md` (at `fcb8a0e`).
 
 First paragraph: You are checking whether a candidate value for one field of one business document is right. You see the document, the field's name and the candidate value. You do not know where the candidate came from, who or what produced it, or what anyone else thought of it, and none of that matters: judge it only against the document and the field's contract below.

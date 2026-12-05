@@ -14,7 +14,7 @@ lifecycle: built
 
 # labels/subclass-corrections-df4dfd1
 
-Repository path: `labels/subclass-corrections-df4dfd1/` at `2b94334`.
+Repository path: `labels/subclass-corrections-df4dfd1/` at `fcb8a0e`.
 
 Files (2):
 - `labels/subclass-corrections-df4dfd1/manifest.json`

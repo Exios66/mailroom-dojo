@@ -48,7 +48,7 @@ relations:
 
 # Plan: core extraction schema and field admission
 
-Repository path: `docs/plans/2026-12-03-core-extraction-schema-plan.md` (at `2b94334`).
+Repository path: `docs/plans/2026-12-03-core-extraction-schema-plan.md` (at `fcb8a0e`).
 
 First paragraph: **Decision records:** ADR-0009, ADR-0010, ADR-0011.
 

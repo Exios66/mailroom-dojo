@@ -2,7 +2,7 @@
 title: Core extraction schemas
 type: synthesis
 created: '2026-12-04'
-updated: '2026-12-04'
+updated: '2026-12-05'
 status: draft
 author: llm
 summary: The core and subclass extraction schemas per document class, where each version lives, and the rollout steps still ahead.
@@ -90,14 +90,17 @@ ADR-0012; core plan steps 0.1 to 2 (the near-gold import as r4, split sets, merg
 (#22, `35e744a`), and G2 (the v1 lineages, the family layer and the calibration, #29,
 `5b481c0`), and G3 (the Dojo scores on the effective subclass schemas and reports label
 tiers, #53, `abc20b2`), and the MAUD and CUAD build plan (#35, `2b94334`; no task started). The G9 round-one review packet is drafted on `main` (#28, `b56b57e`,
-`docs/gold-gate/2026-12-04-round-1/`), not run. In review: threshold method task 1, the registry (#61, `837c664`).
+`docs/gold-gate/2026-12-04-round-1/`), not run. Threshold method task 1, the registry, is on
+`main` (#61, `b325bb7`), and tasks 2 to 6, the fit on the `calibration` set (#67, `fcb8a0e`); the
+core specialist prompts generated from the v1 cores and field contracts are on `main` (#32,
+`7b5cdef`, ADR-0018 and ADR-0019, `config/prompts/`). In review: the judge band per class and
+subclass (#68).
 
 Ahead, in the plans' order: the evidence rules counting only `pool`, `calibration` and `dev`
 (the MAUD and CUAD plan's Task 0);
 G4 (the rc.19 staged import); G5
 part 2 (generated labeler and reviewer prompts); G6 to G9 (gate rounds, the labeling
-benchmark, admission on gold, round one); threshold method tasks 2 to 6 (task 1 is #61; tasks 2 to 6 are in review as #67, stacked on it)
-(`config/thresholds.yaml`, after PR #61 merges); core plan steps 4 to 7; the MAUD and CUAD build,
+benchmark, admission on gold, round one); the judge band (#68); core plan steps 4 to 7; the MAUD and CUAD build,
 which replace the merger and contract placeholders. The full checklist is in tracking issue
 #21.
 

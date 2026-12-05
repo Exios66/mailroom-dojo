@@ -2,7 +2,7 @@
 title: "Overview: the mailroom-dojo workspace"
 type: synthesis
 created: '2026-12-03'
-updated: '2026-12-04'
+updated: '2026-12-05'
 status: draft
 author: llm
 summary: What the workspace is, what is built, what is planned, and where to start reading.
@@ -36,7 +36,8 @@ built:** [[planned-launcher]].
 **Tuning is configuration.** Classes, schemas, thresholds, policies, prompts, models and
 labels live in `config/` and `labels/`, versioned and hashed into each run
 ([[src-claude]]). On `main` that means the client profile [[cfg-clients-mailroom-dataset]],
-the review rules [[cfg-review]], and six committed label snapshots
+the review rules [[cfg-review]], the stage contracts [[cfg-contracts]], the generated
+specialist prompts [[cfg-prompts]] (since #32), and six committed label snapshots
 ([[labels-interim-2026-11-01]], [[labels-near-gold-2026-11-17]],
 [[labels-gold-review-2026-11-18-r2]], [[labels-hub-ccd040f6]],
 [[labels-near-gold-2026-11-30-r4]], [[labels-subclass-corrections-df4dfd1]]).
@@ -47,10 +48,13 @@ evidence contract ([[src-claude-rules-evidence-contract]]), the PR flow
 mode ([[src-claude-rules-code-mode]]), test-suite upkeep
 ([[src-claude-rules-test-suite-upkeep]]), file organization
 ([[src-claude-rules-file-organization]]), label work ([[src-claude-rules-label-work]]),
-parallel work ([[src-claude-rules-parallel-work]]), roadmap trackers
+parallel work ([[src-claude-rules-parallel-work]]), promotion flow
+([[src-claude-rules-promotion-flow]], since #63: develop, staging and main, ADR-0021), roadmap trackers
 ([[src-claude-rules-roadmap-trackers]], since #34: claim a step on its tracker before
 starting, record shipped work with its evidence) and wiki upkeep
-([[src-claude-rules-wiki-upkeep]]), which makes this wiki the first resource reference. The
+([[src-claude-rules-wiki-upkeep]]), which makes this wiki the first resource reference.
+The owner's standing preferences and rulings are catalogued in [[src-claude-project-memory]]
+(since #62). The
 package dependency rule is in
 [[syn-package-architecture]]; how plans and decisions trace to requirements is in
 [[syn-requirements-map]].

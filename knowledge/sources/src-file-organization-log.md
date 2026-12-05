@@ -15,7 +15,7 @@ repo_path: docs/file-organization-log.md
 
 # File organization log
 
-Repository path: `docs/file-organization-log.md` (at `2b94334`).
+Repository path: `docs/file-organization-log.md` (at `fcb8a0e`).
 
 First paragraph: One entry per tidy review (`.claude/rules/file-organization.md`), newest last. Every number comes from a command run on the named commit; write how it was measured. Fixes found by a review go in their own pull request.
 

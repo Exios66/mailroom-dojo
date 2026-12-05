@@ -261,3 +261,14 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   at about 21:30 UTC (#67 at `fef0c2a` reads `calibration`; #68 still `dev`). `git merge-tree`
   against `2b94334`: #61, #67 and #68 conflict in this page; #62 in `CLAUDE.md`; #63 in
   `docs/adr/README.md`; #32 in six files; #17 and #69 merge cleanly.
+
+## [2026-12-05] ingest | main after #61, #63, #62, #32 and #67
+
+- Ref `main` at `fcb8a0e` (`git fetch origin main`, merged into the refresh branch, then `make wiki`).
+- `make wiki`: source pages for ADR-0018, ADR-0019 and ADR-0021, the promotion-flow rule and
+  template, the project memory catalog, the prompts README and hand-off; a config page for
+  `config/prompts/`.
+- [[syn-workspace-overview]] names the promotion-flow rule, the project memory catalog and the
+  prompts; [[syn-core-extraction-schemas]] moves threshold tasks 1 to 6 and the prompts to done.
+- [[syn-work-in-progress]]: rows for #61, #62, #63, #32 and #67 gone (merged); rows added for
+  #72, #73 and #74; heads from GitHub at about 05:00 UTC; every open PR merges cleanly.

@@ -2,7 +2,7 @@
 title: mailroom-dojo
 type: source
 created: '2026-11-18'
-updated: '2026-12-04'
+updated: '2026-12-05'
 status: draft
 author: llm
 generated: true
@@ -20,15 +20,17 @@ relations:
 
 # mailroom-dojo
 
-Repository path: `packages/dojo/README.md` (at `2b94334`).
+Repository path: `packages/dojo/README.md` (at `fcb8a0e`).
 
-First paragraph: The `mailroom_dojo` package: the pure scoring layers of the Mailroom Dojo, driven by a per-client **scoring profile**. It decides what "correct" means for one extracted field, one label or one document class. It holds no global state, reads no environment variable or clock, and opens no network connection. It depends on no other workspace package today (it may import `mailroom_record` and `mailroom_labels`; the label interface is structural, so no import is needed) and nothing from any...
+First paragraph: The `mailroom_dojo` package: the pure scoring layers of the Mailroom Dojo, driven by a per-client **scoring profile**. It decides what "correct" means for one extracted field, one label or one document class. It holds no global state, reads no environment variable or clock, and opens no network connection. It imports `mailroom_common` (the threshold registry, strict YAML and JSON Lines, hashing), may import `mailroom_record` and `mailroom_labels` (the label interface is structural, so no...
 
 ## Links (evidence in the repository)
 
 - [[cfg-clients-mailroom-dataset]] (backticked repo path)
+- [[pkg-common]] (names the package)
 - [[pkg-dojo]] (backticked repo path, names the package)
 - [[pkg-labels]] (names the package)
 - [[pkg-record]] (names the package)
+- [[src-adr-0011-label-tiers-gold-ground-truth-silver]] (mentions ADR-0011)
 - [[src-packages-dojo-docs-score-changelog]] (backticked repo path)
 - [[src-test-strategy-dojo-core]] (backticked repo path)

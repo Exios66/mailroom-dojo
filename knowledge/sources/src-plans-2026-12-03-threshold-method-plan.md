@@ -2,7 +2,7 @@
 title: Threshold Method Implementation Plan
 type: source
 created: '2026-12-04'
-updated: '2026-12-04'
+updated: '2026-12-05'
 status: draft
 author: llm
 generated: true
@@ -15,14 +15,15 @@ repo_path: docs/plans/2026-12-03-threshold-method-plan.md
 
 # Threshold Method Implementation Plan
 
-Repository path: `docs/plans/2026-12-03-threshold-method-plan.md` (at `2b94334`).
+Repository path: `docs/plans/2026-12-03-threshold-method-plan.md` (at `fcb8a0e`).
 
 First paragraph: **Decision records:** ADR-0011 (limits fitting to gold and ground truth), ADR-0012 (adds the gate's numbers to the registry as policy entries). The registry and fit method have no decision record of their own yet.
 
 ## Links (evidence in the repository)
 
 - [[cfg-clients-mailroom-dataset]] (backticked repo path)
-- [[pkg-common]] (names the package)
+- [[cfg-review]] (backticked repo path)
+- [[pkg-common]] (backticked repo path, names the package)
 - [[pkg-dojo]] (backticked repo path, names the package)
 - [[req-r8]] (requirement reference)
 - [[src-adr-0011-label-tiers-gold-ground-truth-silver]] (markdown link, mentions ADR-0011)

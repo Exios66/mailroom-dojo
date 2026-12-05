@@ -15,7 +15,7 @@ repo_path: docs/handoff/2026-11-18-review-desk-d0-d1.md
 
 # Handoff: human review desk, state after D0 and D1
 
-Repository path: `docs/handoff/2026-11-18-review-desk-d0-d1.md` (at `2b94334`).
+Repository path: `docs/handoff/2026-11-18-review-desk-d0-d1.md` (at `fcb8a0e`).
 
 First paragraph: Date: 2026-11-18. D0 and D1 are done (D1 after two independent reviews); D2 onward continue in JJB's solo chat on mailroom-dojo.
 

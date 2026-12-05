@@ -2,7 +2,7 @@
 title: Architecture decision records
 type: source
 created: '2026-11-18'
-updated: '2026-12-04'
+updated: '2026-12-05'
 status: draft
 author: llm
 generated: true
@@ -20,9 +20,9 @@ relations:
 
 # Architecture decision records
 
-Repository path: `docs/adr/README.md` (at `2b94334`).
+Repository path: `docs/adr/README.md` (at `fcb8a0e`).
 
-First paragraph: Each record (ADR) explains one decision behind this workspace. It states the context, the options weighed, the decision and its consequences. 0001 to 0006 cover the `mailroom_record` package, 0007 the shared leaf packages, 0008 the review desk, 0009 to 0012 the design pivots of 2026-12-03 (source of truth, schema lineages, label tiers and the gold gate), and 0013 and 0014 the engine (project 5).
+First paragraph: Each record (ADR) explains one decision behind this workspace. It states the context, the options weighed, the decision and its consequences. 0001 to 0006 cover the `mailroom_record` package, 0007 the shared leaf packages, 0008 the review desk, 0009 to 0012 the design pivots of 2026-12-03 (source of truth, schema lineages, label tiers and the gold gate), 0013 and 0014 the engine (project 5), 0018 and 0019 the specialist prompts built from the core schemas, and 0021 the development, staging...
 
 ## Links (evidence in the repository)
 
@@ -41,10 +41,15 @@ First paragraph: Each record (ADR) explains one decision behind this workspace. 
 - [[src-adr-0012-the-gold-gate-and-the-labeling-benchmark]] (markdown link)
 - [[src-adr-0013-the-policy-file-is-the-graph]] (markdown link)
 - [[src-adr-0014-no-patch-layer]] (markdown link)
+- [[src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts]] (markdown link)
+- [[src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback]] (markdown link)
+- [[src-adr-0021-development-staging-main-promotion]] (markdown link)
+- [[src-claude-rules-promotion-flow]] (markdown link)
 - [[src-plans-2026-11-18-review-desk-plan]] (markdown link)
 - [[src-plans-2026-11-18-workspace-port-design]] (markdown link)
 - [[src-plans-2026-12-02-engine-plan]] (markdown link)
 - [[src-plans-2026-12-03-archive-integration-design]] (backticked repo path)
+- [[src-plans-2026-12-03-core-extraction-schema-design]] (markdown link)
 - [[src-plans-2026-12-03-gold-gate-and-subclass-schemas-design]] (markdown link)
 - [[src-plans-2026-12-04-mailroom-mcp-gateway-design]] (backticked repo path)
 - [[src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design]] (backticked repo path)

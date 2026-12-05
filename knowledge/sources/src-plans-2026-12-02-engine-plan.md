@@ -52,12 +52,13 @@ relations:
 
 # Project 5: the engine
 
-Repository path: `docs/plans/2026-12-02-engine-plan.md` (at `2b94334`).
+Repository path: `docs/plans/2026-12-02-engine-plan.md` (at `fcb8a0e`).
 
 First paragraph: **Decision records:** ADR-0013, ADR-0014.
 
 ## Links (evidence in the repository)
 
+- [[cfg-prompts]] (backticked repo path)
 - [[pkg-common]] (names the package)
 - [[pkg-desk]] (names the package)
 - [[pkg-dictionaries]] (names the package)
