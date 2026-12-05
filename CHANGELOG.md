@@ -33,6 +33,11 @@ Every notable change to this workspace, newest first. The format follows
   routing scores can be compared by how well they order documents for review; the fitted
   file moves to `mailroom.thresholds_fitted/v3`
   ([#92](https://github.com/Exios66/mailroom-dojo/pull/92)).
+- **dojo:** Gold gate rounds can be prepared: `gate_round.py` builds a round's cell list from
+  the rc.19 promotion queue (dev only, held-out documents refused, values named by hash), draws
+  the seeded, stratified audit sample from the registry's `gold_gate` policy, and writes the blind
+  review packet a person fills in, which never shows a candidate's source, tier or queue and is
+  refused inside the repository (#PR).
 
 ### Changed
 

@@ -319,6 +319,35 @@ Mutation check (G3), each applied by a scratch script that restored the file:
 | `STATUS_TIER` drifted from the client profile (`staged` made ground truth) | 2 failed |
 | the empty-schema refusal removed | 1 failed |
 
+## G6: gate round cells, the audit sampler and the blind packet
+
+Plan: `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-plan.md`, step G6 (cells and the
+sampler) and the export half of the blind packet; design section 3, "Person review, blind".
+
+| Claim | Test |
+|:---|:---|
+| A round draws from `dev` only | `test_gold_gate_cells.py::test_a_round_draws_from_dev_only` (heldout, heldout-retired, calibration, pool) |
+| A held-out or retired document is refused, never dropped | `test_gold_gate_cells.py::test_a_held_out_document_is_refused_whatever_its_row_says`, `test_a_hand_made_cell_file_with_a_held_out_document_is_refused`; `test_gold_gate_packet.py::test_the_command_line_refuses_a_held_out_document` |
+| A candidate must agree with its committed split; duplicates and unassigned documents are refused | `test_gold_gate_cells.py::test_a_row_whose_set_differs_from_its_assignment_is_refused`, `test_a_document_without_an_assignment_is_refused`, `test_a_duplicate_document_field_is_refused` |
+| Other splits and existing gold are left out; the retired list overrides; only human decisions are gold | `test_gold_gate_cells.py::test_other_splits_and_existing_gold_are_left_out`, `test_the_retired_list_overrides_the_assignment_and_only_human_decisions_are_gold` |
+| A cell names its value by hash only and serialises deterministically | `test_gold_gate_cells.py::test_a_cell_names_its_value_by_hash_only`, `test_cells_serialise_the_same_bytes_whatever_the_input_order`, `test_a_cell_file_carrying_a_value_is_refused` |
+| Source rank and tier follow the documented rule; a selection keeps its order | `test_gold_gate_cells.py::test_source_rank_follows_the_reason_and_every_cell_is_silver`, `test_a_selection_keeps_its_eligible_rows_in_review_order` |
+| The audit meets the rate, the per-class minimum, the cap and one per stratum, with small strata pooled per field | `test_gold_gate_sampler.py::test_the_class_target_is_the_rate_or_the_minimum_capped_at_all_cells`, `test_the_allocation_meets_the_rate_the_minimum_and_one_per_stratum` (hypothesis), `test_small_strata_pool_per_field_and_a_small_class_is_taken_whole`, `test_largest_remainders_and_ties_follow_the_documented_rule` |
+| The policy comes from the registry, not code | `test_gold_gate_sampler.py::test_the_policy_is_read_from_the_threshold_registry` |
+| The draw is seeded and order-free | `test_gold_gate_sampler.py::test_the_draw_does_not_depend_on_input_order` (hypothesis), `test_a_different_seed_gives_a_different_draw` |
+| The packet is blind and never prefilled | `test_gold_gate_packet.py::test_the_packet_is_blind_to_source_tier_rank_verdict_and_queue`, `test_the_person_columns_are_never_prefilled`, `test_the_order_is_seeded_and_ignores_the_input_order` |
+| Packet values match their cells; the manifest holds ids and hashes only | `test_gold_gate_packet.py::test_each_value_matches_its_cell_hash_and_a_changed_value_is_refused`, `test_a_cell_without_its_value_or_from_another_round_is_refused`, `test_the_manifest_holds_ids_and_hashes_only` |
+| The packet is never written inside a git working tree | `test_gold_gate_packet.py::test_the_script_refuses_a_packet_inside_a_working_tree` |
+| The command line runs end to end | `test_gold_gate_packet.py::test_the_command_line_runs_cells_sample_and_packet_end_to_end` |
+
+Mutation check (G6), each applied by a scratch script that restored the file:
+
+| Mutation | Result |
+|:---|:---|
+| the per-class minimum dropped from the class target | 6 failed |
+| the held-out refusal in `build_cells` removed | 5 failed |
+| a `reason` column added to the packet | 1 failed |
+
 ## Running
 
 ```bash
