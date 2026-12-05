@@ -688,7 +688,7 @@ its old keys.
 
 ## Intended differences (G3b: label tier slices, 2026-12-05, #47)
 
-The metric table is `version: 4` (content hash `1fa96637747571b867baeda44a844e9cb86124c8aecbe43c97fd04a8e90cb129`,
+The metric table is `version: 4` (content hash `3cf07ff14ff3c607aa7ebae636825a05a93fad8187615e0f60854c9611b8f4b4`,
 was `316eec8718a4fe4d1ec46a9751ce0ef1bf9c924bde4415355207cd8f695f04e4` at version 3). No
 old id's meaning changes and no value an existing producer computes changes; what a measure
 may carry, and what a view may show, does. The model is the owner's of 2026-12-05,
@@ -728,7 +728,9 @@ label tier is a key of each result, not a separate row.
   ("silver in a headline view", its meaning unchanged) when such a row is given a measure on
   the silver slice, valued or missing. `MetricTable.view_measures(measures)` returns the
   measures a headline, view or gate may show (the view rows' measures, label-free ones
-  included, without the silver slice), so it keeps exactly what `check_for_view` takes;
+  included, without the silver slice), so on a view row it keeps exactly what
+  `check_for_view` takes (a measure of a row outside the views passes `check_for_view` but is
+  not kept);
   `score_run` (#48) calls these.
 - **The eight `<old id>_vs_gold` rows are computed per tier slice.** Their ids, units,
   directions, aggregations, readers, pairing notes, denominators and default-view roles are

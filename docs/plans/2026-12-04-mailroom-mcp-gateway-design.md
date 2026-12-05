@@ -3,7 +3,8 @@
 Date: 2026-12-04. Status: **draft**; the owner settled scope, checker placement, the first lineage and the read-time policy on 2026-12-04 (below). Nothing here is built. Tracking issue:
 #37 (the Mailroom MCP roadmap tracker; phases M1 to M6 are #38 to #43).
 
-**Decision records:** none yet. ADR-0020 (stage contracts are configuration, checked at every
+**Decision records:** [ADR-0026](../adr/0026-label-tier-is-a-key-of-each-result.md) (accepted; its decision 6,
+evidence checks on request, is owner decision 5 below). ADR-0020 (stage contracts are configuration, checked at every
 stage boundary) is proposed in section 3 and written only once the owner accepts that section.
 
 Serves R1 (every decision auditable, less human review), R2 (extraction quality is checked at

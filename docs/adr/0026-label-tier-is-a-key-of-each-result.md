@@ -29,7 +29,8 @@ the flat table each time a row is restricted.
 3. **Some metrics are never computed on silver:** calibration (`confidence_calibration_error`,
    `reviewer_confidence_ece`; ADR-0011) reads gold and ground truth, and the labeling benchmark's
    `labeling_*` rows read gold only (ADR-0012).
-4. **Every labelled measure states its tier**, under every row; one that does not is refused.
+4. **Every valued labelled measure states its tier**, under every row; one that does not is refused.
+   A missing measure (no value, for example `Measure.missing`) may leave its tier unstated.
 5. **Label ranking stays as ADR-0011 set it**, and the losing values become visible. Where a
    better-ranked label wins a cell (gold over a silver correction, a silver correction of a known
    Hub error over the Hub value, a Hub value over a lower silver layer), the label data records
