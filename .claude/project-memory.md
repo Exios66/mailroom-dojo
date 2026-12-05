@@ -5,7 +5,7 @@ off the code: the owner's standing preferences, rulings and their status, gotcha
 to find the open work. Read it at the start of any task here, alongside the knowledge wiki. It is a memory, not a source of truth: the docs, ADRs, issues and code it
 points to win, so check a line against its source before you act on it.
 
-Last updated: 2026-12-04, at `origin/main` 551bcad.
+Last updated: 2026-12-05, at `origin/main` 2b94334.
 
 ## Goal
 
@@ -33,7 +33,7 @@ schema design (#21; `knowledge/synthesis/syn-core-extraction-schemas.md`).
   pipeline, once ADR-0021 is accepted (see "In flight").
 - **Ask before pushing or opening a PR** unless the owner's request already says to.
 - **Fallback work** when every open step is owned by another thread: align the generator in
-  the separate `Exios66/ideal-claims-machine` repository (outside this workspace) to fill the insurance label gaps, or the MCP review
+  the separate `ideal-claims-machine` repository (outside this workspace) to fill the insurance label gaps, or the MCP review
   gateway (draft design in PR #17).
 
 ## Rulings (status as of the date above)
@@ -46,6 +46,7 @@ schema design (#21; `knowledge/synthesis/syn-core-extraction-schemas.md`).
 | Sign-off format: `signed_off: YYYY-MM-DD`, date only, as the code takes it; the PR #22 plan's initials plus date is not adopted | Kept as the current default (as above) | PR #29, `packages/labels/src/mailroom_labels/extraction_schema.py` |
 | Owner review outside a gate round counts as silver (#25, ruling 2) | Pending the owner's confirmation; repository rules already read it as silver | #25, `.claude/rules/label-work.md` |
 | Promotion-candidate rule (#25, ruling 1) | Pending | #25 |
+| Subclass adds keep the held-out replication test, the one sanctioned held-out use (owner, 2026-12-04) | Settled; the rule text is PR #69, not merged | #25, `config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml` |
 | Drop `instrument_kind` from the sandbox's core field list (#25, ruling 3) | Pending | #25 |
 
 ## Gotchas
@@ -73,11 +74,12 @@ schema design (#21; `knowledge/synthesis/syn-core-extraction-schemas.md`).
 This file does not track status. The status of record is the trackers' "Live work: in
 progress, do not start" tables (#21 schemas, #25 labels, #37 MCP gateway, #52 Dojo
 refactor) and the #45 evidence map (shipped work with its PR and squash commit, open work
-with its owner); `.claude/rules/roadmap-trackers.md` says how to read and claim them (after
-PR #34 merges). Check GitHub's open PRs too (`.claude/rules/parallel-work.md`).
+with its owner); `.claude/rules/roadmap-trackers.md` (on `main` since #34, `dde66ba`) says how to read and
+claim them. Check GitHub's open PRs too (`.claude/rules/parallel-work.md`).
 
-One coming rule change a newcomer should know about: the **promotion pipeline (ADR-0021,
-planned; not pushed or reserved in `docs/adr/README.md` yet)** would land feature PRs on
+One coming rule change a newcomer should know about: the **promotion pipeline (ADR-0021:
+accepted on the branch of PR #63, which is not merged; `docs/adr/README.md` on `main` reserves
+0021 for it; the owner's cutover has not happened)** would land feature PRs on
 `develop`, then promote `develop` to `staging` to `main` by merge commit, with hotfixes into
 `main` only under the owner's `hotfix` label. None of this applies until the ADR is accepted
 and `git ls-remote origin refs/heads/develop` prints a line; until then base work on
