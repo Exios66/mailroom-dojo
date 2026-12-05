@@ -109,6 +109,7 @@ engine (owner decision 5 of 2026-11-18), so until then the launcher works over i
    | `network-read` | reads a public service (the Hub, a price catalogue); writes nothing outside a cache | anyone; tests use recorded fixtures, never the network |
    | `write-local` | writes the local store, a report or a cache; no money, nothing hosted | anyone, agents included, inside the store root given |
    | `spend` | can start model calls or GPU time that cost money | only through the spend gate (decision 5) |
+   | `write-config` | rewrites tracked configuration that is hashed into runs (`config/`, `labels/`), such as the fitted thresholds | only a person, as any configuration change; agents never |
    | `hosted-write` | writes to a hosted service (deploys, trace sinks, dataset uploads) | only with the owner's go-ahead for that run (decision 5) |
    | `destructive` | removes data or stops a service others use (prune, dispose, erase, stop) | only a person, naming the target (decision 5) |
 
@@ -116,8 +117,8 @@ engine (owner decision 5 of 2026-11-18), so until then the launcher works over i
    line in the layout map when it is created), loaded and checked by the launcher's tests. The command line, the TUI
    shell and the MCP gateway all read it, so the same command is gated the same way wherever
    it is called from, and a new caller cannot forget a gate. The agent permission lists in
-   this workspace's `.claude/settings.json` that cover the launcher are generated from it (every `spend`,
-   `hosted-write` and `destructive` command is denied or asked for), and a governance test
+   this workspace's `.claude/settings.json` that cover the launcher are generated from it (every `write-config`,
+   `spend`, `hosted-write` and `destructive` command is denied or asked for), and a governance test
    fails when the two differ.
 
 3. **Commands are thin; logic lives in the packages.** A command parses its arguments, calls
@@ -221,7 +222,7 @@ engine (owner decision 5 of 2026-11-18), so until then the launcher works over i
      (`run_start`, `run_resume`, `classify_document`) pass the spend gate with the human
      confirmation and initials the gateway collects (decision 5); that confirmation goes to a
      person on a channel the calling agent cannot answer, so an agent that started a local
-     gateway still cannot approve its own spend. `hosted-write` and `destructive` commands are
+     gateway still cannot approve its own spend. `write-config`, `hosted-write` and `destructive` commands are
      never gateway tools.
 
    | Command (planned) | Calls | Gateway tool | Effect class |
@@ -243,7 +244,7 @@ engine (owner decision 5 of 2026-11-18), so until then the launcher works over i
    | `mailroom contracts check <run>`, `mailroom contracts list` | `mailroom_common.contracts`, as `scripts/check_stage_contracts.py` does | `contracts_check_run`, `contracts_list` | `read` |
    | `mailroom labels snapshot`, `mailroom labels contract <class> <field>` (mounted `labels` group) | the labels package | `labels_snapshot`, `field_contract` | `read` |
    | `mailroom dojo fit --check` | the mounted `mailroom-dojo fit --check` (writes nothing) | none | `read` |
-   | `mailroom dojo fit` | the mounted `mailroom-dojo fit` | none | `write-local`, but it rewrites tracked configuration outside any store root (`config/thresholds-fitted.yaml` by default), so owner decision 3 does not let agents run it: a person runs it, as any configuration change |
+   | `mailroom dojo fit` | the mounted `mailroom-dojo fit` | none | `write-config` (it rewrites `config/thresholds-fitted.yaml` by default, outside any store root): a person runs it |
    | `mailroom gateway serve` | the gateway's own entry point, on loopback over a local record | none | `write-local` |
    | `mailroom gateway deploy` | the gateway on Compose or Modal (M5, #42) | none | `hosted-write` |
    | `mailroom gateway tools` | the registry's gateway view | none | `read` |
