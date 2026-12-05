@@ -9,13 +9,13 @@ version: 2
 family: null
 base:
   id: corporate_record/core@v2
-  sha256: 606a034f438b34775b1064054bb27d0325afbf63835a3389f7b0b4598683ed0e
-hash: de1a8f4631f47eec9d54798526cffde7fde47495efbb647ee325edd6a97954b5
+  sha256: 728ecc0d439ffb530d42cb74f96556048fe999a6449cf69d81bbfc66da7de1da
+hash: 511afb416d2d7a203358db2c971b2f13a768b28e94d1e6139041690113ad3a5e
 selection_status: selected
 derived_from:
   selection:
     name: schema-selection.yaml
-    class_sha256: 7f0f7f2698ce66deaa03dfddd6be0ce1f87cfd0b42f86a674c75fbc15390af69
+    class_sha256: 82071f9e6189b914b417fc7febed29ab56b93595cac20c9d2e252a5293ab8c9e
   derivation_rules:
     name: derivation-rules.yaml
     sha256: 96d638c659fed96e726310e2351c018617cbe99ce77ad54ee8538aa566365a7e
@@ -27,13 +27,5 @@ effective:
 - name: entity_name
   type: name
   status: confirmed
-  origin: core
-- name: jurisdiction
-  type: name
-  status: provisional
-  origin: core
-- name: effective_date
-  type: date
-  status: provisional
   origin: core
 candidates: []

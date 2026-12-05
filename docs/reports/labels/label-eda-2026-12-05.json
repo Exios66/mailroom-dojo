@@ -393,12 +393,12 @@
         "within_subclass_phi": {"attorneys_in_fact + authority_scope": {"articles_of_incorporation": null, "charter_amendment": null, "indenture": null, "officer_certificate": null, "subsidiary_list": null}, "attorneys_in_fact + principal": {"articles_of_incorporation": null, "charter_amendment": null, "indenture": null, "officer_certificate": null, "subsidiary_list": null}, "authority_scope + principal": {"articles_of_incorporation": null, "charter_amendment": null, "indenture": null, "officer_certificate": null, "subsidiary_list": null}}
       },
       "families": {
-        "certified_records": {
-          "member_documents": 59,
-          "members": ["bylaws", "officer_certificate"],
+        "governing_records": {
+          "member_documents": 249,
+          "members": ["articles_of_incorporation", "board_resolution", "bylaws", "charter_amendment", "indenture", "officer_certificate", "powers_of_attorney", "rights_instrument"],
           "named_adds": [],
-          "passing": [{"item": "certifying_officer", "lift": null, "outside": 0.0, "share": 0.5593, "unbounded_lift": true}],
-          "passing_count": 1,
+          "passing": [{"item": "jurisdiction", "lift": null, "outside": 0.0, "share": 0.9268, "unbounded_lift": true}, {"item": "signatories", "lift": null, "outside": 0.0, "share": 0.7126, "unbounded_lift": true}, {"item": "effective_date", "lift": 22.7952, "outside": 0.0303, "share": 0.6908, "unbounded_lift": false}],
+          "passing_count": 3,
           "source": "schema-selection.yaml"
         }
       },
@@ -453,44 +453,35 @@
       ],
       "schema": {
         "core": [
-          {"below": [], "core_test_passes": true, "evidence_failing": [], "field": "entity_name", "min_share": 0.9302, "min_subclass": "articles_of_incorporation", "status": "confirmed"},
-          {
-            "below": [["subsidiary_list", 0.0, 33], ["powers_of_attorney", 0.3125, 16]],
-            "core_test_passes": false,
-            "evidence_failing": ["unconfirmed_by_truth"],
-            "field": "jurisdiction",
-            "min_share": 0.0,
-            "min_subclass": "subsidiary_list",
-            "status": "provisional"
-          },
-          {
-            "below": [["subsidiary_list", 0.0303, 33]],
-            "core_test_passes": false,
-            "evidence_failing": ["unconfirmed_by_truth"],
-            "field": "effective_date",
-            "min_share": 0.0303,
-            "min_subclass": "subsidiary_list",
-            "status": "provisional"
-          }
+          {"below": [], "core_test_passes": true, "evidence_failing": [], "field": "entity_name", "min_share": 0.9302, "min_subclass": "articles_of_incorporation", "status": "confirmed"}
         ],
-        "core_id": "corporate_record/core@v2",
+        "core_id": "corporate_record/core@v3",
         "distinct_effective_schemas": 2,
         "families": {
-          "certified_records": {"adds": [], "id": "corporate_record/families/certified_records@v2", "members": ["bylaws", "officer_certificate"]}
+          "certified_records": {"adds": [], "id": "corporate_record/families/certified_records@v1", "members": []},
+          "governing_records": {
+            "adds": [
+              {"failing": [], "gap": 0.9268, "item": "jurisdiction", "lift": null, "member_documents": 249, "members_eligible": 7, "members_reaching": 7, "outside": 0.0, "passes": true, "share": 0.9268, "unbounded_lift": true},
+              {"failing": [], "gap": 0.7126, "item": "signatories", "lift": null, "member_documents": 249, "members_eligible": 7, "members_reaching": 7, "outside": 0.0, "passes": true, "share": 0.7126, "unbounded_lift": true},
+              {"failing": [], "gap": 0.6605, "item": "effective_date", "lift": 22.7952, "member_documents": 249, "members_eligible": 7, "members_reaching": 7, "outside": 0.0303, "passes": true, "share": 0.6908, "unbounded_lift": false}
+            ],
+            "id": "corporate_record/families/governing_records@v2",
+            "members": ["articles_of_incorporation", "board_resolution", "bylaws", "charter_amendment", "indenture", "officer_certificate", "powers_of_attorney", "rights_instrument"]
+          }
         },
         "lineages": true,
         "selection_status": "selected",
         "subclasses": {
-          "articles_of_incorporation": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "corporate_record/articles_of_incorporation@v2"},
-          "board_resolution": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "corporate_record/board_resolution@v2"},
-          "bylaws": {"adds": [], "core_excluded": [], "family": "certified_records", "family_adds": [], "fields": 3, "id": "corporate_record/bylaws@v2"},
-          "charter_amendment": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "corporate_record/charter_amendment@v2"},
-          "indenture": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "corporate_record/indenture@v2"},
-          "officer_certificate": {"adds": [], "core_excluded": [], "family": "certified_records", "family_adds": [], "fields": 3, "id": "corporate_record/officer_certificate@v2"},
-          "other": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "corporate_record/other@v2"},
-          "powers_of_attorney": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "corporate_record/powers_of_attorney@v2"},
-          "rights_instrument": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "corporate_record/rights_instrument@v2"},
-          "subsidiary_list": {"adds": [], "core_excluded": ["effective_date", "jurisdiction"], "family": null, "family_adds": [], "fields": 1, "id": "corporate_record/subsidiary_list@v2"}
+          "articles_of_incorporation": {"adds": [], "core_excluded": [], "family": "governing_records", "family_adds": ["jurisdiction", "signatories", "effective_date"], "fields": 4, "id": "corporate_record/articles_of_incorporation@v3"},
+          "board_resolution": {"adds": [], "core_excluded": [], "family": "governing_records", "family_adds": ["jurisdiction", "signatories", "effective_date"], "fields": 4, "id": "corporate_record/board_resolution@v3"},
+          "bylaws": {"adds": [], "core_excluded": [], "family": "governing_records", "family_adds": ["jurisdiction", "signatories", "effective_date"], "fields": 4, "id": "corporate_record/bylaws@v3"},
+          "charter_amendment": {"adds": [], "core_excluded": [], "family": "governing_records", "family_adds": ["jurisdiction", "signatories", "effective_date"], "fields": 4, "id": "corporate_record/charter_amendment@v3"},
+          "indenture": {"adds": [], "core_excluded": [], "family": "governing_records", "family_adds": ["jurisdiction", "signatories", "effective_date"], "fields": 4, "id": "corporate_record/indenture@v3"},
+          "officer_certificate": {"adds": [], "core_excluded": [], "family": "governing_records", "family_adds": ["jurisdiction", "signatories", "effective_date"], "fields": 4, "id": "corporate_record/officer_certificate@v3"},
+          "other": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 1, "id": "corporate_record/other@v3"},
+          "powers_of_attorney": {"adds": [], "core_excluded": [], "family": "governing_records", "family_adds": ["jurisdiction", "signatories", "effective_date"], "fields": 4, "id": "corporate_record/powers_of_attorney@v3"},
+          "rights_instrument": {"adds": [], "core_excluded": [], "family": "governing_records", "family_adds": ["jurisdiction", "signatories", "effective_date"], "fields": 4, "id": "corporate_record/rights_instrument@v3"},
+          "subsidiary_list": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 1, "id": "corporate_record/subsidiary_list@v3"}
         }
       },
       "segments": {
@@ -506,6 +497,7 @@
       },
       "subclass_adds": [
         {"failing": [], "gap": 0.7907, "item": "registered_agent", "labelled": 43, "lift": null, "members_eligible": 1, "members_reaching": 1, "outside": 0.0, "passes": true, "share": 0.7907, "subclass": "articles_of_incorporation", "unbounded_lift": true, "valued": 34},
+        {"failing": ["family_share_gap", "family_lift"], "gap": -0.0897, "item": "certifying_officer", "labelled": 20, "lift": 0.8478, "members_eligible": 1, "members_reaching": 1, "outside": 0.5897, "passes": false, "share": 0.5, "subclass": "bylaws", "unbounded_lift": false, "valued": 10},
         {"failing": [], "gap": 1.0, "item": "trustee", "labelled": 37, "lift": null, "members_eligible": 1, "members_reaching": 1, "outside": 0.0, "passes": true, "share": 1.0, "subclass": "indenture", "unbounded_lift": true, "valued": 37},
         {"failing": [], "gap": 0.7778, "item": "securities_series", "labelled": 36, "lift": null, "members_eligible": 1, "members_reaching": 1, "outside": 0.0, "passes": true, "share": 0.7778, "subclass": "indenture", "unbounded_lift": true, "valued": 28},
         {"failing": ["family_share_gap", "family_lift"], "gap": 0.0897, "item": "certifying_officer", "labelled": 39, "lift": 1.1795, "members_eligible": 1, "members_reaching": 1, "outside": 0.5, "passes": false, "share": 0.5897, "subclass": "officer_certificate", "unbounded_lift": false, "valued": 23},
@@ -655,23 +647,25 @@
           {"below": [], "core_test_passes": true, "evidence_failing": [], "field": "policy_number", "min_share": 1.0, "min_subclass": "auto", "status": "confirmed"},
           {"below": [], "core_test_passes": true, "evidence_failing": [], "field": "insured_party", "min_share": 1.0, "min_subclass": "auto", "status": "confirmed"},
           {"below": [], "core_test_passes": true, "evidence_failing": [], "field": "date_of_loss", "min_share": 1.0, "min_subclass": "auto", "status": "confirmed"},
-          {"below": [], "core_test_passes": true, "evidence_failing": [], "field": "claimed_amount", "min_share": 1.0, "min_subclass": "auto", "status": "confirmed"}
+          {"below": [], "core_test_passes": true, "evidence_failing": [], "field": "claimed_amount", "min_share": 1.0, "min_subclass": "auto", "status": "confirmed"},
+          {"below": [], "core_test_passes": true, "evidence_failing": [], "field": "insurer", "min_share": 1.0, "min_subclass": "auto", "status": "confirmed"},
+          {"below": [], "core_test_passes": true, "evidence_failing": [], "field": "date_filed", "min_share": 1.0, "min_subclass": "auto", "status": "confirmed"}
         ],
-        "core_id": "insurance_claim/core@v2",
+        "core_id": "insurance_claim/core@v3",
         "distinct_effective_schemas": 1,
         "families": {
-          "medicare": {"adds": [], "id": "insurance_claim/families/medicare@v2", "members": ["carrier", "inpatient", "outpatient", "pde"]},
-          "property_casualty": {"adds": [], "id": "insurance_claim/families/property_casualty@v2", "members": ["auto", "property"]}
+          "medicare": {"adds": [], "id": "insurance_claim/families/medicare@v3", "members": ["carrier", "inpatient", "outpatient", "pde"]},
+          "property_casualty": {"adds": [], "id": "insurance_claim/families/property_casualty@v3", "members": ["auto", "property"]}
         },
         "lineages": true,
         "selection_status": "selected",
         "subclasses": {
-          "auto": {"adds": [], "core_excluded": [], "family": "property_casualty", "family_adds": [], "fields": 5, "id": "insurance_claim/auto@v2"},
-          "carrier": {"adds": [], "core_excluded": [], "family": "medicare", "family_adds": [], "fields": 5, "id": "insurance_claim/carrier@v2"},
-          "inpatient": {"adds": [], "core_excluded": [], "family": "medicare", "family_adds": [], "fields": 5, "id": "insurance_claim/inpatient@v2"},
-          "outpatient": {"adds": [], "core_excluded": [], "family": "medicare", "family_adds": [], "fields": 5, "id": "insurance_claim/outpatient@v2"},
-          "pde": {"adds": [], "core_excluded": [], "family": "medicare", "family_adds": [], "fields": 5, "id": "insurance_claim/pde@v2"},
-          "property": {"adds": [], "core_excluded": [], "family": "property_casualty", "family_adds": [], "fields": 5, "id": "insurance_claim/property@v2"}
+          "auto": {"adds": [], "core_excluded": [], "family": "property_casualty", "family_adds": [], "fields": 7, "id": "insurance_claim/auto@v3"},
+          "carrier": {"adds": [], "core_excluded": [], "family": "medicare", "family_adds": [], "fields": 7, "id": "insurance_claim/carrier@v3"},
+          "inpatient": {"adds": [], "core_excluded": [], "family": "medicare", "family_adds": [], "fields": 7, "id": "insurance_claim/inpatient@v3"},
+          "outpatient": {"adds": [], "core_excluded": [], "family": "medicare", "family_adds": [], "fields": 7, "id": "insurance_claim/outpatient@v3"},
+          "pde": {"adds": [], "core_excluded": [], "family": "medicare", "family_adds": [], "fields": 7, "id": "insurance_claim/pde@v3"},
+          "property": {"adds": [], "core_excluded": [], "family": "property_casualty", "family_adds": [], "fields": 7, "id": "insurance_claim/property@v3"}
         }
       },
       "segments": {
@@ -845,7 +839,7 @@
   "excluded_documents": 1000,
   "excluded_sets": ["heldout", "heldout-retired"],
   "field_evidence_report": {"name": "field-evidence-2026-12-05.json", "sha256": "f01766b9c4160754862c3cb095c60decdeb7fe4c3c378ebfc9ea7b684a84d02f"},
-  "follow_ups": ["contract.contract_value: format inconsistent; review its cells", "contract core field parties: under the core share in affiliate 0.0, endorsement 0.0, promotion 0.0, reseller 0.0", "contract core field agreement_date: under the core share in agency 0.0, marketing 0.0, development 0.0556, maintenance 0.0588", "contract core field signatories: under the core share in agency 0.25, affiliate 0.3333, marketing 0.3846, franchise 0.4", "contract family hypothesis brand_marketing add Revenue/Profit Sharing: fails family_member_quorum (lift 1.6022)", "contract family hypothesis channel add Post-Termination Services: fails family_share_gap, family_lift (lift 1.445)", "contract family hypothesis partnership add Rofr/Rofo/Rofn: fails family_share_gap, family_member_quorum (lift 2.1281)", "contract family hypothesis partnership add Ip Ownership Assignment: fails family_share_gap, family_lift, family_member_quorum (lift 1.3776)", "contract: 46 documents carry no CUAD annotation (unlabelled, not absent)", "corporate_record.filing_number: format inconsistent; review its cells", "corporate_record.principal_amount: format inconsistent; review its cells", "corporate_record core field jurisdiction: under the core share in subsidiary_list 0.0, powers_of_attorney 0.3125", "corporate_record core field effective_date: under the core share in subsidiary_list 0.0303", "correspondence core field communication_date: under the core share in meeting_request 0.25, demand 0.4186, letter 0.4528", "insurance_claim.date_filed: placeholder; review its cells", "insurance_claim.date_of_loss: placeholder; review its cells", "insurance_claim.claim_number: format inconsistent; review its cells", "insurance_claim.claimed_amount: format inconsistent; review its cells", "insurance_claim.policy_number: format inconsistent; review its cells", "merger_agreement.parent_termination_fee: format inconsistent; review its cells", "merger_agreement.target_termination_fee: format inconsistent; review its cells", "merger_agreement core field parties: under the core share in all_cash 0.4211, other 0.4571", "merger_agreement core field agreement_date: under the core share in all_cash 0.2895, other 0.4571", "merger_agreement core field per_share_cash_amount: under the core share in all_stock 0.0, all_cash 0.3158, other 0.3429", "merger_agreement core field target_termination_fee: under the core share in all_cash 0.3684, other 0.4286", "merger_agreement core field outside_date: under the core share in other 0.1714, all_cash 0.3158", "merger_agreement: Cramer's V of 22 deal points rests on small cells; not evidence for a family"],
+  "follow_ups": ["contract.contract_value: format inconsistent; review its cells", "contract core field parties: under the core share in affiliate 0.0, endorsement 0.0, promotion 0.0, reseller 0.0", "contract core field agreement_date: under the core share in agency 0.0, marketing 0.0, development 0.0556, maintenance 0.0588", "contract core field signatories: under the core share in agency 0.25, affiliate 0.3333, marketing 0.3846, franchise 0.4", "contract family hypothesis brand_marketing add Revenue/Profit Sharing: fails family_member_quorum (lift 1.6022)", "contract family hypothesis channel add Post-Termination Services: fails family_share_gap, family_lift (lift 1.445)", "contract family hypothesis partnership add Rofr/Rofo/Rofn: fails family_share_gap, family_member_quorum (lift 2.1281)", "contract family hypothesis partnership add Ip Ownership Assignment: fails family_share_gap, family_lift, family_member_quorum (lift 1.3776)", "contract: 46 documents carry no CUAD annotation (unlabelled, not absent)", "corporate_record.filing_number: format inconsistent; review its cells", "corporate_record.principal_amount: format inconsistent; review its cells", "correspondence core field communication_date: under the core share in meeting_request 0.25, demand 0.4186, letter 0.4528", "insurance_claim.date_filed: placeholder; review its cells", "insurance_claim.date_of_loss: placeholder; review its cells", "insurance_claim.claim_number: format inconsistent; review its cells", "insurance_claim.claimed_amount: format inconsistent; review its cells", "insurance_claim.policy_number: format inconsistent; review its cells", "merger_agreement.parent_termination_fee: format inconsistent; review its cells", "merger_agreement.target_termination_fee: format inconsistent; review its cells", "merger_agreement core field parties: under the core share in all_cash 0.4211, other 0.4571", "merger_agreement core field agreement_date: under the core share in all_cash 0.2895, other 0.4571", "merger_agreement core field per_share_cash_amount: under the core share in all_stock 0.0, all_cash 0.3158, other 0.3429", "merger_agreement core field target_termination_fee: under the core share in all_cash 0.3684, other 0.4286", "merger_agreement core field outside_date: under the core share in other 0.1714, all_cash 0.3158", "merger_agreement: Cramer's V of 22 deal points rests on small cells; not evidence for a family"],
   "profile": {"name": "profile.yaml", "sha256": "5d1f895089c6c436f46126deb8d512b4ec47b4a0ee848598478b0a7b6689bd51"},
   "report": "mailroom-labels/label-eda-digest/v1",
   "revision": {
@@ -855,8 +849,8 @@
     "snapshots": [{"kind": "review", "manifest_hash": "4e8266d64f0d95259bfe42d4134937bbdb90e510331474657ff7ccdfd8be52f2", "snapshot_id": "gold-review-2026-11-18-r2"}, {"kind": "hub", "manifest_hash": "9b4eec64675844620d223ea5765b80174364366fffc131df9f8d5d2aa188795e", "snapshot_id": "hub-ccd040f6"}, {"kind": "interim", "manifest_hash": "1ddc940d6320eeda66cbbdbf62465e7656cc4488a8e55a92fd0c97048f7457bb", "snapshot_id": "interim-2026-11-01"}, {"kind": "near_gold", "manifest_hash": "e13f04d2bb86b1b924502eb8a04b0a10b1e19a278df738cbc1e424b99dda2e18", "snapshot_id": "near-gold-2026-11-30-r4"}, {"kind": "subclass_correction", "manifest_hash": "842e432b6d1c8305563710ff04b06793f6e804bf55462e2de2f175d65d1ed01e", "snapshot_id": "subclass-corrections-df4dfd1"}],
     "strict": true
   },
-  "schema_lineage_files": {"files": 124},
-  "schema_selection": {"name": "schema-selection.yaml", "sha256": "63c8a9ad3b60c653621888fe569c4c61fefb357a44fd9c430feb03b81daf2cc9"},
+  "schema_lineage_files": {"files": 145},
+  "schema_selection": {"name": "schema-selection.yaml", "sha256": "662b0168b0f13c852c41641f49f37d66866f48a059c9f41548cd06ed9ed9434f"},
   "scoring_profile": {"name": "scoring.yaml", "sha256": "9d5900e1fdbe1cf8b8941e795e1541c3a0719b600dc96a14c765b50a4ecc939a"},
   "split": {"manifest_hash": "4c48481a551f728e1dbe1ad60e401ac1c96a4f3184e73abc342d045dafa80f13", "split_id": "runbook-v2"},
   "subclass_names": {"name": "subclass-names.yaml", "sha256": "421bf3a4ceda9d7c54a564688c63afd42acda42a6b98d3f800a404c2b4a0a8cc"}
