@@ -14,8 +14,9 @@
   directory, two snapshots of a layer a set holds once). Load the planned members with
   ``load_revision(plan["snapshots"])`` to check them strictly and diff them against the base.
 - ``write_label_set(paths, plan)``: append a clean plan's entry to ``label-sets.yaml``, only
-  when the file is byte-identical to what was planned against and the result still reads back
-  with the new set in it; refuses otherwise and writes nothing. It never touches a snapshot.
+  when the file is byte-identical to what was planned against (checked again just before the
+  replace) and the result still reads back with the new set in it; refuses otherwise and
+  writes nothing. The file keeps its permission bits. It never touches a snapshot.
 - ``revision_commands(paths, snapshot_id)``: the repository commands that rebuild or derive a
   snapshot of that kind, each in its ``--check`` form (compare only), with placeholders for
   sources outside the repository. A committed snapshot is never edited in place: a new
@@ -26,6 +27,7 @@ from __future__ import annotations
 
 import json
 import os
+import stat
 import tempfile
 from collections.abc import Mapping, Sequence
 from hashlib import sha256
@@ -194,24 +196,32 @@ def plan_label_set(
 def write_label_set(paths: ClientPaths, plan: Mapping[str, Any]) -> Path:
     """Append a clean plan's entry to ``label-sets.yaml`` (see the module docstring). Raises
     ``ConfigError`` and writes nothing when the plan has problems, the file changed since it
-    was planned, or the result does not read back with the new set."""
-    from mailroom_labels.labelset import load_label_set_names
+    was planned (checked when reading it and again just before the replace), or the result does
+    not read back with the new set. The new file keeps the old one's permission bits, and no
+    partial file is left behind on any failure. (Only an edit in the instant between the last
+    check and the replace can still be lost; nothing here locks the file.)"""
+    from mailroom_labels import labelset
 
     path = paths.label_sets
     if plan["problems"]:
         raise ConfigError(path, ["the plan has problems", *plan["problems"]])
+    changed = ConfigError(path, ["the file changed since the plan was made; plan again"])
     data = path.read_bytes()
     if sha256(data).hexdigest() != plan["label_sets_sha256"]:
-        raise ConfigError(path, ["the file changed since the plan was made; plan again"])
+        raise changed
+    mode = stat.S_IMODE(path.stat().st_mode)
     text = data.decode("utf-8")
     new = text + ("" if text.endswith("\n") else "\n") + plan["entry_text"]
     fd, tmp = tempfile.mkstemp(prefix=".label-sets.", suffix=".partial", dir=path.parent)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             handle.write(new)
-        got = load_label_set_names(tmp)
+        os.chmod(tmp, mode)
+        got = labelset.load_label_set_names(tmp)
         if list(got.get(plan["name"], ())) != list(plan["snapshots"]):
             raise ConfigError(path, ["the appended entry does not read back as planned"])
+        if sha256(path.read_bytes()).hexdigest() != plan["label_sets_sha256"]:
+            raise changed
         os.replace(tmp, path)
     finally:
         if os.path.exists(tmp):

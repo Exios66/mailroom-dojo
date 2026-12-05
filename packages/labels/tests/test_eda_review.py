@@ -4,7 +4,8 @@ Guards: the catalog lists every committed snapshot and set; a diff counts added,
 changed cells per class and field and documents that changed subclass, never values; a planned
 set is refused for an existing name, a missing snapshot, two snapshots of a single-snapshot
 layer or one snapshot named twice; writing appends only a clean
-plan to an unchanged file and leaves the file untouched otherwise; every command that names a
+plan to an unchanged file (checked again just before the replace, so a concurrent edit is
+kept), keeps the file's permission bits and leaves no partial file on any failure; every command that names a
 committed snapshot folder as its output only compares (``--check``).
 """
 
@@ -12,6 +13,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import stat
 from pathlib import Path
 from typing import Any
 
@@ -124,6 +126,59 @@ def test_writing_appends_only_a_clean_plan_to_an_unchanged_file(tmp_path: Path) 
             write_label_set(paths, refused)
     assert paths.label_sets.read_bytes() == after
     assert sorted(p.name for p in paths.client.iterdir()) == ["label-sets.yaml"]  # no partial left
+
+
+def _swap_plan(paths: ClientPaths) -> dict[str, Any]:
+    return plan_label_set(
+        paths,
+        base="current",
+        name="eda-swap",
+        description="current with the older near-gold import",
+        replace={"near-gold-2026-11-30-r4": "near-gold-2026-11-17"},
+    )
+
+
+@pytest.mark.parametrize("mode", [0o644, 0o664, 0o600], ids=oct)
+def test_writing_keeps_the_files_permission_bits(tmp_path: Path, mode: int) -> None:
+    """Regression: the appended file was the 0600 temporary file, so a write narrowed the mode."""
+    paths = _copy(tmp_path)
+    paths.label_sets.chmod(mode)
+    write_label_set(paths, _swap_plan(paths))
+    assert stat.S_IMODE(paths.label_sets.stat().st_mode) == mode
+
+
+@pytest.mark.parametrize("fault", ["concurrent-edit", "replace-fails"])
+def test_a_write_that_fails_late_loses_no_edit_and_leaves_no_partial(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fault: str
+) -> None:
+    """An edit made while the new file is being checked is kept (the target is hashed again just
+    before the replace); a failing replace leaves the file as it was; neither leaves a temp file."""
+    from mailroom_labels import labelset
+
+    paths = _copy(tmp_path)
+    plan = _swap_plan(paths)
+    edit = "# an edit made while the new file was checked\n"
+    if fault == "concurrent-edit":
+        real = labelset.load_label_set_names
+
+        def edit_then_read(path: Any) -> Any:
+            with paths.label_sets.open("a", encoding="utf-8") as handle:
+                handle.write(edit)
+            return real(path)
+
+        monkeypatch.setattr(labelset, "load_label_set_names", edit_then_read)
+    else:
+
+        def no_replace(*_a: Any) -> None:
+            raise OSError("injected")
+
+        monkeypatch.setattr("mailroom_labels.eda.review.os.replace", no_replace)
+    before = paths.label_sets.read_bytes()
+    with pytest.raises(ConfigError if fault == "concurrent-edit" else OSError):
+        write_label_set(paths, plan)
+    expected = before + edit.encode() if fault == "concurrent-edit" else before
+    assert paths.label_sets.read_bytes() == expected
+    assert sorted(p.name for p in paths.client.iterdir()) == ["label-sets.yaml"]
 
 
 @pytest.mark.parametrize(
