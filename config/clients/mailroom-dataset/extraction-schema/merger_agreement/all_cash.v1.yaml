@@ -9,7 +9,7 @@ version: 1
 family: null
 base:
   id: merger_agreement/core@v1
-  sha256: f62c031d84923ac2536d7dcf534f9cada6a89adf19e5dce9267d59b21a4b1224
+  sha256: 9392d1becafe8dcd367f84d8f63dad3098813f62f336e41d3af0d24b541c0bd8
 hash: 5b53be271ba689f564415a2fa4a05e30151cf59e4885a76681584b4358ed03cb
 selection_status: placeholder
 selection_note: 'Held until the MAUD-grounded merger design replaces it (owner direction, 2026-12-04):
@@ -22,8 +22,8 @@ derived_from:
     class_sha256: 018d72afc5ef1ab303aa80f0d314f7b1748f69673467d5e805de66942cf0cd74
   derivation_rules:
     name: derivation-rules.yaml
-    sha256: a277affde848c01d8865b3d803e1c685726c8cdfbd3f9d0971119a86677aea21
-    version: 2026-12-04.1
+    sha256: 96d638c659fed96e726310e2351c018617cbe99ce77ad54ee8538aa566365a7e
+    version: 2026-12-04.3
     status: provisional
 exclude: []
 add: []

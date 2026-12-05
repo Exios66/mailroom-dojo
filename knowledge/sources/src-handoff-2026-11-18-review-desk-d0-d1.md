@@ -11,16 +11,11 @@ tags:
 - docs
 bibkey: mailroomdojo-2026-handoff-2026-11-18-review-desk-d0-d1
 repo_path: docs/handoff/2026-11-18-review-desk-d0-d1.md
-relations:
-- target: planned-engine
-  type: mentions
-  confidence: inferred
-  because: phrase 'the engine' appears 1 time(s); no import name
 ---
 
 # Handoff: human review desk, state after D0 and D1
 
-Repository path: `docs/handoff/2026-11-18-review-desk-d0-d1.md` (at `03fd30d`).
+Repository path: `docs/handoff/2026-11-18-review-desk-d0-d1.md` (at `bb8414b`).
 
 First paragraph: Date: 2026-11-18. D0 and D1 are done (D1 after two independent reviews); D2 onward continue in JJB's solo chat on mailroom-dojo.
 

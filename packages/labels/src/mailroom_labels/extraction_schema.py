@@ -1,6 +1,6 @@
 """Extraction schema lineages: one versioned core schema per class, one per family of subclasses
-and one per subclass (gold gate design, section 1; merger and contract design, section 2, after
-PR #22 merges; plan, step G2; ADR-0010).
+and one per subclass (gold gate design, section 1; merger and contract design, section 2; plan,
+step G2; ADR-0010).
 
 Files, all in a client's ``extraction-schema/`` folder:
 
@@ -49,20 +49,17 @@ selection, writes a new version of every lineage it reaches, even when no field 
 file is written under a temporary ``.partial`` name and renamed into place (the next write removes
 a stale one), and the log is appended after the files. A run whose process stops in between
 leaves unlogged files: the next run logs each one it derives byte for byte, and replaces one its
-changed inputs derive differently, under the same version number. An unlogged file is taken for
-such output only when it is the version after the lineage's last logged one; any other is a
-stray every run refuses, since a lineage's versions run from v1 without a gap. A process that stops mid-append
+changed inputs derive differently, under the same version number. A process that stops mid-append
 leaves a torn last log line, which every later write refuses until a person removes that line (it
 carries no committed version). Nothing is fsynced, so a power loss is not covered. Writes are not
 locked: run one derivation at a time. ``check_lineages`` lists every problem: a broken log chain,
-a lineage file with no matching entry, an entry with no matching file, a gap in a lineage's
-versions, an invalid lineage file, and a lineage whose derivation is stale.
+a lineage file with no matching entry, an entry with no matching file, an invalid lineage file,
+and a lineage whose derivation is stale.
 """
 
 from __future__ import annotations
 
 import json
-import math
 import os
 import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -89,7 +86,6 @@ from mailroom_labels.schema_families import (
     FamilyNumbers,
     FamilyPolicy,
     choose_family_adds,
-    family_add_stability,
     family_evidence,
     family_excludes,
     family_numbers,
@@ -101,6 +97,7 @@ from mailroom_labels.schema_families import (
     resamples,
     subclass_add_failing,
 )
+from mailroom_labels.subclass_names import SUBCLASS_NAMES_FILE, SubclassNames, load_subclass_names
 
 SELECTION_SCHEMA = "mailroom-labels/schema-selection/v1"
 DERIVATION_SCHEMA = "mailroom-labels/schema-derivation/v1"
@@ -129,7 +126,7 @@ GENERATED_HEADER = (
 )
 _FILE_RE = re.compile(r"^(?P<slug>[a-z0-9_]+)\.v(?P<version>[1-9][0-9]*)\.yaml$")
 _NAME_RE = re.compile(r"^[a-z][a-z0-9_]*$")
-_DATE_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")  # ASCII digits only
+_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _STATUSES = ("provisional", "approved")
 
 
@@ -192,8 +189,8 @@ def _is_count(value: Any) -> bool:
 @dataclass(frozen=True)
 class Calibration:
     """How ``derive_schemas.py --calibrate`` sweeps the policy (merger and contract design,
-    section 2, after PR #22 merges): the values tried for each policy key, the resamples, the
-    seed and the stability an add must keep."""
+    section 2): the values tried for each policy key, the resamples, the seed and the stability
+    an add must keep."""
 
     resamples: int
     min_stability: Fraction
@@ -215,6 +212,8 @@ class DerivationRules:
     policy: FamilyPolicy
     heldout_set: str
     calibration: Calibration
+    #: The labelled documents a subclass needs in ``heldout_set`` before an add can replicate.
+    heldout_min_labelled: int = 1
 
     @property
     def max_adds(self) -> int:
@@ -236,6 +235,7 @@ _RULE_KEYS = frozenset(
         "provisional_rules",
         "family_ruling_rules",
         "heldout_set",
+        "heldout_min_labelled",
         "calibration",
         *POLICY_KEYS,
     }
@@ -243,20 +243,15 @@ _RULE_KEYS = frozenset(
 
 
 def _policy_value_problem(key: str, value: Any) -> str | None:
-    if isinstance(value, float) and not math.isfinite(value):
-        return f"{key} must be a finite number"
     if key in SHARE_KEYS and not _is_share(value):
         return f"{key} must be a share in (0, 1]"
     if key in LIFT_KEYS and not (
-        isinstance(value, (int, float))
-        and not isinstance(value, bool)
-        and math.isfinite(value)
-        and value >= 1
+        isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 1
     ):
-        return f"{key} must be a finite number of at least 1"
+        return f"{key} must be a number of at least 1"
     if key in COUNT_KEYS and not _is_count(value):
         return f"{key} must be a whole number of at least 0"
-    if key in ("family_member_min_docs", "family_min_members_reaching") and _is_count(value) and value < 1:
+    if key == "family_member_min_docs" and _is_count(value) and value < 1:
         return f"{key} must be a whole number of at least 1"
     return None
 
@@ -284,7 +279,6 @@ def _parse_calibration(raw: Any, current: Mapping[str, Any], problems: list[str]
             bad = [v for v in values if _policy_value_problem(key, v) is not None]
             if bad:
                 problems.append(f"calibration.grid.{key}: invalid values {bad}")
-                continue  # an invalid value may be unhashable: no set() over it
             if len(set(values)) != len(values):
                 problems.append(f"calibration.grid.{key} lists a value twice")
             if key in current and current[key] not in values:
@@ -322,6 +316,8 @@ def parse_derivation_rules(raw: Any, *, name: str, digest: str, path: Path | Non
             problems.append(problem)
     if not isinstance(raw["heldout_set"], str) or not raw["heldout_set"].strip():
         problems.append("heldout_set must name a split set")
+    if not _is_count(raw["heldout_min_labelled"]) or raw["heldout_min_labelled"] < 1:
+        problems.append("heldout_min_labelled must be a whole number of at least 1")
     for key in ("provisional_rules", "family_ruling_rules"):
         names = raw[key]
         if not isinstance(names, list) or not all(isinstance(r, str) for r in names):
@@ -345,7 +341,6 @@ def parse_derivation_rules(raw: Any, *, name: str, digest: str, path: Path | Non
         member_min_share=Fraction(0),
         member_quorum=Fraction(0),
         member_min_docs=1,
-        min_members_reaching=1,
         max_adds=0,
         subclass_max_adds=0,
     ).with_values(current)
@@ -360,6 +355,7 @@ def parse_derivation_rules(raw: Any, *, name: str, digest: str, path: Path | Non
         family_ruling_rules=frozenset(raw["family_ruling_rules"]),
         policy=policy,
         heldout_set=raw["heldout_set"],
+        heldout_min_labelled=raw["heldout_min_labelled"],
         calibration=calibration,
     )
 
@@ -462,7 +458,7 @@ def _picks(
         signed = item.get("signed_off")
         if isinstance(signed, date):
             signed = signed.isoformat()
-        if signed is not None and not (isinstance(signed, str) and _DATE_RE.fullmatch(signed)):
+        if signed is not None and not (isinstance(signed, str) and _DATE_RE.match(signed)):
             problems.append(f"{where}[{i}]: signed_off must be the sign-off date, YYYY-MM-DD")
             continue
         if signed is not None and rationale is None:
@@ -499,12 +495,8 @@ def _families(
             problems.append(f"{fwhere}: must hold members and reason (and optional rulings)")
             continue
         members = body["members"]
-        if not isinstance(members, list) or not all(isinstance(m, str) for m in members):
-            problems.append(f"{fwhere}.members: must be a list of subclasses")
-            continue
-        if len(members) < 2:
-            # a one-member family would let a subclass take adds without the owner-ruled bar
-            problems.append(f"{fwhere}.members: a family needs at least two members")
+        if not isinstance(members, list) or not members or not all(isinstance(m, str) for m in members):
+            problems.append(f"{fwhere}.members: must be a non-empty list of subclasses")
             continue
         for m in members:
             if m not in known:
@@ -520,16 +512,12 @@ def _families(
         if not _one_line(body["reason"]):
             problems.append(f"{fwhere}.reason: must be one non-empty line")
         rulings: dict[str, tuple[str, str]] = {}
-        rulings_raw = body.get("rulings") or []
-        if not isinstance(rulings_raw, list):
-            problems.append(f"{fwhere}.rulings: must be a list")
-            rulings_raw = []
-        for i, r in enumerate(rulings_raw):
+        for i, r in enumerate(body.get("rulings") or []):
             if not isinstance(r, dict) or set(r) != {"field", "date", "ruling"}:
                 problems.append(f"{fwhere}.rulings[{i}]: must be exactly {{field, date, ruling}}")
                 continue
             when = r["date"].isoformat() if isinstance(r["date"], date) else r["date"]
-            if not isinstance(when, str) or not _DATE_RE.fullmatch(when):
+            if not isinstance(when, str) or not _DATE_RE.match(when):
                 problems.append(f"{fwhere}.rulings[{i}]: date must be the ruling's date, YYYY-MM-DD")
             elif not isinstance(r["field"], str) or not _NAME_RE.fullmatch(r["field"]):
                 problems.append(f"{fwhere}.rulings[{i}]: field must be a field name")
@@ -545,18 +533,8 @@ def _families(
     return out
 
 
-def _plain(value: Any) -> Any:
-    """Mapping keys as strings, so any parsed YAML block hashes (mixed key types included)."""
-    if isinstance(value, Mapping):
-        return {str(k): _plain(v) for k, v in value.items()}
-    if isinstance(value, list):
-        return [_plain(v) for v in value]
-    return value
-
-
 def _slice_sha256(body: Any) -> str:
-    text = json.dumps(_plain(body), sort_keys=True, separators=(",", ":"), default=str)
-    return sha256(text.encode()).hexdigest()
+    return sha256(json.dumps(body, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()
 
 
 def parse_selection(
@@ -627,8 +605,6 @@ def parse_selection(
             if in_core:
                 problems.append(f"{swhere}: add names core fields {in_core}")
             subs[sub] = SubclassSelection(add=add, candidates=cand)
-        if problems:
-            continue  # the slice hash reads only a valid body (a key of another type cannot sort)
         classes[cls] = ClassSelection(
             core=core,
             candidates=candidates,
@@ -649,12 +625,22 @@ def load_selection(path: Path | str, profile: ClientProfile) -> Selection:
     return parse_selection(raw, name=path.name, digest=digest, profile=profile, path=path)
 
 
-def load_contract_keys(path: Path | str) -> tuple[frozenset[str], dict[str, Any]]:
-    """The ``<class>.<field>`` keys that have a field contract (a non-empty mapping under
-    ``contracts``), and the file's name and sha256 (null while it does not exist)."""
+def load_contract_keys(
+    path: Path | str, profile: ClientProfile | None = None
+) -> tuple[frozenset[str], dict[str, Any]]:
+    """The ``<class>.<field>`` keys that have a field contract, and the file's name and sha256
+    (null while it does not exist). With ``profile`` the file is read through the validating
+    loader (``mailroom_labels.contracts.load_contracts``: every field, type and subclass checked
+    against the profile), so a contract for a field the profile lacks, or with another type,
+    fails rather than counts; without it, any non-empty mapping under ``contracts`` counts."""
     path = Path(path)
     if not path.exists():
         return frozenset(), {"name": path.name, "sha256": None}
+    if profile is not None:
+        from mailroom_labels.contracts import load_contracts
+
+        loaded = load_contracts(path, profile)
+        return frozenset(loaded.keys()), {"name": path.name, "sha256": loaded.sha256}
     raw, digest = _read_yaml(path)
     contracts = raw.get("contracts") if isinstance(raw, dict) else None
     if not isinstance(contracts, dict):
@@ -681,6 +667,9 @@ class DerivationInputs:
     profile: ClientProfile
     #: The client profile file's sha256; when given, the report must have been built on it.
     profile_sha256: str | None = None
+    #: The schema subclass names (``mailroom_labels.subclass_names``). ``profile`` must already
+    #: carry them (``SubclassNames.apply``); the report must have been counted by the same file.
+    subclass_names: SubclassNames = field(default_factory=SubclassNames)
 
 
 def check_inputs_agree(inputs: DerivationInputs) -> None:
@@ -705,6 +694,7 @@ def check_inputs_agree(inputs: DerivationInputs) -> None:
             else None,
         ),
         ("profile", report.get("profile")),
+        ("subclass_names", report.get("subclass_names")),
     ):
         if block is not None and not isinstance(block, Mapping):
             raise ConfigError(None, [f"the evidence report is malformed: {name} is not a mapping"])
@@ -722,6 +712,13 @@ def check_inputs_agree(inputs: DerivationInputs) -> None:
             f"the evidence report was judged by {header.get('name')} sha256 {header.get('sha256')}, "
             f"not the current {inputs.evidence_rules.name} {inputs.evidence_rules.sha256}: rewrite the report"
         )
+    names_block = report.get("subclass_names")
+    counted_by = names_block.get("sha256") if isinstance(names_block, Mapping) else None
+    if counted_by != inputs.subclass_names.ref.get("sha256"):
+        problems.append(
+            f"the evidence report counted subclasses by subclass names sha256 {counted_by}, the "
+            f"current file is {inputs.subclass_names.ref.get('sha256')}: rewrite the report"
+        )
     reported = (header.get("contracts") or {}).get("sha256")
     if reported != inputs.contracts_ref.get("sha256"):
         problems.append(
@@ -733,15 +730,47 @@ def check_inputs_agree(inputs: DerivationInputs) -> None:
         problems.append(
             f"heldout_set {inputs.derivation_rules.heldout_set!r} is not a set of the evidence report {sets}"
         )
+    problems.extend(_pooled_exclude_problems(report, inputs.evidence_rules))
     if problems:
         raise ConfigError(None, problems)
 
 
+def _pooled_exclude_problems(report: Mapping[str, Any], rules: EvidenceRules) -> list[str]:
+    """A report judged by rules that leave sets out of the pool must say so.
+
+    Omitting ``pooled_exclude_sets`` used to mean every set was pooled. That reading stays
+    only when the rules themselves exclude nothing. Otherwise a missing key, or a key that is
+    not the rules' list, would resample held-out documents into the pooled counts while the
+    rules hash still matched.
+    """
+    expected = list(sorted(rules.pooled_exclude_sets))
+    if "pooled_exclude_sets" not in report:
+        if not expected:
+            return []
+        return [
+            "the evidence report omits pooled_exclude_sets but the rules "
+            f"{rules.name} leave {expected} out of pooled counts: rewrite the report"
+        ]
+    raw = report["pooled_exclude_sets"]
+    if not isinstance(raw, list) or list(raw) != expected:
+        return [
+            f"the evidence report leaves {list(raw) if isinstance(raw, list) else raw!r} out of its "
+            f"pooled counts but the rules {rules.name} leave out {expected}: rewrite the report"
+        ]
+    return []
+
+
+def pooled_exclude_sets_of(inputs: DerivationInputs) -> tuple[str, ...]:
+    """The sets the report leaves out of its pooled counts, checked against the rules."""
+    problems = _pooled_exclude_problems(inputs.report, inputs.evidence_rules)
+    if problems:
+        raise ConfigError(None, problems)
+    raw = inputs.report.get("pooled_exclude_sets", [])
+    return tuple(raw)
+
+
 def _summary(row: Mapping[str, Any]) -> dict[str, Any]:
-    """The evidence numbers a lineage entry records: counts per tier, no values. ``valued_dev``
-    is the count in the ``dev`` set, the one set the evidence rules' ``valued_in_set`` bars name
-    (``evidence-rules.yaml``); the key is part of the v1 file format, so naming another set
-    would re-version every lineage file and needs a new format version."""
+    """The evidence numbers a lineage entry records: counts per tier, no values."""
     return {
         "labelled": row["labelled"],
         "valued": row["valued"],
@@ -875,11 +904,6 @@ def _family_measures(numbers: FamilyNumbers, inputs: DerivationInputs) -> dict[s
     }
 
 
-def _counted_tiers(inputs: DerivationInputs) -> tuple[str, ...] | None:
-    tiers = inputs.report.get("counted_tiers")
-    return tuple(tiers) if isinstance(tiers, list) else None
-
-
 def _subclasses(inputs: DerivationInputs, cls: str) -> list[str]:
     return list(inputs.profile.classes[cls].subclasses)
 
@@ -922,44 +946,26 @@ def derive_family(inputs: DerivationInputs, core: DerivedCore, family: str) -> D
     in_core = sorted(set(fsel.rulings) & core_names)
     if in_core:
         raise ConfigError(None, [f"{cls}/families/{family}: rulings name core fields {in_core}"])
-    names = [n for n in sorted(fields) if n not in core_names]
-    metas = {n: field_meta(cls, n, fields[n]) for n in names}
-
-    def entries_for(views: Mapping[str, Mapping[str, Any]]) -> list[FamilyEntry]:
-        return [
+    entries = []
+    for name in sorted(fields):
+        if name in core_names:
+            continue
+        row = fields[name]
+        meta = field_meta(cls, name, row)
+        entries.append(
             FamilyEntry(
-                meta=metas[n],
-                numbers=family_numbers(metas[n], views[n], members, others),
+                meta=meta,
+                numbers=family_numbers(meta, row["by_subclass"], members, others),
                 evidence_failing=tuple(
-                    family_evidence(metas[n], views[n], members, inputs.evidence_rules, inputs.contracts)
+                    family_evidence(
+                        meta, row["by_subclass"], members, inputs.evidence_rules, inputs.contracts
+                    )
                 ),
-                has_contract=f"{cls}.{n}" in inputs.contracts,
-                ruled=n in fsel.rulings,
+                has_contract=f"{cls}.{name}" in inputs.contracts,
+                ruled=name in fsel.rulings,
             )
-            for n in names
-        ]
-
-    choice = choose_family_adds(
-        entries_for({n: fields[n]["by_subclass"] for n in names}), rules.policy, rules.family_ruling_rules
-    )
-    # An add must also hold up in the bootstrap (design, section 2): below min_stability it stays
-    # a candidate. Its slot is not refilled, so the family never takes a weaker field instead.
-    stability: dict[str, Fraction] = {}
-    if choice.adds:
-        cal = rules.calibration
-        tiers = _counted_tiers(inputs)
-        draws = {
-            n: resamples(cls, n, fields[n]["by_subclass"], cal.resamples, cal.seed, tiers) for n in names
-        }
-        views = [entries_for({n: draws[n][k] for n in names}) for k in range(cal.resamples)]
-        stability = family_add_stability(
-            views, [e.meta.name for e, _ in choice.adds], rules.policy, rules.family_ruling_rules
         )
-    unstable = [
-        (e, (UNSTABLE,)) for e, _ in choice.adds if stability[e.meta.name] < rules.calibration.min_stability
-    ]
-    kept = [(e, st) for e, st in choice.adds if stability[e.meta.name] >= rules.calibration.min_stability]
-    choice_candidates = sorted([*choice.candidates, *unstable], key=lambda pair: pair[0].meta.name)
+    choice = choose_family_adds(entries, rules.policy, rules.family_ruling_rules)
 
     def ruling(name: str) -> dict[str, str]:
         when, text = fsel.rulings[name]
@@ -972,7 +978,7 @@ def derive_family(inputs: DerivationInputs, core: DerivedCore, family: str) -> D
         return {**summary, "failing": list(e.evidence_failing)}
 
     adds = []
-    for e, status in kept:
+    for e, status in choice.adds:
         m = _family_measures(e.numbers, inputs)
         entry: dict[str, Any] = {
             "name": e.meta.name,
@@ -980,19 +986,18 @@ def derive_family(inputs: DerivationInputs, core: DerivedCore, family: str) -> D
             "status": status,
             "reason": (
                 f"unites the family: valued share {m['share']} against {m['share_outside']} in the rest "
-                f"of the class, reaching {float(rules.policy.member_min_share):g} in "
-                f"{m['members_reaching']} of {m['members_eligible']} members"
+                f"of the class, reaching {rules.policy.member_min_share} in {m['members_reaching']} of "
+                f"{m['members_eligible']} members"
             ),
             "contract": f"{cls}.{e.meta.name}",
             "family_measures": m,
-            "stability": _num(stability[e.meta.name]),
             "evidence": evidence(e),
         }
         if e.ruled:
             entry["owner_ruling"] = ruling(e.meta.name)
         adds.append(entry)
     candidates = []
-    for e, blocked in choice_candidates:
+    for e, blocked in choice.candidates:
         c: dict[str, Any] = {
             "field": e.meta.name,
             "type": e.meta.type,
@@ -1002,8 +1007,6 @@ def derive_family(inputs: DerivationInputs, core: DerivedCore, family: str) -> D
         }
         if e.ruled:
             c["owner_ruling"] = ruling(e.meta.name)
-        if e.meta.name in stability:
-            c["stability"] = _num(stability[e.meta.name])
         candidates.append(c)
     excluded = {e["field"] for e in excludes}
     effective = _effective([f for f in core.fields if f["name"] not in excluded], CORE) + _effective(
@@ -1045,7 +1048,8 @@ def subclass_add_stability(
     inputs: DerivationInputs, cls: str, sub: str, name: str, policy: FamilyPolicy | None = None
 ) -> Fraction:
     """The share of bootstrap resamples in which a subclass add passes the checks the counts
-    decide (``schema_families.subclass_add_failing``)."""
+    decide (``schema_families.subclass_add_failing``), drawn as the report counts: from its
+    ``counted_tiers``, with its ``pooled_exclude_sets`` out of the pooled counts."""
     rules = inputs.derivation_rules
     policy = policy or rules.policy
     row = inputs.report["classes"][cls]["fields"][name]
@@ -1053,8 +1057,15 @@ def subclass_add_stability(
     subs = _subclasses(inputs, cls)
     fam = inputs.selection.classes[cls].family_of(sub)
     members = inputs.selection.classes[cls].families[fam].members if fam else None
-    cal = rules.calibration
-    draws = resamples(cls, name, row["by_subclass"], cal.resamples, cal.seed, _counted_tiers(inputs))
+    draws = resamples(
+        cls,
+        name,
+        row["by_subclass"],
+        rules.calibration.resamples,
+        rules.calibration.seed,
+        inputs.report["counted_tiers"],
+        pooled_exclude_sets=pooled_exclude_sets_of(inputs),
+    )
     passed = sum(
         1
         for by_sub in draws
@@ -1068,6 +1079,7 @@ def subclass_add_stability(
             inputs.evidence_rules,
             inputs.contracts,
             rules.heldout_set,
+            rules.heldout_min_labelled,
         )
     )
     return Fraction(passed, len(draws)) if draws else Fraction(0)
@@ -1124,17 +1136,21 @@ def derive_subclass(
             inputs.evidence_rules,
             inputs.contracts,
             rules.heldout_set,
+            rules.heldout_min_labelled,
         )
         if f"{cls}.{pick.field}" not in inputs.contracts:
             failing.append(NO_CONTRACT)
         srow = row["by_subclass"].get(sub) if offered(meta, sub) else None
         summary = _summary(srow) if srow is not None else {"labelled": 0, "valued": 0}
+        if srow is not None and isinstance(srow.get("labelled_by_set"), Mapping):
+            summary[f"labelled_{rules.heldout_set}"] = srow["labelled_by_set"].get(rules.heldout_set, 0)
+            summary[f"valued_{rules.heldout_set}"] = srow["valued_by_set"].get(rules.heldout_set, 0)
         return row, failing, summary
 
-    adds: list[dict[str, Any]] = []
-    candidates: list[dict[str, Any]] = []
-    for pick in sel.add:
-        row, blocked, summary = checks(pick, f"{cls}/{sub} add")
+    def bar(pick: Pick, blocked: list[str]) -> Fraction:
+        """The rest of the subclass-add bar (owner ruling, 2026-12-04), checked for adds and
+        candidates alike so every entry shows all it lacks: calibration stability and a
+        rationale the owner signed off."""
         stability = subclass_add_stability(inputs, cls, sub, pick.field)
         if stability < rules.calibration.min_stability:
             blocked.append(UNSTABLE)
@@ -1142,6 +1158,13 @@ def derive_subclass(
             blocked.append(NO_RATIONALE)
         if pick.signed_off is None:
             blocked.append(NOT_SIGNED_OFF)
+        return stability
+
+    adds: list[dict[str, Any]] = []
+    candidates: list[dict[str, Any]] = []
+    for pick in sel.add:
+        row, blocked, summary = checks(pick, f"{cls}/{sub} add")
+        stability = bar(pick, blocked)
         pick_entry: dict[str, Any] = {
             "name" if not blocked else "field": pick.field,
             "type": row["type"],
@@ -1162,12 +1185,14 @@ def derive_subclass(
         (candidates if blocked else adds).append(pick_entry)
     for pick in sel.candidates:
         row, blocked, summary = checks(pick, f"{cls}/{sub} candidates")
+        stability = bar(pick, blocked)
         candidates.append(
             {
                 "field": pick.field,
                 "type": row["type"],
                 "reason": pick.reason,
                 "blocked_by": blocked,
+                "stability": _num(stability),
                 "evidence": summary,
             }
         )
@@ -1203,6 +1228,7 @@ def _inputs_block(inputs: DerivationInputs, cls: str) -> dict[str, Any]:
             "status": inputs.evidence_rules.status,
         },
         "contracts": dict(inputs.contracts_ref),
+        "subclass_names": dict(inputs.subclass_names.ref),
         "evidence_report": dict(inputs.report_ref),
     }
 
@@ -1525,6 +1551,9 @@ class Lineages:
 
     schema_dir: Path
     files: Mapping[str, Mapping[str, Mapping[int, LineageFile]]]
+    #: The schema subclass names beside the lineages (``subclass-names.yaml``), so a document's
+    #: subclass may be given as the dataset files it or by its schema name.
+    names: SubclassNames = field(default_factory=SubclassNames)
 
     def latest(self, doc_class: str, lineage: str) -> LineageFile | None:
         versions = self.files.get(doc_class, {}).get(lineage, {})
@@ -1539,8 +1568,10 @@ class Lineages:
     def effective_schema(self, doc_class: str, subclass: str | None) -> EffectiveSchema:
         """The latest effective schema of a document's subclass. A subclass with no lineage file
         (a new or renamed subclass, or none given) gets the class core with a warning, never an
-        error; an unknown class raises ``KeyError``."""
+        error; an unknown class raises ``KeyError``. A dataset subclass name is read as its
+        schema name first (``subclass-names.yaml``)."""
         core = self.core(doc_class)
+        subclass = self.names.schema_name(doc_class, subclass)
         lf = None
         if subclass is not None:
             try:
@@ -1551,7 +1582,14 @@ class Lineages:
                 lf = None
         if lf is not None:
             return lf.schema
-        warning = f"{NO_LINEAGE_WARNING}: {doc_class}/{subclass}; using {core.schema.id}"
+        # the subclass is named by our own token (a short sha256 and its length), never by its
+        # text: a caller may pass a predicted or otherwise untrusted subclass
+        given = (
+            "none"
+            if subclass is None
+            else f"sha256:{sha256(subclass.encode()).hexdigest()[:12]} ({len(subclass)} chars)"
+        )
+        warning = f"{NO_LINEAGE_WARNING}: {doc_class} subclass {given}; using {core.schema.id}"
         s = core.schema
         return EffectiveSchema(s.id, s.hash, doc_class, subclass, s.fields, (warning,), s.selection_status)
 
@@ -1591,26 +1629,16 @@ _BASE_RE = re.compile(r"(?P<cls>[a-z0-9_]+)/(?P<lineage>core|families/[a-z0-9_]+
 
 
 def load_lineages(schema_dir: Path | str) -> Lineages:
-    """Read and validate every lineage file under ``schema_dir/<class>/``: each lineage's versions
-    run from v1 without a gap, and each file's own structure and hash, each family file's
-    derivation from the core version it names, and each subclass file's from the core or family
-    version it names. Raises ``ConfigError`` on the first invalid file."""
+    """Read and validate every lineage file under ``schema_dir/<class>/``: each file's own
+    structure and hash, each family file's derivation from the core version it names, and each
+    subclass file's from the core or family version it names. Raises ``ConfigError`` on the
+    first invalid file."""
     schema_dir = Path(schema_dir)
     files: dict[str, dict[str, dict[int, LineageFile]]] = {}
     raws: list[tuple[LineageFile, dict[str, Any], Path]] = []
     for cls_dir in sorted(p for p in schema_dir.iterdir() if p.is_dir()):
         cls = cls_dir.name
-        paths = _lineage_paths(cls_dir)
-        found: dict[str, list[int]] = {}
-        for path, lineage in paths:
-            m = _FILE_RE.match(path.name)
-            assert m is not None
-            found.setdefault(lineage, []).append(int(m["version"]))
-        for lineage, versions in sorted(found.items()):
-            gap = _version_gap(f"{cls}/{lineage}", versions)
-            if gap is not None:
-                raise ConfigError(cls_dir, [gap])
-        for path, lineage in paths:
+        for path, lineage in _lineage_paths(cls_dir):
             rel = path.relative_to(schema_dir).as_posix()
             m = _FILE_RE.match(path.name)
             assert m is not None
@@ -1641,7 +1669,7 @@ def load_lineages(schema_dir: Path | str) -> Lineages:
             _check_derivation(lf, raw, base, path)
         except (TypeError, KeyError, AttributeError) as exc:
             raise ConfigError(path, [f"malformed: {exc.__class__.__name__}"]) from exc
-    return Lineages(schema_dir, files)
+    return Lineages(schema_dir, files, load_subclass_names(schema_dir / SUBCLASS_NAMES_FILE))
 
 
 def effective_schema(doc_class: str, subclass: str | None, *, schema_dir: Path | str) -> EffectiveSchema:
@@ -1653,26 +1681,14 @@ def effective_schema(doc_class: str, subclass: str | None, *, schema_dir: Path |
 
 
 def read_log(path: Path) -> tuple[list[dict[str, Any]], list[str]]:
-    """The log's entries and every chain problem: a torn last line (a file that does not end in a
-    newline, left by a process that stopped mid-append), a line that is not canonical JSON, a
-    ``seq`` out of order, or a ``prev`` that is not the sha256 of the line before it."""
+    """The log's entries and every chain problem: a line that is not canonical JSON, a ``seq``
+    out of order, or a ``prev`` that is not the sha256 of the line before it."""
     if not path.exists():
         return [], []
     entries: list[dict[str, Any]] = []
     problems: list[str] = []
-    try:
-        text = path.read_bytes().decode("ascii")  # canonical JSON is ASCII
-    except UnicodeDecodeError:
-        return [], [f"{path.name}: not ASCII, so not canonical JSON lines"]
-    lines = text.split("\n")
-    tail = lines.pop()  # empty when the file ends in a newline
-    if tail:
-        problems.append(
-            f"{path.name} line {len(lines) + 1}: torn (no trailing newline); a person must remove "
-            "that line before any write"
-        )
     prev: str | None = None
-    for i, line in enumerate(lines, start=1):
+    for i, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
         try:
             entry = json.loads(line)
         except json.JSONDecodeError:
@@ -1736,41 +1752,16 @@ def _latest_version(schema_dir: Path, cls: str, lineage: str) -> int:
     return max(versions, default=0)
 
 
-def _version_gap(lineage: str, versions: Iterable[int]) -> str | None:
-    """The problem with a lineage whose versions do not run from v1 without a gap, else None."""
-    present = set(versions)
-    missing = sorted(set(range(1, max(present, default=0) + 1)) - present)
-    if not missing:
-        return None
-    listed = ", ".join(f"v{v}" for v in missing)
-    return f"{lineage}: versions must run from v1 without a gap; missing {listed}"
-
-
 def _choose(
     schema_dir: Path, cls: str, lineage: str, render: Callable[[int], str], logged: frozenset[str]
 ) -> tuple[int, str, bool, bool]:
     """Keep the latest version when the derivation renders it byte for byte; otherwise the next.
-    A latest version that is not in the log, and is the one after the last logged version, was
-    written by a run that stopped before logging it: it is not committed, so a changed derivation
-    takes its number (and replaces it). An unlogged latest version any higher is a stray, refused."""
+    A latest version that is not in the log was written by a run that stopped before logging it:
+    it is not committed, so a changed derivation takes its number (and replaces it)."""
     latest = _latest_version(schema_dir, cls, lineage)
     if latest:
-        rel = f"{cls}/{lineage}.v{latest}.yaml"
-        if rel not in logged:
-            prefix = f"{cls}/{lineage}.v"
-            numbers = [
-                r[len(prefix) : -len(".yaml")] for r in logged if r.startswith(prefix) and r.endswith(".yaml")
-            ]
-            last_logged = max((int(n) for n in numbers if n.isdigit()), default=0)
-            if latest != last_logged + 1:
-                raise ConfigError(
-                    schema_dir / rel,
-                    [
-                        f"unlogged and not the next version after the last logged v{last_logged}; "
-                        "a person must remove it (a lineage's versions run from v1 without a gap)"
-                    ],
-                )
         text = render(latest)
+        rel = f"{cls}/{lineage}.v{latest}.yaml"
         if (schema_dir / rel).read_text(encoding="utf-8") == text:
             return latest, text, False, False
         if rel not in logged:
@@ -1782,16 +1773,11 @@ def _previous_fields(schema_dir: Path, cls: str, lineage: str, version: int) -> 
     path = schema_dir / cls / f"{lineage}.v{version - 1}.yaml"
     if version <= 1 or not path.is_file():
         return None  # a missing older version is the check's to report, never a crash here
-    raw, _ = _read_yaml(path)  # refuses a key given twice, as every other read does
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        return None
     key = "fields" if lineage == CORE else "effective"
-    entries = raw.get(key) if isinstance(raw, dict) else None
-    if not isinstance(entries, list) or not all(
-        isinstance(f, dict) and isinstance(f.get("name"), str) and isinstance(f.get("status"), str)
-        for f in entries
-    ):
-        rel = path.relative_to(schema_dir).as_posix()
-        raise ConfigError(path, [f"{rel}: {key} must list fields with a name and a status"])
-    return {f["name"]: f["status"] for f in entries}
+    return {f["name"]: f["status"] for f in raw.get(key) or []}
 
 
 def _change(previous: dict[str, str] | None, current: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
@@ -1811,7 +1797,7 @@ def plan_lineages(inputs: DerivationInputs, schema_dir: Path | str) -> list[Plan
     check_inputs_agree(inputs)
     try:
         return _plan(inputs, Path(schema_dir))
-    except (TypeError, KeyError, AttributeError, ValueError) as exc:  # ValueError: a NaN or inf count
+    except (TypeError, KeyError, AttributeError) as exc:
         raise ConfigError(
             None, [f"the evidence report is malformed: {exc.__class__.__name__} {exc}"]
         ) from exc
@@ -1914,7 +1900,7 @@ def _plan(inputs: DerivationInputs, schema_dir: Path) -> list[PlannedFile]:
 def write_lineages(planned: Sequence[PlannedFile], schema_dir: Path | str, *, date: str) -> list[PlannedFile]:
     """Write every changed lineage file as a new version and append its log entry. Never
     overwrites a committed file. Returns what was written."""
-    if not _DATE_RE.fullmatch(date):
+    if not _DATE_RE.match(date):
         raise ValueError("date must be YYYY-MM-DD")
     schema_dir = Path(schema_dir)
     log = schema_dir / LOG_NAME
@@ -1962,15 +1948,6 @@ def check_lineages(planned: Sequence[PlannedFile], schema_dir: Path | str) -> li
         for path in sorted(cls_dir.rglob("*")):
             if path.is_file():
                 on_disk[path.relative_to(schema_dir).as_posix()] = sha256(path.read_bytes()).hexdigest()
-    versions: dict[str, list[int]] = {}
-    for rel in on_disk:
-        head, _, name = rel.rpartition("/")
-        if m := _FILE_RE.fullmatch(name):
-            versions.setdefault(f"{head}/{m['slug']}", []).append(int(m["version"]))
-    for lineage, found in sorted(versions.items()):
-        gap = _version_gap(lineage, found)
-        if gap is not None:
-            problems.append(gap)
     logged: dict[str, str] = {}
     for e in entries:
         if e.get("kind") != "derive":

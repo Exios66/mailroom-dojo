@@ -569,3 +569,119 @@ and reliability functions keep the old lenient reading (`bool(correct)`, and onl
 - Scoring profile `version` `2026-11-18` to `2026-12-03`; content hash
   `606528b88e228a07f181191524b23461cd3f449456cbd8a794260fd02537e970` before,
   `afe8350d668d6289e1ac180d4b6482be5b430188e76c51811daec4d8da913199` after.
+
+## New (threshold fit and the L3 signal check)
+
+Not a score change: no measure, scorer or reported rate of a run moves. `mailroom-dojo fit`
+(`mailroom_dojo.fit`, `statistics/cost.py`, `statistics/signal_check.py`) is new, so it is
+not a difference from the old Dojo either. It reads gold and ground-truth calibration rows only (owner ruling Q3)
+(rows labelled silver and every other split are refused, and each row's document must be a
+calibration document in the committed split assignments, so no test or held-out row is fitted; the
+tier is taken from the rows file) and writes fitted routing cutoffs, which nothing reads until
+the engine does. What the fit decides, and where its method lives:
+
+- A document is safe to archive when it is not a wrong archive and missed no key field;
+  this is the threshold method design's definition of a correct archive, not a tunable. The
+  signal check and the `review_all` decision use it alike.
+- Each fitted class's cutoff minimises its own expected cost (the registry's `costs.*`),
+  cross-fitted by class with out-of-fold rates and Clopper-Pearson upper bounds (each with its
+  sample size). A pooled class (fewer than `method.min_documents` scorable rows) takes one cutoff
+  fitted on every class's rows; it minimises the pooled cost, so it may not minimise the class's
+  own.
+- A class gets no cutoff unless its score ranks safe documents above unsafe ones: the
+  AUROC's one-sided lower bound must be above `method.signal_min_auroc_lower`.
+- An owner-set review ceiling (`policy.review_ceiling_share`) can lower a cutoff; the
+  fitted file flags when it binds, with the change in wrong archives and cost that it causes
+  (a binding ceiling archives more, but not necessarily more wrong documents).
+- Each class also reports the out-of-fold missed-field rate (archives that missed a key field,
+  per archive) with its bound; the projections per million add QA spot checks
+  (`policy.desk.sample.rate` of the archives) and human reviews (flagged plus spot checks),
+  except at a cutoff point whose documents below the cutoff go on to a next step (as at
+  `route.judge_band` while it was one cutoff, below which the judge decided).
+
+## New (judge band per class and subclass)
+
+Not a score change: no measure, scorer or reported rate of a run moves. The judge band
+(`statistics/band.py`, fitted by `mailroom-dojo fit` at `fitted.route.judge_band`; judge band
+design, `docs/plans/2026-12-04-judge-band-per-class-design.md`) is new, so it is not a
+difference from the old Dojo either. It reads the same gold and ground-truth calibration rows as the
+threshold fit, plus each row's subclass, judge verdict and judge spend, and writes fitted
+routing bands, which nothing reads until the engine does. The fitted file's schema moves to
+`mailroom.thresholds_fitted/v2`, since a band point holds two cutoffs per class and subclass.
+What the band decides, and what can change routing:
+
+- Per class and subclass, two cutoffs on the score: archive at or above `high`, let the judge
+  decide from `low` up to `high` (its pass archives, its flag sends to review), review below
+  `low`. The pair minimises the exact expected cost; a judge miss costs what its archive costs.
+- A subclass below `method.min_documents` takes its own class's pooled band
+  (`policy.judge_band_class_pool`), never another class's, or reviews everything.
+- The judge keeps its step only where its out-of-fold miss rate per pass has an upper bound at
+  most `policy.judge_max_miss_rate_upper` (0.10): decided on all the fitting rows, then per fold
+  on that fold's training rows, and for a pooled subclass also on its own passes. Otherwise the
+  band has no judge step (`judge_unreliable` or `judge_unproven`).
+- A band reports the missed-field rate per archive (on the score or passed by the judge) with its
+  bound, and its projections are human reviews: below `low` plus the judge's flags, with the QA
+  spot checks its archives draw (`policy.desk.sample.rate`). Each decision point's projections
+  count its own rows, so two points' figures are not added up (`projection_overlap`).
+- Routing changes when any of these move: the costs, `method.*`, the two policy entries, the
+  review ceiling (reported for bands, never binding), the rows (labels, scores, judge verdicts
+  and spend) or the band code; `mailroom-dojo fit --check` names the input that moved.
+
+## Intended additions (G3: effective schemas and label tiers)
+
+Nothing here changes a score for a caller that passes neither a schema nor tiers (two
+contracts are tightened, both listed below): the
+differential and golden corpora pass unchanged, and `ExtractionScoreResult.to_dict()` keeps
+its old keys.
+
+- **`score_extraction(schema=...)`** scores a document on its effective extraction schema
+  (gold gate design, section 1). An expected field outside it is *not requested*: listed in
+  `not_requested_fields`, never scored or audited, and no part of `overall_score`. This is a
+  deliberate score change for callers that pass a schema: on the v1 schemas an
+  `insurance_claim` is scored on 5 fields instead of the profile's 17, a
+  `corporate_record` on 3 (or its subclass's) instead of 40. A field inside the schema that the
+  prediction leaves out scores 0.0, so a misrouted document scores zeros on its true schema.
+- **A schema the profile cannot score is refused** (`SchemaMismatchError`): another class, a
+  field the class does not declare, or a field typed differently. A placeholder schema
+  (`contract`, `merger_agreement` until the MAUD and CUAD build) raises
+  `PlaceholderSchemaError`: no score is built on it.
+- **The schema must be the labelled subclass's.** `score_extraction(schema=...)` needs
+  `subclass=` (the document's labelled subclass, or None), and a schema resolved for another
+  subclass is refused: scored on a sibling subclass's schema, a document's own fields would
+  be not requested and a miss would read as 1.0. Subclasses are compared stripped and
+  lowercased; give the subclass the schema was resolved from. An empty schema, a field named
+  twice, or a class not written as the profile key is refused too. A subclass with no lineage
+  of its own is scored on the class core and the result carries the schema's warning
+  (`schema_warnings`). `not_requested_fields` lists labelled fields only, and a prediction
+  outside the schema does not count as a prediction for documented-absent fields.
+- **Row variants apply inside the schema only.** A documented-absent or variant-added field
+  the schema does not request is not requested either; `check_scoring_schema` accepts a
+  variant-added field (`cms_source_table`) as declared. No v1 `insurance_claim` schema
+  requests `cms_source_table`, `adjuster` or `denial_reasons`, so a CMS DE-SynPUF row scored
+  on its schema is scored on the five core fields.
+- **A label without a valid tier is refused (a tightened contract).** `expected_values` now
+  raises `ValueError` for any labelled field, scorable or not, whose `tier` is missing or
+  outside `gold`, `ground_truth`, `silver`, as it already did for an unknown status. The
+  labels package's `FieldLabel` carries a tier since G1 (#20), so no workspace caller is
+  affected; an older stand-in without `tier` is.
+- **Tiers (ADR-0011).** `expected_values` carries `field_tier`; `score_extraction(expected_tiers=...)`
+  reports `field_tiers` and `overall_by_tier`, and refuses a scored field with no tier
+  (`MissingTierError`). A marker derived from the subclass takes the lowest tier of the
+  document's scored labels.
+- **A labelled headline measure must state its tiers (the second tightened contract).**
+  `MetricTable.check` refuses a headline that needs labels (required, or optional or unstated
+  and the measure claims labels) when its measure has a value and empty `label_tiers`; such a
+  measure passed before. Tiers are stated by the caller: `ExtractionScoreResult.label_tiers`
+  gives the tiers behind `overall_score`, which pools every scored field, so a headline must
+  be built from gold and ground-truth fields only (the per-tier means, `overall_by_tier`).
+- **A measure's tiers agree with its status.** When every label behind it carries one status
+  word, `label_tiers` may only be that word's tier (`STATUS_TIER`: `gold` to gold, `hub` to
+  ground truth, `interim`, `near_gold` and `staged` to silver); tiers are otherwise stated by
+  the caller, from `ExpectedValues.field_tier`. A headline whose ground truth is optional
+  still takes a label-free measure (`label_status: none`).
+- **`Measure.label_tiers`** (and `label_tier`: one tier, `mixed` or `none`) joins the measure and
+  its comparability rule. `MetricTable.check` refuses a labelled headline whose measure has a
+  value but rests on silver or states no tier (`SilverInHeadlineError`). This replaces the
+  2026-11-18 decision that gold comes from every layer, for headlines; the per-tier
+  `*_vs_gold` rows of `metrics.yaml` are a follow-up (#47). `Measure.to_dict()` gains
+  `label_tier` and `label_tiers`, so a serialized measure has two more keys.

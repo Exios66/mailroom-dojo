@@ -9,7 +9,7 @@ version: 1
 family: null
 base:
   id: corporate_record/core@v1
-  sha256: 8fd5c8eba047d1fee2188dd14dacfebbe5db48fe6db339b48bc860df1d521b9c
+  sha256: 482afd5c6191a045c6712593c8aa09fae99f7c405a245a4f9760c7298ce90bf0
 hash: de1a8f4631f47eec9d54798526cffde7fde47495efbb647ee325edd6a97954b5
 selection_status: selected
 derived_from:
@@ -18,8 +18,8 @@ derived_from:
     class_sha256: 7f0f7f2698ce66deaa03dfddd6be0ce1f87cfd0b42f86a674c75fbc15390af69
   derivation_rules:
     name: derivation-rules.yaml
-    sha256: a277affde848c01d8865b3d803e1c685726c8cdfbd3f9d0971119a86677aea21
-    version: 2026-12-04.1
+    sha256: 96d638c659fed96e726310e2351c018617cbe99ce77ad54ee8538aa566365a7e
+    version: 2026-12-04.3
     status: provisional
 exclude: []
 add: []
@@ -43,8 +43,12 @@ candidates:
   blocked_by:
   - too_little_truth
   - unconfirmed_by_truth
-  - heldout_share_gap
+  - heldout_too_few
   - no_contract
+  - unstable
+  - no_rationale
+  - not_signed_off
+  stability: 0.0
   evidence:
     labelled: 28
     valued: 27
@@ -53,3 +57,5 @@ candidates:
       ground_truth: 0
       silver: 27
     valued_dev: 17
+    labelled_heldout: 1
+    valued_heldout: 1

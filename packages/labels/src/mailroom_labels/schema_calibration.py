@@ -1,5 +1,5 @@
-"""The calibration sweep of the family policy (merger and contract design, section 2, after PR #22
-merges; ``derive_schemas.py --calibrate``).
+"""The calibration sweep of the family policy (merger and contract design, section 2;
+``derive_schemas.py --calibrate``).
 
 For each setting of the policy grid in ``derivation-rules.yaml`` (every combination of the listed
 values), the sweep derives every class's family adds, subclass excludes and would-be subclass
@@ -24,7 +24,6 @@ from __future__ import annotations
 
 import itertools
 import json
-import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
@@ -35,6 +34,7 @@ from mailroom_labels.extraction_schema import (
     DerivedCore,
     check_inputs_agree,
     derive_core,
+    pooled_exclude_sets_of,
 )
 from mailroom_labels.schema_families import (
     POLICY_KEYS,
@@ -65,6 +65,8 @@ def settings(grid: Mapping[str, Sequence[Any]]) -> list[dict[str, Any]]:
 class _Family:
     name: str
     members: tuple[str, ...]
+    others: tuple[str, ...]
+    ruled: frozenset[str]
     excluded: frozenset[str]
     #: entries[k]: the family's candidate entries on view k (0 observed, 1.. resamples).
     entries: list[list[FamilyEntry]]
@@ -95,10 +97,19 @@ def _model(inputs: DerivationInputs, cls: str) -> _Class:
     core = derive_core(inputs, cls)
     core_names = {f["name"] for f in core.fields}
     metas = {name: field_meta(cls, name, row) for name, row in fields.items()}
-    counted = inputs.report.get("counted_tiers")
-    tiers = tuple(counted) if isinstance(counted, list) else None
     views: dict[str, list[Mapping[str, Any]]] = {
-        name: [row["by_subclass"], *resamples(cls, name, row["by_subclass"], cal.resamples, cal.seed, tiers)]
+        name: [
+            row["by_subclass"],
+            *resamples(
+                cls,
+                name,
+                row["by_subclass"],
+                cal.resamples,
+                cal.seed,
+                inputs.report["counted_tiers"],
+                pooled_exclude_sets=pooled_exclude_sets_of(inputs),
+            ),
+        ]
         for name, row in sorted(fields.items())
     }
     families: dict[str, _Family] = {}
@@ -139,7 +150,7 @@ def _model(inputs: DerivationInputs, cls: str) -> _Class:
                     )
                 )
             entries.append(view_entries)
-        families[fam] = _Family(fam, members, excluded, entries)
+        families[fam] = _Family(fam, members, others, frozenset(fsel.rulings), excluded, entries)
     sub_excluded: dict[str, frozenset[str]] = {}
     for sub in subs:
         out = set()
@@ -185,6 +196,7 @@ def _subclass_adds(
             inputs.evidence_rules,
             inputs.contracts,
             rules.heldout_set,
+            rules.heldout_min_labelled,
         )
         if not failing:
             out.append(name)
@@ -256,8 +268,6 @@ def _distance(
 
 def calibrate(inputs: DerivationInputs, *, date: str) -> dict[str, Any]:
     """Run the sweep and return the calibration report (counts, shares and field names only)."""
-    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
-        raise ValueError("date must be YYYY-MM-DD")
     check_inputs_agree(inputs)
     rules = inputs.derivation_rules
     cal = rules.calibration

@@ -8,9 +8,10 @@ and calibrate the family policy (``mailroom_labels.schema_calibration``).
     python packages/labels/scripts/derive_schemas.py --calibrate --date 2026-12-04 --check  # compare
 
 Reads ``config/clients/mailroom-dataset/extraction-schema/`` (``schema-selection.yaml``,
-``derivation-rules.yaml``, ``evidence-rules.yaml`` and ``contracts.yaml`` when it exists), the
-client profile (the subclasses of each class) and the committed field evidence report, which must
-have been judged by the current evidence rules and contracts file. Writes
+``derivation-rules.yaml``, ``evidence-rules.yaml``, ``subclass-names.yaml`` and ``contracts.yaml``
+when they exist), the client profile (the subclasses of each class, under their schema names) and
+the committed field evidence report, which must have been judged by the current evidence rules
+and contracts file and counted by the current subclass names. Writes
 ``<class>/core.v<N>.yaml`` and ``<class>/<subclass>.v<N>.yaml`` beside them, only for a lineage
 whose derivation differs from its latest version, each as the next version with an entry in
 ``admission-log.jsonl`` (family files under ``<class>/families/``). A committed lineage file is
@@ -45,27 +46,17 @@ from mailroom_labels.extraction_schema import (
 )
 from mailroom_labels.profile import load_profile
 from mailroom_labels.schema_calibration import calibrate, to_json, to_markdown
+from mailroom_labels.subclass_names import SUBCLASS_NAMES_FILE, load_subclass_names
 
 CLIENT = Path("config/clients/mailroom-dataset")
-_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")  # ASCII digits only
-
-
-def _date(value: str) -> str:
-    """A ``--date`` names the log entries and, with ``--calibrate``, the report's file: only
-    YYYY-MM-DD, so it can never reach outside ``--reports``."""
-    if not _DATE.fullmatch(value):
-        raise argparse.ArgumentTypeError("must be YYYY-MM-DD")
-    return value
 
 
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Derive the extraction schema lineages.")
     p.add_argument("--schema-dir", type=Path, default=CLIENT / "extraction-schema")
     p.add_argument("--profile", type=Path, default=CLIENT / "profile.yaml")
-    p.add_argument("--report", type=Path, default=Path("docs/reports/labels/field-evidence-2026-12-03.json"))
-    p.add_argument(
-        "--date", type=_date, help="the date of the log entries (YYYY-MM-DD); required unless --check"
-    )
+    p.add_argument("--report", type=Path, default=Path("docs/reports/labels/field-evidence-2026-12-05.json"))
+    p.add_argument("--date", help="the date of the log entries (YYYY-MM-DD); required unless --check")
     p.add_argument("--check", action="store_true", help="compare with the committed lineages; write nothing")
     p.add_argument("--calibrate", action="store_true", help="sweep the family policy and write its report")
     p.add_argument(
@@ -101,10 +92,12 @@ def run_calibration(args: argparse.Namespace) -> int:
 
 def load_inputs(args: argparse.Namespace) -> DerivationInputs:
     d = args.schema_dir
-    profile = load_profile(args.profile)
+    dataset_profile = load_profile(args.profile)
     profile_sha256 = sha256(args.profile.read_bytes()).hexdigest()
+    names = load_subclass_names(d / SUBCLASS_NAMES_FILE, dataset_profile)
+    profile = names.apply(dataset_profile)  # the schemas name subclasses by their schema names
     rules = load_evidence_rules(d / "evidence-rules.yaml")
-    contracts, contracts_ref = load_contract_keys(d / rules.contracts)
+    contracts, contracts_ref = load_contract_keys(d / rules.contracts, dataset_profile)
     data = args.report.read_bytes()
     return DerivationInputs(
         report=json.loads(data),
@@ -116,6 +109,7 @@ def load_inputs(args: argparse.Namespace) -> DerivationInputs:
         selection=load_selection(d / "schema-selection.yaml", profile),
         profile=profile,
         profile_sha256=profile_sha256,
+        subclass_names=names,
     )
 
 

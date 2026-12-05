@@ -1,0 +1,245 @@
+# yaml-language-server: $schema=https://storage.googleapis.com/coderabbit_public_assets/schema.v2.json
+#
+# CodeRabbit for mailroom-dojo. Its findings are claims to verify, not orders
+# (.claude/rules/pr-flow.md, step 5). The settings keep the bot out of the PR description and
+# off the branches: summaries go into its own walkthrough, it never pushes commits, and it does
+# not reply in threads. Review is quiet on drafts and starts when a PR is marked ready.
+
+language: en-US
+tone_instructions: >-
+  Be brief and concrete. Name the file, line and failing scenario. Skip style nits that
+  ruff, mypy or codespell already enforce. Never ask for a link or footer in a PR.
+early_access: false
+
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  # The description is hand-written and overwritten from a scratch file; keep the summary
+  # in the walkthrough comment so the bot never edits the description.
+  high_level_summary: true
+  high_level_summary_in_walkthrough: true
+  review_status: true
+  commit_status: true
+  fail_commit_status: false
+  collapse_walkthrough: true
+  changed_files_summary: true
+  sequence_diagrams: false
+  estimate_code_review_effort: true
+  assess_linked_issues: true
+  related_issues: true
+  related_prs: true
+  suggested_labels: false
+  auto_apply_labels: false
+  suggested_reviewers: false
+  auto_assign_reviewers: false
+  in_progress_fortune: false
+  poem: false
+  enable_prompt_for_ai_agents: true
+  abort_on_close: true
+
+  # Generated, vendored or bulk data files: not reviewed line by line.
+  path_filters:
+    - "!knowledge/sources/**"
+    - "!knowledge/entities/**"
+    - "!knowledge/concepts/**"
+    - "!knowledge/_meta/index.md"
+    - "!knowledge/_meta/graph/**"
+    - "!tools/wiki/vendor/**"
+    - "!labels/**/*.jsonl"
+    - "!labels/**/*.parquet"
+    - "!**/fixtures/**/*.jsonl"
+    - "!docs/reports/**/*.json"
+    - "!runs/**"
+    - "!blobs/**"
+
+  path_instructions:
+    - path: "**"
+      instructions: >-
+        Rules for the whole repository, from CLAUDE.md and AGENTS.md. Flag: any web link to
+        the Claude site, a session trailer, or a footer that credits the Claude Code tool in
+        tracked files; secrets or real tokens; real documents, people's names or local machine
+        paths (the repository is public, so evidence is synthetic); a GitHub Actions workflow
+        (CircleCI is the only CI); a new top-level folder, or a new folder under one the README
+        layout map lists by name, without a line in that map. File
+        organization (.claude/rules/file-organization.md): flag a file placed where a newcomer
+        would not look for it, vague names such as utils or helpers, scratch files, new root
+        files, a folder its map line does not explain without a README, and a move or rename
+        mixed with behaviour changes or leaving stale references.
+    - path: "packages/**/src/**"
+      instructions: >-
+        Dependencies point one way (AGENTS.md, section 3, and ADR-0007 for the shared leaf
+        packages common and dictionaries): record imports no sibling package; labels imports
+        record; desk imports record and labels; dojo imports record and labels and never
+        engine or desk; engine imports record; only the launcher composes the others. Each
+        package's boundary test enforces this. Flag any import that breaks it. Tuning
+        (classes, schemas, thresholds, policies, prompts, models, labels) lives in config/
+        and labels/, not in code: flag a hard-coded number
+        that decides an outcome. No agent, prompt or policy may name a model provider or a
+        model. The engine must work with no trace sink. Every model call records the id and
+        hash of the prompt that ran.
+    - path: "packages/record/**"
+      instructions: >-
+        The run record is append-only and hash-chained (ADR-0001 to ADR-0005). Flag any code
+        path that rewrites, reorders or deletes events, seals or blobs, any schema change
+        without a version bump and a read-time upgrader, and any non-deterministic hashing
+        input (dict order, floats, time).
+    - path: "packages/dojo/**"
+      instructions: >-
+        The Dojo is the one place a run is scored, and every report rests on its numbers.
+        Check that a scoring change is listed in packages/dojo/docs/score-changelog.md, that
+        rates carry their sample size and interval, and that the test split never feeds a fit
+        or a threshold.
+    - path: "packages/**/tests/**"
+      instructions: >-
+        No real model call or network access in any test. Tests write only under tmp_path,
+        resolve patched dependencies at call time, and must pass in any order and under
+        pytest-xdist. A new behaviour needs a test that can fail; flag tests that assert
+        nothing meaningful, sleep, or depend on wall-clock time.
+    - path: "config/**"
+      instructions: >-
+        Configuration is versioned and hashed into every run. Flag an edit to a released
+        schema version in place (a new version file is required), a decision number with no
+        recorded reason, and a field, class or threshold change with no matching test or
+        changelog entry.
+    - path: "labels/**"
+      instructions: >-
+        A committed label snapshot is never edited in place; a change is a new snapshot with
+        its own manifest. Labels carry a gold, ground truth or silver tier, and only a signed
+        gold gate round makes gold (ADR-0011, ADR-0012).
+    - path: "docs/**"
+      instructions: >-
+        Every path, count and command named must exist or be marked "(after PR #N merges)".
+        docs/specs/ mirrors the owner-approved design. A later design overrides an earlier one
+        only through a dated note at its top and docs/plans/README.md. Files under
+        docs/reports/ (except README.md) are written by scripts, never by hand.
+    - path: "knowledge/**"
+      instructions: >-
+        Generated pages are never hand-edited; only knowledge/synthesis/,
+        knowledge/_meta/log.md and knowledge/_meta/SCHEMA.md are. Synthesis pages stay
+        status draft and label inferences. Check that head shas and PR numbers named are
+        plausible and that no page carries a machine path, a name or a link to the Claude
+        site.
+    - path: "{.claude,.circleci,tools/governance}/**"
+      instructions: >-
+        Governance files. The guard and hook patterns must not match their own source: a
+        forbidden string is written with bracket letters in a pattern and in words in prose.
+        Flag any change that loosens a guard, an allow rule that lets a command write files or
+        read past a deny rule, and a test that was skipped or weakened.
+
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    drafts: false
+    ignore_title_keywords:
+      - "WIP"
+      - "do not merge"
+
+  # The bot never writes to a branch: fixes are made, tested and verified by the author.
+  finishing_touches:
+    docstrings:
+      enabled: false
+    unit_tests:
+      enabled: false
+    simplify:
+      enabled: false
+    autofix:
+      enabled: false
+    fix_ci:
+      enabled: false
+    resolve_merge_conflict:
+      enabled: false
+
+  pre_merge_checks:
+    docstrings:
+      mode: "off"
+    title:
+      mode: warning
+      requirements: >-
+        Conventional commit form, type(scope): summary, in plain words, for example
+        "feat(dojo): the cost-minimising cutoff". Types: feat, fix, docs, test, refactor,
+        chore, style. No ticket number in the title.
+    description:
+      mode: warning
+    issue_assessment:
+      mode: warning
+    custom_checks:
+      - name: "Blast map and evidence"
+        mode: warning
+        instructions: >-
+          Applies when the description uses the default template (it has an "Executive
+          summary" heading); skip it for the named docs and stage-gate templates. The
+          description has an executive summary, a blast map table that names each area
+          touched with a risk level (including other repositories, where "none" needs a
+          reason), and an evidence table that names a commit sha and, for each gate, the
+          command and its result line. Fail when evidence is prose such as "tests pass"
+          without a command and result.
+      - name: "No session links or tool footers"
+        mode: error
+        instructions: >-
+          Fail if the title, the description or any commit message in the PR contains a web
+          link to the Claude site (any session, project, thread, artifact or share link), a
+          session trailer line, or a footer that credits the Claude Code tool. Two
+          exceptions: a Co-Authored-By trailer, and one description line that is exactly
+          the footer the cloud GitHub tools append (an underscore-wrapped credit line
+          linking the Claude Code product page, no session id; ADR-0021). That same line
+          in the title or a commit, any other footer form, or anything else on its line
+          still fails.
+      - name: "No real model calls or paid runs"
+        mode: error
+        instructions: >-
+          Fail if the PR adds a test that calls a real model or a hosted service, or adds a
+          script or default that starts a paid run without the spend gate.
+
+  tools:
+    ruff:
+      enabled: true
+    shellcheck:
+      enabled: true
+    yamllint:
+      enabled: false
+    gitleaks:
+      enabled: true
+    trufflehog:
+      enabled: true
+    circleci:
+      enabled: true
+    github-checks:
+      enabled: true
+    markdownlint:
+      enabled: false
+    languagetool:
+      enabled: false
+    pylint:
+      enabled: false
+    flake8:
+      enabled: false
+
+chat:
+  # Nobody converses with the bot by comment (.claude/rules/pr-flow.md, step 0).
+  auto_reply: false
+  art: false
+
+knowledge_base:
+  opt_out: false
+  web_search:
+    enabled: true
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "CLAUDE.md"
+      - "AGENTS.md"
+      - ".claude/rules/*.md"
+      - "knowledge/_meta/SCHEMA.md"
+  learnings:
+    scope: local
+  issues:
+    scope: local
+  pull_requests:
+    scope: local
+
+issue_enrichment:
+  # The tracking issues are curated by hand; the bot does not comment on them.
+  auto_enrich:
+    enabled: false
+  planning:
+    enabled: false

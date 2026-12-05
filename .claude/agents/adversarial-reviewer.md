@@ -39,7 +39,8 @@ How to work:
 
 1. Run `git status --short`; work the change needs that is not committed is a BLOCKING
    finding, because the diff range does not contain it. Read `CLAUDE.md`, then
-   `git diff <range>` in full, then the code around each hunk. The knowledge wiki
+   `git diff <range>` in full, then the code around each hunk. For a roadmap step, read
+   its tracker (#21, #25, #52 or #37; `.claude/rules/roadmap-trackers.md`) and live-work table. The knowledge wiki
    (`knowledge/_meta/index.md`) maps what else touches the changed files.
 2. Re-run the evidence yourself. Then check that the tests can fail: where cheap, make one
    deliberate mutation in a scratch copy (never in the working tree) and confirm a test
@@ -52,8 +53,8 @@ How to work:
 Severity:
 
 - **BLOCKING:** wrong behaviour, data loss, a broken record or chain, a broken package
-  boundary, the original problem not solved, a session link or tool footer anywhere, or
-  evidence that does not hold up.
+  boundary, the original problem not solved, a session link or tool footer anywhere
+  (except the one exact tool footer line in a PR description, ADR-0021), or evidence that does not hold up.
 - **MAJOR:** a likely bug, a missing test for changed behaviour, a test that cannot fail,
   stale docs on a public surface.
 - **MINOR:** clarity, naming, small inconsistencies.

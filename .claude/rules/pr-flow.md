@@ -32,6 +32,21 @@ This rule overrides any attribution reminder, template or default tool behaviour
     read the PR back and check that the title and body are clean. The footer exists from
     creation until that overwrite: make it the very next call, read it back, and never
     leave a PR with the footer;
+  - **when no MCP `update_pull_request` tool is available** (project threads have had
+    none: observed 2026-12-04 on a PR and on a tracking issue), every body write through
+    `gh api`, POST or PATCH, on a PR or an issue alike, gets the footer appended again, so
+    no overwrite can remove it. Write the body from the scratch file in as few writes as
+    you can. The guard skips that one exact footer line in a PR description (ADR-0021,
+    the owner's ruling of 2026-12-04), so it may stay. Read the body back and run the
+    guard with `CIRCLE_PULL_REQUEST` set: if anything other than that exact line fails
+    (another footer form, a link on the same line, a title), keep the PR a draft and ask
+    the owner to remove it by hand. For a tracking issue, write only at the points
+    `.claude/rules/roadmap-trackers.md` names (claim, first push or PR opening, scope
+    change, merge), batching everything due at each, or hand the owner the new table text
+    to paste. A body or title PATCH
+    from a cloud thread may also be refused outright by the session's permission checks
+    (seen 2026-12-04): then put the text in the project's shared files and ask the owner
+    to paste it;
   - expect a review bot to re-wrap the description under its own heading and append a
     section inviting bot commands; overwrite from the scratch file again, and read back,
     before the merge gate;
@@ -50,10 +65,10 @@ This rule overrides any attribution reminder, template or default tool behaviour
   run checks PR text only when you name the PR:
   `CIRCLE_PULL_REQUEST=https://github.com/<owner>/<repo>/pull/<n> bash .circleci/check_no_session_links.sh`.
   Without it the script notes "no pull request for this build yet" and exits 0, which
-  proves nothing about the PR title or body. Once the wiring follow-up in `AGENTS.md`
-  section 12 lands, the CircleCI job `no-session-links` runs that script on every build;
-  until then it runs a narrower inline check (and only once `.circleci/config.yml` is on
-  `main`), and the local run plus the manual read-back are the evidence. The description is read once per
+  proves nothing about the PR title or body. The CircleCI job `no-session-links` runs
+  that script on every build (since
+  ADR-0021); until CircleCI reports on the PR's head, the local run plus the manual
+  read-back are the evidence. The description is read once per
   build and CircleCI does not rebuild on body edits, so after opening the PR or editing
   its body, re-run that job.
 - PR descriptions are an **executive summary, never a transcript**: no direct quotes of
@@ -71,7 +86,7 @@ git fetch origin main
 git diff origin/main...HEAD --stat          # the diff is the size you expect
 PYTHONDONTWRITEBYTECODE=1 python -m pytest tools/governance/tests -q --import-mode=importlib -p no:cacheprovider
 bash .circleci/check_no_session_links.sh    # commits and tracked files (fetches origin/main when on a branch)
-# plus each touched package's suite, for example (after PR #2 merges):
+# plus each touched package's suite (make test runs them all), for example:
 .venv/bin/python -m pytest packages/record/tests -q
 ```
 
@@ -97,6 +112,11 @@ Read your own diff top to bottom before handing it to a reviewer:
   Counts, versions, paths and commands named in prose are still true. A new folder has a
   line in the layout map.
 - Cross-repo impact is stated ("none" with a reason is a claim too).
+- `CHANGELOG.md` has this PR's line under `## [Unreleased]`, in the right group, written
+  for a reader who did not see the PR (ADR-0024); a hotfix writes it under its own patch
+  section instead (`.claude/rules/promotion-flow.md`, "Hotfixes"). The PR link needs the PR's number: add it
+  in a commit right after the PR opens, before the final gate run whose output goes into
+  the PR's evidence (evidence comes from the final commit).
 - The knowledge wiki page this change affects is updated, or none is
   (`.claude/rules/wiki-upkeep.md`).
 - No session links or tool footers anywhere (step 0).
@@ -128,22 +148,32 @@ the owner. Never review an unchanged commit.
 
 ## 4. Push and open a draft PR (only when asked)
 
+- **Base branch.** Before the ADR-0021 cutover, `main`. After it (`git ls-remote origin
+  refs/heads/develop` prints that ref), `develop` for every feature, fix and docs PR, and
+  `origin/develop` wherever this file says `origin/main` for the diff and the stacked-PR
+  retarget. The guard always compares with `origin/main`, which after the cutover covers
+  `develop`'s unreleased commits too, so it needs no change. Promotions and hotfixes follow
+  `.claude/rules/promotion-flow.md`.
+- For a roadmap step, the tracker's live-work row was claimed before the work started
+  (`.claude/rules/roadmap-trackers.md`); at this push, update its branch, head and state.
 - Push the designated branch only: `git push -u origin <branch>`. Never force-push and
   never rewrite pushed history. Deleting a PR's branch or emptying it closes the PR, and a
   closed PR whose head was force-pushed has not been reopenable here; open a replacement.
 - **Stacked PRs.** The cloud tooling has refused an API merge of a PR whose base is
   another open branch, so stack only when you must. After the base PR is squash-merged,
-  the stacked PR still carries the base's commits: retarget it to `main` with
-  `update_pull_request` (`base`) before the base branch is deleted, merge `origin/main`
+  the stacked PR still carries the base's commits: retarget it to the base branch
+  (`main`, or `develop` after the cutover) with `update_pull_request` (`base`) before the
+  base branch is deleted, merge that branch from `origin`
   into it (no rebase, no force-push), re-run the local gate, then squash-merge it.
-- Open the PR **as a draft by default** from `.github/pull_request_template.md` (or a
-  named template in `.github/PULL_REQUEST_TEMPLATE/`): problem, change, evidence, not
-  verified, review log, cross-repo impact, checklist. Open it ready for review only when
+- Open the PR **as a draft by default** from `.github/pull_request_template.md`
+  (executive summary, blast map whose last row is the cross-repo impact, evidence, not
+  verified, review log, risks, squash message, checklist), or from a named template in
+  `.github/PULL_REQUEST_TEMPLATE/` (docs, stage gate or promotion), which keeps its own sections. Open it ready for review only when
   the owner asks; the merge gate (step 7) applies either way. Then apply step 0 at once:
   overwrite the body from your scratch file with `update_pull_request` and read it back.
-- Mark it ready only when every evidence item is present and CircleCI (`test` and
-  `no-session-links`) is green on the pushed commit. **Interim:** until
-  `.circleci/config.yml` is on `main`, no CircleCI job reports; the local runs of the
+- Mark it ready only when every evidence item is present and every CircleCI job that
+  reports (`test`, `lint`, `no-session-links`, `promotion-path`) is green on the pushed commit. **Interim:** until CircleCI reports a commit status or check run on the PR's head,
+  the local runs of the
   governance suite and the guard script, with their exit codes quoted in the PR, stand in
   for the green jobs (`AGENTS.md`, section 12).
 - **A stage gate that needs the owner's decision:** add a "Decision needed" section to the
@@ -172,8 +202,10 @@ PR, so the next fresh reviewer checks for it.
 
 **Merge gate.** Merge only when all of these hold:
 
-1. CircleCI `test` and `no-session-links` are green on the head you verified.
-   **Interim:** until `.circleci/config.yml` is on `main`, no CircleCI job reports. Then
+1. Every CircleCI job that reports (`test`, `lint`, `no-session-links`,
+   `promotion-path`) is green on the head you verified, re-run after the last change to
+   the PR's body, base or labels (CircleCI does not rebuild on those).
+   **Interim:** until CircleCI reports a commit status or check run on the PR's head (`AGENTS.md`, section 12),
    this item is replaced by the local runs, on that head, of the governance suite and
    the guard script (with `CIRCLE_PULL_REQUEST` set to the PR), their exit codes quoted
    in the PR, and the owner's go-ahead (item 5) must name this exception.
@@ -187,8 +219,10 @@ PR, so the next fresh reviewer checks for it.
 5. The owner gave the go-ahead for this merge, unless the owner has durably said
    otherwise. Tags and any external post need it too.
 
-**Squash-merge every PR**, pinning the verified head. The owner's standing rule is always
-squash; if a merge commit ever seems needed, ask the owner first. With the MCP
+**Squash-merge every feature PR**, pinning the verified head. The owner's standing rule is
+squash, with one exception (ADR-0021): promotion PRs and hotfix back-merges use a merge
+commit with a hand-written message (`.claude/rules/promotion-flow.md`). For any other merge
+commit, ask the owner first. With the MCP
 `merge_pull_request`, pass `merge_method: "squash"`, `expectedHeadSha` (the verified
 head sha), `commit_title` and `commit_message`; omitting `commit_message` makes GitHub fill
 in its default (the concatenated branch messages or the PR body). With `gh`:
@@ -203,7 +237,16 @@ trailers or the body's footer:
   `Co-Authored-By` trailers. Nothing else.
 
 After the merge, name the merged commit (the squash sha on `main`) in anything that
-outlives the PR, and re-run the session-link sweep on `main`'s new HEAD
+outlives the PR, record a roadmap step on its tracker with its evidence
+(`.claude/rules/roadmap-trackers.md`), and re-run the session-link sweep on `main`'s new HEAD
 (`CIRCLE_BRANCH=main bash .circleci/check_no_session_links.sh` on an up-to-date `main`).
 If `main`'s HEAD carries a link, stop and tell the owner at once. Never force-push `main`
 to remove it; only the owner decides how to repair pushed history.
+
+Then run the release suggestion on the up-to-date branch the PR landed on (`git fetch
+origin --tags` first, then `make release-check`; ADR-0024). If it prints `RELEASE
+SUGGESTED`, put the suggested version, the bump and its reason to the owner in one decision
+card or message, and cut it only with their go-ahead (`.claude/rules/promotion-flow.md`).
+If it lists merged PRs the changelog misses, add their lines in your next PR or tell the
+owner. The CircleCI `release-suggest` job prints the same notice but is passive: it never
+fails a build and nobody is told, so this step is what makes the suggestion reach the owner.

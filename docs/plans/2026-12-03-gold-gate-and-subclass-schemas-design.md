@@ -1,5 +1,9 @@
 # Subclass schemas, gold and silver labels, the gold gate and the labeling benchmark: design
 
+**Decision records:** [ADR-0009](../adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md), [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md), [ADR-0012](../adr/0012-the-gold-gate-and-the-labeling-benchmark.md); [ADR-0019](../adr/0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback.md) (specialists also get a prompt per subclass, section 4b)
+
+> **Amended 2026-12-04 for `contract` and `merger_agreement`.** `2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md` builds both classes' cores and subclass families from labels transformed from MAUD and CUAD, adds a family layer between core and subclass schemas, and adds two status words and ranks for transformed labels. Where this document differs for those two classes, that one wins.
+
 Status: approved by the owner (2026-12-03), after a builder check and the owner's answers to it.
 Decision records: ADR-0009 to ADR-0012 (`docs/adr/`). The build plan is
 `2026-12-03-gold-gate-and-subclass-schemas-plan.md`. The sandbox's
@@ -447,6 +451,8 @@ These are re-derived by the evidence report; the table is a proposal, not a prom
 | contract | parties, document_name, agreement_date, signatories | Labels are thin per subclass (core fields have 1 to 38 labels per subclass), so most subclasses equal the core |
 | corporate_record | entity_name, jurisdiction, effective_date | The six approved add-ons. subsidiary_list: exclude `effective_date`; add candidate `subsidiary_jurisdictions` (39 of 53) competes with `subsidiaries` under the one-add cap. indenture: `securities_series` (29 of 57) competes with `trustee` |
 | merger_agreement | parties, agreement_date, per_share_cash_amount, target_termination_fee, outside_date | all_stock: exclude `per_share_cash_amount` |
+
+**Amended 2026-12-04 (owner ruling).** rights_instrument `instrument_kind` is removed from the add-ons and has no field contract: it has silver values only (no gold or Hub label), fails the evidence rules, and many of its values hold a full title rather than the kind. The six approved add-ons below are now five. It can return through an admission once it has verified coverage and a kind-only relabel (`docs/handoff/2026-12-04-field-contracts.md`, ruling 4).
 
 Every core and add-on field gets a contract (approved design section 4): what it is, where the
 value comes from, what empty means and how it is normalised. The contracts are the single source

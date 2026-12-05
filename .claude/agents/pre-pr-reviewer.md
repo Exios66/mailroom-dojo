@@ -35,8 +35,8 @@ that were run.
    the working tree. A finding you could not reproduce is marked `UNCONFIRMED`.
 5. Grade each finding:
    - **BLOCKING:** wrong behaviour, data loss, a broken record or chain, a broken package
-     boundary, the original problem not solved, a session link or tool footer anywhere,
-     or evidence that does not hold up.
+     boundary, the original problem not solved, a session link or tool footer anywhere
+     (except the one exact tool footer line in a PR description, ADR-0021), or evidence that does not hold up.
    - **MAJOR:** a likely bug, a missing test for changed behaviour, a test that cannot
      fail, a false claim in docs or the PR description.
    - **MINOR:** clarity, naming, small inconsistencies.
@@ -96,7 +96,32 @@ past earlier multi-round reviews.
    why not. Synthesis claims match the docs and branch heads they cite; generated pages
    and graph exports were regenerated, never hand-edited; `make wiki-check` passes when
    `knowledge/` changed.
-12. **Lessons from bot reviews** (below): check each one.
+12. **Test effectiveness** (`.claude/rules/test-suite-upkeep.md`). Each new or changed test
+   names the behaviour or regression it guards and fails on a plausible mutation of it.
+   Flag near-duplicates that one parametrize table or property would cover, tests of
+   private helpers with no contract, tests that restate the implementation, and slow tests
+   with no stated reason. A deleted test names what still covers its behaviour.
+13. **File organization** (`.claude/rules/file-organization.md`). Each new file sits where
+   the rule's table puts it, under a full-word name a regular would guess. A new folder has
+   a layout-map line, and a README when that line does not explain it. A new module or
+   script starts with a docstring saying what it is for. A move or rename is its own
+   commit, and `git grep` on the old path finds no stale reference. Flag scratch files,
+   root clutter, `utils`-style names and drive-by moves.
+14. **Label work** (`.claude/rules/label-work.md`). Nothing reads, samples or decides on the
+   `heldout` split outside an owner-opened round, a milestone check or the owner-ruled
+   subclass replication check that `label-work.md` names (pooled evidence counts leave
+   held-out out since #78; the evidence bars and family member eligibility do too only once
+   #93 merges, so until then no verdict that turns on them is held-out-free); nothing calls a value
+   gold that neither a signed gate round nor the pinned `legacy_gold_reviews` made gold, and
+   every count or score names its tier; no new document text, filled review packet,
+   reviewer answers or queue of unpublished values is committed (snapshots of published
+   values are fine); a committed snapshot is not edited in place; a dated build names its
+   pinned inputs. n/a when the change touches no labels, schemas or gate material.
+15. **Roadmap trackers** (`.claude/rules/roadmap-trackers.md`). If the change is a step on
+   its roadmap tracker, the step was not owned by another thread in the tracker's live-work table,
+   and the PR description says what its tracker entry will record on merge (the step, the
+   evidence). A PR that claims a step done that its tracker does not list is a finding.
+16. **Lessons from bot reviews** (below): check each one.
 
 Return exactly this:
 
@@ -107,7 +132,7 @@ READY | FIX FIRST
 <model and effort you ran on>
 ## Checklist
 1. Claims against the code - checked: <how> | n/a: <why>
-… (one line for each of items 1 to 12)
+… (one line for each of items 1 to 16)
 ## Findings
 1. [BLOCKING|MAJOR|MINOR] [CONFIRMED|UNCONFIRMED] path:line - <defect>
    Probe: <command> -> <output that shows it>
@@ -139,9 +164,15 @@ each one. The orchestrator adds a line when a new one gets through
 - A PR body edited through a path that appends a tool footer with a session link (create,
   comment, reply, or the REST PATCH path in cloud sessions). Overwrite bodies only with the
   MCP `update_pull_request` tool, from a scratch copy, then read the body back. No hook can
-  see a footer appended server side.
-- A claim that CI runs a check it does not run yet (the guard script, the PR description
-  check, the governance tests), without "once the wiring follow-up lands".
+  see a footer appended server side. Where that tool is missing, the guard skips only the
+  one exact footer line in a PR description (ADR-0021); anything else keeps the PR a draft
+  until the owner removes it (`.claude/rules/pr-flow.md`, step 0).
+- A claim that CircleCI reported or passed, with no commit status or check run on that
+  head to show it (none reported on `main` as of 2026-12-04).
+- A claim that CI runs a check it does not run yet (`-n auto` for the package suites).
+- A feature PR whose base is `main` or `staging` after the ADR-0021 cutover (its base is
+  `develop`, or another feature branch when it is stacked), or a promotion PR merged by
+  squash.
 - A guard or report prints the text it matched into a public CI log. Name the commit, PR
   or file only.
 - A fact changed in one doc but not in the others that repeat it (counts, paths, commands,
@@ -161,3 +192,16 @@ each one. The orchestrator adds a line when a new one gets through
 - A shell pipeline under `set -o pipefail` that ends in `grep -q`: the writer can die of
   SIGPIPE and turn a match into a failure that reads as "no match". Capture the text
   first, or use `grep` without `-q` and discard its output.
+- A per-group figure copied from a pooled computation (one class taking a total computed
+  over every class's rows): each group then repeats the whole total. Check that a figure
+  reported per group is computed on that group's rows. Counts and totals over the same
+  population add up across the groups; rates and means do not (their pooled value weights each
+  group by its denominator), so check those groups' denominators and weights instead.
+- A generated or hand-written prompt whose framing contradicts its own per-field rules (a role
+  line that says every value comes from one printed line, while a field takes its value from
+  an attachment). Read each rendered prompt top to bottom for such conflicts.
+- A paragraph meant to close a parent list item, written right after a nested item with no
+  blank line: CommonMark folds it into the nested item, so "this bullet" points at the wrong
+  item when rendered. Render the changed list (`pandoc -f commonmark -t html`) and check.
+- A doc that states as done what an open PR will do (written "is", true only "once #N
+  merges"): check each such claim against the code on the base branch.

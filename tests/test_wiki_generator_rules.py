@@ -287,6 +287,16 @@ def test_clean_replaces_machine_paths_and_links() -> None:
     assert "0123abcd" not in text and "/project/" not in text and "https:" not in text
 
 
+def test_clean_strips_relative_markdown_links_to_their_text() -> None:
+    """Regression (#33's ADR and plan headers): a relative link copied into a wiki page breaks."""
+    gen = load_generator()
+    text = gen.clean("**Design:** [the master design](../specs/x.md) and [ADR-0011](0011-y.md#a).")
+    assert text == "**Design:** the master design and ADR-0011."
+    assert gen.clean("[site](https://example.org/a) [anchor](#here)") == (
+        "[site](https://example.org/a) [anchor](#here)"
+    )
+
+
 def test_unsafe_output_exits_2_names_the_page_and_writes_nothing(tmp_path: Path) -> None:
     # A file path is never rewritten, so a session link in a path reaches the safety scan.
     repo, env = make_repo(tmp_path, {"docs/" + DOT_AI + "/code/x.md": "# X\n\nPlain.\n"})

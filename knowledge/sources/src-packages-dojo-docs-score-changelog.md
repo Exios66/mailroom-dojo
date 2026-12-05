@@ -2,7 +2,7 @@
 title: Score changelog
 type: source
 created: '2026-11-18'
-updated: '2026-11-19'
+updated: '2026-12-05'
 status: draft
 author: llm
 generated: true
@@ -20,10 +20,14 @@ relations:
 
 # Score changelog
 
-Repository path: `packages/dojo/docs/score-changelog.md` (at `03fd30d`).
+Repository path: `packages/dojo/docs/score-changelog.md` (at `bb8414b`).
 
 First paragraph: Every way `mailroom_dojo` scores differently from the old Dojo (llm-dojo-scoring 0.30.1, commit `23f8234c`), and every old behaviour that looks wrong but was kept on purpose.
 
 ## Links (evidence in the repository)
 
+- [[labels-near-gold-2026-11-30-r4]] (backticked repo path)
 - [[pkg-dojo]] (names the package)
+- [[src-adr-0011-label-tiers-gold-ground-truth-silver]] (mentions ADR-0011)
+- [[src-plans-2026-12-03-core-extraction-schema-design]] (backticked repo path)
+- [[src-plans-2026-12-04-judge-band-per-class-design]] (backticked repo path)

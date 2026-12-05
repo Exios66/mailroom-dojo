@@ -1,33 +1,53 @@
 <!--
-An executive summary, never a transcript: no direct quotes of the requester, no names,
-handles, credentials or local paths. Never add a claude.ai link, a session trailer or a
-tool footer anywhere in this description (.claude/rules/pr-flow.md, step 0). For docs or
-stage-gate PRs, use a named template in .github/PULL_REQUEST_TEMPLATE/.
+Executive summary, never a transcript: no quotes of the requester, no names, handles,
+credentials, local paths or document text. No claude.ai link, session trailer or tool
+footer anywhere (.claude/rules/pr-flow.md, step 0). Docs-only or stage-gate PR: use a
+named template in .github/PULL_REQUEST_TEMPLATE/. Delete the hints you do not need.
 -->
 
-## Problem
+## Executive summary
 
-<!-- The issue, plan task or requirement (R1-R10) this PR answers, in your own words. Link the issue. -->
+<!-- Three lines at most: what changes, why now, and what a reviewer must decide. Link the issue or plan task (Fixes #N, Part of #N). -->
 
-## Change
+- **What:**
+- **Why:**
+- **Decision needed:** none
 
-<!-- What changed and why this approach. One concern per PR. Name the packages touched. -->
+## Blast map
+
+<!--
+Where this PR can break things, so review effort goes where the risk is. Fill each row; "none"
+is a claim. Risk: low (docs, tests), medium (code behind a test), high (record schema,
+scoring, labels, governance guard, anything a run or score reads).
+-->
+
+| Area | Touched | Risk | What a reviewer should check |
+|:--|:--|:--|:--|
+| Packages (`record`, `labels`, `dojo`, `desk`, `common`, `dictionaries`) | | | |
+| Config and labels (`config/`, `labels/`: hashed into runs) | | | |
+| Record schema or stored runs | | | |
+| Scores and gate numbers (Dojo output, reports) | | | |
+| Governance (`.claude/`, `.github/`, `.circleci/`, `tools/governance/`, bot configs) | | | |
+| Docs, ADRs, wiki (`docs/`, `knowledge/`) | | | |
+| Other repositories (sandbox, `llm-mailroom`, `llm-dojo-scoring`); "none" says why | | | |
+
+**Start review at:** `<file or function>`. **Safe to skim:** `<generated files, fixtures>`.
 
 ## Evidence
 
-<!--
-Proof that the change solves the problem above, taken on the final commit on a clean tree.
-See .claude/rules/evidence-contract.md. Quote real output; trim with … ; long output in <details>.
--->
+<!-- Taken on the final commit, on a clean tree (.claude/rules/evidence-contract.md). Quote command, exit code and summary line. Long output goes in <details>. -->
 
 Commit: `<short sha>`
 
-- **Tests:** `<each touched package's suite>` -> `<summary line>`
-- **Governance guards:** `PYTHONDONTWRITEBYTECODE=1 python -m pytest tools/governance/tests -q --import-mode=importlib -p no:cacheprovider` -> `<summary line>`
-- **Regression test (bug fixes):** `<test name>` fails before, passes after
-- **Failure detection (R8):** `<the deliberate mutation or injected fault, and the test that went red>`
-- **Lint, types and spelling:** `make lint` -> `<exit, last line>`; `make typecheck` -> `<exit, last line>`; `make spell` -> `<exit, last line>`
-- **Session links:** `CIRCLE_PULL_REQUEST=<this PR's URL> bash .circleci/check_no_session_links.sh` -> `<exit code>`; title and body read back after the last edit
+| Gate | Command | Result |
+|:--|:--|:--|
+| Tests | `<each touched package's suite>` | `<N passed …>` |
+| Failure detection (R8) | `<mutation or injected fault>` | `<test that went red>` |
+| Regression (bug fix) | `<test name>` | red before, green after |
+| Lint, types, spelling | `make lint`, `make typecheck`, `make spell` | `<exit codes, last lines>` |
+| Governance | `PYTHONDONTWRITEBYTECODE=1 python -m pytest tools/governance/tests -q --import-mode=importlib -p no:cacheprovider` | `<summary line>` |
+| Wiki (if `knowledge/` changed) | `make wiki-check` | `<exit, last line>` |
+| Session links | `CIRCLE_PULL_REQUEST=<this PR's URL> bash .circleci/check_no_session_links.sh` | `<exit>`; title and body read back |
 
 <details><summary>Raw output</summary>
 
@@ -38,40 +58,35 @@ Commit: `<short sha>`
 
 ## Not verified
 
-<!-- What you could not check and why (paid or real-model paths, network-only checks, surfaces you could not render). "Nothing" is a claim too. -->
+<!-- What you could not check and why (real-model or paid paths, network-only checks). "Nothing" is a claim too. -->
 
 ## Review log
 
-<!-- One review per PR; its fixes are verified, not re-reviewed. Name the model tier and effort. See .claude/rules/orchestration.md. The review also counts as the Opus review of any Sonnet or Haiku output. -->
+<!-- One fresh review per PR (.claude/rules/orchestration.md). -->
 
-- Review, fresh context (`pre-pr-reviewer` or `adversarial-reviewer`, `<model, effort>`, on `<sha>`): `<READY / FIX FIRST, or ACCEPT / ACCEPT WITH FIXES / REJECT>`, `<N>` findings (`<B>` BLOCKING, `<M>` MAJOR, `<m>` MINOR)
-- Fixes verified by the orchestrator: `<finding -> fix commit, red-then-green test (or, for a docs fix, the probe re-run), gates re-run on <sha>>` or `none needed`
-- Second review: `<not needed / reason (design change or more than about 150 lines), model, effort, result>`
+- Review (`pre-pr-reviewer` or `adversarial-reviewer`, model, effort, on `<sha>`): `<verdict>`, findings `<B BLOCKING / M MAJOR / m MINOR>`
+- Fixes verified on `<sha>`: `<finding -> commit, red-then-green test or probe re-run>` or none needed
+- Review bots (CodeRabbit, CodeAnt): `<valid findings fixed in <sha> / not valid, and why>`
 
-## Risks, rollback and follow-ups
+## Risks and rollback
 
-<!-- What could go wrong, how to undo it (usually: revert the squash commit), and any follow-up PR or issue. Short. -->
-
-## Cross-repo and downstream impact
-
-<!-- llm-mailroom, local-mailroom-sandbox, llm-dojo-scoring and their users keep shipping until cutover. Does anything here change what they must do? "None" and why. -->
+<!-- What could go wrong after merge, how to undo it (usually revert the squash commit), follow-ups. -->
 
 ## Squash-merge message
 
-<!-- Hand-written. Title: type(scope): summary (#N). Body: what and why, Fixes #N, optional Co-Authored-By. Nothing else. -->
+<!-- Hand-written: title type(scope): summary (#N); body what and why, Fixes #N, optional Co-Authored-By. Nothing else. -->
 
 ```text
 ```
 
 ## Checklist
 
-- [ ] Evidence above was taken on the final commit, on a clean tree
-- [ ] Every behaviour change has a test; every bug fix has a red-then-green regression test
-- [ ] The new tests can fail (a deliberate mutation or injected fault was shown to turn one red)
-- [ ] No test was skipped, deleted or loosened to get green; tests use `tmp_path`, not shared `/tmp` paths
+- [ ] Evidence taken on the final commit, on a clean tree
+- [ ] Every behaviour change has a test, and one was shown to fail (R8); no test skipped or loosened to get green, and any deleted test names what still covers its behaviour
 - [ ] Package boundaries hold; tuning lives in `config/` or `labels/`, not in code
-- [ ] Docs, `AGENTS.md`, `CLAUDE.md` and package READMEs match; every path, count and command named exists
+- [ ] Docs, READMEs and the wiki page for this change match; every path and command named exists
+- [ ] New files sit where `.claude/rules/file-organization.md` puts them; a new folder has a map line; a move updates every reference
+- [ ] `CHANGELOG.md` has this PR's line under `[Unreleased]`, with the PR link (ADR-0024)
 - [ ] No real model call, paid run or hosted write without the owner's go-ahead
-- [ ] Knowledge wiki: the page `.claude/rules/wiki-upkeep.md` names for this change is updated, or no wiki page is affected
-- [ ] No session links or Claude Code footers in commits or this description
-- [ ] Squash-merge message drafted above
+- [ ] Roadmap step: `<tracker #N and the step>`, not owned by another thread in its live-work table; on merge its tracker gets an entry (PR, squash sha, pinned links, gate evidence; `.claude/rules/roadmap-trackers.md`). Or: not a roadmap step
+- [ ] No session links or tool footers in commits, title or this description

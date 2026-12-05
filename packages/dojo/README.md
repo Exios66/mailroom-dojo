@@ -3,13 +3,13 @@
 The `mailroom_dojo` package: the pure scoring layers of the Mailroom Dojo, driven by a
 per-client **scoring profile**. It decides what "correct" means for one extracted field,
 one label or one document class. It holds no global state, reads no environment
-variable or clock, and opens no network connection. It depends on no other workspace
-package today (it may import `mailroom_record` and `mailroom_labels`; the label interface
-is structural, so no import is needed) and nothing from any engine or
-from `llm_dojo_scoring`.
+variable or clock, and opens no network connection. It imports `mailroom_common` (the
+threshold registry, strict YAML and JSON Lines, hashing), may import `mailroom_record` and
+`mailroom_labels` (the label interface is structural, so no import is needed today), and
+imports nothing from any engine or from `llm_dojo_scoring`.
 
 ```bash
-.venv/bin/pip install -e "packages/dojo[dev]"
+.venv/bin/pip install -e packages/common -e "packages/dojo[dev]"
 .venv/bin/python -m pytest packages/dojo/tests -q -n 4
 ```
 
@@ -32,10 +32,17 @@ from `llm_dojo_scoring`.
 | `field_scoring/row_variants.py` | the rules of a profile's row variants (documented-absent fields, type overrides, an unstated marker, a marker read from a fallback field). |
 | `field_scoring/trace_capture.py` | `capture_trace`: model-emitted `confidence` and `reasoning`, captured for the run log under the profile's `TraceCaptureOptions`, never scored. |
 | `field_scoring/extraction.py` | `score_extraction(profile, class_key, predicted, expected, ...)` → `ExtractionScoreResult` (field scores, overall score, judge-review fields, list scores, audits, trace). A plug-in scorer that returns anything but a finite number in `[0, 1]` raises `ScorerResultError`. |
+| `field_scoring/applicability.py` | the effective extraction schema a document is scored on (gold gate design, section 1), read through the structural `ScoringSchema` Protocol (the labels package's `EffectiveSchema` fits it; no import). `check_scoring_schema` refuses another class, an undeclared field, a type that differs from the profile (`SchemaMismatchError`) and a placeholder selection (`PlaceholderSchemaError`). With `score_extraction(schema=..., subclass=...)` a field outside it is not requested: listed in `not_requested_fields`, never scored or audited. The schema must be the one resolved for the document's labelled class and subclass (a schema for another subclass, an empty one or one naming a field twice is refused), so a misrouted document scores zeros. |
 | `classification/` | `ClassLabelSet.from_profile(profile)` and the classification metrics: `normalize_label`, `exact_match`, `accuracy`, `fbeta`, `per_class_stats`, `macro_accuracy`, `macro_prf`, `confusion_matrix`, `top_confusions`, `binary_metrics`, `class_distribution`. The class set, its match order and retired classes come from the profile. |
-| `measures/` | `Measure(value, n, cost_basis, label_status, method, ci=None, reason=None, subject=Subject(), provenance=None)`: an immutable number that carries its sample size, cost basis (closed vocabulary), label status, subject (agent, class, field) and provenance (the old provenance keys), validated when built, plus `comparability_problems` / `assert_comparable` (same method, subject, cost basis, label status and provenance; `vary` for the compared axis) and `combined_label_status`. `load_metric_table()` reads the metric table (`measures/metrics.yaml`, package data) into a `MetricTable` identified by `content_hash`; `MetricTable.check(measure)` applies the per-metric rules (unit range, whole counts, interval in range and around the value, labels required, cost basis, and a subject agent the row targets); `MetricTable.default_view(agent)` gives the agent's one default number. |
+| `measures/` | `Measure(value, n, cost_basis, label_status, method, ci=None, reason=None, subject=Subject(), provenance=None, label_tiers=frozenset())`: an immutable number that carries its sample size, cost basis (closed vocabulary), label status, label tiers (`gold`, `ground_truth`, `silver`; `label_tier` reads them as one tier, `mixed` or `none`; a labelled headline takes gold and ground truth only, else `SilverInHeadlineError`), subject (agent, class, field) and provenance (the old provenance keys), validated when built, plus `comparability_problems` / `assert_comparable` (same method, subject, cost basis, label status and provenance; `vary` for the compared axis) and `combined_label_status`. `load_metric_table()` reads the metric table (`measures/metrics.yaml`, package data) into a `MetricTable` identified by `content_hash`; `MetricTable.check(measure)` applies the per-metric rules (unit range, whole counts, interval in range and around the value, labels required, cost basis, and a subject agent the row targets); `MetricTable.default_view(agent)` gives the agent's one default number. |
 | `statistics/` | `bootstrap_ci`, `delta_significance` (unpaired), `wilson_ci`, `wilson_bounds`; calibration and risk: `clopper_pearson_upper`, `required_samples`, `cutoff_at_target`, `cross_fit_cutoffs`, `cutoff_for_precision`, `expected_calibration_error`, `brier_score`, `reliability_bins`, `auroc` (ranking power), `spearman`, and `calibration_by_group` (per agent and class). Paired run comparison, over `{document id: value}` mappings paired by id (unpaired documents refused unless `allow_unpaired=True`): `paired_bootstrap_delta` (per-document score differences) and `outcome_flip_test` (exact McNemar). Seeds are arguments; results are frozen dataclasses whose `to_dict()` is the old Dojo's dictionary. |
-| `labels_interface/` | structural Protocols (`LabelSource`, `ExpectedDocument`, `PresenceExpectation`) meant to match the labels package's shapes (tested with stand-ins; not yet checked against `mailroom_labels`, where `doc_class` and `content_sha256` may be None), `expected_values(...)` (keeps scorable fields only; refuses or flags unverified documents), and `hub_rows.py`, a reference adapter for Hub rows that is meant to move to `mailroom_labels`. |
+| `statistics/cost.py` | the threshold method's fit: `FitRow`, `Costs`, `doc_cost`, `cutoff_at_min_cost` (lowest mean cost in review units, ties to the higher cutoff, exact fractions), `cutoff_within_ceiling` (the cheapest cutoff within a review-share ceiling; one always exists, so the cross-fit flags where the ceiling binds and what it cost), `cross_fit_by_class` (per-class cutoffs with out-of-fold counts, rates and Clopper-Pearson bounds; `fitted`, `pooled`, `review_all` or `no_signal`) and `sweep` (one cost changed at a time). |
+| `statistics/band.py` | the judge band (judge band design, 2026-12-04): `Band`, `action` (where a band sends a row: archive, judge or review), `band_at_min_cost` (the cheapest `low <= high` pair in one sorted pass, ties to more review), `cross_fit_band` (per class and subclass, out of fold; a small subclass pooled only within its own class; `fitted`, `class_pooled`, `too_few`, `review_all`, `no_signal`, `judge_unreliable` when the judge's out-of-fold miss-rate bound is above the bar, or `judge_unproven` when it never missed but has too few out-of-fold passes, none included, to bring the bound under the bar; each subclass's result is a `BandFit`), `cross_fit_band_with_actions` (the same, plus each row's action, which the fit's projections count), `judge_quality` (each class's `JudgeQuality`: the judge's miss and false-alarm rates) and `sweep_band`. |
+| `statistics/signal_check.py` | the check before a cutoff is fitted: `rank_auroc` (exact Mann-Whitney, ties half), `hanley_mcneil_se`, `signal_check` (the one-sided lower bound) and `has_signal`. |
+| `fit.py` | `read_fit_rows`, `read_splits` (the split assignments every row is checked against), `fit`, `write_fitted` and `write_text_atomic` (fsynced temporary file, then a rename), `check` (moved inputs and a hand-edited body): from the registry, a rows file and the split assignments to the fitted document (see "The threshold fit" below). |
+| `fit_report.py` | `render_report`: the fitted document as a markdown report (provisional banner, class tables, projections, binding and breached review ceilings, sweep tables); no document id or text. |
+| `cli.py` | the `mailroom-dojo` console script: `mailroom-dojo fit` and `fit --check`. |
+| `labels_interface/` | structural Protocols (`LabelSource`, `ExpectedDocument`, `PresenceExpectation`) meant to match the labels package's shapes (tested with stand-ins; not yet checked against `mailroom_labels`, where `doc_class` and `content_sha256` may be None), `expected_values(...)` (keeps scorable fields only, with each field's status and tier; refuses or flags unverified documents), and `hub_rows.py`, a reference adapter for Hub rows that is meant to move to `mailroom_labels`. |
 
 ## The scoring profile
 
@@ -98,6 +105,20 @@ result.similarity_fallbacks      # every time an embedding backend's answer was 
 result.field_type_fallbacks      # unregistered types scored as name (only with unknown_field_types="score_as_name")
 ```
 
+To score on the document's effective schema and report tiers (G3), pass the schema of its
+true class and subclass and the tiers from its labels:
+
+```python
+schema = lineages.effective_schema(values.class_key, values.subclass)  # mailroom_labels
+result = score_extraction(profile, values.class_key, predicted, values.fields,
+                          schema=schema, subclass=values.subclass,
+                          expected_tiers=values.field_tier)
+result.not_requested_fields      # labelled fields outside the schema, never scored
+result.schema_warnings           # set when the subclass has no lineage and the class core was used
+result.label_tiers               # the tiers a Measure built from overall_score rests on
+result.overall_by_tier           # {"gold": ..., "ground_truth": ..., "silver": ...}: silver kept apart
+```
+
 With `field_types=None` the class's field types come from the profile; an explicit map
 is used as given (it also opts retired and accepted-unscored keys back in). An
 unregistered type in a caller's map raises `UnknownFieldTypeError`; an expected key with
@@ -143,6 +164,104 @@ without a version bump fails a test.
 `tests/fixtures/measures/old_metric_registry.json`, which
 `scripts/capture_old_metric_registry.py` captures from an old checkout (commit recorded in
 the file); the tests never read an old checkout.
+
+## The threshold fit
+
+`mailroom-dojo fit` fits every cutoff the threshold registry (`config/thresholds.yaml`) names
+under `fitted`, from a rows file, and writes `config/thresholds-fitted.yaml` (threshold method
+design, section 3; predecessor lessons design, L3). The rows file is JSON Lines, one object per
+document and decision point, with exactly the `FitRow` keys: `doc_id`, `doc_class`, `score`,
+`archive_wrong`, `missed_key_fields`, `spend_usd`, `scorable`, `label_tier` (`gold`,
+`ground_truth` or `silver`), `split` and `decision_point` (a fitted id without `fitted.`).
+A row at a judge band decision point (`fit: cost_min_band`, today `route.judge_band`) also needs
+`doc_subclass` (a token), `judge_pass` (the judge's verdict) and `judge_spend_usd`; a cutoff row
+may leave them out, and an absent one is left out of the rows hash.
+Until the outcome layer (D6) produces these rows from sealed records, they come from a file.
+
+```bash
+mailroom-dojo fit --rows <rows.jsonl> [--registry config/thresholds.yaml] \
+    [--splits config/clients/mailroom-dataset/splits/runbook-v2/assignments.jsonl] \
+    [--labels-manifest <manifest>] [--out config/thresholds-fitted.yaml] [--report <report.md>]
+mailroom-dojo fit --check --rows <rows.jsonl> [--labels-manifest <manifest>]   # exit 1: a moved input or a hand edit
+```
+
+- **What it refuses.** A row labelled silver (fitting reads gold and ground truth only,
+  ADR-0011), a row whose `split` is not `calibration` (the fit reads the calibration set only, owner
+  ruling Q3; dev is kept for admissions and held-out for release), and a row whose document the split assignments
+  (`--splits`, by default the committed runbook-v2 `assignments.jsonl`, with every
+  `<set>-retired.ids` beside it) put in another set (dev and held-out included), leave out, or list as
+  retired, named by its row number, never its id: no test or held-out row is fitted, and the
+  assignments file is read only to refuse them. A row's `label_tier` is trusted as the rows file
+  gives it: no label snapshot is checked against yet, and `--labels-manifest` only hashes the
+  manifest into the inputs. Also refused: a row with an unknown or missing key (named only when it is a token), a value of the wrong type
+  or past the float range, an integer score a float cannot hold exactly (past 2**53), a `doc_class`, `split` or `decision_point` that is not a token
+  (`[a-z0-9][a-z0-9_.-]*`), a `doc_id` that is not UTF-8 text, a row nested too deeply to read, a
+  document given twice at one decision point, and a decision point the registry does not hold,
+  each with its count or row number. A registry value outside its domain (a cost or sweep value
+  below 0, `dollars_per_review` not above 0, `folds` below 2, `spend_bootstrap_resamples` below
+  1 or above 100000 (a memory guard: one mean is held per draw), `confidence` outside [0.5, 1), the
+  ceiling or the AUROC floor outside [0, 1]) is refused naming the entry, and a fit whose numbers
+  would not be finite (spend near the float maximum) naming the decision point. Every refusal
+  is exit 2 with a message; an input error no check names prints only its kind, never the raw
+  input. An `--out` or `--report` that names an input file (`--rows`, `--registry`,
+  `--labels-manifest`, `--splits` or a retired list beside it) or the other output is refused
+  before anything is written, and a registry whose bytes change while the fit reads it is refused, so the recorded hash is
+  always that of the settings used.
+  The report is rendered before either file is written, and a rewritten file keeps the
+  old one's mode (`0644` when new).
+- **Per class.** The signal check first: the AUROC of the score for "safe to archive" (not a
+  wrong archive, no missed key field) and its one-sided lower bound (from the larger of the
+  Hanley-McNeil error and the no-signal (null) error, at `method.confidence`); a bound not above
+  `method.signal_min_auroc_lower`, or no AUROC at all, gives `no_signal` and no cutoff. Then the cheapest cutoff within `policy.review_ceiling_share`,
+  cross-fitted over `method.folds` with `method.seed`; below `method.min_documents` a class takes
+  the pooled cutoff; a class with nothing safe to archive, or whose cutoff archives none of its
+  safe rows, is `review_all` (safe has the signal check's meaning throughout). The basis and the
+  signal check use all the class's fitting rows (every class's when pooled); when that check
+  fails every row is reviewed in every fold (a cautious direction, so those figures are not
+  strictly out of fold); when it passes each fold is also gated on its own training rows, and a
+  fold whose training rows fail it reviews its held-out rows.
+- **Per class and subclass, at a judge band point** (`docs/plans/2026-12-04-judge-band-per-class-design.md`).
+  Archive at or above `high`, judge from `low` up to `high`, review below `low`, cut to
+  minimise exact cost, cross-fitted like the cutoff. A subclass below `method.min_documents`
+  takes its own class's pooled band when `policy.judge_band_class_pool` is 1 (never another
+  class's), else reviews all (`too_few`); a pooled subclass whose own out-of-fold judge misses
+  per pass are above the bar takes the pool's judge-free band (`judge_unreliable`, owner
+  decision 2026-12-04). The signal check runs first, on all the fitting rows,
+  and gates each fold on its own training rows as for the cutoff; a band whose judge's
+  out-of-fold miss rate per pass has no upper bound (no pass) or one above
+  `policy.judge_max_miss_rate_upper` loses its judge step (`judge_unreliable` after a miss,
+  `judge_unproven` with none). That bar, too, is decided on all the fitting rows (a cautious
+  direction: when it fails no fold judges), and when it passes each fold keeps its judge step
+  only when its own training rows prove the bar in an inner cross-fit, so a held-out row's
+  label never grants its own fold the judge step. Out: the band's rates with the judge's miss and
+  false-alarm rates and the missed-field rate per archive (on the score or passed by the judge),
+  `judge_quality` per class, and judge calls per million beside the flagged reviews, QA spot
+  checks, human reviews and spend (a band's reviews, below `low` or flagged by the judge, go to a
+  person, and its archives draw spot checks), and the review load of every subclass whose final band reviews everything (`no_signal`,
+  `too_few`, `review_all`, or a band with neither cutoff whatever its basis), largest first.
+  The bar is applied only to a band that judges (`low != high`). The band's policy is read, and listed, only when a band point has rows.
+- **Out.** Out-of-fold counts and rates with bounds (the wrong rate and the missed-field rate,
+  the share of archives that missed a key field, each per archive; the review rate per
+  document), the signal check, every binding review ceiling (with the extra wrong archives and
+  cost it forced; a pooled class is flagged only when the move changed one of its rows) and every
+  breach, and projections per million documents over every row, unscorable ones included,
+  labelled as projections from the fitted rows: flagged reviews (no spot checks), QA spot checks
+  (archived documents times `policy.desk.sample.rate`), human reviews (flagged plus spot checks)
+  and model spend, with upper bounds. At a cutoff point whose documents below the cutoff do not
+  go to a person (one not in `HUMAN_REVIEW_POINTS` in `fit.py`, which lists
+  `route.archive_cutoff`; `route.judge_band` was one while it was fitted as one cutoff) the first
+  counts documents below the cutoff and the spot-check and human-review figures are null; a band
+  point always projects human reviews. Each decision point's projections count its own rows, so
+  two points' figures are never added up: with two or more fitted points the file carries
+  `projection_overlap` (the documents with rows at more than one) and the report says so. Also the
+  sweep over every provisional cost, the sha256 of the registry, the rows (order-independent),
+  the split files, the fit code and the labels manifest, per fitted id and class the gold and
+  ground-truth row counts every number rests on (`rows_by_tier`), and `body_sha256`, the hash of
+  the file's own body, so `--check` reports a hand edit (`edited:`, exit 1). The same inputs give
+  the same bytes.
+
+The fitted file is written only by the command, never by hand; none is committed until there are
+real calibration rows. Tests call `mailroom_dojo.cli.main(argv)` directly.
 
 ## Tests
 

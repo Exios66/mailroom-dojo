@@ -1,8 +1,8 @@
 """Package boundaries of mailroom_dojo: one-way dependencies, no globals, no environment, no network.
 
 The Dojo may import the standard library (minus network, process and thread
-modules), its declared third-party dependencies, itself, ``mailroom_record`` and
-``mailroom_labels``. It never imports an engine or launcher, nor the old
+modules), its declared third-party dependencies, itself, ``mailroom_common``,
+``mailroom_record`` and ``mailroom_labels``. It never imports an engine or launcher, nor the old
 ``llm_dojo_scoring``. The check walks the source with :mod:`ast` (static imports,
 relative imports, ``importlib.import_module``/``__import__`` calls), then imports
 every module in a fresh interpreter and inspects ``sys.modules``. Each check has a
@@ -25,8 +25,8 @@ SOURCE_FILES = sorted(SOURCE_ROOT.rglob("*.py"))
 
 #: Third-party distributions' import names the Dojo may use (pyproject dependencies and extras).
 THIRD_PARTY = {"dateutil", "jellyfish", "numpy", "scipy", "yaml", "sentence_transformers"}
-#: Workspace packages the Dojo may import (record and, once it lands, labels).
-WORKSPACE_ALLOWED = {"mailroom_dojo", "mailroom_record", "mailroom_labels"}
+#: Workspace packages the Dojo may import (common for the threshold registry, record and labels).
+WORKSPACE_ALLOWED = {"mailroom_dojo", "mailroom_common", "mailroom_record", "mailroom_labels"}
 #: Standard-library modules that reach the network, spawn processes or threads, or read secrets.
 STDLIB_FORBIDDEN = {
     "socket",
@@ -204,7 +204,7 @@ def test_the_checks_catch_each_violation(tmp_path):
         "def f():\n"
         "    global CACHE\n"
         "    return os.environ['KEY'], os.getenv('KEY')\n"
-        "import mailroom_record, mailroom_labels, yaml, json\n"
+        "import mailroom_common, mailroom_record, mailroom_labels, yaml, json\n"
     )
     problems = boundary_problems(bad, package_depth=1)
     joined = "\n".join(problems)
@@ -227,7 +227,9 @@ def test_the_checks_catch_each_violation(tmp_path):
         "module-level mutable ['SEEN']",
     ):
         assert expected in joined, expected
-    assert not any(word in joined for word in ("mailroom_record", "mailroom_labels", "yaml", "json"))
+    assert not any(
+        word in joined for word in ("mailroom_common", "mailroom_record", "mailroom_labels", "yaml", "json")
+    )
     assert len(problems) == 16
 
 
@@ -291,5 +293,6 @@ def test_declared_dependencies_respect_the_direction():
         "pytest_xdist",
         "hypothesis",
         "mailroom_record",
+        "mailroom_common",
     }
     assert runtime <= THIRD_PARTY

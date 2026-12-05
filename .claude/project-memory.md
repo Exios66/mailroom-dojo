@@ -1,0 +1,108 @@
+# Project memory
+
+A running catalog of what agents working in this repository need to know and cannot read
+off the code: the owner's standing preferences, rulings and their status, gotchas, and where
+to find the open work. Read it at the start of any task here, alongside the knowledge wiki. It is a memory, not a source of truth: the docs, ADRs, issues and code it
+points to win, so check a line against its source before you act on it.
+
+Last updated: 2026-12-05, at `origin/main` 6c1112b.
+
+## Goal
+
+The current push (owner, 2026-12-04, project chat; the trackers carry the roadmap): finish
+the next labeling pass, record its review and clarification rounds on the label repair
+tracker (#25), and feed the results into the core entity extraction schema design (#21;
+`knowledge/synthesis/syn-core-extraction-schemas.md`).
+
+## Standing preferences (owner)
+
+- **Specialist prompts come only from the trimmed core schemas**: the strongest-signal and
+  business-critical fields, generated from the schemas and field contracts. Never reuse the
+  oversaturated field sets or prompt artifacts of `local-mailroom-sandbox`. (Proposed as
+  ADR-0018 and ADR-0019 in PR #32, not on `main` yet.)
+- **A design change gets an ADR.** Any change against a committed design doc is filed under
+  `docs/adr/`. Designs are split into current (`docs/plans/`) and archived
+  (`docs/plans/archive/`), and each names its ADRs (PR #33, `docs/plans/README.md`,
+  `docs/adr/README.md`). Take the next ADR number free across every branch, not only `main`.
+- **Parallel agents work here.** Check open PRs, drafts included, before you start and again
+  before you push (`.claude/rules/parallel-work.md`).
+- **Progress goes on the roadmap tracking issues** (#21 schemas, #25 labels, #37 MCP gateway,
+  #52 Dojo refactor, #70 agent development loop), by editing the body (`.claude/rules/roadmap-trackers.md`). The tool
+  footer a body write leaves is handled as that rule says (see "Gotchas").
+- **Hand-write every squash message** (title ending in `(#N)`, a short body); never take
+  GitHub's default. Squash is the rule today; merge commits come only with the promotion
+  pipeline, after PR #63 merges and the owner's cutover creates `develop` (see "In flight").
+- **Ask before pushing or opening a PR** unless the owner's request already says to
+  (`.claude/rules/pr-flow.md`, opening paragraph).
+- **Fallback work** when every open step is owned by another thread (owner, 2026-12-04,
+  project chat; no repo record): align the generator in the separate `ideal-claims-machine`
+  repository (outside this workspace) to fill the insurance label gaps, or the MCP gateway
+  (tracker #37 and its live-work table; designs in PR #17 and, on `main`,
+  `docs/plans/2026-12-04-mailroom-mcp-gateway-design.md`).
+
+## Rulings (status as of the date above)
+
+| Ruling | Status | Where |
+|:--|:--|:--|
+| `heldout_min_labelled` 10 | Kept as the current default (owner, 2026-12-04; stated in the project chat, no repo record yet) | `config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml` |
+| `family_member_quorum` 0.67 | Kept as the current default (as above) | same file |
+| Insurance auto `adjuster` stays `proposed`, out of the auto schema, until the owner signs off its rationale (an agent never signs) | Kept as the current default (as above) | PR #29, `docs/handoff/2026-12-04-schema-lineages.md` |
+| Sign-off format: `signed_off: YYYY-MM-DD`, date only, as the code takes it; the PR #22 plan's initials plus date is not adopted | Kept as the current default (as above) | PR #29, `packages/labels/src/mailroom_labels/extraction_schema.py` |
+| Owner review outside a gate round counts as silver (#25, ruling 2) | Pending the owner's confirmation; repository rules already read it as silver | #25, `.claude/rules/label-work.md` |
+| Promotion-candidate rule (#25, ruling 1) | Pending | #25 |
+| Subclass adds keep the held-out replication test, the one sanctioned held-out use (owner, 2026-12-04) | Settled; the rule text is in `.claude/rules/label-work.md` (#69). Held-out also leaves the pooled evidence counts (owner, 2026-12-04; #78) and the evidence bars and family member eligibility (owner, 2026-12-05; #93) | #25, `config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml` |
+| Drop `instrument_kind` from the sandbox's core field list (#25, ruling 3) | Pending | #25 |
+| A dedicated changelog under semantic versioning, an automatic release suggestion from a count of changes since the last release, and v0.0.1 as the first pre-release (owner, 2026-12-05) | Settled; ADR-0024 | `CHANGELOG.md`, `config/release/policy.json`, `scripts/suggest_release.py` |
+| Review tiers for agent work (D1 to D5, owner, 2026-12-05): a Sonnet first pass on every code PR and on docs or rule PRs over about 500 lines; `adversarial-reviewer` is the one required Opus review on every PR, fed the first pass's PASS or FAIL per checklist item with its probe (Opus spot-checks one PASS item per PR); raw agent telemetry in the project's private files, recomputable aggregates in the repository; two weeks of measuring before any alarm band; ADR-0022 for D1 and D2 | Decided; not built (rollout A1 to A6 on #70); today's rules still apply until A2 lands | PR #72, `docs/plans/2026-12-04-agent-development-loop-design.md` section 12 |
+
+## Gotchas
+
+- **The PR body footer.** From a cloud thread, every PR or issue body write through `gh api`
+  (and every other route through the cloud proxy) gets the tool's footer appended server
+  side; no API call removes it, and a body PATCH may be refused outright. Write the body once
+  from a scratch file. **The binding rule today** is `.claude/rules/pr-flow.md` step 0 and
+  `CLAUDE.md` ("Hard rules"): keep the PR a draft, ask the owner to delete the footer by
+  hand, and never mark it ready or merge it while the footer is there; tracker issues follow
+  `.claude/rules/roadmap-trackers.md`. It must never reach a squash message. **Coming:** the
+  owner chose on 2026-12-04 to accept that exact footer line in PR descriptions; ADR-0021
+  (PR #63) adds the guard exemption and brings those rule files in line, for PR descriptions
+  only, once #63 merges. An owner statement that the footer may also stay on issue bodies has
+  no repository record yet (project chat, 2026-12-04); until one exists, follow the rule.
+- **CircleCI does not report yet**, so the interim merge gate applies (`AGENTS.md`,
+  section 12).
+- **Inputs outside this repository**: the rc.19 label table is not in this repository; it
+  lives in `mailroom-issues` at the commit `docs/label-roadmap/2026-12-04/README.md` pins.
+  Say so rather than guess its contents (`.claude/rules/label-work.md`, "Snapshots and dated
+  working folders").
+
+## In flight
+
+This file does not track status. The status of record is the trackers' "Live work: in
+progress, do not start" tables (#21 schemas, #25 labels, #37 MCP gateway, #52 Dojo
+refactor) and the #45 evidence map (shipped work with its PR and squash commit, open work
+with its owner); `.claude/rules/roadmap-trackers.md` (on `main` since #34, `dde66ba`) says
+how to read and claim them. Check GitHub's open PRs too (`.claude/rules/parallel-work.md`).
+
+One coming rule change a newcomer should know about: the **promotion pipeline (ADR-0021:
+accepted on the branch of PR #63, which is not merged; `docs/adr/README.md` on `main` reserves
+0021 for it; the owner's cutover has not happened)** would land feature PRs on
+`develop`, then promote `develop` to `staging` to `main` by merge commit, with hotfixes into
+`main` only under the owner's `hotfix` label. None of this applies until PR #63 merges and
+the owner's cutover creates `develop` (`git ls-remote origin refs/heads/develop` prints a
+line); until then base work on `origin/main` and squash-merge.
+
+## Updating this file
+
+- **When:** in the same PR as the change it records (a ruling made or settled, a preference
+  stated, a gotcha found, a PR merged that changes a line here), or in a small PR of its own.
+- **How:** edit the line in place and keep it short; give every fact its source (an issue, PR,
+  ADR, commit or file) and every ruling its date. Move the "Last updated" line to the
+  `origin/main` commit you checked. Once a fact is recorded on `main` in a rule, ADR or doc,
+  shrink its line here to a pointer. Delete lines that are no longer true; git keeps the
+  history. Stay under about 150 lines.
+- **Never** put secrets, people's names or handles, document text, label values, machine
+  paths or any session link here (`CLAUDE.md`, "Hard rules"). Say "the owner".
+- **Conflicts:** two threads often edit this file at once. Keep both sides' lines, re-check
+  each against its source, and keep the newest "Last updated".
+- The project's cloud memory store, where one exists, is a separate copy for that tool; this
+  file is the one every agent and tool can read.

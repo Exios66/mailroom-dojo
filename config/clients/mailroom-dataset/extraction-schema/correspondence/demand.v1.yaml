@@ -9,7 +9,7 @@ version: 1
 family: null
 base:
   id: correspondence/core@v1
-  sha256: 28471911b9792dfdaf7daab26ef291be45f33bb4c836ec9ac640521f234010a7
+  sha256: 467bdd149c7f1c8de44e08a869716ce67fb244f28dc3d2e7c1c8dfc96b617aef
 hash: c6bbed868eadb1d4450ef73cf0a70997f32b556d5caf2e7efed8696bf3d2dabd
 selection_status: selected
 derived_from:
@@ -18,8 +18,8 @@ derived_from:
     class_sha256: 0dc71b8616d55f0996235b8445a4e18b308782479c274f69206c231ababf8bf6
   derivation_rules:
     name: derivation-rules.yaml
-    sha256: a277affde848c01d8865b3d803e1c685726c8cdfbd3f9d0971119a86677aea21
-    version: 2026-12-04.1
+    sha256: 96d638c659fed96e726310e2351c018617cbe99ce77ad54ee8538aa566365a7e
+    version: 2026-12-04.3
     status: provisional
 exclude: []
 add: []
@@ -47,7 +47,10 @@ candidates:
   - unconfirmed_by_truth
   - heldout_share_gap
   - heldout_lift
-  - no_contract
+  - unstable
+  - no_rationale
+  - not_signed_off
+  stability: 0.0
   evidence:
     labelled: 66
     valued: 34
@@ -56,3 +59,5 @@ candidates:
       ground_truth: 0
       silver: 34
     valued_dev: 10
+    labelled_heldout: 23
+    valued_heldout: 10

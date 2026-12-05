@@ -13,8 +13,8 @@ derived_from:
     class_sha256: 7f0f7f2698ce66deaa03dfddd6be0ce1f87cfd0b42f86a674c75fbc15390af69
   derivation_rules:
     name: derivation-rules.yaml
-    sha256: a277affde848c01d8865b3d803e1c685726c8cdfbd3f9d0971119a86677aea21
-    version: 2026-12-04.1
+    sha256: 96d638c659fed96e726310e2351c018617cbe99ce77ad54ee8538aa566365a7e
+    version: 2026-12-04.3
     status: provisional
   evidence_rules:
     name: evidence-rules.yaml
@@ -23,10 +23,13 @@ derived_from:
     status: provisional
   contracts:
     name: contracts.yaml
-    sha256: null
+    sha256: e8ddc9357229c5e7ba46e6f51f35c7a72d7185116b407beb5162e10a349b41c0
+  subclass_names:
+    name: subclass-names.yaml
+    sha256: 421bf3a4ceda9d7c54a564688c63afd42acda42a6b98d3f800a404c2b4a0a8cc
   evidence_report:
-    name: field-evidence-2026-12-03.json
-    sha256: be89d72cf3423bd5463829cf7a2eb2c8f70fe5f7d846ce4ec97c2f365077e677
+    name: field-evidence-2026-12-04.json
+    sha256: 56b717b96cbd04b01f9a5f7eccb433bcfba3150d324793db1b301d281882df76
 fields:
 - name: entity_name
   type: name

@@ -6,3 +6,12 @@ __pycache__/
 build/
 dist/
 .hypothesis/
+
+# Local evidence captures (screenshots, recordings); never committed
+.evidence/
+
+# Label campaign working file: holds raw label values, never commit
+docs/label-roadmap/**/silver_promotion_queue.csv
+
+# Jupyter checkpoints of the notebooks under docs/notebooks/
+.ipynb_checkpoints/

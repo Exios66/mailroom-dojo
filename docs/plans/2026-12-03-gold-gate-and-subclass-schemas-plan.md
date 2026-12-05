@@ -1,5 +1,7 @@
 # Plan: subclass schema lineages, label tiers, the gold gate and the labeling benchmark
 
+**Decision records:** [ADR-0009](../adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md), [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md), [ADR-0012](../adr/0012-the-gold-gate-and-the-labeling-benchmark.md).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:subagent-driven-development
 > (recommended) or superpowers:executing-plans to build this plan step by step. Each step is one
 > pull request. Read `docs/plans/README.md` first.
@@ -23,8 +25,8 @@ leaves its steps 0.1, 0.2, 0.3, 1, 2 and 5 as written. The sandbox's half is
 
 ## Global constraints
 
-- Every number is a policy entry in `config/thresholds.yaml` (threshold method), `status:
-  provisional`: `audit_rate` 0.10, `audit_min_per_class` 59, `audit_stratum_min_cells` 5,
+- Every number is a policy entry in `config/thresholds.yaml` (threshold method), `provisional:
+  true`: `audit_rate` 0.10, `audit_min_per_class` 59, `audit_stratum_min_cells` 5,
   `audit_rate_on_fail` 0.30, `gate_wrong_accept_upper_95` 0.05, `subclass_exclude_valued_share`
   0.10, `subclass_min_docs` 10, `subclass_max_adds` 1. No such number in code.
 - Tier map: `gold: [gold]`, `ground_truth: [hub]`, `silver: [interim, near_gold, staged]`.
@@ -143,6 +145,20 @@ Evidence: the derived lists per class and subclass with every excluded, added an
 and its rule; each lineage file's hash; the mutation output.
 
 ### G3: the Dojo enforces subclass schemas and reports tiers (Dojo)
+
+> **Build note (2026-12-04, builder's call, confirmed by the owner the same day).** G3 was built without copying the
+> schemas into the scoring profile. `FieldSpec.subclasses` and `scoring.yaml` are unchanged; the
+> Dojo instead takes the document's effective schema as an argument
+> (`score_extraction(schema=...)`), read through a structural Protocol that the labels package's
+> `EffectiveSchema` satisfies, and checks it against the profile (same class, selected, every field
+> declared with the same type). Reasons: one source of truth for applicability (ADR-0009, no
+> generated copy to drift), the schema id and hash travel with every scored result, and the old
+> parity corpora are untouched because applicability is opted into per call. The scoring
+> profile's content hash therefore does not change. Placeholder schemas are refused. The per-tier
+> `*_vs_gold` rows of `measures/metrics.yaml` are left to a follow-up (G3b); the headline rule is
+> enforced in `MetricTable.check` now. The Files, Tests and Evidence lines below are the
+> original plan; where they name `FieldSpec.subclasses`, a regenerated `scoring.yaml`, the
+> `*_vs_gold` rows or a profile hash change, this note supersedes them.
 
 Files: `packages/dojo/src/mailroom_dojo/profile/` (`FieldSpec.subclasses` filled from the
 effective schemas; an exclude form), `field_scoring/` (a field outside the document's effective

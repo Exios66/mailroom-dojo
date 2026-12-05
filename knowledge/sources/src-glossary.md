@@ -2,7 +2,7 @@
 title: Glossary
 type: source
 created: '2026-11-18'
-updated: '2026-11-18'
+updated: '2026-12-04'
 status: draft
 author: llm
 generated: true
@@ -12,10 +12,6 @@ tags:
 bibkey: mailroomdojo-2026-glossary
 repo_path: docs/glossary.md
 relations:
-- target: planned-engine
-  type: mentions
-  confidence: inferred
-  because: phrase 'the engine' appears 5 time(s); no import name
 - target: planned-launcher
   type: mentions
   confidence: inferred
@@ -144,7 +140,7 @@ relations:
 
 # Glossary
 
-Repository path: `docs/glossary.md` (at `03fd30d`).
+Repository path: `docs/glossary.md` (at `bb8414b`).
 
 First paragraph: Terms used across the Mailroom workspace. Each entry names the source it is taken from.
 
@@ -159,3 +155,4 @@ First paragraph: Terms used across the Mailroom workspace. Each entry names the 
 - [[req-r5]] (requirement reference)
 - [[req-r6]] (requirement reference)
 - [[req-r9]] (requirement reference)
+- [[src-adr-0011-label-tiers-gold-ground-truth-silver]] (mentions ADR-0011)

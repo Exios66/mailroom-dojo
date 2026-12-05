@@ -2,7 +2,7 @@
 title: 'R2: Entity extraction quality is CRITICAL'
 type: concept
 created: '2026-11-18'
-updated: '2026-11-18'
+updated: '2026-12-04'
 status: draft
 author: llm
 generated: true
@@ -15,7 +15,7 @@ relations:
   type: involves
   confidence: extracted
   because: 'spec table: R2 lists ''Dojo (per-field reports), prompts, engine'''
-- target: planned-engine
+- target: pkg-engine
   type: involves
   confidence: extracted
   because: 'spec table: R2 lists ''Dojo (per-field reports), prompts, engine'''

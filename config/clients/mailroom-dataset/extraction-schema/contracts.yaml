@@ -1,0 +1,629 @@
+# Field contracts of the mailroom-dataset client: what each extraction field means, where its
+# value comes from, what an empty answer means and how a value is normalised, with the known
+# failure patterns as lessons that each name their source (core extraction schema design,
+# section 4; gold gate design, sections 4a, 4b and 6; plan step G5).
+#
+# One contract per core and add-on candidate field. The labeler and reviewer prompts are
+# generated from this file, never hand-assembled, so a convention cannot differ between them.
+# The evidence rules read only `scale` (evidence-rules.yaml, needs_contract); everything else is
+# read by mailroom_labels.contracts.load_contracts, which checks every field, type and subclass
+# against the client profile.
+#
+# Sources were read and summarised in our own words. A few short rules and generic legal
+# drafting formulas are quoted where a source states them, and every example drawn from a real
+# document was replaced by a synthetic one. A test checks that no six-word run of this text
+# appears in a near-gold evidence span, apart from three named drafting formulas. Sandbox lessons
+# are from the pinned commit below; the mislabel catalogue of the sandbox's workflow repair (S2)
+# does not exist yet, and its patterns are added here as lessons when it lands.
+#
+# Corporate rights_instrument `instrument_kind` has no contract: the owner removed it from the
+# add-on candidates on 2026-12-04 (see the rulings source). It can return through an admission.
+#
+# Status: provisional until the owner approves the wording. Text marked "Guess:" in an open
+# question is an inference from the labels, not from a written rule.
+schema: mailroom-labels/field-contracts/v1
+version: "2026-12-04.7"
+status: provisional
+design: docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md
+sources:
+  guide:
+    repository: Exios66/local-mailroom-sandbox
+    commit: efb11c55dea497bb1a402ab3201395f3fd945b68
+    path: docs/gold-labels/LABELING_GUIDE.md
+  playbook:
+    repository: Exios66/local-mailroom-sandbox
+    commit: efb11c55dea497bb1a402ab3201395f3fd945b68
+    path: docs/gold-labels/NEAR_GOLD_PLAYBOOK.md
+    note: Repair lessons and admission checks
+  vetting:
+    repository: Exios66/local-mailroom-sandbox
+    commit: efb11c55dea497bb1a402ab3201395f3fd945b68
+    path: docs/EXTRACTION_GATE_VETTING.md
+    note: Dataset and GT limitations, and their patches
+  gate_rules:
+    repository: Exios66/local-mailroom-sandbox
+    commit: efb11c55dea497bb1a402ab3201395f3fd945b68
+    path: config/decisions/extraction_gate_v1.3.0.yaml
+    note: fields and subclass_fields of insurance_claim
+  hotfixes:
+    repository: Exios66/local-mailroom-sandbox
+    commit: efb11c55dea497bb1a402ab3201395f3fd945b68
+    path: docs/scoring-hotfixes.md
+  registry:
+    repository: Exios66/local-mailroom-sandbox
+    commit: efb11c55dea497bb1a402ab3201395f3fd945b68
+    path: config/extraction/subclass_schemas.json
+    note: entity description and where strings of corporate subclass fields
+  core_design:
+    repository: Exios66/mailroom-dojo
+    path: docs/plans/2026-12-03-core-extraction-schema-design.md
+  gold_gate_design:
+    repository: Exios66/mailroom-dojo
+    path: docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md
+    note: section 1, the derivation rules and their examples
+  near_gold_r4:
+    repository: Exios66/mailroom-dojo
+    path: labels/near-gold-2026-11-30-r4
+    note: value and absent-reason counts per field, read as patterns, no document text
+  hub:
+    repository: Exios66/mailroom-dojo
+    path: labels/hub-ccd040f6
+    note: presence counts per field and subclass
+  rulings:
+    repository: Exios66/mailroom-dojo
+    path: docs/handoff/2026-12-04-field-contracts.md
+    note: the owner's answers of 2026-12-04 to the contracts' open questions
+type_rules:
+  date: An ISO date, YYYY-MM-DD, written in the document as one complete calendar date. Never computed from a relative term, never a time of day.
+  money: One number in dollars as stated (218440.00 for "$218,440.00"; a scale word written out, so "$2.5 million" is 2500000). 0 is a stated amount. Never a computed total, never converted from another currency.
+  id: The identifier exactly as printed, keeping leading zeros, letters and punctuation.
+  name: The name as written in the document, in full, with its legal suffix; a person in first-last order. Not a defined short term, a pronoun or a role word.
+  "entity_list:name": A list of names, each as the name rule says, each distinct entity once, in the order the document gives them; an empty list when the document names none.
+  entity_list: A list of short items, each one concrete thing the document states; an empty list when it states none.
+  label: Exactly one of the listed tokens, never a new token.
+contracts:
+  # --- insurance_claim: template documents; each value comes from one fixed printed line -----
+  insurance_claim.claim_number:
+    type: id
+    what: The claim's reference number.
+    source: The claim reference line the template prints (Claim Reference, Notice ID or Fill Reference).
+    empty: Every template prints one; an empty answer is a miss.
+    normalisation: As printed. Identifiers equal once punctuation is removed score as a match, so do not reformat.
+    lessons:
+      - lesson: Take the printed claim reference, not the policy number or a line-item number.
+        source: gate_rules
+      - lesson: Hyphens and spacing in an identifier are not scored differences; keep the printed form rather than rewriting it.
+        source: hotfixes
+  insurance_claim.policy_number:
+    type: id
+    what: The insurance policy number the claim is made under.
+    source: The Policy Number line.
+    by_subclass:
+      property: The Policy Number line; when the notice header shows it as withheld or redacted, the policy number printed in the attached documents is the value.
+    empty: Not stated anywhere in the document. A withheld header is not "not stated" when an attachment prints the number.
+    normalisation: As printed.
+    lessons:
+      - lesson: On property first notices of loss the header often withholds the number while an attachment prints it (71 of 184 notices had it only there); answering empty there is wrong.
+        source: vetting
+  insurance_claim.insured_party:
+    type: name
+    what: The insured person, or the Medicare beneficiary on a Medicare notice or Part D statement.
+    source: The insured or beneficiary line the template prints.
+    empty: Every template prints one; an empty answer is a miss.
+    normalisation: The name as printed, first-last.
+    lessons:
+      - lesson: The insured party is the policyholder or beneficiary, not the provider, the adjuster or the insurer.
+        source: gate_rules
+  insurance_claim.date_of_loss:
+    type: date
+    what: The date the loss or the covered service began.
+    source: The template's loss or service-start line.
+    by_subclass:
+      auto: The Date of loss (or Date of loss (recorded)).
+      property: The Date of Loss.
+      inpatient: The Claim period start, not the Admission date when the two differ.
+      outpatient: The Service start date.
+      carrier: The Service start date.
+      pde: The Date of service (the fill date).
+    empty: Every template prints one; an empty answer is a miss.
+    normalisation: ISO date.
+    lessons:
+      - lesson: Inpatient date_of_loss is the claim-period start, not the admission date.
+        source: core_design
+      - lesson: Each template takes the value from one fixed printed line; a date from another line (a letter or print date) is wrong even when it is close.
+        source: vetting
+  insurance_claim.claimed_amount:
+    type: money
+    what: The one amount the claim is for.
+    source: The template's claim-total line.
+    by_subclass:
+      auto: The Claimed amount (decision letter) or Claim amount (claim record extract); never the repair estimate.
+      property: The Estimated Damage; only when the notice states none, the attached invoice's total including VAT; never a contractor quote line or one item.
+      inpatient: The "Claim total paid by Medicare", also when it is 0.00; never a deductible or coinsurance.
+      outpatient: The "Claim total paid by Medicare", also when it is 0.00; never an allowed, line or coinsurance amount.
+      carrier: The "Claim total paid by Medicare", also when it is 0.00; never an allowed, line or coinsurance amount.
+      pde: The "Total drug cost"; never the patient pay or a plan-paid amount.
+    empty: Every template prints one; an empty answer is a miss. 0.00 is a stated amount, not an absence.
+    normalisation: One number, as the money rule says.
+    lessons:
+      - lesson: Medicare amounts of 0.00 are real values; answering empty on them is wrong.
+        source: gate_rules
+      - lesson: Property notices without an Estimated Damage use the invoice total including VAT (5 of 134 notices).
+        source: vetting
+  insurance_claim.adjuster:
+    type: name
+    what: The claims adjuster named as handling the claim.
+    source: The adjuster line of an automobile decision letter.
+    by_subclass:
+      auto: The adjuster line of the decision letter. A claim record extract names no adjuster.
+    empty: Documented absent when the document names no adjuster. Automobile claim record extracts, Medicare notices, Part D statements and property first notices of loss name none.
+    normalisation: The name as printed, first-last.
+    lessons:
+      - lesson: Only automobile decision letters carry an adjuster (150 of 300 auto documents; none of the Medicare, Part D or property ones); on the other templates the answer is empty, and a value there is scored as a hallucination.
+        source: hub
+      - lesson: The decision letter prints the adjuster and the claim record extract does not. The Hub labels agree (every auto document without an adjuster has a pending determination, as an extract does).
+        source: rulings
+    open_questions:
+      - No document text was read to confirm the adjuster line; the source rests on the owner's knowledge of the template and the Hub label pattern.
+  insurance_claim.insurer:
+    type: name
+    what: The insurer that holds the policy.
+    source: The Insurer or Insurance company line.
+    by_subclass:
+      auto: The insurance company printed as Insurer or Insurance company.
+      property: The Product line exactly as printed; these notices name no insurance company, so the product line is the insurer.
+      inpatient: CMS Medicare (the Insurer line).
+      outpatient: CMS Medicare (the Insurer line).
+      carrier: CMS Medicare (the Insurer line).
+      pde: CMS Medicare (the Insurer line); "CMS Medicare Part D" is also right.
+    empty: Every template names one; an empty answer is a miss.
+    normalisation: As printed.
+    lessons:
+      - lesson: On property notices the product line is the insurer even though it is not a company name; before this rule the earlier reviewer rejected 148 correct insurer values.
+        source: vetting
+  insurance_claim.date_filed:
+    type: date
+    what: The date the claim was filed or reported.
+    source: The template's filing, report or service-end line.
+    by_subclass:
+      auto: The Date filed (decision letter) or the Date of report (claim record extract); not a letter or print date.
+      property: The Date of Report (the day the loss was reported); not an invoice or print date.
+      inpatient: The Claim period end, which is the Discharge date.
+      outpatient: The Service end date.
+      carrier: The Service end date.
+      pde: The Date of service (the fill date); for Part D the loss and filing dates are the same day.
+    empty: Every template prints one; an empty answer is a miss.
+    normalisation: ISO date.
+    lessons:
+      - lesson: A letter or print date is never the filing date; the per-template line is.
+        source: gate_rules
+      - lesson: Before the per-template rules the reviewer rejected 298 correct filing dates; the template line, not the word "filed", decides.
+        source: vetting
+  # --- correspondence -------------------------------------------------------------------------
+  correspondence.sender:
+    type: name
+    what: Who sent the top message of the document.
+    source: The top message's own header (the From display name). Without a header, the top message's author (its signature). For a press release or wire story, the issuing company or the media-contact line.
+    empty: Only when no sender is named anywhere.
+    normalisation: The display name in first-last order without the address ("Doe, Jane" is "Jane Doe"); the address only when no name is given.
+    lessons:
+      - lesson: A header's "Last, First" display name is one person, not two names.
+        source: guide
+      - lesson: On a forward, the sender is the top message's author; a bare forward falls through to the first message that has its own header, and a "Forwarded by" stamp alone is not a header.
+        source: guide
+      - lesson: A calendar entry's sender is its chairperson or organiser.
+        source: guide
+      - lesson: Two parsers agreeing on a header is parser agreement, not a source read; check the top message's identity and the whole display name.
+        source: playbook
+  correspondence.recipient:
+    type: name
+    what: The named addressee of the top message.
+    source: The first To entry as printed (a person, a distribution list or a named group); else a salutation that names a person or a defined group.
+    empty: When no addressee is named. A generic salutation ("Dear Friends", "Gentlemen", "All") is not a named addressee, and a press release or wire story with no named addressee is empty.
+    normalisation: First-last order, no address. Keep a group or distribution-list name whole.
+    lessons:
+      - lesson: When several people are in To, the first is the recipient and the rest are additional recipients; never repeat the recipient there.
+        source: guide
+      - lesson: Rejoin a header name that a comma split in two; hold a garbled or run-together name for review instead of inventing a clean one.
+        source: playbook
+  correspondence.communication_date:
+    type: date
+    what: The date the communication was sent.
+    source: The top message's Date or Sent line; for an unsigned note above a "Forwarded by X on <date>" stamp, the stamp's date.
+    empty: When no send date is stated.
+    normalisation: ISO date.
+    lessons:
+      - lesson: Not a deadline, a meeting date or an invoice date mentioned in the body.
+        source: guide
+      - lesson: A calendar entry's Date line is the event date, not a send date.
+        source: guide
+      - lesson: A reply typed above quoted mail has no date unless the reply states one; the quoted message's date is not the send date.
+        source: guide
+  correspondence.urgency:
+    type: label
+    what: How much time pressure the document puts on its reader, rated on an ordered scale.
+    source: The document's own statements of deadline, pressure or consequence addressed to the reader, read over the whole document.
+    empty: Never empty. A document with no deadline, pressure or stated urgency is routine.
+    normalisation: Exactly one scale token.
+    scale: [routine, time-sensitive, urgent, critical]
+    levels:
+      routine:
+        definition: No deadline, pressure or stated urgency on the reader. The default.
+        flags:
+          - informational message, update, news digest or announcement with no ask tied to a date
+          - promotional, marketing or bulk mail, whatever deadline or "URGENT" it shouts
+          - association, exchange, club or event mailings to a list, including their RSVP or enrol-by dates
+          - a meeting reminder or standing invitation with nothing for the reader to do by a near date
+      time-sensitive:
+        definition: A near deadline or a dated request on the reader, without stated urgency.
+        flags:
+          - asks the reader to act, reply or confirm by a stated date or time ("by Friday", "before the end of the month")
+          - asks the reader to do or confirm something today or tomorrow without calling it urgent
+          - a notice that gives the reader a fixed window to respond ("you have 14 days from receipt to reply")
+          - a meeting or call request for today or a stated near time that needs the reader's answer
+      urgent:
+        definition: Urgency stated in words, aimed at the reader.
+        flags:
+          - '"ASAP", "as soon as possible", "immediately", "urgent" or "high priority" about what the reader must do'
+          - a request tied to a deadline the document itself calls pressing ("we must submit this by tomorrow morning")
+      critical:
+        definition: Legal, financial or safety consequences stated as imminent.
+        flags:
+          - a stated imminent termination, default, suit or loss if the reader does not act now
+          - a same-day hard deadline with a stated consequence ("unless payment arrives by noon today, service stops")
+          - a received notice of default or breach that the reader must answer
+    rating_method: Read the whole document. Find every statement of deadline, pressure or consequence that is put to the reader by this document (not quoted older mail, not the sender's own speed, not sales pressure in a mass mailing). Rate each against the flags and take the highest level any one of them reaches; with none, the document is routine. A level above routine needs a quote of at least three words that states the pressure, not a single keyword; routine needs a one-sentence basis instead of a quote.
+    scoring:
+      method: ordinal
+      # Credit by distance in levels: same level, one, two and three levels away.
+      credit_by_steps: [1.0, 0.667, 0.333, 0.0]
+      status: provisional
+      calibration: Equal steps are the starting point. Recalibrate from gold urgency labels once a gate round has them, using how often reviewers split between adjacent levels; the numbers then move to the threshold registry.
+    lessons:
+      - lesson: Promotional and bulk mail is routine by policy; an offer deadline, a countdown or a shouted URGENT in a mass mailing is sales pressure, not pressure on the reader.
+        source: guide
+      - lesson: An ASAP about the sender's own speed, or an already-answered one in older quoted mail, is not urgency for the reader.
+        source: guide
+      - lesson: When the top note hands a quoted request to the reader ("Please handle"), that request's deadline sets the urgency.
+        source: guide
+      - lesson: A non-routine label needs a quote of three or more words that states the pressure; a routine label needs a basis sentence.
+        source: guide
+      - lesson: The labels are heavily routine (876 routine, 99 time-sensitive, 22 urgent, 3 critical of 1,000); a rater that leans on the default misses the rare levels, so read for the flags rather than for tone.
+        source: near_gold_r4
+    open_questions:
+      - The owner ruled that a near miss earns partial credit that falls with distance, set by the scale's design and calibrated. The credits above are the provisional start; the Dojo scores urgency as an exact label until it implements them.
+      - Guess - the critical flags are inferred from the three critical labels and the guide's one-line definition; the guide gives no worked examples.
+  correspondence.action_items:
+    type: entity_list
+    what: Up to three concrete actions the document asks its reader to take, each with its deadline when stated.
+    source: The direct requests and questions this document puts to its reader.
+    empty: An empty list when the document asks nothing concrete of the reader.
+    normalisation: At most three items, in document order, each a short imperative phrase; a stated deadline kept in the item.
+    lessons:
+      - lesson: A bare pointer ("please see the attached notice") is not an action item; a direct question or request put to the reader is.
+        source: guide
+      - lesson: Promotional, bulk and membership mailings have no action items; their opt-in asks (RSVP, enrol, register, click) are not requests put to the reader.
+        source: guide
+      - lesson: A cancellation, a permission to stop, a suggestion floated to a group or a rallying statement is not an action item.
+        source: guide
+      - lesson: A request in quoted mail is not this document's action item unless the top note hands it to the reader.
+        source: guide
+    open_questions:
+      - The owner ruled it is not an add-on for now. It is a list of free text, which the evidence rules fail as free_text, and its values look too ambiguous to predict consistently. It is reconsidered only when verified label coverage and quality justify it and the definition of an action item is refined; the bar that certifies that is not set yet.
+  # --- contract -------------------------------------------------------------------------------
+  contract.parties:
+    type: entity_list:name
+    what: Each distinct contracting party.
+    source: The preamble and the signature blocks.
+    empty: Not expected; a contract names its parties.
+    normalisation: Each party once, by its full legal name as written.
+    lessons:
+      - lesson: A defined short name, a role word or a pronoun ("Seller", "we", "you") is not another party; the source dataset's party spans mix all three, so its party truth was right on only 34% of extractions that named every party correctly.
+        source: vetting
+      - lesson: Do not merge separately named entities just because one name contains the other.
+        source: guide
+  contract.document_name:
+    type: name
+    what: The agreement's own title.
+    source: The title the document prints at its head.
+    empty: When the document prints no title (an untitled letter agreement).
+    normalisation: As printed, without an exhibit number.
+    lessons:
+      - lesson: Not an exhibit number, a filing caption or a cited earlier agreement.
+        source: guide
+  contract.agreement_date:
+    type: date
+    what: The date the agreement is dated as of, or signed.
+    source: The "dated as of", "made and entered into as of" or signature date of this agreement.
+    empty: When the date is left blank in a form ("[  ], 2006") or no complete calendar date is stated.
+    normalisation: ISO date.
+    lessons:
+      - lesson: A cited earlier agreement's date, a press dateline or a filing date is not the agreement date.
+        source: guide
+      - lesson: A blank date in a form is an absence, not a guess from the filing year.
+        source: near_gold_r4
+  contract.signatories:
+    type: entity_list:name
+    what: The people who actually sign the contract.
+    source: The executed signature blocks.
+    empty: An empty list when the signature block is blank or there is none.
+    normalisation: Each signer's name as printed, first-last.
+    lessons:
+      - lesson: Names typed beneath blank signature lines are not signatures.
+        source: guide
+      - lesson: Review the binding of each signer to an executed block; a nearby name does not establish a signature.
+        source: playbook
+  contract.contract_value:
+    type: money
+    what: The agreement's stated monetary consideration.
+    source: The consideration, price or fee clause of this agreement.
+    empty: When the agreement states no monetary consideration. Hold rather than answer when the value is a schedule or conditional amount one figure cannot represent.
+    normalisation: One number, as the money rule says (2000000 for "$2,000,000" or "$2 million"). A rate or an instalment ("$5,000 per month") is not the agreement's value; hold unless the agreement states the total. Never computed.
+    lessons:
+      - lesson: Do not pick one instalment, a price component, a support fee beside other purchases or a minimum-purchase floor as the agreement's value.
+        source: guide
+      - lesson: A non-dollar or ambiguously qualified amount is held, never converted.
+        source: guide
+  contract.dispute_forum:
+    type: name
+    what: The courts or arbitration seat named for disputes.
+    source: The dispute-resolution, jurisdiction or venue clause.
+    empty: When the agreement names no court or seat; a governing-law sentence alone is not a forum.
+    normalisation: As named in the clause.
+    lessons:
+      - lesson: Kept separate from governing law; a governing-law clause that names no court leaves the forum empty.
+        source: guide
+      - lesson: An exhibit undertaking's forum or an appointing office does not establish this agreement's forum.
+        source: guide
+  # --- corporate_record -----------------------------------------------------------------------
+  corporate_record.entity_name:
+    type: name
+    what: The corporation or entity the record is about.
+    source: The record's own naming of the entity (title, preamble or first article).
+    empty: When the record never names it (a subsidiary list, a power of attorney naming only the attorney-in-fact, or a record that calls it only "the Corporation").
+    normalisation: Full legal name as written.
+    lessons:
+      - lesson: The entity the record names, not the filer of the submission it came from.
+        source: guide
+  corporate_record.jurisdiction:
+    type: name
+    what: The state or country under whose law the entity is organised.
+    source: The organisation statement ("a Delaware corporation", "organized under the laws of").
+    empty: When the record does not state where the entity is organised.
+    normalisation: The jurisdiction's name as written ("Delaware").
+    lessons:
+      - lesson: Not the governing-law clause, including on an indenture.
+        source: guide
+      - lesson: A bundled filing is labelled by its first record.
+        source: guide
+    open_questions:
+      - Older reviews may have used another convention than "state of organisation" on indentures; the guide flags the conflict for a scoped review.
+  corporate_record.effective_date:
+    type: date
+    what: The date the record takes effect.
+    source: The stated effective date; else the adoption or filing date; else the record's own signing or as-of date.
+    empty: When the record states no effective, adoption, filing or signing date.
+    normalisation: ISO date.
+    lessons:
+      - lesson: A bundled filing is labelled by its first record.
+        source: guide
+      - lesson: A subsidiary list usually states no date (only 2 of 53 valued), which is why the subclass excludes the field.
+        source: gold_gate_design
+  corporate_record.signatories:
+    type: entity_list:name
+    what: The people who sign the record.
+    source: The execution block (an /s/ or a filled signature).
+    empty: An empty list when there is no execution block or nobody signed.
+    normalisation: Each signer's name as printed, first-last.
+    lessons:
+      - lesson: Names typed under blank lines, marked as previously filed, or named only in a certification or a notary acknowledgment are not signatories.
+        source: guide
+      - lesson: For a bundled filing, everyone who signs any bundled record, but not a Secretary of State's certifying signature.
+        source: guide
+  corporate_record.subsidiaries:
+    type: entity_list:name
+    what: Each subsidiary the list names.
+    source: The subsidiary table's first column, or the listed entries.
+    empty: Not expected on a subsidiary list.
+    normalisation: Each legal name as written, each entry once.
+    lessons:
+      - lesson: Quote each complete entry; a short name inside another entity's name is not a duplicate, and distinct entities are never merged by substring.
+        source: playbook
+  corporate_record.subsidiary_jurisdictions:
+    type: entity_list:name
+    what: The distinct jurisdictions of organisation listed for the subsidiaries.
+    source: The subsidiary table's jurisdiction column or statements.
+    empty: An empty list when the list states no jurisdictions.
+    normalisation: The set of distinct jurisdictions as printed; a repeated jurisdiction once.
+    lessons:
+      - lesson: Scored as the set of distinct jurisdictions, not one entry per subsidiary.
+        source: hotfixes
+      - lesson: Do not substitute one subsidiary's jurisdiction for the parent's.
+        source: guide
+  corporate_record.trustee:
+    type: name
+    what: The indenture trustee.
+    source: The preamble ("..., as Trustee").
+    empty: Not expected on an indenture.
+    normalisation: Full legal name as written.
+    lessons:
+      - lesson: The actual trustee named in the preamble; distinguish a specimen form's blank.
+        source: registry
+  corporate_record.securities_series:
+    type: name
+    what: The designation of the notes or securities the indenture governs.
+    source: The title and the section creating the series.
+    empty: When the indenture is a master form whose series are set in later supplements, or the designation is blank.
+    normalisation: As written ("5.25% Senior Notes due 2030").
+    lessons:
+      - lesson: A form with a blank rate or a master indenture that leaves series to supplements has no series value.
+        source: near_gold_r4
+  corporate_record.certifying_officer:
+    type: name
+    what: The officer who certifies the record.
+    source: The signature block of an officer's certificate, or the secretary's certificate or closing attestation of bylaws.
+    empty: When the record has no certificate, attestation or signature block.
+    normalisation: The officer's name as printed, first-last; the title goes in its own field.
+    lessons:
+      - lesson: The person who signs the certification, not an officer merely named in the body.
+        source: registry
+  corporate_record.registered_agent:
+    type: name
+    what: The registered agent for service of process.
+    source: The Registered Agent or Resident Agent article.
+    empty: When the articles name no agent (some name only the registered office).
+    normalisation: The agent's name as written, without its address.
+    lessons:
+      - lesson: An article that gives only the registered office's address names no agent; that is an absence, not the office as the agent.
+        source: near_gold_r4
+  corporate_record.principal:
+    type: name
+    what: The person or entity granting the power of attorney.
+    source: The granting clause ("The undersigned ... hereby constitutes and appoints") or its signature block.
+    empty: Not expected on a power of attorney.
+    normalisation: The grantor's name as written, first-last for a person.
+    lessons:
+      - lesson: The grantor, not the attorney-in-fact the grant appoints.
+        source: registry
+  corporate_record.attorneys_in_fact:
+    type: entity_list:name
+    what: The persons the power of attorney empowers to act.
+    source: The "hereby constitutes and appoints" clause.
+    empty: Not expected on a power of attorney.
+    normalisation: Each appointee's name as written, first-last, each once.
+    lessons:
+      - lesson: Every appointee named in the grant clause, not the grantor.
+        source: registry
+  # --- merger_agreement -----------------------------------------------------------------------
+  merger_agreement.parties:
+    type: entity_list:name
+    what: Every contracting entity the preamble names.
+    source: The preamble.
+    empty: Not expected.
+    normalisation: Each entity once, as written; parent, each merger sub and the target.
+    lessons:
+      - lesson: Parent, each merger sub and the target are all parties; a full list is not over-inclusion (the earlier automated reviewer rejected correct merger party lists, scoring 0.39 on them).
+        source: vetting
+  merger_agreement.document_name:
+    type: name
+    what: The agreement's own title.
+    source: The title the agreement prints.
+    empty: When no title is printed.
+    normalisation: As stated.
+    lessons:
+      - lesson: An outline or table-of-contents entry is a locator, not the title.
+        source: guide
+  merger_agreement.agreement_date:
+    type: date
+    what: The date the merger agreement itself is dated, made, entered into or executed.
+    source: The "dated as of" line; for an amended and restated agreement, the restated agreement's own date.
+    empty: When no complete calendar date is stated.
+    normalisation: ISO date.
+    lessons:
+      - lesson: Never the Effective Date, the Outside Date or a filing date.
+        source: guide
+      - lesson: When an effective_date candidate is only the signing date, it belongs here and effective_date is absent.
+        source: guide
+  merger_agreement.effective_date:
+    type: date
+    what: The merger's actual Effective Date.
+    source: A stated calendar Effective Date.
+    empty: When the effective date is defined by a filing or another event and no calendar date is stated; this is the common case.
+    normalisation: ISO date.
+    lessons:
+      - lesson: Not the execution or dated-as-of date without explicit support.
+        source: guide
+      - lesson: Most agreements define the Effective Date by the certificate filing, which is an absence, not a date to compute.
+        source: near_gold_r4
+  merger_agreement.acquirer:
+    type: name
+    what: The parent acquiring the target.
+    source: The preamble.
+    empty: Not expected.
+    normalisation: Full legal name as written.
+    lessons:
+      - lesson: The parent, not its merger subsidiary.
+        source: guide
+  merger_agreement.target:
+    type: name
+    what: The company being acquired.
+    source: The preamble.
+    empty: Not expected.
+    normalisation: Full legal name as written.
+    lessons:
+      - lesson: Not the parent or the merger subsidiary.
+        source: guide
+  merger_agreement.merger_sub:
+    type: entity_list:name
+    what: The merger subsidiary or subsidiaries.
+    source: The preamble.
+    empty: An empty list for a two-party agreement with no merger subsidiary.
+    normalisation: Each as written.
+    lessons:
+      - lesson: A two-party agreement between the company and the parent has no merger sub; that is an absence after reading the preamble.
+        source: near_gold_r4
+  merger_agreement.signatories:
+    type: entity_list:name
+    what: The persons who actually sign for the parties.
+    source: The executed signature pages.
+    empty: An empty list when no one has signed.
+    normalisation: Each signer's name as printed, first-last.
+    lessons:
+      - lesson: Do not invent names from blank signature lines.
+        source: guide
+  merger_agreement.per_share_cash_amount:
+    type: money
+    what: The stated cash paid per target share.
+    source: The merger consideration clause.
+    empty: When the consideration is all stock (no cash per share). The all-stock subclass excludes the field.
+    normalisation: One number per share, as the money rule says, taken only from an amount the document marks in dollars.
+    lessons:
+      - lesson: Not the aggregate equity or debt value.
+        source: guide
+      - lesson: For all-stock agreements the field is empty (0 of 12 valued), which is why that subclass excludes it.
+        source: gold_gate_design
+  merger_agreement.target_termination_fee:
+    type: money
+    what: The termination fee payable by the target.
+    source: The termination fees section.
+    empty: When the agreement sets no fee payable by the target.
+    normalisation: One number, as the money rule says. Hold, rather than choose, among conditional fees one figure cannot represent.
+    lessons:
+      - lesson: Distinguish the target's fee from the parent's reverse fee and from expense caps.
+        source: guide
+  merger_agreement.outside_date:
+    type: date
+    what: The actual Outside or End Date.
+    source: The termination section's outside date.
+    empty: When no calendar date is stated; a relative or conditional date is held, not computed.
+    normalisation: ISO date.
+    lessons:
+      - lesson: Distinct from the execution and Effective Dates.
+        source: guide
+  merger_agreement.governing_law:
+    type: name
+    what: The jurisdiction whose law governs the agreement.
+    source: The governing-law sentence.
+    empty: When the agreement has no governing-law sentence.
+    normalisation: As named.
+    lessons:
+      - lesson: Distinct from the dispute forum and from a financing-source or entity-law carve-out.
+        source: guide
+  merger_agreement.financial_advisors:
+    type: entity_list:name
+    what: Every financial advisor named.
+    source: The brokers and fairness-opinion provisions.
+    empty: An empty list when none is named.
+    normalisation: Each firm as written, each once.
+    lessons:
+      - lesson: Include advisors named in the brokers clause as well as the fairness opinion; not law firms.
+        source: guide
+  merger_agreement.legal_counsel:
+    type: entity_list:name
+    what: Every law firm on the notice copy-recipient lines, for each party.
+    source: The notices section's "with a copy to" lines.
+    empty: An empty list when the notices section names no firm.
+    normalisation: Each firm as written, each once.
+    lessons:
+      - lesson: Not the financial advisors.
+        source: guide

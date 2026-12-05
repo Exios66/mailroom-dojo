@@ -8,17 +8,17 @@ family: medicare
 version: 1
 base:
   id: insurance_claim/core@v1
-  sha256: 035df0745637d56ea5ab7f92c159a9c6fec2a90734f67871d6accf0348502dcd
+  sha256: ee5832737795cb1b6e7052ced92b14b65c8e832798fd7e15ebce25039edb733b
 hash: fd0d9a8b3f03045213e0cbbe859b99303c2206a71f7d7937055456f9c26cae67
 selection_status: selected
 derived_from:
   selection:
     name: schema-selection.yaml
-    class_sha256: 2853284e5cc6c30b2dd9e73ebfaa824c01f56a233500347054c3994ca5995f8f
+    class_sha256: b74b5aa453d9ae33fdc310cfcd3f6d0690daef783ee739282b2aa581ecc15d0d
   derivation_rules:
     name: derivation-rules.yaml
-    sha256: a277affde848c01d8865b3d803e1c685726c8cdfbd3f9d0971119a86677aea21
-    version: 2026-12-04.1
+    sha256: 96d638c659fed96e726310e2351c018617cbe99ce77ad54ee8538aa566365a7e
+    version: 2026-12-04.3
     status: provisional
 members:
 - carrier

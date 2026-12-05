@@ -1,5 +1,7 @@
 # Workspace port: system design for the remaining packages
 
+**Decision records:** [ADR-0006](../adr/0006-importing-sandbox-runs.md), [ADR-0007](../adr/0007-shared-leaf-packages.md).
+
 Date: 2026-11-18. Status: proposed, for the owner's review. Serves the master design
 `docs/specs/2026-11-18-lean-rewrite-design.md` (R1 to R10, "Build order and proof gates",
 "Systems review"). Where this document and the master design disagree, the master design wins
@@ -38,6 +40,22 @@ owner's sign-off of the design's amendment to the master design):
 - **Section 6.** The plan's labels steps (0.1, 0.2, 1, 2, 3, 5) wait for nothing in this table;
   step 0.3 is a Dojo config change; the admission report waits for rows 5 and 6; the paired
   admission runs wait for rows 18 to 23 and launcher L6, and start only through the spend gate.
+
+## Update 2026-12-03: integrating the engine go with the two approved designs
+
+`docs/plans/2026-12-03-design-integration.md` (proposed, for the owner) reconciles the 2026-12-02 engine go (engine plan, ADR-0013,
+ADR-0014) with the two designs above. For this document it proposes: recording the go as owner
+decision 8 (row 16 no longer waits for row 9; its section 8 has the text); widening R-H with
+`thresholds_registry_hash`, `thresholds_fitted_hash` and `thresholds_mode`; and, if the owner
+accepts the engine plan's `legacy` pin, moving D3a's `legacy` extracted pin, X2 and row 17 with
+it. Nothing below is rewritten until the owner confirms.
+
+**Update 2026-12-04:** the owner confirmed those calls on 2026-12-04 (integration Q5, Q7 and Q8, as
+proposed; Q7's pins move only if engine open question 1 is accepted). The integration's section 11
+lists the scoring requirements that came later, among them schemas per class and subclass (D3a's
+`extracted` versions would follow them: inferred, no source states it yet). The confirmed calls
+supersede the body below where they touch it: D3a's `legacy` field list, X2 and row 17 (Q7, with
+engine open question 1), R-H's widening (Q5) and decision 8 (Q8).
 
 ## 1. Scope
 
@@ -271,6 +289,14 @@ Dojo chunk D3a, and it unblocks the engine's specialists, the prompt sets and th
 
 ### 4.2 The Dojo's remaining layers
 
+> **Update 2026-12-04 (threshold method).** `mailroom_dojo.statistics.cost`,
+> `statistics.signal_check`, `fit` and `cli` (`mailroom-dojo fit`) are built (threshold method
+> plan, tasks 2 to 6). Until the outcome layer exists, the fit reads its `FitRow`s from a JSON
+> Lines file. D5's schema gates and D6's outcomes (archive gate, wrong archives, missed key
+> fields, spend) are what produce `FitRow`s from sealed records, one per document and decision
+> point, with the label tier and split; D7's comparison holds the owner's `targets` with the
+> paired statistics. Fitted cutoffs replace hand-set routing thresholds (P5 refits through it).
+
 The master design's "What it scores" table is the module layout. Each layer is a pure function
 from typed inputs to `Measure` values; the record reader is the only place that touches storage.
 These folder names are the ones both inventories use.
@@ -425,6 +451,26 @@ Key decisions:
   kind and its metrics; a new agent needs a profile entry, not a new class.
 
 ### 4.3 The engine (stage 3, after the go or no-go gate)
+
+> **Update 2026-12-04 (threshold method).** The engine reads every decision number through the
+> threshold registry (`config/thresholds.yaml`) and refuses at start-up a decision point with
+> no registry entry. A run spec pins the sha256 of `config/thresholds-fitted.yaml`; the engine
+> refuses a run whose pin does not match or whose fitted file fails `mailroom-dojo fit --check`,
+> unless the spec says `thresholds: unfitted` (a baseline run only). The record stores both
+> hashes (threshold method design, section 6).
+>
+> **Inputs of that start-up check.** `fit --check` recomputes the hash of every input the fit
+> recorded: the registry (`--registry`), the rows file (`--rows`, required), the split files
+> (`--splits`), the fit code and, when the fit recorded one, the labels manifest
+> (`--labels-manifest`). So the engine needs those files, not only the pinned fitted file. Which stage keeps the rows file and
+> the manifest beside a pinned fitted file is not decided yet: the engine plan names it, with
+> the run spec fields that point at them.
+>
+> **Follow-up, not built yet (#57, item 2).** `mailroom-dojo fit --check` refuses a run spec
+> whose policy relies on a decision point and class the fitted file marks `basis: no_signal`
+> (no cutoff: that class reviews everything). It needs the run specs and policies this engine
+> plan defines, so it is built with them; the fit branch built only the fitted side (the
+> `no_signal` basis in the fitted file).
 
 | Concern | Design |
 | --- | --- |
