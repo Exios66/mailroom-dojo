@@ -1,8 +1,8 @@
 # ADR-0019: One specialist prompt per subclass, with the class core prompt as the fallback
 
-**Status:** Proposed (waits on the owner's review)
+**Status:** Accepted (2026-12-05)
 **Date:** 2026-12-04
-**Deciders:** JJB (the request of 2026-12-04 for subclass-specific schemas aligned with the specialist prompts); the build choices are the agent's, marked for review
+**Deciders:** JJB (the request of 2026-12-04 for subclass-specific schemas aligned with the specialist prompts; accepted 2026-12-05)
 **Design:** [`2026-12-03-gold-gate-and-subclass-schemas-design.md`](../plans/2026-12-03-gold-gate-and-subclass-schemas-design.md) (sections 1 and 4b)
 **Related:** [`2026-12-03-core-extraction-schema-design.md`](../plans/2026-12-03-core-extraction-schema-design.md) (section 4), [ADR-0010](0010-core-schema-per-class-and-derived-schema-per-subclass.md) (the effective schema per subclass), [ADR-0018](0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts.md)
 
