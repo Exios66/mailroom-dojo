@@ -26,6 +26,15 @@ Every notable change to this workspace, newest first. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **dojo:** An offline intake classifier beside the sorter (issue #79): `mailroom-dojo
+  intake-classifier train|diagnose|disagree` trains a small TF-IDF classifier on `pool` and
+  `calibration`, reports its diagnostics on `dev`, and flags documents where its class
+  disagrees with a sorter run, as a free second opinion that is never a prompt input; its
+  settings live in `config/intake-classifier.yaml`.
+  ([#88](https://github.com/Exios66/mailroom-dojo/pull/88))
+
 ## [0.0.1] - 2026-12-05
 
 The first pre-release. It collects the groundwork of the lean Mailroom rewrite from the

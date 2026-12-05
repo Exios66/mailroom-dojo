@@ -1,0 +1,388 @@
+"""A small bag-of-words classifier of document class or subclass, for offline checks only.
+
+TF-IDF over the first ``max_chars`` characters, then a softmax regression trained by plain
+gradient descent, then one temperature fitted on out-of-fold logits so the reported
+confidence means what it says. Every setting comes from ``config/intake-classifier.yaml``
+(:class:`ClassifierSettings`). It runs on CPU and makes no model call. It is a diagnostic beside
+the sorter (issue #79), never an input to a prompt.
+
+Everything is a pure function of its inputs and the settings: the fold assignment comes from
+``settings.seed``, there is no clock, no environment variable and no file access here.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from collections import Counter
+from collections.abc import Sequence
+from dataclasses import asdict, dataclass
+from typing import Any
+
+import numpy as np
+
+from mailroom_common.hashing import hash_obj
+
+from ..statistics.bootstrap import wilson_ci
+
+__all__ = [
+    "ClassifierSettings",
+    "IntakeClassifier",
+    "Prediction",
+    "tokenize",
+    "train_classifier",
+]
+
+
+@dataclass(frozen=True)
+class ClassifierSettings:
+    """What the classifier reads and how it is trained. Every value comes from
+    ``config/intake-classifier.yaml`` (``inputs.read_settings``); there are no defaults in code.
+    Written into each model file, so a model says how it was trained."""
+
+    max_chars: int
+    min_word_length: int
+    min_doc_freq: int
+    vocab_size: int
+    steps: int
+    learning_rate: float
+    l2: float
+    folds: int
+    seed: int
+    temperature_low: float
+    temperature_high: float
+    temperature_points: int
+
+    def __post_init__(self) -> None:
+        whole_numbers = (
+            "max_chars",
+            "min_word_length",
+            "min_doc_freq",
+            "vocab_size",
+            "steps",
+            "folds",
+            "temperature_points",
+        )
+        for name in whole_numbers:
+            value = getattr(self, name)
+            if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+                raise ValueError(f"{name} must be a positive integer")
+        if isinstance(self.seed, bool) or not isinstance(self.seed, int) or self.seed < 0:
+            raise ValueError("seed must be a whole number, zero or more")
+        if self.folds < 2:
+            raise ValueError("folds must be at least 2")
+        if self.temperature_points < 2:
+            raise ValueError("temperature_points must be at least 2")
+        for name in ("learning_rate", "l2", "temperature_low", "temperature_high"):
+            value = getattr(self, name)
+            if (
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not math.isfinite(value)
+                or value < 0
+            ):
+                raise ValueError(f"{name} must be a finite number, zero or more")
+        if self.learning_rate == 0:
+            raise ValueError("learning_rate must be above zero")
+        if not 0 < self.temperature_low < self.temperature_high:
+            raise ValueError("the temperature grid needs 0 < temperature_low < temperature_high")
+
+    def temperatures(self) -> tuple[float, ...]:
+        """The temperatures tried when fitting: ``temperature_points`` log-spaced values from
+        ``temperature_low`` to ``temperature_high``, both included (a fixed grid keeps the fit
+        deterministic)."""
+        low, high = math.log(self.temperature_low), math.log(self.temperature_high)
+        last = self.temperature_points - 1
+        return tuple(math.exp(low + (high - low) * i / last) for i in range(self.temperature_points))
+
+
+@dataclass(frozen=True)
+class Prediction:
+    """One document's prediction: the top label, its calibrated and raw probability, and the
+    ranked labels (best first) with calibrated probabilities."""
+
+    label: str
+    confidence: float
+    raw_confidence: float
+    ranked: tuple[tuple[str, float], ...]
+
+    def in_top(self, label: str, k: int) -> bool:
+        """Whether ``label`` is among the ``k`` best-ranked labels."""
+        return any(name == label for name, _ in self.ranked[:k])
+
+
+def tokenize(text: str, max_chars: int, min_word_length: int) -> list[str]:
+    """The lowercase words of at least ``min_word_length`` letters in the first ``max_chars``
+    characters."""
+    return re.findall(f"[a-z]{{{min_word_length},}}", text[:max_chars].lower())
+
+
+def _softmax(scores: np.ndarray) -> np.ndarray:
+    shifted = scores - scores.max(axis=1, keepdims=True)
+    exp = np.exp(shifted)
+    result: np.ndarray = exp / exp.sum(axis=1, keepdims=True)
+    return result
+
+
+def _matrix(tokens: Sequence[Sequence[str]], vocabulary: Sequence[str], idf: np.ndarray) -> np.ndarray:
+    column = {word: j for j, word in enumerate(vocabulary)}
+    counts = np.zeros((len(tokens), len(vocabulary)))
+    for row, words in enumerate(tokens):
+        for word in words:
+            j = column.get(word)
+            if j is not None:
+                counts[row, j] += 1
+    weighted = np.log1p(counts) * idf
+    norms = np.linalg.norm(weighted, axis=1, keepdims=True).clip(min=1e-12)
+    result: np.ndarray = weighted / norms
+    return result
+
+
+def _vocabulary(
+    tokens: Sequence[Sequence[str]], settings: ClassifierSettings
+) -> tuple[tuple[str, ...], np.ndarray]:
+    doc_freq = Counter(word for words in tokens for word in set(words))
+    kept = sorted(
+        (w for w, n in doc_freq.items() if n >= settings.min_doc_freq), key=lambda w: (-doc_freq[w], w)
+    )
+    vocabulary = tuple(kept[: settings.vocab_size])
+    idf = np.log((1 + len(tokens)) / (1 + np.array([doc_freq[w] for w in vocabulary], dtype=float))) + 1
+    return vocabulary, idf
+
+
+def _fit(
+    x: np.ndarray, y: np.ndarray, classes: int, settings: ClassifierSettings
+) -> tuple[np.ndarray, np.ndarray]:
+    weights = np.zeros((x.shape[1], classes))
+    bias = np.zeros(classes)
+    target = np.eye(classes)[y]
+    for _ in range(settings.steps):
+        gradient = (_softmax(x @ weights + bias) - target) / len(x)
+        weights -= settings.learning_rate * (x.T @ gradient + settings.l2 * weights)
+        bias -= settings.learning_rate * gradient.sum(axis=0)
+    return weights, bias
+
+
+def _out_of_fold_logits(
+    tokens: Sequence[Sequence[str]], y: np.ndarray, classes: int, settings: ClassifierSettings
+) -> np.ndarray:
+    """Each document's logits from a model fitted without its fold: the fold model's vocabulary,
+    IDF and weights all come from the other folds' documents, so no document shapes the features
+    it is scored with."""
+    # A seeded permutation dealt round-robin: every fold holds documents, so no logit is left at zero.
+    fold = np.random.default_rng(settings.seed).permutation(len(tokens)) % settings.folds
+    out_of_fold = np.zeros((len(tokens), classes))
+    for k in range(settings.folds):
+        held = fold == k
+        training = [words for words, in_fold in zip(tokens, held, strict=True) if not in_fold]
+        vocabulary, idf = _vocabulary(training, settings)
+        if not vocabulary:
+            raise ValueError("no word reaches the minimum document frequency in a fold's training documents")
+        x = _matrix(tokens, vocabulary, idf)
+        weights_k, bias_k = _fit(x[~held], y[~held], classes, settings)
+        out_of_fold[held] = x[held] @ weights_k + bias_k
+    return out_of_fold
+
+
+def _fit_temperature(logits: np.ndarray, y: np.ndarray, temperatures: Sequence[float]) -> float:
+    """The grid temperature with the lowest negative log-likelihood (ties to the first, lowest)."""
+    best_loss, best = math.inf, 1.0
+    rows = np.arange(len(y))
+    for temperature in temperatures:
+        loss = float(-np.log(_softmax(logits / temperature)[rows, y].clip(1e-12)).mean())
+        if loss < best_loss:
+            best_loss, best = loss, temperature
+    return best
+
+
+def _malformed(name: str) -> ValueError:
+    """An error naming the field, never its value (a model file holds training words)."""
+    return ValueError(f"intake classifier field missing or malformed: {name}")
+
+
+def _mapping(data: dict[str, Any], name: str) -> dict[str, Any]:
+    value = data.get(name)
+    if not isinstance(value, dict):
+        raise _malformed(name)
+    return value
+
+
+def _strings(data: dict[str, Any], name: str) -> list[str]:
+    value = data.get(name)
+    if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+        raise _malformed(name)
+    return value
+
+
+def _number(value: Any, name: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise _malformed(name)
+    return float(value)
+
+
+def _numbers(data: dict[str, Any], name: str) -> list[float]:
+    value = data.get(name)
+    if not isinstance(value, list):
+        raise _malformed(name)
+    return [_number(item, name) for item in value]
+
+
+@dataclass(frozen=True)
+class IntakeClassifier:
+    """A trained classifier. Build it with :func:`train_classifier` or :meth:`from_dict`."""
+
+    labels: tuple[str, ...]
+    vocabulary: tuple[str, ...]
+    idf: tuple[float, ...]
+    weights: tuple[tuple[float, ...], ...]
+    bias: tuple[float, ...]
+    temperature: float
+    out_of_fold_correct: int
+    training_documents: int
+    settings: ClassifierSettings
+    #: The hash of the split files the training documents were chosen under (set by the
+    #: command); the checks refuse a model trained under other assignments.
+    splits_sha256: str | None = None
+
+    @property
+    def out_of_fold_accuracy(self) -> float:
+        """Out-of-fold correct over training documents (each scored by a model that never saw it)."""
+        return round(self.out_of_fold_correct / self.training_documents, 6)
+
+    @property
+    def out_of_fold_ci(self) -> tuple[float, float] | None:
+        """The 95% Wilson interval of :attr:`out_of_fold_accuracy`."""
+        interval = wilson_ci(self.out_of_fold_correct / self.training_documents, self.training_documents)
+        return None if interval is None else (interval.lo, interval.hi)
+
+    def _logits(self, texts: Sequence[str]) -> np.ndarray:
+        tokens = [tokenize(text, self.settings.max_chars, self.settings.min_word_length) for text in texts]
+        x = _matrix(tokens, self.vocabulary, np.array(self.idf))
+        result: np.ndarray = x @ np.array(self.weights).reshape(
+            len(self.vocabulary), len(self.labels)
+        ) + np.array(self.bias)
+        return result
+
+    def predict(self, texts: Sequence[str]) -> list[Prediction]:
+        """One :class:`Prediction` per text, in order."""
+        if not texts:
+            return []
+        logits = self._logits(texts)
+        calibrated = _softmax(logits / self.temperature)
+        raw = _softmax(logits)
+        predictions = []
+        for row in range(len(texts)):
+            order = sorted(range(len(self.labels)), key=lambda j: (-calibrated[row, j], j))
+            best = order[0]
+            predictions.append(
+                Prediction(
+                    label=self.labels[best],
+                    confidence=float(calibrated[row, best]),
+                    raw_confidence=float(raw[row, best]),
+                    ranked=tuple((self.labels[j], float(calibrated[row, j])) for j in order),
+                )
+            )
+        return predictions
+
+    def to_dict(self) -> dict[str, Any]:
+        """A JSON-ready form; :meth:`from_dict` reads it back exactly."""
+        return {
+            "schema": "mailroom-dojo/intake-classifier/v1",
+            "labels": list(self.labels),
+            "vocabulary": list(self.vocabulary),
+            "idf": list(self.idf),
+            "weights": [list(row) for row in self.weights],
+            "bias": list(self.bias),
+            "temperature": self.temperature,
+            "out_of_fold_correct": self.out_of_fold_correct,
+            "out_of_fold_accuracy": self.out_of_fold_accuracy,
+            "out_of_fold_ci": None if self.out_of_fold_ci is None else list(self.out_of_fold_ci),
+            "training_documents": self.training_documents,
+            "settings": asdict(self.settings),
+            "splits_sha256": self.splits_sha256,
+        }
+
+    @property
+    def content_hash(self) -> str:
+        """The SHA-256 of the canonical JSON of :meth:`to_dict`."""
+        return hash_obj(self.to_dict())
+
+    @classmethod
+    def from_dict(cls, data: Any) -> IntakeClassifier:
+        """Read :meth:`to_dict`'s form. A wrong schema or a shape that does not fit is a ``ValueError``."""
+        if not isinstance(data, dict) or data.get("schema") != "mailroom-dojo/intake-classifier/v1":
+            raise ValueError("not an intake classifier (schema mailroom-dojo/intake-classifier/v1)")
+        try:
+            settings = ClassifierSettings(**_mapping(data, "settings"))
+        except TypeError as error:
+            raise ValueError("intake classifier field malformed: settings") from error
+        labels = tuple(_strings(data, "labels"))
+        vocabulary = tuple(_strings(data, "vocabulary"))
+        idf = tuple(_numbers(data, "idf"))
+        bias = tuple(_numbers(data, "bias"))
+        rows = data.get("weights")
+        if not isinstance(rows, list):
+            raise ValueError("intake classifier field missing or malformed: weights")
+        weights = tuple(tuple(_numbers({"weights": row}, "weights")) for row in rows)
+        temperature = _number(data.get("temperature"), "temperature")
+        documents = data.get("training_documents")
+        if isinstance(documents, bool) or not isinstance(documents, int) or documents < 1:
+            raise ValueError("intake classifier field missing or malformed: training_documents")
+        correct = data.get("out_of_fold_correct")
+        if isinstance(correct, bool) or not isinstance(correct, int) or not 0 <= correct <= documents:
+            raise ValueError("intake classifier field missing or malformed: out_of_fold_correct")
+        if len(set(vocabulary)) != len(vocabulary):
+            raise _malformed("vocabulary")
+        if len(set(labels)) != len(labels) or len(labels) < 2:
+            raise ValueError("an intake classifier needs two or more distinct labels")
+        if len(idf) != len(vocabulary) or len(weights) != len(vocabulary) or len(bias) != len(labels):
+            raise ValueError("intake classifier shapes do not fit its vocabulary and labels")
+        if any(len(row) != len(labels) for row in weights):
+            raise ValueError("intake classifier shapes do not fit its vocabulary and labels")
+        if not math.isfinite(temperature) or temperature <= 0:
+            raise ValueError("intake classifier temperature must be a finite number above zero")
+        splits = data.get("splits_sha256")
+        if splits is not None and not isinstance(splits, str):
+            raise _malformed("splits_sha256")
+        return cls(labels, vocabulary, idf, weights, bias, temperature, correct, documents, settings, splits)
+
+
+def train_classifier(
+    texts: Sequence[str], labels: Sequence[str], settings: ClassifierSettings
+) -> IntakeClassifier:
+    """Train on ``texts`` with their ``labels`` (two or more distinct labels).
+
+    The vocabulary and document frequencies come from these texts only. The temperature is
+    fitted on out-of-fold logits: each document is scored by a model whose vocabulary, IDF and
+    weights were all built without its fold (folds dealt from ``settings.seed``), so neither the
+    confidence nor ``out_of_fold_accuracy`` rests on what that model saw.
+    """
+    if len(texts) != len(labels):
+        raise ValueError("texts and labels must have the same length")
+    names = tuple(sorted(set(labels)))
+    if len(names) < 2:
+        raise ValueError("training needs two or more distinct labels")
+    if len(texts) < settings.folds:
+        raise ValueError("training needs at least as many documents as folds")
+    index = {name: j for j, name in enumerate(names)}
+    y = np.array([index[label] for label in labels])
+    tokens = [tokenize(text, settings.max_chars, settings.min_word_length) for text in texts]
+    vocabulary, idf = _vocabulary(tokens, settings)
+    if not vocabulary:
+        raise ValueError("no word reaches the minimum document frequency")
+    x = _matrix(tokens, vocabulary, idf)
+    out_of_fold = _out_of_fold_logits(tokens, y, len(names), settings)
+    temperature = _fit_temperature(out_of_fold, y, settings.temperatures())
+    oof_correct = int((out_of_fold.argmax(axis=1) == y).sum())
+    weights, bias = _fit(x, y, len(names), settings)
+    return IntakeClassifier(
+        labels=names,
+        vocabulary=vocabulary,
+        idf=tuple(float(value) for value in idf),
+        weights=tuple(tuple(float(value) for value in row) for row in weights),
+        bias=tuple(float(value) for value in bias),
+        temperature=temperature,
+        out_of_fold_correct=oof_correct,
+        training_documents=len(texts),
+        settings=settings,
+    )
