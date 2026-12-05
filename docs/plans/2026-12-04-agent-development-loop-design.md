@@ -7,7 +7,10 @@ its steps land it amends the agent rules (`.claude/rules/orchestration.md`, `pr-
 pull request itself adds tracker #70 to `.claude/rules/roadmap-trackers.md`, as that rule asks of
 the PR that first points agents at a new tracker.
 
-Status: **draft, for the owner to iterate on.** Nothing is built. Roadmap tracker: #70 (steps A0
+Status: **draft, for the owner to iterate on.** Nothing is built. Every path, command and agent
+below that does not exist yet is marked planned with the rollout step that creates it (section
+10); each step's pull request is opened only after this design is approved, so none has a number
+yet. Roadmap tracker: #70 (steps A0
 to A6). The decisions needed are consolidated in section 12.
 
 ## Intent and why
@@ -206,7 +209,9 @@ fix is a rule plus a check:
 - A review thread is resolved only after its row in "Review responses" says `fixed:<sha>` or
   `rebutted:<code>`. Resolving without a row is a red merge gate item.
 - The harvester flags a resolved thread whose line is unchanged on the merge head and whose row
-  is missing or says `fixed` with a sha that does not touch the file. The flag is a merge gate
+  is missing, or says `fixed` with a sha that does not change the thread's commented lines (a
+  sha that touches only other lines of the file is flagged too; a fix made elsewhere is then
+  recorded as `rebutted:already-handled` with the sha in its one-line reason). The flag is a merge gate
   check (A3), not a comment.
 
 ### No duplicate fix rounds
@@ -325,7 +330,7 @@ brief_right: yes | missing-fact | missing-boundary | wrong-acceptance | wrong-ti
 | What | Where | Committed? |
 |:--|:--|:--|
 | Raw step events | `.agent-loop/events.jsonl` in the working tree | No: gitignored (A4). In cloud threads, where the container does not outlive the task, kept per decision D3 (recommended: copied to the project's shared files) |
-| Per-PR digest | The PR body: Review log's "Loop record" and "Review responses" | Public PR text: counts, ids, shas and models only |
+| Per-PR digest | The PR body: Review log's "Loop record" and "Review responses" | Public PR text. The loop record holds counts, ids, shas and models only; the review responses table also holds each row's one-line reason, written by the orchestrator in its own words (no document text, names or quotes). The harvester reads only the codes from it |
 | Harvested events | Rebuilt on demand from GitHub by the harvester | No: derived |
 | Weekly report and graph | `docs/reports/agent-loop/<date>.md` and `.json`, written by the script | Yes, script-written only (reports are never hand-edited) |
 | Price table | `tools/agent_loop/prices.yaml`, dated, with its source; kept apart from the pipeline's planned `config/prices/` so the two layers share no config | Yes |
