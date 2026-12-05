@@ -38,6 +38,31 @@ python3 scripts/check_promotion_path.py --pipeline-active --base <base> --head <
 
 Never push to `develop`, `staging` or `main` directly, and never delete or force-push them.
 
+## Gate the merged result, not only the source
+
+A promotion is a merge commit, so what lands is the source merged into the target, not the
+source alone: a clean automatic merge can still fail a gate that both branches pass (two
+changes that each pass, broken together). Every promotion, into `staging` and into `main`, is
+gated on the prospective merge, and the merge happens only while both heads are the ones
+gated:
+
+```bash
+git fetch origin <source> <target>
+S=$(git rev-parse origin/<source>) T=$(git rev-parse origin/<target>)   # record both
+git checkout --detach "$T" && git merge --no-ff --no-edit "$S"         # the prospective merge, local only
+git diff --quiet "$S" HEAD && echo "merged tree equals the source tree"
+```
+
+- If the merged tree equals the source tree (the usual case: the target's only extra
+  commits are earlier promotion and back-merge commits whose content the source already
+  has), the gate on `S` is the gate on the result. Otherwise run the whole gate on this
+  detached prospective merge and quote it with both shas. If the merge conflicts, stop: the
+  source needs the target merged in first through a normal PR (the hotfix back-merge path).
+- Never push the prospective merge; it only proves what the merge commit will hold.
+- Immediately before merging, fetch again. If the target is no longer `T` or the PR head is
+  no longer `S`, the evidence is stale: rebuild the prospective merge and gate it again. Pin
+  the merge to `S` (`expectedHeadSha`, or `--match-head-commit`).
+
 ## Feature work (agents, every day)
 
 1. Branch from `origin/develop` (`git fetch origin develop`), not from `main`.
@@ -54,15 +79,17 @@ Who: the orchestrator of a thread the owner asked to cut a release candidate.
 2. Open a PR from `develop` into `staging` with `.github/PULL_REQUEST_TEMPLATE/promotion.md`.
    List every PR it carries (`git log --oneline origin/staging..origin/develop`), each
    PR's cross-repo impact and any stage gate or owner decision it depends on.
-3. On a checkout of `develop`'s head, run the whole local gate and quote each exit code:
-   `make check`, the governance tests, `make wiki-check`, and
+3. On the prospective merge of `develop`'s head into `staging` ("Gate the merged result",
+   above), run the whole local gate and quote each exit code with both shas: `make check`,
+   the governance tests, `make wiki-check`, and
    `CIRCLE_PULL_REQUEST=<the PR's URL> bash .circleci/check_no_session_links.sh`.
 4. Read the combined diff once (`git diff origin/staging...origin/develop --stat`, then the
    files the stat flags), looking for what the single PRs could not show: two changes that
    contradict each other, a doc that one PR updated and another made false, a count or
    version stated twice. A defect found here is fixed by a normal PR into `develop`, and
    the promotion PR then picks it up; never commit on `develop` or `staging` directly.
-5. Merge with a **merge commit** (never squash or rebase), pinned to the verified head,
+5. Fetch again and confirm both heads are still the ones gated (re-gate if either moved).
+   Merge with a **merge commit** (never squash or rebase), pinned to the verified head,
    with a hand-written title `release-candidate: <date> (#N)` and a body listing the PRs it
    carries. The owner's go-ahead is needed unless the owner has durably said otherwise.
    With the MCP `merge_pull_request`: `merge_method: "merge"`, `expectedHeadSha`,
@@ -78,10 +105,12 @@ Who: the orchestrator of a thread the owner asked to cut a release candidate.
 2. Open a PR from `staging` into `main` from the promotion template.
 3. Run any stage gate the release carries on stored runs (`CLAUDE.md`, "Verification
    gates"); numbers come from the gate script, with method, sample size and commit.
-4. Re-run the local gate on `staging`'s head, as in the candidate step.
+4. Re-run the local gate on the prospective merge of `staging`'s head into `main`, as in
+   the candidate step ("Gate the merged result", above).
 5. **Ask the owner** (one decision card or message). A release always needs the owner's
    go-ahead.
-6. Merge with a **merge commit**, title `release: <date> (#N)`, body listing the PRs, by
+6. Fetch again and confirm both heads are still the ones gated (re-gate if either moved).
+   Merge with a **merge commit**, title `release: <date> (#N)`, body listing the PRs, by
    the same command as for a candidate.
    Then, with the owner's go-ahead, tag `main`'s new head `vYYYY.MM.DD` (`.N` for a second
    release that day), and run `CIRCLE_BRANCH=main bash .circleci/check_no_session_links.sh`

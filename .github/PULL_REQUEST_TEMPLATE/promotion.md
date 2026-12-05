@@ -24,9 +24,11 @@ From `<branch>` at `<sha>` into `<branch>` at `<sha>`.
 
 <!-- What the single PRs could not show: contradictions between them, docs one made false, counts or versions stated twice. Defects go to fix PRs into develop, listed here. -->
 
-## Evidence (on the promoted head)
+## Evidence (on the merged result)
 
-Commit: `<short sha>`
+<!-- .claude/rules/promotion-flow.md, "Gate the merged result": the gates ran on the prospective merge of the source into the target, or on the source when the merged tree equals it. Re-gate if either head moves before the merge. -->
+
+Source `<short sha>` into target `<short sha>`; merged tree equals the source tree: yes / no (gated on the prospective merge)
 
 | Gate | Command | Exit | Last line |
 |:---|:---|:---|:---|
@@ -50,5 +52,6 @@ Carries #A, #B, #C.
 ## Checklist
 
 - [ ] The base is the next branch on the path (`promotion-path` green)
+- [ ] Both heads re-fetched just before the merge and still the ones gated
 - [ ] Owner's go-ahead (always for a release into main)
 - [ ] Tag after a release, with the owner's go-ahead: `vYYYY.MM.DD`
