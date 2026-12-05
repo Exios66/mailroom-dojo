@@ -1,7 +1,8 @@
 """mailroom_labels.eda.data: loading a revision with held-out refused, and the valued test.
 
 Guards: documents of an excluded set never reach a row and are refused by id; a request for an
-excluded set is refused (before any label is read, for a committed revision); the excluded sets
+excluded set is refused (before any label is read, for a committed revision); an empty
+exclusion is refused; the excluded sets
 are the evidence rules' ``pooled_exclude_sets``; a set the split lacks, or a document with no set,
 is a configuration error; a cell is valued exactly as the field evidence report counts it; an
 overlay snapshot is read on top of the committed Hub snapshot.
@@ -82,11 +83,12 @@ def test_a_request_for_an_excluded_set_is_refused(
 @pytest.mark.parametrize(
     ("kwargs", "split_ids"),
     [
+        ({"exclude_sets": []}, None),  # an empty exclusion would count held-out documents
         ({"exclude_sets": ["held_out"]}, None),  # a misspelt excluded set never silently excludes nothing
         ({"exclude_sets": ["heldout"], "sets": ["test"]}, None),
         ({"exclude_sets": ["heldout"]}, {"D1": "dev", "D2": "heldout", "D3": "dev"}),  # D4 has no set
     ],
-    ids=["unknown-excluded-set", "unknown-counted-set", "document-without-set"],
+    ids=["empty-exclusion", "unknown-excluded-set", "unknown-counted-set", "document-without-set"],
 )
 def test_configuration_errors(
     tmp_path: Path, profile: ClientProfile, kwargs: dict[str, Any], split_ids: dict[str, str] | None

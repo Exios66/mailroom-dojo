@@ -13,6 +13,8 @@ evidence report reads them.
 from ``evidence-rules.yaml``, never written here. A retired member of a set counts in the
 ``<set>-retired`` bucket, as in the field evidence report. ``rows_from_documents``:
 
+- raises ``ConfigError`` when ``exclude_sets`` is empty, so no caller can count held-out by
+  leaving the exclusion out;
 - raises ``HeldOutRefused`` when asked for an excluded set;
 - leaves every document of an excluded set out of ``EdaData.rows`` and counts it only in
   ``excluded_documents``;
@@ -157,11 +159,15 @@ def rows_from_documents(
     header: Mapping[str, Any] | None = None,
 ) -> EdaData:
     """The counted rows of resolved documents (see the module docstring). ``exclude_sets`` is
-    the evidence rules' ``pooled_exclude_sets``; ``sets`` narrows the counted sets further
+    the evidence rules' ``pooled_exclude_sets`` and must name at least one set; ``sets`` narrows the counted sets further
     (default: every set of the split that is not excluded). Raises ``HeldOutRefused`` when
     ``sets`` names an excluded set and ``ConfigError`` for a set the split does not have or a
     document with no set."""
     names = subclass_names or SubclassNames()
+    if not exclude_sets:
+        # An empty exclusion would count held-out documents: the caller passes the evidence
+        # rules' pooled_exclude_sets, which always name at least one set.
+        raise ConfigError(None, ["exclude_sets is empty: the EDA always leaves its excluded sets out"])
     known = {*splits.sets, *(f"{s}{RETIRED_SUFFIX}" for s in splits.sets)}
     bad = sorted(s for s in exclude_sets if s not in known)
     if bad:
