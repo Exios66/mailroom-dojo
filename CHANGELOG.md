@@ -31,7 +31,7 @@ Every notable change to this workspace, newest first. The format follows
 - **labels:** The rc.19 silver promotion queue is in the repository as the label repair
   campaign's work list: 7,474 silver candidates with their values, sources and role in the
   current extraction schemas. Held-out documents are left out; committing the values is an
-  owner ruling recorded in the label rules. ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
+  owner ruling recorded in the label rules. ([#95](https://github.com/Exios66/mailroom-dojo/pull/95))
 
 ### Changed
 

@@ -44,6 +44,7 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
+| #95 | `claude/project-thread-n1wb3r` (`4f5e60b`, draft) | Labels: the rc.19 silver promotion queue with its values, held-out rows left out, in `docs/label-roadmap/2026-12-04/` (owner ruling, recorded in [[src-claude-rules-label-work]]); #25 records it on merge | The owner's review and merge go-ahead |
 | #89 | `claude/wonderful-ride-uvy58x` (`55abb92`) | Dojo: per-tier metric rows, with headlines read from gold and ground truth (from its title) | Not read beyond its title |
 | #88 | `claude/project-thread-pr4xng` (`10a3d1b`) | Dojo: an offline intake classifier, diagnostics and a sorter cross-check (from its title) | Not read beyond its title |
 | #87 | `cursor/readme-overhaul-f3a6` (`7b96af9`) | `README.md`: what the workspace does today (from its title) | Not read beyond its title |
