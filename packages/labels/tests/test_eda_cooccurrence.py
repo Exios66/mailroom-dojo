@@ -62,7 +62,16 @@ PAIRS = [
 ]
 
 
-@pytest.mark.parametrize(("cut", "expected"), [(0.20, [["x", "y", "z"], ["p", "q"]]), (0.6, [["x", "y"]])])
+@pytest.mark.parametrize(
+    ("cut", "expected"),
+    [
+        (0.20, [["x", "y", "z"], ["p", "q"]]),
+        (0.6, [["x", "y"]]),
+        (0.9, [["x", "y"]]),  # a mean phi equal to the cut still merges
+        (0.91, []),
+    ],
+    ids=["low-cut", "mid-cut", "cut-at-phi", "cut-above-phi"],
+)
 def test_average_linkage_merges_while_the_mean_phi_reaches_the_cut(
     cut: float, expected: list[list[str]]
 ) -> None:

@@ -1,8 +1,9 @@
 """mailroom_labels.eda.review: the revision catalog, revision diffs and planning a new label set.
 
 Guards: the catalog lists every committed snapshot and set; a diff counts added, removed and
-changed cells per class and field, never values; a planned set is refused for an existing name,
-a missing snapshot or two snapshots of a single-snapshot layer; writing appends only a clean
+changed cells per class and field and documents that changed subclass, never values; a planned
+set is refused for an existing name, a missing snapshot, two snapshots of a single-snapshot
+layer or one snapshot named twice; writing appends only a clean
 plan to an unchanged file and leaves the file untouched otherwise; every command that names a
 committed snapshot folder as its output only compares (``--check``).
 """
@@ -51,13 +52,13 @@ def test_a_diff_counts_cells_per_class_and_field_never_values() -> None:
     b = eda_data(
         [
             ("D1", "k", "s", "dev", {"f": "SENTINEL-NEW", "g": "same"}),
-            ("D2", "k", "s", "dev", {"g": "y"}),
+            ("D2", "k", "t", "dev", {"g": "y"}),  # moved to another subclass
             ("D3", "k", "s", "dev", {}),
         ],
         fields,
     )
     got = diff_revisions(a, b)
-    assert got["documents"] == {"only_in_a": 0, "only_in_b": 1, "in_both": 2, "subclass_changed": 0}
+    assert got["documents"] == {"only_in_a": 0, "only_in_b": 1, "in_both": 2, "subclass_changed": 1}
     zero = {"added": 0, "removed": 0, "value_changed": 0, "tier_or_presence_changed": 0, "unchanged": 0}
     assert got["classes"]["k"] == {
         "f": zero | {"value_changed": 1, "removed": 1},
@@ -74,8 +75,16 @@ def test_a_diff_counts_cells_per_class_and_field_never_values() -> None:
         ({"add": ["near-gold-2026-11-17"]}, "two near_gold snapshots"),
         ({"replace": {"interim-2026-11-01": "near-gold-2026-11-17"}}, "two near_gold snapshots"),
         ({"remove": ["hub-not-a-member"]}, "not a member"),
+        ({"add": ["gold-review-2026-11-18-r2"]}, "named twice"),  # review: not a single-snapshot kind
     ],
-    ids=["existing-name", "missing-snapshot", "two-near-gold-added", "two-near-gold-swapped", "not-a-member"],
+    ids=[
+        "existing-name",
+        "missing-snapshot",
+        "two-near-gold-added",
+        "two-near-gold-swapped",
+        "not-a-member",
+        "snapshot-twice",
+    ],
 )
 def test_a_planned_set_names_its_problems(kwargs: dict[str, Any], problem: str) -> None:
     args: dict[str, Any] = {"base": "current", "name": "eda-test", "description": "test"} | kwargs

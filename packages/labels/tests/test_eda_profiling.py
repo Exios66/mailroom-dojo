@@ -1,7 +1,8 @@
 """mailroom_labels.eda.profiling: completeness bands, quality flags and the no-value-text rule.
 
 Guards: a share lands in its band at the edges; each quality flag fires on the cells it names
-and only there; completeness counts only the subclasses that offer a field; a value never
+and only there (a presence contradiction either way: populated but empty, or absent with a
+value); completeness counts only the subclasses that offer a field; a value never
 appears in a profile, only its token (with a positive control that the token is there).
 """
 
@@ -105,6 +106,27 @@ def test_each_quality_flag_fires_on_its_field_only() -> None:
         "empty": ["near_constant", "never_valued"],
         "only_a": [],
     }
+
+
+@pytest.mark.parametrize(
+    ("cell", "contradictions"),
+    [
+        (("populated", ""), 1),  # populated with an empty value
+        (("schema_documented_absence", "x"), 1),  # documented absent yet carrying a value
+        (("schema_documented_absence", None), 0),
+        (("populated", "x"), 0),
+    ],
+    ids=["populated-empty", "absent-with-value", "absent-empty", "populated-valued"],
+)
+def test_a_presence_contradiction_is_counted_in_both_directions(
+    cell: tuple[str, Any], contradictions: int
+) -> None:
+    data = eda_data([("D1", "k", "a", "dev", {"f": cell})], {"k": {"f": ("name", None)}})
+    (row,) = field_profile(
+        data, "k", bands=EDGES, placeholders=frozenset(), near_constant=0.9, format_min_dominant_shape=0.9
+    )
+    assert row["presence_contradictions"] == contradictions
+    assert ("presence_contradiction" in row["flags"]) is bool(contradictions)
 
 
 def test_completeness_counts_only_the_subclasses_offering_the_field() -> None:

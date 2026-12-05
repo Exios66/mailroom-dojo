@@ -3,8 +3,9 @@
 Guards: an empty or all-empty CUAD mapping is unlabelled and never dilutes a share; a MAUD
 answer is a stable token whatever the order of its document's valid classes, and never its
 text; Cramer's V on known tables; deal points leave unknown consideration out of V and flag
-small cells; the core test needs every large subclass; subclass profiles pick what sets a
-subclass apart.
+small cells only over the bar; an answer table counts its own class only; the core test needs
+every large subclass and passes nothing when no subclass is large enough; subclass profiles
+pick what sets a subclass apart, on enough documents.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ import pytest
 
 from labels_testkit import eda_data
 from mailroom_labels.eda.clauses import (
+    answer_table,
     clause_rows,
     core_test,
     cramers_v,
@@ -118,22 +120,70 @@ def test_deal_points_leave_unknown_consideration_out_of_v_and_flag_small_cells()
 
 
 @pytest.mark.parametrize(
-    ("b_share", "passes"),
-    [(3, True), (2, False)],  # 3 of 5 reaches 0.5 in the large subclass b; 2 of 5 does not
+    ("max_share", "flagged"),
+    [(0.5, False), (0.49, True)],  # half the cells expect 1 document: at the bar is not over it
+    ids=["share-at-bar", "share-over-bar"],
 )
-def test_the_core_test_needs_every_large_subclass(b_share: int, passes: bool) -> None:
+def test_a_table_is_small_cell_only_over_the_bar(max_share: float, flagged: bool) -> None:
+    docs = [
+        (f"{sub}{i}", "m", sub, "dev", {"maud": _maud("no" if i == 0 else "yes")})
+        for sub in ("cash", "stock")
+        for i in range(10)
+    ]
+    data = eda_data(docs, {"m": {"maud": ("free_text", None)}})
+    (point,) = deal_points(
+        data,
+        "m",
+        "maud",
+        unknown_subclasses=frozenset(),
+        small_cell_expected=5,
+        small_cell_max_share=max_share,
+    )["deal_points"]
+    assert (point["small_cell_share"], point["small_cell"]) == (0.5, flagged)
+
+
+def test_an_answer_table_counts_tokens_of_its_own_class_only() -> None:
+    docs = [
+        ("M1", "m", "cash", "dev", {"maud": _maud("yes")}),
+        ("M2", "m", "cash", "dev", {"maud": _maud("yes")}),
+    ]
+    docs += [("M3", "m", "stock", "dev", {"maud": _maud("no")}), ("M4", "m", "stock", "dev", {})]
+    docs += [(f"N{i}", "n", "cash", "dev", {"maud": _maud("no")}) for i in range(3)]  # another class
+    data = eda_data(docs, {"m": {"maud": ("free_text", None)}, "n": {"maud": ("free_text", None)}})
+    yes, no = (maud_answers(_maud(a)) for a in ("yes", "no"))
+    assert yes is not None and no is not None
+    assert answer_table(data, "m", "maud", "P") == {"cash": {yes["P"]: 2}, "stock": {no["P"]: 1}}
+
+
+@pytest.mark.parametrize(
+    ("b_share", "min_subclass_docs", "passes", "tested"),
+    [
+        (3, 5, True, 2),  # 3 of 5 reaches 0.5 in the large subclass b
+        (2, 5, False, 2),  # 2 of 5 does not
+        (3, 6, False, 0),  # no subclass is large enough: nothing tested, so nothing passes
+    ],
+    ids=["every-large-subclass-reaches", "one-large-subclass-below", "no-subclass-tested"],
+)
+def test_the_core_test_needs_every_large_subclass(
+    b_share: int, min_subclass_docs: int, passes: bool, tested: int
+) -> None:
     rows = [PresenceRow("a", frozenset({"x"})) for _ in range(5)]
     rows += [PresenceRow("b", frozenset({"x"} if i < b_share else set())) for i in range(5)]
     rows += [PresenceRow("tiny", frozenset()) for _ in range(2)]  # under min_subclass_docs: not tested
-    (row,) = core_test(rows, ["x"], min_subclass_docs=5, min_share=0.5)
-    assert row["passes"] is passes and row["subclasses_tested"] == 2
+    (row,) = core_test(rows, ["x"], min_subclass_docs=min_subclass_docs, min_share=0.5)
+    assert row["passes"] is passes and row["subclasses_tested"] == tested
 
 
-def test_a_subclass_profile_lists_what_sets_it_apart() -> None:
+@pytest.mark.parametrize(
+    ("min_present", "listed"),
+    [(5, ["x"]), (8, ["x"]), (9, [])],  # x is on 8 of a's 8 documents
+    ids=["well-above-bar", "at-bar", "below-bar"],
+)
+def test_a_subclass_profile_lists_what_sets_it_apart(min_present: int, listed: list[str]) -> None:
     rows = [PresenceRow("a", frozenset({"x", "common"})) for _ in range(8)]
     rows += [PresenceRow("b", frozenset({"common"} | ({"x"} if i == 0 else set()))) for i in range(8)]
     profiles = subclass_profiles(
-        rows, ["x", "common"], min_docs=8, min_present=5, min_gap=0.15, min_lift=1.5, top=4
+        rows, ["x", "common"], min_docs=8, min_present=min_present, min_gap=0.15, min_lift=1.5, top=4
     )
-    assert [i["item"] for i in profiles["a"]["items"]] == ["x"]
+    assert [i["item"] for i in profiles["a"]["items"]] == listed
     assert profiles["b"]["items"] == []
