@@ -22,7 +22,7 @@ sources:
 # Work in progress
 
 Drafted by an agent on 2026-12-04 from the open pull requests and their branch heads as
-GitHub listed them at about 05:50 UTC, refreshed at about 09:20 UTC, 17:30 UTC, 19:15 UTC and 21:30 UTC, and on 2026-12-05 at about 05:00 UTC after #61, #63, #62, #32, #67 and #68 merged and at about 07:30 UTC after #71, #72, #76 and #77 merged; not reviewed by a person. The generated pages describe
+GitHub listed them at about 05:50 UTC, refreshed at about 09:20 UTC, 17:30 UTC, 19:15 UTC and 21:30 UTC, and on 2026-12-05 at about 05:00 UTC after #61, #63, #62, #32, #67 and #68 merged and at about 07:50 UTC after #71, #72, #76 and #77 merged; not reviewed by a person. The generated pages describe
 `main` only (the last ingest is in `knowledge/_meta/log.md`); this page, with
 [[syn-core-extraction-schemas]] for the schema work, is where the wiki describes work that is
 not on `main` yet. Paths below exist on the named branch, not on `main`, until that branch
@@ -41,19 +41,19 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| (this PR) | `claude/wonderful-ride-uvy58x` | #47 G3b (tracker #52): metric table version 4; each labelled row names its label `tiers`, headlines and default views read gold and ground truth only, the eight `*_vs_gold` rows gain `*_vs_silver` siblings, nine planned `labeling_*` rows for the labeling benchmark, and `MetricTable.check` refuses a measure on a tier its row leaves out | Its review and the owner's merge go-ahead |
+| (this PR) | `claude/wonderful-ride-uvy58x` | #47 G3b (tracker #52): metric table version 4; each labelled row names its label `tiers`; headlines, the default views' metrics and the calibration rows read gold and ground truth only (a view's guard at least those), the eight `*_vs_gold` rows gain `*_vs_silver` siblings, nine planned `labeling_*` rows for the labeling benchmark, and `MetricTable.check` refuses a measure on a tier its row leaves out | Its review and the owner's merge go-ahead |
 | #87 | `cursor/readme-overhaul-f3a6` (`7b96af9`, draft) | `README.md`: what the workspace does today | Draft; its reviews |
 | #86 | `cursor/bundled-signatories-f3a6` (`78bfe40`) | Prompts: read a signature on every record in a bundled filing (`config/prompts/core_v1/corporate_record/`) | Its reviews and the owner's merge go-ahead |
-| #84 | `cursor/pooled-exclude-guard-f3a6` (`de08dc6`) | Labels: refuse a schema report whose pooled sets disagree with the rules | Its reviews and the owner's merge go-ahead |
-| #82 | `cursor/review-feedback-nits-f3a6` (`2f6e2cb`) | Governance: refuse an exact repeat in the review-feedback log | Its reviews and the owner's merge go-ahead |
-| #80 | `cursor/release-tag-fetch-f3a6` (`2e37d0a`, draft) | CI: skip the release suggestion when the tag fetch fails | Draft; its reviews |
+| #84 | `cursor/pooled-exclude-guard-f3a6` (`de08dc6`, stacked on #78) | Labels: refuse a schema report whose pooled sets disagree with the rules | Its reviews and the owner's merge go-ahead |
+| #82 | `cursor/review-feedback-nits-f3a6` (`2f6e2cb`, stacked on #73) | Governance: refuse an exact repeat in the review-feedback log | Its reviews and the owner's merge go-ahead |
+| #80 | `cursor/release-tag-fetch-f3a6` (`2e37d0a`, draft, stacked on #74) | CI: skip the release suggestion when the tag fetch fails | Draft; its reviews |
 | #78 | `claude/project-thread-zdwhvx` (`6195a1a`) | Labels: keep held-out out of the pooled evidence counts | Its reviews and the owner's merge go-ahead |
 | #74 | `claude/project-thread-628upx` (`6eaaf8e`) | `CHANGELOG.md` (every merged PR under 0.0.1), ADR-0024 (semantic version tags, amending ADR-0021's date tags) and a release suggestion check | Its reviews and the owner's merge go-ahead |
-| #73 | `claude/project-thread-ct08gq` (`8d842b2`) | ADR-0023: a self-improvement loop for review-bot rules and project memory (`docs/review-feedback/`) | Its reviews and the owner's merge go-ahead |
+| #73 | `claude/project-thread-ct08gq` (`27e7354`) | ADR-0023: a self-improvement loop for review-bot rules and project memory (`docs/review-feedback/`) | Its reviews and the owner's merge go-ahead |
 | #69 | `claude/heldout-replication-exception-1796408809` (`6a652e4`) | Rules: the held-out replication test of subclass schema derivation documented as the one sanctioned held-out use (`.claude/rules/label-work.md`) | Its review and the owner's merge go-ahead |
 | #17 | `claude/review-gateway-mcp-design` (`274f19d`) | A draft design for an MCP review gateway in front of the desk | The owner fleshing it out; marked not for merge yet; the MCP gateway design on `main` (#44) widens it |
 
-`git merge-tree` against `main` at `79135bc` (about 07:30 UTC on 2026-12-05): #87, #86, #73, #69, #17 and this PR merge cleanly. #84 and #78 conflict in the v2 extraction schema files, the admission log and `config/prompts/core_v1/manifest.yaml`, which #76 changed (inferred: both branch from `main` before #76); #82 conflicts in `docs/adr/README.md` and this page; #80 and #74 in `docs/adr/README.md` (ADR-0025 from #77). ADR numbers: 0013 and 0014 (#16), 0018 and 0019 (#32), 0021 (#63) and 0025 (#77) are
+`git merge-tree` at about 07:50 UTC on 2026-12-05: against `main` at `79135bc`, #87, #86, #73, #69, #17 and this PR merge cleanly; #78 conflicts in the v2 extraction schema files, the admission log and `config/prompts/core_v1/manifest.yaml`, which #76 changed (inferred: it branched from `main` before #76), and #74 in `docs/adr/README.md` (ADR-0025 from #77). The stacked #84, #82 and #80 each merge cleanly into their base branch. ADR numbers: 0013 and 0014 (#16), 0018 and 0019 (#32), 0021 (#63) and 0025 (#77) are
 on `main`; #73 uses 0023 and #74 uses 0024.
 
 ## Branches with no pull request yet

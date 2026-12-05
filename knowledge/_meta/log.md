@@ -280,5 +280,6 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   a refresh pull request of their own, not in a feature one. `make wiki-check` exit 0.
 - [[syn-work-in-progress]]: rows for #72, #76, #77 and the refresh gone (merged); rows added for
   #78, #80, #82, #84, #86, #87 and the G3b branch (#47, tracker #52); heads from GitHub at about
-  07:30 UTC; `git merge-tree` against `79135bc`: #84 and #78 conflict in the v2 schema files, #82,
-  #80 and #74 in `docs/adr/README.md`; the rest merge cleanly.
+  07:50 UTC (#73's head moved; #84, #82 and #80 are stacked on #78, #73 and #74); `git merge-tree`
+  against `79135bc`: #78 conflicts in the v2 schema files and #74 in `docs/adr/README.md`; the rest
+  merge cleanly, the stacked three into their own bases.
