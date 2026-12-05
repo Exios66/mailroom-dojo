@@ -271,11 +271,11 @@ def test_folds_beyond_the_rows_cost_nothing_and_change_nothing(monkeypatch):
     assert {fit.basis for fit in expected} == {"fitted"}
     real_signal, calls = cost._signal, []
 
-    def counted(fit_rows, confidence):
+    def counted(fit_rows, confidence, **options):
         calls.append(len(fit_rows))
         if len(calls) > 1000:
             raise AssertionError("a training fit ran for a fold with no rows")
-        return real_signal(fit_rows, confidence)
+        return real_signal(fit_rows, confidence, **options)
 
     monkeypatch.setattr(cost, "_signal", counted)
     assert cross_fit_by_class(rows, COSTS, **{**settings, "folds": 1_000_000}) == expected
