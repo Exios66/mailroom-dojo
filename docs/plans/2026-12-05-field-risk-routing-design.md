@@ -3,7 +3,7 @@
 **Decision records:** [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md) (fits read
 gold and ground truth only). No record of its own yet.
 
-Status: proposed (2026-12-05), awaiting the owner's approval. It adds a score for the approved
+Status: approved by the owner (2026-12-05); plan `2026-12-05-field-risk-routing-plan.md`. It adds a score for the approved
 threshold method (`2026-12-03-threshold-method-design.md`) and judge band
 (`2026-12-04-judge-band-per-class-design.md`) fits to use, and answers the predecessor lessons
 design's L3 ("a policy must route that point by a different signal",
