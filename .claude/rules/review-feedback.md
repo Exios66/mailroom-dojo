@@ -38,9 +38,10 @@ What gets a line:
   `kind: mistake`): a wrong claim, a skipped gate, a rule misread. Name the rule it broke in
   `rule`.
 
-When: append the lines in the same commit as your last fix for the PR's review findings, so
-they merge with the PR and do not trigger an extra bot run. When nothing needs a fix (every
-finding is invalid, or a bot never ran), commit the lines on their own before the merge. Lines for a PR that is already
+When: append the lines in one commit right after your last fix for the PR's review findings
+(a `valid-fixed` line names the fix commit's sha, which that commit cannot hold for itself),
+so they merge with the PR. When nothing needs a fix (every finding is invalid, or a bot never
+ran), commit the lines on their own before the merge. Lines for a PR that is already
 merged go into the next round's pull request. `.gitattributes` gives this file the union merge
 driver, so a local `git merge origin/main` keeps both sides' appended lines (GitHub's own
 conflict check may still show a conflict; resolve it the same way, keeping every line).
@@ -75,7 +76,9 @@ the open pull requests for a branch or title naming a review-feedback round
    (`gh api repos/<owner>/<repo>/issues/<n>/comments`, `.../pulls/<n>/comments` and
    `.../pulls/<n>/reviews`, filtered to bot logins, in one scratch script). Add the missing
    lines, taking each verdict from the PR body's review log and the resolved threads. Where
-   the verdict is not recorded, use `unknown`; never guess one.
+   the verdict is not recorded, use `unknown`; never guess one. An `unknown` line stays as it
+   is: a verdict learned later goes in the round's entry in `rounds.md`, never as a second line,
+   so the finding counts once.
 2. Run the digest over the lines dated since the last round:
    `.venv/bin/python scripts/check_review_feedback.py --digest --since <last round's date>`.
    It prints the counts per source, kind and verdict, and every trigger that fired in that

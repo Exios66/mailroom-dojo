@@ -192,8 +192,9 @@ the owner. Never review an unchanged commit.
   a bot by comment, including its bot commands.
 - **Out of scope:** note a follow-up in the PR body; do not grow the PR.
 - **Log it.** Each finding handled, and each bot that hit a limit, skipped the PR or never
-  ran, gets a line in `docs/review-feedback/observations.jsonl`, in the commit with your last
-  fix, or in a commit of its own when nothing needed a fix (`.claude/rules/review-feedback.md`).
+  ran, gets a line in `docs/review-feedback/observations.jsonl`, in a commit of its own right
+  after your last fix (a `valid-fixed` line names the fix commit's sha), or before the merge
+  when nothing needed a fix (`.claude/rules/review-feedback.md`).
 
 ## 6. Close the loop
 
