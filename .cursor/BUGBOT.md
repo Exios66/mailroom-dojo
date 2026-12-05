@@ -29,7 +29,8 @@ bots' noise and the repository's rules. A round removes or sharpens them on the 
 - Style that ruff, mypy `--strict` (on the packages it covers) or codespell already enforce.
 - Generated files: wiki pages under `knowledge/sources/`, `knowledge/entities/`,
   `knowledge/concepts/`, `knowledge/_meta/index.md`, `knowledge/_meta/graph/`, and reports
-  under `docs/reports/`. Flag a hand edit to them, not their content.
+  under `docs/reports/`. Flag a hand edit to them, not their content, except a secret, a real
+  token, real document text or a session link in them, which is always a finding.
 - Prose that describes the session-link rules or an owner ruling about them. A real link to
   the Claude site, a session trailer or a tool footer in a tracked file is still a finding.
 

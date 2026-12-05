@@ -39,10 +39,14 @@ What gets a line:
   `rule`.
 
 When: append the lines in the same commit as your last fix for the PR's review findings, so
-they merge with the PR and do not trigger an extra bot run. Lines for a PR that is already
+they merge with the PR and do not trigger an extra bot run. When nothing needs a fix (every
+finding is invalid, or a bot never ran), commit the lines on their own before the merge. Lines for a PR that is already
 merged go into the next round's pull request. `.gitattributes` gives this file the union merge
 driver, so a local `git merge origin/main` keeps both sides' appended lines (GitHub's own
-conflict check may still show a conflict; resolve it the same way, keeping every line). Check
+conflict check may still show a conflict; resolve it the same way, keeping every line).
+Identical lines are allowed, because one bot comment repeated on several lines logs one line
+each; so after a merge, look at the lines it added for one finding logged twice by two
+branches, and drop the extra copy. Check
 the result with `make review-feedback` after any merge.
 
 What a line never holds: bot or model text (paraphrase in your own words, at most 200
@@ -74,10 +78,12 @@ the open pull requests for a branch or title naming a review-feedback round
    `.venv/bin/python scripts/check_review_feedback.py --digest --since <last round's date>`.
    It prints the counts per source, kind and verdict, and every trigger that fired in that
    window. A trigger is read over the window, so a pattern that a refinement fixed stops firing;
-   run it without `--since` too when a slow pattern needs the whole history.
+   run it without `--since` too when a slow pattern needs the whole history, and whenever step 1
+   added lines dated before the window (a backlog catch-up): those keep their own dates, so only
+   the whole-history run counts them.
 3. Decide each fired trigger (the table below): refine, record why not, or name a follow-up.
-4. Measure the last round's refinements: for each rule changed, compare its `invalid` and
-   `valid-fixed` counts (the digest's per-rule rows) before the change (`--until <the change's merge date>`) and after it
+4. Measure the last round's refinements: for each rule changed, compare its noise (`invalid` plus
+   `owner-ruling`) and, apart from it, its `valid-fixed` count (the digest's per-rule rows) before the change (`--until <the change's merge date>`) and after it
    (`--since <the day after that date>`). Lines carry only a date, so lines dated on the merge
    day are left out of both windows rather than guessed into one. A refinement that did not lower the noise,
    or after which a class of valid findings stopped appearing, is reverted or redone.
