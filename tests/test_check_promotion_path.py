@@ -106,7 +106,7 @@ def test_malformed_api_json_is_refused(data: object) -> None:
 def test_malformed_metadata_fails_the_build_when_a_token_is_set() -> None:
     """Regression (audit of #63): with the pipeline active and a token set, a pull request
     whose sides are empty exited 0 as 'ok ( -> )'; it is now an unreadable pull request."""
-    malformed = {"base": {}, "head": {}, "labels": []}
+    malformed: dict[str, object] = {"base": {}, "head": {}, "labels": []}
     status, lines = run_circleci({"CIRCLE_PULL_REQUEST": PR_URL, "GITHUB_TOKEN": "t"}, lambda url: malformed)
     assert status == 2
     assert not any(line.startswith("ok:") for line in lines)
