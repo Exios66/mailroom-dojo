@@ -7,9 +7,11 @@
 * Split assignments: the committed runbook-v2 file, read by :func:`mailroom_dojo.fit.read_splits`.
 
 Training reads ``pool`` and ``calibration`` (``pool`` alone holds two of the five classes).
-Diagnostics and the disagreement check read one of ``dev``, ``calibration`` or ``pool``.
-``heldout`` and the retired held-out documents are refused everywhere: no flag opens them
-(``.claude/rules/label-work.md``). Errors name the file and row, never a document's text.
+Diagnostics and the disagreement check read ``dev`` only, so they never score the sets the
+model learned from. ``heldout`` and the retired held-out documents are refused everywhere: a
+documents or sorter file that names one is an error before any of its text is kept, and no
+flag opens them (``.claude/rules/label-work.md``). Build the documents file without them.
+Errors name the file and row or a count, never a document id or text.
 """
 
 from __future__ import annotations
@@ -34,8 +36,8 @@ __all__ = [
 
 #: The sets training reads.
 TRAINING_SETS = frozenset({"pool", "calibration"})
-#: The sets diagnostics and the disagreement check may read, one at a time.
-EVALUATION_SETS = frozenset({"dev", "calibration", "pool"})
+#: The sets diagnostics and the disagreement check may read: never one the model trained on.
+EVALUATION_SETS = frozenset({"dev"})
 _HELD_OUT = "heldout"
 
 
@@ -66,16 +68,27 @@ def _rows(path: Path, keys: tuple[str, ...]) -> Iterable[tuple[int, dict[str, st
         raise ConfigError("not valid JSON Lines", **error.context) from error
 
 
-def read_documents(path: str | Path) -> list[Document]:
-    """Every document row; an id given twice is refused."""
+def read_documents(
+    path: str | Path, assignments: Mapping[str, str], retired: frozenset[str]
+) -> list[Document]:
+    """Every document row. An id given twice is refused, and so is a file that names any
+    held-out or retired document: each row's id is checked before its text is kept, and the
+    refusal gives only the count."""
     documents: list[Document] = []
     seen: set[str] = set()
+    held_out = 0
     for number, data in _rows(Path(path), ("document_id", "doc_class", "doc_subclass", "doc_text")):
-        if data["document_id"] in seen:
+        doc_id = data["document_id"]
+        if doc_id in seen:
             raise ConfigError("a document id is given twice", path=str(path), row=number)
-        seen.add(data["document_id"])
-        documents.append(
-            Document(data["document_id"], data["doc_class"], data["doc_subclass"], data["doc_text"])
+        seen.add(doc_id)
+        if _is_held_out(doc_id, assignments, retired):
+            held_out += 1
+            continue
+        documents.append(Document(doc_id, data["doc_class"], data["doc_subclass"], data["doc_text"]))
+    if held_out:
+        raise ConfigError(
+            f"--docs names {held_out} held-out documents; build it without them", path=str(path)
         )
     return documents
 
@@ -113,10 +126,14 @@ def select(
     ]
 
 
+def _is_held_out(doc_id: str, assignments: Mapping[str, str], retired: frozenset[str]) -> bool:
+    return doc_id in retired or assignments.get(doc_id) == _HELD_OUT
+
+
 def refuse_held_out_ids(
     ids: Iterable[str], assignments: Mapping[str, str], retired: frozenset[str], source: str
 ) -> None:
     """Refuse an input that names any held-out or retired document (counted, ids not printed)."""
-    count = sum(1 for doc_id in ids if doc_id in retired or assignments.get(doc_id) == _HELD_OUT)
+    count = sum(1 for doc_id in ids if _is_held_out(doc_id, assignments, retired))
     if count:
         raise ConfigError(f"{source} names {count} held-out documents; held-out is never read here")

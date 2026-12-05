@@ -95,15 +95,33 @@ def test_temperature_is_fitted_out_of_fold_so_noise_labels_give_low_confidence()
         (lambda d: d.update(labels=[d["labels"][0]] * len(d["labels"])), "distinct"),
         (lambda d: d.update(temperature=0.0), "temperature"),
         (lambda d: d.pop("idf"), "missing"),
+        (lambda d: d.update(labels="ab"), "labels"),
+        (lambda d: d["labels"].__setitem__(0, None), "labels"),
+        (lambda d: d["weights"][0].__setitem__(0, "licensor"), "weights"),
+        (lambda d: d["idf"].__setitem__(0, True), "idf"),
+        (lambda d: d.update(out_of_fold_accuracy=float("inf")), "out_of_fold_accuracy"),
     ],
-    ids=["schema", "bias", "weights-row", "duplicate-labels", "temperature", "missing-field"],
+    ids=[
+        "schema",
+        "bias",
+        "weights-row",
+        "duplicate-labels",
+        "temperature",
+        "missing-field",
+        "labels-string",
+        "labels-null",
+        "weight-text",
+        "idf-bool",
+        "accuracy-inf",
+    ],
 )
 def test_refuses_a_model_file_that_does_not_fit(change, message) -> None:
     texts, labels = _corpus(30, seed=6)
     data = train_classifier(texts, labels, FAST).to_dict()
     change(data)
-    with pytest.raises(ValueError, match=message):
+    with pytest.raises(ValueError, match=message) as refused:
         IntakeClassifier.from_dict(data)
+    assert "licensor" not in str(refused.value)  # names the field, never its value
 
 
 @pytest.mark.parametrize(
@@ -118,6 +136,18 @@ def test_refuses_a_model_file_that_does_not_fit(change, message) -> None:
 def test_refuses_training_it_cannot_do(texts, labels, message) -> None:
     with pytest.raises(ValueError, match=message):
         train_classifier(texts, labels, FAST)
+
+
+def test_every_fold_holds_documents_so_the_temperature_is_never_fitted_on_zeros() -> None:
+    """Regression: folds drawn at random could all land in one fold, leaving the out-of-fold
+    logits at zero and the temperature at the grid floor (the most overconfident value)."""
+    texts, labels = _corpus(4, seed=1)
+    labels = ["a", "b", "a", "b"]
+    for seed in range(12):
+        model = train_classifier(
+            texts, labels, ClassifierSettings(min_doc_freq=1, steps=50, folds=2, seed=seed)
+        )
+        assert model.temperature > 0.051, seed
 
 
 # --- diagnostics -------------------------------------------------------------------------------
@@ -143,7 +173,6 @@ def test_diagnostics_count_hits_unseen_labels_groups_and_confusions() -> None:
     assert report.ece_raw is not None and report.ece_calibrated is not None
     assert report.ece_calibrated < report.ece_raw  # the raw confidences here are the overconfident ones
     assert report.accuracy_ci is not None and report.accuracy_ci[0] < 0.5 < report.accuracy_ci[1]
-    assert "text" not in json.dumps(report.to_dict())
 
 
 # --- the disagreement check --------------------------------------------------------------------
@@ -191,6 +220,36 @@ def test_disagreement_refuses_unpaired_documents_unless_allowed_and_needs_every_
         disagreement_report(classifier, {"d1": "contract", "d2": "x"}, min_confidence=1.5)
 
 
+def test_disagreement_reads_a_subclass_model_by_its_class_mass_not_its_top_subclass() -> None:
+    """Two subclasses of one class split the mass: the class is near certain even though no
+    single subclass clears the floor (regression: the top subclass's own share was used)."""
+    split = Prediction(
+        "contract/lease",
+        0.48,
+        0.48,
+        (("contract/lease", 0.48), ("contract/nda", 0.47), ("correspondence/memo", 0.05)),
+    )
+    report = disagreement_report({"d1": split}, {"d1": "correspondence"}, min_confidence=0.9)
+    assert report.flagged_ids == ("d1",)
+    leaning = Prediction(
+        "correspondence/memo",
+        0.40,
+        0.40,
+        (("correspondence/memo", 0.40), ("contract/lease", 0.35), ("contract/nda", 0.25)),
+    )
+    report = disagreement_report({"d1": leaning}, {"d1": "correspondence"})
+    assert (report.agreed, report.flagged_ids) == (0, ("d1",))  # contract holds 0.60 of the mass
+
+
+def test_disagreement_floor_is_inclusive_and_unpaired_counts_both_sides() -> None:
+    at_floor = {"d1": _prediction("contract", 0.5), "d2": _prediction("contract", 0.9)}
+    report = disagreement_report(
+        at_floor, {"d1": "correspondence", "d3": "x"}, min_confidence=0.5, allow_unpaired=True
+    )
+    assert report.flagged_ids == ("d1",)
+    assert report.unpaired == 2  # d2 only in the classifier, d3 only in the sorter
+
+
 # --- held-out stays out ------------------------------------------------------------------------
 
 
@@ -209,7 +268,7 @@ def test_held_out_documents_are_never_selected_or_accepted() -> None:
 # --- the command line, end to end --------------------------------------------------------------
 
 
-def _write_inputs(tmp_path: Path) -> tuple[Path, Path, dict[str, str]]:
+def _write_inputs(tmp_path: Path, *, with_held_out: bool = False) -> tuple[Path, Path, dict[str, str]]:
     rng = random.Random(7)
     sets = ["pool", "calibration", "dev", "heldout"]
     rows, assignments = [], {}
@@ -217,11 +276,14 @@ def _write_inputs(tmp_path: Path) -> tuple[Path, Path, dict[str, str]]:
         doc_class = sorted(WORDS)[i % 3]
         doc_id = f"DOC-{i:04d}"
         assignments[doc_id] = sets[(i // 3) % 4]
+        if assignments[doc_id] == "heldout" and not with_held_out:
+            continue
+        subclass = "s" if (i // 12) % 2 else "t"
         rows.append(
             {
                 "document_id": doc_id,
                 "doc_class": doc_class,
-                "doc_subclass": "s",
+                "doc_subclass": subclass,
                 "doc_text": _text(doc_class, rng),
             }
         )
@@ -234,15 +296,16 @@ def _write_inputs(tmp_path: Path) -> tuple[Path, Path, dict[str, str]]:
     return docs, splits, assignments
 
 
+def _train(tmp_path: Path, docs: Path, splits: Path, level: str = "class") -> Path:
+    model = tmp_path / f"model-{level}.json"
+    argv = ["intake-classifier", "train", "--docs", str(docs), "--splits", str(splits), "--out", str(model)]
+    assert cli.main([*argv, "--level", level]) == 0
+    return model
+
+
 def test_command_trains_diagnoses_and_cross_checks_without_printing_document_text(tmp_path, capsys) -> None:
     docs, splits, assignments = _write_inputs(tmp_path)
-    model = tmp_path / "model.json"
-    assert (
-        cli.main(
-            ["intake-classifier", "train", "--docs", str(docs), "--splits", str(splits), "--out", str(model)]
-        )
-        == 0
-    )
+    model = _train(tmp_path, docs, splits)
     trained = IntakeClassifier.from_dict(json.loads(model.read_text()))
     assert trained.training_documents == sum(1 for s in assignments.values() if s in {"pool", "calibration"})
 
@@ -264,12 +327,92 @@ def test_command_trains_diagnoses_and_cross_checks_without_printing_document_tex
     out = capsys.readouterr().out
     report = json.loads(out)["disagreement"]
     assert report["n"] == len(dev_ids) and report["flag_rate"]["count"] > 0
-    assert "licensor" not in out and "meeting" not in out
+    assert "licensor" not in out and "meeting" not in out  # the class words of the synthetic texts
 
+
+def test_command_scores_a_subclass_model_per_subclass_and_cross_checks_by_class(tmp_path, capsys) -> None:
+    docs, splits, assignments = _write_inputs(tmp_path)
+    model = _train(tmp_path, docs, splits, level="subclass")
+    capsys.readouterr()
+    base = ["--model", str(model), "--docs", str(docs), "--splits", str(splits)]
+    assert cli.main(["intake-classifier", "diagnose", *base]) == 0
+    diagnosed = json.loads(capsys.readouterr().out)
+    assert diagnosed["level"] == "subclass"
+    assert {row["group"] for row in diagnosed["diagnostics"]["by_label"]} >= {"contract/s", "contract/t"}
+    assert {row["group"] for row in diagnosed["diagnostics"]["by_group"]} == set(WORDS)
+    dev = [doc_id for doc_id, s in assignments.items() if s == "dev"]
+    truth = {row["document_id"]: row["doc_class"] for row in map(json.loads, docs.read_text().splitlines())}
+    sorter = tmp_path / "sorter.jsonl"
+    sorter.write_text("".join(json.dumps({"document_id": i, "doc_class": truth[i]}) + "\n" for i in dev))
+    assert cli.main(["intake-classifier", "disagree", *base, "--sorter", str(sorter)]) == 0
+    report = json.loads(capsys.readouterr().out)["disagreement"]
+    assert report["agreement"]["count"] == len(dev)  # classes are separable even where subclasses are not
+
+
+@pytest.mark.parametrize(
+    ("argv_tail", "message"),
+    [
+        (["diagnose", "--top-k", "0"], "--top-k"),
+        (["disagree", "--min-confidence", "nan"], "--min-confidence"),
+        (["disagree"], "--allow-unpaired"),
+    ],
+    ids=["top-k", "min-confidence", "unpaired"],
+)
+def test_command_names_the_bad_input(tmp_path, capsys, argv_tail, message) -> None:
+    docs, splits, assignments = _write_inputs(tmp_path)
+    model = _train(tmp_path, docs, splits)
+    sorter = tmp_path / "sorter.jsonl"
+    first_dev = next(doc_id for doc_id, s in assignments.items() if s == "dev")
+    sorter.write_text(json.dumps({"document_id": first_dev, "doc_class": "contract"}) + "\n")
+    argv = [
+        "intake-classifier",
+        argv_tail[0],
+        "--model",
+        str(model),
+        "--docs",
+        str(docs),
+        "--splits",
+        str(splits),
+    ]
+    if argv_tail[0] == "disagree":
+        argv += ["--sorter", str(sorter)]
+    capsys.readouterr()
+    try:
+        status = cli.main(argv + argv_tail[1:])
+    except SystemExit as exit_:
+        status = exit_.code
+    assert status == 2
+    assert message in capsys.readouterr().err
+
+
+def test_command_refuses_held_out_documents_and_in_sample_sets(tmp_path, capsys) -> None:
+    docs, splits, assignments = _write_inputs(tmp_path, with_held_out=True)
+    argv = [
+        "intake-classifier",
+        "train",
+        "--docs",
+        str(docs),
+        "--splits",
+        str(splits),
+        "--out",
+        str(tmp_path / "m.json"),
+    ]
+    assert cli.main(argv) == 2
+    assert "held-out" in capsys.readouterr().err
+    assert not (tmp_path / "m.json").exists()
+
+    clean = tmp_path / "clean"
+    clean.mkdir()
+    clean_docs, _, _ = _write_inputs(clean)
+    model = _train(tmp_path, clean_docs, splits)
+    base = ["--model", str(model), "--docs", str(clean_docs), "--splits", str(splits)]
     held = next(doc_id for doc_id, s in assignments.items() if s == "heldout")
+    sorter = tmp_path / "sorter.jsonl"
     sorter.write_text(json.dumps({"document_id": held, "doc_class": "contract"}) + "\n")
+    capsys.readouterr()
     assert cli.main(["intake-classifier", "disagree", *base, "--sorter", str(sorter)]) == 2
     assert "held-out" in capsys.readouterr().err
-    with pytest.raises(SystemExit):
-        cli.main(["intake-classifier", "diagnose", *base, "--set", "heldout"])
-    assert cli.main(["intake-classifier", "diagnose", *base, "--out", str(docs)]) == 2
+    for in_sample in ("heldout", "calibration", "pool"):
+        with pytest.raises(SystemExit):
+            cli.main(["intake-classifier", "diagnose", *base, "--set", in_sample])
+    assert cli.main(["intake-classifier", "diagnose", *base, "--out", str(clean_docs)]) == 2

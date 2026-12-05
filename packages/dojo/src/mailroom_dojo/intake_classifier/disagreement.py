@@ -1,8 +1,10 @@
 """Where the intake classifier and the sorter disagree on a document's class (issue #79).
 
 The classifier runs after the sorter as an independent second opinion; it is never shown to
-the sorter. A document is *flagged* when the classifier's class differs from the sorter's and
-the classifier's calibrated confidence is at least ``min_confidence``. With labels, the
+the sorter. The classifier's class is the class holding the most of its calibrated
+probability (a subclass model's ``class/subclass`` labels are summed by class, so a class
+split across sibling subclasses still counts as certain). A document is *flagged* when that
+class differs from the sorter's and its probability is at least ``min_confidence``. With labels, the
 report also says what the flags would have done: sorter errors caught, false alarms (a right
 sorter answer flagged) and silent misses (both wrong and agreeing, which no cross-check can
 see). Pure: mappings by document id in, a frozen report out.
@@ -19,7 +21,18 @@ from ..statistics.bootstrap import wilson_ci
 from .diagnostics import class_of
 from .model import Prediction
 
-__all__ = ["DisagreementReport", "disagreement_report"]
+__all__ = ["DisagreementReport", "class_vote", "disagreement_report"]
+
+
+def class_vote(prediction: Prediction) -> tuple[str, float]:
+    """The class with the most probability mass in ``prediction.ranked``, and that mass.
+    Ties go to the class of the higher-ranked label."""
+    mass: dict[str, float] = {}
+    for label, probability in prediction.ranked:
+        key = class_of(label)
+        mass[key] = mass.get(key, 0.0) + probability
+    best = max(mass, key=lambda key: mass[key])  # dict order is rank order, so ties keep the first
+    return best, mass[best]
 
 
 def _rate(count: int, n: int) -> dict[str, Any]:
@@ -109,11 +122,11 @@ def disagreement_report(
     flagged: list[str] = []
     errors = caught = alarms = silent = 0
     for doc_id in paired:
-        prediction = classifier[doc_id]
-        guess, answer = class_of(prediction.label), class_of(sorter[doc_id])
+        guess, mass = class_vote(classifier[doc_id])
+        answer = class_of(sorter[doc_id])
         agrees = guess == answer
         agreed += agrees
-        flag = not agrees and prediction.confidence >= min_confidence
+        flag = not agrees and mass >= min_confidence
         if flag:
             flagged.append(doc_id)
         if truth is not None:

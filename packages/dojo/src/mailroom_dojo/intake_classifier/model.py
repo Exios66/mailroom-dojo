@@ -2,7 +2,8 @@
 
 TF-IDF over the first ``max_chars`` characters, then a softmax regression trained by plain
 gradient descent, then one temperature fitted on out-of-fold logits so the reported
-confidence means what it says. It runs on CPU in milliseconds and makes no model call. It
+confidence means what it says. Prediction takes milliseconds per document on CPU; training
+on about 1,400 documents takes tens of seconds. It makes no model call. It
 is a diagnostic beside the sorter (issue #79), never an input to a prompt.
 
 Everything is a pure function of its inputs and the settings: the fold assignment comes from
@@ -147,6 +148,38 @@ def _fit_temperature(logits: np.ndarray, y: np.ndarray) -> float:
     return best
 
 
+def _malformed(name: str) -> ValueError:
+    """An error naming the field, never its value (a model file holds training words)."""
+    return ValueError(f"intake classifier field missing or malformed: {name}")
+
+
+def _mapping(data: dict[str, Any], name: str) -> dict[str, Any]:
+    value = data.get(name)
+    if not isinstance(value, dict):
+        raise _malformed(name)
+    return value
+
+
+def _strings(data: dict[str, Any], name: str) -> list[str]:
+    value = data.get(name)
+    if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+        raise _malformed(name)
+    return value
+
+
+def _number(value: Any, name: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise _malformed(name)
+    return float(value)
+
+
+def _numbers(data: dict[str, Any], name: str) -> list[float]:
+    value = data.get(name)
+    if not isinstance(value, list):
+        raise _malformed(name)
+    return [_number(item, name) for item in value]
+
+
 @dataclass(frozen=True)
 class IntakeClassifier:
     """A trained classifier. Build it with :func:`train_classifier` or :meth:`from_dict`."""
@@ -216,17 +249,22 @@ class IntakeClassifier:
         if not isinstance(data, dict) or data.get("schema") != "mailroom-dojo/intake-classifier/v1":
             raise ValueError("not an intake classifier (schema mailroom-dojo/intake-classifier/v1)")
         try:
-            settings = ClassifierSettings(**data["settings"])
-            labels = tuple(str(label) for label in data["labels"])
-            vocabulary = tuple(str(word) for word in data["vocabulary"])
-            idf = tuple(float(value) for value in data["idf"])
-            weights = tuple(tuple(float(value) for value in row) for row in data["weights"])
-            bias = tuple(float(value) for value in data["bias"])
-            temperature = float(data["temperature"])
-            accuracy = float(data["out_of_fold_accuracy"])
-            documents = int(data["training_documents"])
-        except (KeyError, TypeError) as error:
-            raise ValueError(f"intake classifier field missing or malformed: {error}") from error
+            settings = ClassifierSettings(**_mapping(data, "settings"))
+        except TypeError as error:
+            raise ValueError("intake classifier field malformed: settings") from error
+        labels = tuple(_strings(data, "labels"))
+        vocabulary = tuple(_strings(data, "vocabulary"))
+        idf = tuple(_numbers(data, "idf"))
+        bias = tuple(_numbers(data, "bias"))
+        rows = data.get("weights")
+        if not isinstance(rows, list):
+            raise ValueError("intake classifier field missing or malformed: weights")
+        weights = tuple(tuple(_numbers({"weights": row}, "weights")) for row in rows)
+        temperature = _number(data.get("temperature"), "temperature")
+        accuracy = _number(data.get("out_of_fold_accuracy"), "out_of_fold_accuracy")
+        documents = data.get("training_documents")
+        if isinstance(documents, bool) or not isinstance(documents, int) or documents < 1:
+            raise ValueError("intake classifier field missing or malformed: training_documents")
         if len(set(labels)) != len(labels) or len(labels) < 2:
             raise ValueError("an intake classifier needs two or more distinct labels")
         if len(idf) != len(vocabulary) or len(weights) != len(vocabulary) or len(bias) != len(labels):
@@ -262,12 +300,11 @@ def train_classifier(
     if not vocabulary:
         raise ValueError("no word reaches the minimum document frequency")
     x = _matrix(tokens, vocabulary, idf)
-    fold = np.random.default_rng(settings.seed).integers(0, settings.folds, len(texts))
+    # A seeded permutation dealt round-robin: every fold holds documents, so no logit is left at zero.
+    fold = np.random.default_rng(settings.seed).permutation(len(texts)) % settings.folds
     out_of_fold = np.zeros((len(texts), len(names)))
     for k in range(settings.folds):
         held = fold == k
-        if not held.any() or held.all():
-            continue
         weights_k, bias_k = _fit(x[~held], y[~held], len(names), settings)
         out_of_fold[held] = x[held] @ weights_k + bias_k
     temperature = _fit_temperature(out_of_fold, y)

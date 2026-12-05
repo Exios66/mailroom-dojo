@@ -10,9 +10,11 @@
         --sorter <answers.jsonl> [--set dev] [--min-confidence 0] [--allow-unpaired]
         [--splits ...] [--out <report.json>]
 
-Training reads ``pool`` and ``calibration``; the other two read one of ``dev``,
-``calibration`` or ``pool``. Held-out is refused (:mod:`.inputs`). Reports are JSON with the
-hashes of every input; they hold counts, rates, labels and document ids, never document text.
+Training reads ``pool`` and ``calibration``; the other two read ``dev`` only. A documents or
+sorter file naming a held-out or retired document is refused (:mod:`.inputs`). A bad input
+exits 2 with a message naming it (a flag, a count, a file and row), never a value from it.
+Reports are JSON with the hashes of every input; they hold counts, rates, labels and document
+ids, never document text.
 The model file holds words from the training documents' vocabulary, so it is kept out of git.
 """
 
@@ -20,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -40,6 +43,27 @@ from .inputs import (
     select,
 )
 from .model import IntakeClassifier, train_classifier
+
+
+def _whole_number_at_least_one(text: str) -> int:
+    try:
+        value = int(text)
+    except ValueError:
+        value = 0
+    if value < 1:
+        raise argparse.ArgumentTypeError("--top-k must be a whole number, 1 or more")
+    return value
+
+
+def _probability(text: str) -> float:
+    try:
+        value = float(text)
+    except ValueError:
+        value = math.nan
+    if not 0.0 <= value <= 1.0:  # false for NaN too
+        raise argparse.ArgumentTypeError("--min-confidence must be a number in [0, 1]")
+    return value
+
 
 __all__ = ["add_parser", "run"]
 
@@ -68,10 +92,10 @@ def add_parser(commands: Any, default_splits: str) -> None:
         action.add_argument("--splits", default=default_splits, help="the split assignments")
         action.add_argument("--out", help="also write the JSON report here")
         if name == "diagnose":
-            action.add_argument("--top-k", type=int, default=3)
+            action.add_argument("--top-k", type=_whole_number_at_least_one, default=3)
         else:
             action.add_argument("--sorter", required=True, help="sorter answers, JSON Lines")
-            action.add_argument("--min-confidence", type=float, default=0.0)
+            action.add_argument("--min-confidence", type=_probability, default=0.0)
             action.add_argument("--allow-unpaired", action="store_true")
 
 
@@ -111,10 +135,17 @@ def _inputs(arguments: argparse.Namespace) -> dict[str, str]:
 
 def _train(arguments: argparse.Namespace) -> int:
     assignments, retired = fitting.read_splits(arguments.splits)
-    documents = select(read_documents(arguments.docs), assignments, retired, TRAINING_SETS)
+    documents = select(
+        read_documents(arguments.docs, assignments, retired), assignments, retired, TRAINING_SETS
+    )
     if not documents:
         raise ConfigError("no training document (pool or calibration) is in --docs")
-    model = train_classifier([d.text for d in documents], [label_of(d, arguments.level) for d in documents])
+    try:
+        model = train_classifier(
+            [d.text for d in documents], [label_of(d, arguments.level) for d in documents]
+        )
+    except ValueError as error:  # its messages carry counts and setting names only
+        raise ConfigError(f"cannot train: {error}") from error
     fitting.write_text_atomic(canonical_json(model.to_dict()).decode("utf-8") + "\n", arguments.out)
     print(
         f"wrote {arguments.out}: {model.training_documents} documents, {len(model.labels)} labels, "
@@ -128,7 +159,12 @@ def _evaluate(arguments: argparse.Namespace) -> int:
     model = _load_model(arguments.model)
     level = "subclass" if any("/" in label for label in model.labels) else "class"
     assignments, retired = fitting.read_splits(arguments.splits)
-    documents = select(read_documents(arguments.docs), assignments, retired, frozenset({arguments.split_set}))
+    documents = select(
+        read_documents(arguments.docs, assignments, retired),
+        assignments,
+        retired,
+        frozenset({arguments.split_set}),
+    )
     if not documents:
         raise ConfigError(f"no {arguments.split_set} document is in --docs")
     predictions = model.predict([d.text for d in documents])
@@ -146,13 +182,17 @@ def _evaluate(arguments: argparse.Namespace) -> int:
         refuse_held_out_ids(sorter, assignments, retired, "--sorter")
         by_id = {d.document_id: p for d, p in zip(documents, predictions, strict=True)}
         truth = {d.document_id: d.doc_class for d in documents}
-        report["disagreement"] = disagreement_report(
-            by_id,
-            sorter,
-            truth,
-            min_confidence=arguments.min_confidence,
-            allow_unpaired=arguments.allow_unpaired,
-        ).to_dict()
+        try:
+            report["disagreement"] = disagreement_report(
+                by_id,
+                sorter,
+                truth,
+                min_confidence=arguments.min_confidence,
+                allow_unpaired=arguments.allow_unpaired,
+            ).to_dict()
+        except ValueError as error:  # its messages carry counts only
+            hint = "; pass --allow-unpaired to leave them out" if "only one of" in str(error) else ""
+            raise ConfigError(f"{error}{hint}") from error
     text = _report_text(report)
     if arguments.out is not None:
         fitting.write_text_atomic(text, arguments.out)
