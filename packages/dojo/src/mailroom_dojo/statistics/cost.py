@@ -296,16 +296,16 @@ class ClassFit:
     ``cutoff`` is fitted on all the rows its ``basis`` names (``None``: review all). Every
     count, rate and cost is out of fold for a ``fitted`` or ``pooled`` class; a ``no_signal`` or
     ``review_all`` class counts every row as reviewed, the policy it ships, so its rates are
-    those of reviewing all, not held-out estimates. The counts: ``n`` scorable documents (``unscorable`` ones are only
-    counted), ``archived`` of them, ``wrong`` of those archives, ``reviewed``, the
-    ``missed_key_fields`` the archives missed and ``missed_archives``, the archives that missed at
-    least one. ``wrong_rate`` and ``missed_rate`` (``missed_archives`` per archive: a share of
-    documents, so it has an exact bound, where the field count would not) are per archive,
-    ``review_rate`` per document, each with its one-sided upper bound; ``mean_cost`` is in review units per
-    document, spend included, and ``mean_spend_usd`` the mean model spend. A rate with no
-    denominator is ``None``. ``auroc``, ``auroc_lower``, ``positives`` and ``negatives`` are the
-    signal check on all the rows the cutoff is fitted on; each fold is also gated on its own
-    training rows when that check passes.
+    those of reviewing all, not held-out estimates. The counts: ``n`` scorable documents
+    (``unscorable`` ones are only counted), ``archived`` of them, ``wrong`` of those archives,
+    ``reviewed``, the ``missed_key_fields`` the archives missed and ``missed_archives``, the
+    archives that missed at least one. ``wrong_rate`` and ``missed_rate`` (``missed_archives``
+    per archive: a share of documents, so it has an exact bound, where the field count would
+    not) are per archive, ``review_rate`` per document, each with its one-sided upper bound;
+    ``mean_cost`` is in review units per document, spend included, and ``mean_spend_usd`` the
+    mean model spend. A rate with no denominator is ``None``. ``auroc``, ``auroc_lower``,
+    ``positives`` and ``negatives`` are the signal check on all the rows the cutoff is fitted
+    on; each fold is also gated on its own training rows when that check passes.
 
     ``ceiling_binds`` is true when the review ceiling moved the cutoff away from the
     unconstrained cost-optimal one; ``ceiling_extra_wrong`` and ``ceiling_extra_mean_cost``
