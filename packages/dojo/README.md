@@ -223,11 +223,12 @@ mailroom-dojo fit --check --rows <rows.jsonl> [--labels-manifest <manifest>]   #
   fold whose training rows fail it reviews its held-out rows.
 - **AURC beside the signal check** (field risk routing design, stage 1). Every class and band
   fit also records `aurc` and `aurc_optimal` (the fitted file's schema is
-  `mailroom.thresholds_fitted/v3`): the area under the score's risk-coverage curve (the mean, over
-  the documents sorted best score first, of the wrong share among those automated at each cut;
-  tied scores enter together; lower is better) and the same for a perfect ranking, on exactly the
-  rows and the "safe to archive" outcome the signal check reads. They are report only: no cutoff,
-  basis or gate reads them, and the report prints them as an `AURC (optimal)` column beside the AUROC.
+  `mailroom.thresholds_fitted/v3`): the area under the score's risk-coverage curve (the mean,
+  over the documents sorted best score first, of the share not safe to archive, a wrong archive
+  or a missed key field, among those automated at each cut; tied scores enter together; lower
+  is better) and the same for a perfect ranking, on exactly the rows and the "safe to archive"
+  outcome the signal check reads. They are report only: no cutoff, basis or gate reads them,
+  and the report prints them as an `AURC (optimal)` column beside the AUROC.
 - **Per class and subclass, at a judge band point** (`docs/plans/2026-12-04-judge-band-per-class-design.md`).
   Archive at or above `high`, judge from `low` up to `high`, review below `low`, cut to
   minimise exact cost, cross-fitted like the cutoff. A subclass below `method.min_documents`

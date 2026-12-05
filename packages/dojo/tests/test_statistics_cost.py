@@ -17,6 +17,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from mailroom_dojo.statistics.calibration import clopper_pearson_upper
+from mailroom_dojo.statistics.risk_coverage import aurc, optimal_aurc
 from mailroom_dojo.statistics.cost import (
     ClassFit,
     Costs,
@@ -291,6 +292,12 @@ def test_small_class_uses_pooled_cutoff():
         ]
         fit = by_class(cross_fit_by_class(big + small, COSTS, **FIT))["small"]
         assert (fit.basis, fit.cutoff, fit.n) == (basis, cutoff, size)
+        # The AURC is read from the rows the cutoff came from: every class's when pooled.
+        source = big + small if basis == "pooled" else small
+        safe = [not r.archive_wrong and r.missed_key_fields == 0 for r in source]
+        assert (fit.aurc, fit.aurc_optimal) == (aurc([r.score for r in source], safe), optimal_aurc(safe))
+        own = aurc([r.score for r in small], [not r.archive_wrong for r in small])
+        assert (fit.aurc == own) is (basis == "fitted")  # the pool's AURC is not the class's own
 
 
 def test_class_with_no_correct_archive_is_review_all():

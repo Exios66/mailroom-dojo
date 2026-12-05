@@ -125,7 +125,7 @@ JUDGE_BAR_NOTE = (
 
 #: Added to every report's header: what the AURC column is and that it moves nothing.
 AURC_NOTE = (
-    " AURC is the mean risk (the wrong share of the documents automated) over the score's "
+    " AURC is the mean risk (the share of the documents automated that were not safe to archive: a wrong archive or a missed key field) over the score's "
     "risk-coverage curve, lower is better, with a perfect ranking's in brackets; it is on the same "
     "rows and outcome as the AUROC and sets no cutoff."
 )
@@ -253,7 +253,7 @@ def _band(point: str, fitted: Mapping[str, Any]) -> list[str]:
             ),
             _number(band["mean_cost"]),
             _pool(band) + _bounded(band["auroc"], band["auroc_lower"], side="lower"),
-            _aurc(band),
+            _pool(band) + _aurc(band),
         ]
         for name, subclasses in sorted(fitted["fitted"][point].items())
         for subclass, band in sorted(subclasses.items())

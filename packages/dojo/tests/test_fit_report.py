@@ -42,9 +42,11 @@ def test_report_prints_aurc_column(fitted, band_fitted):
     cutoff_header = next(line for line in report.splitlines() if line.startswith("| Class | Basis | Cutoff"))
     cells = [cell.strip() for cell in cutoff_header.strip("|").split("|")]
     assert cells.index("AURC (optimal)") == cells.index("AUROC (lower bound)") + 1
+    column = cells.index("AURC (optimal)")
     for name, item in fitted["fitted"]["route.archive_cutoff"].items():
         line = next(line for line in report.splitlines() if line.startswith(f"| {name} | "))
-        assert f"| {item['aurc']:.4f} ({item['aurc_optimal']:.4f}) |" in line
+        row_cells = [cell.strip() for cell in line.strip("|").split("|")]
+        assert row_cells[column] == f"{item['aurc']:.4f} ({item['aurc_optimal']:.4f})"
     band_report = render_report(band_fitted)
     band_header = next(
         line for line in band_report.splitlines() if line.startswith("| Class | Subclass | Basis")
@@ -56,7 +58,8 @@ def test_report_prints_aurc_column(fitted, band_fitted):
             line = next(
                 item for item in band_report.splitlines() if item.startswith(f"| {name} | {subclass} | ")
             )
-            assert line.endswith(f"| {band['aurc']:.4f} ({band['aurc_optimal']:.4f}) |")
+            pool = "pool: " if band["fitted_on"] == "class" else ""  # a pooled AURC says so
+            assert line.endswith(f"| {pool}{band['aurc']:.4f} ({band['aurc_optimal']:.4f}) |")
 
 
 def test_report_shows_an_undefined_aurc_as_na(fitted):

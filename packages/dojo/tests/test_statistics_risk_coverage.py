@@ -39,6 +39,8 @@ def test_curve_points():
     assert [point.risk for point in curve] == pytest.approx([0, 0, 1 / 3, 1 / 4])
     assert [point.automated for point in curve] == [1, 2, 3, 4]
     assert isinstance(curve[0], CoveragePoint)
+    tied = risk_coverage_curve([0.9, 0.5, 0.5, 0.1], [True, True, False, False])
+    assert [(p.automated, p.risk) for p in tied] == [(1, 0), (3, pytest.approx(1 / 3)), (4, 0.5)]
 
 
 @given(

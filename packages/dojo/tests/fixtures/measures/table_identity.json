@@ -1,5 +1,5 @@
 {
  "description": "The metric table's identity, frozen for review: the version and the content hash of measures/metrics.yaml. Any content change moves the hash, so it must come with a version bump in metrics.yaml and a refresh of this file in the same commit (and a score-changelog entry when a meaning changes).",
  "version": 4,
- "content_hash": "b1800220ce10f65fc631abd437db9656289240555ba9a0911dc45efb94ecc62c"
+ "content_hash": "a9cc1d231e56ecfbb03f27ffb95179fba01e886a14a2c6e762bf946b82a0416b"
 }

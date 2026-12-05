@@ -250,7 +250,7 @@
   "routing_aurc": {
    "direction": "lower",
    "name_rule": "none",
-   "why": "a lower area under the risk-coverage curve means fewer wrong fields among those automated; the name has no rule word"
+   "why": "a lower area under the risk-coverage curve means fewer documents not safe to archive among those automated; the name has no rule word"
   }
  },
  "directions": {
