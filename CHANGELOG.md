@@ -28,6 +28,11 @@ Every notable change to this workspace, newest first. The format follows
 
 ### Added
 
+- **governance:** A self-improvement loop for the review bots and the project memory: every
+  handled bot finding, bot silence and agent mistake gets a line in
+  `docs/review-feedback/observations.jsonl`, checked in `make test`; a weekly round reads the
+  digest and refines the bot rules, the reviewer's lessons and the memory (ADR-0023). Adds
+  Bugbot's rule file. ([#73](https://github.com/Exios66/mailroom-dojo/pull/73))
 - **dojo:** The threshold fit now reports each routing score's AURC (area under the
   risk-coverage curve) beside its signal check, with a perfect ranking's AURC for scale, so
   routing scores can be compared by how well they order documents for review; the fitted

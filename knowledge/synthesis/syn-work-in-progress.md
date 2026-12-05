@@ -53,7 +53,7 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 | #82 | `cursor/review-feedback-nits-f3a6` (`2f6e2cb`, base `claude/project-thread-ct08gq`) | Governance: refuses an exact repeat in the review-feedback log; stacked on #73 (from its title) | #73 |
 | #80 | `cursor/release-tag-fetch-f3a6` (`2e37d0a`, draft, base `claude/project-thread-628upx`) | CI: skips the release suggestion when the tag fetch fails; stacked on #74 (from its title) | Draft; #74 |
 | #74 | `claude/project-thread-628upx` (`6eaaf8e`) | `CHANGELOG.md` (every merged PR under 0.0.1), ADR-0024 (semantic version tags, amending ADR-0021's date tags) and a release suggestion check | Its reviews and the owner's merge go-ahead |
-| #73 | `claude/project-thread-ct08gq` (`27e7354`) | ADR-0023: a self-improvement loop for review-bot rules and project memory (`docs/review-feedback/`) | Its reviews |
+| #73 | `claude/project-thread-ct08gq` (`9deb2a4` and later) | ADR-0023: a self-improvement loop for review-bot rules and project memory (`.claude/rules/review-feedback.md`, the log under `docs/review-feedback/`, its checker, `.cursor/BUGBOT.md`) | Ready for review; the owner's merge go-ahead |
 | #69 | `claude/heldout-replication-exception-1796408809` (`190ab8c`) | Rules: the held-out replication test of subclass schema derivation documented as the one sanctioned held-out use (`.claude/rules/label-work.md`) | Its Opus reviews are done and their fixes in; the owner's merge go-ahead |
 | #17 | `claude/review-gateway-mcp-design` (`274f19d`) | A draft design for an MCP review gateway in front of the desk | The owner fleshing it out; marked not for merge yet; the MCP gateway design on `main` (#44) widens it |
 

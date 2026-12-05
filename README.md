@@ -149,11 +149,12 @@ mailroom-dojo/
 │   ├── handoff/               dated notes handing a chunk of work to the next session
 │   ├── gold-gate/             one dated folder per gold gate round: its cell packet, reviewer prompt and build script, with a README
 │   ├── label-roadmap/         dated label coverage catalogs behind the label repair and revision roadmap issue
+│   ├── review-feedback/       the self-improvement loop's data: review-bot findings and agent mistakes over time, and the review rounds
 │   ├── notebooks/             Jupyter notebooks over the committed data, committed without outputs; README.md: the environment and how to run them (label-eda/: label EDA and label review)
 │   └── reports/               gate reports, written by scripts
 │       └── labels/            label data-quality, coverage, field evidence, label EDA digest and sandbox cross-check reports
-├── scripts/                   workspace checks: dependency boundaries, no patch layer, this layout map, session links, dictionary sources, stage contracts, promotion path, release suggestion
-├── tests/                     workspace-level tests (the dependency rule, hashing parity, the checks in scripts/, the knowledge-wiki generator)
+├── scripts/                   workspace checks: dependency boundaries, no patch layer, this layout map, session links, dictionary sources, stage contracts, promotion path, release suggestion, the review-feedback log
+├── tests/                     workspace-level tests (the dependency rule, hashing parity, the checks in scripts/, the knowledge-wiki generator, the review-feedback log)
 ├── knowledge/                 the LLM-maintained wiki and its knowledge graph (rules: `knowledge/_meta/SCHEMA.md`)
 │   ├── sources/               one generated page per committed Markdown document
 │   ├── entities/              generated pages: packages, config areas, label snapshots
@@ -167,6 +168,7 @@ mailroom-dojo/
 ├── .circleci/                 CI (CircleCI only) and the full session-link guard script
 ├── .claude/                   agent rules, subagents, hooks, settings and the project memory
 ├── .codeant/                  CodeAnt review rules (`review.json`); CodeRabbit's settings are `.coderabbit.yaml` at the root
+├── .cursor/                   Cursor Bugbot's review rules (`BUGBOT.md`)
 └── .github/                   PR templates and the contributing guide
 ```
 
