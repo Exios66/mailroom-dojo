@@ -8,9 +8,15 @@ extraction scores), R6 (human decisions become label snapshots), R9 (one more su
 desk's Python API, no new truth) and R10 (model comparisons read from the record and the Dojo).
 
 Builds on the review desk (`docs/plans/2026-11-18-review-desk-plan.md`, ADR-0008) and, for the
-threshold it lists against, the threshold method (`docs/plans/2026-12-03-threshold-method-design.md`,
-after PR #16 merges). Next step: settle the remaining questions in section 10, prototype the tool
-shapes, then turn this into a build plan with tasks.
+threshold it lists against, the threshold method (`docs/plans/2026-12-03-threshold-method-design.md`).
+Next step: settle the remaining questions in section 10, prototype the tool shapes, then turn
+this into a build plan with tasks.
+
+**Amended by** `docs/plans/2026-12-04-mailroom-mcp-gateway-design.md` (PR #44, on `main`), which
+widens this gateway to the pipeline, scoring and archive layers and adds stage contracts. That
+design keeps the review tools of section 4 unchanged (its section 4.1) and says that, where the
+two documents differ, the owner decides and until then this document wins on the review tools.
+Both are tracked on the MCP gateway roadmap tracker, #37.
 
 ## Owner decisions (2026-12-03)
 
@@ -150,7 +156,7 @@ references (run id, document hash, queue name, case version) except where the re
 corrected values, evidence quotes and notes. Those are free text, and they go only into the
 `human_correction` blob, never an event payload or a log line.
 
-### Review tools (the desk's Python API; needs desk D2, D3 and D5)
+### Review tools (the desk's Python API; desk D2 and D3 are on `main` since #18, D5 is not started)
 
 | Tool | Input | Output | Desk call | Writes? |
 |:--|:--|:--|:--|:--|
@@ -181,7 +187,7 @@ Rules every review tool keeps:
 - Corrected values are validated against the client profile's schema before anything is written.
 - Refusals come back as typed MCP tool errors named after the desk's errors, never as a stack
   trace: the ones D1 has (`RunClosed`, `RunArchived`, `UnknownReviewer`, `TokenRejected`,
-  `RoleNotHeld`) and the ones D2 plans (`StaleCase`, `AssignedToOther`, `AlreadyResolved`).
+  `RoleNotHeld`) and the ones D2 added (`StaleCase`, `AssignedToOther`, `AlreadyResolved`).
 
 ### Model tools (the engine and the Dojo; composed by the launcher)
 
@@ -202,7 +208,7 @@ Notes:
   document's existing run: it starts a new launcher run on that one document, so the call is
   recorded with its model, prompt id and hash like every other, and a document in review is
   never touched. A sorter call alone gives the sorter's routing; whether a document would be
-  archived depends on the specialist's confidence (threshold method, after PR #16 merges), so the
+  archived depends on the specialist's confidence (threshold method), so the
   tool does not claim to answer that. Accepting uploaded documents over MCP is out of scope.
 
 ### Resources and prompts (optional)
@@ -226,7 +232,11 @@ reviewer ──▶ their agent ──MCP──▶ gateway ──▶ review_next 
                      desk export-labels ──▶ decisions.jsonl (mailroom-labels/review/v1,
                                             reviewer={model:"human", role:"desk:<id>"})
                                                                       │
-                     labels: build_review ──▶ new review snapshot (gold, reviewer recorded)
+                     labels: build_review ──▶ new review snapshot (silver: near_gold,
+                                              gate: null, reviewer recorded)
+                                                                      │
+                     gold gate round (a separate step: a person signs it,
+                       ADR-0012) ──▶ gate import ──▶ gold only for the cells it covers
                                                                       │
                      Dojo: next evaluation round scores against it; dojo fit refits thresholds
 ```
@@ -234,9 +244,14 @@ reviewer ──▶ their agent ──MCP──▶ gateway ──▶ review_next 
 - The record stays the truth. The export is derived and repeatable, exactly as the desk plan
   says; the gateway adds no step to it.
 - A committed label snapshot is never edited in place; each export round makes a new snapshot.
+- **Tiers.** A desk resolution is a person's review outside a signed gold gate round, so the
+  export reads as silver (`near_gold`, rank `review:near_gold`, every row `gate: null`; ADR-0011
+  and `mailroom_desk.export`). It becomes gold only when a signed gold gate round covers it and
+  its import writes the gate block (ADR-0012); the gateway, like the desk, never writes one.
 - **Selection bias.** Reviewed documents are mostly the low-confidence ones, so they are not a
-  random sample. They are good gold labels for scoring, but a threshold fit that reads them must
-  account for how they were chosen. The desk's spot-check sample (`sampled=true`) is drawn from
+  random sample. Once a signed gold gate round promotes them they are good gold labels for
+  scoring (until then they are silver and stay out of headline scores), but a threshold fit
+  that reads them must account for how they were chosen. The desk's spot-check sample (`sampled=true`) is drawn from
   auto-archived documents, so it is unbiased for that slice only. How review snapshots enter the
   threshold fit's `calibration` set is an open question (section 10).
 - **Agent provenance.** The resolution records which client the reviewer worked through, as a
@@ -378,14 +393,15 @@ the gateway is its own project. Still open:
    if any, must go through the web desk instead.
 7. **Corrections in the threshold fit.** Whether and how review snapshots enter `dojo fit`, given
    the selection bias in section 3.
-8. **Order.** The review tools need desk D2, D3 and D5 (D2 and D3 are being built now); whether a
-   read-only first version (summary, list, case view) ships after D3.
+8. **Order.** The review tools need desk D2, D3 and D5 (D2 and D3 are on `main` since #18; D5 is
+   not started); whether a read-only first version (summary, list, case view) ships before D5.
 
 ## Not verified
 
 - The tool shapes are proposals; no MCP code exists yet.
-- The desk actions this relies on (claim, release, resolve, case view, export) are desk tasks D2 to
-  D5, not built yet. The threshold registry (`config/thresholds.yaml`) is designed and planned in
-  PR #16, not merged, and does not exist yet on any branch.
+- The desk actions this relies on: claim, release, resolve, case view and export are on `main`
+  (D2 and D3, #18); the HTTP API with token identity (D5) is not built. The threshold registry
+  (`config/thresholds.yaml`) is designed and planned on `main` (#16) and built in PR #61, which is
+  not merged yet.
 - Which MCP features (elicitation, structured output) each client supports today was not checked
   for this draft.
