@@ -40,10 +40,14 @@ function, the chunk that owns it or why it was dropped.
    label tiers (new, ADR-0011).
 8. Every measure states the **label tiers** behind it (``label_tiers``, a subset of
    :data:`LABEL_TIERS`; empty when it rests on no labels). ``label_tier`` reads them as one
-   tier, ``mixed`` or ``none`` (new, ADR-0011; gold gate design, section 2). A headline
-   metric that needs labels takes only gold and ground truth:
-   :meth:`~mailroom_dojo.measures.MetricTable.check` refuses silver there with
-   :class:`SilverInHeadlineError`, so silver results are reported in their own rows.
+   tier, ``mixed`` or ``none`` (new, ADR-0011; gold gate design, section 2). The tiers
+   fall in one **label slice** (:func:`label_slice`, ADR-0026): ``trusted`` (gold, ground
+   truth or both) or ``silver``; a result is keyed by its metric id and its slice, and a
+   measure that pools silver with gold or ground truth is refused under every row
+   (:meth:`~mailroom_dojo.measures.MetricTable.check`, :class:`PooledLabelTiersError`). A
+   headline, a default view and the archive gate show the trusted slice only:
+   :meth:`~mailroom_dojo.measures.MetricTable.check_for_view` refuses silver there with
+   :class:`SilverInHeadlineError`, and the silver slice is reported beside it under its tier.
    Tiers are stated by the caller (from ``ExpectedValues.field_tier``); a measure whose
    labels all carry one status word must state that word's tier (:data:`STATUS_TIER`).
 
@@ -72,9 +76,12 @@ __all__ = [
     "STATUS_TIER",
     "ConfidenceInterval",
     "IncomparableMeasuresError",
+    "LABEL_SLICES",
     "LabelTierOutsideRowError",
+    "LabelTiersUnstatedError",
     "Measure",
     "MeasureError",
+    "PooledLabelTiersError",
     "Provenance",
     "SilverInHeadlineError",
     "Subject",
@@ -82,6 +89,7 @@ __all__ = [
     "combined_label_status",
     "combined_label_tier",
     "comparability_problems",
+    "label_slice",
 ]
 
 #: How a cost figure was obtained. The first three are the old Dojo's
@@ -120,8 +128,13 @@ STATUS_TIER: Mapping[str, str] = MappingProxyType(
     }
 )
 
-#: The tiers a headline number may rest on (gold gate design, section 2).
+#: The tiers a headline number may rest on (gold gate design, section 2): the trusted slice.
 HEADLINE_TIERS: frozenset[str] = frozenset({"gold", "ground_truth"})
+
+#: The two label slices a result may be keyed by (ADR-0026): ``trusted`` (any non-empty subset
+#: of :data:`HEADLINE_TIERS`) and ``silver`` (exactly silver). :func:`label_slice` also answers
+#: ``none`` (no tier) and ``pooled`` (silver with gold or ground truth, refused everywhere).
+LABEL_SLICES: tuple[str, ...] = ("trusted", "silver")
 
 #: The old ``scorecard_honesty.PROVENANCE_KEYS`` without ``metric_id`` (a measure's
 #: ``method``): what a run must state for its numbers to be compared with another run's.
@@ -144,14 +157,46 @@ class MeasureError(ValueError):
 
 
 class SilverInHeadlineError(MeasureError):
-    """A headline metric that needs labels was given a measure resting on silver labels (or on no stated
-    tier); silver is reported in its own rows, never pooled into a headline (ADR-0011)."""
+    """Silver in a headline view: a headline, a default view's metric or guard, or an archive-gate
+    row that needs labels was given a measure outside the trusted slice. Those views read gold and
+    ground truth only; the silver slice of the same metric is reported beside them under its tier
+    (ADR-0011, ADR-0026)."""
 
 
 class LabelTierOutsideRowError(MeasureError):
-    """A measure whose label tiers fall outside the tiers its metric row may be reported on (the
-    row's ``tiers``), or that states no tier where the row leaves silver out: a silver result
-    filed under a gold-and-ground-truth row (gold gate design, section 2)."""
+    """A measure whose label tiers fall outside the tiers its metric row may be computed on (the
+    row's ``tiers``): silver under a calibration row, ground truth under a labeling benchmark row
+    (gold gate design, section 2; ADR-0026)."""
+
+
+class LabelTiersUnstatedError(MeasureError):
+    """A valued measure that needs labels and states no label tier: its slice cannot be told, so
+    it could hide silver (ADR-0026, decision 4)."""
+
+
+class PooledLabelTiersError(MeasureError):
+    """A measure that pools silver with gold or ground truth: each result belongs to one slice,
+    never both (ADR-0011, "never pooled"; ADR-0026)."""
+
+
+def label_slice(tiers: Iterable[str]) -> str:
+    """The slice ``tiers`` fall in: ``trusted`` (gold, ground truth or both), ``silver`` (silver
+    alone), ``none`` (no tier) or ``pooled`` (silver with gold or ground truth, which
+    :meth:`~mailroom_dojo.measures.MetricTable.check` refuses).
+
+    Raises ``ValueError`` for a word outside :data:`LABEL_TIERS`.
+    """
+    distinct = set(tiers)
+    unknown = sorted(distinct - set(LABEL_TIERS))
+    if unknown:
+        raise ValueError(f"label tier {unknown!r} is not one of {LABEL_TIERS}")
+    if not distinct:
+        return "none"
+    if distinct <= HEADLINE_TIERS:
+        return "trusted"
+    if distinct == {"silver"}:
+        return "silver"
+    return "pooled"
 
 
 def combined_label_tier(tiers: Iterable[str]) -> str:
@@ -368,6 +413,12 @@ class Measure:
         """``gold``, ``ground_truth`` or ``silver`` when one tier is behind the value, ``mixed`` for
         several, ``none`` for none."""
         return combined_label_tier(self.label_tiers)
+
+    @property
+    def label_slice(self) -> str:
+        """The slice the value rests on: ``trusted``, ``silver``, ``none`` or ``pooled``
+        (:func:`label_slice`)."""
+        return label_slice(self.label_tiers)
 
     @classmethod
     def missing(

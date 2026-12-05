@@ -28,23 +28,26 @@
 #                 here: float[-1,1] for a signed agreement coefficient (Cohen's kappa,
 #                 labeling_verdict_kappa; gold gate design, section 5)
 #   tiers         default []; the label tiers (ADR-0011: gold, ground_truth, silver, in
-#                 that order) a row may be reported on; MetricTable.check refuses a
-#                 Measure whose label_tiers fall outside them (gold gate design,
+#                 that order) the metric may be computed on (gold gate design,
 #                 docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md,
-#                 section 2). Since table version 4: a kept row that needs labels
-#                 (ground_truth required or optional) names at least one tier; a kept
-#                 headline that may need labels, and the metric of every default view
-#                 that may need labels, name exactly gold and ground_truth ("headline rows
-#                 filter to gold plus ground_truth"); a default view's guard that may
-#                 need labels names gold and ground_truth at least (a silver-only row is
-#                 never a guard); the calibration rows (confidence_calibration_error,
-#                 reviewer_confidence_ece) name gold and ground_truth (ADR-0011:
-#                 calibration reads gold and ground truth only); a row that needs no labels
+#                 section 2; ADR-0026). Each result is keyed by (metric id, tier slice),
+#                 with two slices: trusted (gold, ground truth or both) and silver.
+#                 MetricTable.check refuses a Measure that pools the two slices, a
+#                 valued Measure that needs labels and states no label_tiers (under every
+#                 row), and one whose label_tiers fall outside the row's tiers. Since
+#                 table version 4: a kept row that needs labels (ground_truth required or
+#                 optional) names at least one tier; a row that needs no labels
 #                 (structural, none) names none; a not_ported row may keep its tiers or
-#                 none. Every other kept labelled row of the old registry takes all three
-#                 tiers, its silver results reported under a measure that says so. Silver
-#                 results of a gold-only design row go in a row of their own:
-#                 <old id>_vs_silver beside <old id>_vs_gold.
+#                 none. A row that reads trusted only (a kept headline, the metric or
+#                 guard of a default view, a row the archive gate reads) and may need
+#                 labels names gold and ground_truth among its tiers: those views show
+#                 its trusted slice only (MetricTable.check_for_view), and its silver
+#                 slice is reported beside them under the same id with its tier. Every
+#                 kept labelled row takes all three tiers except two restrictions: the
+#                 calibration rows (confidence_calibration_error,
+#                 reviewer_confidence_ece) name gold and ground_truth (ADR-0011:
+#                 calibration reads gold and ground truth only), and the labeling_* rows
+#                 name gold alone (the benchmark rests on gold only).
 #   agents        as the old registry wrote them; family tokens expand through
 #                 agent_families below (the old roster, frozen)
 #   direction     higher | lower | none, stated per row; this column is the source of
@@ -163,11 +166,11 @@
 #                 row too, never an edit of the old row: <old id>_vs_gold carries the decision
 #                 agents' gold derived from the labels, and the old id keeps its old rule.
 #                 SUPERSEDED (table version 4): the 2026-11-18 decision that this gold comes
-#                 from every label layer (hub, interim, near_gold, review) is replaced by the
-#                 gold gate design, section 2, and ADR-0011. <old id>_vs_gold reads labels of
-#                 tier gold or ground truth only (tiers [gold, ground_truth]) and keeps its id
-#                 and default-view role; <old id>_vs_silver beside it carries the silver
-#                 results (tiers [silver]; never a headline or a default view). The
+#                 from every label layer (hub, interim, near_gold, review), pooled, is
+#                 replaced by the gold gate design, section 2, ADR-0011 and ADR-0026.
+#                 <old id>_vs_gold keeps its id and default-view role and is computed per
+#                 tier slice: the view reads its trusted slice (gold and ground truth), and
+#                 its silver slice is reported under the same id with its tier. The
 #                 labeling_* rows (layer G7, reader labeling_benchmark, tiers [gold]) give the
 #                 labeling benchmark's numbers their ids (gold gate design, section 5).
 #
@@ -177,12 +180,13 @@
 # guard_confirmed?, label_layers, reason?}. The loader checks: every live agent of
 # agent_roster has an entry, and no legacy or retired agent has one; the metric and the
 # guard are kept rows that apply to the agent and have a direction (never none); the
-# guard is not the metric; the metric, when it may need labels, is a row with tiers
-# [gold, ground_truth] (the view is the agent's headline number); label_layers names the
+# guard is not the metric; the metric and the guard, when they may need labels, are rows
+# whose tiers include gold and ground_truth (the view shows their trusted slice only,
+# ADR-0026); label_layers names the
 # layers the labels come from (table.LABEL_LAYERS: the labels package's layer kinds hub,
 # interim, near_gold and review, or derived_gold alone), empty only for a metric that needs
-# no labels, and the metric row's tiers filter them (only gold and ground-truth labels of
-# those layers are read); a view on
+# no labels, and the view reads only the gold and ground-truth labels of those layers (the
+# trusted slice); a view on
 # derived_gold shows design rows only (derived gold is a new rule); metric null needs a reason and has no guard
 # and no layers. confirmed is true only where the owner decided; every other entry is
 # a proposal. The entries are part of the content hash and frozen in
@@ -369,7 +373,7 @@ metrics:
     aggregation: "mean"
     agents: ["ALL"]
     ground_truth: "required"
-    tiers: ["gold", "ground_truth"]
+    tiers: ["gold", "ground_truth", "silver"]
     headline: true
     metric_id: "pipeline.classification.f1_macro"
     layer: "classification"
@@ -388,7 +392,7 @@ metrics:
     aggregation: "mean"
     agents: ["ALL"]
     ground_truth: "required"
-    tiers: ["gold", "ground_truth"]
+    tiers: ["gold", "ground_truth", "silver"]
     headline: true
     metric_id: "pipeline.classification.accuracy"
     layer: "classification"
@@ -408,7 +412,7 @@ metrics:
     aggregation: "mean"
     agents: ["SPECIALISTS", "reporter", "boss"]
     ground_truth: "required"
-    tiers: ["gold", "ground_truth"]
+    tiers: ["gold", "ground_truth", "silver"]
     headline: true
     metric_id: "pipeline.extraction.overall"
     layer: "field_scoring"
@@ -428,7 +432,7 @@ metrics:
     aggregation: "mean"
     agents: ["SPECIALISTS"]
     ground_truth: "required"
-    tiers: ["gold", "ground_truth"]
+    tiers: ["gold", "ground_truth", "silver"]
     headline: true
     metric_id: "pipeline.extraction.field_micro_f1"
     layer: "D3b"
@@ -446,7 +450,7 @@ metrics:
     aggregation: "mean"
     agents: ["SPECIALISTS"]
     ground_truth: "required"
-    tiers: ["gold", "ground_truth"]
+    tiers: ["gold", "ground_truth", "silver"]
     headline: true
     metric_id: "pipeline.extraction.field_micro_f2"
     layer: "D3b"
@@ -465,7 +469,7 @@ metrics:
     aggregation: "mean"
     agents: ["sorter_reviewer"]
     ground_truth: "required"
-    tiers: ["gold", "ground_truth"]
+    tiers: ["gold", "ground_truth", "silver"]
     headline: true
     metric_id: "review.lane.class_accuracy"
     layer: "D6"
@@ -478,43 +482,24 @@ metrics:
     citation: "Exact class match over reviewer-answered rows with a verified target."
     inclusion: "None when no row has both a target and a reviewer label."
   - id: "reviewer_class_accuracy_vs_gold"
-    description: "Share of reviewer-answered documents whose reviewer class equals the resolved class label, over documents whose class label is of tier gold or ground truth"
+    description: "Share of reviewer-answered documents whose reviewer class equals the resolved class label, over documents whose class label is of the result's tier slice (gold and ground truth, or silver)"
     unit: "float[0,1]"
     direction: "higher"
     aggregation: "mean"
     agents: ["sorter_reviewer"]
     ground_truth: "required"
-    tiers: ["gold", "ground_truth"]
+    tiers: ["gold", "ground_truth", "silver"]
     headline: false
     metric_id: "dojo:reviewer_class_accuracy_vs_gold"
     layer: "D6"
     status: "planned"
     readers: ["set_a_report"]
-    status_reason: "Reader: set_a_report and sorter_reviewer's default view. Gold derived (owner decision, 2026-11-18: gold no longer waits for human resolutions): the reviewer's class is right when it equals the resolved class label. A row of its own: reviewer_class_accuracy keeps the old rule (verified targets). Tiers (the gold gate design (docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md), section 2, and ADR-0011): computed over documents whose labels are of tier gold or ground truth only, and a document rests on the lowest tier of the labels its value reads; the silver results are reviewer_class_accuracy_vs_silver. This replaces the 2026-11-18 rule that pooled every label layer (hub, interim, near_gold, review). No scoring code yet."
+    status_reason: "Reader: set_a_report and sorter_reviewer's default view. Gold derived (owner decision, 2026-11-18: gold no longer waits for human resolutions): the reviewer's class is right when it equals the resolved class label. A row of its own: reviewer_class_accuracy keeps the old rule (verified targets). Tiers (the gold gate design (docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md), section 2, ADR-0011 and ADR-0026): computed per tier slice, and a document rests on the lowest tier of the labels its value reads; the default view reads the trusted slice (gold and ground truth), and the silver slice is reported under this id with its tier. This replaces the 2026-11-18 rule that pooled every label layer (hub, interim, near_gold, review). No scoring code yet."
     pairing_note: "A share of the documents the reviewer answered: the sorter's confidence and class, this run's own decisions, set which documents reach the reviewer, so two runs divide by different sets of documents, and D1's paired_bootstrap_delta (a mean per-document difference over the same documents) would compare different populations; a document resample that recomputes the share on both runs is D7's to build. Report each run's interval meanwhile."
     denominator: "run"
     origin: "design"
-    citation: "Gold gate design, section 2, and ADR-0011: the row reads gold and ground truth only, which replaces the 2026-11-18 decision that gold comes from every label layer. The derived rule: owner decision, 2026-11-18 (gold no longer waits for human resolutions); the bands come from the scoring profile in config/, never from code. The old rule stays on reviewer_class_accuracy."
-    inclusion: "Reviewer-answered documents whose resolved class label is of tier gold or ground truth; none when there is none."
-  - id: "reviewer_class_accuracy_vs_silver"
-    description: "Share of reviewer-answered documents whose reviewer class equals the resolved class label, over documents whose class label is of tier silver"
-    unit: "float[0,1]"
-    direction: "higher"
-    aggregation: "mean"
-    agents: ["sorter_reviewer"]
-    ground_truth: "required"
-    tiers: ["silver"]
-    headline: false
-    metric_id: "dojo:reviewer_class_accuracy_vs_silver"
-    layer: "D6"
-    status: "planned"
-    readers: ["set_a_report"]
-    status_reason: "Reader: set_a_report (never a headline or a default view). The silver results of reviewer_class_accuracy_vs_gold: its rule, computed over documents whose labels are of tier silver (interim, near_gold, staged, or a review outside a signed gate round), and a document rests on the lowest tier of the labels its value reads (the gold gate design (docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md), section 2, and ADR-0011: silver is reported in its own rows, never pooled into a headline). A row of its own: reviewer_class_accuracy keeps the old rule. No scoring code yet."
-    pairing_note: "A share of the documents the reviewer answered: the sorter's confidence and class, this run's own decisions, set which documents reach the reviewer, so two runs divide by different sets of documents, and D1's paired_bootstrap_delta (a mean per-document difference over the same documents) would compare different populations; a document resample that recomputes the share on both runs is D7's to build. Report each run's interval meanwhile."
-    denominator: "run"
-    origin: "design"
-    citation: "Gold gate design, section 2, and ADR-0011: silver results are reported in their own rows, never pooled into a headline. The derived rule is reviewer_class_accuracy_vs_gold's; the old rule stays on reviewer_class_accuracy."
-    inclusion: "Reviewer-answered documents whose resolved class label is of tier silver; none when there is none."
+    citation: "Gold gate design, section 2, and ADR-0011: each result is keyed by its tier slice and the default view reads gold and ground truth only (ADR-0026), which replaces the 2026-11-18 decision that gold comes from every label layer. The derived rule: owner decision, 2026-11-18 (gold no longer waits for human resolutions); the bands come from the scoring profile in config/, never from code. The old rule stays on reviewer_class_accuracy."
+    inclusion: "Reviewer-answered documents whose resolved class label is of the result's tier slice (gold and ground truth, or silver; the default view reads the first); none when there is none."
   - id: "reviewer_wrong_accept_rate"
     description: "Wrong auto-accepts divided by accepted documents with truth"
     unit: "float[0,1]"
@@ -522,7 +507,7 @@ metrics:
     aggregation: "mean"
     agents: ["sorter_reviewer"]
     ground_truth: "required"
-    tiers: ["gold", "ground_truth"]
+    tiers: ["gold", "ground_truth", "silver"]
     headline: true
     metric_id: "review.lane.wrong_accept_rate"
     layer: "D6"
@@ -541,7 +526,7 @@ metrics:
     aggregation: "none"
     agents: ["sorter_reviewer"]
     ground_truth: "required"
-    tiers: ["gold", "ground_truth"]
+    tiers: ["gold", "ground_truth", "silver"]
     headline: true
     metric_id: "review.lane.wrong_accept_upper_95"
     layer: "D6"
@@ -554,43 +539,24 @@ metrics:
     citation: "Clopper-Pearson exact upper bound (analysis.calibration.clopper_pearson_upper)."
     inclusion: "None when no accepted document has truth."
   - id: "reviewer_wrong_accept_upper_95_vs_gold"
-    description: "Exact 95% one-sided upper bound on the share of reviewer accepts whose accepted class differs from the resolved class label, over accepts whose class label is of tier gold or ground truth"
+    description: "Exact 95% one-sided upper bound on the share of reviewer accepts whose accepted class differs from the resolved class label, over accepts whose class label is of the result's tier slice (gold and ground truth, or silver)"
     unit: "float[0,1]"
     direction: "lower"
     aggregation: "none"
     agents: ["sorter_reviewer"]
     ground_truth: "required"
-    tiers: ["gold", "ground_truth"]
+    tiers: ["gold", "ground_truth", "silver"]
     headline: false
     metric_id: "dojo:reviewer_wrong_accept_upper_95_vs_gold"
     layer: "D6"
     status: "planned"
     readers: ["set_a_report"]
-    status_reason: "Reader: set_a_report and sorter_reviewer's default view (its guard). Gold derived (owner decision, 2026-11-18): an accept is wrong when the accepted class differs from the resolved class label; the bound is Clopper-Pearson over those accepts. A row of its own: reviewer_wrong_accept_upper_95 keeps the old rule (verified targets). Tiers (the gold gate design (docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md), section 2, and ADR-0011): computed over documents whose labels are of tier gold or ground truth only, and a document rests on the lowest tier of the labels its value reads; the silver results are reviewer_wrong_accept_upper_95_vs_silver. This replaces the 2026-11-18 rule that pooled every label layer (hub, interim, near_gold, review). No scoring code yet."
+    status_reason: "Reader: set_a_report and sorter_reviewer's default view (its guard). Gold derived (owner decision, 2026-11-18): an accept is wrong when the accepted class differs from the resolved class label; the bound is Clopper-Pearson over those accepts. A row of its own: reviewer_wrong_accept_upper_95 keeps the old rule (verified targets). Tiers (the gold gate design (docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md), section 2, ADR-0011 and ADR-0026): computed per tier slice, and a document rests on the lowest tier of the labels its value reads; the default view reads the trusted slice (gold and ground truth), and the silver slice is reported under this id with its tier. This replaces the 2026-11-18 rule that pooled every label layer (hub, interim, near_gold, review). No scoring code yet."
     pairing_note: "An upper confidence bound is a guard, not a number two runs are compared on, and its denominator is the run's own accepts; each run reports its own bound, and any comparison of two runs is D7's to build."
     denominator: "run"
     origin: "design"
-    citation: "Gold gate design, section 2, and ADR-0011: the row reads gold and ground truth only, which replaces the 2026-11-18 decision that gold comes from every label layer. The derived rule: owner decision, 2026-11-18 (gold no longer waits for human resolutions); the bands come from the scoring profile in config/, never from code. The old rule stays on reviewer_wrong_accept_upper_95."
-    inclusion: "Accepted documents whose resolved class label is of tier gold or ground truth; none when there is none."
-  - id: "reviewer_wrong_accept_upper_95_vs_silver"
-    description: "Exact 95% one-sided upper bound on the share of reviewer accepts whose accepted class differs from the resolved class label, over accepts whose class label is of tier silver"
-    unit: "float[0,1]"
-    direction: "lower"
-    aggregation: "none"
-    agents: ["sorter_reviewer"]
-    ground_truth: "required"
-    tiers: ["silver"]
-    headline: false
-    metric_id: "dojo:reviewer_wrong_accept_upper_95_vs_silver"
-    layer: "D6"
-    status: "planned"
-    readers: ["set_a_report"]
-    status_reason: "Reader: set_a_report (never a headline or a default view). The silver results of reviewer_wrong_accept_upper_95_vs_gold: its rule, computed over documents whose labels are of tier silver (interim, near_gold, staged, or a review outside a signed gate round), and a document rests on the lowest tier of the labels its value reads (the gold gate design (docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md), section 2, and ADR-0011: silver is reported in its own rows, never pooled into a headline). A row of its own: reviewer_wrong_accept_upper_95 keeps the old rule. No scoring code yet."
-    pairing_note: "An upper confidence bound is a guard, not a number two runs are compared on, and its denominator is the run's own accepts; each run reports its own bound, and any comparison of two runs is D7's to build."
-    denominator: "run"
-    origin: "design"
-    citation: "Gold gate design, section 2, and ADR-0011: silver results are reported in their own rows, never pooled into a headline. The derived rule is reviewer_wrong_accept_upper_95_vs_gold's; the old rule stays on reviewer_wrong_accept_upper_95."
-    inclusion: "Accepted documents whose resolved class label is of tier silver; none when there is none."
+    citation: "Gold gate design, section 2, and ADR-0011: each result is keyed by its tier slice and the default view reads gold and ground truth only (ADR-0026), which replaces the 2026-11-18 decision that gold comes from every label layer. The derived rule: owner decision, 2026-11-18 (gold no longer waits for human resolutions); the bands come from the scoring profile in config/, never from code. The old rule stays on reviewer_wrong_accept_upper_95."
+    inclusion: "Accepted documents whose resolved class label is of the result's tier slice (gold and ground truth, or silver; the default view reads the first); none when there is none."
   - id: "reviewer_routed_to_human_review_rate"
     description: "Share of reviewer-reached documents parked for a person"
     unit: "float[0,1]"
@@ -790,43 +756,24 @@ metrics:
     citation: "Exact match of the judge verdict with the gold verdict: human resolution (approve_as_is complete, correct partial, reject/reclassify incomplete), else the dataset extraction score read through the ambiguous band."
     inclusion: "None when no judged row has gold. judge_error rows and rows without gold are unscored, never 0."
   - id: "judge_verdict_accuracy_vs_gold"
-    description: "Share of judged documents whose judge verdict equals the verdict derived from the resolved labels (the run's extraction scored against the resolved field labels through the scoring profile's bands, incomplete under a wrong class), over documents whose labels are of tier gold or ground truth"
+    description: "Share of judged documents whose judge verdict equals the verdict derived from the resolved labels (the run's extraction scored against the resolved field labels through the scoring profile's bands, incomplete under a wrong class), over documents whose labels are of the result's tier slice (gold and ground truth, or silver)"
     unit: "float[0,1]"
     direction: "higher"
     aggregation: "mean"
     agents: ["judge"]
     ground_truth: "required"
-    tiers: ["gold", "ground_truth"]
+    tiers: ["gold", "ground_truth", "silver"]
     headline: false
     metric_id: "dojo:judge_verdict_accuracy_vs_gold"
     layer: "D6"
     status: "planned"
     readers: ["behaviour_report"]
-    status_reason: "Reader: behaviour_report and the judge's default view. Gold derived (owner decision, 2026-11-18: gold no longer waits for human resolutions): the gold verdict is complete when the extraction scores at or above the high band against the resolved field labels and the class is right, partial between the low and high bands, incomplete below the low band or under a wrong class. A row of its own: judge_verdict_accuracy keeps the old rule (human resolution first, else the dataset score through the ambiguous band). Tiers (the gold gate design (docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md), section 2, and ADR-0011): computed over documents whose labels are of tier gold or ground truth only, and a document rests on the lowest tier of the labels its value reads; the silver results are judge_verdict_accuracy_vs_silver. This replaces the 2026-11-18 rule that pooled every label layer (hub, interim, near_gold, review). No scoring code yet."
+    status_reason: "Reader: behaviour_report and the judge's default view. Gold derived (owner decision, 2026-11-18: gold no longer waits for human resolutions): the gold verdict is complete when the extraction scores at or above the high band against the resolved field labels and the class is right, partial between the low and high bands, incomplete below the low band or under a wrong class. A row of its own: judge_verdict_accuracy keeps the old rule (human resolution first, else the dataset score through the ambiguous band). Tiers (the gold gate design (docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md), section 2, ADR-0011 and ADR-0026): computed per tier slice, and a document rests on the lowest tier of the labels its value reads; the default view reads the trusted slice (gold and ground truth), and the silver slice is reported under this id with its tier. This replaces the 2026-11-18 rule that pooled every label layer (hub, interim, near_gold, review). No scoring code yet."
     pairing_note: "A share of the documents the judge ruled on: routing (this run's own decisions) sets which documents reach the judge, and its judge_error rows are left out, so two runs divide by different sets of documents, and D1's paired_bootstrap_delta (a mean per-document difference over the same documents) would compare different populations; a document resample that recomputes the share on both runs is D7's to build. Report each run's interval meanwhile."
     denominator: "run"
     origin: "design"
-    citation: "Gold gate design, section 2, and ADR-0011: the row reads gold and ground truth only, which replaces the 2026-11-18 decision that gold comes from every label layer. The derived rule: owner decision, 2026-11-18 (gold no longer waits for human resolutions); the bands come from the scoring profile in config/, never from code. The old rule stays on judge_verdict_accuracy."
-    inclusion: "Judged documents whose resolved field labels are of tier gold or ground truth; judge_error rows are unscored, never 0; none when there is none."
-  - id: "judge_verdict_accuracy_vs_silver"
-    description: "Share of judged documents whose judge verdict equals the verdict derived from the resolved labels (the run's extraction scored against the resolved field labels through the scoring profile's bands, incomplete under a wrong class), over documents whose labels are of tier silver"
-    unit: "float[0,1]"
-    direction: "higher"
-    aggregation: "mean"
-    agents: ["judge"]
-    ground_truth: "required"
-    tiers: ["silver"]
-    headline: false
-    metric_id: "dojo:judge_verdict_accuracy_vs_silver"
-    layer: "D6"
-    status: "planned"
-    readers: ["behaviour_report"]
-    status_reason: "Reader: behaviour_report (never a headline or a default view). The silver results of judge_verdict_accuracy_vs_gold: its rule, computed over documents whose labels are of tier silver (interim, near_gold, staged, or a review outside a signed gate round), and a document rests on the lowest tier of the labels its value reads (the gold gate design (docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md), section 2, and ADR-0011: silver is reported in its own rows, never pooled into a headline). A row of its own: judge_verdict_accuracy keeps the old rule. No scoring code yet."
-    pairing_note: "A share of the documents the judge ruled on: routing (this run's own decisions) sets which documents reach the judge, and its judge_error rows are left out, so two runs divide by different sets of documents, and D1's paired_bootstrap_delta (a mean per-document difference over the same documents) would compare different populations; a document resample that recomputes the share on both runs is D7's to build. Report each run's interval meanwhile."
-    denominator: "run"
-    origin: "design"
-    citation: "Gold gate design, section 2, and ADR-0011: silver results are reported in their own rows, never pooled into a headline. The derived rule is judge_verdict_accuracy_vs_gold's; the old rule stays on judge_verdict_accuracy."
-    inclusion: "Judged documents whose resolved field labels are of tier silver; judge_error rows are unscored, never 0; none when there is none."
+    citation: "Gold gate design, section 2, and ADR-0011: each result is keyed by its tier slice and the default view reads gold and ground truth only (ADR-0026), which replaces the 2026-11-18 decision that gold comes from every label layer. The derived rule: owner decision, 2026-11-18 (gold no longer waits for human resolutions); the bands come from the scoring profile in config/, never from code. The old rule stays on judge_verdict_accuracy."
+    inclusion: "Judged documents whose resolved field labels are of the result's tier slice (gold and ground truth, or silver; the default view reads the first); judge_error rows are unscored, never 0; none when there is none."
   - id: "judge_verdict_macro_f1"
     description: "Judge macro F1 over the gold verdict classes"
     unit: "float[0,1]"
@@ -862,43 +809,24 @@ metrics:
     citation: "Recall of the judge's escalation (verdict other than complete) over documents whose gold verdict is partial or incomplete."
     inclusion: "None when no scored row has a not-complete gold verdict."
   - id: "judge_escalation_recall_vs_gold"
-    description: "Share of documents with a derived partial or incomplete verdict that the judge did not call complete (verdict derived as in judge_verdict_accuracy_vs_gold), over documents whose labels are of tier gold or ground truth"
+    description: "Share of documents with a derived partial or incomplete verdict that the judge did not call complete (verdict derived as in judge_verdict_accuracy_vs_gold), over documents whose labels are of the result's tier slice (gold and ground truth, or silver)"
     unit: "float[0,1]"
     direction: "higher"
     aggregation: "mean"
     agents: ["judge"]
     ground_truth: "required"
-    tiers: ["gold", "ground_truth"]
+    tiers: ["gold", "ground_truth", "silver"]
     headline: false
     metric_id: "dojo:judge_escalation_recall_vs_gold"
     layer: "D6"
     status: "planned"
     readers: ["behaviour_report"]
-    status_reason: "Reader: behaviour_report and the judge's default view (its guard). Gold derived (owner decision, 2026-11-18): over documents whose derived verdict (judge_verdict_accuracy_vs_gold's rule) is partial or incomplete. A row of its own: judge_escalation_recall keeps the old rule. Tiers (the gold gate design (docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md), section 2, and ADR-0011): computed over documents whose labels are of tier gold or ground truth only, and a document rests on the lowest tier of the labels its value reads; the silver results are judge_escalation_recall_vs_silver. This replaces the 2026-11-18 rule that pooled every label layer (hub, interim, near_gold, review). No scoring code yet."
+    status_reason: "Reader: behaviour_report and the judge's default view (its guard). Gold derived (owner decision, 2026-11-18): over documents whose derived verdict (judge_verdict_accuracy_vs_gold's rule) is partial or incomplete. A row of its own: judge_escalation_recall keeps the old rule. Tiers (the gold gate design (docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md), section 2, ADR-0011 and ADR-0026): computed per tier slice, and a document rests on the lowest tier of the labels its value reads; the default view reads the trusted slice (gold and ground truth), and the silver slice is reported under this id with its tier. This replaces the 2026-11-18 rule that pooled every label layer (hub, interim, near_gold, review). No scoring code yet."
     pairing_note: "A share of the documents whose derived verdict is partial or incomplete: that verdict is read from this run's own extraction, so the denominator is set by the run, so two runs divide by different sets of documents, and D1's paired_bootstrap_delta (a mean per-document difference over the same documents) would compare different populations; a document resample that recomputes the share on both runs is D7's to build. Report each run's interval meanwhile."
     denominator: "run"
     origin: "design"
-    citation: "Gold gate design, section 2, and ADR-0011: the row reads gold and ground truth only, which replaces the 2026-11-18 decision that gold comes from every label layer. The derived rule: owner decision, 2026-11-18 (gold no longer waits for human resolutions); the bands come from the scoring profile in config/, never from code. The old rule stays on judge_escalation_recall."
-    inclusion: "Judged documents whose derived verdict is partial or incomplete and whose resolved field labels are of tier gold or ground truth; none when there is none."
-  - id: "judge_escalation_recall_vs_silver"
-    description: "Share of documents with a derived partial or incomplete verdict that the judge did not call complete (verdict derived as in judge_verdict_accuracy_vs_silver), over documents whose labels are of tier silver"
-    unit: "float[0,1]"
-    direction: "higher"
-    aggregation: "mean"
-    agents: ["judge"]
-    ground_truth: "required"
-    tiers: ["silver"]
-    headline: false
-    metric_id: "dojo:judge_escalation_recall_vs_silver"
-    layer: "D6"
-    status: "planned"
-    readers: ["behaviour_report"]
-    status_reason: "Reader: behaviour_report (never a headline or a default view). The silver results of judge_escalation_recall_vs_gold: its rule, computed over documents whose labels are of tier silver (interim, near_gold, staged, or a review outside a signed gate round), and a document rests on the lowest tier of the labels its value reads (the gold gate design (docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md), section 2, and ADR-0011: silver is reported in its own rows, never pooled into a headline). A row of its own: judge_escalation_recall keeps the old rule. No scoring code yet."
-    pairing_note: "A share of the documents whose derived verdict is partial or incomplete: that verdict is read from this run's own extraction, so the denominator is set by the run, so two runs divide by different sets of documents, and D1's paired_bootstrap_delta (a mean per-document difference over the same documents) would compare different populations; a document resample that recomputes the share on both runs is D7's to build. Report each run's interval meanwhile."
-    denominator: "run"
-    origin: "design"
-    citation: "Gold gate design, section 2, and ADR-0011: silver results are reported in their own rows, never pooled into a headline. The derived rule is judge_escalation_recall_vs_gold's; the old rule stays on judge_escalation_recall."
-    inclusion: "Judged documents whose derived verdict is partial or incomplete and whose resolved field labels are of tier silver; none when there is none."
+    citation: "Gold gate design, section 2, and ADR-0011: each result is keyed by its tier slice and the default view reads gold and ground truth only (ADR-0026), which replaces the 2026-11-18 decision that gold comes from every label layer. The derived rule: owner decision, 2026-11-18 (gold no longer waits for human resolutions); the bands come from the scoring profile in config/, never from code. The old rule stays on judge_escalation_recall."
+    inclusion: "Judged documents whose derived verdict is partial or incomplete and whose resolved field labels are of the result's tier slice (gold and ground truth, or silver; the default view reads the first); none when there is none."
   - id: "judge_false_escalation_rate"
     description: "Share of complete documents the judge escalated"
     unit: "float[0,1]"
@@ -954,43 +882,24 @@ metrics:
     citation: "Retry right when the next attempt's dataset score rose by epsilon; accept right when the person approved as is or the final score is at or above the high band; human_review right when the person changed the work or the final score is below the high band."
     inclusion: "None when no ruling has gold. Rulings without gold are unscored, never 0."
   - id: "arbiter_decision_accuracy_vs_gold"
-    description: "Share of arbiter rulings that were right against the resolved labels, over rulings whose documents' labels are of tier gold or ground truth: a retry when the next attempt's score rose by at least epsilon, an accept when the final score is at or above the high band under the right class, a human_review when it is not"
+    description: "Share of arbiter rulings that were right against the resolved labels, over rulings whose documents' labels are of the result's tier slice (gold and ground truth, or silver): a retry when the next attempt's score rose by at least epsilon, an accept when the final score is at or above the high band under the right class, a human_review when it is not"
     unit: "float[0,1]"
     direction: "higher"
     aggregation: "mean"
     agents: ["arbiter"]
     ground_truth: "required"
-    tiers: ["gold", "ground_truth"]
+    tiers: ["gold", "ground_truth", "silver"]
     headline: false
     metric_id: "dojo:arbiter_decision_accuracy_vs_gold"
     layer: "D6"
     status: "planned"
     readers: ["behaviour_report"]
-    status_reason: "Reader: behaviour_report and the arbiter's default view. Gold derived (owner decision, 2026-11-18: gold no longer waits for human resolutions): a retry is right when the next attempt's score against the resolved field labels rose by at least epsilon; an accept is right when the final score is at or above the high band and the class is right; a human_review is right when the final score is below the high band or the class is wrong. A row of its own: arbiter_decision_accuracy keeps the old rule (human resolution first). Tiers (the gold gate design (docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md), section 2, and ADR-0011): computed over documents whose labels are of tier gold or ground truth only, and a document rests on the lowest tier of the labels its value reads; the silver results are arbiter_decision_accuracy_vs_silver. This replaces the 2026-11-18 rule that pooled every label layer (hub, interim, near_gold, review). No scoring code yet."
+    status_reason: "Reader: behaviour_report and the arbiter's default view. Gold derived (owner decision, 2026-11-18: gold no longer waits for human resolutions): a retry is right when the next attempt's score against the resolved field labels rose by at least epsilon; an accept is right when the final score is at or above the high band and the class is right; a human_review is right when the final score is below the high band or the class is wrong. A row of its own: arbiter_decision_accuracy keeps the old rule (human resolution first). Tiers (the gold gate design (docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md), section 2, ADR-0011 and ADR-0026): computed per tier slice, and a document rests on the lowest tier of the labels its value reads; the default view reads the trusted slice (gold and ground truth), and the silver slice is reported under this id with its tier. This replaces the 2026-11-18 rule that pooled every label layer (hub, interim, near_gold, review). No scoring code yet."
     pairing_note: "A share of the run's own arbiter rulings: the denominator is what this run decided, so two runs rule on different sets of documents, and D1's paired_bootstrap_delta (a mean per-document difference over the same documents) would compare different populations; a document resample that recomputes the share on both runs is D7's to build. Report each run's interval meanwhile."
     denominator: "run"
     origin: "design"
-    citation: "Gold gate design, section 2, and ADR-0011: the row reads gold and ground truth only, which replaces the 2026-11-18 decision that gold comes from every label layer. The derived rule: owner decision, 2026-11-18 (gold no longer waits for human resolutions); the bands come from the scoring profile in config/, never from code. The old rule stays on arbiter_decision_accuracy."
-    inclusion: "Rulings whose documents have resolved field labels of tier gold or ground truth; other rulings are unscored here, never 0."
-  - id: "arbiter_decision_accuracy_vs_silver"
-    description: "Share of arbiter rulings that were right against the resolved labels, over rulings whose documents' labels are of tier silver: a retry when the next attempt's score rose by at least epsilon, an accept when the final score is at or above the high band under the right class, a human_review when it is not"
-    unit: "float[0,1]"
-    direction: "higher"
-    aggregation: "mean"
-    agents: ["arbiter"]
-    ground_truth: "required"
-    tiers: ["silver"]
-    headline: false
-    metric_id: "dojo:arbiter_decision_accuracy_vs_silver"
-    layer: "D6"
-    status: "planned"
-    readers: ["behaviour_report"]
-    status_reason: "Reader: behaviour_report (never a headline or a default view). The silver results of arbiter_decision_accuracy_vs_gold: its rule, computed over documents whose labels are of tier silver (interim, near_gold, staged, or a review outside a signed gate round), and a document rests on the lowest tier of the labels its value reads (the gold gate design (docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md), section 2, and ADR-0011: silver is reported in its own rows, never pooled into a headline). A row of its own: arbiter_decision_accuracy keeps the old rule. No scoring code yet."
-    pairing_note: "A share of the run's own arbiter rulings: the denominator is what this run decided, so two runs rule on different sets of documents, and D1's paired_bootstrap_delta (a mean per-document difference over the same documents) would compare different populations; a document resample that recomputes the share on both runs is D7's to build. Report each run's interval meanwhile."
-    denominator: "run"
-    origin: "design"
-    citation: "Gold gate design, section 2, and ADR-0011: silver results are reported in their own rows, never pooled into a headline. The derived rule is arbiter_decision_accuracy_vs_gold's; the old rule stays on arbiter_decision_accuracy."
-    inclusion: "Rulings whose documents have resolved field labels of tier silver; other rulings are unscored here, never 0."
+    citation: "Gold gate design, section 2, and ADR-0011: each result is keyed by its tier slice and the default view reads gold and ground truth only (ADR-0026), which replaces the 2026-11-18 decision that gold comes from every label layer. The derived rule: owner decision, 2026-11-18 (gold no longer waits for human resolutions); the bands come from the scoring profile in config/, never from code. The old rule stays on arbiter_decision_accuracy."
+    inclusion: "Rulings whose documents have resolved field labels of the result's tier slice (gold and ground truth, or silver; the default view reads the first); other rulings are unscored here, never 0."
   - id: "arbiter_retry_usefulness"
     description: "Share of retry_extraction rulings whose next attempt rose by at least epsilon"
     unit: "float[0,1]"
@@ -1028,43 +937,24 @@ metrics:
     citation: "Accept wrong when the person corrected, reclassified or rejected the work, or, with no resolution, the final dataset score is below the high band."
     inclusion: "None when no accept ruling has gold."
   - id: "arbiter_wrongful_accept_rate_vs_gold"
-    description: "Share of accept_with_caveats rulings whose final extraction scores below the high band against the resolved field labels, or whose class is wrong, over rulings whose documents' labels are of tier gold or ground truth"
+    description: "Share of accept_with_caveats rulings whose final extraction scores below the high band against the resolved field labels, or whose class is wrong, over rulings whose documents' labels are of the result's tier slice (gold and ground truth, or silver)"
     unit: "float[0,1]"
     direction: "lower"
     aggregation: "mean"
     agents: ["arbiter"]
     ground_truth: "required"
-    tiers: ["gold", "ground_truth"]
+    tiers: ["gold", "ground_truth", "silver"]
     headline: false
     metric_id: "dojo:arbiter_wrongful_accept_rate_vs_gold"
     layer: "D6"
     status: "planned"
     readers: ["behaviour_report"]
-    status_reason: "Reader: behaviour_report and the arbiter's default view (its guard). Gold derived (owner decision, 2026-11-18): an accept_with_caveats ruling is wrong when the final extraction scores below the high band against the resolved field labels, or the class is wrong. A row of its own: arbiter_wrongful_accept_rate keeps the old rule (human resolution first). Tiers (the gold gate design (docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md), section 2, and ADR-0011): computed over documents whose labels are of tier gold or ground truth only, and a document rests on the lowest tier of the labels its value reads; the silver results are arbiter_wrongful_accept_rate_vs_silver. This replaces the 2026-11-18 rule that pooled every label layer (hub, interim, near_gold, review). No scoring code yet."
+    status_reason: "Reader: behaviour_report and the arbiter's default view (its guard). Gold derived (owner decision, 2026-11-18): an accept_with_caveats ruling is wrong when the final extraction scores below the high band against the resolved field labels, or the class is wrong. A row of its own: arbiter_wrongful_accept_rate keeps the old rule (human resolution first). Tiers (the gold gate design (docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md), section 2, ADR-0011 and ADR-0026): computed per tier slice, and a document rests on the lowest tier of the labels its value reads; the default view reads the trusted slice (gold and ground truth), and the silver slice is reported under this id with its tier. This replaces the 2026-11-18 rule that pooled every label layer (hub, interim, near_gold, review). No scoring code yet."
     pairing_note: "A share of the run's own accept_with_caveats rulings: the denominator is what this run decided, so two runs rule on different sets of documents, and D1's paired_bootstrap_delta (a mean per-document difference over the same documents) would compare different populations; a document resample that recomputes the share on both runs is D7's to build. Report each run's interval meanwhile."
     denominator: "run"
     origin: "design"
-    citation: "Gold gate design, section 2, and ADR-0011: the row reads gold and ground truth only, which replaces the 2026-11-18 decision that gold comes from every label layer. The derived rule: owner decision, 2026-11-18 (gold no longer waits for human resolutions); the bands come from the scoring profile in config/, never from code. The old rule stays on arbiter_wrongful_accept_rate."
-    inclusion: "accept_with_caveats rulings whose documents have resolved field labels of tier gold or ground truth; none when there is none."
-  - id: "arbiter_wrongful_accept_rate_vs_silver"
-    description: "Share of accept_with_caveats rulings whose final extraction scores below the high band against the resolved field labels, or whose class is wrong, over rulings whose documents' labels are of tier silver"
-    unit: "float[0,1]"
-    direction: "lower"
-    aggregation: "mean"
-    agents: ["arbiter"]
-    ground_truth: "required"
-    tiers: ["silver"]
-    headline: false
-    metric_id: "dojo:arbiter_wrongful_accept_rate_vs_silver"
-    layer: "D6"
-    status: "planned"
-    readers: ["behaviour_report"]
-    status_reason: "Reader: behaviour_report (never a headline or a default view). The silver results of arbiter_wrongful_accept_rate_vs_gold: its rule, computed over documents whose labels are of tier silver (interim, near_gold, staged, or a review outside a signed gate round), and a document rests on the lowest tier of the labels its value reads (the gold gate design (docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md), section 2, and ADR-0011: silver is reported in its own rows, never pooled into a headline). A row of its own: arbiter_wrongful_accept_rate keeps the old rule. No scoring code yet."
-    pairing_note: "A share of the run's own accept_with_caveats rulings: the denominator is what this run decided, so two runs rule on different sets of documents, and D1's paired_bootstrap_delta (a mean per-document difference over the same documents) would compare different populations; a document resample that recomputes the share on both runs is D7's to build. Report each run's interval meanwhile."
-    denominator: "run"
-    origin: "design"
-    citation: "Gold gate design, section 2, and ADR-0011: silver results are reported in their own rows, never pooled into a headline. The derived rule is arbiter_wrongful_accept_rate_vs_gold's; the old rule stays on arbiter_wrongful_accept_rate."
-    inclusion: "accept_with_caveats rulings whose documents have resolved field labels of tier silver; none when there is none."
+    citation: "Gold gate design, section 2, and ADR-0011: each result is keyed by its tier slice and the default view reads gold and ground truth only (ADR-0026), which replaces the 2026-11-18 decision that gold comes from every label layer. The derived rule: owner decision, 2026-11-18 (gold no longer waits for human resolutions); the bands come from the scoring profile in config/, never from code. The old rule stays on arbiter_wrongful_accept_rate."
+    inclusion: "accept_with_caveats rulings whose documents have resolved field labels of the result's tier slice (gold and ground truth, or silver; the default view reads the first); none when there is none."
   - id: "arbiter_unnecessary_escalation_rate"
     description: "Share of human_review rulings that were not needed"
     unit: "float[0,1]"
@@ -1102,43 +992,24 @@ metrics:
     citation: "Human outcome only: approved, then the person corrected, reclassified or rejected the document."
     inclusion: "None when no approved row has a human resolution (row is no_boss_gold otherwise)."
   - id: "boss_wrongful_approve_rate_vs_gold"
-    description: "Share of boss approvals whose approved extraction scores below the high band against the resolved field labels, or whose class is wrong, over approvals whose documents' labels are of tier gold or ground truth"
+    description: "Share of boss approvals whose approved extraction scores below the high band against the resolved field labels, or whose class is wrong, over approvals whose documents' labels are of the result's tier slice (gold and ground truth, or silver)"
     unit: "float[0,1]"
     direction: "lower"
     aggregation: "mean"
     agents: ["boss"]
     ground_truth: "required"
-    tiers: ["gold", "ground_truth"]
+    tiers: ["gold", "ground_truth", "silver"]
     headline: false
     metric_id: "dojo:boss_wrongful_approve_rate_vs_gold"
     layer: "D6"
     status: "planned"
     readers: ["behaviour_report"]
-    status_reason: "Reader: behaviour_report and the boss's default view (owner decision, 2026-11-18: the boss is judged on wrong approvals). Gold derived (owner decision, 2026-11-18: gold no longer waits for human resolutions): an approval is wrong when the approved extraction scores below the high band against the resolved field labels, or the class is wrong. A row of its own: boss_wrongful_approve_rate keeps the old rule (human outcome only). Tiers (the gold gate design (docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md), section 2, and ADR-0011): computed over documents whose labels are of tier gold or ground truth only, and a document rests on the lowest tier of the labels its value reads; the silver results are boss_wrongful_approve_rate_vs_silver. This replaces the 2026-11-18 rule that pooled every label layer (hub, interim, near_gold, review). No scoring code yet."
+    status_reason: "Reader: behaviour_report and the boss's default view (owner decision, 2026-11-18: the boss is judged on wrong approvals). Gold derived (owner decision, 2026-11-18: gold no longer waits for human resolutions): an approval is wrong when the approved extraction scores below the high band against the resolved field labels, or the class is wrong. A row of its own: boss_wrongful_approve_rate keeps the old rule (human outcome only). Tiers (the gold gate design (docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md), section 2, ADR-0011 and ADR-0026): computed per tier slice, and a document rests on the lowest tier of the labels its value reads; the default view reads the trusted slice (gold and ground truth), and the silver slice is reported under this id with its tier. This replaces the 2026-11-18 rule that pooled every label layer (hub, interim, near_gold, review). No scoring code yet."
     pairing_note: "A share of the run's own boss approvals: the denominator is what this run decided, so two runs rule on different sets of documents, and D1's paired_bootstrap_delta (a mean per-document difference over the same documents) would compare different populations; a document resample that recomputes the share on both runs is D7's to build. Report each run's interval meanwhile."
     denominator: "run"
     origin: "design"
-    citation: "Gold gate design, section 2, and ADR-0011: the row reads gold and ground truth only, which replaces the 2026-11-18 decision that gold comes from every label layer. The derived rule: owner decision, 2026-11-18 (gold no longer waits for human resolutions); the bands come from the scoring profile in config/, never from code. The old rule stays on boss_wrongful_approve_rate."
-    inclusion: "Boss approvals whose documents have resolved field labels of tier gold or ground truth; none when there is none."
-  - id: "boss_wrongful_approve_rate_vs_silver"
-    description: "Share of boss approvals whose approved extraction scores below the high band against the resolved field labels, or whose class is wrong, over approvals whose documents' labels are of tier silver"
-    unit: "float[0,1]"
-    direction: "lower"
-    aggregation: "mean"
-    agents: ["boss"]
-    ground_truth: "required"
-    tiers: ["silver"]
-    headline: false
-    metric_id: "dojo:boss_wrongful_approve_rate_vs_silver"
-    layer: "D6"
-    status: "planned"
-    readers: ["behaviour_report"]
-    status_reason: "Reader: behaviour_report (never a headline or a default view). The silver results of boss_wrongful_approve_rate_vs_gold: its rule, computed over documents whose labels are of tier silver (interim, near_gold, staged, or a review outside a signed gate round), and a document rests on the lowest tier of the labels its value reads (the gold gate design (docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md), section 2, and ADR-0011: silver is reported in its own rows, never pooled into a headline). A row of its own: boss_wrongful_approve_rate keeps the old rule. No scoring code yet."
-    pairing_note: "A share of the run's own boss approvals: the denominator is what this run decided, so two runs rule on different sets of documents, and D1's paired_bootstrap_delta (a mean per-document difference over the same documents) would compare different populations; a document resample that recomputes the share on both runs is D7's to build. Report each run's interval meanwhile."
-    denominator: "run"
-    origin: "design"
-    citation: "Gold gate design, section 2, and ADR-0011: silver results are reported in their own rows, never pooled into a headline. The derived rule is boss_wrongful_approve_rate_vs_gold's; the old rule stays on boss_wrongful_approve_rate."
-    inclusion: "Boss approvals whose documents have resolved field labels of tier silver; none when there is none."
+    citation: "Gold gate design, section 2, and ADR-0011: each result is keyed by its tier slice and the default view reads gold and ground truth only (ADR-0026), which replaces the 2026-11-18 decision that gold comes from every label layer. The derived rule: owner decision, 2026-11-18 (gold no longer waits for human resolutions); the bands come from the scoring profile in config/, never from code. The old rule stays on boss_wrongful_approve_rate."
+    inclusion: "Boss approvals whose documents have resolved field labels of the result's tier slice (gold and ground truth, or silver; the default view reads the first); none when there is none."
   - id: "boss_needless_review_rate"
     description: "Share of boss review rulings the person approved as is"
     unit: "float[0,1]"
@@ -1158,43 +1029,24 @@ metrics:
     citation: "Human outcome only: review, then the person approved as is."
     inclusion: "None when no review row has a human resolution."
   - id: "boss_needless_review_rate_vs_gold"
-    description: "Share of boss review rulings whose extraction scores at or above the high band against the resolved field labels under the right class, over rulings whose documents' labels are of tier gold or ground truth"
+    description: "Share of boss review rulings whose extraction scores at or above the high band against the resolved field labels under the right class, over rulings whose documents' labels are of the result's tier slice (gold and ground truth, or silver)"
     unit: "float[0,1]"
     direction: "lower"
     aggregation: "mean"
     agents: ["boss"]
     ground_truth: "required"
-    tiers: ["gold", "ground_truth"]
+    tiers: ["gold", "ground_truth", "silver"]
     headline: false
     metric_id: "dojo:boss_needless_review_rate_vs_gold"
     layer: "D6"
     status: "planned"
     readers: ["behaviour_report"]
-    status_reason: "Reader: behaviour_report and the boss's default view (its guard). Gold derived (owner decision, 2026-11-18): a review ruling was needless when the extraction scores at or above the high band against the resolved field labels and the class is right. A row of its own: boss_needless_review_rate keeps the old rule (human outcome only). Tiers (the gold gate design (docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md), section 2, and ADR-0011): computed over documents whose labels are of tier gold or ground truth only, and a document rests on the lowest tier of the labels its value reads; the silver results are boss_needless_review_rate_vs_silver. This replaces the 2026-11-18 rule that pooled every label layer (hub, interim, near_gold, review). No scoring code yet."
+    status_reason: "Reader: behaviour_report and the boss's default view (its guard). Gold derived (owner decision, 2026-11-18): a review ruling was needless when the extraction scores at or above the high band against the resolved field labels and the class is right. A row of its own: boss_needless_review_rate keeps the old rule (human outcome only). Tiers (the gold gate design (docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md), section 2, ADR-0011 and ADR-0026): computed per tier slice, and a document rests on the lowest tier of the labels its value reads; the default view reads the trusted slice (gold and ground truth), and the silver slice is reported under this id with its tier. This replaces the 2026-11-18 rule that pooled every label layer (hub, interim, near_gold, review). No scoring code yet."
     pairing_note: "A share of the run's own boss review rulings: the denominator is what this run decided, so two runs rule on different sets of documents, and D1's paired_bootstrap_delta (a mean per-document difference over the same documents) would compare different populations; a document resample that recomputes the share on both runs is D7's to build. Report each run's interval meanwhile."
     denominator: "run"
     origin: "design"
-    citation: "Gold gate design, section 2, and ADR-0011: the row reads gold and ground truth only, which replaces the 2026-11-18 decision that gold comes from every label layer. The derived rule: owner decision, 2026-11-18 (gold no longer waits for human resolutions); the bands come from the scoring profile in config/, never from code. The old rule stays on boss_needless_review_rate."
-    inclusion: "Boss review rulings whose documents have resolved field labels of tier gold or ground truth; none when there is none."
-  - id: "boss_needless_review_rate_vs_silver"
-    description: "Share of boss review rulings whose extraction scores at or above the high band against the resolved field labels under the right class, over rulings whose documents' labels are of tier silver"
-    unit: "float[0,1]"
-    direction: "lower"
-    aggregation: "mean"
-    agents: ["boss"]
-    ground_truth: "required"
-    tiers: ["silver"]
-    headline: false
-    metric_id: "dojo:boss_needless_review_rate_vs_silver"
-    layer: "D6"
-    status: "planned"
-    readers: ["behaviour_report"]
-    status_reason: "Reader: behaviour_report (never a headline or a default view). The silver results of boss_needless_review_rate_vs_gold: its rule, computed over documents whose labels are of tier silver (interim, near_gold, staged, or a review outside a signed gate round), and a document rests on the lowest tier of the labels its value reads (the gold gate design (docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md), section 2, and ADR-0011: silver is reported in its own rows, never pooled into a headline). A row of its own: boss_needless_review_rate keeps the old rule. No scoring code yet."
-    pairing_note: "A share of the run's own boss review rulings: the denominator is what this run decided, so two runs rule on different sets of documents, and D1's paired_bootstrap_delta (a mean per-document difference over the same documents) would compare different populations; a document resample that recomputes the share on both runs is D7's to build. Report each run's interval meanwhile."
-    denominator: "run"
-    origin: "design"
-    citation: "Gold gate design, section 2, and ADR-0011: silver results are reported in their own rows, never pooled into a headline. The derived rule is boss_needless_review_rate_vs_gold's; the old rule stays on boss_needless_review_rate."
-    inclusion: "Boss review rulings whose documents have resolved field labels of tier silver; none when there is none."
+    citation: "Gold gate design, section 2, and ADR-0011: each result is keyed by its tier slice and the default view reads gold and ground truth only (ADR-0026), which replaces the 2026-11-18 decision that gold comes from every label layer. The derived rule: owner decision, 2026-11-18 (gold no longer waits for human resolutions); the bands come from the scoring profile in config/, never from code. The old rule stays on boss_needless_review_rate."
+    inclusion: "Boss review rulings whose documents have resolved field labels of the result's tier slice (gold and ground truth, or silver; the default view reads the first); none when there is none."
   - id: "review_tray_wasted_review_rate"
     description: "Share of resolved reviews approved as is with no field corrections"
     unit: "float[0,1]"
@@ -2321,7 +2173,7 @@ metrics:
     aggregation: "mean"
     agents: ["correspondence_specialist"]
     ground_truth: "required"
-    tiers: ["gold", "ground_truth"]
+    tiers: ["gold", "ground_truth", "silver"]
     headline: true
     metric_id: "pipeline.enron.topic_f1_macro"
     layer: "D3b"
@@ -4242,7 +4094,7 @@ metrics:
     aggregation: "mean"
     agents: ["intake"]
     ground_truth: "required"
-    tiers: ["gold", "ground_truth"]
+    tiers: ["gold", "ground_truth", "silver"]
     headline: false
     metric_id: "dojo:intake_class_accuracy"
     layer: "D6"
@@ -4253,7 +4105,7 @@ metrics:
     denominator: "gold"
     origin: "design"
     citation: "Owner decision, 2026-11-18 (intake simplified to what is absolutely necessary: triage-class accuracy, no guard)."
-    inclusion: "Documents whose resolved class label from the named label layers (hub, interim, near_gold, review; precedence unchanged) is of tier gold or ground truth (table version 4: the default view reads gold and ground truth only); none for an empty set."
+    inclusion: "Documents with a resolved class label in the named label layers (hub, interim, near_gold, review; precedence unchanged), counted in the slice of its tier (table version 4, ADR-0026: computed per tier slice; the default view reads the trusted slice, gold and ground truth, and the silver slice is reported under this id with its tier); none for an empty set."
   - id: "labeling_agreement_rate"
     description: "Share of person-reviewed cells where the labeling model's final value scores as a match against the person's value under the Dojo's own field scorer"
     unit: "float[0,1]"

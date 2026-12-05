@@ -326,8 +326,8 @@ LABELING_ROWS = frozenset(
     }
 )
 
-#: The design needs with no old metric (orchestrator revision, 2026-11-18; the per-tier rows and
-#: the labeling benchmark's rows, gold gate design, sections 2 and 5).
+#: The design needs with no old metric (orchestrator revision, 2026-11-18; the labeling
+#: benchmark's rows, gold gate design, section 5).
 DESIGN_ROWS = frozenset(
     {
         "silent_wrong_per_1000",
@@ -353,18 +353,14 @@ DESIGN_ROWS = frozenset(
         *(f"{metric}_vs_gold" for metric in ("judge_verdict_accuracy", "judge_escalation_recall")),
         *(f"{metric}_vs_gold" for metric in ("arbiter_decision_accuracy", "arbiter_wrongful_accept_rate")),
         *(f"{metric}_vs_gold" for metric in ("boss_wrongful_approve_rate", "boss_needless_review_rate")),
-        *(f"{metric}_vs_silver" for metric in ("reviewer_class_accuracy", "reviewer_wrong_accept_upper_95")),
-        *(f"{metric}_vs_silver" for metric in ("judge_verdict_accuracy", "judge_escalation_recall")),
-        *(f"{metric}_vs_silver" for metric in ("arbiter_decision_accuracy", "arbiter_wrongful_accept_rate")),
-        *(f"{metric}_vs_silver" for metric in ("boss_wrongful_approve_rate", "boss_needless_review_rate")),
         *LABELING_ROWS,
     }
 )
 
-#: The design rows that carry a decision agent's derived gold, read from labels of tier gold or
-#: ground truth only (gold gate design, section 2; table version 4). Derived gold is a new rule,
-#: so it gets a new row beside the old id, which keeps the old rule (port design, section 10,
-#: decision 4).
+#: The design rows that carry a decision agent's derived gold, computed per tier slice; their
+#: default views read the trusted slice (gold gate design, section 2; ADR-0026; table version
+#: 4). Derived gold is a new rule, so it gets a new row beside the old id, which keeps the old
+#: rule (port design, section 10, decision 4).
 VS_GOLD_ROWS = frozenset(metric for metric in DESIGN_ROWS if metric.endswith("_vs_gold"))
 
 
@@ -379,25 +375,36 @@ def test_each_derived_gold_row_stands_beside_its_unchanged_old_row(table: Metric
         assert new.description != old.description and new.citation != old.citation, metric
 
 
-def test_each_vs_gold_row_reads_gold_and_ground_truth_and_its_silver_sibling_follows_it(
+def test_each_vs_gold_row_is_computed_per_tier_slice_and_its_view_reads_the_trusted_one(
     table: MetricTable,
 ) -> None:
-    """Per-tier rows (gold gate design, section 2): ``<old>_vs_gold`` keeps its id and default-view
-    role on gold and ground truth only; ``<old>_vs_silver`` right after it carries the silver
-    results with the same unit, direction, aggregation, agents, ground truth, readers and
-    denominator, and is never a headline or a default view; the old id keeps its own tiers."""
+    """ADR-0026: ``<old>_vs_gold`` keeps its id and default-view role, takes every tier (its silver
+    slice is reported under the same id), and its view reads gold and ground truth only; no
+    ``_vs_silver`` twin row exists; the old id keeps its own tiers."""
     shown = {metric for view in table.default_views.values() for metric in (view.metric, view.guard)}
     assert shown >= VS_GOLD_ROWS
+    assert not [metric for metric in table.ids if metric.endswith("_vs_silver")]
+    every_tier = ("gold", "ground_truth", "silver")
     for metric in sorted(VS_GOLD_ROWS):
-        gold, silver = table.get(metric), table.get(metric.replace("_vs_gold", "_vs_silver"))
-        assert gold.tiers == ("gold", "ground_truth") and silver.tiers == ("silver",), metric
-        assert table.ids.index(silver.id) == table.ids.index(gold.id) + 1, metric
-        for key in ("unit", "direction", "aggregation", "agents", "ground_truth", "readers", "denominator"):
-            assert getattr(silver, key) == getattr(gold, key), (metric, key)
-        assert not silver.headline and silver.id not in shown, metric
-        assert gold.id in str(silver.status_reason) and silver.id in str(gold.status_reason), metric
-        old = table.get(metric.removesuffix("_vs_gold"))
-        assert old.tiers == (("gold", "ground_truth") if old.headline else ("gold", "ground_truth", "silver"))
+        row = table.get(metric)
+        assert row.tiers == every_tier and table.reads_trusted_only(metric), metric
+        assert "silver slice is reported under this id" in str(row.status_reason), metric
+        assert table.get(metric.removesuffix("_vs_gold")).tiers == every_tier, metric
+
+
+#: Kept labelled rows never computed on silver (ADR-0026, decision 3): calibration reads gold and
+#: ground truth only (ADR-0011), and the labeling benchmark rests on gold only (ADR-0012).
+CALIBRATION_ROWS = frozenset({"confidence_calibration_error", "reviewer_confidence_ece"})
+
+
+def test_only_calibration_and_the_labeling_benchmark_leave_silver_out(table: MetricTable) -> None:
+    """Every other kept labelled row takes all three tiers, headlines and gate rows included."""
+    without_silver = {
+        row.id for row in table.rows if row.status != "not_ported" and row.tiers and "silver" not in row.tiers
+    }
+    assert without_silver == CALIBRATION_ROWS | LABELING_ROWS
+    for metric in sorted(CALIBRATION_ROWS):
+        assert table.get(metric).tiers == ("gold", "ground_truth"), metric
 
 
 def test_the_labeling_rows_rest_on_gold_and_feed_the_benchmark_only(table: MetricTable) -> None:
@@ -580,11 +587,11 @@ def test_per_field_extraction_accuracy_is_kept_for_the_keep_rule(table: MetricTa
 def test_counts(table: MetricTable) -> None:
     """The table's shape, so a change to it is a visible, reviewed change."""
     statuses = [row.status for row in table.rows]
-    assert len(table.rows) == 184 + 10 + len(DESIGN_ROWS) == 238
+    assert len(table.rows) == 184 + 10 + len(DESIGN_ROWS) == 230
     assert len(table.headline_rows(include_not_ported=True)) == 14
     assert len(table.headline_rows()) == 13  # bert_elapsed_ms is not ported
     assert {status: statuses.count(status) for status in set(statuses)} == {
         "implemented": 19,
-        "planned": 133,
+        "planned": 125,
         "not_ported": 86,
     }
