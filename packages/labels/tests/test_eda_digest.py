@@ -92,7 +92,7 @@ def _without(key: str) -> dict[str, Any]:
             lambda r: _hypothesis(r, members=["ip", "licence"]),
             "'licence' is not a schema subclass of contract",
         ),
-        (lambda r: _hypothesis(r, subclass_adds={"distributer": "Warranty Duration"}), "'distributer'"),
+        (lambda r: _hypothesis(r, subclass_adds={"distribution": "Warranty Duration"}), "'distribution'"),
         (
             lambda r: r | {"family_hypotheses": {"contracts": _raw()["family_hypotheses"]["contract"]}},
             "not a class",

@@ -162,10 +162,10 @@ def rows_from_documents(
     header: Mapping[str, Any] | None = None,
 ) -> EdaData:
     """The counted rows of resolved documents (see the module docstring). ``exclude_sets`` is
-    the evidence rules' ``pooled_exclude_sets`` and must name at least one set; ``sets`` narrows the counted sets further
-    (default: every set of the split that is not excluded). Raises ``HeldOutRefused`` when
-    ``sets`` names an excluded set and ``ConfigError`` for a set the split does not have or a
-    document with no set."""
+    the evidence rules' ``pooled_exclude_sets`` and must name at least one set; ``sets``
+    narrows the counted sets further (default: every set of the split that is not excluded).
+    Raises ``HeldOutRefused`` when ``sets`` names an excluded set and ``ConfigError`` for an
+    empty ``exclude_sets``, a set the split does not have or a document with no set."""
     names = subclass_names or SubclassNames()
     if not exclude_sets:
         # An empty exclusion would count held-out documents: the caller passes the evidence
