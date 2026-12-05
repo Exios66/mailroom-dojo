@@ -37,8 +37,9 @@ dated digest by `packages/labels/scripts/label_eda_report.py` to
 
 ## What it never does
 
-- Read `heldout` or `heldout-retired` (the evidence rules' `pooled_exclude_sets`): the module
-  refuses them.
+- Count, show or return a `heldout` or `heldout-retired` document (the evidence rules'
+  `pooled_exclude_sets`): the module loads them with the revision, drops them before any
+  analysis, and refuses a request for those sets or documents.
 - Show document, span or answer text, or names: outputs are counts, shares, names of fields and
   clauses, ids, hashes and value tokens.
 - Edit a committed snapshot, call the network or a model.

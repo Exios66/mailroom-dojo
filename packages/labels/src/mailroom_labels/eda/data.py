@@ -8,10 +8,12 @@ through ``mailroom_labels.labelset.load_label_set`` (strict by default, as scori
 the silver overlays for correspondence and corporate records are in, exactly as the field
 evidence report reads them.
 
-**Held-out is refused, never filtered by hand.** The sets left out are the evidence rules'
-``pooled_exclude_sets`` (``heldout`` and ``heldout-retired`` for the committed client), read
-from ``evidence-rules.yaml``, never written here. A retired member of a set counts in the
-``<set>-retired`` bucket, as in the field evidence report. ``rows_from_documents``:
+**Held-out is never counted, shown or returned.** Its documents are loaded with the revision
+(the label set is read whole) and dropped here, before any analysis; no caller filters them by
+hand. The sets left out are the evidence rules' ``pooled_exclude_sets`` (``heldout`` and
+``heldout-retired`` for the committed client), read from ``evidence-rules.yaml``, never written
+here. A retired member of a set counts in the ``<set>-retired`` bucket, as in the field
+evidence report. ``rows_from_documents``:
 
 - raises ``ConfigError`` when ``exclude_sets`` is empty, so no caller can count held-out by
   leaving the exclusion out;

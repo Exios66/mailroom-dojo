@@ -14,9 +14,10 @@ the notebook: a notebook only loads, calls and renders.
   (`jupyter nbconvert --clear-output --inplace <notebook>`, or "Clear All Outputs" in the
   editor). `packages/labels/tests/test_eda_notebook.py` fails on an output, an execution count, a
   machine path or a function defined in a cell.
-- **Never read the held-out split.** The label notebooks read labels through
-  `mailroom_labels.eda`, which refuses the sets the evidence rules leave out of every count
-  (`heldout`, `heldout-retired`).
+- **Never count, show or return the held-out split.** The label notebooks read labels through
+  `mailroom_labels.eda`, which loads a revision whole, leaves the documents of the sets the
+  evidence rules exclude (`heldout`, `heldout-retired`) out of every count and output, and
+  refuses a request for one of those sets or documents.
 - **Public repository.** Outputs show counts, shares, field names, ids, hashes and value
   tokens, never document text, span or answer text, or names. Do not paste outputs into issues
   or pull requests unless they are counts.
