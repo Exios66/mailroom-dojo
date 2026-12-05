@@ -35,6 +35,41 @@ def test_report_shows_provisional_banner(fitted):
     assert "**Provisional.**" not in without
 
 
+def test_report_prints_aurc_column(fitted, band_fitted):
+    """Guards the report: an `AURC (optimal)` column beside the AUROC in the cutoff table and in the
+    band table, showing the fitted AURC and, in brackets, a perfect ranking's."""
+    report = render_report(fitted)
+    cutoff_header = next(line for line in report.splitlines() if line.startswith("| Class | Basis | Cutoff"))
+    cells = [cell.strip() for cell in cutoff_header.strip("|").split("|")]
+    assert cells.index("AURC (optimal)") == cells.index("AUROC (lower bound)") + 1
+    for name, item in fitted["fitted"]["route.archive_cutoff"].items():
+        line = next(line for line in report.splitlines() if line.startswith(f"| {name} | "))
+        assert f"| {item['aurc']:.4f} ({item['aurc_optimal']:.4f}) |" in line
+    band_report = render_report(band_fitted)
+    band_header = next(
+        line for line in band_report.splitlines() if line.startswith("| Class | Subclass | Basis")
+    )
+    band_cells = [cell.strip() for cell in band_header.strip("|").split("|")]
+    assert band_cells[-1] == "AURC (optimal)"
+    for name, subclasses in band_fitted["fitted"]["route.judge_band"].items():
+        for subclass, band in subclasses.items():
+            line = next(
+                item for item in band_report.splitlines() if item.startswith(f"| {name} | {subclass} | ")
+            )
+            assert line.endswith(f"| {band['aurc']:.4f} ({band['aurc_optimal']:.4f}) |")
+
+
+def test_report_shows_an_undefined_aurc_as_na(fitted):
+    """Guards a class with no AURC (one outcome only): the cell reads `n/a`, never an error."""
+    entry = fitted["fitted"]["route.archive_cutoff"]["letter"]
+    undefined = {
+        **fitted,
+        "fitted": {"route.archive_cutoff": {"letter": {**entry, "aurc": None, "aurc_optimal": None}}},
+    }
+    line = next(item for item in render_report(undefined).splitlines() if item.startswith("| letter | "))
+    assert " | n/a | " in line
+
+
 def test_report_names_the_label_tiers(fitted):
     """Label-work rule (review 2, finding 13): each fitted id says how many gold and ground-truth
     rows its numbers rest on."""

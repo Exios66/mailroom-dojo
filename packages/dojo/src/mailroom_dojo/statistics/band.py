@@ -71,6 +71,7 @@ from .cost import (
     COST_NAMES,
     Costs,
     FitRow,
+    RankingSignal,
     _archive_cost,
     _check_ceiling,
     _check_costs,
@@ -80,7 +81,7 @@ from .cost import (
     _safe_to_archive,
     _signal,
 )
-from .signal_check import SignalCheck, has_signal
+from .signal_check import has_signal
 
 __all__ = [
     "Band",
@@ -218,7 +219,9 @@ class BandFit:
     ``unscorable_reviewed`` counts the unscorable documents the final band reviews (below
     ``low``, or judged and flagged), as the projections do. ``mean_cost`` (review units per
     document) and ``mean_spend_usd`` include the pipeline spend and the judge's spend on the
-    documents it saw.
+    documents it saw. ``aurc`` and ``aurc_optimal`` are the risk-coverage measures of the score on
+    the same rows and the same "safe to archive" outcome as ``auroc`` (report only, no band reads
+    them; ``None`` when the signal check is undefined).
     """
 
     doc_class: str
@@ -263,6 +266,8 @@ class BandFit:
     auroc_lower: float | None
     positives: int
     negatives: int
+    aurc: float | None
+    aurc_optimal: float | None
     ceiling_breached: bool
 
 
@@ -273,7 +278,7 @@ class _Fitting:
     basis: Basis
     band: Band
     folds: list[Band] | None
-    signal: SignalCheck
+    signal: RankingSignal
     gate_passes: int = 0
     gate_misses: int = 0
     gate_upper: float | None = None
@@ -504,6 +509,8 @@ def _band_fit(
         auroc_lower=fitting.signal.auroc_lower,
         positives=fitting.signal.positives,
         negatives=fitting.signal.negatives,
+        aurc=fitting.signal.aurc,
+        aurc_optimal=fitting.signal.aurc_optimal,
         ceiling_breached=reviewed > ceiling * n,
     )
 
