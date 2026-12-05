@@ -1,10 +1,10 @@
-# ADR-0022: Review feedback is logged, and a regular round refines the bot rules and project memory from it
+# ADR-0023: Review feedback is logged, and a regular round refines the bot rules and project memory from it
 
 **Status:** Proposed (accepted when the owner merges it)
 **Date:** 2026-12-04
 **Deciders:** proposed by an agent at the owner's request of 2026-12-04; the owner decides at merge
 **Design:** none; a governance process, written as `.claude/rules/review-feedback.md`
-**Related:** ADR-0021 (the footer exemption the first round found CodeAnt fighting; on `main` once PR #63 merges), `.coderabbit.yaml`, `.codeant/review.json`, `.cursor/BUGBOT.md`, `.claude/agents/pre-pr-reviewer.md`
+**Related:** [ADR-0021](0021-development-staging-main-promotion.md) (the footer exemption the first round found CodeAnt fighting), the agent development loop design of PR #72 (a wider loop over plan, build and review; this record's log can serve as its data), `.coderabbit.yaml`, `.codeant/review.json`, `.cursor/BUGBOT.md`, `.claude/agents/pre-pr-reviewer.md`
 
 ## Context
 

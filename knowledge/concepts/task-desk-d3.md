@@ -22,6 +22,6 @@ relations:
 
 Task D3 of `docs/plans/2026-11-18-review-desk-plan.md` (Tasks table).
 
-**Scope:** Case view (version chain by blob role, capped text, no server path; `prefill_ref` resolved by name only, never as a path); `export-labels` through `build_review`; round trip through `mailroom_labels.resolve` shows gold with the reviewer
+**Scope:** Case view (version chain by blob role, capped text, no server path; `prefill_ref` resolved by name only, never as a path); `export-labels` through `build_review`; round trip through `mailroom_labels.resolve` shows the label with the reviewer (silver, `near_gold`, since ADR-0011)
 
-**Status in the plan:** not started
+**Status in the plan:** done (Python API `Desk.view` and `Desk.export_labels`; the `export-labels` CLI command is D4; the text cap is the policy's `view` section, which changed every policy hash once)

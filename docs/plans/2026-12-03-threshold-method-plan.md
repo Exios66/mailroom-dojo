@@ -4,6 +4,8 @@
 
 > **Amended 2026-12-03.** `2026-12-03-gold-gate-and-subclass-schemas-design.md` adds policy entries to the registry and restricts fitting to gold and ground truth labels (ADR-0011). See `docs/plans/README.md` for what is current.
 
+> **Update 2026-12-04.** The integration's section 11 (`docs/plans/2026-12-03-design-integration.md`) lists the later scoring requirements. Task 1 is built in PR #61 (open: the registry, schema `mailroom.thresholds/v1`, with the `gold_gate.*` entries; #68 moves it to v2), the fit tasks in PR #67 (open) and the judge band per class and subclass in PR #68 (open). As built, PR #67 fits on `dev`, while the owner's Q3 moves the fit to `calibration`: an open owner call.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** One registry of every number the workspace decides with, and one fit command that
@@ -21,6 +23,15 @@ records.
 hypothesis.
 
 **Spec:** `docs/plans/2026-12-03-threshold-method-design.md` (approved 2026-12-03).
+
+**Integration (2026-12-03, proposed, for the owner):** `docs/plans/2026-12-03-design-integration.md` asks Task 1 for a `reproduced`
+registry section for the `legacy` lineage, puts the fitted-file reader (not the writer) in
+`mailroom_common.thresholds` so the engine can read it without importing the Dojo, adds
+`agent_models` to the fitted file's `inputs` (Task 5), and records the owner's split decision: the fit
+reads `calibration`, not `dev` (its Q3, decided 2026-12-03); the test split is `heldout`.
+Its section 10 adds review findings for Tasks 2, 3, 5 and 6: F19 (`FitRow` gains the decision
+point), F20 (`ClassFit` gains the unscorable count and the missed-field rate with its bound) and
+F21 (each fitted input records its source, so `--check` can recompute it).
 
 ## Global Constraints
 
@@ -73,15 +84,15 @@ hypothesis.
     entry whose file value differs, empty when all match.
   - `registry_sha256(path) -> str` (`sha256_file`).
 
-- [ ] **Step 1: Write failing tests** in `packages/common/tests/test_thresholds.py`:
+- [x] **Step 1: Write failing tests** in `packages/common/tests/test_thresholds.py`:
   `test_owner_set_entry_without_reason_is_refused` (raises `ConfigError` naming the id),
   `test_provisional_ids_lists_marked_entries`, `test_unknown_section_is_refused`,
   `test_source_mismatch_names_entry_and_both_values` (tmp files), `test_fitted_entry_needs_per_fit_score`.
-- [ ] **Step 2: Run** `.venv/bin/python -m pytest packages/common/tests/test_thresholds.py -q`. Expected: FAIL (import error).
-- [ ] **Step 3: Implement** the loader with `mailroom_common.config.load_config`. A `source`
+- [x] **Step 2: Run** `.venv/bin/python -m pytest packages/common/tests/test_thresholds.py -q`. Expected: FAIL (import error).
+- [x] **Step 3: Implement** the loader with `mailroom_common.config.load_config`. A `source`
   entry reads its file with strict YAML and a dotted `key` (for example
   `thresholds.list_match_threshold`).
-- [ ] **Step 4: Write `config/thresholds.yaml`** with the design's section 2 content. Use these real entries:
+- [x] **Step 4: Write `config/thresholds.yaml`** with the design's section 2 content. Use these real entries:
   - `costs` and `method` from Global Constraints;
   - `fitted.route.archive_cutoff` and `fitted.route.judge_band` (`per: class`, `fit: cost_min`, `score: specialist_confidence`);
   - `measures` for each numeric leaf of `config/clients/mailroom-dataset/scoring.yaml` (`thresholds.ambiguous_band`, `thresholds.list_match_threshold`, `audit.token_coverage`, `presence.embedding_threshold`, `embedding.rescue_below`), each with a `source`;
@@ -90,11 +101,13 @@ hypothesis.
   - `targets: {}`.
 
   Every reason is one line. Where none was ever recorded, write "set by hand before the threshold method; review at the baseline" and mark it provisional.
-- [ ] **Step 5: Workspace test** `tests/test_thresholds_registry.py`: the committed registry
+  *As built (2026-12-04):* the evidence rules have since moved into `config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml`, so the `policy.core_extraction.*` evidence-rule entries use `source` and `key` on that file; only the admission bars, and the gold gate design's `policy.gold_gate.*` numbers (header note), use `source_doc`.
+- [x] **Step 5: Workspace test** `tests/test_thresholds_registry.py`: the committed registry
   loads, `check_sources` is empty, and every numeric leaf in the two named config files is
   registered (a new number added there without a registry entry fails).
-- [ ] **Step 6: Run** both test files and `make lint typecheck spell`. Expected: PASS; quote each exit code.
-- [ ] **Step 7: Commit** `feat(common): the threshold registry and its first entries`.
+  *As built (2026-12-04):* the test covers six files, not two: the scoring profile, `config/review/default.yaml`, the evidence rules file and the derivation rules file (`config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml`, whose three subclass numbers and eight family and calibration numbers are read from there; its calibration grids, seed and resample count are exempt as method inputs). It also covers the field contracts (`contracts.yaml`, whose urgency credits are registered) and the overlay import settings (`overlay-import.yaml`, whose excerpt cap is exempt as a public-safety cap, not a decision). The per-cause SLA hours of the review policy stay exempt, an open question. The headers of the evidence rules and derivation rules files still say their numbers move into the registry; those files are pinned by sha256 in every derived schema version, so their prose is left as is and this note is the record. Numbers held in code (the date credits, the near-date window and the money tolerance in `mailroom_dojo/field_scoring/scalar_scorers.py`) are not registered yet, a follow-up.
+- [x] **Step 6: Run** both test files and `make lint typecheck spell`. Expected: PASS; quote each exit code.
+- [x] **Step 7: Commit** `feat(common): the threshold registry and its first entries`.
 
 ### Task 2: The cost-minimising cutoff
 

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Reject agent session links in tracked files and in commit messages.
 #
-# Same patterns as the CircleCI `no-session-links` job, which runs this script. Checks:
+# The narrow check behind `make session-links` and the commit-msg hook; CI's
+# `no-session-links` job runs the full guard, .circleci/check_no_session_links.sh. Checks:
 #   - every tracked file (git grep);
 #   - the messages of the commits in BASE..HEAD (BASE defaults to origin/main);
 #   - each MESSAGE_FILE given as an argument (the commit-msg hook passes the new message).

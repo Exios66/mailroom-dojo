@@ -1,4 +1,4 @@
-"""The review-feedback log checker and digest (ADR-0022), and the committed log itself."""
+"""The review-feedback log checker and digest (ADR-0023), and the committed log itself."""
 
 from __future__ import annotations
 

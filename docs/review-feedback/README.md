@@ -1,6 +1,6 @@
 # Review feedback
 
-The data behind the self-improvement loop (`.claude/rules/review-feedback.md`, ADR-0022):
+The data behind the self-improvement loop (`.claude/rules/review-feedback.md`, ADR-0023):
 what each review bot, the pre-PR reviewer, CI and the owner flagged on our pull requests, what
 was done about it, and the agent mistakes that got through. A regular round reads it and
 refines the bot rules, the reviewer's lessons and the project memory.

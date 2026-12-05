@@ -2,9 +2,10 @@
 
 Each record (ADR) explains one decision behind this workspace. It states the context, the options
 weighed, the decision and its consequences. 0001 to 0006 cover the `mailroom_record` package,
-0007 the shared leaf packages, 0008 the review desk, and 0009 to 0012 the design pivots of
-2026-12-03 (source of truth, schema lineages, label tiers and the gold gate). 0022 is a
-governance process with no design document: the review-feedback loop.
+0007 the shared leaf packages, 0008 the review desk, 0009 to 0012 the design pivots of
+2026-12-03 (source of truth, schema lineages, label tiers and the gold gate), 0013 and 0014
+the engine (project 5), and 0021 the development, staging and main promotion pipeline. 0023 is a governance process with no design
+document: the review-feedback loop.
 
 The decisions come from the master design, `docs/specs/2026-11-18-lean-rewrite-design.md`, and
 the designs in `docs/plans/`. `docs/plans/README.md` says which design is current, and which
@@ -35,19 +36,21 @@ departs from an approved design, or from an accepted record, gets a record of it
 | [0010](0010-core-schema-per-class-and-derived-schema-per-subclass.md) | A core schema per class and a derived schema per subclass, each in its own lineage | Accepted | [gold gate](../plans/2026-12-03-gold-gate-and-subclass-schemas-design.md) |
 | [0011](0011-label-tiers-gold-ground-truth-silver.md) | Labels carry a tier (gold, ground truth, silver); rc.19 is a staged layer above the Hub | Accepted | [gold gate](../plans/2026-12-03-gold-gate-and-subclass-schemas-design.md) |
 | [0012](0012-the-gold-gate-and-the-labeling-benchmark.md) | The gold gate: model review, a person on disagreements, a stratified blind audit, and a published benchmark | Accepted | [gold gate](../plans/2026-12-03-gold-gate-and-subclass-schemas-design.md) |
-| [0022](0022-review-feedback-drives-bot-rules-and-project-memory.md) | Review feedback is logged, and a regular round refines the bot rules and project memory from it | Proposed | none (governance: `.claude/rules/review-feedback.md`) |
+| [0013](0013-the-policy-file-is-the-graph.md) | One closed, hashed policy file is the engine's whole graph: routes are data evaluated by one evaluator, with no Python router and no runtime rule registry | Proposed | [engine plan](../plans/2026-12-02-engine-plan.md) |
+| [0014](0014-no-patch-layer.md) | No layer patches workspace code at run time; a fix goes in the node that owns it, an experiment is a policy toggle with an owner, a test and an expiry | Proposed | [engine plan](../plans/2026-12-02-engine-plan.md) |
+| [0021](0021-development-staging-main-promotion.md) | Work lands on `develop`, is promoted to `staging`, then to `main` by merge-commit PRs; CI enforces the path; one exact PR-description footer line is exempt from the guard | Accepted | none (this record is the design); process in [`promotion-flow.md`](../../.claude/rules/promotion-flow.md) |
+| [0023](0023-review-feedback-drives-bot-rules-and-project-memory.md) | Review feedback is logged, and a regular round refines the bot rules and project memory from it | Proposed | none (governance: `.claude/rules/review-feedback.md`) |
 
 ## Numbers taken on open branches
 
-Take the next number free across every branch, not only `main` (as of 2026-12-04): 0013 and
-0014 are the engine records in pull request #16, 0015 and 0016 are reserved for that branch's
-archive design, 0017 is reserved for the MAUD and CUAD transform layer
+Take the next number free across every branch, not only `main` (as of 2026-12-04): 0015 and
+0016 are reserved for the archive integration design
+(`docs/plans/2026-12-03-archive-integration-design.md`, its step AR0), 0017 is reserved for the MAUD and CUAD transform layer
 (`docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md`; no pull request yet, it comes with that design's first build step), and 0018 and
-0019 are claimed by the specialist prompt work in pull request #32 (not in its diff yet). 0020 is
-proposed by the MCP gateway design (merged in pull request #44; written once the owner accepts
-that section), 0021 is the promotion pipeline in pull
-request #63, and 0022 is the review-feedback loop. Check the open pull requests before you
-take a number.
+0019 are the specialist prompt records of pull request #32, 0020 is
+proposed by `docs/plans/2026-12-04-mailroom-mcp-gateway-design.md`, and 0021 is the promotion
+pipeline (above). 0022 is proposed by the agent development loop design in pull
+request #72 for its review-tier step, and 0023 is the review-feedback loop. Check the open pull requests before you take a number.
 
 ## Status values
 

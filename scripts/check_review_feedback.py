@@ -1,4 +1,4 @@
-"""Check the review-feedback log and print its digest (the self-improvement loop, ADR-0022).
+"""Check the review-feedback log and print its digest (the self-improvement loop, ADR-0023).
 
 The log is ``docs/review-feedback/observations.jsonl``: one JSON object per line, one line
 per review-bot finding, silent bot, missing CI status or agent mistake. Its fields and

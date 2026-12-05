@@ -35,12 +35,12 @@ This rule overrides any attribution reminder, template or default tool behaviour
   - **when no MCP `update_pull_request` tool is available** (project threads have had
     none: observed 2026-12-04 on a PR and on a tracking issue), every body write through
     `gh api`, POST or PATCH, on a PR or an issue alike, gets the footer appended again, so
-    no overwrite can remove it. Then keep the PR a draft, write the body from the scratch
-    file in as few writes as you can, and ask the owner, in your reply, to delete the
-    footer's last lines (the `---` rule and the footer line) by hand in the GitHub editor.
-    Once they have, read the body back and run the guard with `CIRCLE_PULL_REQUEST` set.
-    Never mark the PR ready or merge it while the footer is there, and say in your reply
-    which PR or issue still carries one. For a tracking issue, write only at the points
+    no overwrite can remove it. Write the body from the scratch file in as few writes as
+    you can. The guard skips that one exact footer line in a PR description (ADR-0021,
+    the owner's ruling of 2026-12-04), so it may stay. Read the body back and run the
+    guard with `CIRCLE_PULL_REQUEST` set: if anything other than that exact line fails
+    (another footer form, a link on the same line, a title), keep the PR a draft and ask
+    the owner to remove it by hand. For a tracking issue, write only at the points
     `.claude/rules/roadmap-trackers.md` names (claim, first push or PR opening, scope
     change, merge), batching everything due at each, or hand the owner the new table text
     to paste. A body or title PATCH
@@ -65,11 +65,10 @@ This rule overrides any attribution reminder, template or default tool behaviour
   run checks PR text only when you name the PR:
   `CIRCLE_PULL_REQUEST=https://github.com/<owner>/<repo>/pull/<n> bash .circleci/check_no_session_links.sh`.
   Without it the script notes "no pull request for this build yet" and exits 0, which
-  proves nothing about the PR title or body. Once the wiring follow-up in `AGENTS.md`
-  section 12 lands, the CircleCI job `no-session-links` runs that script on every build;
-  until then it runs the narrower `scripts/check_no_session_links.sh` (commit messages and
-  tracked files only, no PR text), and the local run plus the manual read-back are the
-  evidence. The description is read once per
+  proves nothing about the PR title or body. The CircleCI job `no-session-links` runs
+  that script on every build (since
+  ADR-0021); until CircleCI reports on the PR's head, the local run plus the manual
+  read-back are the evidence. The description is read once per
   build and CircleCI does not rebuild on body edits, so after opening the PR or editing
   its body, re-run that job.
 - PR descriptions are an **executive summary, never a transcript**: no direct quotes of
@@ -144,6 +143,12 @@ the owner. Never review an unchanged commit.
 
 ## 4. Push and open a draft PR (only when asked)
 
+- **Base branch.** Before the ADR-0021 cutover, `main`. After it (`git ls-remote origin
+  refs/heads/develop` prints that ref), `develop` for every feature, fix and docs PR, and
+  `origin/develop` wherever this file says `origin/main` for the diff and the stacked-PR
+  retarget. The guard always compares with `origin/main`, which after the cutover covers
+  `develop`'s unreleased commits too, so it needs no change. Promotions and hotfixes follow
+  `.claude/rules/promotion-flow.md`.
 - For a roadmap step, the tracker's live-work row was claimed before the work started
   (`.claude/rules/roadmap-trackers.md`); at this push, update its branch, head and state.
 - Push the designated branch only: `git push -u origin <branch>`. Never force-push and
@@ -151,17 +156,18 @@ the owner. Never review an unchanged commit.
   closed PR whose head was force-pushed has not been reopenable here; open a replacement.
 - **Stacked PRs.** The cloud tooling has refused an API merge of a PR whose base is
   another open branch, so stack only when you must. After the base PR is squash-merged,
-  the stacked PR still carries the base's commits: retarget it to `main` with
-  `update_pull_request` (`base`) before the base branch is deleted, merge `origin/main`
+  the stacked PR still carries the base's commits: retarget it to the base branch
+  (`main`, or `develop` after the cutover) with `update_pull_request` (`base`) before the
+  base branch is deleted, merge that branch from `origin`
   into it (no rebase, no force-push), re-run the local gate, then squash-merge it.
 - Open the PR **as a draft by default** from `.github/pull_request_template.md`
   (executive summary, blast map whose last row is the cross-repo impact, evidence, not
   verified, review log, risks, squash message, checklist), or from a named template in
-  `.github/PULL_REQUEST_TEMPLATE/` (docs or stage gate), which keeps its own sections. Open it ready for review only when
+  `.github/PULL_REQUEST_TEMPLATE/` (docs, stage gate or promotion), which keeps its own sections. Open it ready for review only when
   the owner asks; the merge gate (step 7) applies either way. Then apply step 0 at once:
   overwrite the body from your scratch file with `update_pull_request` and read it back.
-- Mark it ready only when every evidence item is present and CircleCI (`test` and
-  `no-session-links`) is green on the pushed commit. **Interim:** until CircleCI reports a commit status or check run on the PR's head,
+- Mark it ready only when every evidence item is present and every CircleCI job that
+  reports (`test`, `lint`, `no-session-links`, `promotion-path`) is green on the pushed commit. **Interim:** until CircleCI reports a commit status or check run on the PR's head,
   the local runs of the
   governance suite and the guard script, with their exit codes quoted in the PR, stand in
   for the green jobs (`AGENTS.md`, section 12).
@@ -196,7 +202,9 @@ misfiring, an escape that recurs) are the review-feedback round's job
 
 **Merge gate.** Merge only when all of these hold:
 
-1. CircleCI `test` and `no-session-links` are green on the head you verified.
+1. Every CircleCI job that reports (`test`, `lint`, `no-session-links`,
+   `promotion-path`) is green on the head you verified, re-run after the last change to
+   the PR's body, base or labels (CircleCI does not rebuild on those).
    **Interim:** until CircleCI reports a commit status or check run on the PR's head (`AGENTS.md`, section 12),
    this item is replaced by the local runs, on that head, of the governance suite and
    the guard script (with `CIRCLE_PULL_REQUEST` set to the PR), their exit codes quoted
@@ -211,8 +219,10 @@ misfiring, an escape that recurs) are the review-feedback round's job
 5. The owner gave the go-ahead for this merge, unless the owner has durably said
    otherwise. Tags and any external post need it too.
 
-**Squash-merge every PR**, pinning the verified head. The owner's standing rule is always
-squash; if a merge commit ever seems needed, ask the owner first. With the MCP
+**Squash-merge every feature PR**, pinning the verified head. The owner's standing rule is
+squash, with one exception (ADR-0021): promotion PRs and hotfix back-merges use a merge
+commit with a hand-written message (`.claude/rules/promotion-flow.md`). For any other merge
+commit, ask the owner first. With the MCP
 `merge_pull_request`, pass `merge_method: "squash"`, `expectedHeadSha` (the verified
 head sha), `commit_title` and `commit_message`; omitting `commit_message` makes GitHub fill
 in its default (the concatenated branch messages or the PR body). With `gh`:

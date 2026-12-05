@@ -35,8 +35,8 @@ that were run.
    the working tree. A finding you could not reproduce is marked `UNCONFIRMED`.
 5. Grade each finding:
    - **BLOCKING:** wrong behaviour, data loss, a broken record or chain, a broken package
-     boundary, the original problem not solved, a session link or tool footer anywhere,
-     or evidence that does not hold up.
+     boundary, the original problem not solved, a session link or tool footer anywhere
+     (except the one exact tool footer line in a PR description, ADR-0021), or evidence that does not hold up.
    - **MAJOR:** a likely bug, a missing test for changed behaviour, a test that cannot
      fail, a false claim in docs or the PR description.
    - **MINOR:** clarity, naming, small inconsistencies.
@@ -161,13 +161,15 @@ each one. The orchestrator adds a line when a new one gets through
 - A PR body edited through a path that appends a tool footer with a session link (create,
   comment, reply, or the REST PATCH path in cloud sessions). Overwrite bodies only with the
   MCP `update_pull_request` tool, from a scratch copy, then read the body back. No hook can
-  see a footer appended server side. Where that tool is missing, the PR stays a draft until
-  the owner has removed the footer by hand (`.claude/rules/pr-flow.md`, step 0).
+  see a footer appended server side. Where that tool is missing, the guard skips only the
+  one exact footer line in a PR description (ADR-0021); anything else keeps the PR a draft
+  until the owner removes it (`.claude/rules/pr-flow.md`, step 0).
 - A claim that CircleCI reported or passed, with no commit status or check run on that
-  head to show it (none reported on `main` as of 2026-12-04), or a claim that CI checks PR text: its job
-  runs the narrow `scripts/check_no_session_links.sh`.
-- A claim that CI runs a check it does not run yet (the guard script, the PR description
-  check, the governance tests), without "once the wiring follow-up lands".
+  head to show it (none reported on `main` as of 2026-12-04).
+- A claim that CI runs a check it does not run yet (`-n auto` for the package suites).
+- A feature PR whose base is `main` or `staging` after the ADR-0021 cutover (its base is
+  `develop`, or another feature branch when it is stacked), or a promotion PR merged by
+  squash.
 - A guard or report prints the text it matched into a public CI log. Name the commit, PR
   or file only.
 - A fact changed in one doc but not in the others that repeat it (counts, paths, commands,

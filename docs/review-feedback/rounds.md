@@ -45,4 +45,4 @@ Refinement made in this round: `.cursor/BUGBOT.md`, Bugbot's first rule file. It
 Bugbot at the logic that moves a number, where its one real catch (#29) was. Its "Not
 findings here" list is precautionary: the log holds no Bugbot false positives yet.
 
-Next round: from 2026-12-05 (`--since 2026-12-05`), or sooner once #62 and #63 merge.
+Next round: from 2026-12-05 (`--since 2026-12-05`). #62 and #63 merged on 2026-12-05, so its project memory lines and the CodeAnt clause are now unblocked.

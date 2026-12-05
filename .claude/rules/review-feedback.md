@@ -5,7 +5,7 @@ tell us something about how agents work here: which mistakes keep getting throug
 rules keep firing on things the owner already decided, and which bot never ran. This rule
 turns those signals into a record, and the record into small, evidenced refinements of the
 bot rules, the reviewer's lessons and the project memory. It binds every agent that handles a
-bot finding or opens a pull request. The decision behind it is ADR-0022.
+bot finding or opens a pull request. The decision behind it is ADR-0023.
 
 The loop has three steps: **log** each signal when it is handled, **review** the log on a
 regular round, and **refine** the files the round names, in their own pull request.
@@ -98,7 +98,7 @@ that a round may tune, with its reason in the round entry):
 |:--|:--|
 | `.codeant/review.json`, `.coderabbit.yaml`, `.cursor/BUGBOT.md` | Rule wording: a "Not a finding" clause for a recorded decision, a sharper scope, a new rule for a recurring escape |
 | `.claude/agents/pre-pr-reviewer.md` | "Lessons from bot reviews" (`.claude/rules/pr-flow.md`, step 6) |
-| `.claude/project-memory.md` (after PR #62 merges) | Gotchas, what a silent bot or CI means, recurring agent mistakes; owner preferences only as the owner stated them |
+| `.claude/project-memory.md` | Gotchas, what a silent bot or CI means, recurring agent mistakes; owner preferences only as the owner stated them |
 | `.claude/rules/*.md`, `AGENTS.md`, `CLAUDE.md` | A sharper line where an agent mistake recurs |
 
 Each round's changes go in **one pull request of their own** under the normal flow

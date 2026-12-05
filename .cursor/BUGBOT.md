@@ -3,7 +3,7 @@
 Cursor Bugbot reads this file on every review. Its findings are claims the author verifies,
 not orders (`.claude/rules/pr-flow.md`, step 5). Each finding handled on a PR is logged in
 `docs/review-feedback/observations.jsonl`, and this file is refined from that log on the
-regular review-feedback round (`.claude/rules/review-feedback.md`, ADR-0022). Change it only
+regular review-feedback round (`.claude/rules/review-feedback.md`, ADR-0023). Change it only
 through such a round, or with a cited reason in the PR.
 
 ## Where to look hardest
