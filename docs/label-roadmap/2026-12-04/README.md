@@ -48,7 +48,7 @@ and, in correspondence, e-mail addresses and phone numbers, as the source datase
 
 Built with `python3 -I docs/label-roadmap/2026-12-04/promotion_queue_without_heldout.py <silver_promotion_queue.csv>
 config/clients/mailroom-dataset/splits/runbook-v2 config/clients/mailroom-dataset/extraction-schema
-<out.csv>` from the repository root, on `main` at `81ad5be9`. The script:
+<out.csv>` from the repository root, on `main` at `13ae2229`. The script:
 
 - keeps every column of the queue, the `value` included, row for row (checked: 0 value
   differences on the 7,474 rows);
@@ -61,7 +61,7 @@ config/clients/mailroom-dataset/splits/runbook-v2 config/clients/mailroom-datase
   adds the field's role in the newest lineage file of its subclass on `main`:
   `schema_role` (`core`, `family_add`, `subclass_add`, `candidate` or `not_in_schema`),
   `schema_status` (`confirmed`, `provisional` or `proposed`), `schema_lineage` (the lineage
-  id, for example `contract/affiliate@v2`) and `selection_status` (`selected`, or
+  id, for example `contract/affiliate@v3`) and `selection_status` (`selected`, or
   `placeholder` where `schema-selection.yaml` holds the class's selection until another design
   replaces it: `contract` and `merger_agreement` today).
 
