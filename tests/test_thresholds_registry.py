@@ -28,6 +28,7 @@ TUNED_FILES = (
     "config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml",
     "config/clients/mailroom-dataset/extraction-schema/contracts.yaml",
     "config/clients/mailroom-dataset/overlay-import.yaml",
+    "config/release/policy.json",
     "config/intake-classifier.yaml",
 )
 

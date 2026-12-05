@@ -20,7 +20,7 @@ TYPED_PACKAGES := $(foreach p,common dictionaries engine,$(if $(wildcard package
 DEV_TOOLS := ruff==0.17.5 mypy==2.4.1 codespell==2.4.3 pre-commit==4.7.0 types-PyYAML pytest-xdist
 
 .DEFAULT_GOAL := help
-.PHONY: help install test test-fast lint format typecheck spell boundaries no-patch-layer layout prompts session-links check hooks wiki wiki-check
+.PHONY: help install test test-fast lint format typecheck spell boundaries no-patch-layer layout prompts session-links release-check check hooks wiki wiki-check notebooks-env
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-15s %s\n", $$1, $$2}'
@@ -34,6 +34,10 @@ install: $(PYTHON) ## Create .venv; install every package (dependency order, dev
 		echo "pip install -e $$spec"; $(PYTHON) -m pip install -q -e "$$spec"; \
 	done
 	$(PYTHON) -m pip install -q $(DEV_TOOLS)
+
+notebooks-env: $(PYTHON) ## Add the labels notebooks extra (Jupyter, pandas, matplotlib) to .venv and register its kernel; never run by CI
+	$(PYTHON) -m pip install -q -e "packages/labels[notebooks]"
+	$(PYTHON) -m ipykernel install --sys-prefix --name mailroom-dojo --display-name "mailroom-dojo (.venv)"
 
 test: ## Run every package's tests and the workspace tests
 	$(PYTHON) -m pytest -q
@@ -74,6 +78,9 @@ prompts: ## The generated specialist prompt sets against their schemas and contr
 
 session-links: ## No session links in tracked files or in commit messages since origin/main (skipped if absent)
 	bash scripts/check_no_session_links.sh
+
+release-check: ## Changes since the last release tag, the suggested next version, and changelog gaps (ADR-0024)
+	python3 scripts/suggest_release.py --check-changelog
 
 check: lint typecheck spell boundaries no-patch-layer layout prompts session-links test ## Every gate, in CI order
 

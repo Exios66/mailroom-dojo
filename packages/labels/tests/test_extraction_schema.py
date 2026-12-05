@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import copy
 import shutil
+from dataclasses import replace
 from fractions import Fraction
 from pathlib import Path
 from typing import Any
@@ -200,6 +201,7 @@ def filing_fields() -> dict[str, Any]:
 def report(**over: Any) -> dict[str, Any]:
     out: dict[str, Any] = {
         "counted_tiers": TIER_NAMES,
+        "pooled_exclude_sets": sorted(RULES.pooled_exclude_sets),
         "sets": SETS,
         "evidence_rules": {"sha256": RULES.sha256, "contracts": {"name": "contracts.yaml", "sha256": None}},
         "classes": {"letter": {"fields": letter_fields()}, "filing": {"fields": filing_fields()}},
@@ -235,6 +237,7 @@ def inputs(
     rep: dict[str, Any] | None = None,
     contracts: frozenset[str] = frozenset(),
     contracts_sha: str | None = None,
+    evidence_rules: Any = None,
     **rules_over: Any,
 ) -> DerivationInputs:
     prof = synthetic_profile()
@@ -247,7 +250,7 @@ def inputs(
     return DerivationInputs(
         report=rep,
         report_ref={"name": "field-evidence-test.json", "sha256": "r" * 64},
-        evidence_rules=RULES,
+        evidence_rules=RULES if evidence_rules is None else evidence_rules,
         contracts=contracts,
         contracts_ref={"name": "contracts.yaml", "sha256": contracts_sha},
         derivation_rules=derivation_rules(**rules_over),
@@ -510,6 +513,25 @@ def test_candidates_are_recorded_with_what_blocks_them(tmp_path: Path) -> None:
 
 
 # --- inputs that do not agree ---------------------------------------------------------------
+
+
+def test_a_report_that_omits_or_changes_pooled_exclude_sets_is_refused(tmp_path: Path) -> None:
+    """The rules hash can match while the report never says which sets it left out of the pool."""
+    missing = report()
+    del missing["pooled_exclude_sets"]
+    changed = report(pooled_exclude_sets=[])
+    with pytest.raises(ConfigError, match="omits pooled_exclude_sets"):
+        plan_lineages(inputs(rep=missing), tmp_path)
+    with pytest.raises(ConfigError, match="leave out"):
+        plan_lineages(inputs(rep=changed), tmp_path)
+
+
+def test_rules_that_exclude_nothing_accept_a_report_without_the_key(tmp_path: Path) -> None:
+    """An older report pooled every set, and that is what rules with an empty list still mean."""
+    rep = report()
+    del rep["pooled_exclude_sets"]
+    open_rules = replace(RULES, pooled_exclude_sets=())
+    plan_lineages(inputs(rep=rep, evidence_rules=open_rules), tmp_path)
 
 
 def test_a_report_judged_by_other_rules_is_refused(tmp_path: Path) -> None:
@@ -1285,6 +1307,82 @@ def test_resamples_spread_around_the_observed_share() -> None:
     assert min(shares) < 0.45 and max(shares) > 0.55  # it does move
 
 
+def _stability_at(site: str, rep: dict[str, Any]) -> float:
+    """The amendment add ``signers``'s bootstrap stability on ``rep``, as ``site`` computes it:
+    the derivation's subclass-add bar or the calibration sweep."""
+    from mailroom_labels.extraction_schema import subclass_add_stability
+    from mailroom_labels.schema_calibration import calibrate
+
+    cal = {**DERIVATION_RAW["calibration"], "resamples": 100}
+    # The report's exclude list is the one this case is testing, so the rules agree with it.
+    # A dropped argument at the call site then pools sets the report left out.
+    excluded = tuple(rep.get("pooled_exclude_sets", ()))
+    inp = inputs(
+        rep=rep,
+        selection=with_add("signers"),
+        contracts=frozenset({"filing.signers"}),
+        calibration=cal,
+        evidence_rules=replace(RULES, pooled_exclude_sets=excluded),
+    )
+    if site == "derivation":
+        return float(subclass_add_stability(inp, "filing", "amendment", "signers"))
+    (row,) = calibrate(inp, date="2026-12-05")["settings"]
+    assert row["subclass_adds"] == 1  # the add passes on the observed counts
+    return float(row["min_stability"])
+
+
+@pytest.mark.parametrize("site", ["derivation", "calibration"])
+@pytest.mark.parametrize(
+    "control",
+    [
+        pytest.param({"pooled_exclude_sets": []}, id="excluded-set"),
+        pytest.param({"counted_tiers": TIER_NAMES}, id="uncounted-tier"),
+    ],
+)
+def test_resamples_count_as_the_report_counts(site: str, control: dict[str, Any]) -> None:
+    """Both callers of ``resamples`` (the subclass-add bar and the calibration sweep) pass the
+    report's ``pooled_exclude_sets`` and ``counted_tiers``. The report leaves held-out out of
+    its pooled counts and counts no silver; held-out holds only valued documents and dev 20
+    silver values, so the observed pooled count sits on the bar and the add is unstable, while
+    the same report pooling held-out (or counting silver) calls it stable. Regression (MAUD/CUAD plan, Task 0
+    review): dropping either argument at either call site left every test green, and the
+    subclass-add bar drew silver that the report did not count."""
+
+    def amendment(count_silver: bool) -> dict[str, Any]:
+        # Dev holds 20 silver and 15 ground truth. A report that does not count silver leaves
+        # those 20 out of ``valued`` and ``valued_by_set`` (they are labelled, not valued).
+        # Counting them puts the same 20 into both, so the row's weights match its totals.
+        dev_valued = 35 if count_silver else 15
+        return {
+            "documents": 80,
+            "documents_by_set": {"calibration": 0, "dev": 60, "heldout": 20},
+            "labelled": 40,
+            "labelled_by_set": {"calibration": 0, "dev": 40, "heldout": 20},
+            "valued": dev_valued,
+            "valued_by_tier": tiers(20 if count_silver else 0, 15),
+            "valued_by_set": {"calibration": 0, "dev": dev_valued, "heldout": 20},
+            "valued_by_set_by_tier": {
+                "calibration": tiers(0),
+                "dev": tiers(20, 15),
+                "heldout": tiers(0, 20),
+            },
+            "dominant_share": 0.2,
+        }
+
+    def with_amendment(**over: Any) -> dict[str, Any]:
+        rep = report(**over)
+        counted = rep["counted_tiers"]
+        rep["classes"]["filing"]["fields"]["signers"]["by_subclass"]["amendment"] = amendment(
+            "silver" in counted
+        )
+        return rep
+
+    restricted = {"pooled_exclude_sets": ["heldout"], "counted_tiers": ["gold", "ground_truth"]}
+    bar = float(DERIVATION_RAW["calibration"]["min_stability"])
+    stable = _stability_at(site, with_amendment(**{**restricted, **control}))
+    assert _stability_at(site, with_amendment(**restricted)) < bar <= stable
+
+
 # --- the calibration sweep -------------------------------------------------------------------
 
 
@@ -1468,6 +1566,32 @@ def test_a_resample_draws_values_from_the_counted_tiers_only() -> None:
     assert all(d["valued"] == sum(d["valued_by_set"].values()) <= d["labelled"] for d in draws)
     mean = sum(d["valued"] for d in draws) / len(draws)
     assert 9.0 < mean < 11.0  # 10 of 20 valued, not 20 of 30 weights (about 13.3)
+
+
+def test_a_resample_keeps_excluded_sets_out_of_its_pooled_counts() -> None:
+    """Regression (MAUD/CUAD plan, Task 0): the report leaves held-out out of its pooled counts,
+    so a resample drawing a held-out document counts it in that set's columns only; else every
+    calibration view would pool held-out again while the observed view does not."""
+    from mailroom_labels.schema_families import resamples
+
+    # 20 documents: dev 10 (5 valued, 5 labelled absent), heldout 10 (all valued); pooled is dev.
+    row = {
+        "documents": 20,
+        "documents_by_set": {"dev": 10, "heldout": 10},
+        "labelled": 10,
+        "valued": 5,
+        "labelled_by_set": {"dev": 10, "heldout": 10},
+        "valued_by_tier": tiers(5),
+        "valued_by_set": {"dev": 5, "heldout": 10},
+        "valued_by_set_by_tier": {"dev": tiers(5), "heldout": tiers(10)},
+        "dominant_share": 0.5,
+    }
+    draws = [d["s"] for d in resamples("c", "f", {"s": row}, 200, 3, pooled_exclude_sets=("heldout",))]
+    assert all(d["valued"] == d["valued_by_set"]["dev"] == sum(d["valued_by_tier"].values()) for d in draws)
+    assert all(d["labelled"] == d["labelled_by_set"]["dev"] for d in draws)
+    assert any(d["valued_by_set"]["heldout"] for d in draws)  # held-out is still drawn, per set
+    shares = [d["valued"] / d["labelled"] for d in draws if d["labelled"]]
+    assert 0.4 < sum(shares) / len(shares) < 0.6  # dev's 5 of 10, not 15 of 20
 
 
 def test_a_report_counted_by_other_subclass_names_is_refused(tmp_path: Path) -> None:

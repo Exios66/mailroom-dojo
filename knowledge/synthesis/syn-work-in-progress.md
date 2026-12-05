@@ -22,7 +22,10 @@ sources:
 # Work in progress
 
 Drafted by an agent on 2026-12-04 from the open pull requests and their branch heads as
-GitHub listed them at about 05:50 UTC, refreshed at about 09:20 UTC, 17:30 UTC, 19:15 UTC and 21:30 UTC, and on 2026-12-05 at about 05:00 UTC after #61, #63, #62, #32, #67 and #68 merged; not reviewed by a person. The generated pages describe
+GitHub listed them at about 05:50 UTC, refreshed at about 09:20 UTC, 17:30 UTC, 19:15 UTC and 21:30 UTC, and on 2026-12-05 at about 05:00 UTC after #61, #63, #62, #32, #67 and #68 merged; the open pull request rows were refreshed again at
+about 09:40 UTC on 2026-12-05 from GitHub's open list (heads and draft states), after #71, #72, #76
+and #77 merged; rows for pull requests first listed then (#80 to #89) are drawn from their titles
+and bases only; not reviewed by a person. The generated pages describe
 `main` only (the last ingest is in `knowledge/_meta/log.md`); this page, with
 [[syn-core-extraction-schemas]] for the schema work, is where the wiki describes work that is
 not on `main` yet. Paths below exist on the named branch, not on `main`, until that branch
@@ -41,21 +44,22 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| #88 | `claude/project-thread-pr4xng` (`bba4366` as observed 2026-12-05, before this row's commit) | The offline intake classifier in the Dojo (`mailroom_dojo.intake_classifier`, `mailroom-dojo intake-classifier train`, `diagnose`, `disagree`; settings in `config/intake-classifier.yaml`): diagnostics and a class-level disagreement check against a sorter run, never a prompt input; a documents or sorter file naming a held-out document is refused; tracked on issue #79 | Its review and the owner's merge go-ahead |
-| #87 | `cursor/readme-overhaul-f3a6` (`7b96af9`, draft) | `README.md`: what the workspace does today | Draft; its reviews |
-| #86 | `cursor/bundled-signatories-f3a6` (`78bfe40`) | Prompts: read a signature on every record in a bundled filing | Its reviews and the owner's merge go-ahead |
-| #84 | `cursor/pooled-exclude-guard-f3a6` (`de08dc6`, stacked on #78) | Labels: refuse a report whose pooled sets disagree with the rules | #78, then its reviews |
-| #82 | `cursor/review-feedback-nits-f3a6` (`2f6e2cb`, stacked on #73) | Governance: refuse an exact repeat in the review-feedback log | #73, then its reviews |
-| #80 | `cursor/release-tag-fetch-f3a6` (`2e37d0a`, draft, stacked on #74) | CI: skip the release suggestion when the tag fetch fails | Draft; #74 |
-| #78 | `claude/project-thread-zdwhvx` (`6195a1a`) | Labels: keep held-out documents out of the pooled evidence counts (MAUD and CUAD Task 0, tracked on #21) | Its reviews and the owner's merge go-ahead |
-| #74 | `claude/project-thread-628upx` (`6eaaf8e`) | `CHANGELOG.md` (every merged PR under 0.0.1), ADR-0024 (semantic version tags, amending ADR-0021's date tags) and a release suggestion check | Its reviews and the owner's merge go-ahead |
+| #89 | `claude/wonderful-ride-uvy58x` (`55abb92`) | Dojo: per-tier metric rows, with headlines read from gold and ground truth (from its title) | Not read beyond its title |
+| #88 | `claude/project-thread-pr4xng` (`10a3d1b` as observed 2026-12-05 17:50 UTC, before this row's merge of `main`) | The offline intake classifier in the Dojo (`mailroom_dojo.intake_classifier`, `mailroom-dojo intake-classifier train`, `diagnose`, `disagree`; settings in `config/intake-classifier.yaml`): diagnostics and a class-level disagreement check against a sorter run, never a prompt input; a documents or sorter file naming a held-out document is refused; tracked on issue #79 | Its review and the owner's merge go-ahead |
+| #87 | `cursor/readme-overhaul-f3a6` (`7b96af9`) | `README.md`: what the workspace does today (from its title) | Not read beyond its title |
+| #86 | `cursor/bundled-signatories-f3a6` (`78bfe40`) | Prompts: read a signature on every record in a bundled filing (from its title) | Not read beyond its title |
+| #82 | `cursor/review-feedback-nits-f3a6` (`2f6e2cb`, base `claude/project-thread-ct08gq`) | Governance: refuses an exact repeat in the review-feedback log; stacked on #73 (from its title) | #73 |
+| #80 | `cursor/release-tag-fetch-f3a6` (`2e37d0a`, draft, base `claude/project-thread-628upx`) | CI: skips the release suggestion when the tag fetch fails; stacked on #74 (from its title) | Draft; #74 |
 | #73 | `claude/project-thread-ct08gq` (`27e7354`) | ADR-0023: a self-improvement loop for review-bot rules and project memory (`docs/review-feedback/`) | Its reviews |
-| #69 | `claude/heldout-replication-exception-1796408809` (`6a652e4`) | Rules: the held-out replication test of subclass schema derivation documented as the one sanctioned held-out use (`.claude/rules/label-work.md`) | Its review and the owner's merge go-ahead |
+| #69 | `claude/heldout-replication-exception-1796408809` (`8266358`) | Rules: the held-out replication test of subclass schema derivation documented as the one sanctioned held-out use (`.claude/rules/label-work.md`) | Its review and the owner's merge go-ahead |
 | #17 | `claude/review-gateway-mcp-design` (`274f19d`) | A draft design for an MCP review gateway in front of the desk | The owner fleshing it out; marked not for merge yet; the MCP gateway design on `main` (#44) widens it |
 
-Heads above read from GitHub at about 08:00 UTC on 2026-12-05. `git merge-tree` was last run
-against `main` at `bb8414b` (about 05:10 UTC), before the rows added since; not re-run. ADR numbers: 0013 and 0014 (#16), 0018 and 0019 (#32) and 0021 (#63) are
-on `main`; 0025 (#77) is on `main` as `79135bc`; #73 uses 0023 and #74 uses 0024.
+`git merge-tree` against `main` at `bb8414b` (about 05:10 UTC on 2026-12-05, before the 09:40
+refresh): every PR then open merged cleanly; not re-run for the heads above. Merged since:
+#71 (`3bade75`), #72 (`1f00ec4`), #76 (`9245565`), #77 (`79135bc`) and #78 (`463aea1`,
+with #84 merged into it), read from `origin/main` fetched at about 16:00 UTC; then #90
+(`6393a42`) and #74 (`6c1112b`), read at about 17:50 UTC. ADR numbers: 0013 and 0014 (#16), 0018 and 0019 (#32) and 0021 (#63) are
+on `main`, and 0025 since #77; #73 uses 0023 and #74 uses 0024.
 
 ## Branches with no pull request yet
 
@@ -67,9 +71,13 @@ on `main`; 0025 (#77) is on `main` as `79135bc`; #73 uses 0023 and #74 uses 0024
 
 ## What changes in the wiki when each merges
 
-- **#73** and **#74:** source pages for ADR-0023 and ADR-0024; [[syn-workspace-overview]] names
-  the changelog and the release check if #74 merges.
+- **#73** and **#74:** source pages for ADR-0023 and ADR-0024; [[syn-workspace-overview]] names the changelog and the release check if #74 merges.
 - **#17:** one new source page for the gateway design.
+- **#78 (merged, `463aea1`):** [[syn-core-extraction-schemas]] moved the Task 0 rules,
+  reports and lineages to `main` by hand; the source pages for `field-evidence-2026-12-05` and
+  `schema-calibration-2026-12-05` wait for the next ingest (`make wiki`).
+- **#90 (the label EDA):** [[syn-core-extraction-schemas]] moves its EDA row to `main`; source
+  pages for the EDA digest and the notebooks README.
 
 After any of these merges: `git fetch origin`, `make wiki`, update the synthesis pages
 named above, move the row out of this page, and append an `ingest` entry to

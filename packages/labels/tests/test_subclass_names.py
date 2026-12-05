@@ -173,7 +173,9 @@ def _evidence(documents: list[DocumentLabels], subclass_names: SubclassNames | N
         _by_id={d.document_id: ("heldout" if d.document_id.endswith("h") else "dev") for d in documents},
     )
     scoring = {"deal": {"parties": ("entity_list:name", None)}}
-    return field_evidence(documents, PROFILE, split, scoring, subclass_names=subclass_names)
+    return field_evidence(
+        documents, PROFILE, split, scoring, subclass_names=subclass_names, pooled_exclude_sets=()
+    )
 
 
 def test_the_report_counts_two_dataset_spellings_as_one_schema_subclass() -> None:
@@ -225,8 +227,8 @@ def test_offered_by_in_a_dataset_spelling_is_read_as_the_schema_name() -> None:
         split_id="example", manifest_hash="0" * 64, sets=("dev",), _by_id={"J1": "dev", "L1": "dev"}
     )
     scoring = {"deal": {"parties": ("entity_list:name", ("Joint Venture _ Filing",))}}
-    f = field_evidence(docs, PROFILE, split, scoring, subclass_names=names())["classes"]["deal"]["fields"][
-        "parties"
-    ]
+    f = field_evidence(docs, PROFILE, split, scoring, subclass_names=names(), pooled_exclude_sets=())[
+        "classes"
+    ]["deal"]["fields"]["parties"]
     assert f["offered_by"] == ["joint_venture"]
     assert set(f["by_subclass"]) == {"joint_venture", "license"}

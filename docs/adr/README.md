@@ -5,8 +5,8 @@ weighed, the decision and its consequences. 0001 to 0006 cover the `mailroom_rec
 0007 the shared leaf packages, 0008 the review desk, 0009 to 0012 the design pivots of
 2026-12-03 (source of truth, schema lineages, label tiers and the gold gate), 0013 and 0014
 the engine (project 5), 0018 and 0019 the specialist prompts built from the core schemas, 0021
-the development, staging and main promotion pipeline, and 0025 the launcher's one command surface
-for its CLI, its TUI and agents.
+the development, staging and main promotion pipeline, 0024 semantic versioning with a
+changelog, and 0025 the launcher's one command surface for its CLI, its TUI and agents.
 
 The decisions come from the master design, `docs/specs/2026-11-18-lean-rewrite-design.md`, and
 the designs in `docs/plans/`. `docs/plans/README.md` says which design is current, and which
@@ -41,7 +41,8 @@ departs from an approved design, or from an accepted record, gets a record of it
 | [0014](0014-no-patch-layer.md) | No layer patches workspace code at run time; a fix goes in the node that owns it, an experiment is a policy toggle with an owner, a test and an expiry | Proposed | [engine plan](../plans/2026-12-02-engine-plan.md) |
 | [0018](0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts.md) | Specialist prompts are generated from the effective schema and the field contracts, ask for nothing else, and take nothing from the sandbox's prompts; `core_v1` is a candidate beside the default | Accepted | [core extraction schema](../plans/2026-12-03-core-extraction-schema-design.md) |
 | [0019](0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback.md) | One specialist prompt per subclass with only its own source lines; the class core prompt when the subclass is unknown | Accepted | [gold gate](../plans/2026-12-03-gold-gate-and-subclass-schemas-design.md) |
-| [0021](0021-development-staging-main-promotion.md) | Work lands on `develop`, is promoted to `staging`, then to `main` by merge-commit PRs; CI enforces the path; one exact PR-description footer line is exempt from the guard | Accepted | none (this record is the design); process in [`promotion-flow.md`](../../.claude/rules/promotion-flow.md) |
+| [0021](0021-development-staging-main-promotion.md) | Work lands on `develop`, is promoted to `staging`, then to `main` by merge-commit PRs; CI enforces the path; one exact PR-description footer line is exempt from the guard | Accepted; amended by 0024 (semantic version tags) | none (this record is the design); process in [`promotion-flow.md`](../../.claude/rules/promotion-flow.md) |
+| [0024](0024-semantic-versioning-and-a-changelog.md) | Releases are semantic versions (`vMAJOR.MINOR.PATCH`) recorded in `CHANGELOG.md`; `scripts/suggest_release.py` counts the changes since the last tag and suggests the next version | Accepted | none (this record is the design); process in [`promotion-flow.md`](../../.claude/rules/promotion-flow.md) |
 | [0025](0025-one-command-surface-for-the-launcher-cli-tui-and-agents.md) | One `mailroom` command, owned by the launcher, over a registry where every command declares its effect class; the CLI, the TUI shell and the MCP gateway share its gates; `--json` envelope for agents; no model flags outside the run spec | Accepted | [launcher operator tools](../plans/2026-12-02-launcher-operator-tools-plan.md) |
 
 ## Numbers taken on open branches
