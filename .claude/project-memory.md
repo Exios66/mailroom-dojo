@@ -9,9 +9,10 @@ Last updated: 2026-12-05, at `origin/main` 2b94334.
 
 ## Goal
 
-The current push: finish the next labeling pass, record its review and clarification rounds
-on the label repair tracker (#25), and feed the results into the core entity extraction
-schema design (#21; `knowledge/synthesis/syn-core-extraction-schemas.md`).
+The current push (owner, 2026-12-04, project chat; the trackers carry the roadmap): finish
+the next labeling pass, record its review and clarification rounds on the label repair
+tracker (#25), and feed the results into the core entity extraction schema design (#21;
+`knowledge/synthesis/syn-core-extraction-schemas.md`).
 
 ## Standing preferences (owner)
 
@@ -25,16 +26,19 @@ schema design (#21; `knowledge/synthesis/syn-core-extraction-schemas.md`).
   `docs/adr/README.md`). Take the next ADR number free across every branch, not only `main`.
 - **Parallel agents work here.** Check open PRs, drafts included, before you start and again
   before you push (`.claude/rules/parallel-work.md`).
-- **Progress goes on the roadmap tracking issues** (#21 schemas, #25 labels), by editing the
-  body. The owner leaves the tool footer on those issue bodies as it is (2026-12-04): say
-  which issue carries one, but do not ask for its removal.
+- **Progress goes on the roadmap tracking issues** (#21 schemas, #25 labels, #37 MCP gateway,
+  #52 Dojo refactor), by editing the body (`.claude/rules/roadmap-trackers.md`). The tool
+  footer a body write leaves is handled as that rule says (see "Gotchas").
 - **Hand-write every squash message** (title ending in `(#N)`, a short body); never take
   GitHub's default. Squash is the rule today; merge commits come only with the promotion
-  pipeline, once ADR-0021 is accepted (see "In flight").
-- **Ask before pushing or opening a PR** unless the owner's request already says to.
-- **Fallback work** when every open step is owned by another thread: align the generator in
-  the separate `ideal-claims-machine` repository (outside this workspace) to fill the insurance label gaps, or the MCP review
-  gateway (draft design in PR #17).
+  pipeline, after PR #63 merges and the owner's cutover creates `develop` (see "In flight").
+- **Ask before pushing or opening a PR** unless the owner's request already says to
+  (`.claude/rules/pr-flow.md`, opening paragraph).
+- **Fallback work** when every open step is owned by another thread (owner, 2026-12-04,
+  project chat; no repo record): align the generator in the separate `ideal-claims-machine`
+  repository (outside this workspace) to fill the insurance label gaps, or the MCP gateway
+  (tracker #37 and its live-work table; designs in PR #17 and, on `main`,
+  `docs/plans/2026-12-04-mailroom-mcp-gateway-design.md`).
 
 ## Rulings (status as of the date above)
 
@@ -51,39 +55,39 @@ schema design (#21; `knowledge/synthesis/syn-core-extraction-schemas.md`).
 
 ## Gotchas
 
-- **The PR body footer.** From a cloud project thread, every PR or issue body write through
-  `gh api` (and every other route through the cloud proxy) gets the tool's session-link
-  footer appended server side; no API call removes it, and a body PATCH may be refused
-  outright. Write the body once from a scratch file and keep a copy in the project's shared
-  files. The owner accepts the footer on the PR page (2026-12-04): **do not ask the owner to
-  delete it**, on a PR or an issue. It must never reach a squash message, and the merge still
-  needs the owner's go-ahead. The promotion pipeline work adds a guard exemption for that
-  exact footer line (ADR-0021, in flight); until it lands, the PR-text check of
-  `.circleci/check_no_session_links.sh` fails on the footer, so note that in the PR's
-  evidence instead of asking for removal. The owner chose this on 2026-12-04, after the
-  footer steps in `CLAUDE.md` and `.claude/rules/pr-flow.md` step 0 were written; PR #63
-  (ADR-0021) brings those files in line.
+- **The PR body footer.** From a cloud thread, every PR or issue body write through `gh api`
+  (and every other route through the cloud proxy) gets the tool's footer appended server
+  side; no API call removes it, and a body PATCH may be refused outright. Write the body once
+  from a scratch file. **The binding rule today** is `.claude/rules/pr-flow.md` step 0 and
+  `CLAUDE.md` ("Hard rules"): keep the PR a draft, ask the owner to delete the footer by
+  hand, and never mark it ready or merge it while the footer is there; tracker issues follow
+  `.claude/rules/roadmap-trackers.md`. It must never reach a squash message. **Coming:** the
+  owner chose on 2026-12-04 to accept that exact footer line in PR descriptions; ADR-0021
+  (PR #63) adds the guard exemption and brings those rule files in line, for PR descriptions
+  only, once #63 merges. An owner statement that the footer may also stay on issue bodies has
+  no repository record yet (project chat, 2026-12-04); until one exists, follow the rule.
 - **CircleCI does not report yet**, so the interim merge gate applies (`AGENTS.md`,
   section 12).
-- **Inputs outside this project's GitHub access**: the rc.19 label cut lives in a repository
-  this project cannot read (`docs/label-roadmap/2026-12-04/README.md`); say so rather than
-  guess its contents.
+- **Inputs outside this repository**: the rc.19 label table is not in this repository; it
+  lives in `mailroom-issues` at the commit `docs/label-roadmap/2026-12-04/README.md` pins.
+  Say so rather than guess its contents (`.claude/rules/label-work.md`, "Snapshots and dated
+  working folders").
 
 ## In flight
 
 This file does not track status. The status of record is the trackers' "Live work: in
 progress, do not start" tables (#21 schemas, #25 labels, #37 MCP gateway, #52 Dojo
 refactor) and the #45 evidence map (shipped work with its PR and squash commit, open work
-with its owner); `.claude/rules/roadmap-trackers.md` (on `main` since #34, `dde66ba`) says how to read and
-claim them. Check GitHub's open PRs too (`.claude/rules/parallel-work.md`).
+with its owner); `.claude/rules/roadmap-trackers.md` (on `main` since #34, `dde66ba`) says
+how to read and claim them. Check GitHub's open PRs too (`.claude/rules/parallel-work.md`).
 
 One coming rule change a newcomer should know about: the **promotion pipeline (ADR-0021:
 accepted on the branch of PR #63, which is not merged; `docs/adr/README.md` on `main` reserves
 0021 for it; the owner's cutover has not happened)** would land feature PRs on
 `develop`, then promote `develop` to `staging` to `main` by merge commit, with hotfixes into
-`main` only under the owner's `hotfix` label. None of this applies until the ADR is accepted
-and `git ls-remote origin refs/heads/develop` prints a line; until then base work on
-`origin/main` and squash-merge.
+`main` only under the owner's `hotfix` label. None of this applies until PR #63 merges and
+the owner's cutover creates `develop` (`git ls-remote origin refs/heads/develop` prints a
+line); until then base work on `origin/main` and squash-merge.
 
 ## Updating this file
 
