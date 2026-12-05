@@ -146,14 +146,15 @@ State of `main` at `208f8b1` (2026-12-04), and what each piece means for this pl
   list and the registry entries follow in the threshold plan's next task.
 - **The held-out replication test.** On `main` since #29 (`heldout_set: heldout` in
   `derivation-rules.yaml`); the owner's 2026-12-04 ruling makes it the one sanctioned held-out use,
-  and #69 (open) writes that into `.claude/rules/label-work.md`. #69 also records the pooled
-  held-out evidence counts (which Tasks 7 and 10 read through the evidence report) as an open owner
-  question. The owner answered it on 2026-12-04, in line with Q9 of the design integration notes
-  (2026-12-03): held-out and `heldout-retired` documents leave the pooled counts. `evidence.py`
-  counts every set into the pooled numbers on `main`, so Task 0 changes that first, in its own
-  pull request; every later task's report step then reads pooled counts over `pool`,
-  `calibration` and `dev` only, and held-out stays in its own per-set columns, deciding nothing
-  apart from the replication test.
+  and #69 writes that into `.claude/rules/label-work.md`. #69 first recorded the pooled held-out
+  evidence counts (which Tasks 7 and 10 read through the evidence report) as an open owner
+  question; it now records the answer. The owner answered it on 2026-12-04, in line with Q9 of the
+  design integration notes (2026-12-03): held-out and `heldout-retired` documents leave the pooled
+  counts. `evidence.py` counted every set into the pooled numbers when this plan was written
+  (`208f8b1`), so Task 0 changed that first, in its own pull request (#78, `463aea1`);
+  every later task's report step then reads pooled counts over `pool`, `calibration` and `dev`
+  only, and held-out stays in its own per-set columns, deciding nothing apart from the
+  replication test.
 - **Specialist prompts and draft field contracts (#32; ADR-0018 and ADR-0019 accepted 2026-12-05).** #32
   carries draft field contracts for this plan's merger and contract fields and generates the
   specialist prompts from the schemas and contracts. Task 9 starts from those drafts when #32 is on
@@ -387,7 +388,8 @@ round passes for that class under G6's bound (condition C, Tasks 6, 8 and 8a).
 ### Task 0: Leave held-out out of the pooled evidence counts
 
 The owner's answer of 2026-12-04, in line with Q9 of the design integration notes (2026-12-03):
-the evidence rules count only `pool`, `calibration` and `dev`. On `main`, `_Tally.add` in
+the evidence rules count only `pool`, `calibration` and `dev`. (Done in #78, `463aea1`; the steps
+below are kept as the plan was written.) When this plan was written, `_Tally.add` in
 `packages/labels/src/mailroom_labels/evidence.py` adds every set, held-out and `heldout-retired`
 included, into the pooled `labelled`, `valued` and value counts that `evidence_rules.py`,
 `schema_families.py` and `derive_schemas.py` read. Before Task 1, check the open PRs: if #69 or
@@ -1166,5 +1168,6 @@ ordinal constants, Task 3's fields and Task 7's report (the evidence rules read 
 scale), and Task 8's ledger. Task 10 needs Tasks 7, 8 and 9: G2 refuses an add without a contract,
 and the `has_*` evidence comes from the `transformed` set. Task 10, and any calibration, fit or
 headline on the `transformed` set, also need condition C's signed audit round to pass for the class
-(after Task 8a) and the owner's answer on #69's pooled held-out counts (condition A). Task 11 reads
-only the Hub snapshot and needs nothing from the other tasks.
+(after Task 8a) and the owner's answer on #69's pooled held-out counts (condition A; answered
+2026-12-04, built in #78). Task 11 reads only the Hub snapshot and needs nothing from the other
+tasks.
