@@ -10,11 +10,13 @@ import math
 import random
 import re
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 import pytest
+import yaml
 
 from mailroom_common.errors import ConfigError
 from mailroom_common.hashing import sha256_file
@@ -330,17 +332,40 @@ def test_the_committed_config_sets_every_setting_and_flags_every_disagreement() 
     assert COMMITTED_FLOOR == 0.0
 
 
+def _config_edit(change: Callable[[dict], object]) -> Callable[[str], str]:
+    """An edit of the config's parsed keys, so a case stays valid whatever the tuned values are."""
+
+    def edit(text: str) -> str:
+        data = yaml.safe_load(text)
+        change(data)
+        return yaml.safe_dump(data, sort_keys=False)
+
+    return edit
+
+
+def _config_with(tmp_path: Path, name: str, change: Callable[[dict], object]) -> Path:
+    """A copy of the committed config with ``change`` applied to its parsed keys."""
+    path = tmp_path / name
+    path.write_text(_config_edit(change)(CONFIG.read_text(encoding="utf-8")), encoding="utf-8")
+    return path
+
+
 @pytest.mark.parametrize(
     ("edit", "message"),
     [
-        (lambda c: c.replace("schema: mailroom", "schema: other"), "not an intake classifier"),
-        (lambda c: c.replace("  folds: 5", "  folds: 5\n  extra: 1"), "training must set exactly"),
-        (lambda c: c.replace("  seed: 20261118", ""), "training must set exactly"),
-        (lambda c: c + "other: 1\n", "exactly schema, training and check"),
-        (lambda c: c.replace("  folds: 5", "  folds: 1"), "folds"),
-        (lambda c: c.replace("temperature_low: 0.05", "temperature_low: 30.0"), "temperature grid"),
-        (lambda c: c.replace("min_confidence: 0.0", "min_confidence: 1.5"), "min_confidence"),
-        (lambda c: c.replace("min_confidence: 0.0", "min_confidence: true"), "min_confidence"),
+        (_config_edit(lambda d: d.update(schema="other")), "not an intake classifier"),
+        (_config_edit(lambda d: d["training"].update(extra=1)), "training must set exactly"),
+        (_config_edit(lambda d: d["training"].pop("seed")), "training must set exactly"),
+        (_config_edit(lambda d: d.update(other=1)), "exactly schema, training and check"),
+        (_config_edit(lambda d: d["training"].update(folds=1)), "folds"),
+        (
+            _config_edit(
+                lambda d: d["training"].update(temperature_low=d["training"]["temperature_high"] * 2)
+            ),
+            "temperature grid",
+        ),
+        (_config_edit(lambda d: d["check"].update(min_confidence=1.5)), "min_confidence"),
+        (_config_edit(lambda d: d["check"].update(min_confidence=True)), "min_confidence"),
     ],
     ids=["schema", "unknown-key", "missing-key", "top-level", "folds", "grid", "floor", "floor-bool"],
 )
@@ -653,8 +678,7 @@ def test_command_trains_diagnoses_and_cross_checks_without_printing_document_tex
     assert "licensor" not in out and "meeting" not in out  # the class words of the synthetic texts
 
     # The floor comes from the config; --min-confidence overrides it for one run.
-    strict = tmp_path / "strict.yaml"
-    strict.write_text(CONFIG.read_text().replace("min_confidence: 0.0", "min_confidence: 1.0"))
+    strict = _config_with(tmp_path, "strict.yaml", lambda d: d["check"].update(min_confidence=1.0))
     strict_base = [*base[:-1], str(strict)]
     assert cli.main(["intake-classifier", "disagree", *strict_base, "--sorter", str(sorter)]) == 0
     strict_report = json.loads(capsys.readouterr().out)["disagreement"]
