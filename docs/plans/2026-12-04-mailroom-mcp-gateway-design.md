@@ -32,7 +32,11 @@ The owner answered section 7's first four questions on 2026-12-04, paraphrased:
    classified by kind so errors can be diagnosed, managed and corrected: each report groups
    its failures by class (`integrity` or `output`), stage and reason token (section 3.3).
 
-Two questions remain open (section 7).
+5. **Evidence checks run on request** (2026-12-05, design consult on #47; [ADR-0026](../adr/0026-label-tier-is-a-key-of-each-result.md), decision 6).
+   The evidence-span rule, which reads blob content, runs in `score_run` only when the caller
+   asks for it; a scorecard built without it says so.
+
+One question remains open (section 7).
 
 ## What this design adds to the review gateway draft
 
@@ -408,11 +412,10 @@ The sandbox side (a `sandbox` command that reaches the gateway) follows M5, as a
 ## 7. Open questions for the owner
 
 Questions 1 to 4 (scope, checker placement, first lineage, read-time policy) were answered on
-2026-12-04 ("Owner decisions (2026-12-04)" above). Still open:
+2026-12-04, and the evidence-check question on 2026-12-05 ("Owner decisions (2026-12-04)" above,
+item 5). Still open:
 
-1. **Evidence checks.** Whether the evidence-span rule (section 2, reads blob content) runs by
-   default in the Dojo, or only on request, given its cost on large runs.
-2. **Archive tools.** Whether `archive_restore_drill` is offered through the gateway at all, or
+1. **Archive tools.** Whether `archive_restore_drill` is offered through the gateway at all, or
    stays a maintainer command.
 
 ## Not verified

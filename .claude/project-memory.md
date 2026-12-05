@@ -5,7 +5,7 @@ off the code: the owner's standing preferences, rulings and their status, gotcha
 to find the open work. Read it at the start of any task here, alongside the knowledge wiki. It is a memory, not a source of truth: the docs, ADRs, issues and code it
 points to win, so check a line against its source before you act on it.
 
-Last updated: 2026-12-05, at `origin/main` 2b94334.
+Last updated: 2026-12-05, at `origin/main` 79135bc.
 
 ## Goal
 
@@ -52,6 +52,7 @@ tracker (#25), and feed the results into the core entity extraction schema desig
 | Promotion-candidate rule (#25, ruling 1) | Pending | #25 |
 | Subclass adds keep the held-out replication test, the one sanctioned held-out use (owner, 2026-12-04) | Settled; the rule text is PR #69, not merged | #25, `config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml` |
 | Drop `instrument_kind` from the sandbox's core field list (#25, ruling 3) | Pending | #25 |
+| Label tier as a key of each result (owner, 2026-12-05, design consult on #47): a trusted (gold, ground truth) and a silver slice per metric, never pooled; no `_vs_silver` twin rows; headlines, default views and the archive gate read the trusted slice; calibration never on silver; every labelled measure states its tier; label ranking unchanged, overridden values to be flagged in the label data with a silver agreement report (follow-up); evidence-span checks in `score_run` only on request | Decided; built in PR #89 (not merged); the overridden flag is a follow-up | `docs/adr/0026-label-tier-is-a-key-of-each-result.md` (PR #89) |
 | Review tiers for agent work (D1 to D5, owner, 2026-12-05): a Sonnet first pass on every code PR and on docs or rule PRs over about 500 lines; `adversarial-reviewer` is the one required Opus review on every PR, fed the first pass's PASS or FAIL per checklist item with its probe (Opus spot-checks one PASS item per PR); raw agent telemetry in the project's private files, recomputable aggregates in the repository; two weeks of measuring before any alarm band; ADR-0022 for D1 and D2 | Decided; not built (rollout A1 to A6 on #70); today's rules still apply until A2 lands | PR #72, `docs/plans/2026-12-04-agent-development-loop-design.md` section 12 |
 
 ## Gotchas
