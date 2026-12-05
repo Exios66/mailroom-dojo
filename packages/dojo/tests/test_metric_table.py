@@ -679,12 +679,13 @@ FAULTS: list[tuple[str, Callable[[dict[str, Any]], None], str]] = [
     (
         "headline on gold alone",
         _set("accuracy", "tiers", ["gold"]),
-        "(accuracy).tiers: a headline reads gold and ground truth only (ADR-0026)",
+        "(accuracy).tiers: 'accuracy' is computed on gold; a headline reads gold and ground truth only",
     ),
     (
         "archive gate row without ground truth",
         _set("wrong_archive_rate", "tiers", ["gold", "silver"]),
-        "(wrong_archive_rate).tiers: the archive gate reads gold and ground truth only (ADR-0026)",
+        "(wrong_archive_rate).tiers: 'wrong_archive_rate' is computed on gold, silver; the archive gate reads "
+        "gold and ground truth only",
     ),
     (
         "default view metric without ground truth",

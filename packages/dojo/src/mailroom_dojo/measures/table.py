@@ -617,13 +617,16 @@ def _view_row_ids(rows: tuple[MetricRow, ...], views: Mapping[str, DefaultView])
     )
 
 
-def _check_trusted_only_tiers(row: MetricRow, path: str, why: str) -> None:
-    """A row that reads trusted only names gold and ground_truth among its tiers, else its view
-    could never show a value (ADR-0026)."""
-    if row.ground_truth not in _NEEDS_NO_LABELS and not set(row.tiers) >= HEADLINE_TIERS:
+def _check_trusted_only_tiers(
+    row_id: str, ground_truth: str | None, tiers: tuple[str, ...], *, path: str, why: str
+) -> None:
+    """A row that reads trusted only and may need labels names gold and ground_truth among its
+    tiers, else its view could never show a value (ADR-0026). One rule for a headline and an
+    archive-gate row (:func:`_row`) and a default view's metric and guard (:func:`_default_views`)."""
+    if ground_truth not in _NEEDS_NO_LABELS and not set(tiers) >= HEADLINE_TIERS:
         raise _fail(
             path,
-            f"{row.id!r} is computed on {', '.join(row.tiers) or 'no tier'}; {why} reads gold and "
+            f"{row_id!r} is computed on {', '.join(tiers) or 'no tier'}; {why} reads gold and "
             "ground truth only (ADR-0026), so its row names gold and ground_truth among its tiers",
         )
 
@@ -812,12 +815,7 @@ def _row(raw: Any, index: int, families: Mapping[str, tuple[str, ...]]) -> Metri
     tiers = _row_tiers(spec["tiers"], ground_truth, status != "not_ported", f"{path}.tiers")
     if status != "not_ported" and (spec["headline"] or _TRUSTED_ONLY_READER in readers):
         why = "a headline" if spec["headline"] else "the archive gate"
-        if ground_truth not in _NEEDS_NO_LABELS and not set(tiers) >= HEADLINE_TIERS:
-            raise _fail(
-                f"{path}.tiers",
-                f"{why} reads gold and ground truth only (ADR-0026), so a row that may need labels "
-                "names gold and ground_truth among its tiers",
-            )
+        _check_trusted_only_tiers(metric, ground_truth, tiers, path=f"{path}.tiers", why=why)
     metric_id = _string(spec["metric_id"], f"{path}.metric_id")
     if metric_id.startswith("registry:") and metric_id != f"registry:{metric}":
         raise _fail(f"{path}.metric_id", f"a registry id names its own row: registry:{metric}")
@@ -1156,8 +1154,16 @@ def _default_views(
             guard_row = _view_guarded_metric(guard, agent, by_id, f"{path}.guard")
             if guard == metric:
                 raise _fail(f"{path}.guard", f"{guard!r} is the default metric itself")
-            _check_trusted_only_tiers(guard_row, f"{path}.guard", "a default view's guard")
-        _check_trusted_only_tiers(row, f"{path}.metric", "a default view")
+            _check_trusted_only_tiers(
+                guard_row.id,
+                guard_row.ground_truth,
+                guard_row.tiers,
+                path=f"{path}.guard",
+                why="a default view's guard",
+            )
+        _check_trusted_only_tiers(
+            row.id, row.ground_truth, row.tiers, path=f"{path}.metric", why="a default view"
+        )
         # ground_truth null is unknown (the old registry left it unset): layers or none.
         if row.ground_truth in _NEEDS_LABELS and not layers_raw:
             raise _fail(f"{path}.label_layers", f"{metric!r} needs labels; name the layers they come from")
