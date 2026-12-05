@@ -596,7 +596,36 @@ the engine does. What the fit decides, and where its method lives:
 - Each class also reports the out-of-fold missed-field rate (archives that missed a key field,
   per archive) with its bound; the projections per million add QA spot checks
   (`policy.desk.sample.rate` of the archives) and human reviews (flagged plus spot checks),
-  except at `route.judge_band`, whose documents below the cutoff go to the judge.
+  except at a cutoff point whose documents below the cutoff go on to a next step (as at
+  `route.judge_band` while it was one cutoff, below which the judge decided).
+
+## New (judge band per class and subclass)
+
+Not a score change: no measure, scorer or reported rate of a run moves. The judge band
+(`statistics/band.py`, fitted by `mailroom-dojo fit` at `fitted.route.judge_band`; judge band
+design, `docs/plans/2026-12-04-judge-band-per-class-design.md`) is new, so it is not a
+difference from the old Dojo either. It reads the same gold and ground-truth calibration rows as the
+threshold fit, plus each row's subclass, judge verdict and judge spend, and writes fitted
+routing bands, which nothing reads until the engine does. The fitted file's schema moves to
+`mailroom.thresholds_fitted/v2`, since a band point holds two cutoffs per class and subclass.
+What the band decides, and what can change routing:
+
+- Per class and subclass, two cutoffs on the score: archive at or above `high`, let the judge
+  decide from `low` up to `high` (its pass archives, its flag sends to review), review below
+  `low`. The pair minimises the exact expected cost; a judge miss costs what its archive costs.
+- A subclass below `method.min_documents` takes its own class's pooled band
+  (`policy.judge_band_class_pool`), never another class's, or reviews everything.
+- The judge keeps its step only where its out-of-fold miss rate per pass has an upper bound at
+  most `policy.judge_max_miss_rate_upper` (0.10): decided on all the fitting rows, then per fold
+  on that fold's training rows, and for a pooled subclass also on its own passes. Otherwise the
+  band has no judge step (`judge_unreliable` or `judge_unproven`).
+- A band reports the missed-field rate per archive (on the score or passed by the judge) with its
+  bound, and its projections are human reviews: below `low` plus the judge's flags, with the QA
+  spot checks its archives draw (`policy.desk.sample.rate`). Each decision point's projections
+  count its own rows, so two points' figures are not added up (`projection_overlap`).
+- Routing changes when any of these move: the costs, `method.*`, the two policy entries, the
+  review ceiling (reported for bands, never binding), the rows (labels, scores, judge verdicts
+  and spend) or the band code; `mailroom-dojo fit --check` names the input that moved.
 
 ## Intended additions (G3: effective schemas and label tiers)
 

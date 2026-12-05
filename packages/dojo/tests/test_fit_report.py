@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from dojo_testkit import REPOSITORY_ROOT, synthetic_rows, write_fit_splits, write_rows
+from dojo_testkit import REPOSITORY_ROOT, synthetic_band_rows, synthetic_rows, write_fit_splits, write_rows
 from mailroom_dojo import cli
 from mailroom_dojo.fit import dumps_fitted, fit
 from mailroom_dojo.fit_report import render_report
@@ -84,8 +84,16 @@ def test_report_labels_projections_and_lists_breaches(fitted):
         f"{total['human_reviews_per_million']:.4f} (upper {total['human_reviews_per_million_upper']:.4f})",
     ]
     assert "## Review ceiling breaches (out-of-fold review rate above the ceiling)\n\nNone." in report
-    breached = {**fitted, "ceiling_breaches": [{"id": "route.archive_cutoff", "class": "letter"}]}
-    assert "- `route.archive_cutoff`, class letter" in render_report(breached)
+    breached = {
+        **fitted,
+        "ceiling_breaches": [
+            {"id": "route.archive_cutoff", "class": "letter"},
+            {"id": "route.judge_band", "class": "letter", "subclass": "notice"},
+        ],
+    }
+    lines = render_report(breached).splitlines()
+    assert "- `route.archive_cutoff`, class letter" in lines  # a cutoff has no subclass
+    assert "- `route.judge_band`, class letter, subclass notice" in lines
     assert "- `route.judge_band`" in report
 
 
@@ -156,6 +164,139 @@ def test_report_says_which_numbers_are_out_of_fold(fitted):
         "when it passes, each fold is also gated on its own training rows. Unscorable documents in "
         "the projections follow the final cutoff."
     ) in report
+    assert "quality bar works the same way" not in report  # said only when a band point is fitted
+
+
+def test_report_says_the_judge_bar_is_also_gated_per_fold(band_fitted):
+    """PR #68 adversarial review: the judge's quality bar is decided on all the fitting rows and
+    then per fold on each fold's own training rows; the report header says so for a band fit."""
+    assert (
+        "Unscorable documents in the projections follow the final cutoff. At a judge band point the "
+        "judge's quality bar works the same way: when it fails on all the fitting rows no fold "
+        "judges, and when it passes each fold keeps its judge step only when its own training rows "
+        "prove the bar."
+    ) in render_report(band_fitted)
+
+
+@pytest.fixture
+def band_fitted(tmp_path: Path) -> dict:
+    """A fit of cutoff and judge band rows, with the judge's quality bar at 1 (never binding)."""
+    registry = tmp_path / "thresholds.yaml"
+    text = (REPOSITORY_ROOT / "config" / "thresholds.yaml").read_text(encoding="utf-8")
+    registry.write_text(
+        text.replace(
+            "judge_max_miss_rate_upper:\n    {value: 0.10,", "judge_max_miss_rate_upper:\n    {value: 1.0,"
+        ),
+        encoding="utf-8",
+    )
+    every = synthetic_rows() + synthetic_band_rows()
+    rows = write_rows(tmp_path / "rows.jsonl", every)
+    splits = write_fit_splits(tmp_path / "assignments.jsonl", every)
+    return fit(registry, rows, splits_path=splits, inputs={"labels_manifest": "ab" * 32})
+
+
+def test_report_has_a_band_table_per_class_and_subclass(band_fitted):
+    """Each judge band row shows its class, subclass, basis, low and high, and the judge's miss and
+    false-alarm rates; the judge's quality per class and judge calls per million are reported."""
+    report = render_report(band_fitted)
+    assert "## `route.judge_band` (judge band)" in report
+    for name, subclasses in band_fitted["fitted"]["route.judge_band"].items():
+        for subclass, band in subclasses.items():
+            line = next(item for item in report.splitlines() if item.startswith(f"| {name} | {subclass} | "))
+            assert f"| {band['basis']} | {band['low']!r} |" in line
+    assert "Judge false alarms / judged safe = false-alarm rate" in report
+    assert "| contract | 132 |" in report  # the judge quality table, per class
+    assert "Judge calls per million" in report
+    # PR #67 into PR #68: the band's flagged reviews, spot checks and human reviews, each named by
+    # what it counts, in that order, with the total row's own figures.
+    header = (
+        "| Class | Documents | Scorable share "
+        "| Flagged reviews per million (below Low plus judge flags, no spot checks) "
+        "| QA spot checks per million | Human reviews per million (flagged plus spot checks) "
+        "| Judge calls per million | Model spend per million (USD) |"
+    )
+    assert header in report
+    total = band_fitted["projections"]["route.judge_band"]["total"]
+    section = report.split("## `route.judge_band` (judge band)")[1]
+    row = next(line for line in section.splitlines() if line.startswith("| all classes |"))
+    assert row.split(" | ")[4:6] == [
+        f"{total['spot_checks_per_million']:.4f}",
+        f"{total['human_reviews_per_million']:.4f} (upper {total['human_reviews_per_million_upper']:.4f})",
+    ]
+    assert "band-0" not in report  # no document id
+    assert render_report(band_fitted) == render_report(yaml.safe_load(dumps_fitted(band_fitted)))
+
+
+def test_a_pooled_subclass_shows_the_pools_figures_as_the_pools_and_its_own_passes(band_fitted):
+    """PR #68 adversarial review (P3): a pooled subclass's quality bar and AUROC are the class
+    pool's, so they are labelled so, and its own share of the bar's misses and passes is shown."""
+    bands = band_fitted["fitted"]["route.judge_band"]
+    pooled = {**bands["contract"]["supply"], "own_gate_misses": 3, "own_gate_passes": 7}
+    bands["contract"]["supply"] = pooled
+    assert pooled["fitted_on"] == "class"
+    row = next(
+        line for line in render_report(band_fitted).splitlines() if line.startswith("| contract | supply | ")
+    )
+    gate = f"{pooled['gate_misses']} / {pooled['gate_passes']}, upper {pooled['gate_miss_rate_upper']:.4f}"
+    assert f"| pool: {gate}; own: 3 / 7 |" in row
+    assert f"| pool: {pooled['auroc']:.4f} (lower " in row
+    own = next(
+        line for line in render_report(band_fitted).splitlines() if line.startswith("| contract | license | ")
+    )
+    assert "pool:" not in own and "own:" not in own
+
+
+def test_band_rates_show_their_numerators_and_denominators(band_fitted):
+    """Regression (PR #68 bot review): the band table's conditional rates are per judge pass, per
+    judged safe document and per archive, so each shows its count over its denominator beside
+    the estimate and its bound; the sweep shows the miss-rate estimate beside its bound, its
+    passes, and the scorable count its review rate is over."""
+    bands = band_fitted["fitted"]["route.judge_band"]
+    band = {
+        **bands["letter"]["notice"],
+        "archived": 30,
+        "judge_passed": 10,
+        "judge_misses": 1,
+        "judge_miss_rate": 0.1,
+        "judge_miss_rate_upper": 0.3942,
+        "judged_safe": 8,
+        "judge_false_alarms": 2,
+        "judge_false_alarm_rate": 0.25,
+        "judge_false_alarm_rate_upper": 0.5,
+        "wrong": 4,
+        "wrong_rate": 0.1,
+        "wrong_rate_upper": 0.2,
+        "missed_archives": 3,
+        "missed_rate": 0.075,
+        "missed_rate_upper": 0.18,
+    }
+    bands["letter"]["notice"] = band
+    report = render_report(band_fitted)
+    row = next(line for line in report.splitlines() if line.startswith("| letter | notice | "))
+    assert "| 1 / 10 = 0.1000 (upper 0.3942) |" in row
+    assert "| 2 / 8 = 0.2500 (upper 0.5000) |" in row
+    assert "| 4 / 40 = 0.1000 (upper 0.2000) |" in row
+    # PR #67 into PR #68: the missed-field rate, per archive, after the wrong rate
+    assert "| 4 / 40 = 0.1000 (upper 0.2000) | 3 / 40 = 0.0750 (upper 0.1800) |" in row
+    header = (
+        "| Value | Class | Subclass | Basis | Low | High | n | Judge share | Review rate | "
+        "Judge miss rate per pass | Missed-field rate per archive |"
+    )
+    assert header in report
+    step = next(iter(band_fitted["sweep"]["route.judge_band"].values()))[0]
+    swept = step["classes"]["letter"]["notice"]
+    cell = f"{swept['judge_misses']} / {swept['judge_passed']} = "
+    sweep_rows = [
+        line
+        for line in report.split("(judge band)", 1)[1].split("### Sweep", 1)[1].splitlines()
+        if "| letter | notice |" in line
+    ]
+    assert sweep_rows and cell in sweep_rows[0] and f"| {swept['n']} |" in sweep_rows[0]
+    missed = (
+        f"| {swept['missed_archives']} / {swept['archived'] + swept['judge_passed']} = "
+        f"{swept['missed_rate']:.4f} (upper {swept['missed_rate_upper']:.4f}) |"
+    )
+    assert missed in sweep_rows[0]
 
 
 def test_wrong_rate_is_shown_beside_its_archive_count(fitted):
@@ -201,6 +342,131 @@ def test_sweep_rows_show_the_rates_denominators(fitted):
     row = lines[lines.index(header) + 2]  # the first row of the first sweep table
     assert row.split(" | ")[1] == name
     assert row.split(" | ")[7] == f"{fit['missed_rate']:.4f} (upper {fit['missed_rate_upper']:.4f})"
+
+
+@pytest.mark.parametrize(
+    ("low", "high", "expected"),
+    [
+        (0.5, None, "| 0.5 | none (archives nothing on the score) |"),
+        (None, 0.7, "| none (judges nothing) | 0.7 |"),
+        (None, None, "| none (review all) | none (review all) |"),
+    ],
+    ids=["judge-above-low", "no-judge-step", "review-all"],
+)
+def test_band_cutoffs_say_what_a_missing_cutoff_does(band_fitted, low, high, expected):
+    """Regression (PR #68 bot review): a missing `high` with `low` set sends every score at or
+    above `low` to the judge, so it must not read as review-all, in the band table or the sweep."""
+    name, subclasses = sorted(band_fitted["fitted"]["route.judge_band"].items())[0]
+    subclass = sorted(subclasses)[0]
+    subclasses[subclass] = {**subclasses[subclass], "low": low, "high": high}
+    for steps in band_fitted["sweep"].get("route.judge_band", {}).values():
+        for step in steps:
+            band = step["classes"][name][subclass]
+            step["classes"][name][subclass] = {**band, "low": low, "high": high}
+    report = render_report(band_fitted)
+    head, rest = report.split("review load from subclasses with no band", 1)
+    tables = head + rest.split("Per million documents", 1)[1]  # the load table shows no cutoffs
+    rows = [line for line in tables.splitlines() if f"| {name} | {subclass} | " in line]
+    assert rows and all(expected in line for line in rows)
+
+
+def test_report_shows_the_review_load_of_subclasses_with_no_band(band_fitted):
+    """Owner rule (2026-12-04): a subclass with no signal goes to human review, but its load on the
+    review queue must be visible so it can be kept small: each review-all subclass is listed with
+    its reviews and its share of every review at the decision point, largest first. Regression
+    (PR #68 adversarial review): a review-all subclass reviews its unscorable documents too, so its
+    reviews are its out-of-fold reviews plus its unscorable count (40 + 2), and the total counts
+    every unscorable review at the decision point."""
+    bands = band_fitted["fitted"]["route.judge_band"]
+    name, subclasses = sorted(bands.items())[0]
+    subclass = sorted(subclasses)[0]
+    subclasses[subclass] = {
+        **subclasses[subclass],
+        "basis": "no_signal",
+        "low": None,
+        "high": None,
+        "reviewed": 40,
+        "unscorable": 2,
+        "unscorable_reviewed": 2,
+    }
+    total = sum(
+        band["reviewed"] + band["unscorable_reviewed"] for subs in bands.values() for band in subs.values()
+    )
+    report = render_report(band_fitted)
+    assert "## `route.judge_band`: review load from subclasses with no band" in report
+    share = f"{42 / total:.4f}"
+    section = report.split("review load from subclasses with no band", 1)[1].split("\n## ", 1)[0]
+    row = next(
+        line for line in section.splitlines() if line.startswith(f"| {name} | {subclass} | no_signal | ")
+    )
+    assert row.endswith(f"| 2 | 42 | {share} |")
+    assert f"Together: 42 of {total} reviews ({share})" in report
+
+
+def test_the_no_band_table_lists_too_few_review_all_and_no_signal_largest_first(band_fitted):
+    """PR #68 adversarial review: three review-all subclasses, one of each basis, are all listed,
+    by load (out-of-fold reviews plus unscorable) from the largest; the loads are planted so that
+    this order is neither the names' order nor its reverse."""
+    bands = band_fitted["fitted"]["route.judge_band"]
+    planted = {
+        ("contract", "license"): ("too_few", 5, 1),
+        ("contract", "supply"): ("review_all", 30, 0),
+        ("letter", "notice"): ("no_signal", 12, 3),
+    }
+    for (name, subclass), (basis, reviewed, unscorable) in planted.items():
+        bands[name][subclass] = {
+            **bands[name][subclass],
+            "basis": basis,
+            "low": None,
+            "high": None,
+            "reviewed": reviewed,
+            "unscorable": unscorable,
+            "unscorable_reviewed": unscorable,
+        }
+    section = render_report(band_fitted).split("review load from subclasses with no band", 1)[1]
+    listed = [
+        line.split(" | ")[1:3] + [line.split(" | ")[5]]
+        for line in section.split("Per million documents", 1)[0].splitlines()
+        if line.startswith(("| contract | ", "| letter | "))
+    ]
+    expected = sorted(
+        (
+            [subclass, basis, str(reviewed + unscorable)]
+            for (_, subclass), (basis, reviewed, unscorable) in planted.items()
+        ),
+        key=lambda item: -int(item[2]),
+    )
+    assert listed == expected
+    assert {item[1] for item in listed} == {"too_few", "review_all", "no_signal"}
+
+
+def test_the_no_band_total_is_the_projections_review_count(band_fitted):
+    """Regression (PR #68 adversarial review): the table's total left out the unscorable documents
+    the final bands review, so it disagreed with the projected reviews it sits beside."""
+    bands = band_fitted["fitted"]["route.judge_band"]
+    name, subclasses = sorted(bands.items())[0]
+    subclass = sorted(subclasses)[0]
+    subclasses[subclass] = {**subclasses[subclass], "low": None, "high": None}  # so the table has a row
+    total = band_fitted["projections"]["route.judge_band"]["total"]
+    projected = round(total["reviews_per_million"] * total["documents"] / 1_000_000)
+    assert any(band["unscorable_reviewed"] for subs in bands.values() for band in subs.values())
+    line = next(item for item in render_report(band_fitted).splitlines() if item.startswith("Together: "))
+    assert line.split(" of ", 1)[1].startswith(f"{projected} reviews")
+
+
+def test_the_no_band_table_lists_every_review_all_band_whatever_its_basis(band_fitted):
+    """Regression (PR #68 adversarial review, P4b): a fitted band whose cheapest form reviews
+    everything (both cutoffs absent) loads the review queue like a no-signal one, so it is listed;
+    a band with a cutoff is not, whatever its basis."""
+    bands = band_fitted["fitted"]["route.judge_band"]
+    name, subclasses = sorted(bands.items())[0]
+    first, second = sorted(subclasses)[:2]
+    subclasses[first] = {**subclasses[first], "basis": "fitted", "low": None, "high": None}
+    subclasses[second] = {**subclasses[second], "basis": "judge_unproven", "low": 0.7, "high": 0.7}
+    section = render_report(band_fitted).split("review load from subclasses with no band", 1)[1]
+    listed = [line.split(" | ")[1:3] for line in section.split("\n## ", 1)[0].splitlines()]
+    assert [first, "fitted"] in listed
+    assert not any(item[0] == second for item in listed if len(item) == 2)
 
 
 def test_a_pooled_class_the_ceiling_helped_reads_fewer_not_negative_more(fitted):

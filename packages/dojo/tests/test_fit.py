@@ -4,6 +4,7 @@ plan, task 5, with the predecessor lessons' L3 additions). Every row here is syn
 from __future__ import annotations
 
 import ast
+import dataclasses
 import errno
 import importlib.util
 import json
@@ -17,11 +18,12 @@ from pathlib import Path
 import pytest
 import yaml
 
-from dojo_testkit import REPOSITORY_ROOT, synthetic_rows, write_fit_splits, write_rows
+from dojo_testkit import REPOSITORY_ROOT, synthetic_band_rows, synthetic_rows, write_fit_splits, write_rows
 from mailroom_common.errors import ConfigError
+from mailroom_common.hashing import hash_obj
 from mailroom_dojo import cli
 from mailroom_dojo import fit as fit_module
-from mailroom_dojo.fit import check, fit, read_fit_rows, write_fitted
+from mailroom_dojo.fit import check, fit, read_fit_rows, rows_sha256, write_fitted
 from mailroom_dojo.fit_report import render_report
 from mailroom_dojo.statistics.calibration import clopper_pearson_upper
 
@@ -31,7 +33,8 @@ REGISTRY = REPOSITORY_ROOT / "config" / "thresholds.yaml"
 @pytest.fixture
 def workspace(tmp_path: Path) -> dict[str, Path]:
     """A copy of the committed registry, a synthetic rows file, split assignments putting every
-    synthetic document in the fit split (calibration) and a labels manifest, all under tmp_path."""
+    synthetic document (cutoff and judge band rows alike) in the fit split (calibration) and a
+    labels manifest, all under tmp_path."""
     registry = tmp_path / "thresholds.yaml"
     shutil.copyfile(REGISTRY, registry)
     labels = tmp_path / "manifest.json"
@@ -40,7 +43,7 @@ def workspace(tmp_path: Path) -> dict[str, Path]:
         "registry": registry,
         "rows": write_rows(tmp_path / "rows.jsonl", synthetic_rows()),
         "labels": labels,
-        "splits": write_fit_splits(tmp_path / "assignments.jsonl", synthetic_rows()),
+        "splits": write_fit_splits(tmp_path / "assignments.jsonl", synthetic_rows() + synthetic_band_rows()),
         "out": tmp_path / "thresholds-fitted.yaml",
     }
 
@@ -71,13 +74,15 @@ def run(workspace: dict[str, Path], *extra: str) -> int:
     )
 
 
-def test_same_inputs_give_identical_bytes(workspace, tmp_path):
-    """Two fits of the same inputs, and a fit of the same rows in another order, write the same bytes.
+@pytest.mark.parametrize("band", [False, True], ids=["cutoff", "cutoff-and-band"])
+def test_same_inputs_give_identical_bytes(workspace, tmp_path, band):
+    """Two fits of the same inputs, and a fit of the same rows in another order, write the same bytes,
+    with or without judge band rows.
 
     Spend varies by row, so the seeded spend bootstrap must take the rows in a fixed order too.
     """
     first, second, shuffled = tmp_path / "a.yaml", tmp_path / "b.yaml", tmp_path / "c.yaml"
-    rows = varied_spend(synthetic_rows())
+    rows = varied_spend(synthetic_rows() + (synthetic_band_rows() if band else []))
     write_rows(workspace["rows"], rows)
     write_fitted(
         fit(
@@ -112,7 +117,7 @@ def test_same_inputs_give_identical_bytes(workspace, tmp_path):
 def test_fitted_document_carries_each_class_and_its_signal(workspace):
     """Each class of the fitted id has a basis, its out-of-fold rates and its signal check."""
     doc = fit(workspace["registry"], workspace["rows"], splits_path=workspace["splits"], inputs={})
-    assert doc["schema"] == "mailroom.thresholds_fitted/v1"
+    assert doc["schema"] == "mailroom.thresholds_fitted/v2"
     assert sorted(doc["fitted"]) == ["route.archive_cutoff"]
     assert doc["unfitted"] == ["route.judge_band"]
     classes = doc["fitted"]["route.archive_cutoff"]
@@ -219,13 +224,23 @@ def test_projections_add_qa_spot_checks_to_human_reviews(workspace):
         assert item["human_reviews_per_million_upper"] == pytest.approx(upper + (1_000_000 - upper) * 0.1)
 
 
-def test_judge_band_projections_are_not_called_human_reviews(workspace):
-    """PR #67 adversarial review, finding 10: at ``route.judge_band`` the documents below the
-    cutoff go to the judge, not to a person, so its projections carry no spot checks or human
-    reviews, and the report calls that column documents below the cutoff, not reviews."""
+def test_a_cutoff_point_outside_the_human_review_points_has_no_human_reviews(workspace):
+    """PR #67 adversarial review, finding 10: at a cutoff point whose documents below the cutoff go
+    on to a next step (``route.judge_band`` fitted as one cutoff, as before the band: below it the
+    judge decides), its projections carry no spot checks or human reviews, and the report calls
+    that column documents below the cutoff, not reviews."""
+    text = workspace["registry"].read_text(encoding="utf-8")
+    workspace["registry"].write_text(
+        text.replace(
+            "route.judge_band: {per: subclass, fit: cost_min_band,",
+            "route.judge_band: {per: class, fit: cost_min,",
+        ),
+        encoding="utf-8",
+    )
     rows = synthetic_rows()
     write_rows(workspace["rows"], rows + [{**item, "decision_point": "route.judge_band"} for item in rows])
     doc = fit(workspace["registry"], workspace["rows"], splits_path=workspace["splits"], inputs={})
+    assert "low" not in doc["fitted"]["route.judge_band"]["letter"]  # fitted as a cutoff
     assert doc["projections"]["route.archive_cutoff"]["human_review"] is True
     band = doc["projections"]["route.judge_band"]
     assert band["human_review"] is False
@@ -963,6 +978,25 @@ def test_spend_too_large_for_the_projections_is_refused(workspace, rows_at_max):
     assert raised.value.context["decision_point"] == "route.archive_cutoff"
 
 
+def test_judge_spend_too_large_for_the_projections_is_refused(band_workspace):
+    """A judge spend near the float maximum is refused like a pipeline spend, and the message
+    names judge_spend_usd among the inputs that can be too large. A review priced as high keeps
+    each judge call at 0.1 review units, so the judge is still used and its spend summed."""
+    set_registry_value(band_workspace["registry"], "dollars_per_review", "1.0e+308")
+    rows = synthetic_band_rows()
+    for item in rows:
+        item["judge_spend_usd"] = 1e307
+    write_rows(band_workspace["rows"], synthetic_rows() + rows)
+    with pytest.raises(ConfigError, match="judge_spend_usd") as raised:
+        fit(
+            band_workspace["registry"],
+            band_workspace["rows"],
+            splits_path=band_workspace["splits"],
+            inputs={},
+        )
+    assert raised.value.context["decision_point"] == "route.judge_band"
+
+
 @pytest.mark.skipif(os.name != "posix", reason="POSIX file modes")
 def test_atomic_write_keeps_the_old_mode_or_gives_0644(tmp_path):
     """Regression (fit review 2, finding 5): the temporary file's 0600 mode replaced the fitted
@@ -1036,3 +1070,292 @@ def test_a_report_that_fails_to_render_leaves_the_fitted_file_untouched(workspac
     assert run(workspace, "--report", str(report)) == 2
     assert workspace["out"].read_bytes() == before
     assert not report.exists()
+
+
+# The judge band (judge band design, 2026-12-04).
+
+
+@pytest.fixture
+def band_workspace(workspace) -> dict[str, Path]:
+    """The workspace with judge band rows beside the cutoff rows, and the judge's quality bar at 1
+    (never binding) so the synthetic bands keep their judge step."""
+    write_rows(workspace["rows"], synthetic_rows() + synthetic_band_rows())
+    set_registry_value(workspace["registry"], "judge_max_miss_rate_upper", "1.0")
+    return workspace
+
+
+def test_band_point_fits_each_class_and_subclass(band_workspace):
+    """The band point holds an ordered band per class and subclass, a small subclass pooled within
+    its own class, the judge's quality per class and the band policy it read, marked provisional."""
+    doc = fit(
+        band_workspace["registry"], band_workspace["rows"], splits_path=band_workspace["splits"], inputs={}
+    )
+    bands = doc["fitted"]["route.judge_band"]
+    assert {name: sorted(subclasses) for name, subclasses in bands.items()} == {
+        "contract": ["license", "supply"],
+        "letter": ["notice"],
+    }
+    assert (bands["contract"]["supply"]["basis"], bands["contract"]["supply"]["fitted_on"]) == (
+        "class_pooled",
+        "class",
+    )
+    for subclasses in bands.values():
+        for band in subclasses.values():
+            assert band["low"] is not None and (band["high"] is None or band["low"] <= band["high"])
+            assert band["judged"] > 0
+    assert sorted(doc["judge_quality"]["route.judge_band"]) == ["contract", "letter"]
+    # both band policy values are the owner's choices (2026-12-04), so neither is provisional
+    assert not {"policy.judge_band_class_pool", "policy.judge_max_miss_rate_upper"} & set(doc["provisional"])
+    assert doc["policy"]["judge_band_class_pool"]["value"] == 1
+    rows = synthetic_band_rows()
+    assert doc["rows_by_tier"]["route.judge_band"]["contract"]["supply"] == {
+        tier: sum(1 for item in rows if (item["doc_subclass"], item["label_tier"]) == ("supply", tier))
+        for tier in ("gold", "ground_truth")
+    }
+
+
+def test_band_projections_count_reviews_and_judge_calls_of_every_row(band_workspace):
+    """Reviews and judge calls per million: the scorable rows' out-of-fold counts, plus each
+    unscorable row by its subclass's final band (judged in the band, reviewed below it or when the
+    judge flags it), over every row; judge spend is added only for the rows the judge sees. Each
+    upper bound is pinned to its own count (PR #68 adversarial review); 300 rows, because at the
+    default 240 the judge calls and the reviews happen to be equal."""
+    rows = synthetic_band_rows(300)
+    write_rows(band_workspace["rows"], synthetic_rows() + rows)
+    write_fit_splits(band_workspace["splits"], synthetic_rows() + rows)
+    doc = fit(
+        band_workspace["registry"], band_workspace["rows"], splits_path=band_workspace["splits"], inputs={}
+    )
+    bands = doc["fitted"]["route.judge_band"]
+    reviewed = sum(band["reviewed"] for subclasses in bands.values() for band in subclasses.values())
+    judged = sum(band["judged"] for subclasses in bands.values() for band in subclasses.values())
+    extra_judge_spend = sum(
+        band["mean_spend_usd"] * band["n"] - 0.005 * band["n"]
+        for subclasses in bands.values()
+        for band in subclasses.values()
+    )
+    for item in rows:
+        if item["scorable"]:
+            continue
+        band = bands[item["doc_class"]][item["doc_subclass"]]
+        if band["high"] is not None and item["score"] >= band["high"]:
+            continue
+        if band["low"] is not None and item["score"] >= band["low"]:
+            judged += 1
+            reviewed += not item["judge_pass"]
+            extra_judge_spend += item["judge_spend_usd"]
+        else:
+            reviewed += 1
+    assert any(not item["scorable"] for item in rows)
+    total = doc["projections"]["route.judge_band"]["total"]
+    assert total["documents"] == len(rows)
+    assert total["reviews_per_million"] == pytest.approx(reviewed / len(rows) * 1_000_000)
+    assert total["judge_calls_per_million"] == pytest.approx(judged / len(rows) * 1_000_000)
+    assert judged != reviewed  # so a bound taken from the wrong count shows
+    confidence = doc["method"]["confidence"]["value"]
+    assert total["judge_calls_per_million_upper"] == pytest.approx(
+        clopper_pearson_upper(judged, len(rows), confidence=confidence) * 1_000_000
+    )
+    assert total["reviews_per_million_upper"] == pytest.approx(
+        clopper_pearson_upper(reviewed, len(rows), confidence=confidence) * 1_000_000
+    )
+    spend = (0.005 * len(rows) + extra_judge_spend) / len(rows) * 1_000_000
+    assert total["spend_per_million_usd"] == pytest.approx(spend)
+
+
+def test_band_projections_count_human_reviews_and_spot_checks(band_workspace):
+    """Integration of PR #67 into PR #68: a band's reviews (below ``low``, or flagged by the judge)
+    go to a person, so its projections are human reviews, and its archives (on the score, plus the
+    judge's passes) draw QA spot checks at ``policy.desk.sample.rate``. Pinned to hand counts from
+    the band's out-of-fold counts and each unscorable row by its final band; judge calls are no
+    part of them."""
+    set_registry_value(band_workspace["registry"], "desk.sample.rate", "0.1")
+    rows = synthetic_band_rows(300)
+    write_rows(band_workspace["rows"], synthetic_rows() + rows)
+    write_fit_splits(band_workspace["splits"], synthetic_rows() + rows)
+    doc = fit(
+        band_workspace["registry"], band_workspace["rows"], splits_path=band_workspace["splits"], inputs={}
+    )
+    projection = doc["projections"]["route.judge_band"]
+    assert projection["human_review"] is True
+    bands = doc["fitted"]["route.judge_band"]
+    archives = flagged = 0
+    for subclasses in bands.values():
+        for band in subclasses.values():
+            archives += band["archived"] + band["judge_passed"]
+            flagged += band["reviewed"] + band["unscorable_reviewed"]
+            archives += band["unscorable"] - band["unscorable_reviewed"]
+    assert archives + flagged == len(rows)
+    assert any(band["unscorable_reviewed"] for subclasses in bands.values() for band in subclasses.values())
+    total = projection["total"]
+    assert total["reviews_per_million"] == pytest.approx(flagged / len(rows) * 1_000_000)
+    assert total["spot_checks_per_million"] == pytest.approx(archives * 0.1 / len(rows) * 1_000_000)
+    assert total["human_reviews_per_million"] == pytest.approx(
+        (flagged + archives * 0.1) / len(rows) * 1_000_000
+    )
+    upper = clopper_pearson_upper(flagged, len(rows), confidence=doc["method"]["confidence"]["value"])
+    assert total["human_reviews_per_million_upper"] == pytest.approx((upper + (1 - upper) * 0.1) * 1_000_000)
+    for item in projection["classes"].values():
+        flagged_share = item["reviews_per_million"]
+        assert item["human_reviews_per_million"] == pytest.approx(
+            flagged_share + (1_000_000 - flagged_share) * 0.1
+        )
+
+
+def test_projection_overlap_counts_documents_at_both_points(band_workspace):
+    """Integration of PR #67 into PR #68: each point's projections count its own rows, so a
+    document with rows at both the archive cutoff and the judge band is counted at each. The
+    fitted document names the points and counts those documents, so no one adds the two points'
+    human reviews up, and the report says so; a fit of one point carries no such key."""
+    rows = synthetic_band_rows()
+    shared = [{**item, "decision_point": "route.archive_cutoff"} for item in rows[:100]]
+    write_rows(band_workspace["rows"], synthetic_rows() + shared + rows)
+    doc = fit(
+        band_workspace["registry"], band_workspace["rows"], splits_path=band_workspace["splits"], inputs={}
+    )
+    assert doc["projection_overlap"] == {
+        "points": ["route.archive_cutoff", "route.judge_band"],
+        "documents_at_more_than_one": 100,
+    }
+    report = render_report(doc)
+    assert "must not be added up by hand" in report
+    assert "documents with rows at more than one of them: 100." in report
+    write_rows(band_workspace["rows"], synthetic_rows())
+    alone = fit(
+        band_workspace["registry"], band_workspace["rows"], splits_path=band_workspace["splits"], inputs={}
+    )
+    assert "projection_overlap" not in alone
+    assert "Projections across decision points" not in render_report(alone)
+
+
+def test_a_band_ceiling_breach_is_listed_with_its_class_and_subclass(band_workspace):
+    """The ceiling does not constrain a band, but a band whose out-of-fold review rate is above it
+    is listed in ``ceiling_breaches`` by id, class and subclass."""
+    set_registry_value(band_workspace["registry"], "review_ceiling_share", "0.05")
+    doc = fit(
+        band_workspace["registry"], band_workspace["rows"], splits_path=band_workspace["splits"], inputs={}
+    )
+    bands = doc["fitted"]["route.judge_band"]
+    expected = [
+        {"id": "route.judge_band", "class": name, "subclass": subclass}
+        for name, subclasses in sorted(bands.items())
+        for subclass, band in sorted(subclasses.items())
+        if band["reviewed"] > 0.05 * band["n"]
+    ]
+    assert expected
+    assert all(bands[item["class"]][item["subclass"]]["ceiling_breached"] for item in expected)
+    assert [item for item in doc["ceiling_breaches"] if item["id"] == "route.judge_band"] == expected
+
+
+def test_a_band_row_the_split_assignments_do_not_put_in_calibration_is_refused(band_workspace):
+    """PR #67 into PR #68: the split cross-check covers band rows as well as cutoff rows, so a
+    judge band row whose document the assignments put in held-out is refused naming its row
+    number (the 160 cutoff rows come first), never its id."""
+    rows = synthetic_rows() + synthetic_band_rows()
+    lines = [{"id": item["doc_id"], "set": "calibration"} for item in rows]
+    lines[165]["set"] = "heldout"
+    band_workspace["splits"].write_text("".join(json.dumps(item) + "\n" for item in lines), encoding="utf-8")
+    with pytest.raises(ConfigError, match="split assignments put in calibration only") as raised:
+        fit(
+            band_workspace["registry"],
+            band_workspace["rows"],
+            splits_path=band_workspace["splits"],
+            inputs={},
+        )
+    assert raised.value.context["row"] == 166
+    assert raised.value.context["rows_by_assigned_set"] == {"heldout": 1}
+    assert rows[165]["doc_id"] not in str(raised.value)
+
+
+def test_check_finds_a_hand_edit_of_a_band_fitted_file(band_workspace, capsys):
+    """PR #67 into PR #68: the body hash covers a band point's nested bands, so a fitted file with
+    a judge band checks clean as written and names ``fitted_body`` after one band's ``low`` is
+    edited by hand."""
+    assert run(band_workspace) == 0
+    text = band_workspace["out"].read_text(encoding="utf-8")
+    labels = {"labels_manifest": yaml.safe_load(text)["inputs"]["labels_manifest"]}
+    arguments = (band_workspace["out"], band_workspace["registry"], band_workspace["rows"])
+    assert check(*arguments, splits_path=band_workspace["splits"], inputs=labels) == []
+    edited, count = re.subn(r"low: [0-9.]+", "low: 0.01", text, count=1)
+    assert count == 1 and edited != text
+    band_workspace["out"].write_text(edited, encoding="utf-8")
+    assert check(*arguments, splits_path=band_workspace["splits"], inputs=labels) == ["fitted_body"]
+    capsys.readouterr()
+    assert run(band_workspace, "--check") == 1
+    assert capsys.readouterr().out.startswith("edited: ")
+
+
+def test_a_cutoff_only_fit_reads_no_band_policy(workspace):
+    """Without judge band rows the fit neither reads nor lists the band's policy, and carries no
+    judge_quality: a cutoff-only fit holds the keys it held before the band existed."""
+    doc = fit(workspace["registry"], workspace["rows"], splits_path=workspace["splits"], inputs={})
+    assert sorted(doc["policy"]) == ["desk.sample.rate", "review_ceiling_share"]
+    assert not any("judge" in entry_id for entry_id in doc["provisional"])
+    assert "judge_quality" not in doc
+
+
+def test_rows_hash_leaves_out_absent_judge_keys(tmp_path):
+    """A cutoff row hashes as it did before the judge keys existed, so --check on an existing fit
+    does not name the rows; a judge key that is present is hashed."""
+    rows = synthetic_rows(6)
+    parsed = read_fit_rows(write_rows(tmp_path / "rows.jsonl", rows))
+    ordered = sorted(rows, key=lambda item: (item["decision_point"], item["doc_id"]))
+    assert rows_sha256(parsed) == hash_obj(ordered)
+    band = read_fit_rows(write_rows(tmp_path / "band.jsonl", synthetic_band_rows(6)))
+    flipped = [dataclasses.replace(band[0], judge_pass=not band[0].judge_pass), *band[1:]]
+    assert rows_sha256(flipped) != rows_sha256(band)
+
+
+@pytest.mark.parametrize("missing", ["doc_subclass", "judge_pass", "judge_spend_usd"])
+def test_band_rows_without_their_judge_keys_are_refused(band_workspace, capsys, missing):
+    """A judge band row needs its subclass and the judge's verdict and spend: exit 2 with the count."""
+    rows = synthetic_rows() + synthetic_band_rows()
+    del rows[-1][missing]
+    write_rows(band_workspace["rows"], rows)
+    assert run(band_workspace) == 2
+    err = capsys.readouterr().err
+    assert "need doc_subclass, judge_pass and judge_spend_usd" in err and "rows_lacking=1" in err
+    assert not band_workspace["out"].exists()
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"judge_pass": "yes"}, "judge_pass"),
+        ({"judge_spend_usd": -0.1}, "judge_spend_usd"),
+        ({"judge_spend_usd": 10**400}, "judge_spend_usd"),
+        ({"doc_subclass": "License Agreements"}, "doc_subclass"),
+        ({"doc_subclass": None}, "doc_subclass"),
+    ],
+    ids=["pass-text", "negative-spend", "spend-too-large", "subclass-free-text", "subclass-null"],
+)
+def test_judge_keys_are_checked_when_present(tmp_path, change, message):
+    """A judge key of the wrong type or outside its domain is refused with its row number."""
+    rows = synthetic_band_rows(4)
+    rows[2] = {**rows[2], **change}
+    with pytest.raises(ConfigError, match=message) as raised:
+        read_fit_rows(write_rows(tmp_path / "rows.jsonl", rows))
+    assert raised.value.context["row"] == 3
+
+
+@pytest.mark.parametrize("pairing", ["per: class, fit: cost_min_band", "per: subclass, fit: cost_min"])
+def test_an_unknown_pairing_of_per_and_fit_is_refused(band_workspace, capsys, pairing):
+    """The fit fits a cutoff per class or a band per subclass; another pairing is refused naming the entry."""
+    text = band_workspace["registry"].read_text(encoding="utf-8")
+    changed = text.replace(
+        "route.judge_band: {per: subclass, fit: cost_min_band", f"route.judge_band: {{{pairing}"
+    )
+    assert changed != text
+    band_workspace["registry"].write_text(changed, encoding="utf-8")
+    assert run(band_workspace) == 2
+    assert "entry='fitted.route.judge_band'" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("entry", "value"), [("judge_band_class_pool", "2"), ("judge_max_miss_rate_upper", "1.5")]
+)
+def test_cli_refuses_a_band_policy_value_outside_its_domain(band_workspace, capsys, entry, value):
+    """The class pool switch is 0 or 1 and the miss-rate bar lies in [0, 1]; else exit 2 naming the entry."""
+    set_registry_value(band_workspace["registry"], entry, value)
+    assert run(band_workspace) == 2
+    assert f"entry='policy.{entry}'" in capsys.readouterr().err
