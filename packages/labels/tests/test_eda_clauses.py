@@ -3,9 +3,9 @@
 Guards: an empty or all-empty CUAD mapping is unlabelled and never dilutes a share; a MAUD
 answer is a stable token whatever the order of its document's valid classes, and never its
 text; Cramer's V on known tables; deal points leave unknown consideration out of V and flag
-small cells only over the bar; an answer table counts its own class only; the core test needs
-every large subclass and passes nothing when no subclass is large enough; subclass profiles
-pick what sets a subclass apart, on enough documents.
+small cells only over the bar and count their own class only; an answer table counts its own
+class only; the core test needs every large subclass and passes nothing when no subclass is
+large enough; subclass profiles pick what sets a subclass apart, on enough documents.
 """
 
 from __future__ import annotations
@@ -96,7 +96,8 @@ def test_deal_points_leave_unknown_consideration_out_of_v_and_flag_small_cells()
     docs = [(f"C{i}", "m", "cash", "dev", {"maud": _maud("yes")}) for i in range(10)]
     docs += [(f"S{i}", "m", "stock", "dev", {"maud": _maud("no")}) for i in range(10)]
     docs += [(f"O{i}", "m", "other", "dev", {"maud": _maud("no" if i % 2 else "yes")}) for i in range(6)]
-    data = eda_data(docs, {"m": {"maud": ("free_text", None)}})
+    docs += [(f"N{i}", "n", "cash", "dev", {"maud": _maud("no")}) for i in range(4)]  # another class
+    data = eda_data(docs, {"m": {"maud": ("free_text", None)}, "n": {"maud": ("free_text", None)}})
     table = deal_points(
         data,
         "m",
