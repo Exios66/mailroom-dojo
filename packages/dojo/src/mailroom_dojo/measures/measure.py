@@ -72,6 +72,7 @@ __all__ = [
     "STATUS_TIER",
     "ConfidenceInterval",
     "IncomparableMeasuresError",
+    "LabelTierOutsideRowError",
     "Measure",
     "MeasureError",
     "Provenance",
@@ -145,6 +146,12 @@ class MeasureError(ValueError):
 class SilverInHeadlineError(MeasureError):
     """A headline metric that needs labels was given a measure resting on silver labels (or on no stated
     tier); silver is reported in its own rows, never pooled into a headline (ADR-0011)."""
+
+
+class LabelTierOutsideRowError(MeasureError):
+    """A measure whose label tiers fall outside the tiers its metric row may be reported on (the
+    row's ``tiers``), or that states no tier where the row leaves silver out: a silver result
+    filed under a gold-and-ground-truth row (gold gate design, section 2)."""
 
 
 def combined_label_tier(tiers: Iterable[str]) -> str:

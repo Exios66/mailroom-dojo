@@ -26,6 +26,7 @@ from mailroom_dojo.measures import (
     PAIRING_METHODS,
     READERS,
     ConfidenceInterval,
+    LabelTierOutsideRowError,
     Measure,
     MeasureError,
     MetricTableError,
@@ -266,6 +267,7 @@ COLUMN_EDITS: dict[str, Callable[[dict[str, Any]], None]] = {
     "status_reason": _set("bert_elapsed_ms", "status_reason", "another reason"),
     "agents": _set("judge_error_rate", "agents", ["ALL"]),
     "ground_truth": _set("bert_elapsed_ms", "ground_truth", "optional"),
+    "tiers": _set("judge_verdict_accuracy", "tiers", ["gold", "ground_truth"]),
     "headline": _set("bert_elapsed_ms", "headline", False),
     "cost": _set("bert_elapsed_ms", "cost", True),
     "metric_id": _set("bert_elapsed_ms", "metric_id", "pipeline.intake.bert_elapsed_ms"),
@@ -651,6 +653,45 @@ FAULTS: list[tuple[str, Callable[[dict[str, Any]], None], str]] = [
         "unknown view keys of two types",
         lambda raw: raw["default_views"][CONFIRMED_AGENT].update({7: "seven", "tier": 0}),
         f"default_views.{CONFIRMED_AGENT}.7: unknown key",
+    ),
+    # Label tiers (gold gate design, section 2; #47)
+    (
+        "tier outside the vocabulary",
+        _set("judge_verdict_accuracy", "tiers", ["gold", "bronze"]),
+        "(judge_verdict_accuracy).tiers[1]: 'bronze' is not one of gold, ground_truth, silver",
+    ),
+    ("tiers not a list", _set("judge_verdict_accuracy", "tiers", "gold"), "must be a list of label tiers"),
+    ("tier twice", _set("judge_verdict_accuracy", "tiers", ["gold", "gold"]), "lists a tier twice"),
+    ("tiers out of order", _set("judge_verdict_accuracy", "tiers", ["silver", "gold"]), "out of order"),
+    (
+        "labelled kept row with no tiers",
+        _drop("judge_verdict_accuracy", "tiers"),
+        "(judge_verdict_accuracy).tiers: a kept row that needs labels names the label tiers",
+    ),
+    (
+        "label-free row with tiers",
+        _set("prompt_tokens", "tiers", ["gold"]),
+        "(prompt_tokens).tiers: ground_truth none needs no labels",
+    ),
+    (
+        "headline with silver",
+        _set("accuracy", "tiers", ["gold", "ground_truth", "silver"]),
+        "(accuracy).tiers: a headline that needs labels is reported on gold and ground_truth only",
+    ),
+    (
+        "headline on gold alone",
+        _set("accuracy", "tiers", ["gold"]),
+        "(accuracy).tiers: a headline that needs labels is reported on gold and ground_truth only",
+    ),
+    (
+        "default view metric with silver",
+        _set("intake_class_accuracy", "tiers", ["gold", "ground_truth", "silver"]),
+        "default_views.intake.metric: 'intake_class_accuracy' is reported on gold, ground_truth, silver",
+    ),
+    (
+        "default view on a silver row",
+        _view("judge", metric="judge_verdict_accuracy_vs_silver"),
+        "default_views.judge.metric: 'judge_verdict_accuracy_vs_silver' is reported on silver",
     ),
     (
         "guard needing labels in a view without layers",
@@ -1114,6 +1155,21 @@ RUN_DENOMINATOR = frozenset(
         "boss_wrongful_approve_rate_vs_gold",
         "boss_needless_review_rate",
         "boss_needless_review_rate_vs_gold",
+        *(
+            f"{metric}_vs_silver"
+            for metric in (
+                "reviewer_class_accuracy",
+                "reviewer_wrong_accept_upper_95",
+                "judge_verdict_accuracy",
+                "judge_escalation_recall",
+                "arbiter_decision_accuracy",
+                "arbiter_wrongful_accept_rate",
+                "boss_wrongful_approve_rate",
+                "boss_needless_review_rate",
+            )
+        ),
+        "labeling_wrong_accept_rate",
+        "labeling_wrong_accept_upper_95",
         "review_tray_wasted_review_rate",
         "wrong_archive_rate",
         "wrong_archive_upper95",
@@ -1210,6 +1266,7 @@ def test_the_unit_vocabulary_is_closed() -> None:
         "docs/min",
         "ratio",
         "utility",
+        "float[-1,1]",
     }
     assert set(NON_NUMERIC_UNITS) == {"tag", "text", "structure"}
     assert {row.unit for row in load_metric_table().rows} <= set(UNITS)
@@ -1281,9 +1338,16 @@ def test_the_archive_gate_reads_judge_error_rate() -> None:
     assert "archive_gate" in row.readers and row.direction == "lower"
 
 
-def test_utility_may_be_negative_and_nothing_else_may() -> None:
+def test_only_utility_and_an_agreement_coefficient_may_be_negative() -> None:
+    """utility is any finite number, float[-1,1] (Cohen's kappa) stays in [-1, 1], nothing else is below 0."""
     table = load_metric_table()
     assert table.check(_measure("document_utility", value=-0.101)).unit == "utility"
+    assert (
+        table.check(_measure("labeling_verdict_kappa", value=-0.3, ci=_ci(-1.0, 0.1))).unit == "float[-1,1]"
+    )
+    for value in (-1.2, 1.1):
+        with pytest.raises(MeasureError, match=r"labeling_verdict_kappa: value .* is outside \[-1, 1\]"):
+            table.check(_measure("labeling_verdict_kappa", value=value))
     with pytest.raises(MeasureError, match="is negative"):
         table.check(_measure("cost_estimate_to_billed_ratio", value=-0.5, label_status="none"))
 
@@ -1361,3 +1425,54 @@ def test_a_headline_with_unstated_ground_truth_still_refuses_silver() -> None:
     assert table.check(
         _measure("accuracy", label_status="hub", label_tiers=frozenset({"ground_truth"}))
     ).headline
+
+
+# Each row reads only its own label tiers (gold gate design, section 2; #47)
+
+
+@pytest.mark.parametrize(
+    ("metric", "tiers", "expected"),
+    [
+        (
+            "judge_verdict_accuracy_vs_gold",
+            {"silver"},
+            "judge_verdict_accuracy_vs_gold: reported on gold, ground_truth only; this measure rests on "
+            "silver; report silver under judge_verdict_accuracy_vs_silver",
+        ),
+        ("boss_wrongful_approve_rate_vs_gold", {"gold", "silver"}, "rests on gold, silver"),
+        ("judge_verdict_accuracy_vs_silver", {"gold"}, "reported on silver only; this measure rests on gold"),
+        (
+            "labeling_agreement_rate",
+            {"ground_truth"},
+            "reported on gold only; this measure rests on ground_truth",
+        ),
+    ],
+    ids=[
+        "silver under a gold-only row",
+        "gold and silver pooled",
+        "gold under a silver row",
+        "benchmark off gold",
+    ],
+)
+def test_a_measure_on_a_tier_its_row_leaves_out_is_refused(
+    metric: str, tiers: set[str], expected: str
+) -> None:
+    """A silver result filed under a gold-and-ground-truth row (and the reverse) is refused."""
+    measure = _measure(metric, label_status="mixed", label_tiers=frozenset(tiers))
+    with pytest.raises(LabelTierOutsideRowError, match=re.escape(expected)):
+        load_metric_table().check(measure)
+
+
+def test_a_row_without_silver_needs_the_tiers_stated_and_takes_its_own() -> None:
+    """A gold-only row refuses a valued measure with no stated tier (it could hide silver), and takes
+    its own tiers, a missing value, and silver under the silver sibling."""
+    table = load_metric_table()
+    with pytest.raises(LabelTierOutsideRowError, match="states its label tiers"):
+        table.check(_measure("judge_verdict_accuracy_vs_gold", label_status="mixed", label_tiers=frozenset()))
+    both = frozenset({"gold", "ground_truth"})
+    assert table.check(_measure("judge_verdict_accuracy_vs_gold", label_status="mixed", label_tiers=both))
+    assert table.check(Measure.missing(method="judge_verdict_accuracy_vs_gold", reason="gt_missing"))
+    silver = _measure(
+        "judge_verdict_accuracy_vs_silver", label_status="near_gold", label_tiers=frozenset({"silver"})
+    )
+    assert table.check(silver).tiers == ("silver",)

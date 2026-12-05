@@ -685,3 +685,56 @@ its old keys.
   2026-11-18 decision that gold comes from every layer, for headlines; the per-tier
   `*_vs_gold` rows of `metrics.yaml` are a follow-up (#47). `Measure.to_dict()` gains
   `label_tier` and `label_tiers`, so a serialized measure has two more keys.
+
+## Intended differences (G3b: per-tier rows, 2026-12-05, #47)
+
+The metric table is `version: 4` (content hash `80f0761f47545985be03824266432d2f6b9bef52bfc740ce5fe3f93053a5159c`,
+was `316eec8718a4fe4d1ec46a9751ce0ef1bf9c924bde4415355207cd8f695f04e4` at version 3). No
+old id's meaning changes and no value an existing producer computes changes; what a measure
+may be filed under does.
+
+- **Every row names its label tiers (`tiers`).** A kept headline that needs labels (the nine
+  kept headlines with required ground truth: `f1_macro`, `accuracy`, `extraction_overall_score`,
+  `extraction_f1`, `extraction_f2`, `reviewer_class_accuracy`, `reviewer_wrong_accept_rate`,
+  `reviewer_wrong_accept_upper_95` and `content_topic_f1_macro`) and the metric
+  of every default view take `[gold, ground_truth]`; every other kept labelled row of the old
+  registry takes `[gold, ground_truth, silver]`; a row that needs no labels names none. The
+  loader refuses a headline or a default-view metric that may need labels with any other
+  tiers, a kept labelled row with none, a label-free row with some, an unknown or repeated
+  tier, and tiers out of the order `gold`, `ground_truth`, `silver`.
+- **`MetricTable.check` refuses a measure outside its row's tiers (a tightened contract).**
+  A measure whose `label_tiers` are not a subset of the row's `tiers` raises
+  `LabelTierOutsideRowError` (a `MeasureError`); so does a measure with a value that needs
+  labels and states no tier, under a row that leaves silver out. A row with no tiers checks
+  none. Before, only a headline refused silver; a silver measure filed under
+  `judge_verdict_accuracy_vs_gold` passed and is refused now.
+- **The eight `<old id>_vs_gold` rows read gold and ground truth only.** Their ids, units,
+  directions, aggregations, readers, pairing notes, denominators and default-view roles are
+  unchanged; their description, status reason, citation and inclusion now say they are
+  computed over documents whose labels are of tier gold or ground truth, a document resting on
+  the lowest tier of the labels its value reads. This replaces the 2026-11-18 decision that
+  this gold comes from every label layer (hub, interim, near_gold, review), as the gold gate
+  design (section 2) and ADR-0011 decided; the table header marks that note superseded. The
+  old ids keep the old rule.
+- **Eight `<old id>_vs_silver` rows (planned, `origin: design`)** carry the silver results of
+  each `_vs_gold` row, right after it, with the same unit, direction, aggregation, agents,
+  ground truth, readers and denominator, tiers `[silver]`, never a headline or a default view.
+- **`intake_class_accuracy` reads gold and ground truth only** (it is intake's default view);
+  its inclusion says so. Silver intake class results have no row yet.
+- **Nine `labeling_*` rows (planned, `origin: design`, layer `G7`)** give the labeling
+  benchmark's numbers their ids (gold gate design, section 5): `labeling_agreement_rate`,
+  `labeling_distance`, `labeling_wrong_accept_rate`, `labeling_wrong_accept_upper_95`,
+  `labeling_over_correction_rate`, `labeling_verdict_kappa`, `labeling_confidence_ece`,
+  `labeling_confidence_brier` and `labeling_confidence_reliability`, each with tiers `[gold]`,
+  agent `labeler` and the new reader `labeling_benchmark`. The vocabularies grow to match: the
+  layer `G7`, the reader `labeling_benchmark`, the agent status `labeling` (the roster's new
+  `labeler`, no default view) and the unit `float[-1,1]` (Cohen's kappa; `check` refuses a
+  value or interval bound outside `[-1, 1]`). The reviewer-agent rows
+  `audit_disagreement_rate`, `reviewer_wrong_accept_upper_95` and `reviewer_confidence_ece`
+  are unchanged.
+- **Fixtures refreshed, each on purpose:** `tests/fixtures/measures/table_identity.json`
+  (version 4 and the hash above); `metric_directions.json` (17 new rows' directions, and five
+  reviewed name-lint exceptions: `boss_needless_review_rate_vs_silver`,
+  `labeling_agreement_rate`, `labeling_distance`, `labeling_over_correction_rate`,
+  `labeling_verdict_kappa`; no existing direction changes); `default_views.json` (the roster
+  gains `labeler`; no view changes). `old_metric_registry.json` is unchanged.

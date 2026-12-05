@@ -3,8 +3,8 @@
 ``Measure`` (``measure.py``) carries a value with its sample size, interval, cost basis,
 label status and method, and refuses the combinations the old scorecard-honesty module
 refused. The metric table (``metrics.yaml``, loaded by ``table.py``) has one row per
-metric: the old registry's ids and meanings, a headline flag, the layer that produces
-each metric, the readers that use it and its status.
+metric: the old registry's ids and meanings, a headline flag, the label tiers it may be
+reported on, the layer that produces each metric, the readers that use it and its status.
 """
 
 from .measure import (
@@ -16,6 +16,7 @@ from .measure import (
     STATUS_TIER,
     ConfidenceInterval,
     IncomparableMeasuresError,
+    LabelTierOutsideRowError,
     Measure,
     MeasureError,
     Provenance,
@@ -58,6 +59,7 @@ __all__ = [
     "ConfidenceInterval",
     "DefaultView",
     "IncomparableMeasuresError",
+    "LabelTierOutsideRowError",
     "Measure",
     "MeasureError",
     "MetricRow",

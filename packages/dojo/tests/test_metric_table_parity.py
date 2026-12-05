@@ -302,7 +302,7 @@ def test_design_rows_are_planned_needs_with_a_named_reader(table: MetricTable) -
     design = [row for row in table.rows if row.origin == "design"]
     assert {row.id for row in design} == DESIGN_ROWS
     for row in design:
-        assert row.status == "planned" and row.readers and row.layer in ("D4", "D5", "D6", "D7"), row.id
+        assert row.status == "planned" and row.readers and row.layer in ("D4", "D5", "D6", "D7", "G7"), row.id
         assert row.metric_id == f"dojo:{row.id}" and not row.headline, row.id
         assert row.status_reason and "Reader" in row.status_reason, row.id
         if "keep_rule" in row.readers:
@@ -310,7 +310,24 @@ def test_design_rows_are_planned_needs_with_a_named_reader(table: MetricTable) -
             assert row.pairing == "paired_percentile_bootstrap" or row.denominator == "run", row.id
 
 
-#: The design needs with no old metric (orchestrator revision, 2026-11-18).
+#: The labeling benchmark's numbers (gold gate design, section 5; plan step G7), planned rows
+#: so the gate's numbers have ids.
+LABELING_ROWS = frozenset(
+    {
+        "labeling_agreement_rate",
+        "labeling_distance",
+        "labeling_wrong_accept_rate",
+        "labeling_wrong_accept_upper_95",
+        "labeling_over_correction_rate",
+        "labeling_verdict_kappa",
+        "labeling_confidence_ece",
+        "labeling_confidence_brier",
+        "labeling_confidence_reliability",
+    }
+)
+
+#: The design needs with no old metric (orchestrator revision, 2026-11-18; the per-tier rows and
+#: the labeling benchmark's rows, gold gate design, sections 2 and 5).
 DESIGN_ROWS = frozenset(
     {
         "silent_wrong_per_1000",
@@ -336,6 +353,11 @@ DESIGN_ROWS = frozenset(
         *(f"{metric}_vs_gold" for metric in ("judge_verdict_accuracy", "judge_escalation_recall")),
         *(f"{metric}_vs_gold" for metric in ("arbiter_decision_accuracy", "arbiter_wrongful_accept_rate")),
         *(f"{metric}_vs_gold" for metric in ("boss_wrongful_approve_rate", "boss_needless_review_rate")),
+        *(f"{metric}_vs_silver" for metric in ("reviewer_class_accuracy", "reviewer_wrong_accept_upper_95")),
+        *(f"{metric}_vs_silver" for metric in ("judge_verdict_accuracy", "judge_escalation_recall")),
+        *(f"{metric}_vs_silver" for metric in ("arbiter_decision_accuracy", "arbiter_wrongful_accept_rate")),
+        *(f"{metric}_vs_silver" for metric in ("boss_wrongful_approve_rate", "boss_needless_review_rate")),
+        *LABELING_ROWS,
     }
 )
 
@@ -354,6 +376,37 @@ def test_each_derived_gold_row_stands_beside_its_unchanged_old_row(table: Metric
         for key in ("unit", "direction", "aggregation", "agents", "ground_truth"):
             assert getattr(new, key) == getattr(old, key), (metric, key)
         assert new.description != old.description and new.citation != old.citation, metric
+
+
+def test_each_vs_gold_row_reads_gold_and_ground_truth_and_its_silver_sibling_follows_it(
+    table: MetricTable,
+) -> None:
+    """Per-tier rows (gold gate design, section 2): ``<old>_vs_gold`` keeps its id and default-view
+    role on gold and ground truth only; ``<old>_vs_silver`` right after it carries the silver
+    results with the same unit, direction, aggregation, agents, ground truth, readers and
+    denominator, and is never a headline or a default view; the old id keeps its own tiers."""
+    shown = {metric for view in table.default_views.values() for metric in (view.metric, view.guard)}
+    assert shown >= VS_GOLD_ROWS
+    for metric in sorted(VS_GOLD_ROWS):
+        gold, silver = table.get(metric), table.get(metric.replace("_vs_gold", "_vs_silver"))
+        assert gold.tiers == ("gold", "ground_truth") and silver.tiers == ("silver",), metric
+        assert table.ids.index(silver.id) == table.ids.index(gold.id) + 1, metric
+        for key in ("unit", "direction", "aggregation", "agents", "ground_truth", "readers", "denominator"):
+            assert getattr(silver, key) == getattr(gold, key), (metric, key)
+        assert not silver.headline and silver.id not in shown, metric
+        assert gold.id in str(silver.status_reason) and silver.id in str(gold.status_reason), metric
+        old = table.get(metric.removesuffix("_vs_gold"))
+        assert old.tiers == (("gold", "ground_truth") if old.headline else ("gold", "ground_truth", "silver"))
+
+
+def test_the_labeling_rows_rest_on_gold_and_feed_the_benchmark_only(table: MetricTable) -> None:
+    """Every labeling benchmark number is ``label_tier: gold`` (gold gate design, section 5)."""
+    for metric in sorted(LABELING_ROWS):
+        row = table.get(metric)
+        assert row.tiers == ("gold",) and row.layer == "G7", metric
+        assert row.readers == ("labeling_benchmark",) and row.agents == ("labeler",), metric
+    assert {row.id for row in table.rows_for_reader("labeling_benchmark")} == LABELING_ROWS
+    assert table.agent_roster["labeler"].status == "labeling" and "labeler" not in table.default_views
 
 
 def test_every_nested_block_is_a_breakdown_with_a_reason() -> None:
@@ -526,11 +579,11 @@ def test_per_field_extraction_accuracy_is_kept_for_the_keep_rule(table: MetricTa
 def test_counts(table: MetricTable) -> None:
     """The table's shape, so a change to it is a visible, reviewed change."""
     statuses = [row.status for row in table.rows]
-    assert len(table.rows) == 184 + 10 + len(DESIGN_ROWS)
+    assert len(table.rows) == 184 + 10 + len(DESIGN_ROWS) == 238
     assert len(table.headline_rows(include_not_ported=True)) == 14
     assert len(table.headline_rows()) == 13  # bert_elapsed_ms is not ported
     assert {status: statuses.count(status) for status in set(statuses)} == {
         "implemented": 19,
-        "planned": 116,
+        "planned": 133,
         "not_ported": 86,
     }
