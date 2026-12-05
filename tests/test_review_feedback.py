@@ -142,6 +142,23 @@ def test_a_repeat_with_reordered_keys_or_spacing_is_refused() -> None:
     assert problems == ["line 2: repeats an earlier line"]
 
 
+def test_a_separate_instance_with_its_occurrence_is_kept_and_a_copy_of_it_is_refused() -> None:
+    """Owner ruling (2026-12-05): identical lines are refused unless they are valid separate
+    instances; a second instance carries ``occurrence`` and is kept, an identical copy of it is not."""
+    first = json.dumps(line())
+    second = json.dumps({**line(), "occurrence": 2})
+    records, problems = check_lines([first, second, second])
+    assert len(records) == 2
+    assert problems == ["line 3: repeats an earlier line"]
+
+
+@pytest.mark.parametrize("bad", [1, 0, "2", True, 2.0])
+def test_occurrence_must_be_a_whole_number_of_two_or_more(bad: object) -> None:
+    """The first instance has no ``occurrence``; anything else is refused rather than read."""
+    _, problems = check_lines([json.dumps({**line(), "occurrence": bad})])
+    assert problems == ["line 1: occurrence must be a whole number of 2 or more (leave it out on the first)"]
+
+
 def test_duplicate_key_is_refused_so_a_hidden_link_cannot_pass() -> None:
     """Regression (PR #73, CodeAnt): json keeps the last duplicate, which hid a link in the first."""
     raw = json.dumps(line())[:-1] + ', "note": "fine"}'

@@ -36,6 +36,10 @@ __all__ = ["DEFAULT_LOG", "Trigger", "check_lines", "digest", "fired_triggers", 
 DEFAULT_LOG = Path("docs/review-feedback/observations.jsonl")
 
 FIELDS = ("date", "pr", "head", "source", "kind", "rule", "topic", "verdict", "fix", "note")
+#: Optional: 2, 3, ... on a valid separate instance of a finding whose other fields equal an
+#: earlier line's (one bot comment posted on several lines). It keeps the instance distinct, so
+#: the repeat check still refuses an identical copy (owner ruling, 2026-12-05).
+OCCURRENCE = "occurrence"
 SOURCES = frozenset(
     {
         "coderabbit",
@@ -107,7 +111,7 @@ def _check_record(record: object) -> list[str]:
     problems: list[str] = []
     keys = set(record)
     missing = [f for f in FIELDS if f not in keys]
-    extra = sorted(keys - set(FIELDS))
+    extra = sorted(keys - set(FIELDS) - {OCCURRENCE})
     if missing:
         problems.append(f"missing fields: {', '.join(missing)}")
     if extra:
@@ -119,6 +123,10 @@ def _check_record(record: object) -> list[str]:
         expected = int if field == "pr" else str
         if not isinstance(value, expected) or isinstance(value, bool):
             problems.append(f"{field} must be {expected.__name__}")
+    if OCCURRENCE in record:
+        occurrence = record[OCCURRENCE]
+        if not isinstance(occurrence, int) or isinstance(occurrence, bool) or occurrence < 2:
+            problems.append("occurrence must be a whole number of 2 or more (leave it out on the first)")
     if problems:
         return problems
     if not _is_date(record["date"]):

@@ -13,7 +13,9 @@ regular round, and **refine** the files the round names, in their own pull reque
 ## 1. Log: one line per signal, when you handle it
 
 The log is `docs/review-feedback/observations.jsonl`, one JSON object per line, append-only.
-A repeat of a line (the same record, in any key order or spacing) fails the check. A second wording of a finding already logged is
+A repeat of a line (the same record, in any key order or spacing) fails the check, unless it
+is a valid separate instance (one bot comment posted on several lines): that line carries
+`"occurrence": 2`, 3 and so on, and a copy of it still fails (owner ruling, 2026-12-05). A second wording of a finding already logged is
 appended with the verdict `duplicate`, never by editing the existing line, because the log is
 append-only and a union merge keeps both.
 Its fields, closed vocabularies and an example are in `docs/review-feedback/README.md`;
