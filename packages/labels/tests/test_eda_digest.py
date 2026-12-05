@@ -1,10 +1,12 @@
 """mailroom_labels.eda.config and .digest, and packages/labels/scripts/label_eda_report.py.
 
 Guards: the EDA settings refuse a malformed file; the committed digest equals a fresh build of
-its own inputs; the digest counts no held-out document and reproduces the cross-checked numbers
-of the 2026-12-05 schema EDA (306 CUAD contracts without held-out, channel's Post-Termination
-Services failing on lift 1.44, 93 mergers, demand action_items 24 of 43 at lift 1.44); the
-script's ``--check`` fails on a missing or stale digest and writes nothing.
+its own inputs; the schema view lists only the selected families; subclass profiles read the
+derivation rules' thresholds; the digest counts no held-out document and reproduces the
+cross-checked numbers of the 2026-12-05 schema EDA (306 CUAD contracts without held-out,
+channel's Post-Termination Services failing on lift 1.445, shown as 1.45, 93 mergers, demand
+action_items 24 of 43 at lift 1.44); the script's ``--check`` fails on a missing or stale
+digest and writes nothing.
 """
 
 from __future__ import annotations
@@ -148,7 +150,7 @@ def test_the_digest_reproduces_the_cross_checked_schema_eda_numbers() -> None:
     assert c["contract"]["clauses"]["annotated"] == 306
     channel = {a["item"]: a for a in c["contract"]["families"]["channel"]["named_adds"]}
     pts = channel["Post-Termination Services"]
-    assert (round(pts["lift"], 2), pts["passes"]) == (1.45, False) and "family_lift" in pts["failing"]
+    assert (pts["lift"], pts["passes"]) == (1.445, False) and "family_lift" in pts["failing"]
     assert c["merger_agreement"]["overview"]["documents"] == 93
     demand = next(a for a in c["correspondence"]["subclass_adds"] if a["subclass"] == "demand")
     assert (demand["valued"], demand["labelled"], round(demand["lift"], 2)) == (24, 43, 1.44)
