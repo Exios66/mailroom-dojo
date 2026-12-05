@@ -58,6 +58,7 @@ Commit: `<short sha>`
 
 - [ ] Every path, count and command named exists, was run, or is marked unverified or "(after PR #N merges)"
 - [ ] Facts repeated on other pages were updated there too
+- [ ] `CHANGELOG.md` has this PR's line under `[Unreleased]`, with the PR link (ADR-0024)
 - [ ] Links and anchors resolve
 - [ ] Knowledge wiki: the page `.claude/rules/wiki-upkeep.md` names for this change is updated, or no wiki page is affected
 - [ ] Roadmap step: `<tracker #N and the step>`, not owned by another thread in its live-work table; on merge its tracker gets an entry (PR, squash sha, pinned links, gate evidence; `.claude/rules/roadmap-trackers.md`). Or: not a roadmap step
