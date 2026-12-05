@@ -44,6 +44,7 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
+| #93 | `claude/project-thread-zdwhvx-bars` (check its head) | Evidence bars sized without held-out: evidence rules `2026-12-05.2`, a `withheld` record (`instrument_kind`, ruling 4) and an `officer_title` contract in `contracts.yaml` (`2026-12-05.2`), derivation rules `2026-12-05.1` (a comment), the report, lineages, EDA digest and prompt manifest rewritten by their scripts; see [[syn-core-extraction-schemas]] | Its reviews and the owner's merge go-ahead |
 | #89 | `claude/wonderful-ride-uvy58x` (`55abb92`) | Dojo: per-tier metric rows, with headlines read from gold and ground truth (from its title) | Not read beyond its title |
 | #88 | `claude/project-thread-pr4xng` (`10a3d1b`) | Dojo: an offline intake classifier, diagnostics and a sorter cross-check (from its title) | Not read beyond its title |
 | #87 | `cursor/readme-overhaul-f3a6` (`7b96af9`) | `README.md`: what the workspace does today (from its title) | Not read beyond its title |
@@ -65,7 +66,6 @@ on `main`, and 0025 since #77; #73 uses 0023 and #74 uses 0024.
 
 | Branch (head) | What it holds | State |
 |:---|:---|:---|
-| `claude/project-thread-zdwhvx-bars` (local commits after `351876c`; check its head) | Evidence bars sized without held-out: evidence rules `2026-12-05.2`, a `withheld` record and an `officer_title` contract in `contracts.yaml` (`2026-12-05.2`), derivation rules `2026-12-05.1` (a comment), the report, lineages, EDA digest and prompt manifest rewritten by their scripts; see [[syn-core-extraction-schemas]] | PR not opened yet |
 | `claude/affectionate-noether-h53ah7-thresholds` (`8d52d05`) | The first cut of threshold method task 1 | Superseded by #61, merged as `b325bb7` (inferred: #61 says it took this work over) |
 | `claude/project-thread-83eej0` (`0c8bcd2`) | The earlier core specialist prompts checkpoint, built on the superseded G2 branch | Conflicts widely with `main` (`git merge-tree` against `2b94334`: 72 conflicting files, mostly schema files); #32 (merged as `7b5cdef`, ADR-0018 accepted) says its generated set supersedes this branch, and the branch had commits at 05:18 UTC (its owner not asked) |
 | `claude/project-thread-x3dsfb-plan` (`f234237`) | The first cut of the MAUD and CUAD build plan | Superseded by #35, merged as `2b94334` (inferred: same plan, same thread); conflicted with `main` at `2b94334` in 5 files |
