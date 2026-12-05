@@ -10,6 +10,7 @@ import random
 from dataclasses import replace
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from mailroom_common.errors import ConfigError
@@ -23,7 +24,14 @@ from mailroom_dojo.intake_classifier import (
     disagreement_report,
     train_classifier,
 )
-from mailroom_dojo.intake_classifier.inputs import Document, read_settings, refuse_held_out_ids, select
+from mailroom_dojo.intake_classifier.inputs import (
+    Document,
+    read_documents,
+    read_settings,
+    refuse_held_out_ids,
+    select,
+)
+from mailroom_dojo.intake_classifier.model import _out_of_fold_logits, tokenize
 
 CONFIG = Path(__file__).resolve().parents[3] / "config" / "intake-classifier.yaml"
 COMMITTED, COMMITTED_FLOOR = read_settings(CONFIG)
@@ -113,6 +121,7 @@ def test_temperature_is_fitted_out_of_fold_so_noise_labels_give_low_confidence()
         (lambda d: d.update(out_of_fold_correct=d["training_documents"] + 1), "out_of_fold_correct"),
         (lambda d: d.update(out_of_fold_correct=True), "out_of_fold_correct"),
         (lambda d: d["settings"].pop("min_word_length"), "settings"),
+        (lambda d: d["vocabulary"].__setitem__(1, d["vocabulary"][0]), "vocabulary"),
     ],
     ids=[
         "schema",
@@ -128,6 +137,7 @@ def test_temperature_is_fitted_out_of_fold_so_noise_labels_give_low_confidence()
         "correct-above-documents",
         "correct-bool",
         "settings-missing-key",
+        "duplicate-vocabulary",
     ],
 )
 def test_refuses_a_model_file_that_does_not_fit(change, message) -> None:
@@ -153,6 +163,13 @@ def test_refuses_training_it_cannot_do(texts, labels, message) -> None:
         train_classifier(texts, labels, FAST)
 
 
+def test_refuses_a_fold_whose_training_documents_keep_no_word() -> None:
+    """Each fold builds its own vocabulary, so a word frequent enough over every document can
+    still fall short in a fold; that fold has no features and training is refused."""
+    with pytest.raises(ValueError, match="in a fold's training documents"):
+        train_classifier(["ab cd"] * 4, ["x", "y", "x", "y"], _settings(min_doc_freq=4, folds=2, steps=10))
+
+
 def test_every_fold_holds_documents_so_the_temperature_is_never_fitted_on_zeros() -> None:
     """Regression: folds drawn at random could all land in one fold, leaving the out-of-fold
     logits at zero and the temperature at the grid floor (the most overconfident value)."""
@@ -161,6 +178,21 @@ def test_every_fold_holds_documents_so_the_temperature_is_never_fitted_on_zeros(
     for seed in range(12):
         model = train_classifier(texts, labels, _settings(min_doc_freq=1, steps=50, folds=2, seed=seed))
         assert model.temperature > 0.051, seed
+
+
+def test_a_document_never_shapes_the_features_of_its_own_out_of_fold_score() -> None:
+    """Regression (#88 review): the vocabulary and IDF were built from every training text, so a
+    document's own words entered the features its out-of-fold model scored it with. Built per
+    fold, a word only that document holds cannot change its out-of-fold logits."""
+    texts, labels = _corpus(45, seed=3)
+    names = sorted(set(labels))
+    y = np.array([names.index(label) for label in labels])
+    settings = _settings(min_doc_freq=1, steps=100, folds=3)
+    tokens = [tokenize(text, settings.max_chars, settings.min_word_length) for text in texts]
+    before = _out_of_fold_logits(tokens, y, len(names), settings)
+    changed = [*tokens[:-1], [*tokens[-1], "zzyzx", "zzyzx", "qwerty"]]  # words in no other document
+    after = _out_of_fold_logits(changed, y, len(names), settings)
+    assert np.allclose(after[-1], before[-1])
 
 
 def test_out_of_fold_accuracy_carries_its_wilson_interval_and_count() -> None:
@@ -237,6 +269,8 @@ def test_diagnostics_count_hits_unseen_labels_groups_and_confusions() -> None:
     assert (report.n, report.correct, report.top_k_correct) == (6, 3, 5)
     assert report.unseen_label_documents == 1
     assert report.accuracy_on_seen_labels == pytest.approx(3 / 5)
+    low, high = report.accuracy_on_seen_labels_ci
+    assert low <= 3 / 5 <= high and report.to_dict()["accuracy_on_seen_labels_ci"] == [low, high]
     assert [(g.group, g.correct, g.total) for g in report.by_group] == [("c", 1, 4), ("e", 2, 2)]
     assert [(g.group, g.correct, g.total) for g in report.by_label][:2] == [("c/new", 0, 1), ("c/x", 1, 2)]
     assert report.confusions == (("c/new", "c/x", 1), ("c/x", "c/y", 1), ("c/y", "c/x", 1))
@@ -321,6 +355,17 @@ def test_disagreement_floor_is_inclusive_and_unpaired_counts_both_sides() -> Non
 
 
 # --- held-out stays out ------------------------------------------------------------------------
+
+
+def test_a_class_name_holding_the_subclass_separator_is_refused(tmp_path) -> None:
+    """Regression (#88 review): a class named with ``/`` would make a class-level model read as a
+    subclass model, so its checks would score labels it never trained on."""
+    docs = tmp_path / "docs.jsonl"
+    row = {"document_id": "d0", "doc_class": "a/b", "doc_subclass": "t", "doc_text": "x"}
+    docs.write_text(json.dumps(row) + "\n", encoding="utf-8")
+    with pytest.raises(ConfigError, match="separator") as refused:
+        read_documents(docs, {"d0": "pool"}, frozenset())
+    assert "a/b" not in str(refused.value)
 
 
 def test_held_out_documents_are_never_selected_or_accepted() -> None:

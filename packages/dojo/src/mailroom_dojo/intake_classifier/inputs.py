@@ -92,6 +92,10 @@ def read_documents(
         if _is_held_out(doc_id, assignments, retired):
             held_out += 1
             continue
+        if "/" in data["doc_class"]:
+            raise ConfigError(
+                "a doc_class holds '/', the separator of class/subclass labels", path=str(path), row=number
+            )
         documents.append(Document(doc_id, data["doc_class"], data["doc_subclass"], data["doc_text"]))
     if held_out:
         raise ConfigError(

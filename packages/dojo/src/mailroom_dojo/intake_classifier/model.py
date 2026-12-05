@@ -163,6 +163,27 @@ def _fit(
     return weights, bias
 
 
+def _out_of_fold_logits(
+    tokens: Sequence[Sequence[str]], y: np.ndarray, classes: int, settings: ClassifierSettings
+) -> np.ndarray:
+    """Each document's logits from a model fitted without its fold: the fold model's vocabulary,
+    IDF and weights all come from the other folds' documents, so no document shapes the features
+    it is scored with."""
+    # A seeded permutation dealt round-robin: every fold holds documents, so no logit is left at zero.
+    fold = np.random.default_rng(settings.seed).permutation(len(tokens)) % settings.folds
+    out_of_fold = np.zeros((len(tokens), classes))
+    for k in range(settings.folds):
+        held = fold == k
+        training = [words for words, in_fold in zip(tokens, held, strict=True) if not in_fold]
+        vocabulary, idf = _vocabulary(training, settings)
+        if not vocabulary:
+            raise ValueError("no word reaches the minimum document frequency in a fold's training documents")
+        x = _matrix(tokens, vocabulary, idf)
+        weights_k, bias_k = _fit(x[~held], y[~held], classes, settings)
+        out_of_fold[held] = x[held] @ weights_k + bias_k
+    return out_of_fold
+
+
 def _fit_temperature(logits: np.ndarray, y: np.ndarray, temperatures: Sequence[float]) -> float:
     """The grid temperature with the lowest negative log-likelihood (ties to the first, lowest)."""
     best_loss, best = math.inf, 1.0
@@ -306,6 +327,8 @@ class IntakeClassifier:
         correct = data.get("out_of_fold_correct")
         if isinstance(correct, bool) or not isinstance(correct, int) or not 0 <= correct <= documents:
             raise ValueError("intake classifier field missing or malformed: out_of_fold_correct")
+        if len(set(vocabulary)) != len(vocabulary):
+            raise _malformed("vocabulary")
         if len(set(labels)) != len(labels) or len(labels) < 2:
             raise ValueError("an intake classifier needs two or more distinct labels")
         if len(idf) != len(vocabulary) or len(weights) != len(vocabulary) or len(bias) != len(labels):
@@ -323,11 +346,9 @@ def train_classifier(
     """Train on ``texts`` with their ``labels`` (two or more distinct labels).
 
     The vocabulary and document frequencies come from these texts only. The temperature is
-    fitted on out-of-fold logits: each document is scored by weights trained without its fold
-    (folds dealt from ``settings.seed``), so the confidence is not fitted on labels the weights
-    saw. The vocabulary and IDF are built once from every training text, without labels, and the
-    fold models share them, so the out-of-fold scores (and ``out_of_fold_accuracy``) carry that
-    label-free overlap and may read slightly optimistic.
+    fitted on out-of-fold logits: each document is scored by a model whose vocabulary, IDF and
+    weights were all built without its fold (folds dealt from ``settings.seed``), so neither the
+    confidence nor ``out_of_fold_accuracy`` rests on what that model saw.
     """
     if len(texts) != len(labels):
         raise ValueError("texts and labels must have the same length")
@@ -343,13 +364,7 @@ def train_classifier(
     if not vocabulary:
         raise ValueError("no word reaches the minimum document frequency")
     x = _matrix(tokens, vocabulary, idf)
-    # A seeded permutation dealt round-robin: every fold holds documents, so no logit is left at zero.
-    fold = np.random.default_rng(settings.seed).permutation(len(texts)) % settings.folds
-    out_of_fold = np.zeros((len(texts), len(names)))
-    for k in range(settings.folds):
-        held = fold == k
-        weights_k, bias_k = _fit(x[~held], y[~held], len(names), settings)
-        out_of_fold[held] = x[held] @ weights_k + bias_k
+    out_of_fold = _out_of_fold_logits(tokens, y, len(names), settings)
     temperature = _fit_temperature(out_of_fold, y, settings.temperatures())
     oof_correct = int((out_of_fold.argmax(axis=1) == y).sum())
     weights, bias = _fit(x, y, len(names), settings)

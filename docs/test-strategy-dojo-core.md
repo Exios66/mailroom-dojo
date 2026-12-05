@@ -328,19 +328,21 @@ class, never dataset text).
 |:---|:---|
 | It learns separable classes and ranks labels best first | `test_learns_separable_classes_and_ranks_best_first` |
 | Training is deterministic and the model file round-trips | `test_training_is_deterministic_and_the_model_file_round_trips` |
-| Confidence is calibrated on out-of-fold weights, not on labels the weights saw (the label-free vocabulary and IDF are shared across folds) | `test_temperature_is_fitted_out_of_fold_so_noise_labels_give_low_confidence` |
+| Confidence is calibrated out of fold, not on what the model saw | `test_temperature_is_fitted_out_of_fold_so_noise_labels_give_low_confidence` |
+| A document never shapes the vocabulary or IDF of its own out-of-fold score; a fold left with no word is refused | `test_a_document_never_shapes_the_features_of_its_own_out_of_fold_score`, `test_refuses_a_fold_whose_training_documents_keep_no_word` |
 | Every fold holds documents, so no logit is left at zero | `test_every_fold_holds_documents_so_the_temperature_is_never_fitted_on_zeros` |
-| A model file that does not fit is refused, naming the field and never its value | `test_refuses_a_model_file_that_does_not_fit` (13 cases) |
+| A model file that does not fit is refused, naming the field and never its value | `test_refuses_a_model_file_that_does_not_fit` (14 cases) |
 | The out-of-fold accuracy carries its Wilson interval and count | `test_out_of_fold_accuracy_carries_its_wilson_interval_and_count`, and the train print in the command test |
 | The settings file, not the code, decides the word length and the temperature grid | `test_min_word_length_from_the_settings_decides_the_vocabulary`, `test_the_temperature_grid_comes_from_the_settings` |
 | The committed config loads; a missing, unknown or bad value is refused | `test_the_committed_config_sets_every_setting_and_flags_every_disagreement`, `test_the_config_refuses_a_missing_unknown_or_bad_value` (8 cases) |
 | The command trains with the config's settings, takes its floor from the config unless `--min-confidence` overrides it, and hashes the config into each report | `test_command_trains_diagnoses_and_cross_checks_without_printing_document_text` |
 | Training it cannot do is refused | `test_refuses_training_it_cannot_do` (3 cases) |
-| Diagnostics count hits, unseen labels, groups and confusions | `test_diagnostics_count_hits_unseen_labels_groups_and_confusions` |
+| Diagnostics count hits, unseen labels (with the seen-label accuracy's interval), groups and confusions | `test_diagnostics_count_hits_unseen_labels_groups_and_confusions` |
 | The disagreement check flags by class above a floor and counts catches, false alarms and silent misses | `test_disagreement_flags_by_class_with_confidence_floor_and_counts_what_flags_catch` |
 | A subclass model is read by its class mass, not its top subclass | `test_disagreement_reads_a_subclass_model_by_its_class_mass_not_its_top_subclass` |
 | The floor is inclusive; unpaired documents count on both sides | `test_disagreement_floor_is_inclusive_and_unpaired_counts_both_sides` |
 | Unpaired documents and missing labels are refused | `test_disagreement_refuses_unpaired_documents_unless_allowed_and_needs_every_label` |
+| A class name holding `/`, the subclass separator, is refused | `test_a_class_name_holding_the_subclass_separator_is_refused` |
 | Held-out and retired documents never enter; checks never score the training sets | `test_held_out_documents_are_never_selected_or_accepted`, `test_command_refuses_held_out_documents_and_in_sample_sets` |
 | The command trains, diagnoses and cross-checks without printing document text | `test_command_trains_diagnoses_and_cross_checks_without_printing_document_text` |
 | A subclass model is scored per subclass and cross-checked by class | `test_command_scores_a_subclass_model_per_subclass_and_cross_checks_by_class` |
@@ -354,7 +356,9 @@ the class level; keeping retired documents in `select`. Added with the config fi
 (2026-12-05): a fixed word pattern; a fixed temperature grid; accepting an unknown training key;
 ignoring the config's floor; training with other settings than the config's; dropping the
 interval from the train print; an unbounded `out_of_fold_correct`; allowing `--out` over
-`--settings`.
+`--settings`. Regressions from the review bots, each red before its fix and green after: a
+vocabulary and IDF shared across folds; a repeated vocabulary word accepted from a model file;
+a class name holding `/`; the seen-label accuracy without its interval.
 
 ## Running
 

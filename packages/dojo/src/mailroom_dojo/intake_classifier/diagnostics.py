@@ -52,6 +52,7 @@ class Diagnostics:
     brier_calibrated: float | None
     unseen_label_documents: int
     accuracy_on_seen_labels: float | None
+    accuracy_on_seen_labels_ci: tuple[float, float] | None
     confusions: tuple[tuple[str, str, int], ...]
     by_group: tuple[GroupScore, ...]
     by_label: tuple[GroupScore, ...]
@@ -69,6 +70,9 @@ class Diagnostics:
             "brier_calibrated": self.brier_calibrated,
             "unseen_label_documents": self.unseen_label_documents,
             "accuracy_on_seen_labels": self.accuracy_on_seen_labels,
+            "accuracy_on_seen_labels_ci": (
+                None if self.accuracy_on_seen_labels_ci is None else list(self.accuracy_on_seen_labels_ci)
+            ),
             "confusions": [{"expected": e, "predicted": p, "count": c} for e, p, c in self.confusions],
             "by_group": [score.to_dict() for score in self.by_group],
             "by_label": [score.to_dict() for score in self.by_label],
@@ -108,6 +112,7 @@ def diagnose(
     n, correct = len(hits), sum(hits)
     seen = [hit for hit, truth in zip(hits, truths, strict=True) if truth in known]
     interval = wilson_ci(correct / n, n)
+    seen_interval = wilson_ci(sum(seen) / len(seen), len(seen)) if seen else None
     cells = Counter(
         (truth, prediction.label)
         for prediction, truth, hit in zip(predictions, truths, hits, strict=True)
@@ -130,6 +135,7 @@ def diagnose(
         brier_calibrated=brier_score((p.confidence, h) for p, h in zip(predictions, hits, strict=True)),
         unseen_label_documents=n - len(seen),
         accuracy_on_seen_labels=round(sum(seen) / len(seen), 6) if seen else None,
+        accuracy_on_seen_labels_ci=None if seen_interval is None else (seen_interval.lo, seen_interval.hi),
         confusions=tuple((expected, predicted, count) for (expected, predicted), count in ranked_cells),
         by_group=_scores([group_of(truth) for truth in truths], hits),
         by_label=_scores(list(truths), hits),
