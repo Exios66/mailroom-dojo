@@ -191,3 +191,57 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
 - [[syn-core-extraction-schemas]]: the v1 files, rules, code, reports and hand-off point at
   `main` (`5b481c0`); the four open defaults from #29 named; the round-one packet draft (#28).
 - [[syn-workspace-overview]]: all eight binding rules and the six label snapshots.
+
+## [2026-12-04] ingest | main after #27 and #33
+
+- Ref `origin/main` at `551bcad` (`git fetch origin main`, then `make wiki`).
+- The generator now keeps only the text of a relative Markdown link it quotes (the headers
+  #33 added to ADRs and plans carried about 70 that broke on wiki pages).
+- `make wiki` from `origin/main` at `551bcad`: 2 new source pages (the label roadmap
+  catalog README from #27, and the record and store plan at its archived path from #33,
+  replacing the page for its old path); the ADR, plan and test-strategy pages #33 edited
+  refreshed. Lint: 0 issues, no orphan pages; 160 pages. Safety scan: none.
+- [[syn-run-record]] and [[syn-requirements-map]] link the record and store plan at its
+  archived path; [[syn-run-record]] says it is finished and archived.
+- Open PRs listed from GitHub at about 05:50 UTC: #16, #17, #18, #32, #34, #35. `git
+  merge-tree` against `main`: #16, #32 and #35 conflict in `docs/adr/README.md` or
+  `docs/plans/README.md` since #33; #17, #18 and #34 merge cleanly.
+- [[syn-work-in-progress]]: the #27 row is gone; rows for #32, #34 and #35; #16 at
+  `aa68d12`; the first MAUD and CUAD plan branch marked as superseded by #35
+  (inferred); the prompts checkpoint branch superseded only if ADR-0018 is accepted (#32).
+
+## [2026-12-04] ingest | main after #64, #34, #53, #44 and #18
+
+- Ref `origin/main` at `5a056bf` (`git fetch origin main`, then `make wiki`); the last
+  ingest was at `551bcad`.
+- `make wiki`: 2 new source pages (the roadmap-trackers rule from #34 and the Mailroom MCP
+  gateway design from #44); the package, config, task, label and source pages refreshed to
+  `5a056bf` (#53's Dojo changes and #18's desk D2 and D3). Lint: 0 issues.
+- [[syn-review-desk]]: D2 and D3 done (#18). [[syn-workspace-overview]] names the
+  roadmap-trackers rule. [[syn-dojo]]: a G3 line (#53). [[syn-core-extraction-schemas]]: G3 done (#53); threshold task 1
+  is #61.
+- Open PRs listed from GitHub at about 09:20 UTC: #16, #17, #32, #35, #60, #61, #62, #63,
+  #65. `git merge-tree` against `main`: #16 conflicts in `docs/adr/README.md`, #35 in
+  `docs/plans/README.md`, #62 in `CLAUDE.md`, #60 in this wiki's work-in-progress page;
+  the rest merge cleanly. Against this refresh, #60 and #61 conflict in the
+  work-in-progress page.
+- [[syn-work-in-progress]]: rows for #18 and #44 gone (merged); rows added for #60, #61,
+  #62, #63 and #65; the earlier thresholds branch marked superseded by #61 (inferred).
+
+## [2026-12-04] ingest | main after #60
+
+- Ref `origin/main` at `44336b3` (`git fetch origin`, `git merge origin/main`, then `make wiki`).
+- `make wiki`: a source page for the predecessor lessons design; the dictionaries pages pick up
+  `review_cause_families`.
+- [[syn-work-in-progress]]: the #60 row gone (merged); rows added for #67 and #68 (stacked on
+  #61 and #67); heads refreshed for #16, #35 and #65 from GitHub at about 17:30 UTC.
+  `git merge-tree` against `main`: #16, #61, #67 and #68 conflict in this page; #62 in
+  `CLAUDE.md`; #67 and #68 also in Dojo docs; #17, #32, #35, #63 and #65 merge cleanly.
+
+## [2026-12-04] ingest | main after #65
+
+- Ref `origin/main` at `90651bc` (`git fetch origin`, `git merge origin/main`, then `make wiki`).
+- `make wiki`: pages pick up the stage contract checker `mailroom_common.contracts`, the
+  `legacy` contract under `config/contracts/` and `scripts/check_stage_contracts.py` (#65).
+- [[syn-work-in-progress]]: the #65 row gone (merged); rows added for #66 and #69; heads
+  refreshed for #16, #61, #67 and #68 from GitHub at about 19:15 UTC; #68 is no longer a draft.

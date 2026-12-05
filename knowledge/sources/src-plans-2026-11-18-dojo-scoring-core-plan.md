@@ -14,8 +14,8 @@ repo_path: docs/plans/2026-11-18-dojo-scoring-core-plan.md
 relations:
 - target: pkg-dojo
   type: documents
-  confidence: extracted
-  because: package named in the doc's title or first paragraph
+  confidence: inferred
+  because: package named in the doc's first lines, not its title or first paragraph
 - target: planned-engine
   type: mentions
   confidence: inferred
@@ -48,9 +48,9 @@ relations:
 
 # Plan: Dojo scoring core (project 3, chunk 1)
 
-Repository path: `docs/plans/2026-11-18-dojo-scoring-core-plan.md` (at `5b481c0`).
+Repository path: `docs/plans/2026-11-18-dojo-scoring-core-plan.md` (at `90651bc`).
 
-First paragraph: Date: 2026-11-18. Package: `packages/dojo` (`mailroom_dojo`). Branch: `claude/project-thread-fmjkqn`, built on the run-record branch (`claude/project-thread-h3rj4z`); the labels package is built on `claude/project-thread-pbvxf9` and lands separately.
+First paragraph: **Decision records:** ADR-0009.
 
 ## Links (evidence in the repository)
 
@@ -67,6 +67,7 @@ First paragraph: Date: 2026-11-18. Package: `packages/dojo` (`mailroom_dojo`). B
 - [[req-r7]] (requirement reference)
 - [[req-r8]] (requirement reference)
 - [[req-r9]] (requirement reference)
+- [[src-adr-0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring]] (markdown link, mentions ADR-0009)
 - [[src-packages-dojo-docs-score-changelog]] (backticked repo path)
 - [[src-plans-2026-11-18-dojo-scoring-port-inventory]] (backticked repo path)
 - [[src-plans-2026-12-03-core-extraction-schema-design]] (backticked repo path)

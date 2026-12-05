@@ -15,7 +15,7 @@ repo_path: .github/pull_request_template.md
 
 # .github/pull_request_template.md
 
-Repository path: `.github/pull_request_template.md` (at `5b481c0`).
+Repository path: `.github/pull_request_template.md` (at `90651bc`).
 
 First paragraph: - **What:** - **Why:** - **Decision needed:** none
 
@@ -23,3 +23,4 @@ First paragraph: - **What:** - **Why:** - **Decision needed:** none
 
 - [[req-r8]] (requirement reference)
 - [[src-claude-rules-file-organization]] (backticked repo path)
+- [[src-claude-rules-roadmap-trackers]] (backticked repo path)

@@ -60,5 +60,6 @@ Commit: `<short sha>`
 - [ ] Facts repeated on other pages were updated there too
 - [ ] Links and anchors resolve
 - [ ] Knowledge wiki: the page `.claude/rules/wiki-upkeep.md` names for this change is updated, or no wiki page is affected
+- [ ] Roadmap step: `<tracker #N and the step>`, not owned by another thread in its live-work table; on merge its tracker gets an entry (PR, squash sha, pinned links, gate evidence; `.claude/rules/roadmap-trackers.md`). Or: not a roadmap step
 - [ ] No session links or Claude Code footers in commits or this description
 - [ ] Squash-merge message drafted above

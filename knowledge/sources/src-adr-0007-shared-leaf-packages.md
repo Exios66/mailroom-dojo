@@ -2,7 +2,7 @@
 title: 'ADR-0007: Shared leaf packages: `common` and `dictionaries`'
 type: source
 created: '2026-11-18'
-updated: '2026-11-18'
+updated: '2026-12-04'
 status: draft
 author: llm
 generated: true
@@ -20,11 +20,11 @@ relations:
 
 # ADR-0007: Shared leaf packages: `common` and `dictionaries`
 
-Repository path: `docs/adr/0007-shared-leaf-packages.md` (at `5b481c0`).
+Repository path: `docs/adr/0007-shared-leaf-packages.md` (at `90651bc`).
 
 Status line: Accepted
 
-First paragraph: **Status:** Accepted **Date:** 2026-11-18 **Deciders:** JJB (request: build the shared libraries, tooling and dictionaries that keep the workspace clean and efficient)
+First paragraph: **Status:** Accepted **Date:** 2026-11-18 **Deciders:** JJB (request: build the shared libraries, tooling and dictionaries that keep the workspace clean and efficient) **Design:** the master design (R4, R9); `2026-11-18-workspace-port-design.md` (the shared leaves)
 
 ## Links (evidence in the repository)
 
@@ -32,3 +32,5 @@ First paragraph: **Status:** Accepted **Date:** 2026-11-18 **Deciders:** JJB (re
 - [[pkg-dictionaries]] (backticked repo path, names the package)
 - [[req-r4]] (requirement reference)
 - [[req-r9]] (requirement reference)
+- [[src-plans-2026-11-18-workspace-port-design]] (markdown link)
+- [[src-specs-2026-11-18-lean-rewrite-design]] (markdown link)

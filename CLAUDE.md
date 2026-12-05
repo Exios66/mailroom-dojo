@@ -24,6 +24,15 @@ reading widely: `knowledge/_meta/index.md`, the synthesis page for your area,
 The docs and code it points to win over it. Keeping it current is binding
 (`wiki-upkeep.md` below).
 
+**Roadmap trackers: #21 (core extraction schemas), #25 (label repair), #52 (scoring
+refactor) and #37 (MCP gateway); #45 is the evidence map.** Their issue bodies are the
+roadmap and the status of record. Before you start, read the tracker for your area and its
+"Live work: in progress, do not start" table; never start a step listed there, and claim
+yours before you start. When a step ships, record it on the tracker in the same session,
+with the evidence of the merged work (PR, squash sha, pinned links, gates with exit codes),
+and add it to #45. Work is not done
+until its tracker says so (`roadmap-trackers.md` below).
+
 **Project memory.** `.claude/project-memory.md` is the running catalog of the owner's
 standing preferences, rulings and their status, gotchas and work in flight. Read it at the
 start of every task, and update it in the PR that changes one of its lines (its last
@@ -48,6 +57,9 @@ tools must read them):
 - `label-work.md`: tiers (only a signed gold gate round makes gold), never sample or decide
   on the held-out split, label values and document text stay out of git, progress goes to
   the tracking issues (#21 schemas, #25 labels).
+- `roadmap-trackers.md`: read the step's roadmap tracker (#21, #25, #52 or #37) and its live-work table before you start; claim
+  your step's row before you start work and read it back; when it ships, tick it and add a dated entry with
+  the PR, squash sha, pinned links and gate evidence, and drop the row.
 - `parallel-work.md`: check open PRs (drafts too) and the tracker's live-work table before
   starting or pushing; never duplicate an owned step or push to another thread's branch;
   how to merge the files that conflict most.
@@ -69,7 +81,7 @@ files, is in `.claude/rules/file-organization.md`. Governance files (`.claude/`,
 ```bash
 make install                               # .venv with every package (dependency order) and the dev tools
 make test                                  # every package's suite and the workspace tests (make test-fast: -n auto, stop at first failure)
-make check                                 # lint, typecheck, spell, boundaries, layout, session-links, test: CI's order
+make check                                 # lint, typecheck, spell, boundaries, no-patch-layer, layout, session-links, test: CI's order
 PYTHONDONTWRITEBYTECODE=1 python -m pytest tools/governance/tests -q --import-mode=importlib -p no:cacheprovider   # guard and hook tests (not in make check)
 bash .circleci/check_no_session_links.sh   # the full session-link guard (fetches origin/main when on a branch)
 ```
@@ -96,7 +108,7 @@ output for the PR (`.claude/rules/evidence-contract.md`).
 
 **Lint, type and spelling gates** (owner decision, 2026-11-18): `make lint` (ruff check and
 format check), `make typecheck` (mypy `--strict`, only over the packages listed in
-`[tool.mypy] files`: today `common`, `dictionaries`, `scripts/` and `tests/`) and `make spell`
+`[tool.mypy] files`: today `common`, `dictionaries`, `engine`, `scripts/` and `tests/`) and `make spell`
 (codespell). Quote each one's exit code and last line. Claim only what ran: "ruff clean" and
 "mypy strict on <the listed packages>", never "type-safe" for a package mypy does not cover.
 
@@ -186,7 +198,7 @@ Not hook-enforced but equally binding: a committed label snapshot is never edite
   `README.md` layout map, `knowledge/_meta/log.md` and the work-in-progress page conflict
   in almost every PR (`.claude/rules/parallel-work.md`).
 - **Progress goes on the tracking issues** (#21, #25), by editing the body, not by
-  comment.
+  comment, with the evidence of shipped work (`.claude/rules/roadmap-trackers.md`).
 
 ## Subagents and skills
 

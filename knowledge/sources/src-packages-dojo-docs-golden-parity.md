@@ -20,7 +20,7 @@ relations:
 
 # Golden parity with the old Dojo
 
-Repository path: `packages/dojo/docs/golden-parity.md` (at `5b481c0`).
+Repository path: `packages/dojo/docs/golden-parity.md` (at `90651bc`).
 
 First paragraph: How `mailroom_dojo` proves it scores exactly like llm-dojo-scoring 0.30.1 (commit `23f8234c`), how the fixtures are made, and the old classification behaviours kept on purpose. Scalar-layer parity (task A) is described in `score-changelog.md` and `docs/test-strategy-dojo-core.md`.
 

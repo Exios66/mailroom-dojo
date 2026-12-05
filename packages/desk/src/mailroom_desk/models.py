@@ -36,8 +36,18 @@ of the payload models below, chosen by its ``action``. An episode (the review ev
 document since its last non-review event) is opened by ``enqueue`` or ``reopen``; both
 carry the full routing (causes, rule, priority, SLA, queue, policy hash). ``assign``,
 ``claim``, ``release``, ``escalate`` and ``defer`` change the case and keep it in the queue.
-A resolution is the document's next non-review event (Task D2), so it is not a payload here.
 Free text never goes in a payload: notes and corrections are ``human_correction`` blobs.
+
+Resolutions
+-----------
+A resolution is the document's next non-review event, so it is not a ``ReviewPayload``.
+``approve_as_is``, ``correct`` and ``reclassify`` are a ``kind="output"`` event and
+``reject`` a ``kind="decision"`` event (cause: the reject reason token); both carry
+``decision={resolution, route}``, a ``ResolutionPayload`` and, as their only output, the
+``human_correction`` blob (``mailroom-desk/correction/v1``, see ``Desk.resolve``). The
+reviewer's verdicts are a ``Correction``: per-field verdicts in the labels review shape
+(``{field, verdict: accept|correct, entry: {value, evidence?, absent?}, note?}``) and the
+class decision. Every value, evidence quote and note stays in the blob.
 """
 
 from __future__ import annotations
@@ -53,25 +63,35 @@ from pydantic import (
     BeforeValidator,
     ConfigDict,
     Field,
+    JsonValue,
     StringConstraints,
     TypeAdapter,
 )
 
+from mailroom_record.hashing import canonical_json
 from mailroom_record.models import BlobRef, Event
 
 __all__ = [
     "ACTIONS",
     "CASE_STATUSES",
+    "CORRECTION_SCHEMA",
     "PRIORITIES",
+    "RESOLUTIONS",
+    "ROUTE_OF",
     "RUN_CHAIN",
     "AssignPayload",
     "CaseState",
     "ClaimPayload",
+    "ClassDecision",
+    "Correction",
     "DeferPayload",
     "EnqueuePayload",
     "EscalatePayload",
+    "FieldEntry",
+    "FieldVerdict",
     "ReleasePayload",
     "ReopenPayload",
+    "ResolutionPayload",
     "ReviewPayload",
     "ReviewRequest",
     "ReviewerRef",
@@ -80,6 +100,7 @@ __all__ = [
     "is_ref",
     "is_token",
     "parse_payload",
+    "parse_resolution",
     "parse_ts",
     "priority_rank",
 ]
@@ -99,6 +120,18 @@ OPENING_ACTIONS: frozenset[str] = frozenset({"enqueue", "reopen"})
 
 Priority = Literal["high", "normal", "low"]
 PRIORITIES: tuple[str, ...] = ("high", "normal", "low")  # most urgent first
+
+Resolution = Literal["approve_as_is", "correct", "reclassify", "reject"]
+RESOLUTIONS: tuple[str, ...] = ("approve_as_is", "correct", "reclassify", "reject")
+#: The route (the disposition the engine acts on, Task D4) each resolution records.
+ROUTE_OF: dict[str, str] = {
+    "approve_as_is": "archive",
+    "correct": "archive",
+    "reclassify": "reextract",
+    "reject": "reject",
+}
+#: The schema of the ``human_correction`` blob a resolution writes.
+CORRECTION_SCHEMA = "mailroom-desk/correction/v1"
 
 CaseStatus = Literal["open", "assigned", "claimed", "deferred", "resolved"]
 CASE_STATUSES: tuple[str, ...] = ("open", "assigned", "claimed", "deferred", "resolved")
@@ -130,6 +163,21 @@ def is_ref(value: object) -> bool:
 def _check_ref(value: str) -> str:
     if not is_ref(value):
         raise ValueError("not a reference (ASCII letters, digits and _ . : - /, at most 128 characters)")
+    return value
+
+
+def _check_name(value: str) -> str:
+    """A profile name (class or field): non-empty, no surrounding blanks, the rule of
+    ``mailroom_labels.profile`` (which sets no length limit), so every name a profile
+    defines can be decided on. Whether the name is in the profile is ``check_correction``'s."""
+    if value == "" or value.strip() != value:
+        raise ValueError("not a name (non-empty, no surrounding blanks)")
+    return value
+
+
+def _check_json(value: Any) -> Any:
+    """A value the record can store as canonical JSON (no NaN or infinity)."""
+    canonical_json({"value": value})
     return value
 
 
@@ -187,10 +235,14 @@ Hours = Annotated[float, Field(gt=0, le=24 * 366, allow_inf_nan=False)]
 Confidence = Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]
 Tokens = Annotated[tuple[Token, ...], BeforeValidator(_as_tuple), AfterValidator(_unique)]
 Blobs = Annotated[tuple[BlobRef, ...], BeforeValidator(_as_tuple)]
+Name = Annotated[str, AfterValidator(_check_name)]
+Json = Annotated[JsonValue, AfterValidator(_check_json)]
 
 
 class _Frozen(BaseModel):
-    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+    # hide_input_in_errors: a payload or correction may carry document or reviewer text,
+    # and a ValidationError would otherwise print the rejected input.
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True, hide_input_in_errors=True)
 
 
 class ReviewerRef(_Frozen):
@@ -262,6 +314,8 @@ class ReopenPayload(Routing):
     action: Literal["reopen"]
     actor: ReviewerRef
     reason: Token | None = None
+    class_hint: Ref | None = None
+    confidence_hint: Confidence | None = None
 
 
 class AssignPayload(_Frozen):
@@ -344,6 +398,89 @@ def parse_payload(payload: Any) -> Any:
     return _PAYLOAD.validate_python(payload, strict=True)
 
 
+# --- resolutions --------------------------------------------------------------------
+
+
+class FieldEntry(_Frozen):
+    """A field's value as the reviewer confirmed or corrected it (the labels review entry).
+
+    ``absent`` is the reason the document documents no value (then ``value`` is ``None``);
+    ``evidence`` is a quote from the document. Both are free text: blob only.
+    """
+
+    value: Json
+    evidence: str | None = None
+    absent: str | None = None
+
+    def as_entry(self) -> dict[str, Any]:
+        """The labels review ``entry``: ``value`` always, ``evidence`` and ``absent`` when set."""
+        out: dict[str, Any] = {"value": self.value}
+        if self.evidence is not None:
+            out["evidence"] = self.evidence
+        if self.absent is not None:
+            out["absent"] = self.absent
+        return out
+
+
+class FieldVerdict(_Frozen):
+    """One field the reviewer looked at: ``accept`` (the shown value is right) or ``correct``
+    (``entry`` is the right value). ``note`` is free text (blob only)."""
+
+    field: Name
+    verdict: Literal["accept", "correct"]
+    entry: FieldEntry
+    note: str | None = None
+
+    def as_row(self) -> dict[str, Any]:
+        """The labels review shape ``{field, verdict, entry, note?}``."""
+        out: dict[str, Any] = {"field": self.field, "verdict": self.verdict, "entry": self.entry.as_entry()}
+        if self.note is not None:
+            out["note"] = self.note
+        return out
+
+
+class ClassDecision(_Frozen):
+    """The reviewer's class decision: ``accept`` the shown class or ``correct`` it to
+    ``value`` (a class of the client profile)."""
+
+    verdict: Literal["accept", "correct"]
+    value: Name
+
+
+class Correction(_Frozen):
+    """What the reviewer decided, as given to ``Desk.resolve``.
+
+    ``fields`` lists every field the reviewer confirmed or corrected; a field not listed
+    is not confirmed (nothing is confirmed by omission). ``doc_class`` is the class
+    decision (required when ``fields`` is not empty: the fields are checked against that
+    class). ``note`` is a free-text note on the whole case. All of it goes to the blob.
+    """
+
+    doc_class: ClassDecision | None = None
+    fields: Annotated[tuple[FieldVerdict, ...], BeforeValidator(_as_tuple)] = ()
+    note: str | None = None
+
+
+class ResolutionPayload(_Frozen):
+    """The payload of a resolution event: who resolved, how, through which client, against
+    which profile, and on which case version. No free text (the correction is a blob)."""
+
+    action: Literal["resolve"]
+    reviewer: ReviewerRef
+    resolution: Resolution
+    route: Token
+    client_ref: Ref | None = None
+    profile_hash: Sha256
+    case_seq: Annotated[int, Field(ge=0)]
+    fields_accepted: Annotated[int, Field(ge=0)]
+    fields_corrected: Annotated[int, Field(ge=0)]
+
+
+def parse_resolution(payload: Any) -> ResolutionPayload:
+    """Validate a resolution event's payload (``pydantic.ValidationError`` when it is not one)."""
+    return ResolutionPayload.model_validate(payload, strict=True)
+
+
 # --- the fold result ----------------------------------------------------------------
 
 
@@ -414,12 +551,13 @@ class CaseState(BaseModel):
 
 
 def due(start: datetime, hours: float) -> datetime:
-    """``start`` plus ``hours`` (finite, positive), saturating at ``END_OF_TIME``: a start
-    near 9999-12-31 never raises ``OverflowError`` (the fold lists such a case as an
-    anomaly)."""
+    """``start`` plus ``hours`` (finite, positive) of elapsed time, in UTC, saturating at
+    ``END_OF_TIME``: a start near 9999-12-31 never raises ``OverflowError`` (the fold lists
+    such a case as an anomaly). Counted in UTC because adding within a local zone ignores
+    ``fold``: in a DST fall-back hour it can land before ``start``."""
     if not math.isfinite(hours):
         raise ValueError("hours must be finite")
     try:
-        return start + timedelta(hours=hours)
+        return start.astimezone(UTC) + timedelta(hours=hours)
     except OverflowError:
         return END_OF_TIME

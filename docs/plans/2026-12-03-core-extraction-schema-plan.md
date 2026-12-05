@@ -4,6 +4,8 @@
 
 > **Amended 2026-12-03.** `2026-12-03-gold-gate-and-subclass-schemas-design.md` changes steps 0.1, 3 and 4: schema files become per-class and per-subclass lineages, the `staged` rc.19 snapshot is imported, and admission reads gold and ground truth. Do not build steps 3 and 4 from this plan alone; the gold gate build plan (to follow) restates them. See `docs/plans/README.md` for what is current.
 
+> **Update 2026-12-04.** Every integration call is now decided by the owner, and the integration's section 11 lists the later scoring requirements: subclass-only fields stay out of every class core (owner, 2026-12-04); F15 (Q9) is decided but not built, since `main`'s evidence counts still pool every split until the code change the MAUD and CUAD plan schedules (after PR #35 merges); and a key field is a field of the document's effective schema (core plus subclass) with valued gold or ground truth (Q4's "gold" read under ADR-0011; a reading, not an owner call).
+
 Date: 2026-12-03. Design: `docs/plans/2026-12-03-core-extraction-schema-design.md` (approved by
 the owner on 2026-12-03, every threshold in it provisional). Serves R2, R4, R6, R8 and R9 of
 `docs/specs/2026-11-18-lean-rewrite-design.md`. Packages: `packages/labels/` (`mailroom_labels`)
@@ -14,6 +16,14 @@ The owner's request (2026-12-03), in summary: build the workspace from a small c
 schema chosen from its own label evidence, and grow it one field at a time through a measured,
 recorded admission gate. Every number the design names (30 and 10 valued, 15 and 8, 0.90, 0.80,
 -0.02) is a placeholder until the threshold-method design sets it ("Next design", below).
+
+**Integration (2026-12-03, proposed, for the owner; F15 and F16 decided by the owner on 2026-12-03 as proposed, Q9 and Q10):** `docs/plans/2026-12-03-design-integration.md` ties this plan to the engine
+plan and the threshold method: the specialist asks for exactly the run's schema version, a
+"key field" for the threshold method's `missed_key_field` cost is a field of that version with
+valued gold, and the first baseline run serves both the fit and the admissions (its section 6).
+Its section 10 adds review findings for this plan: F15 (held-out labels in the evidence counts,
+Q9), F16 (the core's admission bar, Q10), F17 (the admission log's tip and evictions, step 3) and
+F18 (the coverage byte-identity check in step 0.1).
 
 ## Goal
 
@@ -370,6 +380,11 @@ offline depends on a local EDA checkout at `aed84818` and the pinned Hub files
 Whether the design's proposed v1 survives re-derivation is unknown until step 1 runs.
 
 ## Next design: the threshold method
+
+**Update 2026-12-03:** that design now exists, approved by the owner with provisional costs:
+`docs/plans/2026-12-03-threshold-method-design.md`, built by
+`docs/plans/2026-12-03-threshold-method-plan.md`. The numbers below stay provisional until its
+fit and the owner's choices set them.
 
 Every number the system decides with (the evidence rules, the admission bars and cost budget,
 and later the routing and confidence thresholds) is still a placeholder. The next design is the

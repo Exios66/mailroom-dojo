@@ -2,7 +2,7 @@
 title: 'File organization: a tree anyone can find their way through'
 type: source
 created: '2026-12-03'
-updated: '2026-12-03'
+updated: '2026-12-04'
 status: draft
 author: llm
 generated: true
@@ -15,7 +15,7 @@ repo_path: .claude/rules/file-organization.md
 
 # File organization: a tree anyone can find their way through
 
-Repository path: `.claude/rules/file-organization.md` (at `5b481c0`).
+Repository path: `.claude/rules/file-organization.md` (at `90651bc`).
 
 First paragraph: This workspace will keep growing, much of it written by agents. It stays maintainable only if a person can find any piece of code, config or documentation quickly, whether they have worked here for months or opened the repository today. So every agent keeps the file tree tidy, logically nested and documented as part of the work, not as a later clean-up. This rule binds every agent that adds, moves, renames or deletes a file. It builds on R9 (`docs/specs/2026-11-18-lean-rewrite-design.md`)...
 
@@ -24,6 +24,7 @@ First paragraph: This workspace will keep growing, much of it written by agents.
 - [[pkg-dojo]] (names the package)
 - [[pkg-labels]] (names the package)
 - [[req-r9]] (requirement reference)
+- [[src-adr-readme]] (backticked repo path)
 - [[src-agents]] (backticked repo path)
 - [[src-claude]] (backticked repo path)
 - [[src-claude-agents-pre-pr-reviewer]] (backticked repo path)
@@ -33,5 +34,6 @@ First paragraph: This workspace will keep growing, much of it written by agents.
 - [[src-claude-rules-wiki-upkeep]] (backticked repo path)
 - [[src-file-organization-log]] (backticked repo path)
 - [[src-glossary]] (backticked repo path)
+- [[src-plans-readme]] (backticked repo path)
 - [[src-readme]] (backticked repo path)
 - [[src-specs-2026-11-18-lean-rewrite-design]] (backticked repo path)

@@ -2,7 +2,7 @@
 title: The run record and its guarantees
 type: synthesis
 created: '2026-12-03'
-updated: '2026-12-03'
+updated: '2026-12-04'
 status: draft
 author: llm
 summary: The append-only, hash-chained run record (mailroom_record) and the guarantees its ADRs fix.
@@ -17,7 +17,7 @@ sources:
 - "[[src-adr-0004-storage-formats]]"
 - "[[src-adr-0005-schema-versions-and-read-time-upgrades]]"
 - "[[src-adr-0006-importing-sandbox-runs]]"
-- "[[src-plans-2026-11-18-record-and-store-plan]]"
+- "[[src-plans-archive-2026-11-18-record-and-store-plan]]"
 relations:
 - target: req-r4
   type: serves
@@ -35,11 +35,12 @@ relations:
 
 # The run record and its guarantees
 
-Drafted by an agent from the committed docs at `bbe0d05`; not reviewed by a person.
+Drafted by an agent from the committed docs at `bbe0d05`, with the plan's archived path
+repaired at `551bcad`; not reviewed by a person.
 
 [[pkg-record]] is one append-only, hash-chained run record with a content-addressed blob
 store and a rebuildable index; it imports nothing from the other packages
-([[src-packages-record-readme]]). Its plan is [[src-plans-2026-11-18-record-and-store-plan]]
+([[src-packages-record-readme]]). Its plan, finished and archived since #33, is [[src-plans-archive-2026-11-18-record-and-store-plan]]
 and its test matrix [[src-test-strategy-record]]. The guarantees, each from an accepted ADR:
 
 1. **The log is the only truth** ([[src-adr-0001-event-log-is-the-only-truth]]). The SQLite
@@ -67,7 +68,7 @@ and its test matrix [[src-test-strategy-record]]. The guarantees, each from an a
 These guarantees are what the desk ([[syn-review-desk]]) and the Dojo ([[syn-dojo]]) build
 on. No record ADR (0001 to 0006) names a requirement, and no ADR states a "Serves" line
 (see [[syn-requirements-map]]). Inferred: they serve R4, R7 and R8, the three requirements the record
-plan they implement spells out for project 1 ([[src-plans-2026-11-18-record-and-store-plan]]:
+plan they implement spells out for project 1 ([[src-plans-archive-2026-11-18-record-and-store-plan]]:
 a domain-free record, floor replay through the importer, tests that detect every failure).
 The spec's requirements table also lists the record under R4, R7 and R10 (decision events).
 These three links are the page's `relations`, marked `inferred`; they are named here without

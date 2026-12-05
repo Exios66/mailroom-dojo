@@ -1,28 +1,28 @@
 ---
 title: Record and Store Implementation Plan (project 1 of 6)
 type: source
-created: '2026-11-18'
-updated: '2026-11-18'
+created: '2026-12-04'
+updated: '2026-12-04'
 status: draft
 author: llm
 generated: true
 tags:
 - repo-doc
 - docs
-bibkey: mailroomdojo-2026-plans-2026-11-18-record-and-store-plan
-repo_path: docs/plans/2026-11-18-record-and-store-plan.md
+bibkey: mailroomdojo-2026-plans-archive-2026-11-18-record-and-store-plan
+repo_path: docs/plans/archive/2026-11-18-record-and-store-plan.md
 relations:
 - target: pkg-record
   type: documents
-  confidence: extracted
-  because: package named in the doc's title or first paragraph
+  confidence: inferred
+  because: package named in the doc's first lines, not its title or first paragraph
 ---
 
 # Record and Store Implementation Plan (project 1 of 6)
 
-Repository path: `docs/plans/2026-11-18-record-and-store-plan.md` (at `5b481c0`).
+Repository path: `docs/plans/archive/2026-11-18-record-and-store-plan.md` (at `90651bc`).
 
-First paragraph: **Goal:** Build the `mailroom_record` package: one append-only, hash-chained run record with a content-addressed blob store, a rebuildable index, seal, verify, trace, pack and prune, plus an importer that turns today's sandbox run folders into records.
+First paragraph: **Decision records:** ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0005, ADR-0006.
 
 ## Links (evidence in the repository)
 
@@ -39,6 +39,13 @@ First paragraph: **Goal:** Build the `mailroom_record` package: one append-only,
 - [[req-r6]] (requirement reference)
 - [[req-r7]] (requirement reference)
 - [[req-r8]] (requirement reference)
+- [[src-adr-0001-event-log-is-the-only-truth]] (markdown link, mentions ADR-0001)
+- [[src-adr-0002-per-document-hash-chains-and-chained-seals]] (markdown link, mentions ADR-0002)
+- [[src-adr-0003-content-addressed-blobs-with-tombstones]] (markdown link, mentions ADR-0003)
+- [[src-adr-0004-storage-formats]] (markdown link, mentions ADR-0004)
+- [[src-adr-0005-schema-versions-and-read-time-upgrades]] (markdown link, mentions ADR-0005)
+- [[src-adr-0006-importing-sandbox-runs]] (markdown link, mentions ADR-0006)
 - [[src-plans-readme]] (backticked repo path)
+- [[src-readme]] (backticked repo path)
 - [[src-specs-2026-11-18-lean-rewrite-design]] (backticked repo path)
 - [[src-test-strategy-record]] (backticked repo path)
