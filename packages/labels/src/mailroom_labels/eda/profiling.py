@@ -16,8 +16,9 @@ The approach is the standard explore-data profile, applied to label cells rather
   - ``placeholder``: valued cells holding a stand-in for "no value" (``placeholder_values``);
   - ``near_constant``: the dominant share reaches the evidence rules' ``near_constant`` bar;
   - ``format_inconsistent``: a field of a type named in ``format_types`` (date, money and id)
-    whose most common value shape covers less than ``format_min_dominant_shape`` of its valued cells (a shape maps digits to ``9``
-    and letters to ``a``, runs collapsed: our own token, never the value);
+    whose most common value shape covers less than ``format_min_dominant_shape`` of its valued
+    cells (a shape maps digits to ``9`` and letters to ``a``, runs collapsed: our own token,
+    never the value);
   - ``presence_contradiction``: a cell marked populated with an empty value, or marked absent
     with a value;
   - ``never_valued``: no valued cell at all;

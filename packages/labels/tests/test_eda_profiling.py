@@ -2,8 +2,9 @@
 
 Guards: a share lands in its band at the edges; each quality flag fires on the cells it names
 and only there (a presence contradiction either way: populated but empty, or absent with a
-value); only the field types the settings name get a format check; completeness counts only the subclasses that offer a field, in its numerator too; a value never
-appears in a profile, only its token (with a positive control that the token is there).
+value); only the field types the settings name get a format check; completeness counts only
+the subclasses that offer a field, in its numerator too; a value never appears in a profile,
+only its token (with a positive control that the token is there).
 """
 
 from __future__ import annotations
@@ -132,7 +133,12 @@ def test_a_presence_contradiction_is_counted_in_both_directions(
 ) -> None:
     data = eda_data([("D1", "k", "a", "dev", {"f": cell})], {"k": {"f": ("name", None)}})
     (row,) = field_profile(
-        data, "k", bands=EDGES, placeholders=frozenset(), near_constant=0.9, format_min_dominant_shape=0.9,
+        data,
+        "k",
+        bands=EDGES,
+        placeholders=frozenset(),
+        near_constant=0.9,
+        format_min_dominant_shape=0.9,
         format_types=FORMAT_TYPES,
     )
     assert row["presence_contradictions"] == contradictions
@@ -154,7 +160,12 @@ def test_completeness_counts_only_valued_cells_on_offering_subclasses() -> None:
     docs += [(f"B{i}", "k", "b", "dev", {"only_a": f"y{i}"}) for i in range(3)]
     data = eda_data(docs, {"k": {"only_a": ("name", ("a",))}})
     (row,) = field_profile(
-        data, "k", bands=EDGES, placeholders=frozenset(), near_constant=0.9, format_min_dominant_shape=0.9,
+        data,
+        "k",
+        bands=EDGES,
+        placeholders=frozenset(),
+        near_constant=0.9,
+        format_min_dominant_shape=0.9,
         format_types=FORMAT_TYPES,
     )
     assert (row["completeness"], row["band"]) == (0.5, "<80%")
@@ -168,7 +179,12 @@ def test_a_profile_shows_value_tokens_never_values() -> None:
         {"k": {"clean": ("name", None)}},
     )
     rows = field_profile(
-        data, "k", bands=EDGES, placeholders=frozenset(), near_constant=0.9, format_min_dominant_shape=0.9,
+        data,
+        "k",
+        bands=EDGES,
+        placeholders=frozenset(),
+        near_constant=0.9,
+        format_min_dominant_shape=0.9,
         format_types=FORMAT_TYPES,
     )
     text = json.dumps(rows)
