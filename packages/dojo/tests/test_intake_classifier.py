@@ -221,7 +221,8 @@ def test_folds_are_a_balanced_sha256_order_of_the_seed_and_index() -> None:
 def test_a_document_never_shapes_the_features_of_its_own_out_of_fold_score() -> None:
     """Regression (#88 review): the vocabulary and IDF were built from every training text, so a
     document's own words entered the features its out-of-fold model scored it with. Built per
-    fold, a word only that document holds cannot change its out-of-fold logits."""
+    fold, a word only that document holds cannot change its out-of-fold logits, and only the
+    documents outside its fold (as dealt by ``_fold_assignment``) shape its score."""
     texts, labels = _corpus(45, seed=3)
     names = sorted(set(labels))
     y = np.array([names.index(label) for label in labels])
@@ -231,6 +232,14 @@ def test_a_document_never_shapes_the_features_of_its_own_out_of_fold_score() -> 
     changed = [*tokens[:-1], [*tokens[-1], "zzyzx", "zzyzx", "qwerty"]]  # words in no other document
     after = _out_of_fold_logits(changed, y, len(names), settings)
     assert np.allclose(after[-1], before[-1])
+    # The folds are the ones _fold_assignment deals: flipping the label of a document in the
+    # first document's fold leaves its out-of-fold score alone; any other document moves it.
+    fold = _fold_assignment(len(tokens), settings.folds, settings.seed)
+    for other in range(1, 10):
+        flipped = y.copy()
+        flipped[other] = (y[other] + 1) % len(names)
+        unchanged = np.allclose(_out_of_fold_logits(tokens, flipped, len(names), settings)[0], before[0])
+        assert unchanged == (fold[other] == fold[0]), other
 
 
 def test_out_of_fold_accuracy_carries_its_wilson_interval_and_count() -> None:
