@@ -26,6 +26,13 @@ Every notable change to this workspace, newest first. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **labels:** The evidence bars and family member eligibility are sized on the pool,
+  calibration and dev documents only, as the pooled counts already were; four corporate
+  record subclass fields clear `too_little_truth`, and `officer_title` gets a provisional
+  field contract. ([#93](https://github.com/Exios66/mailroom-dojo/pull/93))
+
 ## [0.0.1] - 2026-12-05
 
 The first pre-release. It collects the groundwork of the lean Mailroom rewrite from the
