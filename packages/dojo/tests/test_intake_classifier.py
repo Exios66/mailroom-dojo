@@ -6,7 +6,10 @@ Every document here is synthetic: made-up words per class, never dataset text.
 from __future__ import annotations
 
 import json
+import math
 import random
+import re
+from collections import Counter
 from dataclasses import replace
 from pathlib import Path
 
@@ -25,14 +28,16 @@ from mailroom_dojo.intake_classifier import (
     train_classifier,
 )
 from mailroom_dojo.intake_classifier import command as intake_command
+from mailroom_dojo.intake_classifier.disagreement import class_vote
 from mailroom_dojo.intake_classifier.inputs import (
     Document,
     read_documents,
     read_settings,
+    read_sorter_answers,
     refuse_held_out_ids,
     select,
 )
-from mailroom_dojo.intake_classifier.model import _out_of_fold_logits, tokenize
+from mailroom_dojo.intake_classifier.model import _fit_temperature, _out_of_fold_logits, tokenize
 from mailroom_dojo.statistics.bootstrap import wilson_ci
 
 CONFIG = Path(__file__).resolve().parents[3] / "config" / "intake-classifier.yaml"
@@ -224,6 +229,59 @@ def test_the_temperature_grid_comes_from_the_settings() -> None:
     assert 3.0 <= train_classifier(texts, labels, narrow).temperature <= 3.5
 
 
+def test_temperature_ties_go_to_the_first_lowest_grid_value() -> None:
+    """Zero logits fit every temperature equally well; the documented tie rule keeps the first."""
+    assert _fit_temperature(np.zeros((4, 2)), np.array([0, 1, 0, 1]), (0.5, 1.0, 2.0)) == 0.5
+
+
+def test_predict_scores_from_the_model_s_own_idf_weights_bias_and_temperature() -> None:
+    """One document scored by hand from the model's fields: log-scaled counts times IDF,
+    L2-normalised, times the weights plus the bias; calibrated at the model's temperature and
+    raw at temperature 1."""
+    texts, labels = _corpus(45, seed=3)
+    model = replace(train_classifier(texts, labels, FAST), temperature=2.5)
+    assert len(set(model.idf)) > 1  # the IDF weights differ, so ignoring them moves the score
+    counts = Counter(re.findall("[a-z]{2,}", texts[0].lower()))
+    weighted = [math.log1p(counts[word]) * idf for word, idf in zip(model.vocabulary, model.idf, strict=True)]
+    norm = math.sqrt(sum(value * value for value in weighted))
+    logits = [
+        sum(value / norm * row[c] for value, row in zip(weighted, model.weights, strict=True)) + model.bias[c]
+        for c in range(len(model.labels))
+    ]
+
+    def softmax(scores: list[float]) -> list[float]:
+        top = max(scores)
+        exp = [math.exp(score - top) for score in scores]
+        return [value / sum(exp) for value in exp]
+
+    calibrated = softmax([logit / 2.5 for logit in logits])
+    raw = softmax(logits)
+    best = max(range(len(logits)), key=lambda c: calibrated[c])
+    prediction = model.predict([texts[0]])[0]
+    assert prediction.label == model.labels[best]
+    assert prediction.confidence == pytest.approx(calibrated[best], rel=1e-9)
+    assert prediction.raw_confidence == pytest.approx(raw[best], rel=1e-9)
+    expected = dict(zip(model.labels, calibrated, strict=True))
+    assert dict(prediction.ranked) == pytest.approx(expected, rel=1e-9)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"max_chars": 60}, {"vocab_size": 4}, {"l2": 0.5}, {"steps": 20}],
+    ids=["max_chars", "vocab_size", "l2", "steps"],
+)
+def test_each_training_setting_changes_the_trained_model(change) -> None:
+    """A setting the code ignored would leave the model the same; each one must move it."""
+    texts, labels = _corpus(45, seed=3)
+    base = _settings(min_doc_freq=1, steps=50, folds=3)
+
+    def fitted(settings: ClassifierSettings) -> tuple[object, ...]:
+        model = train_classifier(texts, labels, settings)
+        return (model.vocabulary, model.idf, model.weights, model.bias)
+
+    assert fitted(replace(base, **change)) != fitted(base)
+
+
 # --- the settings file -------------------------------------------------------------------------
 
 
@@ -281,6 +339,10 @@ def test_diagnostics_count_hits_unseen_labels_groups_and_confusions() -> None:
     assert [(g.group, g.correct, g.total) for g in report.by_group] == [("c", 1, 4), ("e", 2, 2)]
     assert [(g.group, g.correct, g.total) for g in report.by_label][:2] == [("c/new", 0, 1), ("c/x", 1, 2)]
     assert report.confusions == (("c/new", "c/x", 1), ("c/x", "c/y", 1), ("c/y", "c/x", 1))
+    capped = diagnose(predictions, truths, ["c/x", "c/y", "e/m"], top_k=2, confusions=2)
+    assert capped.confusions == report.confusions[:2]
+    # Brier on the calibrated confidences: (0.1² + 0.6² + 0.7² + 0.5² + 0.2² + 0.1²) / 6.
+    assert report.brier_calibrated == pytest.approx(1.16 / 6, abs=1e-6)
     assert report.ece_raw is not None and report.ece_calibrated is not None
     assert report.ece_calibrated < report.ece_raw  # the raw confidences here are the overconfident ones
     assert report.accuracy_ci is not None and report.accuracy_ci[0] < 0.5 < report.accuracy_ci[1]
@@ -315,8 +377,18 @@ def test_disagreement_flags_by_class_with_confidence_floor_and_counts_what_flags
         1,
     )
     labelled = report.to_dict()["labelled"]
+    # By hand: 5 labelled, 3 sorter errors (d1, d2, d4), so 2 right (d3, d5); d1 caught, d3 a
+    # false alarm among the right answers, d4 a silent miss among all labelled documents.
+    assert labelled["n"] == 5
+    assert {name: (block["count"], block["n"]) for name, block in labelled.items() if name != "n"} == {
+        "sorter_accuracy": (2, 5),
+        "errors_caught": (1, 3),
+        "false_alarms": (1, 2),
+        "flag_precision": (1, 2),
+        "silent_misses": (1, 5),
+    }
     assert labelled["errors_caught"]["rate"] == pytest.approx(1 / 3)
-    assert labelled["flag_precision"]["rate"] == pytest.approx(0.5)
+    assert labelled["false_alarms"]["rate"] == pytest.approx(0.5)
 
 
 def test_disagreement_refuses_unpaired_documents_unless_allowed_and_needs_every_label() -> None:
@@ -352,6 +424,8 @@ def test_disagreement_reads_a_subclass_model_by_its_class_mass_not_its_top_subcl
     )
     report = disagreement_report({"d1": leaning}, {"d1": "correspondence"}, min_confidence=0.0)
     assert (report.agreed, report.flagged_ids) == (0, ("d1",))  # contract holds 0.60 of the mass
+    tied = Prediction("b/x", 0.4, 0.4, (("b/x", 0.4), ("a/y", 0.4), ("c/z", 0.2)))
+    assert class_vote(tied) == ("b", 0.4)  # a tie goes to the class of the higher-ranked label
 
 
 def test_disagreement_floor_is_inclusive_and_unpaired_counts_both_sides() -> None:
@@ -366,15 +440,33 @@ def test_disagreement_floor_is_inclusive_and_unpaired_counts_both_sides() -> Non
 # --- held-out stays out ------------------------------------------------------------------------
 
 
-def test_a_class_name_holding_the_subclass_separator_is_refused(tmp_path) -> None:
-    """Regression (#88 review): a class named with ``/`` would make a class-level model read as a
-    subclass model, so its checks would score labels it never trained on."""
-    docs = tmp_path / "docs.jsonl"
-    row = {"document_id": "d0", "doc_class": "a/b", "doc_subclass": "t", "doc_text": "x"}
-    docs.write_text(json.dumps(row) + "\n", encoding="utf-8")
-    with pytest.raises(ConfigError, match="separator") as refused:
-        read_documents(docs, {"d0": "pool"}, frozenset())
-    assert "a/b" not in str(refused.value)
+DOC_ROW = {"document_id": "DOC-0001", "doc_class": "contract", "doc_subclass": "t", "doc_text": "x"}
+SORTER_ROW = {"document_id": "DOC-0001", "doc_class": "contract"}
+
+
+@pytest.mark.parametrize(
+    ("reader", "rows", "message", "hidden"),
+    [
+        ("docs", [DOC_ROW, DOC_ROW], "given twice", "DOC-0001"),
+        ("sorter", [SORTER_ROW, SORTER_ROW], "given twice", "DOC-0001"),
+        # Regression (#88 review): a class named with ``/`` would make a class-level model read
+        # as a subclass model, so its checks would score labels it never trained on.
+        ("docs", [{**DOC_ROW, "doc_class": "a/b"}], "separator", "a/b"),
+    ],
+    ids=["docs-duplicate-id", "sorter-duplicate-id", "docs-class-separator"],
+)
+def test_an_input_row_that_does_not_fit_is_refused_by_row_never_by_value(
+    tmp_path, reader, rows, message, hidden
+) -> None:
+    path = tmp_path / "rows.jsonl"
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    with pytest.raises(ConfigError, match=message) as refused:
+        if reader == "docs":
+            read_documents(path, {"DOC-0001": "pool"}, frozenset())
+        else:
+            read_sorter_answers(path)
+    assert refused.value.context["row"] == len(rows)
+    assert hidden not in str(refused.value)
 
 
 def test_held_out_documents_are_never_selected_or_accepted() -> None:
@@ -524,6 +616,29 @@ def test_command_names_the_bad_input(tmp_path, capsys, argv_tail, message) -> No
         status = exit_.code
     assert status == 2
     assert message in capsys.readouterr().err
+
+
+def test_command_honours_out_top_k_and_allow_unpaired(tmp_path, capsys) -> None:
+    """``--out`` writes exactly the printed report, ``--top-k`` sets k, and ``--allow-unpaired``
+    lets a sorter run that misses documents through (plain ``disagree`` refuses it)."""
+    docs, splits, assignments = _write_inputs(tmp_path)
+    model = _train(tmp_path, docs, splits)
+    base = ["--model", str(model), "--docs", str(docs), "--splits", str(splits), "--settings", str(CONFIG)]
+    out = tmp_path / "report.json"
+    capsys.readouterr()
+    assert cli.main(["intake-classifier", "diagnose", *base, "--top-k", "1", "--out", str(out)]) == 0
+    printed = capsys.readouterr().out
+    assert out.read_text(encoding="utf-8") == printed
+    diagnostics = json.loads(printed)["diagnostics"]
+    assert diagnostics["top_k"] == 1 and diagnostics["top_k_correct"] == diagnostics["correct"]
+
+    dev = [doc_id for doc_id, s in assignments.items() if s == "dev"]
+    sorter = tmp_path / "sorter.jsonl"
+    sorter.write_text(json.dumps({"document_id": dev[0], "doc_class": "contract"}) + "\n")
+    argv = ["intake-classifier", "disagree", *base, "--sorter", str(sorter), "--allow-unpaired"]
+    assert cli.main(argv) == 0
+    report = json.loads(capsys.readouterr().out)["disagreement"]
+    assert (report["n"], report["unpaired"]) == (1, len(dev) - 1)
 
 
 def test_command_refuses_held_out_documents_and_in_sample_sets(tmp_path, capsys) -> None:
