@@ -50,7 +50,7 @@ def row(
     doc_subclass: str = "notice",
     scorable: bool = True,
 ) -> FitRow:
-    """A synthetic gold dev row at the judge band; by default the judge passes exactly the safe rows."""
+    """A synthetic gold calibration row at the judge band; by default the judge passes exactly the safe rows."""
     return FitRow(
         doc_id=doc_id,
         doc_class=doc_class,
@@ -60,7 +60,7 @@ def row(
         spend_usd=0.0,
         scorable=scorable,
         label_tier="gold",
-        split="dev",
+        split="calibration",
         decision_point="route.judge_band",
         doc_subclass=doc_subclass,
         judge_pass=(not wrong and not missed) if judge_pass is None else judge_pass,

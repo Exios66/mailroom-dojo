@@ -600,7 +600,7 @@ the engine does. What the fit decides, and where its method lives:
 Not a score change: no measure, scorer or reported rate of a run moves. The judge band
 (`statistics/band.py`, fitted by `mailroom-dojo fit` at `fitted.route.judge_band`; judge band
 design, `docs/plans/2026-12-04-judge-band-per-class-design.md`) is new, so it is not a
-difference from the old Dojo either. It reads the same gold and ground-truth dev rows as the
+difference from the old Dojo either. It reads the same gold and ground-truth calibration rows as the
 threshold fit, plus each row's subclass, judge verdict and judge spend, and writes fitted
 routing bands, which nothing reads until the engine does. The fitted file's schema moves to
 `mailroom.thresholds_fitted/v2`, since a band point holds two cutoffs per class and subclass.
