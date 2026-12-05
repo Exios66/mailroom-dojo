@@ -64,9 +64,10 @@ The runbook-v2 split assignments (`pool`, `calibration`, `dev`, `heldout`, plus 
     out `heldout` and `heldout-retired` (`pooled_exclude_sets` in
     `config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml`); those
     documents stay only in their own per-set columns, which the replication check reads.
-    That is Task 0 of the plan (PR #78). Until it merges, `main` still pools every split:
-    nothing may rely on the held-out part of those counts or widen it. Whether the bars
-    (`scope_measures`) should also be sized without held-out is still the owner's call.
+    That is Task 0 of the plan, on `main` since #78 (463aea1). The bars are still sized
+    from document counts that include held-out (`scope_measures`): whether they should
+    leave it out too is the owner's open call (#78, "Decision needed"); nothing may widen
+    that use until the owner rules.
   Nothing else may read `heldout`: no sampling, packet, threshold fit, prompt change or
   admission outside these scripts, and a change to how they use it is the owner's call.
 - `heldout-retired` documents are counted in their own bucket, never folded into `heldout`
