@@ -283,3 +283,9 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   07:50 UTC (#73's head moved; #84, #82 and #80 are stacked on #78, #73 and #74); `git merge-tree`
   against `79135bc`: #78 conflicts in the v2 schema files and #74 in `docs/adr/README.md`; the rest
   merge cleanly, the stacked three into their own bases.
+
+## [2026-12-05] lint | G3b row after the owner's tier decision (ADR-0026)
+
+- [[syn-work-in-progress]]: the G3b row now names PR #89 and describes the reworked model (the
+  tier as a key of each result, no `_vs_silver` rows, views and the archive gate on the trusted
+  slice) and ADR-0026. `make wiki-check` exit 0.
