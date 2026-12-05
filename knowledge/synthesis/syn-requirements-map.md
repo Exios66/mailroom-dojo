@@ -15,6 +15,10 @@ sources:
 - "[[src-plans-2026-11-18-review-desk-plan]]"
 - "[[src-plans-2026-11-18-dojo-scoring-core-plan]]"
 - "[[src-plans-2026-11-18-labels-plan]]"
+- "[[src-plans-2026-12-02-engine-plan]]"
+- "[[src-plans-2026-12-02-launcher-operator-tools-plan]]"
+- "[[src-plans-2026-12-03-core-extraction-schema-plan]]"
+- "[[src-plans-2026-12-04-mailroom-mcp-gateway-design]]"
 ---
 
 # Requirements map: which plans and ADRs serve R1 to R10

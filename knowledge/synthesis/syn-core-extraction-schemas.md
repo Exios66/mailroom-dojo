@@ -97,7 +97,7 @@ Ahead, in the plans' order: the evidence rules counting only `pool`, `calibratio
 G4 (the rc.19 staged import); G5
 part 2 (generated labeler and reviewer prompts); G6 to G9 (gate rounds, the labeling
 benchmark, admission on gold, round one); threshold method tasks 2 to 6 (task 1 is #61; tasks 2 to 6 are in review as #67, stacked on it)
-(`config/thresholds.yaml`); core plan steps 4 to 7; the MAUD and CUAD build,
+(`config/thresholds.yaml`, after PR #61 merges); core plan steps 4 to 7; the MAUD and CUAD build,
 which replace the merger and contract placeholders. The full checklist is in tracking issue
 #21.
 
