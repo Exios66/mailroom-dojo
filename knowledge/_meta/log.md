@@ -280,3 +280,11 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
 - [[syn-work-in-progress]]: rows for #78 and #84 gone (merged), the label EDA branch moved to
   PR #90. No ingest: the generated pages still read `bb8414b`; the next `make wiki` adds the
   `2026-12-05` report source pages.
+
+## [2026-12-05] lint | open pull requests checked against GitHub (#88 branch)
+
+- Ref `main` at `81ad5be` (`git fetch origin`); generated pages still read `bb8414b`, so no ingest
+  here: the next `make wiki` belongs in its own refresh PR.
+- [[syn-work-in-progress]]: every open row checked against GitHub's open list at about 18:55 UTC.
+  Heads updated (#73, #80, #82, #86, #89); #80 is now based on `main`; rows added for #92, #93
+  and #94 from their titles; #69, #74 and #90 moved to the merged line; a #88 merge note added.
