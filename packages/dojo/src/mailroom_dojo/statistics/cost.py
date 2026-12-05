@@ -477,9 +477,7 @@ def cross_fit_by_class(
     pooled_signal_ok = has_signal(pooled_signal, signal_min)
     pooled_choice = _within_ceiling(scorable, costs, ceiling)
     pooled_folds = (
-        _fold_cutoffs(scorable, fold_of, costs, ceiling, confidence, signal_min)
-        if pooled_signal_ok
-        else None
+        _fold_cutoffs(scorable, fold_of, costs, ceiling, confidence, signal_min) if pooled_signal_ok else None
     )
     out: list[ClassFit] = []
     for doc_class in classes:
