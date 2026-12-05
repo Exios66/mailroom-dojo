@@ -35,7 +35,11 @@
 #                 (ground_truth required or optional) names at least one tier; a kept
 #                 headline that may need labels, and the metric of every default view
 #                 that may need labels, name exactly gold and ground_truth ("headline rows
-#                 filter to gold plus ground_truth"); a row that needs no labels
+#                 filter to gold plus ground_truth"); a default view's guard that may
+#                 need labels names gold and ground_truth at least (a silver-only row is
+#                 never a guard); the calibration rows (confidence_calibration_error,
+#                 reviewer_confidence_ece) name gold and ground_truth (ADR-0011:
+#                 calibration reads gold and ground truth only); a row that needs no labels
 #                 (structural, none) names none; a not_ported row may keep its tiers or
 #                 none. Every other kept labelled row of the old registry takes all three
 #                 tiers, its silver results reported under a measure that says so. Silver
@@ -1592,7 +1596,7 @@ metrics:
     aggregation: "none"
     agents: ["sorter_reviewer"]
     ground_truth: "required"
-    tiers: ["gold", "ground_truth", "silver"]
+    tiers: ["gold", "ground_truth"]
     headline: false
     metric_id: "review.lane.confidence_ece"
     layer: "D6"
@@ -3190,7 +3194,7 @@ metrics:
     aggregation: "mean"
     agents: ["ALL"]
     ground_truth: "required"
-    tiers: ["gold", "ground_truth", "silver"]
+    tiers: ["gold", "ground_truth"]
     headline: false
     metric_id: "registry:confidence_calibration_error"
     layer: "field_scoring"

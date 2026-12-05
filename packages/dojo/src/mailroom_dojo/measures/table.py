@@ -449,8 +449,8 @@ class MetricTable:
         Raises :class:`UnknownMetricError` for an id outside the table and
         :class:`MeasureError` when the measure breaks the row: the metric is not ported
         or is not a number (a tag, text or structure); the value is outside the unit's
-        range (``float[0,1]`` and ``boolean`` in ``[0, 1]``, ``utility`` any finite number,
-        every other unit non-negative); a
+        range (``float[0,1]`` and ``boolean`` in ``[0, 1]``, ``float[-1,1]`` in ``[-1, 1]``,
+        ``utility`` any finite number, every other unit non-negative); a
         ``count`` value is not a whole number (unless the row's aggregation
         is ``mean``: a mean of counts need not be whole); a ``boolean`` is not 0 or 1;
         the interval leaves the unit's range or does not contain the value; the
@@ -468,8 +468,8 @@ class MetricTable:
         fall outside them, and, where the row leaves silver out and the measure needs labels
         and has a value, a measure that states no tier; both raise
         :class:`LabelTierOutsideRowError` (a silver result goes under the row's ``_vs_silver``
-        sibling). A row with no tiers needs no labels and leaves a measure's tiers to the
-        measure's own rules.
+        sibling). A row with no tiers (one that needs no labels, or whose ground truth is
+        unstated) leaves a measure's tiers to the measure's own rules.
         """
         row = self.get(measure.method)
         if row.alias_of is not None:
@@ -1091,9 +1091,17 @@ def _default_views(
             if "guard_confirmed" in spec:
                 raise _fail(f"{path}.guard_confirmed", "there is no guard to confirm")
         else:
-            _view_guarded_metric(guard, agent, by_id, f"{path}.guard")
+            guard_row = _view_guarded_metric(guard, agent, by_id, f"{path}.guard")
             if guard == metric:
                 raise _fail(f"{path}.guard", f"{guard!r} is the default metric itself")
+            # The guard sits beside the headline number: when it may need labels, its row is
+            # reported on gold and ground truth at least, so a silver-only row is never a guard.
+            if guard_row.ground_truth not in _NEEDS_NO_LABELS and not HEADLINE_TIERS <= set(guard_row.tiers):
+                raise _fail(
+                    f"{path}.guard",
+                    f"{guard!r} is reported on {', '.join(guard_row.tiers) or 'no tier'}; a default view's "
+                    "guard is reported on gold and ground_truth (it may add silver)",
+                )
         # The default view is the agent's headline number: when it needs labels, its row is
         # reported on gold and ground truth only (gold gate design, section 2).
         if row.ground_truth not in _NEEDS_NO_LABELS and row.tiers != _HEADLINE_TIER_ORDER:

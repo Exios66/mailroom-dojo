@@ -147,8 +147,9 @@ stays as a `not_ported` row with its reason, so it can be revived without changi
 meaning. Duplicates point at their canonical row (`alias_of`, `same_as`).
 
 Every row names the label tiers it may be reported on (`tiers`: `gold`, `ground_truth`,
-`silver`; ADR-0011, gold gate design section 2). A kept headline that needs labels, and the
-metric of every default view, are reported on gold and ground truth only; a row that needs
+`silver`; ADR-0011, gold gate design section 2). A kept headline that needs labels, the
+metric of every default view that needs labels, and the calibration rows are reported on
+gold and ground truth only (a view's guard on gold and ground truth at least); a row that needs
 no labels names none, and the other labelled rows of the old registry take all three.
 `MetricTable.check` refuses a `Measure` whose `label_tiers` fall outside its row's tiers
 (`LabelTierOutsideRowError`), and a valued measure that states no tier under a row that

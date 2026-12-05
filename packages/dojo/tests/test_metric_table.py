@@ -694,6 +694,11 @@ FAULTS: list[tuple[str, Callable[[dict[str, Any]], None], str]] = [
         "default_views.judge.metric: 'judge_verdict_accuracy_vs_silver' is reported on silver",
     ),
     (
+        "default view guard on a silver row",
+        _view("judge", guard="judge_verdict_accuracy_vs_silver"),
+        "default_views.judge.guard: 'judge_verdict_accuracy_vs_silver' is reported on silver",
+    ),
+    (
         "guard needing labels in a view without layers",
         _view(UNLABELLED_AGENT, guard="accuracy"),
         f"default_views.{UNLABELLED_AGENT}.label_layers: the guard 'accuracy' needs labels",
@@ -1446,12 +1451,24 @@ def test_a_headline_with_unstated_ground_truth_still_refuses_silver() -> None:
             {"ground_truth"},
             "reported on gold only; this measure rests on ground_truth",
         ),
+        (
+            "confidence_calibration_error",
+            {"silver"},
+            "reported on gold, ground_truth only; this measure rests on silver",
+        ),
+        (
+            "reviewer_confidence_ece",
+            {"gold", "silver"},
+            "reported on gold, ground_truth only; this measure rests on gold, silver",
+        ),
     ],
     ids=[
         "silver under a gold-only row",
         "gold and silver pooled",
         "gold under a silver row",
         "benchmark off gold",
+        "calibration on silver (ADR-0011)",
+        "calibration pooled with silver (ADR-0011)",
     ],
 )
 def test_a_measure_on_a_tier_its_row_leaves_out_is_refused(
