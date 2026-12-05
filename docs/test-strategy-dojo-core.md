@@ -183,7 +183,7 @@ headline-view rules) are in the git history of this file.
 
 ## The threshold fit (threshold method plan, tasks 2 to 6, and L3)
 
-`mailroom_dojo.statistics.cost`, `statistics.signal_check`, `fit`, `fit_report` and `cli`. Every
+`mailroom_dojo.statistics.cost`, `statistics.signal_check`, `statistics.band`, `fit`, `fit_report` and `cli`. Every
 row in these tests is synthetic.
 
 | Claim | Test |
@@ -193,8 +193,11 @@ row in these tests is synthetic.
 | No cutoff on a score with no signal | `test_statistics_signal_check.py`: AUROC known answers (perfect 1, reversed 0, ties 0.5), agreement with the ported `auroc`, the Hanley-McNeil error at 0.5, the bound below the estimate and narrowing with n, strictly above the minimum; `test_statistics_cost.py`: flat and reversed scores get `no_signal` though archiving looks cheap, a missed key field is not safe, an all-safe class has no AUROC, a class below `min_documents` with no pooled signal gets no cutoff, and a fold whose training rows lack a signal reviews its held-out rows though the class passes |
 | The review ceiling binds and says what it cost | `test_statistics_cost.py`: a ceiling of 1 equals the unconstrained fit and never binds (property); 0.2 lowers the review share, binds and reports the 20 wrong archives and 3.6 review units it forced; 0 archives everything and binds; a pooled class none of whose rows the pooled move changed is not flagged; a `no_signal` class above a ceiling is breached, never fitted; `test_fit.py` and `test_fit_report.py`: each binding ceiling is listed with its cost |
 | The sweep changes one cost at a time | `test_statistics_cost.py`: the row at the current value equals the main fit; the other costs are held; a zero cost is allowed; a dearer wrong archive never lowers a cutoff |
-| The fitted file is honest and stable | `test_fit.py`: identical bytes for the same inputs and for a reordered rows file; `--check` names exactly the moved input (registry, rows, split files, labels manifest, and the code for a byte change to any `CODE_FILES` module, which must list every workspace module the fit reaches through its imports, found by walking them with `ast`); identical bytes also with a spend that varies by row (the bootstrap's fixed row order); silver rows and rows outside calibration (dev included) refused with counts; a row whose document the split assignments put in another set (a held-out id claiming dev, through the committed file and the default `--splits`), leave out or list as retired refused naming the row, never the id; a malformed assignments row refused with its row number; a hand-edited fitted file makes `--check` exit 1 (`edited:`); an `--out` or `--report` aimed at any input or at the other output refused before anything is written; unknown or missing keys (raw keys only counted), wrong types, non-token classes, splits and decision points, a `doc_id` that is not UTF-8 and a row nested too deeply refused with the row number; each registry value outside its domain refused naming the entry; spend too large for finite projections refused; any other input error is exit 2 naming only its kind; provisional entries marked; `rows_by_tier` counts gold and ground-truth rows per class; projections per million count unscorable documents (reviewed below the final cutoff, archived at it) and their spend, and spend carries a seeded bootstrap upper bound; spot checks (archives times `policy.desk.sample.rate`) and human reviews (flagged plus spot checks, bounded) are projected, and `route.judge_band`'s are null; the atomic write syncs the file before and the folder after the rename and keeps the file mode; a report that fails to render leaves the fitted file untouched; the CLI's exit codes 0, 1 and 2 |
-| The report hides nothing and leaks nothing | `test_fit_report.py`: the provisional banner names each provisional entry; no document id; deterministic, also after a round trip through the file; projections labelled; breaches and unfitted ids listed; the gold and ground-truth counts per fitted id; which numbers are out of fold and which are on the fitting rows; a rendered upper bound (wrong rate and missed-field rate); the flagged, spot-check and human-review columns, and `route.judge_band`'s column named documents below the cutoff |
+| The fitted file is honest and stable | `test_fit.py`: identical bytes for the same inputs and for a reordered rows file; `--check` names exactly the moved input (registry, rows, split files, labels manifest, and the code for a byte change to any `CODE_FILES` module, which must list every workspace module the fit reaches through its imports, found by walking them with `ast`); identical bytes also with a spend that varies by row (the bootstrap's fixed row order); silver rows and rows outside calibration (dev included) refused with counts; a row whose document the split assignments put in another set (a held-out id claiming dev, through the committed file and the default `--splits`), leave out or list as retired refused naming the row, never the id; a malformed assignments row refused with its row number; a hand-edited fitted file makes `--check` exit 1 (`edited:`); an `--out` or `--report` aimed at any input or at the other output refused before anything is written; unknown or missing keys (raw keys only counted), wrong types, non-token classes, splits and decision points, a `doc_id` that is not UTF-8 and a row nested too deeply refused with the row number; each registry value outside its domain refused naming the entry; spend too large for finite projections refused; any other input error is exit 2 naming only its kind; provisional entries marked; `rows_by_tier` counts gold and ground-truth rows per class; projections per million count unscorable documents (reviewed below the final cutoff, archived at it) and their spend, and spend carries a seeded bootstrap upper bound; spot checks (archives times `policy.desk.sample.rate`) and human reviews (flagged plus spot checks, bounded) are projected, and a cutoff point outside `HUMAN_REVIEW_POINTS` (`route.judge_band` fitted as one cutoff) has null ones; the atomic write syncs the file before and the folder after the rename and keeps the file mode; a report that fails to render leaves the fitted file untouched; the CLI's exit codes 0, 1 and 2 |
+| The judge band is the cheapest ordered pair, ties to more review | `test_statistics_band.py`: a hypothesis property against a brute force over every `low <= high` pair (exact cost, `low` absent only with `high` absent, ties to the higher `low` then the higher `high`, and with no judge step the cutoff fit's own answer); judge over archive and review over judge at equal cost |
+| Band rates are out of fold; small subclasses pool within their own class only; the judge bar collapses a band (unreliable or unproven) | `test_statistics_band.py`: a planted row that alone opens the in-sample band is reviewed in its own fold, and with no out-of-fold judge pass the band has no judge step (`judge_unproven`); a small subclass takes its own class's band, never the all-class one, and a class whose pool is too small is `too_few`; the class pool switch at 0 reviews all; a miss-rate bound above the bar gives `judge_unreliable` with `low == high` and nothing judged; a judge with 0 misses in 18 passes is `judge_unproven` at a 0.10 bar and keeps its step at a bar of 1.0 or exactly at its bound; no signal gives no band, and a fold whose training rows lack a signal reviews its held-out rows though the subclass passes; a known-answer cross-fit on planted rows pins every out-of-fold count, the wrong rate over score archives and judge passes, the judge's misses and false alarms, the missed-field archives and rate per archive with its bound, the mean cost with judge spend, the unscorable count and the `review_all` shortcut to hand counts; the judge's miss rate is per pass and its false-alarm rate per safe document; a row without its subclass, judge verdict or judge spend is refused; an AUROC floor outside [0, 1] is refused; the sweep at the current value is the main fit |
+| The band point in the fitted file | `test_fit.py`: identical bytes with band rows too; each class and subclass fitted with an ordered band, a small subclass `class_pooled`, `judge_quality` per class, the band policy read, both values the owner's choices and neither provisional; reviews and judge calls per million from the out-of-fold actions plus each unscorable row by its final band, and judge spend only where the judge looks; a band whose out-of-fold review rate is above the ceiling is listed by class and subclass; a judge spend too large to compute with is refused naming `judge_spend_usd`; the band's human reviews (below `low` plus judge flags) and QA spot checks (its archives, on the score or passed, times `policy.desk.sample.rate`) pinned to hand counts; `projection_overlap` counts the documents with rows at both points and the report says the points are not added up; a held-out band row refused by the split check; a hand edit of a band's `low` named `fitted_body` by `--check`; a cutoff-only fit reads no band policy and carries no `judge_quality`; absent judge keys left out of the rows hash; missing judge keys refused with the count, bad ones with the row number; an unknown `per` and `fit` pairing and band policy values outside their domain refused naming the entry; `test_fit_report.py`: the band table per class and subclass, the judge quality table, judge calls per million and the review load of subclasses with no band (each with its share of all reviews, largest first) |
+| The report hides nothing and leaks nothing | `test_fit_report.py`: the provisional banner names each provisional entry; no document id; deterministic, also after a round trip through the file; projections labelled; breaches (a band's with its subclass) and unfitted ids listed; the gold and ground-truth counts per fitted id; which numbers are out of fold and which are on the fitting rows; a rendered upper bound (wrong rate and missed-field rate); the flagged, spot-check and human-review columns, and a non-human cutoff point's column named documents below the cutoff; the band's flagged, spot-check and human-review columns; the band's missed-field rate with its count over its archives, in the table and the sweep |
 
 Mutations (2026-12-04, each on a scratch copy, then restored): the tie rule `<` to `<=` turns
 `test_tie_goes_to_higher_cutoff` red; fitting each fold on all rows turns
@@ -219,7 +222,67 @@ document turns `test_projections_add_qa_spot_checks_to_human_reviews` red; flagg
 class turns `test_a_pooled_class_the_ceiling_did_not_move_is_not_flagged` red; "nothing correct"
 in place of "nothing safe" turns `test_a_class_with_nothing_safe_to_archive_is_review_all` red;
 treating every decision point as a human review turns
-`test_judge_band_projections_are_not_called_human_reviews` red.
+`test_judge_band_projections_are_not_called_human_reviews` red (since the band merge,
+`test_a_cutoff_point_outside_the_human_review_points_has_no_human_reviews`, which fits
+`route.judge_band` as one cutoff).
+
+Judge band mutations (2026-12-04, one scratch script applying each and restoring it, 18 of 18
+red): ties to more archive (`<=` on the running minimum) and to less review turn the tie test
+and the brute-force property red; swapping `low` and `high` turns the property red; fitting
+each fold on every row turns `test_band_rates_and_the_judge_bars_passes_are_out_of_fold` red; pooling a small subclass
+over every class turns `test_small_subclass_pools_within_its_own_class_only` red; ignoring the
+class pool switch, never collapsing on the judge bar, skipping the signal check and counting
+flagged unsafe documents as false alarms each turn their named test red; in `fit.py`, reading
+the band policy on every fit, hashing absent judge keys, skipping the judge key check, dropping
+judge flags from the projected reviews, bootstrapping spend in file order, reading an unknown
+pairing as a cutoff and accepting a negative judge spend each turn their test red; skipping the
+band table turns the report test red; and a loader that accepts any `fit` word turns
+`test_fitted_entry_names_a_known_grain_and_fit` red.
+
+Judge band review fixes (2026-12-04, the pre-PR reviewer's mutation list adjusted to the current
+code plus 8 more, one scratch script over `test_statistics_band.py`, `test_fit.py` and
+`test_fit_report.py`, 23 of 23 red): the known-answer test catches the `review_all` shortcut
+off, false alarms or `judged_safe` counted wrongly, every pass counted as a miss, the wrong rate
+over score archives only, the mean cost without judge spend, missed key fields of judge passes
+dropped, the unscorable count dropped and the gate counting flagged rows as passes; the
+out-of-fold test catches a gate on the in-sample band and a gate where no evidence holds the bar;
+the clean-judge test catches `>` to `>=` on the bar and a basis that is always
+`judge_unreliable`; the breach tests catch `ceiling_breached` never set, an empty breach list
+and a report line without the subclass; the refusal tests catch each dropped judge key check
+and the AUROC floor range check; the projection test catches unscorable rows always reviewed or
+their judge spend dropped; the pooling and judge quality tests catch their own mutations.
+
+Judge band adversarial review fixes (2026-12-04, one scratch script over the same three files,
+each mutation in a fresh copy, 28 of 28 red): the reviewer's mutations M1 to M24 (M3, M4, M7,
+M8, M18, M21, M23 and M24 adapted to the code they moved to) each turn a test red, now
+including M15 (the asymmetric judge quality known answer), M17 (judge call bounds pinned to
+their own count on 300 rows) and M7, M23 and M24 (one no-band table test with a `too_few`, a
+`review_all` and a `no_signal` subclass whose loads order them). Six more: an inner judge gate
+that always proves turns `test_a_held_out_rows_own_label_never_grants_its_fold_the_judge_step`
+red; the bar applied to a band with no judge zone turns
+`test_a_band_with_no_judge_zone_is_not_relabelled_by_the_judge_bar` red; unscorable reviews
+left out of the no-band total turn `test_the_no_band_total_is_the_projections_review_count`
+red; a pooled subclass that never contradicts its pool turns
+`test_a_pooled_subclass_keeps_the_judge_step_only_if_its_own_passes_agree` red; rates without
+their denominators turn `test_band_rates_show_their_numerators_and_denominators` red; and the
+fitted schema back at `v1` turns `test_fitted_document_carries_each_class_and_its_signal` red.
+
+PR #67's review fixes merged into the judge band (2026-12-04, each mutation in a fresh scratch
+copy, then removed; 13 of 13 red): band projections with no spot checks, spot checks over every
+document, a band projection called not human and the band report without its spot-check column
+turn `test_band_projections_count_human_reviews_and_spot_checks` or
+`test_report_has_a_band_table_per_class_and_subclass` red; counting every document as shared and
+dropping the report's note turn `test_projection_overlap_counts_documents_at_both_points` red;
+every cutoff point called human turns
+`test_a_cutoff_point_outside_the_human_review_points_has_no_human_reviews` red; the band's
+missed-field rate over score archives only, or without the judge's passes, turns
+`test_band_counts_rates_and_costs_match_a_hand_count` red, and the band table or sweep without it
+turns `test_band_rates_show_their_numerators_and_denominators` red; a split check narrowed to
+cutoff rows and a body hash that leaves out `fitted` turn the two band tests of those guards red.
+On the merged code the judge band set above is 28 of 28 red, the first PR #67 set 18 of 18, and
+the second 14 of 16: `spend upper unsorted` was adapted to `_spend_upper`'s mapping and is red,
+`review_all on safe` no longer applies (the code already tests safe documents, as on #67's
+head), and `pooled folds ungated` survives, as it did on #67's head.
 
 ## G3: effective schemas and label tiers
 

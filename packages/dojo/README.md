@@ -37,6 +37,7 @@ imports nothing from any engine or from `llm_dojo_scoring`.
 | `measures/` | `Measure(value, n, cost_basis, label_status, method, ci=None, reason=None, subject=Subject(), provenance=None, label_tiers=frozenset())`: an immutable number that carries its sample size, cost basis (closed vocabulary), label status, label tiers (`gold`, `ground_truth`, `silver`; `label_tier` reads them as one tier, `mixed` or `none`; a labelled headline takes gold and ground truth only, else `SilverInHeadlineError`), subject (agent, class, field) and provenance (the old provenance keys), validated when built, plus `comparability_problems` / `assert_comparable` (same method, subject, cost basis, label status and provenance; `vary` for the compared axis) and `combined_label_status`. `load_metric_table()` reads the metric table (`measures/metrics.yaml`, package data) into a `MetricTable` identified by `content_hash`; `MetricTable.check(measure)` applies the per-metric rules (unit range, whole counts, interval in range and around the value, labels required, cost basis, and a subject agent the row targets); `MetricTable.default_view(agent)` gives the agent's one default number. |
 | `statistics/` | `bootstrap_ci`, `delta_significance` (unpaired), `wilson_ci`, `wilson_bounds`; calibration and risk: `clopper_pearson_upper`, `required_samples`, `cutoff_at_target`, `cross_fit_cutoffs`, `cutoff_for_precision`, `expected_calibration_error`, `brier_score`, `reliability_bins`, `auroc` (ranking power), `spearman`, and `calibration_by_group` (per agent and class). Paired run comparison, over `{document id: value}` mappings paired by id (unpaired documents refused unless `allow_unpaired=True`): `paired_bootstrap_delta` (per-document score differences) and `outcome_flip_test` (exact McNemar). Seeds are arguments; results are frozen dataclasses whose `to_dict()` is the old Dojo's dictionary. |
 | `statistics/cost.py` | the threshold method's fit: `FitRow`, `Costs`, `doc_cost`, `cutoff_at_min_cost` (lowest mean cost in review units, ties to the higher cutoff, exact fractions), `cutoff_within_ceiling` (the cheapest cutoff within a review-share ceiling; one always exists, so the cross-fit flags where the ceiling binds and what it cost), `cross_fit_by_class` (per-class cutoffs with out-of-fold counts, rates and Clopper-Pearson bounds; `fitted`, `pooled`, `review_all` or `no_signal`) and `sweep` (one cost changed at a time). |
+| `statistics/band.py` | the judge band (judge band design, 2026-12-04): `Band`, `action` (where a band sends a row: archive, judge or review), `band_at_min_cost` (the cheapest `low <= high` pair in one sorted pass, ties to more review), `cross_fit_band` (per class and subclass, out of fold; a small subclass pooled only within its own class; `fitted`, `class_pooled`, `too_few`, `review_all`, `no_signal`, `judge_unreliable` when the judge's out-of-fold miss-rate bound is above the bar, or `judge_unproven` when it never missed but has too few out-of-fold passes, none included, to bring the bound under the bar; each subclass's result is a `BandFit`), `cross_fit_band_with_actions` (the same, plus each row's action, which the fit's projections count), `judge_quality` (each class's `JudgeQuality`: the judge's miss and false-alarm rates) and `sweep_band`. |
 | `statistics/signal_check.py` | the check before a cutoff is fitted: `rank_auroc` (exact Mann-Whitney, ties half), `hanley_mcneil_se`, `signal_check` (the one-sided lower bound) and `has_signal`. |
 | `fit.py` | `read_fit_rows`, `read_splits` (the split assignments every row is checked against), `fit`, `write_fitted` and `write_text_atomic` (fsynced temporary file, then a rename), `check` (moved inputs and a hand-edited body): from the registry, a rows file and the split assignments to the fitted document (see "The threshold fit" below). |
 | `fit_report.py` | `render_report`: the fitted document as a markdown report (provisional banner, class tables, projections, binding and breached review ceilings, sweep tables); no document id or text. |
@@ -172,6 +173,9 @@ design, section 3; predecessor lessons design, L3). The rows file is JSON Lines,
 document and decision point, with exactly the `FitRow` keys: `doc_id`, `doc_class`, `score`,
 `archive_wrong`, `missed_key_fields`, `spend_usd`, `scorable`, `label_tier` (`gold`,
 `ground_truth` or `silver`), `split` and `decision_point` (a fitted id without `fitted.`).
+A row at a judge band decision point (`fit: cost_min_band`, today `route.judge_band`) also needs
+`doc_subclass` (a token), `judge_pass` (the judge's verdict) and `judge_spend_usd`; a cutoff row
+may leave them out, and an absent one is left out of the rows hash.
 Until the outcome layer (D6) produces these rows from sealed records, they come from a file.
 
 ```bash
@@ -216,6 +220,26 @@ mailroom-dojo fit --check --rows <rows.jsonl> [--labels-manifest <manifest>]   #
   fails every row is reviewed in every fold (a cautious direction, so those figures are not
   strictly out of fold); when it passes each fold is also gated on its own training rows, and a
   fold whose training rows fail it reviews its held-out rows.
+- **Per class and subclass, at a judge band point** (`docs/plans/2026-12-04-judge-band-per-class-design.md`).
+  Archive at or above `high`, judge from `low` up to `high`, review below `low`, cut to
+  minimise exact cost, cross-fitted like the cutoff. A subclass below `method.min_documents`
+  takes its own class's pooled band when `policy.judge_band_class_pool` is 1 (never another
+  class's), else reviews all (`too_few`); a pooled subclass whose own out-of-fold judge misses
+  per pass are above the bar takes the pool's judge-free band (`judge_unreliable`, owner
+  decision 2026-12-04). The signal check runs first, on all the fitting rows,
+  and gates each fold on its own training rows as for the cutoff; a band whose judge's
+  out-of-fold miss rate per pass has no upper bound (no pass) or one above
+  `policy.judge_max_miss_rate_upper` loses its judge step (`judge_unreliable` after a miss,
+  `judge_unproven` with none). That bar, too, is decided on all the fitting rows (a cautious
+  direction: when it fails no fold judges), and when it passes each fold keeps its judge step
+  only when its own training rows prove the bar in an inner cross-fit, so a held-out row's
+  label never grants its own fold the judge step. Out: the band's rates with the judge's miss and
+  false-alarm rates and the missed-field rate per archive (on the score or passed by the judge),
+  `judge_quality` per class, and judge calls per million beside the flagged reviews, QA spot
+  checks, human reviews and spend (a band's reviews, below `low` or flagged by the judge, go to a
+  person, and its archives draw spot checks), and the review load of every subclass whose final band reviews everything (`no_signal`,
+  `too_few`, `review_all`, or a band with neither cutoff whatever its basis), largest first.
+  The bar is applied only to a band that judges (`low != high`). The band's policy is read, and listed, only when a band point has rows.
 - **Out.** Out-of-fold counts and rates with bounds (the wrong rate and the missed-field rate,
   the share of archives that missed a key field, each per archive; the review rate per
   document), the signal check, every binding review ceiling (with the extra wrong archives and
@@ -223,9 +247,13 @@ mailroom-dojo fit --check --rows <rows.jsonl> [--labels-manifest <manifest>]   #
   breach, and projections per million documents over every row, unscorable ones included,
   labelled as projections from the fitted rows: flagged reviews (no spot checks), QA spot checks
   (archived documents times `policy.desk.sample.rate`), human reviews (flagged plus spot checks)
-  and model spend, with upper bounds. At a decision point whose documents below the cutoff do
-  not go to a person (`route.judge_band`, `HUMAN_REVIEW_POINTS` in `fit.py`) the first counts
-  documents below the cutoff and the spot-check and human-review figures are null. Also the
+  and model spend, with upper bounds. At a cutoff point whose documents below the cutoff do not
+  go to a person (one not in `HUMAN_REVIEW_POINTS` in `fit.py`, which lists
+  `route.archive_cutoff`; `route.judge_band` was one while it was fitted as one cutoff) the first
+  counts documents below the cutoff and the spot-check and human-review figures are null; a band
+  point always projects human reviews. Each decision point's projections count its own rows, so
+  two points' figures are never added up: with two or more fitted points the file carries
+  `projection_overlap` (the documents with rows at more than one) and the report says so. Also the
   sweep over every provisional cost, the sha256 of the registry, the rows (order-independent),
   the split files, the fit code and the labels manifest, per fitted id and class the gold and
   ground-truth row counts every number rests on (`rows_by_tier`), and `body_sha256`, the hash of

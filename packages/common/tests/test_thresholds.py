@@ -24,7 +24,7 @@ from mailroom_common.thresholds import CostEntry, Registry, check_sources, load_
 def _registry(**sections: Any) -> dict[str, Any]:
     """A minimal valid registry document with ``sections`` laid over it."""
     doc: dict[str, Any] = {
-        "schema": "mailroom.thresholds/v1",
+        "schema": "mailroom.thresholds/v2",
         "costs": {
             "units": "review",
             "wrong_archive": {"value": 20, "provisional": True, "sweep": [5, 20], "reason": "placeholder"},
@@ -98,6 +98,13 @@ def test_registry_sha256_is_the_hash_of_the_file_bytes(tmp_path: Path) -> None:
     assert registry_sha256(path) == hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+@pytest.mark.parametrize("schema", ["mailroom.thresholds/v1", "mailroom.thresholds/v3"])
+def test_a_registry_not_written_for_v2_is_refused(tmp_path: Path, schema: str) -> None:
+    """v2 added the per-subclass band fit; a v1 registry predates it and is not read as v2."""
+    with pytest.raises(ConfigError):
+        load_registry(_write(tmp_path / "thresholds.yaml", {**_registry(), "schema": schema}))
+
+
 def test_unknown_section_is_refused(tmp_path: Path) -> None:
     with pytest.raises(ConfigError) as info:
         _load(tmp_path, cutoffs={"x": {"value": 1, "reason": "r"}})
@@ -111,6 +118,27 @@ def test_fitted_entry_needs_per_fit_score(tmp_path: Path, missing: str) -> None:
     with pytest.raises(ConfigError) as info:
         _load(tmp_path, fitted={"route.judge_band": entry})
     assert f"route.judge_band.{missing}" in str(info.value)
+
+
+@pytest.mark.parametrize(
+    ("per", "fit", "loads"),
+    [
+        ("class", "cost_min", True),
+        ("subclass", "cost_min_band", True),
+        ("document", "cost_min", False),
+        ("class", "by_hand", False),
+    ],
+)
+def test_fitted_entry_names_a_known_grain_and_fit(tmp_path: Path, per: str, fit: str, loads: bool) -> None:
+    """A fitted entry is per class or per subclass, by a cost-minimising cutoff or band (judge band
+    design, section 5); any other grain or fit is refused naming the entry."""
+    entry = {"per": per, "fit": fit, "score": "specialist_confidence"}
+    if loads:
+        assert _load(tmp_path, fitted={"route.judge_band": entry}).fitted["route.judge_band"].fit == fit
+        return
+    with pytest.raises(ConfigError) as info:
+        _load(tmp_path, fitted={"route.judge_band": entry})
+    assert "route.judge_band" in str(info.value)
 
 
 @pytest.mark.parametrize(

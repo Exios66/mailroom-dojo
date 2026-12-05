@@ -139,6 +139,40 @@ def synthetic_rows(count: int = 160, seed: int = 4) -> list[dict[str, Any]]:
     return rows
 
 
+def synthetic_band_rows(count: int = 240, seed: int = 7) -> list[dict[str, Any]]:
+    """Dev gold rows at the judge band: contract (a large ``license`` and a small ``supply``
+    subclass) and letter (``notice``). The judge catches most unsafe documents and flags a few
+    safe ones; it costs 0.002 USD a call."""
+    generator = random.Random(seed)
+    rows: list[dict[str, Any]] = []
+    for index in range(count):
+        score = round(generator.random(), 3)
+        wrong = generator.random() < 0.6 * (1 - score) ** 2
+        missed = int(generator.random() < 0.05)
+        unsafe = wrong or missed > 0
+        doc_class, doc_subclass = (("contract", "license"), ("contract", "supply"), ("letter", "notice"))[
+            0 if index % 5 < 2 else (1 if index % 5 == 2 else 2)
+        ]
+        rows.append(
+            {
+                "doc_id": f"band-{index:04d}",
+                "doc_class": doc_class,
+                "doc_subclass": doc_subclass,
+                "score": score,
+                "archive_wrong": wrong,
+                "missed_key_fields": missed,
+                "spend_usd": 0.005,
+                "scorable": generator.random() > 0.05,
+                "label_tier": ("gold", "ground_truth")[index % 3 == 0],
+                "split": "calibration",
+                "decision_point": "route.judge_band",
+                "judge_pass": generator.random() < (0.1 if unsafe else 0.9),
+                "judge_spend_usd": 0.002,
+            }
+        )
+    return rows
+
+
 def write_rows(path: Path, rows: list[dict[str, Any]]) -> Path:
     """Write fit rows as JSON Lines and return the path."""
     path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
