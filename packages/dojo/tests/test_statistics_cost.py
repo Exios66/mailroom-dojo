@@ -41,7 +41,7 @@ def row(
     doc_class: str = "letter",
     scorable: bool = True,
 ) -> FitRow:
-    """A synthetic gold dev row for the archive cutoff."""
+    """A synthetic gold calibration row for the archive cutoff."""
     return FitRow(
         doc_id=doc_id,
         doc_class=doc_class,
@@ -51,7 +51,7 @@ def row(
         spend_usd=spend,
         scorable=scorable,
         label_tier="gold",
-        split="dev",
+        split="calibration",
         decision_point="route.archive_cutoff",
     )
 

@@ -138,7 +138,7 @@ held in code (`mailroom_dojo/field_scoring/scalar_scorers.py`, a follow-up), and
 policy's per-cause SLA hours stay exempt (an open question). A number another config file holds stays there and the
 registry points at it (`source`, `key`); a test fails on an unregistered numeric leaf of a
 tuned config file. Cutoffs are never set by hand: `mailroom-dojo fit` fits each `fitted` entry
-by minimising expected cost, out of fold on dev gold and ground-truth rows, after checking the
+by minimising expected cost, out of fold on calibration gold and ground-truth rows (owner ruling Q3), after checking the
 score ranks anything at all, and writes `config/thresholds-fitted.yaml` with the hash of every
 input; `mailroom-dojo fit --check` names a stale input. Never edit the fitted file by hand
 (`packages/dojo/README.md`, "The threshold fit").
