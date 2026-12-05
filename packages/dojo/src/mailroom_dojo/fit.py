@@ -606,6 +606,16 @@ def _fit_point(
     }
 
 
+#: The input hashes the fit computes itself; a caller-given hash may not take one of these names.
+OWN_INPUTS = ("registry", "rows", "splits", "code")
+
+
+def _refuse_own_names(inputs: Mapping[str, str]) -> None:
+    clash = sorted(set(inputs) & set(OWN_INPUTS))
+    if clash:
+        raise ConfigError("these input names are the fit's own", names=clash)
+
+
 def fit(
     registry_path: str | Path,
     rows_path: str | Path,
@@ -620,9 +630,7 @@ def fit(
     to the document's ``inputs``; they may not reuse the names ``registry``, ``rows``, ``splits``
     or ``code``.
     """
-    clash = sorted(set(inputs) & {"registry", "rows", "splits", "code"})
-    if clash:
-        raise ConfigError("these input names are the fit's own", names=clash)
+    _refuse_own_names(inputs)
     # Hash the registry on both sides of the read, so the hash recorded is that of the bytes
     # the settings were parsed from (rows are hashed from the parsed rows themselves).
     registry_hash = registry_sha256(registry_path)
@@ -812,9 +820,11 @@ def check(
 ) -> list[str]:
     """The names of every input whose hash differs from the fitted file's, sorted; empty when
     the file is current. An input the file records but the caller did not give (or the reverse)
-    counts as moved. ``fitted_body`` is named when the file's body no longer hashes to the
-    ``BODY_KEY`` it records (edited by hand, or written without one). A missing or unreadable
-    fitted file is ``["fitted_file"]``."""
+    counts as moved; a caller hash named like one :func:`fit` computes (``OWN_INPUTS``) is a
+    :class:`ConfigError`, as in :func:`fit`. ``fitted_body`` is named when the file's body no
+    longer hashes to the ``BODY_KEY`` it records (edited by hand, or written without one). A
+    missing or unreadable fitted file is ``["fitted_file"]``."""
+    _refuse_own_names(inputs or {})
     try:
         stored = load_yaml(path)
     except (OSError, ConfigError):

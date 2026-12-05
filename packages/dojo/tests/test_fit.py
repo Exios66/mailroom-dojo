@@ -427,6 +427,22 @@ def test_a_change_to_any_fit_module_makes_check_name_the_code(workspace, tmp_pat
     ) == ["code"]
 
 
+@pytest.mark.parametrize("name", ["registry", "rows", "splits", "code"])
+@pytest.mark.parametrize("entry", ["fit", "check"])
+def test_a_caller_hash_may_not_take_an_input_name_the_fit_computes(workspace, entry, name):
+    """``fit`` and ``check`` alike refuse a caller hash named like one of their own inputs.
+    Regression (PR #67 bot review): ``check`` let a caller pass the recorded ``registry`` hash,
+    which replaced the fresh one, so an edited registry read as current."""
+    doc = fit(workspace["registry"], workspace["rows"], splits_path=workspace["splits"], inputs={})
+    write_fitted(doc, workspace["out"])
+    paths = (workspace["registry"], workspace["rows"])
+    with pytest.raises(ConfigError, match="these input names are the fit's own"):
+        if entry == "fit":
+            fit(*paths, splits_path=workspace["splits"], inputs={name: doc["inputs"][name]})
+        else:
+            check(workspace["out"], *paths, splits_path=workspace["splits"], inputs={name: doc["inputs"][name]})
+
+
 def test_check_without_a_fitted_file_names_it(workspace):
     """No fitted file is never current."""
     assert check(
