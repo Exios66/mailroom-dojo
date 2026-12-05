@@ -33,7 +33,9 @@ prompt may not name a snake_case field of its class outside its schema, backtick
 its fields and trace keys, or name a listed provider or an expert label set
 (``LABEL_SOURCE_WORDS``); every hand-written line is rendered, so that check covers them too.
 Contract prose may use plain words that happen to be field names, such as "the adjuster".
-``check_prompt_set`` lists every file that is missing, differs or does not belong.
+``check_prompt_set`` lists every file that is missing, differs or does not belong, and every
+symlink in the set folder; ``write_prompt_set`` never writes through a link and replaces each
+file from a fresh temporary file.
 ``select_prompt`` picks the prompt a specialist runs for a document by the effective schema
 ``Lineages.effective_schema`` returns, so the prompt and its JSON schema always agree and an
 unknown subclass falls back to the core prompt exactly as the schema does (ADR-0019).
@@ -41,7 +43,9 @@ unknown subclass falls back to the core prompt exactly as the schema does (ADR-0
 
 from __future__ import annotations
 
+import os
 import re
+import tempfile
 from collections.abc import Mapping
 from dataclasses import dataclass
 from hashlib import sha256
@@ -497,41 +501,88 @@ def select_prompt(prompt_set: PromptSet, schema: EffectiveSchema) -> Prompt:
     raise KeyError(f"prompt set {prompt_set.spec.prompt_set!r} has no prompt for schema {schema.id!r}")
 
 
+def _walk_set(set_dir: Path) -> tuple[list[str], list[str]]:
+    """The regular files and the symlinks under ``set_dir``, as POSIX paths relative to it.
+    Links are listed, never followed. A folder that cannot be read raises ``OSError``: the
+    drift check fails closed rather than reading an unlistable folder as clean."""
+    files: list[str] = []
+    links: list[str] = []
+    pending = [set_dir]
+    while pending:
+        folder = pending.pop()
+        with os.scandir(folder) as entries:
+            for entry in entries:
+                rel = Path(entry.path).relative_to(set_dir).as_posix()
+                if entry.is_symlink():
+                    links.append(rel)
+                elif entry.is_dir(follow_symlinks=False):
+                    pending.append(Path(entry.path))
+                else:
+                    files.append(rel)
+    return sorted(files), sorted(links)
+
+
 def check_prompt_set(built: PromptSet, set_dir: Path | str) -> list[str]:
-    """Every generated file that is missing or differs, and every file in the set folder that
-    the set does not generate (the hand-written spec apart)."""
+    """Every generated file that is missing or differs, every file in the set folder that the
+    set does not generate (the hand-written spec apart), and every symlink in the set folder
+    (``linked: <path>``; a link is drift even when the bytes it points at match). A linked set
+    folder is itself drift. A folder that cannot be read raises ``OSError``."""
     set_dir = Path(set_dir)
-    problems: list[str] = []
+    if set_dir.is_symlink():
+        return [f"linked: {set_dir.name}"]
+    files, links = _walk_set(set_dir) if set_dir.is_dir() else ([], [])
+    problems = [f"linked: {rel}" for rel in links]
+    present = set(files)
+    linked_parts = tuple(f"{rel}/" for rel in links)
     expected = built.files
     for rel, text in sorted(expected.items()):
-        path = set_dir / rel
-        if not path.is_file():
+        if rel in links or rel.startswith(linked_parts):
+            continue
+        if rel not in present:
             problems.append(f"missing: {rel}")
-        elif path.read_bytes() != text.encode("utf-8"):
+        elif (set_dir / rel).read_bytes() != text.encode("utf-8"):
             problems.append(f"differs: {rel}")
-    if set_dir.is_dir():
-        for path in sorted(p for p in set_dir.rglob("*") if p.is_file()):
-            rel = path.relative_to(set_dir).as_posix()
-            if rel != SPEC_FILE and rel not in expected:
-                problems.append(f"not generated: {rel}")
+    problems.extend(f"not generated: {rel}" for rel in files if rel != SPEC_FILE and rel not in expected)
     return problems
+
+
+def _refuse_links(set_dir: Path, rel: str) -> None:
+    """Raise ``ConfigError`` when the set folder, a folder on the way to ``rel`` or ``rel``
+    itself is a symlink: a write never goes through a link."""
+    if set_dir.is_symlink():
+        raise ConfigError(set_dir, ["the prompt set folder is a symlink; refusing to write through it"])
+    current = set_dir
+    for part in Path(rel).parts:
+        current = current / part
+        if current.is_symlink():
+            rel_link = current.relative_to(set_dir).as_posix()
+            raise ConfigError(set_dir, [f"{rel_link} is a symlink; refusing to write through it"])
 
 
 def write_prompt_set(built: PromptSet, set_dir: Path | str) -> list[str]:
     """Write every generated file that is missing or differs; returns their paths. A file the
-    set no longer generates is reported by ``check_prompt_set``, never deleted here. Writes are
-    not locked (each file goes through one fixed ``.partial`` name): run one build at a time,
-    as with the schema derivation."""
+    set no longer generates is reported by ``check_prompt_set``, never deleted here. A symlink
+    on the way to a file (the set folder, a class folder or the file) raises ``ConfigError``.
+    Each file is written to a fresh temporary file beside it (created exclusively, never an
+    existing path) and renamed over it, so a planted file or link is never written through.
+    Writes are not locked: run one build at a time, as with the schema derivation."""
     set_dir = Path(set_dir)
     written: list[str] = []
     for rel, text in sorted(built.files.items()):
+        _refuse_links(set_dir, rel)
         path = set_dir / rel
         data = text.encode("utf-8")
         if path.is_file() and path.read_bytes() == data:
             continue
         path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_name(path.name + ".partial")
-        tmp.write_bytes(data)
-        tmp.replace(path)
+        _refuse_links(set_dir, rel)
+        fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".partial", dir=path.parent)
+        try:
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(data)
+            os.replace(tmp, path)
+        except BaseException:
+            Path(tmp).unlink(missing_ok=True)
+            raise
         written.append(rel)
     return written

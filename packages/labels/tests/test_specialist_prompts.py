@@ -254,6 +254,83 @@ def test_check_reports_missing_different_and_stray_files(built: PromptSet, tmp_p
     assert check_prompt_set(built, out) == ["not generated: corporate_record/extra.txt"]
 
 
+def test_write_ignores_a_planted_partial_link_and_check_names_it(built: PromptSet, tmp_path: Path) -> None:
+    """Regression (audit of #32): a symlink planted at a file's old fixed ``.partial`` name made
+    the write overwrite the file it points at, outside the set. Writes now go through a fresh
+    temporary file, the target ends up a regular file, and the drift check names the link."""
+    out = tmp_path / "core_v1"
+    shutil.copytree(SET_DIR, out)
+    target = out / "insurance_claim/auto.txt"
+    target.unlink()
+    victim = tmp_path / "unrelated.bin"
+    victim.write_bytes(b"ORIGINAL")
+    (out / "insurance_claim/auto.txt.partial").symlink_to(victim)
+    assert write_prompt_set(built, out) == ["insurance_claim/auto.txt"]
+    assert victim.read_bytes() == b"ORIGINAL"
+    assert target.is_file() and not target.is_symlink()
+    assert check_prompt_set(built, out) == ["linked: insurance_claim/auto.txt.partial"]
+
+
+def test_a_linked_prompt_file_is_drift_and_is_never_written_through(built: PromptSet, tmp_path: Path) -> None:
+    """A generated file that is a symlink fails the check even when the bytes it points at
+    match, and the write refuses it rather than replacing or following it."""
+    out = tmp_path / "core_v1"
+    shutil.copytree(SET_DIR, out)
+    target = out / "insurance_claim/auto.txt"
+    outside = tmp_path / "outside.txt"
+    outside.write_bytes(target.read_bytes())
+    target.unlink()
+    target.symlink_to(outside)
+    assert check_prompt_set(built, out) == ["linked: insurance_claim/auto.txt"]
+    outside.write_text("changed\n", encoding="utf-8")
+    with pytest.raises(ConfigError, match="insurance_claim/auto.txt"):
+        write_prompt_set(built, out)
+    assert outside.read_text(encoding="utf-8") == "changed\n"
+    assert target.is_symlink()
+
+
+def test_a_linked_class_folder_cannot_hide_stray_files(built: PromptSet, tmp_path: Path) -> None:
+    """Regression (audit of #32): a class folder moved out and linked back, with a stray file
+    added, passed the drift check. A linked folder is now drift, and the write refuses it."""
+    out = tmp_path / "core_v1"
+    shutil.copytree(SET_DIR, out)
+    external = tmp_path / "external"
+    shutil.move(str(out / "insurance_claim"), external)
+    (external / "stray.txt").write_text("stray\n", encoding="utf-8")
+    (out / "insurance_claim").symlink_to(external, target_is_directory=True)
+    problems = check_prompt_set(built, out)
+    assert "linked: insurance_claim" in problems
+    assert problems != []
+    with pytest.raises(ConfigError, match="insurance_claim"):
+        write_prompt_set(built, out)
+    linked_set = tmp_path / "linked_set"
+    linked_set.symlink_to(out, target_is_directory=True)
+    with pytest.raises(ConfigError, match="linked_set"):
+        write_prompt_set(built, linked_set)
+
+
+def test_an_unreadable_folder_fails_the_check_instead_of_passing(
+    built: PromptSet, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The drift check fails closed: a folder it cannot list raises, never reads as clean."""
+    import os
+
+    out = tmp_path / "core_v1"
+    shutil.copytree(SET_DIR, out)
+    (out / "insurance_claim/stray.txt").write_text("stray\n", encoding="utf-8")
+    real_scandir = os.scandir
+    blocked = str(out / "insurance_claim")
+
+    def scandir(path: Any = ".") -> Any:
+        if os.fspath(path) == blocked:
+            raise PermissionError(13, "Permission denied", blocked)
+        return real_scandir(path)
+
+    monkeypatch.setattr(os, "scandir", scandir)
+    with pytest.raises(PermissionError):
+        check_prompt_set(built, out)
+
+
 def test_script_check_exit_codes(tmp_path: Path) -> None:
     """The script's --check exits 0 on the committed set and 1 once the manifest is edited."""
     ok = subprocess.run([sys.executable, str(SCRIPT), "--check"], cwd=ROOT, capture_output=True, text=True)
