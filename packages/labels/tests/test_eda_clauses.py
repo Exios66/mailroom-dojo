@@ -4,8 +4,9 @@ Guards: an empty or all-empty CUAD mapping is unlabelled and never dilutes a sha
 answer is a stable token whatever the order of its document's valid classes, and never its
 text; Cramer's V on known tables; deal points leave unknown consideration out of V and flag
 small cells only over the bar and count their own class only; an answer table counts its own
-class only; the core test needs every large subclass and passes nothing when no subclass is
-large enough; subclass profiles pick what sets a subclass apart, on enough documents.
+class only and leaves out the subclasses V leaves out; the core test needs every large subclass
+and passes nothing when no subclass is large enough; subclass profiles pick what sets a
+subclass apart, on enough documents.
 """
 
 from __future__ import annotations
@@ -153,7 +154,25 @@ def test_an_answer_table_counts_tokens_of_its_own_class_only() -> None:
     data = eda_data(docs, {"m": {"maud": ("free_text", None)}, "n": {"maud": ("free_text", None)}})
     yes, no = (maud_answers(_maud(a)) for a in ("yes", "no"))
     assert yes is not None and no is not None
-    assert answer_table(data, "m", "maud", "P") == {"cash": {yes["P"]: 2}, "stock": {no["P"]: 1}}
+    assert answer_table(data, "m", "maud", "P", unknown_subclasses=frozenset()) == {
+        "cash": {yes["P"]: 2},
+        "stock": {no["P"]: 1},
+    }
+
+
+def test_an_answer_table_leaves_out_the_subclasses_its_cramers_v_leaves_out() -> None:
+    """Regression (PR #90 review): the table behind a deal point's V counted ``other`` deals."""
+    docs = [(f"C{i}", "m", "cash", "dev", {"maud": _maud("yes")}) for i in range(3)]
+    docs += [(f"S{i}", "m", "stock", "dev", {"maud": _maud("no")}) for i in range(2)]
+    docs += [(f"O{i}", "m", "other", "dev", {"maud": _maud("no")}) for i in range(4)]
+    data = eda_data(docs, {"m": {"maud": ("free_text", None)}})
+    unknown = frozenset({"other"})
+    table = answer_table(data, "m", "maud", "P", unknown_subclasses=unknown)
+    (point,) = deal_points(
+        data, "m", "maud", unknown_subclasses=unknown, small_cell_expected=1, small_cell_max_share=1.0
+    )["deal_points"]
+    assert set(table) == {"cash", "stock"}
+    assert sum(n for row in table.values() for n in row.values()) == point["known_consideration"] == 5
 
 
 @pytest.mark.parametrize(

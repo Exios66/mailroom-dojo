@@ -288,15 +288,21 @@ def deal_points(
     }
 
 
-def answer_table(data: EdaData, doc_class: str, field: str, point: str) -> dict[str, dict[str, int]]:
+def answer_table(
+    data: EdaData, doc_class: str, field: str, point: str, *, unknown_subclasses: frozenset[str]
+) -> dict[str, dict[str, int]]:
     """``{subclass: {answer token: documents}}`` for one deal point: the cross-table behind its
-    Cramer's V, tokens only."""
+    Cramer's V (the documents of ``unknown_subclasses`` left out, as in ``deal_points``), tokens
+    only."""
     out: dict[str, Counter[str]] = {}
     for r in data.rows_of(doc_class):
+        sub = r.subclass or "(none)"
+        if sub in unknown_subclasses:
+            continue
         cell = r.cells.get(field)
         answers = None if cell is None else maud_answers(cell.value)
         if answers and point in answers:
-            out.setdefault(r.subclass or "(none)", Counter())[answers[point]] += 1
+            out.setdefault(sub, Counter())[answers[point]] += 1
     return {sub: dict(sorted(c.items())) for sub, c in sorted(out.items())}
 
 
