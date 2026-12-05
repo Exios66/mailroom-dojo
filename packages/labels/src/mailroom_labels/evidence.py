@@ -16,9 +16,12 @@ and ``dev``) adds to the per-set columns (``*_by_set``, ``valued_by_set_by_tier`
 document counts only. It never adds to the pooled ``labelled``, ``valued``,
 ``labelled_by_tier``, ``valued_by_tier``, the value counts behind ``dominant_share`` and
 ``within_subclass_dominant_share``: those are what the evidence rules and the schema derivation
-read as "pooled". The replication check on the held-out set (``schema_families.heldout_failing``)
-reads that set's own columns, which stay. The report lists the excluded sets
-(``pooled_exclude_sets``).
+read as "pooled". The document counts (``verified_documents``, ``documents``) keep every set,
+beside their ``*_by_set`` split; the readers size their bars and the family member eligibility on
+the pooled sets' documents by leaving the excluded sets' ``documents_by_set`` out
+(``evidence_rules.pooled_documents``). The replication check on the held-out set
+(``schema_families.heldout_failing``) reads that set's own columns, which stay. The report lists
+the excluded sets (``pooled_exclude_sets``).
 
 Per field (of each class the profile defines):
 
@@ -509,7 +512,8 @@ def render_evidence_markdown(report: Mapping[str, Any]) -> str:
         "- pooled counts leave out: "
         + (
             f"{', '.join(excluded)} (their documents count only in their own `Valued <set>` columns; "
-            "`Labelled`, `Valued`, the by-tier columns and the shares leave them out)"
+            "`Labelled`, `Valued`, the by-tier columns, the shares and the documents the scaled "
+            "bars are sized on leave them out)"
             if excluded
             else "none (every set is pooled)"
         ),
@@ -539,17 +543,17 @@ def render_evidence_markdown(report: Mapping[str, Any]) -> str:
                     f"gold or ground truth; gold gate candidates): {_cell(unconfirmed)}.",
                     "",
                 ]
-            bars = next(
-                (
-                    f["evidence"]["measures"]["bars"]
-                    for f in c["fields"].values()
-                    if "measures" in f["evidence"]
-                ),
+            class_measures = next(
+                (f["evidence"]["measures"] for f in c["fields"].values() if "measures" in f["evidence"]),
                 None,
             )
-            if bars:
-                shown = ", ".join(f"{k} {v}" for k, v in bars.items())
-                lines += [f"Class-scope bars, scaled to the class's documents: {shown}.", ""]
+            if class_measures and class_measures["bars"]:
+                shown = ", ".join(f"{k} {v}" for k, v in class_measures["bars"].items())
+                lines += [
+                    f"Class-scope bars, scaled to the class's {class_measures['documents']} documents "
+                    f"in the pooled sets: {shown}.",
+                    "",
+                ]
         lines += [
             "| Field | Type | Scope | Labelled | Valued | "
             + " | ".join(f"Valued {s}" for s in sets)

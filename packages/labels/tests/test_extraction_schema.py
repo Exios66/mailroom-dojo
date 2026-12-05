@@ -1456,9 +1456,36 @@ def test_unlabelled_documents_do_not_dilute_a_family_share() -> None:
     row = field_row(
         "money", [], {"cash": sub_row(12, 20, documents=58), "stock": sub_row(0, 40, documents=40)}
     )
-    numbers = family_numbers(field_meta("m", "p", row), row["by_subclass"], ["cash"], ["stock"])
+    numbers = family_numbers(
+        field_meta("m", "p", row), row["by_subclass"], ["cash"], ["stock"], pooled_exclude_sets=()
+    )
     assert numbers.share == Fraction(12, 20) and numbers.outside == 0
     assert numbers.members == ((58, Fraction(12, 20)),)  # eligible by documents, share by labelled
+
+
+def test_family_member_eligibility_counts_only_pooled_documents() -> None:
+    """Regression (owner's ruling of 2026-12-05): a member is eligible for the quorum on its
+    documents in the pooled sets, as its share is measured on them; held-out documents alone
+    never make it eligible. ``thin`` has 2 dev documents and 40 held-out ones, under the
+    ``family_member_min_docs`` of 3."""
+    from mailroom_labels.schema_families import family_numbers, field_meta, reaching
+
+    subs = {
+        "thin": sub_row(0, 2, documents=42, heldout=(40, 0)),
+        "full": sub_row(6, 10, documents=10),
+        "rest": sub_row(0, 10, documents=10),
+    }
+    row = field_row("name", [], subs)
+    meta = field_meta("m", "p", row)
+    policy = derivation_rules(family_member_min_docs=3).policy
+    numbers = family_numbers(
+        meta, row["by_subclass"], ["thin", "full"], ["rest"], pooled_exclude_sets=RULES.pooled_exclude_sets
+    )
+    assert numbers.members == ((2, Fraction(0)), (10, Fraction(6, 10)))
+    assert reaching(numbers, policy) == (1, 1)  # only full is eligible, and it reaches the share
+    # Control: pooling every set makes thin eligible on its held-out documents alone.
+    every_set = family_numbers(meta, row["by_subclass"], ["thin", "full"], ["rest"], pooled_exclude_sets=())
+    assert reaching(every_set, policy) == (1, 2)
 
 
 def test_unlabelled_documents_do_not_dilute_a_heldout_share() -> None:

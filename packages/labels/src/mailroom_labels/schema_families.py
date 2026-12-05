@@ -24,7 +24,7 @@ from fractions import Fraction
 from hashlib import sha256
 from typing import Any
 
-from mailroom_labels.evidence_rules import EvidenceRules, failing_rules, scope_measures
+from mailroom_labels.evidence_rules import EvidenceRules, failing_rules, pooled_documents, scope_measures
 
 #: Family rule names a field can fail (listed in ``blocked_by``), in a fixed order.
 FAMILY_SHARE_GAP = "family_share_gap"
@@ -178,13 +178,25 @@ class FamilyNumbers:
 
 
 def family_numbers(
-    meta: FieldMeta, by_subclass: Mapping[str, Any], members: Sequence[str], others: Sequence[str]
+    meta: FieldMeta,
+    by_subclass: Mapping[str, Any],
+    members: Sequence[str],
+    others: Sequence[str],
+    *,
+    pooled_exclude_sets: Iterable[str],
 ) -> FamilyNumbers:
+    """A field's ``FamilyNumbers``. Each member's documents are those of the pooled sets: the
+    report's ``pooled_exclude_sets`` (required; empty pools every set) are left out, as they are
+    left out of the share they stand beside (the owner's ruling of 2026-12-05)."""
+    excluded = tuple(pooled_exclude_sets)
     inside = pool(member_row(meta, by_subclass, s) for s in members)
     outside = pool(member_row(meta, by_subclass, s) for s in others)
     member_counts = []
     for s in members:
-        documents = (by_subclass.get(s) or {}).get("documents", 0)
+        r_all = by_subclass.get(s)
+        documents = (
+            0 if r_all is None else pooled_documents(r_all["documents"], r_all["documents_by_set"], excluded)
+        )
         r = member_row(meta, by_subclass, s)
         member_counts.append((documents, None if r is None else share(r["valued"], r["labelled"])))
     return FamilyNumbers(
@@ -195,8 +207,9 @@ def family_numbers(
 
 
 def reaching(numbers: FamilyNumbers, policy: FamilyPolicy) -> tuple[int, int]:
-    """Members with at least ``member_min_docs`` documents (eligible, whether or not the field is
-    offered there), and those of them whose share reaches ``member_min_share``."""
+    """Members with at least ``member_min_docs`` documents in the pooled sets (eligible, whether
+    or not the field is offered there), and those of them whose share reaches
+    ``member_min_share``."""
     eligible = [s for n, s in numbers.members if n >= policy.member_min_docs]
     hit = sum(1 for s in eligible if s is not None and s >= policy.member_min_share)
     return hit, len(eligible)
@@ -225,7 +238,7 @@ def scope_failing(
     contracts: frozenset[str],
 ) -> list[str]:
     """The evidence rules a field fails on one subclass's or one family's pooled counts (the
-    subclass bars, scaled to those documents)."""
+    subclass bars, scaled to those documents in the pooled sets: ``scope_measures``)."""
     if row is None:
         return [NO_TRUTH]
     m = scope_measures(row, row["documents"], row["documents_by_set"], "subclass", rules)
@@ -413,7 +426,10 @@ def subclass_add_failing(
     failing += heldout_failing(meta, by_subclass, sub, others, heldout_set, policy, heldout_min_labelled)
     if family_members is not None and len(family_members) > 1:
         rest = [s for s in subclasses if s not in family_members]
-        if not uniting_failing(family_numbers(meta, by_subclass, family_members, rest), policy):
+        numbers = family_numbers(
+            meta, by_subclass, family_members, rest, pooled_exclude_sets=rules.pooled_exclude_sets
+        )
+        if not uniting_failing(numbers, policy):
             failing.append(UNITES_FAMILY)
     return failing
 

@@ -216,6 +216,51 @@ def test_the_bars_of_a_scope_are_scaled_to_its_own_documents() -> None:
     assert sub == {"valued_min": 9, "dev_min": 3, "confirming_min": 5}
 
 
+@settings(max_examples=80, deadline=None)
+@given(
+    pooled=st.integers(0, 1200),
+    dev_share=st.integers(0, 100),
+    heldout=st.integers(1, 600),
+    scope=st.sampled_from(["class", "subclass"]),
+)
+def test_heldout_documents_never_raise_a_scopes_bars(
+    pooled: int, dev_share: int, heldout: int, scope: str
+) -> None:
+    """Regression (owner's ruling of 2026-12-05): the bars are scaled to the documents of the
+    pooled sets only, as the valued counts they are compared with are; a document in an
+    excluded set neither raises a bar nor counts in the ``documents`` a verdict shows."""
+    rules = rules_from(_mutate("pooled_exclude_sets", ["heldout"]))
+    row = {
+        "valued": 0,
+        "valued_by_tier": {"gold": 0, "ground_truth": 0, "silver": 0},
+        "valued_by_set_by_tier": {},
+    }
+    dev = pooled * dev_share // 100
+    without = scope_measures(row, pooled, {"dev": dev, "heldout": 0}, scope, rules)
+    with_heldout = scope_measures(row, pooled + heldout, {"dev": dev, "heldout": heldout}, scope, rules)
+    assert with_heldout == without
+    assert with_heldout["documents"] == pooled
+    # Control: rules that pool every set do scale the bars to the held-out documents too.
+    pooled_all = scope_measures(row, pooled + heldout, {"dev": dev, "heldout": heldout}, scope, RULES)
+    assert pooled_all["documents"] == pooled + heldout
+
+
+def test_a_subclass_with_heldout_documents_is_judged_on_its_pooled_documents() -> None:
+    """Regression (owner's ruling of 2026-12-05): 20 pooled documents and 10 held-out ones, 7
+    ground-truth values in dev. The bar on the 20 pooled documents is 6 (30%), so the field
+    passes; on all 30 it would be 9, and held-out documents, which never add a value to the
+    pooled count, would fail it."""
+    rules = rules_from(_mutate("pooled_exclude_sets", ["heldout"]))
+    s = {**sub_row(gt=7, dev=7, documents=30), "documents_by_set": {"dev": 20, "heldout": 10}}
+    scoped = field("subclass", offered_by=["memo"], by_subclass={"memo": s})
+    rep = {**tiny_report({"stamp": scoped}), "pooled_exclude_sets": ["heldout"]}
+    memo = judge_report(rep, rules)["classes"]["letter"]["fields"]["stamp"]["by_subclass"]["memo"]
+    assert memo["evidence"]["failing"] == []
+    assert memo["evidence"]["measures"]["documents"] == 20
+    assert memo["evidence"]["measures"]["bars"] == {"valued_min": 6, "dev_min": 6, "confirming_min": 5}
+    assert memo["documents"] == 30  # the report's own row still counts every set
+
+
 # --- tier weights -------------------------------------------------------------------------------
 
 
@@ -662,7 +707,7 @@ def test_no_threshold_type_or_field_name_appears_in_the_code() -> None:
 
 def test_the_committed_rules_are_the_chosen_numbers() -> None:
     r = load_evidence_rules(RULES_FILE)
-    assert (r.name, r.status, r.version) == ("evidence-rules.yaml", "provisional", "2026-12-05.1")
+    assert (r.name, r.status, r.version) == ("evidence-rules.yaml", "provisional", "2026-12-05.2")
     assert r.sha256 == sha256(RULES_FILE.read_bytes()).hexdigest()
     assert r.count_tiers == ("gold", "ground_truth", "silver")
     assert r.pooled_exclude_sets == ("heldout", "heldout-retired")
