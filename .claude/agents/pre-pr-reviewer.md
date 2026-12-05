@@ -189,3 +189,6 @@ each one. The orchestrator adds a line when a new one gets through
 - A shell pipeline under `set -o pipefail` that ends in `grep -q`: the writer can die of
   SIGPIPE and turn a match into a failure that reads as "no match". Capture the text
   first, or use `grep` without `-q` and discard its output.
+- A generated or hand-written prompt whose framing contradicts its own per-field rules (a role
+  line that says every value comes from one printed line, while a field takes its value from
+  an attachment). Read each rendered prompt top to bottom for such conflicts.

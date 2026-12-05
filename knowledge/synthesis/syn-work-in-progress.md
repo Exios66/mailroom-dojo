@@ -49,7 +49,6 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 | #69 | `claude/heldout-replication-exception-1796408809` (`84af989`) | Rules: the held-out replication test of subclass schema derivation documented as the one sanctioned held-out use (`.claude/rules/label-work.md`) | Its review and the owner's merge go-ahead |
 | #62 | `claude/project-thread-70wcxi` (`b5a13d3`) | `.claude/project-memory.md`, a running catalog of the owner's preferences, rulings and gotchas, pointed to from `CLAUDE.md` and `AGENTS.md` | A merge conflict with `main` in `CLAUDE.md` since #34 merged; then the owner's merge go-ahead |
 | #61 | `claude/project-thread-36za03-thresholds` (`837c664`) | Threshold method task 1: `mailroom_common.thresholds` and `config/thresholds.yaml` (58 entries), taken over from the earlier thresholds branch | Its reviews and the owner's merge go-ahead; conflicts with `main` in this page (`git merge-tree`), so it needs a manual merge; touches `README.md` and `packages/common/README.md`, which #65 also changed (merged as `90651bc`) |
-| #32 | `claude/project-thread-cnejpb` (`c3ffa28`) | 27 specialist prompts generated from the v1 core schemas and field contracts (`config/prompts/core_v1/`), the builder and `make prompts` drift check, ADR-0018 and ADR-0019 (proposed), draft MAUD and CUAD field contracts | The owner's call on ADR-0018 and ADR-0019 and the subclass descriptions; now merges with `main` cleanly (`git merge-tree`) |
 | #17 | `claude/review-gateway-mcp-design` (`d8c1840`) | A draft design for an MCP review gateway in front of the desk | The owner fleshing it out; marked not for merge yet; the MCP gateway design on `main` (#44) widens it |
 
 Five PRs add a row to `docs/adr/README.md` or `docs/plans/README.md`, which #33 reorganised:
@@ -69,7 +68,7 @@ Five PRs add a row to `docs/adr/README.md` or `docs/plans/README.md`, which #33 
 
 - **#35:** a new source page for the build plan; [[syn-core-extraction-schemas]] names it
   beside the MAUD and CUAD design.
-- **#32:** `config/prompts/` appears in the layout map and gets a config entity page;
+- **#32** (merged 2026-12-05; ADR-0018 and ADR-0019 accepted; for the next re-ingest): `config/prompts/` appears in the layout map and gets a config entity page;
   source pages for ADR-0018 and ADR-0019; [[syn-core-extraction-schemas]] names the prompts
   beside each core.
 - **#16:** new source pages for the engine plan, ADR-0013, ADR-0014, the integration

@@ -20,7 +20,7 @@ TYPED_PACKAGES := $(foreach p,common dictionaries engine,$(if $(wildcard package
 DEV_TOOLS := ruff==0.17.5 mypy==2.4.1 codespell==2.4.3 pre-commit==4.7.0 types-PyYAML pytest-xdist
 
 .DEFAULT_GOAL := help
-.PHONY: help install test test-fast lint format typecheck spell boundaries no-patch-layer layout session-links check hooks wiki wiki-check review-feedback
+.PHONY: help install test test-fast lint format typecheck spell boundaries no-patch-layer layout prompts session-links check hooks wiki wiki-check review-feedback
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -69,10 +69,13 @@ no-patch-layer: ## No runtime monkeypatching or hotfix modules in packages/*/src
 layout: ## README.md's layout map against the real folders
 	$(PYTHON) scripts/check_layout.py
 
+prompts: ## The generated specialist prompt sets against their schemas and contracts (no files changed)
+	$(PYTHON) packages/labels/scripts/build_specialist_prompts.py --check
+
 session-links: ## No session links in tracked files or in commit messages since origin/main (skipped if absent)
 	bash scripts/check_no_session_links.sh
 
-check: lint typecheck spell boundaries no-patch-layer layout session-links test ## Every gate, in CI order
+check: lint typecheck spell boundaries no-patch-layer layout prompts session-links test ## Every gate, in CI order
 
 hooks: ## Install the pre-commit and commit-msg hooks
 	$(BIN)/pre-commit install

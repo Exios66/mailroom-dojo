@@ -154,7 +154,7 @@ State of `main` at `208f8b1` (2026-12-04), and what each piece means for this pl
   pull request; every later task's report step then reads pooled counts over `pool`,
   `calibration` and `dev` only, and held-out stays in its own per-set columns, deciding nothing
   apart from the replication test.
-- **Specialist prompts and draft field contracts (#32, open; ADR-0018 and ADR-0019 proposed).** #32
+- **Specialist prompts and draft field contracts (#32; ADR-0018 and ADR-0019 accepted 2026-12-05).** #32
   carries draft field contracts for this plan's merger and contract fields and generates the
   specialist prompts from the schemas and contracts. Task 9 starts from those drafts when #32 is on
   `main` (or reconciles with them field by field, recording each difference in its pull request

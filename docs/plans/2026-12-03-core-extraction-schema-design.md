@@ -1,6 +1,6 @@
 # Core extraction schema and field admission: design
 
-**Decision records:** [ADR-0009](../adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md), [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md) (replaces section 3), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md) (admission reads gold and ground truth; silver only through a recorded consensus or bypass).
+**Decision records:** [ADR-0009](../adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md), [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md) (replaces section 3), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md) (admission reads gold and ground truth; silver only through a recorded consensus or bypass); [ADR-0018](../adr/0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts.md) (section 4, the specialist prompt is generated from the contracts), [ADR-0019](../adr/0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback.md) (a specialist prompt per subclass)
 
 > **Amended 2026-12-04 for `contract` and `merger_agreement`.** `2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md` builds both classes' cores and subclass families from labels transformed from MAUD and CUAD, adds a family layer between core and subclass schemas, and adds two status words and ranks for transformed labels. Where this document differs for those two classes, that one wins.
 
@@ -230,6 +230,11 @@ versus not stated), and **normalisation** (ISO dates, legal names rather than de
 currency as a number). The specialist prompt is written against the contract; the planned engine
 test that each prompt names every field of its schema (`AGENTS.md`, "Adding a prompt set or a
 variant") covers it.
+
+**Amended 2026-12-05 (ADR-0018, accepted).** The specialist prompt is generated from the
+effective schema and these contracts, not written against them: `config/prompts/core_v1/`, built
+and checked by `packages/labels/scripts/build_specialist_prompts.py` (`make prompts`). Lessons stay
+in the labeler and reviewer prompts. ADR-0019 adds one prompt per subclass.
 
 Sources to mine (read-only, summarised, never copied): the sandbox's extraction-gate vetting
 (`docs/EXTRACTION_GATE_VETTING.md`), its scoring hotfix table (`docs/scoring-hotfixes.md`,
