@@ -174,17 +174,21 @@ def test_refuses_a_model_file_that_does_not_fit(change, message) -> None:
 
 
 @pytest.mark.parametrize(
-    ("texts", "labels", "message"),
+    ("texts", "labels", "settings", "message"),
     [
-        (["a b"] * 6, ["x"] * 6, "two or more distinct labels"),
-        (["a b"] * 6, ["x", "y"] * 2, "same length"),
-        (["a b", "c d"], ["x", "y"], "as many documents as folds"),
+        (["a b"] * 6, ["x"] * 6, FAST, "two or more distinct labels"),
+        (["a b"] * 6, ["x", "y"] * 2, FAST, "same length"),
+        (["a b", "c d"], ["x", "y"], FAST, "as many documents as folds"),
+        # Regression (#88 audit): a diverging fit surfaced only as "an input value is outside
+        # its domain" when its NaN weights reached the JSON writer.
+        (*_corpus(30, seed=6), replace(FAST, learning_rate=1e300), "training diverged"),
     ],
-    ids=["one-label", "lengths", "too-few"],
+    ids=["one-label", "lengths", "too-few", "diverges"],
 )
-def test_refuses_training_it_cannot_do(texts, labels, message) -> None:
-    with pytest.raises(ValueError, match=message):
-        train_classifier(texts, labels, FAST)
+def test_refuses_training_it_cannot_do(texts, labels, settings, message) -> None:
+    with pytest.raises(ValueError, match=message) as refused:
+        train_classifier(texts, labels, settings)
+    assert "licensor" not in str(refused.value)  # names the fault, never a value
 
 
 def test_refuses_a_fold_whose_training_documents_keep_no_word() -> None:

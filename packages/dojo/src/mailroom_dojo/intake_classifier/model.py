@@ -418,10 +418,13 @@ def train_classifier(
     if not vocabulary:
         raise ValueError("no word reaches the minimum document frequency")
     x = _matrix(tokens, vocabulary, idf)
-    out_of_fold = _out_of_fold_logits(tokens, y, len(names), settings)
-    temperature = _fit_temperature(out_of_fold, y, settings.temperatures())
-    oof_correct = int((out_of_fold.argmax(axis=1) == y).sum())
-    weights, bias = _fit(x, y, len(names), settings)
+    with np.errstate(over="ignore", invalid="ignore"):  # a diverging fit is refused below
+        out_of_fold = _out_of_fold_logits(tokens, y, len(names), settings)
+        temperature = _fit_temperature(out_of_fold, y, settings.temperatures())
+        oof_correct = int((out_of_fold.argmax(axis=1) == y).sum())
+        weights, bias = _fit(x, y, len(names), settings)
+    if not (np.isfinite(out_of_fold).all() and np.isfinite(weights).all() and np.isfinite(bias).all()):
+        raise ValueError("training diverged: the weights are not finite numbers; lower learning_rate")
     return IntakeClassifier(
         labels=names,
         vocabulary=vocabulary,
