@@ -6,7 +6,7 @@ each design and plan names its records on a **Decision records** line under its 
 record names its design on a **Design** line (`docs/adr/README.md`, "Links between records and
 designs"). Documents that no longer guide any work are in `archive/` (below).
 
-Last updated: 2026-12-04.
+Last updated: 2026-12-05.
 
 ## Current designs (newest first)
 
