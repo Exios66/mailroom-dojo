@@ -329,22 +329,29 @@ class, never dataset text).
 | It learns separable classes and ranks labels best first | `test_learns_separable_classes_and_ranks_best_first` |
 | Training is deterministic and the model file round-trips | `test_training_is_deterministic_and_the_model_file_round_trips` |
 | Confidence is calibrated out of fold, not on what the model saw | `test_temperature_is_fitted_out_of_fold_so_noise_labels_give_low_confidence` |
-| A document never shapes the vocabulary or IDF of its own out-of-fold score; a fold left with no word is refused | `test_a_document_never_shapes_the_features_of_its_own_out_of_fold_score`, `test_refuses_a_fold_whose_training_documents_keep_no_word` |
+| A document never shapes the vocabulary or IDF of its own out-of-fold score, and only documents outside its dealt fold shape it; a fold left with no word is refused | `test_a_document_never_shapes_the_features_of_its_own_out_of_fold_score`, `test_refuses_a_fold_whose_training_documents_keep_no_word` |
 | Every fold holds documents, so no logit is left at zero | `test_every_fold_holds_documents_so_the_temperature_is_never_fitted_on_zeros` |
-| A model file that does not fit is refused, naming the field and never its value | `test_refuses_a_model_file_that_does_not_fit` (15 cases) |
+| Folds are a balanced SHA-256 order of the seed and index, the same on every numpy version | `test_folds_are_a_balanced_sha256_order_of_the_seed_and_index` |
+| Predict scores from the model's own IDF, weights, bias and temperature, raw and calibrated | `test_predict_scores_from_the_model_s_own_idf_weights_bias_and_temperature` |
+| Temperature ties go to the first, lowest grid value | `test_temperature_ties_go_to_the_first_lowest_grid_value` |
+| `max_chars`, `vocab_size`, `l2` and `steps` each change the trained model | `test_each_training_setting_changes_the_trained_model` (4 cases) |
+| A model file that does not fit is refused, naming the field and never its value; the model records its training input hashes | `test_refuses_a_model_file_that_does_not_fit` (18 cases), `test_training_is_deterministic_and_the_model_file_round_trips` |
 | The out-of-fold accuracy carries its Wilson interval and count | `test_out_of_fold_accuracy_carries_its_wilson_interval_and_count`, and the train print in the command test |
 | The settings file, not the code, decides the word length and the temperature grid | `test_min_word_length_from_the_settings_decides_the_vocabulary`, `test_the_temperature_grid_comes_from_the_settings` |
 | The committed config loads; a missing, unknown or bad value is refused | `test_the_committed_config_sets_every_setting_and_flags_every_disagreement`, `test_the_config_refuses_a_missing_unknown_or_bad_value` (8 cases) |
 | The command trains with the config's settings, takes its floor from the config unless `--min-confidence` overrides it, and hashes the config into each report | `test_command_trains_diagnoses_and_cross_checks_without_printing_document_text` |
-| Training it cannot do is refused | `test_refuses_training_it_cannot_do` (3 cases) |
-| Diagnostics count hits, unseen labels (with the seen-label accuracy's support and interval), groups and confusions | `test_diagnostics_count_hits_unseen_labels_groups_and_confusions` |
-| The disagreement check flags by class above a floor and counts catches, false alarms and silent misses | `test_disagreement_flags_by_class_with_confidence_floor_and_counts_what_flags_catch` |
-| A subclass model is read by its class mass, not its top subclass | `test_disagreement_reads_a_subclass_model_by_its_class_mass_not_its_top_subclass` |
+| Training it cannot do is refused, a diverging fit by name | `test_refuses_training_it_cannot_do` (4 cases) |
+| Diagnostics count hits, unseen labels (with the seen-label accuracy's support and interval), groups and confusions (capped), with the calibrated Brier score | `test_diagnostics_count_hits_unseen_labels_groups_and_confusions` |
+| The disagreement check flags by class above a floor and counts catches, false alarms and silent misses, each over its own denominator | `test_disagreement_flags_by_class_with_confidence_floor_and_counts_what_flags_catch` |
+| A subclass model is read by its class mass, not its top subclass; a class tie goes to the higher-ranked label | `test_disagreement_reads_a_subclass_model_by_its_class_mass_not_its_top_subclass` |
 | The floor is inclusive; unpaired documents count on both sides | `test_disagreement_floor_is_inclusive_and_unpaired_counts_both_sides` |
 | Unpaired documents and missing labels are refused; the floor has no default in code | `test_disagreement_refuses_unpaired_documents_unless_allowed_and_needs_every_label` |
-| A class name holding `/`, the subclass separator, is refused | `test_a_class_name_holding_the_subclass_separator_is_refused` |
+| A repeated id, an id, class or subclass that is not its shape, and a class holding `/` (in the documents or the sorter file) are refused by row, never by value | `test_an_input_row_that_does_not_fit_is_refused_by_row_never_by_value` (11 cases) |
+| Published subclass values with capitals and spaces are read, every non-held-out one in the committed assignments included | `test_published_subclass_values_with_capitals_and_spaces_are_read` |
 | Held-out and retired documents never enter; checks never score the training sets | `test_held_out_documents_are_never_selected_or_accepted`, `test_command_refuses_held_out_documents_and_in_sample_sets` |
-| The command trains, diagnoses and cross-checks without printing document text | `test_command_trains_diagnoses_and_cross_checks_without_printing_document_text` |
+| The command trains, diagnoses and cross-checks without printing document text, and each report names its label tier | `test_command_trains_diagnoses_and_cross_checks_without_printing_document_text` |
+| `--out` writes the printed report, `--top-k` sets k, `--allow-unpaired` lets a partial sorter run through | `test_command_honours_out_top_k_and_allow_unpaired` |
+| A model whose scores overflow is refused, nothing written | `test_command_refuses_a_model_whose_scores_overflow` (2 cases) |
 | A subclass model is scored per subclass and cross-checked by class | `test_command_scores_a_subclass_model_per_subclass_and_cross_checks_by_class` |
 | A bad input is named | `test_command_names_the_bad_input` (3 cases) |
 | A model trained under other split assignments is refused | `test_command_refuses_a_model_trained_under_other_split_assignments` |
@@ -355,7 +362,7 @@ Mutations shown to turn a test red (2026-12-05): fitting the temperature on in-s
 (the noise-label test: mean confidence 0.99, bar 0.7); reading a subclass model by its top
 subclass; an exclusive floor; counting unpaired documents on one side; random fold draws;
 keeping held-out documents from `--docs`; allowing the training sets in the checks; forcing
-the class level; keeping retired documents in `select`. Added with the config file
+the class level; keeping retired documents in `select`; ignoring retired ids in `--docs`. Added with the config file
 (2026-12-05): a fixed word pattern; a fixed temperature grid; accepting an unknown training key;
 ignoring the config's floor; training with other settings than the config's; dropping the
 interval from the train print; an unbounded `out_of_fold_correct`; allowing `--out` over
@@ -364,7 +371,18 @@ vocabulary and IDF shared across folds; a repeated vocabulary word accepted from
 a class name holding `/`; the seen-label accuracy without its interval; a model not pinned to
 its split files; inputs hashed apart from their reads (training and checks); a repeated JSON
 key's name in the error text; the seen-label support counting every document. From the adversarial review: the seen-label interval over every document; the
-out-of-fold interval over the fold count.
+out-of-fold interval over the fold count. From the #88 audit (2026-12-05), each survived the
+earlier tests and now turns one red: the calibrated Brier score from the raw confidences;
+false alarms over every labelled document; silent misses over the sorter errors; sorter
+accuracy from its errors; `class_vote` ties to the last class; no confusions cap; temperature
+ties to the last grid value; the raw confidence set to the calibrated one; IDF ignored at
+predict; `max_chars`, `vocab_size`, `l2` or `steps` ignored; a repeated document or sorter id
+accepted; `--out` never written; `--allow-unpaired` or `--top-k` ignored. Added with the audit's
+fixes: the non-finite score refusal removed; each id, class and subclass shape check removed;
+the subclass length cap removed, or spaces refused; a `class/subclass` sorter answer accepted;
+`labels_tier` dropped; the fold order without the seed, unbalanced, or numpy's permutation
+back in training; `training_inputs` not written, its keys unchecked, or not set by the
+command; the divergence refusal removed.
 
 ## Running
 
