@@ -55,7 +55,7 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 
 Heads above read from GitHub at about 08:00 UTC on 2026-12-05. `git merge-tree` was last run
 against `main` at `bb8414b` (about 05:10 UTC), before the rows added since; not re-run. ADR numbers: 0013 and 0014 (#16), 0018 and 0019 (#32) and 0021 (#63) are
-on `main`; #73 uses 0023, #74 uses 0024 and `claude/project-thread-aphw1p` uses 0025.
+on `main`; 0025 (#77) is on `main` as `79135bc`; #73 uses 0023 and #74 uses 0024.
 
 ## Branches with no pull request yet
 

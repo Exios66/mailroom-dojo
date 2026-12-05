@@ -416,3 +416,10 @@ def test_command_refuses_held_out_documents_and_in_sample_sets(tmp_path, capsys)
         with pytest.raises(SystemExit):
             cli.main(["intake-classifier", "diagnose", *base, "--set", in_sample])
     assert cli.main(["intake-classifier", "diagnose", *base, "--out", str(clean_docs)]) == 2
+
+    # A retired document is refused in --docs even when its assignment says dev.
+    retired_id = next(doc_id for doc_id, s in assignments.items() if s == "dev")
+    (tmp_path / "heldout-retired.ids").write_text(f"# retired\n{retired_id}\n", encoding="utf-8")
+    capsys.readouterr()
+    assert cli.main(["intake-classifier", "diagnose", *base]) == 2
+    assert "1 held-out" in capsys.readouterr().err

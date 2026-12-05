@@ -1,10 +1,13 @@
 """Where the intake classifier and the sorter disagree on a document's class (issue #79).
 
 The classifier runs after the sorter as an independent second opinion; it is never shown to
-the sorter. The classifier's class is the class holding the most of its calibrated
-probability (a subclass model's ``class/subclass`` labels are summed by class, so a class
-split across sibling subclasses still counts as certain). A document is *flagged* when that
-class differs from the sorter's and its probability is at least ``min_confidence``. With labels, the
+the sorter. The classifier's class is the class holding the most of its probability
+(a subclass model's ``class/subclass`` labels are summed by class, so a class split across
+sibling subclasses still counts as certain). A document is *flagged* when that class differs
+from the sorter's and its mass is at least ``min_confidence``. The temperature is fitted at
+the model's own label level, so for a class model the mass is a calibrated probability; for a
+subclass model it is a sum of calibrated subclass probabilities, and the floor is a ranking
+threshold, not a calibrated class-level claim. With labels, the
 report also says what the flags would have done: sorter errors caught, false alarms (a right
 sorter answer flagged) and silent misses (both wrong and agreeing, which no cross-check can
 see). Pure: mappings by document id in, a frozen report out.
