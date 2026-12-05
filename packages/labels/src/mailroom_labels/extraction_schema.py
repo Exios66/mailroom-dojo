@@ -955,7 +955,13 @@ def derive_family(inputs: DerivationInputs, core: DerivedCore, family: str) -> D
         entries.append(
             FamilyEntry(
                 meta=meta,
-                numbers=family_numbers(meta, row["by_subclass"], members, others),
+                numbers=family_numbers(
+                    meta,
+                    row["by_subclass"],
+                    members,
+                    others,
+                    pooled_exclude_sets=pooled_exclude_sets_of(inputs),
+                ),
                 evidence_failing=tuple(
                     family_evidence(
                         meta, row["by_subclass"], members, inputs.evidence_rules, inputs.contracts

@@ -1,8 +1,8 @@
 # Field evidence: mailroom-dataset
 
-**Evidence rules: evidence-rules.yaml version 2026-12-05.1, status provisional.** Every threshold is provisional until the threshold method sets it (docs/plans/2026-12-03-threshold-method-design.md). The rules gate; they do not pick.
+**Evidence rules: evidence-rules.yaml version 2026-12-05.2, status provisional.** Every threshold is provisional until the threshold method sets it (docs/plans/2026-12-03-threshold-method-design.md). The rules gate; they do not pick.
 
-- evidence_rules: `{"contracts": {"name": "contracts.yaml", "sha256": "e8ddc9357229c5e7ba46e6f51f35c7a72d7185116b407beb5162e10a349b41c0"}, "name": "evidence-rules.yaml", "sha256": "050bfd1c504d56a02893cd74bf62dfad65b8b3493d8cd120c7334b7bba0b4a18", "source": "docs/plans/2026-12-03-core-extraction-schema-design.md (section 2)", "status": "provisional", "threshold_method": "docs/plans/2026-12-03-threshold-method-design.md", "version": "2026-12-05.1"}`
+- evidence_rules: `{"contracts": {"name": "contracts.yaml", "sha256": "99dc4f36e6d7715526520b92032cac67f8fa849c1053ccb7b2234dc27b4dbb9f"}, "name": "evidence-rules.yaml", "sha256": "c62ca709965f175de1ca45166163ad6188fa8fbb7f1e83bb5b536d20dab2cd79", "source": "docs/plans/2026-12-03-core-extraction-schema-design.md (section 2)", "status": "provisional", "threshold_method": "docs/plans/2026-12-03-threshold-method-design.md", "version": "2026-12-05.2"}`
 - label_set: `{"manifest_hash": "be22f72371566d294613ffa0909024a8f62f7e7f679b22c51551706a1a184cae", "name": "current", "snapshots": [{"kind": "review", "manifest_hash": "4e8266d64f0d95259bfe42d4134937bbdb90e510331474657ff7ccdfd8be52f2", "snapshot_id": "gold-review-2026-11-18-r2"}, {"kind": "hub", "manifest_hash": "9b4eec64675844620d223ea5765b80174364366fffc131df9f8d5d2aa188795e", "snapshot_id": "hub-ccd040f6"}, {"kind": "interim", "manifest_hash": "1ddc940d6320eeda66cbbdbf62465e7656cc4488a8e55a92fd0c97048f7457bb", "snapshot_id": "interim-2026-11-01"}, {"kind": "near_gold", "manifest_hash": "e13f04d2bb86b1b924502eb8a04b0a10b1e19a278df738cbc1e424b99dda2e18", "snapshot_id": "near-gold-2026-11-30-r4"}, {"kind": "subclass_correction", "manifest_hash": "842e432b6d1c8305563710ff04b06793f6e804bf55462e2de2f175d65d1ed01e", "snapshot_id": "subclass-corrections-df4dfd1"}]}`
 - profile: `{"name": "profile.yaml", "sha256": "5d1f895089c6c436f46126deb8d512b4ec47b4a0ee848598478b0a7b6689bd51"}`
 - scoring_profile: `{"name": "scoring.yaml", "sha256": "9d5900e1fdbe1cf8b8941e795e1541c3a0719b600dc96a14c765b50a4ecc939a"}`
@@ -10,7 +10,7 @@
 - subclass_names: `{"name": "subclass-names.yaml", "sha256": "421bf3a4ceda9d7c54a564688c63afd42acda42a6b98d3f800a404c2b4a0a8cc"}`
 - counted tiers: gold, ground_truth, silver (every count below rests on these; `by tier` columns show all tiers)
 - sets: calibration, dev, heldout, heldout-retired, pool
-- pooled counts leave out: heldout, heldout-retired (their documents count only in their own `Valued <set>` columns; `Labelled`, `Valued`, the by-tier columns and the shares leave them out)
+- pooled counts leave out: heldout, heldout-retired (their documents count only in their own `Valued <set>` columns; `Labelled`, `Valued`, the by-tier columns, the shares and the documents the scaled bars are sized on leave them out)
 
 Counts are documents. `valued` counts non-empty truth; `labelled` adds documented absences. Dominant share: the most common value's share of the labelled documents (empty is one value). Values appear only as tokens.
 
@@ -22,7 +22,7 @@ Fields that pass the evidence rules: none.
 
 Fields failing only `unconfirmed_by_truth` (enough tier-weighted truth, too little gold or ground truth; gold gate candidates): agreement_date, contract_value, dispute_forum, parties, signatories.
 
-Class-scope bars, scaled to the class's documents: valued_min 30, dev_min 10, confirming_min 12.
+Class-scope bars, scaled to the class's 352 documents in the pooled sets: valued_min 25, dev_min 10, confirming_min 10.
 
 | Field | Type | Scope | Labelled | Valued | Valued calibration | Valued dev | Valued heldout | Valued heldout-retired | Valued pool | Valued by tier (gold/gt/silver) | Dominant share | Within-subclass share | Dominant value | Verdict |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- | --- |
@@ -51,9 +51,9 @@ Verified documents: 444 (calibration 122, dev 160, heldout 162, heldout-retired 
 
 Fields that pass the evidence rules: entity_name.
 
-Fields failing only `unconfirmed_by_truth` (enough tier-weighted truth, too little gold or ground truth; gold gate candidates): attorneys_in_fact, effective_date, jurisdiction, principal, signatories, subsidiaries, subsidiary_jurisdictions, trustee.
+Fields failing only `unconfirmed_by_truth` (enough tier-weighted truth, too little gold or ground truth; gold gate candidates): attorneys_in_fact, effective_date, instrument_kind, jurisdiction, officer_title, principal, securities_series, signatories, subsidiaries, subsidiary_jurisdictions, trustee.
 
-Class-scope bars, scaled to the class's documents: valued_min 30, dev_min 10, confirming_min 10.
+Class-scope bars, scaled to the class's 282 documents in the pooled sets: valued_min 20, dev_min 10, confirming_min 10.
 
 | Field | Type | Scope | Labelled | Valued | Valued calibration | Valued dev | Valued heldout | Valued heldout-retired | Valued pool | Valued by tier (gold/gt/silver) | Dominant share | Within-subclass share | Dominant value | Verdict |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- | --- |
@@ -75,13 +75,13 @@ Class-scope bars, scaled to the class's documents: valued_min 30, dev_min 10, co
 | guarantors | entity_list:name | subclass (1) | 37 | 10 | 3 | 7 | 0 | 0 | 0 | 0/0/10 | 0.730 | - | (empty) | fail: too_little_truth, unconfirmed_by_truth |
 | holder | name | subclass (1) | 27 | 14 | 5 | 9 | 1 | 0 | 0 | 0/0/14 | 0.481 | - | (empty) | fail: too_little_truth, unconfirmed_by_truth |
 | incorporators | entity_list:name | subclass (1) | 43 | 17 | 8 | 9 | 0 | 0 | 0 | 0/0/17 | 0.605 | - | (empty) | fail: too_little_truth, unconfirmed_by_truth |
-| instrument_kind | name | subclass (1) | 27 | 26 | 9 | 17 | 1 | 0 | 0 | 0/0/26 | 0.370 | - | string of 19 chars, sha256:e00c91f29e2b | fail: too_little_truth, unconfirmed_by_truth |
+| instrument_kind | name | subclass (1) | 27 | 26 | 9 | 17 | 1 | 0 | 0 | 0/0/26 | 0.370 | - | string of 19 chars, sha256:e00c91f29e2b | fail: unconfirmed_by_truth |
 | intent | label | class | 282 | 282 | 122 | 160 | 162 | 0 | 0 | 0/282/0 | 0.330 | 0.929 | string of 16 chars, sha256:5e97333bb931 | fail: descriptive, fixed_by_subclass |
 | jurisdiction | name | class | 257 | 228 | 102 | 126 | 128 | 0 | 0 | 0/0/228 | 0.564 | 0.658 | string of 8 chars, sha256:4f77490bc70d | fail: unconfirmed_by_truth |
 | keywords | entity_list:name | class | 282 | 282 | 122 | 160 | 162 | 0 | 0 | 0/282/0 | 0.025 | 0.103 | list of 2, sha256:a42c78af873e | fail: descriptive |
 | last_amended_date | date | subclass (1) | 20 | 12 | 1 | 11 | 0 | 0 | 0 | 0/0/12 | 0.400 | - | (empty) | fail: too_little_truth, unconfirmed_by_truth |
 | maturity_date | date | subclass (1) | 36 | 4 | 2 | 2 | 0 | 0 | 0 | 0/0/4 | 0.889 | - | (empty) | fail: too_little_truth, unconfirmed_by_truth |
-| officer_title | name | subclass (1) | 39 | 24 | 12 | 12 | 0 | 0 | 0 | 0/0/24 | 0.385 | - | (empty) | fail: too_little_truth, unconfirmed_by_truth |
+| officer_title | name | subclass (1) | 39 | 24 | 12 | 12 | 0 | 0 | 0 | 0/0/24 | 0.385 | - | (empty) | fail: unconfirmed_by_truth |
 | organizers | entity_list:name | subclass (1) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0/0/0 | - | - | - | fail: no_truth, too_little_truth, unconfirmed_by_truth |
 | principal | name | subclass (1) | 16 | 16 | 7 | 9 | 0 | 0 | 0 | 0/0/16 | 0.125 | - | string of 18 chars, sha256:503933a2040f | fail: unconfirmed_by_truth |
 | principal_amount | money | subclass (1) | 32 | 11 | 4 | 7 | 0 | 0 | 0 | 0/0/11 | 0.656 | - | (empty) | fail: too_little_truth, unconfirmed_by_truth |
@@ -90,8 +90,8 @@ Class-scope bars, scaled to the class's documents: valued_min 30, dev_min 10, co
 | registered_agent | name | subclass (2) | 43 | 34 | 15 | 19 | 2 | 0 | 0 | 0/0/34 | 0.209 | - | (empty) | fail: no_truth, too_little_truth, unconfirmed_by_truth |
 | resolutions | entity_list:free_text | subclass (1) | 1 | 1 | 0 | 1 | 2 | 0 | 0 | 0/0/1 | 1.000 | - | list of 1, sha256:77e53c846ba7 | fail: free_text, too_little_truth, unconfirmed_by_truth, near_constant |
 | rights_agent | name | subclass (1) | 27 | 1 | 0 | 1 | 0 | 0 | 0 | 0/0/1 | 0.963 | - | (empty) | fail: too_little_truth, unconfirmed_by_truth, near_constant |
-| securities_covered | free_text | subclass (1) | 27 | 26 | 8 | 18 | 0 | 0 | 0 | 0/0/26 | 0.074 | - | string of 75 chars, sha256:ea9d8ab32f60 | fail: free_text, too_little_truth, unconfirmed_by_truth |
-| securities_series | name | subclass (1) | 36 | 28 | 12 | 16 | 1 | 0 | 0 | 0/0/28 | 0.222 | - | (empty) | fail: too_little_truth, unconfirmed_by_truth |
+| securities_covered | free_text | subclass (1) | 27 | 26 | 8 | 18 | 0 | 0 | 0 | 0/0/26 | 0.074 | - | string of 75 chars, sha256:ea9d8ab32f60 | fail: free_text, unconfirmed_by_truth |
+| securities_series | name | subclass (1) | 36 | 28 | 12 | 16 | 1 | 0 | 0 | 0/0/28 | 0.222 | - | (empty) | fail: unconfirmed_by_truth |
 | signatories | entity_list:name | class | 265 | 176 | 78 | 98 | 107 | 0 | 0 | 1/0/175 | 0.336 | 0.347 | (empty) | fail: unconfirmed_by_truth |
 | subject_matter | free_text | class | 282 | 282 | 122 | 160 | 162 | 0 | 0 | 0/282/0 | 0.025 | 0.103 | string of 46 chars, sha256:a3b640104ae1 | fail: free_text, descriptive |
 | subsidiaries | entity_list:name | subclass (1) | 33 | 33 | 13 | 20 | 8 | 0 | 0 | 0/0/33 | 0.030 | - | list of 5, sha256:d2c9333a5446 | fail: unconfirmed_by_truth |
@@ -100,41 +100,41 @@ Class-scope bars, scaled to the class's documents: valued_min 30, dev_min 10, co
 
 ### corporate_record: subclass-scoped fields
 
-| Field | Subclass | Documents | Labelled | Valued | Valued per set | Valued by tier (gold/gt/silver) | Dominant share | Verdict |
-| --- | --- | ---: | ---: | ---: | --- | --- | ---: | --- |
-| acting_body | board_resolution | 2 | 1 | 1 | calibration 0, dev 1, heldout 0, heldout-retired 0, pool 0 | 0/0/1 | 1.000 | fail: too_little_truth, unconfirmed_by_truth, near_constant |
-| action_approved | board_resolution | 2 | 1 | 1 | calibration 0, dev 1, heldout 0, heldout-retired 0, pool 0 | 0/0/1 | 1.000 | fail: free_text, too_little_truth, unconfirmed_by_truth, near_constant |
-| addressee | officer_certificate | 55 | 39 | 0 | calibration 0, dev 0, heldout 0, heldout-retired 0, pool 0 | 0/0/0 | 1.000 | fail: no_truth, too_little_truth, unconfirmed_by_truth, near_constant |
-| amended_provisions | charter_amendment | 89 | 66 | 66 | calibration 36, dev 30, heldout 0, heldout-retired 0, pool 0 | 0/0/66 | 0.091 | fail: free_text, unconfirmed_by_truth |
-| approval_date | charter_amendment | 89 | 66 | 6 | calibration 4, dev 2, heldout 0, heldout-retired 0, pool 0 | 0/0/6 | 0.909 | fail: too_little_truth, unconfirmed_by_truth, near_constant |
-| attorneys_in_fact | powers_of_attorney | 26 | 16 | 16 | calibration 7, dev 9, heldout 1, heldout-retired 0, pool 0 | 0/0/16 | 0.125 | fail: unconfirmed_by_truth |
-| authority_scope | powers_of_attorney | 26 | 16 | 16 | calibration 7, dev 9, heldout 1, heldout-retired 0, pool 0 | 0/0/16 | 0.125 | fail: free_text, unconfirmed_by_truth |
-| authorized_capital | articles_of_incorporation | 72 | 42 | 40 | calibration 16, dev 24, heldout 3, heldout-retired 0, pool 0 | 0/0/40 | 0.071 | fail: free_text, unconfirmed_by_truth |
-| certified_matter | officer_certificate | 55 | 39 | 37 | calibration 20, dev 17, heldout 0, heldout-retired 0, pool 0 | 0/0/37 | 0.051 | fail: free_text, unconfirmed_by_truth |
-| certifying_officer | bylaws | 42 | 20 | 10 | calibration 0, dev 10, heldout 0, heldout-retired 0, pool 0 | 0/0/10 | 0.500 | fail: too_little_truth, unconfirmed_by_truth |
-| certifying_officer | officer_certificate | 55 | 39 | 23 | calibration 11, dev 12, heldout 0, heldout-retired 0, pool 0 | 0/0/23 | 0.410 | fail: too_little_truth, unconfirmed_by_truth |
-| exercise_price | rights_instrument | 48 | 27 | 7 | calibration 4, dev 3, heldout 0, heldout-retired 0, pool 0 | 0/0/7 | 0.741 | fail: too_little_truth, unconfirmed_by_truth |
-| expiration_date | powers_of_attorney | 26 | 16 | 0 | calibration 0, dev 0, heldout 0, heldout-retired 0, pool 0 | 0/0/0 | 1.000 | fail: no_truth, too_little_truth, unconfirmed_by_truth, near_constant |
-| guarantors | indenture | 57 | 37 | 10 | calibration 3, dev 7, heldout 0, heldout-retired 0, pool 0 | 0/0/10 | 0.730 | fail: too_little_truth, unconfirmed_by_truth |
-| holder | rights_instrument | 48 | 27 | 14 | calibration 5, dev 9, heldout 1, heldout-retired 0, pool 0 | 0/0/14 | 0.481 | fail: too_little_truth, unconfirmed_by_truth |
-| incorporators | articles_of_incorporation | 72 | 43 | 17 | calibration 8, dev 9, heldout 0, heldout-retired 0, pool 0 | 0/0/17 | 0.605 | fail: too_little_truth, unconfirmed_by_truth |
-| instrument_kind | rights_instrument | 48 | 27 | 26 | calibration 9, dev 17, heldout 1, heldout-retired 0, pool 0 | 0/0/26 | 0.370 | fail: too_little_truth, unconfirmed_by_truth |
-| last_amended_date | bylaws | 42 | 20 | 12 | calibration 1, dev 11, heldout 0, heldout-retired 0, pool 0 | 0/0/12 | 0.400 | fail: too_little_truth, unconfirmed_by_truth |
-| maturity_date | indenture | 57 | 36 | 4 | calibration 2, dev 2, heldout 0, heldout-retired 0, pool 0 | 0/0/4 | 0.889 | fail: too_little_truth, unconfirmed_by_truth |
-| officer_title | officer_certificate | 55 | 39 | 24 | calibration 12, dev 12, heldout 0, heldout-retired 0, pool 0 | 0/0/24 | 0.385 | fail: too_little_truth, unconfirmed_by_truth |
-| organizers | certificate_of_formation | 0 | 0 | 0 | calibration 0, dev 0, heldout 0, heldout-retired 0, pool 0 | 0/0/0 | - | fail: no_truth, too_little_truth, unconfirmed_by_truth |
-| principal | powers_of_attorney | 26 | 16 | 16 | calibration 7, dev 9, heldout 0, heldout-retired 0, pool 0 | 0/0/16 | 0.125 | fail: unconfirmed_by_truth |
-| principal_amount | indenture | 57 | 32 | 11 | calibration 4, dev 7, heldout 0, heldout-retired 0, pool 0 | 0/0/11 | 0.656 | fail: too_little_truth, unconfirmed_by_truth |
-| prior_entity_name | charter_amendment | 89 | 66 | 7 | calibration 1, dev 6, heldout 0, heldout-retired 0, pool 0 | 0/0/7 | 0.894 | fail: too_little_truth, unconfirmed_by_truth |
-| registered_agent | articles_of_incorporation | 72 | 43 | 34 | calibration 15, dev 19, heldout 2, heldout-retired 0, pool 0 | 0/0/34 | 0.209 | fail: unconfirmed_by_truth |
-| registered_agent | certificate_of_formation | 0 | 0 | 0 | calibration 0, dev 0, heldout 0, heldout-retired 0, pool 0 | 0/0/0 | - | fail: no_truth, too_little_truth, unconfirmed_by_truth |
-| resolutions | board_resolution | 2 | 1 | 1 | calibration 0, dev 1, heldout 0, heldout-retired 0, pool 0 | 0/0/1 | 1.000 | fail: free_text, too_little_truth, unconfirmed_by_truth, near_constant |
-| rights_agent | rights_instrument | 48 | 27 | 1 | calibration 0, dev 1, heldout 0, heldout-retired 0, pool 0 | 0/0/1 | 0.963 | fail: too_little_truth, unconfirmed_by_truth, near_constant |
-| securities_covered | rights_instrument | 48 | 27 | 26 | calibration 8, dev 18, heldout 0, heldout-retired 0, pool 0 | 0/0/26 | 0.074 | fail: free_text, too_little_truth, unconfirmed_by_truth |
-| securities_series | indenture | 57 | 36 | 28 | calibration 12, dev 16, heldout 1, heldout-retired 0, pool 0 | 0/0/28 | 0.222 | fail: too_little_truth, unconfirmed_by_truth |
-| subsidiaries | subsidiary_list | 53 | 33 | 33 | calibration 13, dev 20, heldout 8, heldout-retired 0, pool 0 | 0/0/33 | 0.030 | fail: unconfirmed_by_truth |
-| subsidiary_jurisdictions | subsidiary_list | 53 | 33 | 31 | calibration 12, dev 19, heldout 8, heldout-retired 0, pool 0 | 0/0/31 | 0.121 | fail: unconfirmed_by_truth |
-| trustee | indenture | 57 | 37 | 37 | calibration 17, dev 20, heldout 1, heldout-retired 0, pool 0 | 0/0/37 | 0.243 | fail: unconfirmed_by_truth |
+| Field | Subclass | Documents | Pooled documents | Labelled | Valued | Valued per set | Valued by tier (gold/gt/silver) | Dominant share | Verdict |
+| --- | --- | ---: | ---: | ---: | ---: | --- | --- | ---: | --- |
+| acting_body | board_resolution | 2 | 1 | 1 | 1 | calibration 0, dev 1, heldout 0, heldout-retired 0, pool 0 | 0/0/1 | 1.000 | fail: too_little_truth, unconfirmed_by_truth, near_constant |
+| action_approved | board_resolution | 2 | 1 | 1 | 1 | calibration 0, dev 1, heldout 0, heldout-retired 0, pool 0 | 0/0/1 | 1.000 | fail: free_text, too_little_truth, unconfirmed_by_truth, near_constant |
+| addressee | officer_certificate | 55 | 39 | 39 | 0 | calibration 0, dev 0, heldout 0, heldout-retired 0, pool 0 | 0/0/0 | 1.000 | fail: no_truth, too_little_truth, unconfirmed_by_truth, near_constant |
+| amended_provisions | charter_amendment | 89 | 66 | 66 | 66 | calibration 36, dev 30, heldout 0, heldout-retired 0, pool 0 | 0/0/66 | 0.091 | fail: free_text, unconfirmed_by_truth |
+| approval_date | charter_amendment | 89 | 66 | 66 | 6 | calibration 4, dev 2, heldout 0, heldout-retired 0, pool 0 | 0/0/6 | 0.909 | fail: too_little_truth, unconfirmed_by_truth, near_constant |
+| attorneys_in_fact | powers_of_attorney | 26 | 16 | 16 | 16 | calibration 7, dev 9, heldout 1, heldout-retired 0, pool 0 | 0/0/16 | 0.125 | fail: unconfirmed_by_truth |
+| authority_scope | powers_of_attorney | 26 | 16 | 16 | 16 | calibration 7, dev 9, heldout 1, heldout-retired 0, pool 0 | 0/0/16 | 0.125 | fail: free_text, unconfirmed_by_truth |
+| authorized_capital | articles_of_incorporation | 72 | 43 | 42 | 40 | calibration 16, dev 24, heldout 3, heldout-retired 0, pool 0 | 0/0/40 | 0.071 | fail: free_text, unconfirmed_by_truth |
+| certified_matter | officer_certificate | 55 | 39 | 39 | 37 | calibration 20, dev 17, heldout 0, heldout-retired 0, pool 0 | 0/0/37 | 0.051 | fail: free_text, unconfirmed_by_truth |
+| certifying_officer | bylaws | 42 | 20 | 20 | 10 | calibration 0, dev 10, heldout 0, heldout-retired 0, pool 0 | 0/0/10 | 0.500 | fail: too_little_truth, unconfirmed_by_truth |
+| certifying_officer | officer_certificate | 55 | 39 | 39 | 23 | calibration 11, dev 12, heldout 0, heldout-retired 0, pool 0 | 0/0/23 | 0.410 | fail: too_little_truth, unconfirmed_by_truth |
+| exercise_price | rights_instrument | 48 | 27 | 27 | 7 | calibration 4, dev 3, heldout 0, heldout-retired 0, pool 0 | 0/0/7 | 0.741 | fail: too_little_truth, unconfirmed_by_truth |
+| expiration_date | powers_of_attorney | 26 | 16 | 16 | 0 | calibration 0, dev 0, heldout 0, heldout-retired 0, pool 0 | 0/0/0 | 1.000 | fail: no_truth, too_little_truth, unconfirmed_by_truth, near_constant |
+| guarantors | indenture | 57 | 37 | 37 | 10 | calibration 3, dev 7, heldout 0, heldout-retired 0, pool 0 | 0/0/10 | 0.730 | fail: too_little_truth, unconfirmed_by_truth |
+| holder | rights_instrument | 48 | 27 | 27 | 14 | calibration 5, dev 9, heldout 1, heldout-retired 0, pool 0 | 0/0/14 | 0.481 | fail: too_little_truth, unconfirmed_by_truth |
+| incorporators | articles_of_incorporation | 72 | 43 | 43 | 17 | calibration 8, dev 9, heldout 0, heldout-retired 0, pool 0 | 0/0/17 | 0.605 | fail: too_little_truth, unconfirmed_by_truth |
+| instrument_kind | rights_instrument | 48 | 27 | 27 | 26 | calibration 9, dev 17, heldout 1, heldout-retired 0, pool 0 | 0/0/26 | 0.370 | fail: unconfirmed_by_truth |
+| last_amended_date | bylaws | 42 | 20 | 20 | 12 | calibration 1, dev 11, heldout 0, heldout-retired 0, pool 0 | 0/0/12 | 0.400 | fail: too_little_truth, unconfirmed_by_truth |
+| maturity_date | indenture | 57 | 37 | 36 | 4 | calibration 2, dev 2, heldout 0, heldout-retired 0, pool 0 | 0/0/4 | 0.889 | fail: too_little_truth, unconfirmed_by_truth |
+| officer_title | officer_certificate | 55 | 39 | 39 | 24 | calibration 12, dev 12, heldout 0, heldout-retired 0, pool 0 | 0/0/24 | 0.385 | fail: unconfirmed_by_truth |
+| organizers | certificate_of_formation | 0 | 0 | 0 | 0 | calibration 0, dev 0, heldout 0, heldout-retired 0, pool 0 | 0/0/0 | - | fail: no_truth, too_little_truth, unconfirmed_by_truth |
+| principal | powers_of_attorney | 26 | 16 | 16 | 16 | calibration 7, dev 9, heldout 0, heldout-retired 0, pool 0 | 0/0/16 | 0.125 | fail: unconfirmed_by_truth |
+| principal_amount | indenture | 57 | 37 | 32 | 11 | calibration 4, dev 7, heldout 0, heldout-retired 0, pool 0 | 0/0/11 | 0.656 | fail: too_little_truth, unconfirmed_by_truth |
+| prior_entity_name | charter_amendment | 89 | 66 | 66 | 7 | calibration 1, dev 6, heldout 0, heldout-retired 0, pool 0 | 0/0/7 | 0.894 | fail: too_little_truth, unconfirmed_by_truth |
+| registered_agent | articles_of_incorporation | 72 | 43 | 43 | 34 | calibration 15, dev 19, heldout 2, heldout-retired 0, pool 0 | 0/0/34 | 0.209 | fail: unconfirmed_by_truth |
+| registered_agent | certificate_of_formation | 0 | 0 | 0 | 0 | calibration 0, dev 0, heldout 0, heldout-retired 0, pool 0 | 0/0/0 | - | fail: no_truth, too_little_truth, unconfirmed_by_truth |
+| resolutions | board_resolution | 2 | 1 | 1 | 1 | calibration 0, dev 1, heldout 0, heldout-retired 0, pool 0 | 0/0/1 | 1.000 | fail: free_text, too_little_truth, unconfirmed_by_truth, near_constant |
+| rights_agent | rights_instrument | 48 | 27 | 27 | 1 | calibration 0, dev 1, heldout 0, heldout-retired 0, pool 0 | 0/0/1 | 0.963 | fail: too_little_truth, unconfirmed_by_truth, near_constant |
+| securities_covered | rights_instrument | 48 | 27 | 27 | 26 | calibration 8, dev 18, heldout 0, heldout-retired 0, pool 0 | 0/0/26 | 0.074 | fail: free_text, unconfirmed_by_truth |
+| securities_series | indenture | 57 | 37 | 36 | 28 | calibration 12, dev 16, heldout 1, heldout-retired 0, pool 0 | 0/0/28 | 0.222 | fail: unconfirmed_by_truth |
+| subsidiaries | subsidiary_list | 53 | 33 | 33 | 33 | calibration 13, dev 20, heldout 8, heldout-retired 0, pool 0 | 0/0/33 | 0.030 | fail: unconfirmed_by_truth |
+| subsidiary_jurisdictions | subsidiary_list | 53 | 33 | 33 | 31 | calibration 12, dev 19, heldout 8, heldout-retired 0, pool 0 | 0/0/31 | 0.121 | fail: unconfirmed_by_truth |
+| trustee | indenture | 57 | 37 | 37 | 37 | calibration 17, dev 20, heldout 1, heldout-retired 0, pool 0 | 0/0/37 | 0.243 | fail: unconfirmed_by_truth |
 
 ## correspondence
 
@@ -144,7 +144,7 @@ Fields that pass the evidence rules: none.
 
 Fields failing only `unconfirmed_by_truth` (enough tier-weighted truth, too little gold or ground truth; gold gate candidates): communication_date, recipient, sender, urgency.
 
-Class-scope bars, scaled to the class's documents: valued_min 30, dev_min 10, confirming_min 20.
+Class-scope bars, scaled to the class's 751 documents in the pooled sets: valued_min 30, dev_min 10, confirming_min 16.
 
 | Field | Type | Scope | Labelled | Valued | Valued calibration | Valued dev | Valued heldout | Valued heldout-retired | Valued pool | Valued by tier (gold/gt/silver) | Dominant share | Within-subclass share | Dominant value | Verdict |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- | --- |
@@ -170,7 +170,7 @@ Fields that pass the evidence rules: adjuster, claim_number, claimed_amount, dat
 
 Fields failing only `unconfirmed_by_truth` (enough tier-weighted truth, too little gold or ground truth; gold gate candidates): none.
 
-Class-scope bars, scaled to the class's documents: valued_min 30, dev_min 10, confirming_min 20.
+Class-scope bars, scaled to the class's 820 documents in the pooled sets: valued_min 30, dev_min 10, confirming_min 17.
 
 | Field | Type | Scope | Labelled | Valued | Valued calibration | Valued dev | Valued heldout | Valued heldout-retired | Valued pool | Valued by tier (gold/gt/silver) | Dominant share | Within-subclass share | Dominant value | Verdict |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- | --- |
@@ -201,7 +201,7 @@ Fields that pass the evidence rules: none.
 
 Fields failing only `unconfirmed_by_truth` (enough tier-weighted truth, too little gold or ground truth; gold gate candidates): acquirer, agreement_date, document_name, financial_advisors, governing_law, legal_counsel, merger_sub, outside_date, parties, per_share_cash_amount, signatories, target, target_termination_fee.
 
-Class-scope bars, scaled to the class's documents: valued_min 11, dev_min 5, confirming_min 10.
+Class-scope bars, scaled to the class's 93 documents in the pooled sets: valued_min 10, dev_min 5, confirming_min 10.
 
 | Field | Type | Scope | Labelled | Valued | Valued calibration | Valued dev | Valued heldout | Valued heldout-retired | Valued pool | Valued by tier (gold/gt/silver) | Dominant share | Within-subclass share | Dominant value | Verdict |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- | --- |
