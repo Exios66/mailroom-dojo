@@ -6,7 +6,9 @@
   the list a revision picker chooses from.
 - ``diff_revisions(a, b)``: per class and field, how many counted cells were added, removed,
   changed in value, changed only in tier or presence, or left unchanged between two loaded
-  revisions; documents only one of them counts. Counts only, never a value.
+  revisions; documents only one of them counts, and documents whose class or subclass changed.
+  A document that changed class has its old class's cells counted as removed under that class
+  and its new class's cells as added under the new one. Counts only, never a value.
 - ``plan_label_set(paths, base=..., name=..., replace=..., add=..., remove=...)``: a new named
   set built from a base set by swapping, adding or removing member snapshots. Nothing is
   written: the plan carries the new member list, the text that would be appended to
@@ -92,10 +94,22 @@ def diff_revisions(a: EdaData, b: EdaData) -> dict[str, Any]:
     rows_b = {r.document_id: r for r in b.rows}
     classes: dict[str, dict[str, dict[str, int]]] = {}
     kinds = ("added", "removed", "value_changed", "tier_or_presence_changed", "unchanged")
+
+    def counts(cls: str, name: str) -> dict[str, int]:
+        return classes.setdefault(cls, {}).setdefault(name, dict.fromkeys(kinds, 0))
+
     for doc_id in sorted(set(rows_a) & set(rows_b)):
         ra, rb = rows_a[doc_id], rows_b[doc_id]
+        if ra.doc_class != rb.doc_class:
+            # A field of another class is another field: the old class's cells are removed and
+            # the new class's added, each under its own class.
+            for name in ra.cells:
+                counts(ra.doc_class, name)["removed"] += 1
+            for name in rb.cells:
+                counts(rb.doc_class, name)["added"] += 1
+            continue
         for name in sorted(set(ra.cells) | set(rb.cells)):
-            row = classes.setdefault(ra.doc_class, {}).setdefault(name, dict.fromkeys(kinds, 0))
+            row = counts(ra.doc_class, name)
             ca, cb = ra.cells.get(name), rb.cells.get(name)
             if ca is None:
                 row["added"] += 1
@@ -109,12 +123,15 @@ def diff_revisions(a: EdaData, b: EdaData) -> dict[str, Any]:
                     row["tier_or_presence_changed"] += 1
                 else:
                     row["unchanged"] += 1
-    subclass_changed = sum(rows_a[d].subclass != rows_b[d].subclass for d in set(rows_a) & set(rows_b))
+    both = set(rows_a) & set(rows_b)
+    class_changed = sum(rows_a[d].doc_class != rows_b[d].doc_class for d in both)
+    subclass_changed = sum(rows_a[d].subclass != rows_b[d].subclass for d in both)
     return {
         "documents": {
             "only_in_a": len(set(rows_a) - set(rows_b)),
             "only_in_b": len(set(rows_b) - set(rows_a)),
-            "in_both": len(set(rows_a) & set(rows_b)),
+            "in_both": len(both),
+            "class_changed": class_changed,
             "subclass_changed": subclass_changed,
         },
         "classes": {cls: dict(sorted(f.items())) for cls, f in sorted(classes.items())},

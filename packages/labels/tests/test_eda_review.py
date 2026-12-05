@@ -1,7 +1,8 @@
 """mailroom_labels.eda.review: the revision catalog, revision diffs and planning a new label set.
 
 Guards: the catalog lists every committed snapshot and set; a diff counts added, removed and
-changed cells per class and field and documents that changed subclass, never values; a planned
+changed cells per class and field and documents that changed subclass, never values, and
+counts a document that changed class under each of its classes; a planned
 set is refused for an existing name, a missing snapshot, two snapshots of a single-snapshot
 layer or one snapshot named twice; writing appends only a clean
 plan to an unchanged file (checked again just before the replace, so a concurrent edit is
@@ -60,13 +61,34 @@ def test_a_diff_counts_cells_per_class_and_field_never_values() -> None:
         fields,
     )
     got = diff_revisions(a, b)
-    assert got["documents"] == {"only_in_a": 0, "only_in_b": 1, "in_both": 2, "subclass_changed": 1}
+    assert got["documents"] == {
+        "only_in_a": 0,
+        "only_in_b": 1,
+        "in_both": 2,
+        "class_changed": 0,
+        "subclass_changed": 1,
+    }
     zero = {"added": 0, "removed": 0, "value_changed": 0, "tier_or_presence_changed": 0, "unchanged": 0}
     assert got["classes"]["k"] == {
         "f": zero | {"value_changed": 1, "removed": 1},
         "g": zero | {"unchanged": 1, "added": 1},
     }
     assert "SENTINEL" not in json.dumps(got)
+
+
+def test_a_diff_counts_a_document_that_changed_class_under_each_class() -> None:
+    """Regression (PR #90 review): every cell change was counted under the first revision's class,
+    so a document moved to another class showed its new class's cells as changes of the old one."""
+    fields = {"k": {"f": ("name", None)}, "j": {"f": ("name", None), "g": ("name", None)}}
+    a = eda_data([("D1", "k", "s", "dev", {"f": "x"})], fields)
+    b = eda_data([("D1", "j", "t", "dev", {"f": "x", "g": "y"})], fields)
+    got = diff_revisions(a, b)
+    zero = {"added": 0, "removed": 0, "value_changed": 0, "tier_or_presence_changed": 0, "unchanged": 0}
+    assert got["classes"] == {
+        "j": {"f": zero | {"added": 1}, "g": zero | {"added": 1}},
+        "k": {"f": zero | {"removed": 1}},
+    }
+    assert got["documents"]["class_changed"] == 1
 
 
 @pytest.mark.parametrize(
