@@ -1,0 +1,199 @@
+"""Gate cells: dev only, held-out refused, hashes not values, deterministic serialisation (G6)."""
+
+from __future__ import annotations
+
+import random
+
+import pytest
+
+from gold_gate_testkit import (
+    ROUND,
+    SELECT_HEADER,
+    queue_row,
+    value_for,
+    write_csv,
+    write_decisions,
+    write_split_dir,
+)
+from mailroom_dojo.gold_gate import (
+    Candidate,
+    GateInputError,
+    build_cells,
+    candidate_hash,
+    load_assignments,
+    load_existing_gold,
+    read_cells,
+    read_queue,
+    read_selection,
+    refuse_outside_split,
+    write_cells,
+)
+
+
+def candidate(
+    document_id: str, field: str = "f_a", set_name: str = "dev", reason: str = "near_gold_reviewed"
+):
+    return Candidate(
+        document_id=document_id,
+        doc_class="cls_a",
+        subclass="sub_a",
+        field=field,
+        set_name=set_name,
+        value=value_for(document_id, field),
+        reason=reason,
+        schema_id="cls_a/sub_a@v1",
+    )
+
+
+def build(candidates, assignments, **kwargs):
+    return build_cells(candidates, assignments, split=kwargs.pop("split", "dev"), round_id=ROUND, **kwargs)
+
+
+@pytest.mark.parametrize("split", ["heldout", "heldout-retired", "calibration", "pool"])
+def test_a_round_draws_from_dev_only(split):
+    """Any split but dev is refused before a candidate is read."""
+    with pytest.raises(GateInputError, match="dev only"):
+        build([candidate("DOC-1", set_name=split)], {"DOC-1": split}, split=split)
+
+
+@pytest.mark.parametrize(
+    ("assigned", "row_set"),
+    [("heldout", "dev"), ("heldout-retired", "dev"), ("heldout", "heldout"), ("dev", "heldout")],
+)
+def test_a_held_out_document_is_refused_whatever_its_row_says(assigned, row_set):
+    """A candidate on a held-out or retired document is refused, never silently dropped."""
+    with pytest.raises(GateInputError, match="held-out"):
+        build(
+            [candidate("DOC-ok"), candidate("DOC-h", set_name=row_set)], {"DOC-ok": "dev", "DOC-h": assigned}
+        )
+
+
+def test_a_row_whose_set_differs_from_its_assignment_is_refused():
+    """The queue's set must agree with the committed split assignment."""
+    with pytest.raises(GateInputError, match="differs from its committed assignment"):
+        build([candidate("DOC-1", set_name="dev")], {"DOC-1": "calibration"})
+
+
+def test_a_document_without_an_assignment_is_refused():
+    """A document missing from the split list is refused, never assumed dev."""
+    with pytest.raises(GateInputError, match="no split assignment"):
+        build([candidate("DOC-1")], {})
+
+
+def test_other_splits_and_existing_gold_are_left_out():
+    """Calibration and pool candidates and already-gold cells give no cell; dev ones do."""
+    candidates = [
+        candidate("DOC-dev"),
+        candidate("DOC-dev", field="f_gold"),
+        candidate("DOC-cal", set_name="calibration"),
+        candidate("DOC-pool", set_name="pool"),
+    ]
+    assignments = {"DOC-dev": "dev", "DOC-cal": "calibration", "DOC-pool": "pool"}
+    cells = build(candidates, assignments, existing_gold={("DOC-dev", "f_gold")})
+    assert [cell.key for cell in cells] == [("DOC-dev", "f_a")]
+
+
+def test_a_duplicate_document_field_is_refused():
+    """The same (document, field) twice is refused."""
+    with pytest.raises(GateInputError, match="twice"):
+        build([candidate("DOC-1"), candidate("DOC-1")], {"DOC-1": "dev"})
+
+
+@pytest.mark.parametrize(
+    ("reason", "rank"),
+    [
+        ("near_gold_reviewed", 1),
+        ("near_gold_two_pass", 2),
+        ("multi_source_unanimous", 3),
+        ("something_else", 9),
+    ],
+)
+def test_source_rank_follows_the_reason_and_every_cell_is_silver(reason, rank):
+    """The near-gold value ranks first; an unknown reason ranks last; rc.19 cells are silver."""
+    (cell,) = build([candidate("DOC-1", reason=reason)], {"DOC-1": "dev"})
+    assert (cell.source_rank, cell.source_tier) == (rank, "silver")
+
+
+def test_a_cell_names_its_value_by_hash_only(tmp_path):
+    """candidate_hash is the sha256 of the value's UTF-8 text, and no value reaches the cell file."""
+    cells = build([candidate("DOC-1")], {"DOC-1": "dev"})
+    assert cells[0].candidate_hash == candidate_hash(value_for("DOC-1", "f_a"))
+    assert candidate_hash("café") == "850f7dc43910ff890f8879c0ed26fe697c93a067ad93a7d50f466a7028a9bf4e"
+    write_cells(tmp_path / "cells.jsonl", cells)
+    assert "synthetic value" not in (tmp_path / "cells.jsonl").read_text(encoding="utf-8")
+
+
+def test_cells_serialise_the_same_bytes_whatever_the_input_order(tmp_path):
+    """Cells are sorted by (document, field) and written as canonical JSON; they read back equal."""
+    candidates = [candidate(f"DOC-{index:02d}", field=f) for index in range(12) for f in ("f_a", "f_b")]
+    assignments = {c.document_id: "dev" for c in candidates}
+    shuffled = candidates[:]
+    random.Random(7).shuffle(shuffled)
+    write_cells(tmp_path / "a.jsonl", build(candidates, assignments))
+    write_cells(tmp_path / "b.jsonl", build(shuffled, assignments))
+    assert (tmp_path / "a.jsonl").read_bytes() == (tmp_path / "b.jsonl").read_bytes()
+    assert read_cells(tmp_path / "a.jsonl") == build(candidates, assignments)
+
+
+def test_a_selection_keeps_its_eligible_rows_in_review_order(tmp_path):
+    """--select keeps round_eligible == yes rows only, in review_order; a key with no candidate is refused."""
+    rows = [
+        {
+            "review_order": "3",
+            "review_batch": "1",
+            "round_eligible": "yes",
+            "doc_id": "DOC-1",
+            "field": "f_a",
+        },
+        {
+            "review_order": "1",
+            "review_batch": "1",
+            "round_eligible": "yes",
+            "doc_id": "DOC-2",
+            "field": "f_a",
+        },
+        {"review_order": "2", "review_batch": "1", "round_eligible": "no", "doc_id": "DOC-3", "field": "f_a"},
+    ]
+    selection = read_selection(write_csv(tmp_path / "select.csv", SELECT_HEADER, rows))
+    assert selection == [("DOC-2", "f_a"), ("DOC-1", "f_a")]
+    candidates = [candidate("DOC-1"), candidate("DOC-2"), candidate("DOC-3")]
+    assignments = {c.document_id: "dev" for c in candidates}
+    assert [c.key for c in build(candidates, assignments, selection=selection)] == selection
+    with pytest.raises(GateInputError, match="no candidate"):
+        build(candidates, assignments, selection=[("DOC-9", "f_a")])
+
+
+def test_the_retired_list_overrides_the_assignment_and_only_human_decisions_are_gold(tmp_path):
+    """A retired id reads as heldout-retired; only reviewer.model == human rows are existing gold."""
+    splits = write_split_dir(tmp_path / "splits", {"DOC-1": "dev", "DOC-2": "heldout"}, retired=["DOC-1"])
+    assert load_assignments(splits) == {"DOC-1": "heldout-retired", "DOC-2": "heldout"}
+    decisions = write_decisions(
+        tmp_path / "labels" / "decisions.jsonl", [("DOC-5", "f_a")], [("DOC-6", "f_a")]
+    )
+    assert load_existing_gold(decisions) == {("DOC-5", "f_a")}
+
+
+def test_the_queue_reader_takes_the_schema_id_from_the_lineage(tmp_path):
+    """read_queue maps schema_lineage to the schema id and keeps the value text verbatim."""
+    path = write_csv(tmp_path / "queue.csv", list(queue_row("DOC-1", "f_a")), [queue_row("DOC-1", "f_a")])
+    (row,) = read_queue(path)
+    assert (row.schema_id, row.value, row.set_name) == ("cls_a/sub_a@v1", value_for("DOC-1", "f_a"), "dev")
+
+
+def test_a_hand_made_cell_file_with_a_held_out_document_is_refused():
+    """A cell list carrying a held-out document is refused before a sample or packet is made."""
+    (cell,) = build([candidate("DOC-1")], {"DOC-1": "dev"})
+    with pytest.raises(GateInputError, match="held-out"):
+        refuse_outside_split([cell], {"DOC-1": "heldout"}, split="dev")
+    with pytest.raises(GateInputError, match="not on the round's split"):
+        refuse_outside_split([cell], {"DOC-1": "calibration"}, split="dev")
+
+
+def test_a_cell_file_carrying_a_value_is_refused(tmp_path):
+    """A cell row with an extra key (a value, say) is refused when read."""
+    path = tmp_path / "cells.jsonl"
+    write_cells(path, build([candidate("DOC-1")], {"DOC-1": "dev"}))
+    text = path.read_text(encoding="utf-8").replace('{"candidate_hash"', '{"value":"x","candidate_hash"')
+    path.write_text(text, encoding="utf-8")
+    with pytest.raises(GateInputError, match="exactly the cell keys"):
+        read_cells(path)

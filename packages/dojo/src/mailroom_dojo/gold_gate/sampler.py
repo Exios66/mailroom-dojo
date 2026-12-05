@@ -1,0 +1,205 @@
+"""The audit sampler: a seeded, stratified draw of a gate round's cells for blind person review.
+
+Gold gate design, section 3 ("Person review, blind", the audit queue); plan step G6. The policy
+numbers come from the threshold registry (``policy.gold_gate.audit_rate``,
+``policy.gold_gate.audit_min_per_class``, ``policy.gold_gate.audit_stratum_min_cells``), never
+from code.
+
+Per class, over its ``N`` cells:
+
+- **Target.** ``max(ceil(rate x N), min_per_class)``, capped at ``N`` (all cells when fewer). The
+  rate is read as the decimal it is written as (``0.10`` is exactly one tenth), so float error
+  never adds a cell. If more strata are owed one cell than that target holds, the target rises to
+  the number of owed strata (still at most ``N``) so the one-per-stratum rule always holds.
+- **Strata.** A (subclass, field) pair with at least ``audit_stratum_min_cells`` cells is its own
+  stratum; smaller ones are pooled into one stratum per field (labelled ``*/<field>``). Every
+  stratum with at least ``audit_stratum_min_cells`` cells (own or pooled) is owed one cell.
+- **Allocation.** Each stratum first gets what it is owed. The rest is handed out one cell at a
+  time to the stratum furthest below its proportional quota ``target x size / N`` (exact
+  fractions), which is the largest-remainder rule: every stratum reaches the floor of its quota,
+  then the largest remainders get one more. Ties go to the larger stratum, then to the stratum
+  label in sorted order. A stratum never gets more cells than it has (it is taken whole).
+- **Draw.** Within a stratum, cells are ranked by the sha256 of ``{document_id, field, seed}``
+  (the design's rule) and the first ones taken, so the draw depends on the seed and never on the
+  input order. The same seed gives the same draw.
+"""
+
+from __future__ import annotations
+
+import math
+from collections import defaultdict
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from fractions import Fraction
+from pathlib import Path
+from types import MappingProxyType
+
+from mailroom_common.hashing import hash_obj
+from mailroom_common.thresholds import Registry, load_registry
+
+from .cells import Cell, GateInputError
+
+__all__ = [
+    "POLICY_IDS",
+    "AuditDraw",
+    "AuditPolicy",
+    "ClassAllocation",
+    "StratumAllocation",
+    "class_target",
+    "draw_audit",
+    "load_audit_policy",
+]
+
+#: The registry entries the sampler reads.
+POLICY_IDS = MappingProxyType(
+    {
+        "rate": "policy.gold_gate.audit_rate",
+        "min_per_class": "policy.gold_gate.audit_min_per_class",
+        "stratum_min_cells": "policy.gold_gate.audit_stratum_min_cells",
+    }
+)
+POOLED = "*"
+
+
+@dataclass(frozen=True)
+class AuditPolicy:
+    """The audit numbers of one round, as read from the threshold registry."""
+
+    rate: Fraction
+    min_per_class: int
+    stratum_min_cells: int
+
+    def __post_init__(self) -> None:
+        if not 0 < self.rate <= 1:
+            raise GateInputError("the audit rate must lie in (0, 1]", rate=str(self.rate))
+        if self.min_per_class < 1 or self.stratum_min_cells < 1:
+            raise GateInputError("the audit minimums must be at least 1")
+
+    @classmethod
+    def from_registry(cls, registry: Registry) -> AuditPolicy:
+        values = {name: registry.value(entry_id) for name, entry_id in POLICY_IDS.items()}
+        for name, value in values.items():
+            if isinstance(value, list):
+                raise GateInputError("an audit policy entry must be one number", entry=POLICY_IDS[name])
+        for name in ("min_per_class", "stratum_min_cells"):
+            if not isinstance(values[name], int):
+                raise GateInputError("an audit minimum must be a whole number", entry=POLICY_IDS[name])
+        return cls(
+            rate=Fraction(str(values["rate"])),
+            min_per_class=int(values["min_per_class"]),  # type: ignore[arg-type]
+            stratum_min_cells=int(values["stratum_min_cells"]),  # type: ignore[arg-type]
+        )
+
+
+def load_audit_policy(registry_path: str | Path) -> AuditPolicy:
+    """The audit policy from a threshold registry file (``config/thresholds.yaml``)."""
+    return AuditPolicy.from_registry(load_registry(registry_path))
+
+
+@dataclass(frozen=True)
+class StratumAllocation:
+    """One stratum's share of its class's audit."""
+
+    doc_class: str
+    stratum: str
+    pooled: bool
+    cells: int
+    drawn: int
+
+
+@dataclass(frozen=True)
+class ClassAllocation:
+    """One class's audit: its cells, the target and what was drawn."""
+
+    doc_class: str
+    cells: int
+    target: int
+    drawn: int
+
+
+@dataclass(frozen=True)
+class AuditDraw:
+    """The drawn cells (by class, stratum, then rank) and the allocation behind them."""
+
+    seed: int
+    cells: tuple[Cell, ...]
+    classes: tuple[ClassAllocation, ...]
+    strata: tuple[StratumAllocation, ...]
+
+
+def class_target(n_cells: int, policy: AuditPolicy) -> int:
+    """``max(ceil(rate x N), min_per_class)``, capped at ``N``."""
+    return min(n_cells, max(math.ceil(policy.rate * n_cells), policy.min_per_class))
+
+
+def _strata(cells: Sequence[Cell], policy: AuditPolicy) -> dict[tuple[str, str], list[Cell]]:
+    """Cells by stratum label ``(subclass or '*', field)``: small (subclass, field) pairs pool per field."""
+    by_pair: dict[tuple[str, str], list[Cell]] = defaultdict(list)
+    for cell in cells:
+        by_pair[(cell.subclass, cell.field)].append(cell)
+    strata: dict[tuple[str, str], list[Cell]] = defaultdict(list)
+    for (subclass, field), members in by_pair.items():
+        label = (subclass, field) if len(members) >= policy.stratum_min_cells else (POOLED, field)
+        strata[label].extend(members)
+    return dict(strata)
+
+
+def _allocate(
+    sizes: dict[tuple[str, str], int], target: int, owed: set[tuple[str, str]]
+) -> dict[tuple[str, str], int]:
+    """Largest-remainder allocation of ``target`` over ``sizes``, each owed stratum given one first."""
+    total = sum(sizes.values())
+    quota = {label: Fraction(target * size, total) for label, size in sizes.items()}
+    given = {label: (1 if label in owed else 0) for label in sizes}
+    for _ in range(target - sum(given.values())):
+        open_strata = [label for label in sizes if given[label] < sizes[label]]
+        best = min(open_strata, key=lambda label: (-(quota[label] - given[label]), -sizes[label], label))
+        given[best] += 1
+    return given
+
+
+def _rank(cell: Cell, seed: int) -> tuple[str, str, str]:
+    return (hash_obj({"document_id": cell.document_id, "field": cell.field, "seed": str(seed)}), *cell.key)
+
+
+def draw_audit(cells: Iterable[Cell], policy: AuditPolicy, seed: int) -> AuditDraw:
+    """Draw each class's audit sample (the module docstring's rules). A (document, field) given
+    twice is refused."""
+    if isinstance(seed, bool) or not isinstance(seed, int):
+        raise GateInputError("the audit seed must be a whole number")
+    by_class: dict[str, list[Cell]] = defaultdict(list)
+    keys: set[tuple[str, str]] = set()
+    for cell in cells:
+        if cell.key in keys:
+            raise GateInputError("a cell appears twice", document_id=cell.document_id, field=cell.field)
+        keys.add(cell.key)
+        by_class[cell.doc_class].append(cell)
+    drawn: list[Cell] = []
+    classes: list[ClassAllocation] = []
+    strata_out: list[StratumAllocation] = []
+    for doc_class in sorted(by_class):
+        members = by_class[doc_class]
+        strata = _strata(members, policy)
+        sizes = {label: len(group) for label, group in strata.items()}
+        owed = {label for label, size in sizes.items() if size >= policy.stratum_min_cells}
+        target = min(len(members), max(class_target(len(members), policy), len(owed)))
+        given = _allocate(sizes, target, owed)
+        class_drawn = 0
+        for label in sorted(strata):
+            ranked = sorted(strata[label], key=lambda cell: _rank(cell, seed))
+            take = ranked[: given[label]]
+            drawn.extend(take)
+            class_drawn += len(take)
+            strata_out.append(
+                StratumAllocation(
+                    doc_class=doc_class,
+                    stratum=f"{label[0]}/{label[1]}",
+                    pooled=label[0] == POOLED,
+                    cells=sizes[label],
+                    drawn=len(take),
+                )
+            )
+        classes.append(
+            ClassAllocation(doc_class=doc_class, cells=len(members), target=target, drawn=class_drawn)
+        )
+    return AuditDraw(seed=seed, cells=tuple(drawn), classes=tuple(classes), strata=tuple(strata_out))
