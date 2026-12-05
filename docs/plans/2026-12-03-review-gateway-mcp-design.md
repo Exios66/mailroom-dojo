@@ -1,5 +1,13 @@
 # Review gateway (an MCP server for the review desk): design
 
+> **Amended 2026-12-04** by `docs/plans/2026-12-04-mailroom-mcp-gateway-design.md` (PR #44, on
+> `main`), which widens this gateway to the pipeline, scoring and archive layers and adds stage
+> contracts. It keeps the review tools of section 2 unchanged (its section 4.1): where the two
+> documents differ on the review tools, this document wins until the owner decides. Both are
+> tracked on the MCP gateway roadmap tracker, #37. See `docs/plans/README.md` for what is current.
+
+**Decision records:** none yet.
+
 Status: **draft, not approved.** The owner settled hosting, access control, the privacy boundary
 and the project's scope on 2026-12-03 ("Owner decisions" below); section 10 lists what is still
 open. Nothing is built.
@@ -11,12 +19,6 @@ Builds on the review desk (`docs/plans/2026-11-18-review-desk-plan.md`, ADR-0008
 threshold it lists against, the threshold method (`docs/plans/2026-12-03-threshold-method-design.md`).
 Next step: settle the remaining questions in section 10, prototype the tool shapes, then turn
 this into a build plan with tasks.
-
-**Amended by** `docs/plans/2026-12-04-mailroom-mcp-gateway-design.md` (PR #44, on `main`), which
-widens this gateway to the pipeline, scoring and archive layers and adds stage contracts. That
-design keeps the review tools of section 4 unchanged (its section 4.1) and says that, where the
-two documents differ, the owner decides and until then this document wins on the review tools.
-Both are tracked on the MCP gateway roadmap tracker, #37.
 
 ## Owner decisions (2026-12-03)
 
@@ -86,9 +88,11 @@ The three reasons that decide it:
    `human_correction` blob, the same reviewer identity. The gateway keeps no durable state of its
    own (ADR-0001, ADR-0008); what it holds in memory (rate counters, open MCP sessions) is never
    the truth and can be lost on restart without losing a decision.
-3. Field corrections reach the labels through the desk's existing path (`desk export-labels`,
-   then a review snapshot), so the next Dojo run scores against them. Class decisions wait for the
-   labels class layer, as in the desk plan.
+3. Field corrections reach the labels through the desk's export (the Python API
+   `Desk.export_labels` is on `main`; the `desk export-labels` command is desk D4, not built),
+   then a review snapshot. They enter scoring as silver; only a later signed gold gate round can
+   make a cell gold (section 3). Class decisions wait for the labels class layer, as in the desk
+   plan.
 4. Read-only views of model quality on demand: per-document classification with its confidence,
    the list of documents below the review threshold, and a paired comparison of two models on a
    batch.
@@ -156,7 +160,7 @@ references (run id, document hash, queue name, case version) except where the re
 corrected values, evidence quotes and notes. Those are free text, and they go only into the
 `human_correction` blob, never an event payload or a log line.
 
-### Review tools (the desk's Python API; desk D2 and D3 are on `main` since #18, D5 is not started)
+### Review tools (the desk's Python API; desk D2 and D3 are on `main` since #18; D4 and D5 are not started)
 
 | Tool | Input | Output | Desk call | Writes? |
 |:--|:--|:--|:--|:--|
@@ -187,7 +191,8 @@ Rules every review tool keeps:
 - Corrected values are validated against the client profile's schema before anything is written.
 - Refusals come back as typed MCP tool errors named after the desk's errors, never as a stack
   trace: the ones D1 has (`RunClosed`, `RunArchived`, `UnknownReviewer`, `TokenRejected`,
-  `RoleNotHeld`) and the ones D2 added (`StaleCase`, `AssignedToOther`, `AlreadyResolved`).
+  `RoleNotHeld`) and the ones D2 and D3 added (`StaleCase`, `AssignedToOther`, `AlreadyResolved`,
+  `InvalidCorrection` for a correction the schema refuses, `NoRegistry`, `ExportTargetExists`).
 
 ### Model tools (the engine and the Dojo; composed by the launcher)
 
@@ -208,8 +213,8 @@ Notes:
   document's existing run: it starts a new launcher run on that one document, so the call is
   recorded with its model, prompt id and hash like every other, and a document in review is
   never touched. A sorter call alone gives the sorter's routing; whether a document would be
-  archived depends on the specialist's confidence (threshold method), so the
-  tool does not claim to answer that. Accepting uploaded documents over MCP is out of scope.
+  archived depends on the specialist's confidence (threshold method), so the tool does not
+  claim to answer that. Accepting uploaded documents over MCP is out of scope.
 
 ### Resources and prompts (optional)
 
@@ -229,16 +234,18 @@ reviewer ──▶ their agent ──MCP──▶ gateway ──▶ review_next 
                                                                  + human_correction blob
                                                                    (mailroom-desk/correction/v1)
                                                                       │
-                     desk export-labels ──▶ decisions.jsonl (mailroom-labels/review/v1,
+    Desk.export_labels (CLI: D4) ──▶ decisions.jsonl (mailroom-labels/review/v1,
                                             reviewer={model:"human", role:"desk:<id>"})
                                                                       │
                      labels: build_review ──▶ new review snapshot (silver: near_gold,
                                               gate: null, reviewer recorded)
                                                                       │
-                     gold gate round (a separate step: a person signs it,
-                       ADR-0012) ──▶ gate import ──▶ gold only for the cells it covers
+                     later, separately: a signed gold gate round may re-review a
+                       cell blind (ADR-0012) ──▶ its import ──▶ a new snapshot, gold
+                       for the cells the round covers; the desk row stays near_gold
                                                                       │
-                     Dojo: next evaluation round scores against it; dojo fit refits thresholds
+                     Dojo: scores each tier in its own rows; fit and calibration read
+                       gold and ground truth only (ADR-0011)
 ```
 
 - The record stays the truth. The export is derived and repeatable, exactly as the desk plan
@@ -246,14 +253,19 @@ reviewer ──▶ their agent ──MCP──▶ gateway ──▶ review_next 
 - A committed label snapshot is never edited in place; each export round makes a new snapshot.
 - **Tiers.** A desk resolution is a person's review outside a signed gold gate round, so the
   export reads as silver (`near_gold`, rank `review:near_gold`, every row `gate: null`; ADR-0011
-  and `mailroom_desk.export`). It becomes gold only when a signed gold gate round covers it and
-  its import writes the gate block (ADR-0012); the gateway, like the desk, never writes one.
+  and `mailroom_desk.export`), and the desk row itself stays `near_gold`. A cell can become gold
+  only through a later signed gold gate round that re-reviews it blind and imports its own rows
+  into a new snapshot (ADR-0012). Which silver cells are candidates for a round is an owner
+  decision, and the rounds so far cover `dev` only (`.claude/rules/label-work.md`). The export
+  does not yet refuse held-out documents: that split filter is desk D4 and must land before the
+  `export-labels` command ships. The gateway, like the desk, never writes a gate block.
 - **Selection bias.** Reviewed documents are mostly the low-confidence ones, so they are not a
-  random sample. Once a signed gold gate round promotes them they are good gold labels for
-  scoring (until then they are silver and stay out of headline scores), but a threshold fit
-  that reads them must account for how they were chosen. The desk's spot-check sample (`sampled=true`) is drawn from
-  auto-archived documents, so it is unbiased for that slice only. How review snapshots enter the
-  threshold fit's `calibration` set is an open question (section 10).
+  random sample. As silver they stay out of headline scores, fitted thresholds and calibration
+  (ADR-0011). Cells a gate round later makes gold are still mostly low-confidence ones, so a
+  threshold fit that reads them must account for how they were chosen. The desk's spot-check
+  sample (`sampled=true`) is drawn from auto-archived documents, so it is unbiased for that slice
+  only. Whether gate-promoted cells from desk-reviewed documents enter the fit's `calibration`
+  set is an open question (section 10).
 - **Agent provenance.** The resolution records which client the reviewer worked through, as a
   reference such as `client:claude-code` (never free text). To keep a gateway resolve and a
   direct Python resolve identical, this is an optional input of the desk's D2 resolve, not
@@ -391,17 +403,21 @@ the gateway is its own project. Still open:
    agent credential may write a human decision or start paid work (sections 6 and 7).
 6. **Human in the loop.** Whether the safeguards in section 7 are enough, and which resolutions,
    if any, must go through the web desk instead.
-7. **Corrections in the threshold fit.** Whether and how review snapshots enter `dojo fit`, given
-   the selection bias in section 3.
-8. **Order.** The review tools need desk D2, D3 and D5 (D2 and D3 are on `main` since #18; D5 is
-   not started); whether a read-only first version (summary, list, case view) ships before D5.
+7. **Corrections in the threshold fit.** A silver review snapshot cannot enter `dojo fit`
+   (ADR-0011: fitting reads gold and ground truth only). Open: whether gate-promoted cells from
+   desk-reviewed documents enter it, given the selection bias in section 3.
+8. **Order.** The review tools need desk D2 to D5 (D2 and D3 are on `main` since #18; D4, with the
+   `export-labels` command and the held-out split filter that must land before it ships, and D5
+   are not started); whether a read-only first version (summary, list, case view) ships before
+   D5.
 
 ## Not verified
 
 - The tool shapes are proposals; no MCP code exists yet.
-- The desk actions this relies on: claim, release, resolve, case view and export are on `main`
-  (D2 and D3, #18); the HTTP API with token identity (D5) is not built. The threshold registry
-  (`config/thresholds.yaml`) is designed and planned on `main` (#16) and built in PR #61, which is
-  not merged yet.
+- The desk actions this relies on: claim, release, resolve, case view and the Python export are
+  on `main` (D2 and D3, #18). The `export-labels` command with its held-out split filter (D4) and
+  the HTTP API with token identity (D5) are not built. The threshold method design and plan are on
+  `main` (merged through #20, `8a54d80`); the registry (`config/thresholds.yaml`) is built in
+  PR #61, which is not merged yet.
 - Which MCP features (elicitation, structured output) each client supports today was not checked
   for this draft.
