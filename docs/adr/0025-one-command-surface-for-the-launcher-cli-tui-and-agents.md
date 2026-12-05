@@ -33,8 +33,9 @@ decision:
 - **Side effects are guessed, not declared.** The generated reference prints a "Scope" line for
   every node, worked out from the command's path. For 46 of the 145 nodes the line is "Inspect
   help and implementation for side effects": nothing in the code says whether those commands
-  read, write, spend or deploy. Which commands are paid lives in prose (`CLAUDE.md`) and in
-  hand-kept permission lists (`.claude/settings.json`), apart from the code.
+  read, write, spend or deploy. Which commands are paid lives in the sandbox's prose (its
+  `CLAUDE.md`) and its hand-kept agent permission lists (its `.claude/settings.json`), apart
+  from the code.
 - **Models chosen outside the run spec.** The global flags `--model`, `--prompt` and
   `--agent-model` override any agent's model or prompt for one invocation. This workspace's
   rule is that no agent, prompt or policy names a model; the agent-to-model map lives in the
@@ -96,7 +97,7 @@ engine (owner decision 5 of 2026-11-18), so until then the launcher works over i
    The registry is plain data in the launcher, checked by tests. The command line, the TUI
    shell and the MCP gateway all read it, so the same command is gated the same way wherever
    it is called from, and a new caller cannot forget a gate. The agent permission lists in
-   `.claude/settings.json` that cover the launcher are generated from it (every `spend`,
+   this workspace's `.claude/settings.json` that cover the launcher are generated from it (every `spend`,
    `hosted-write` and `destructive` command is denied or asked for), and a governance test
    fails when the two differ.
 
