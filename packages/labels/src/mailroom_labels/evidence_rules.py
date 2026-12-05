@@ -467,9 +467,16 @@ def _number(value: Fraction) -> int | float:
 def pooled_documents(documents: int, documents_by_set: Mapping[str, int], excluded: Iterable[str]) -> int:
     """A scope's documents in the pooled sets: ``documents`` less those of the ``excluded`` sets
     (the evidence rules' ``pooled_exclude_sets``), as the report's pooled valued and labelled
-    counts leave them out (the owner's ruling of 2026-12-05). Raises ``ValueError`` when the
-    excluded sets hold more documents than the scope."""
-    out = documents - sum(documents_by_set.get(s, 0) for s in excluded)
+    counts leave them out (the owner's ruling of 2026-12-05). Raises ``ValueError`` when an
+    excluded set's count is not a whole number of at least 0 (a negative one would raise the
+    bar) or the excluded sets hold more documents than the scope."""
+    counts = []
+    for s in excluded:
+        n = documents_by_set.get(s, 0)
+        if isinstance(n, bool) or not isinstance(n, int) or n < 0:
+            raise ValueError(f"set {s!r} holds {n!r} documents, which is not a count of at least 0")
+        counts.append(n)
+    out = documents - sum(counts)
     if out < 0:
         raise ValueError(
             f"the excluded sets hold more than the scope's {documents} documents: {documents_by_set}"

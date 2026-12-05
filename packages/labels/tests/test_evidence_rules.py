@@ -36,6 +36,7 @@ from mailroom_labels.evidence_rules import (
     load_contract_scales,
     load_evidence_rules,
     parse_evidence_rules,
+    pooled_documents,
     scope_measures,
 )
 
@@ -260,6 +261,28 @@ def test_a_subclass_with_heldout_documents_is_judged_on_its_pooled_documents() -
     assert memo["evidence"]["measures"]["documents"] == 20
     assert memo["evidence"]["measures"]["bars"] == {"valued_min": 6, "dev_min": 6, "confirming_min": 5}
     assert memo["documents"] == 30  # the report's own row still counts every set
+
+
+@pytest.mark.parametrize(
+    ("documents_by_set", "message"),
+    [
+        pytest.param({"heldout": 101}, "more than the scope", id="more-than-the-scope"),
+        pytest.param({"heldout": -50}, "not a count", id="negative"),
+        pytest.param({"heldout": 2.5}, "not a count", id="float"),
+        pytest.param({"heldout": "50"}, "not a count", id="text"),
+        pytest.param({"heldout": True}, "not a count", id="bool"),
+    ],
+)
+def test_pooled_documents_refuses_an_impossible_excluded_count(
+    documents_by_set: dict[str, Any], message: str
+) -> None:
+    """``pooled_documents`` refuses excluded sets holding more documents than the scope, and an
+    excluded set's count that is not a whole number of at least 0: a negative one would raise
+    the bar silently (review of the pooled-bars branch: 100 documents less -50 gave 150)."""
+    with pytest.raises(ValueError, match=message):
+        pooled_documents(100, {"dev": 50, **documents_by_set}, ["heldout"])
+    # A set the rules do not exclude is never read.
+    assert pooled_documents(100, {"dev": 50, **documents_by_set}, ["calibration"]) == 100
 
 
 # --- tier weights -------------------------------------------------------------------------------
