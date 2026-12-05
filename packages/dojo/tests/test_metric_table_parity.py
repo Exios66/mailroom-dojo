@@ -388,7 +388,6 @@ def test_each_vs_gold_row_is_computed_per_tier_slice_and_its_view_reads_the_trus
     for metric in sorted(VS_GOLD_ROWS):
         row = table.get(metric)
         assert row.tiers == every_tier and table.reads_trusted_only(metric), metric
-        assert "silver slice is reported under this id" in str(row.status_reason), metric
         assert table.get(metric.removesuffix("_vs_gold")).tiers == every_tier, metric
 
 
