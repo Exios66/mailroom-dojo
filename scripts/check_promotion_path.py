@@ -90,24 +90,49 @@ def problems(pr: PullRequest, *, active: bool) -> list[str]:
 
 
 def read_pull_request(data: object) -> PullRequest:
-    """Build a :class:`PullRequest` from the GitHub API's JSON for one pull request."""
+    """Build a :class:`PullRequest` from the GitHub API's JSON for one pull request.
+
+    Fails closed: a shape the API does not give raises ``ValueError`` (an unreadable pull
+    request), never a default that could pass the check. Each side needs a non-empty string
+    ``ref``; its ``repo`` is an object with a non-empty string ``full_name``, or ``null`` (a
+    deleted fork, read as an unknown repository); ``labels`` is a list of objects with a
+    non-empty string ``name``, or absent.
+    """
     if not isinstance(data, dict):
         raise ValueError("pull request JSON is not an object")
     base, head = data.get("base"), data.get("head")
     if not isinstance(base, dict) or not isinstance(head, dict):
         raise ValueError("pull request JSON has no base or head")
 
-    def repo_name(side: dict[str, object]) -> str:
-        repo = side.get("repo")
-        return str(repo.get("full_name", "")) if isinstance(repo, dict) else ""
+    def text(value: object, what: str) -> str:
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"pull request JSON has no {what}")
+        return value
 
-    labels = data.get("labels") or []
+    def repo_name(side: dict[str, object], which: str) -> str:
+        repo = side.get("repo")
+        if repo is None:
+            return ""
+        if not isinstance(repo, dict):
+            raise ValueError(f"pull request JSON's {which} repository is not an object")
+        return text(repo.get("full_name"), f"{which} repository name")
+
+    labels = data.get("labels")
+    if labels is None:
+        labels = []
+    if not isinstance(labels, list):
+        raise ValueError("pull request JSON's labels are not a list")
+    names: set[str] = set()
+    for label in labels:
+        if not isinstance(label, dict):
+            raise ValueError("pull request JSON has a label that is not an object")
+        names.add(text(label.get("name"), "label name"))
     return PullRequest(
-        base=str(base.get("ref", "")),
-        head=str(head.get("ref", "")),
-        labels=frozenset(str(x.get("name", "")) for x in labels if isinstance(x, dict)),
-        base_repo=repo_name(base),
-        head_repo=repo_name(head),
+        base=text(base.get("ref"), "base ref"),
+        head=text(head.get("ref"), "head ref"),
+        labels=frozenset(names),
+        base_repo=repo_name(base, "base"),
+        head_repo=repo_name(head, "head"),
     )
 
 

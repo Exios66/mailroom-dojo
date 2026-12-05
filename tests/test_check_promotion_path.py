@@ -75,12 +75,41 @@ def test_a_deleted_fork_reads_as_a_foreign_head_not_as_this_repository() -> None
     assert problems(read_pull_request(data), active=True) != []
 
 
-@pytest.mark.parametrize(
-    "data", [[], {"base": "main"}, {"base": {}, "head": None}], ids=["list", "str-base", "no-head"]
-)
+def _side(ref: object, repo: object = None) -> dict[str, object]:
+    return {"ref": ref, "repo": repo if repo is not None else {"full_name": REPO}}
+
+
+# Regression (audit of #63): empty sides, null or empty refs and odd label shapes read as an
+# allowed promotion (or raised TypeError) instead of failing closed.
+MALFORMED: list[tuple[str, object]] = [
+    ("list", []),
+    ("str-base", {"base": "main"}),
+    ("no-head", {"base": {}, "head": None}),
+    ("empty-sides", {"base": {}, "head": {}, "labels": []}),
+    ("null-refs", {"base": {"ref": None}, "head": {"ref": None}, "labels": []}),
+    ("empty-ref", {"base": _side(""), "head": _side("staging"), "labels": []}),
+    ("int-ref", {"base": _side("main"), "head": _side(7), "labels": []}),
+    ("int-labels", {"base": _side("main"), "head": _side("staging"), "labels": 7}),
+    ("label-not-object", {"base": _side("main"), "head": _side("claude/x"), "labels": ["hotfix"]}),
+    ("label-without-name", {"base": _side("main"), "head": _side("claude/x"), "labels": [{}]}),
+    ("repo-not-object", {"base": _side("main", "x"), "head": _side("staging"), "labels": []}),
+    ("repo-empty-name", {"base": _side("main", {"full_name": ""}), "head": _side("staging"), "labels": []}),
+]
+
+
+@pytest.mark.parametrize("data", [d for _, d in MALFORMED], ids=[i for i, _ in MALFORMED])
 def test_malformed_api_json_is_refused(data: object) -> None:
     with pytest.raises(ValueError):
         read_pull_request(data)
+
+
+def test_malformed_metadata_fails_the_build_when_a_token_is_set() -> None:
+    """Regression (audit of #63): with the pipeline active and a token set, a pull request
+    whose sides are empty exited 0 as 'ok ( -> )'; it is now an unreadable pull request."""
+    malformed = {"base": {}, "head": {}, "labels": []}
+    status, lines = run_circleci({"CIRCLE_PULL_REQUEST": PR_URL, "GITHUB_TOKEN": "t"}, lambda url: malformed)
+    assert status == 2
+    assert not any(line.startswith("ok:") for line in lines)
 
 
 def test_pipeline_is_active_only_when_ls_remote_lists_exactly_develop() -> None:
