@@ -9,9 +9,10 @@ Reads the run header and its events from a local record (``mailroom_record``), c
 with ``mailroom_common.contracts.check_run`` and prints the report: one line per rule
 (stage, class, severity, checked, failed, reason counts), then the failures counted by
 class, stage and reason. A run-scope ``error`` rule that failed on the run itself (an empty
-run, from contract version 2) is named on a "run refused by" line. ``--json`` prints ``ContractReport.to_dict()`` instead. The report
-carries rule ids, document ids, sequence numbers and reason tokens, never a value read
-from an event or a blob. Offline: no network and no model call.
+run, from contract version 2) is named on a "run refused by" line. ``--json`` prints
+``ContractReport.to_dict()`` instead. The report carries rule ids, document ids, sequence
+numbers and reason tokens, never a value read from an event or a blob. Offline: no network
+and no model call.
 
 This lives in the workspace ``scripts/`` because it joins packages that do not import each
 other: the record (it imports nothing of ours), ``common`` (a leaf, so it reads no
