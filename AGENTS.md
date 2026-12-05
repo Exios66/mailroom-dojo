@@ -313,6 +313,11 @@ The full flow is `.claude/rules/pr-flow.md`. The points that matter most:
   (`.github/PULL_REQUEST_TEMPLATE/promotion.md`) with the whole gate re-run on the merged
   result; a hotfix goes to `main` only with the owner's `hotfix` label and is merged back.
   The steps are in `.claude/rules/promotion-flow.md`.
+- **Changelog and versions (ADR-0024):** every PR adds one line under `## [Unreleased]`
+  in `CHANGELOG.md` (Keep a Changelog groups, area in bold, the PR link). Releases are
+  semantic versions tagged `vX.Y.Z`; `make release-check` suggests when one is due and
+  which bump, and lists merged PRs the changelog misses. Release steps:
+  `.claude/rules/promotion-flow.md`.
 - **Review bots** may re-wrap the description under their own heading and append a
   section inviting bot commands. Overwrite from your scratch file again before merging,
   and never reply to a bot by comment.
@@ -411,6 +416,9 @@ account. `.circleci/config.yml` is on `main` (since #2). Its `checks` workflow r
 - `lint` also runs the governance tests (`tools/governance/tests`).
 - `no-session-links`: `bash .circleci/check_no_session_links.sh`, the full guard (below):
   commits, PR titles and descriptions, and tracked files.
+- `release-suggest`: `python3 scripts/suggest_release.py --check-changelog`, a notice that
+  never fails the build: it prints the changes since the last release tag, the suggested
+  next version once a threshold is met, and any merged PR the changelog misses (ADR-0024).
 - `promotion-path`: `scripts/check_promotion_path.py --from-circleci` fails a PR into
   `main` that does not come from `staging` (or carry the owner's `hotfix` label), and a PR
   into `staging` that does not come from `develop` or `main` (ADR-0021). It passes

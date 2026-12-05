@@ -72,6 +72,7 @@ lists every target.
 | `make boundaries` | The one-way dependency rule between packages |
 | `make no-patch-layer` | No runtime monkeypatching and no hotfix or patch modules in any package's `src/` (ADR-0014); in CI, the `test` job runs the same scan through `tests/test_no_patch_layer.py` |
 | `make layout` | This README's layout map against the real folders |
+| `make release-check` | The changes since the last release tag, the suggested next version once a threshold in `config/release/policy.json` is met, and any squash-merged PR `CHANGELOG.md` misses; merge commits (promotions, back-merges) are not counted or checked, since the squash commits they carry are (ADR-0024) |
 | `make session-links` | No session links in tracked files or in commit messages since `origin/main` |
 | `make hooks` | Install the pre-commit and commit-msg hooks (ruff, codespell, file hygiene, no session links) |
 | `make wiki` | Regenerate the knowledge wiki from `origin/main` as fetched (`git fetch origin main` first; `WIKI_REF=` for another ref), lint it and rebuild its graph |
@@ -109,6 +110,7 @@ mailroom-dojo/
 ├── README.md                  what this is, the quick start, the layout map
 ├── AGENTS.md                  the long-form manual for agents and contributors
 ├── CLAUDE.md                  the short rules Claude Code loads every session
+├── CHANGELOG.md               every release and the unreleased changes, semantic versions (ADR-0024)
 ├── Makefile                   every dev command: install, test, lint, typecheck, check (`make help`)
 ├── pyproject.toml             workspace settings for pytest, ruff, mypy and codespell
 ├── packages/                  one folder per package; each is installable alone
@@ -128,6 +130,7 @@ mailroom-dojo/
 │   │       │   └── <class>/        core.v<N>.yaml, families/<family>.v<N>.yaml and <subclass>.v<N>.yaml: the schema lineages, written by derive_schemas.py, never by hand
 │   │       └── splits/        split assignments, one folder per split (runbook-v2/: assignments.jsonl, heldout-retired.ids and the manifest, from import-splits)
 │   ├── contracts/stages/<lineage>/  stage contracts: v<N>.yaml rules for what each pipeline stage must hand on, checked by mailroom_common.contracts (legacy/ for runs imported from the old stack)
+│   ├── release/               policy.json: when scripts/suggest_release.py suggests a release, and which commit types bump what (ADR-0024)
 │   ├── review/                review-desk rules (default.yaml) and the reviewer roster (reviewers.yaml)
 │   ├── thresholds.yaml        the threshold registry: every decision number held in config but the exempt ones, with its reason and source (threshold method)
 │   ├── thresholds-fitted.yaml the fitted cutoffs, their out-of-fold rates and input hashes (written by `mailroom-dojo fit`; not yet produced)
@@ -150,7 +153,7 @@ mailroom-dojo/
 │   ├── notebooks/             Jupyter notebooks over the committed data, committed without outputs; README.md: the environment and how to run them (label-eda/: label EDA and label review)
 │   └── reports/               gate reports, written by scripts
 │       └── labels/            label data-quality, coverage, field evidence, label EDA digest and sandbox cross-check reports
-├── scripts/                   workspace checks: dependency boundaries, no patch layer, this layout map, session links, dictionary sources, stage contracts, the review-feedback log
+├── scripts/                   workspace checks: dependency boundaries, no patch layer, this layout map, session links, dictionary sources, stage contracts, promotion path, release suggestion, the review-feedback log
 ├── tests/                     workspace-level tests (the dependency rule, hashing parity, the checks in scripts/, the knowledge-wiki generator, the review-feedback log)
 ├── knowledge/                 the LLM-maintained wiki and its knowledge graph (rules: `knowledge/_meta/SCHEMA.md`)
 │   ├── sources/               one generated page per committed Markdown document
