@@ -54,4 +54,5 @@ Carries #A, #B, #C.
 - [ ] The base is the next branch on the path (`promotion-path` green)
 - [ ] Both heads re-fetched just before the merge and still the ones gated
 - [ ] Owner's go-ahead (always for a release into main)
-- [ ] Tag after a release, with the owner's go-ahead: `vYYYY.MM.DD`
+- [ ] Into `staging`: `CHANGELOG.md` was cut to `## [X.Y.Z]` on `develop` before this PR, and `python3 scripts/suggest_release.py --check-changelog` exits 0 (ADR-0024)
+- [ ] Tag after a release into `main`, with the owner's go-ahead: `vX.Y.Z`, the newest `CHANGELOG.md` section, published as a GitHub release (marked pre-release while the major version is 0)

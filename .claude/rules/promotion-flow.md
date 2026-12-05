@@ -82,6 +82,12 @@ git diff --quiet "$S" HEAD && echo "merged tree equals the source tree" || echo 
 Who: the orchestrator of a thread the owner asked to cut a release candidate.
 
 1. Check that no PR into `develop` is mid-merge and that `develop`'s head is green in CI.
+   Cut the version first (ADR-0024), with a normal PR into `develop`: run
+   `git fetch origin --tags` and `python3 scripts/suggest_release.py --check-changelog`, add
+   any line it reports missing, and move `CHANGELOG.md`'s `[Unreleased]` lines under
+   `## [X.Y.Z] - YYYY-MM-DD` with the version it suggests (or the one the owner picks) and a
+   short summary. If an earlier candidate's version section never reached `main`, fold its
+   lines into the new section instead of leaving an untagged version behind.
 2. Open a PR from `develop` into `staging` with `.github/PULL_REQUEST_TEMPLATE/promotion.md`.
    List every PR it carries (`git log --oneline origin/staging..origin/develop`), each
    PR's cross-repo impact and any stage gate or owner decision it depends on.
@@ -94,10 +100,6 @@ Who: the orchestrator of a thread the owner asked to cut a release candidate.
    contradict each other, a doc that one PR updated and another made false, a count or
    version stated twice. A defect found here is fixed by a normal PR into `develop`, and
    the promotion PR then picks it up; never commit on `develop` or `staging` directly.
-   The same normal PR into `develop` cuts the version (ADR-0024): run
-   `python3 scripts/suggest_release.py --check-changelog`, add any line it reports missing,
-   and move `CHANGELOG.md`'s `[Unreleased]` lines under `## [X.Y.Z] - YYYY-MM-DD` with the
-   version it suggests (or the one the owner picks) and a short summary.
 5. Fetch again and confirm both heads are still the ones gated (re-gate if either moved).
    Merge with a **merge commit** (never squash or rebase), pinned to the verified head,
    with a hand-written title `release-candidate: <date> (#N)` and a body listing the PRs it
@@ -147,7 +149,11 @@ Only for a defect in production that cannot wait for the next release.
 1. Ask the owner. Only the owner applies the `hotfix` label; an agent never does.
 2. Branch from `origin/main`, open the PR into `main`, and follow `pr-flow.md` in full
    (squash, the one review, the owner's go-ahead).
-3. After it merges, open merge-commit PRs from `main` into `develop` and into `staging`
+3. A hotfix is a patch release (ADR-0024, decision 6): its PR also adds its changelog line
+   under a new `## [X.Y.Z] - YYYY-MM-DD` section, the next patch version, and after the
+   merge, with the owner's go-ahead, the squash commit is tagged `vX.Y.Z`. The back-merges
+   below carry that section to `develop` and `staging`.
+4. After it merges, open merge-commit PRs from `main` into `develop` and into `staging`
    (the back-merges, merged by the candidate step's command, and gated on the merged result
    like any promotion, "Gate the merged result" above) so the fix is not lost at the
    next promotion. If the back-merge into `staging` conflicts, do not resolve it on another

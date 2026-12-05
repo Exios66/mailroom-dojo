@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -19,6 +20,7 @@ from suggest_release import (
     main,
     suggest,
     tally,
+    unreleased_refs,
 )
 
 
@@ -96,7 +98,7 @@ def test_suggest_fires_on_one_breaking_change(policy: Policy) -> None:
 
 def test_first_release_is_the_initial_version_and_no_changes_is_never_due(policy: Policy) -> None:
     first = suggest(None, tally(commits("docs(a): x"), policy), policy)
-    assert first.due and first.next_version == policy.initial_version
+    assert first.due and first.level == "initial" and first.next_version == policy.initial_version
     assert not suggest((0, 0, 1), tally([], policy), policy).due
 
 
@@ -120,30 +122,52 @@ def write_policy(tmp_path: Path, **changes: object) -> Path:
         {"suggest_when__features_at_least": 0},
         {"initial_version": "0.1"},
         {"schema": "mailroom.release-policy/v0"},
+        {"commit_types__minor": "feat"},
+        {"suggest_when__changes_at_least": True},
     ],
-    ids=["type-under-two-levels", "zero-threshold", "bad-initial-version", "wrong-schema"],
+    ids=[
+        "type-under-two-levels",
+        "zero-threshold",
+        "bad-initial-version",
+        "wrong-schema",
+        "string-types",
+        "bool",
+    ],
 )
 def test_load_policy_refuses_a_malformed_policy(tmp_path: Path, changes: dict[str, object]) -> None:
     with pytest.raises(ReleaseError):
         load_policy(write_policy(tmp_path, **changes))
 
 
-# A throwaway repository: signing is off only inside it, never for the workspace's commits.
-GIT = [
-    "git",
-    "-c",
-    "user.name=t",
-    "-c",
-    "user.email=t@example.invalid",
-    "-c",
-    "commit.gpgsign=false",
-    "-c",
-    "tag.gpgsign=false",
-]
+def test_load_policy_refuses_a_policy_that_is_not_an_object(tmp_path: Path) -> None:
+    path = tmp_path / "policy.json"
+    path.write_text("[]", encoding="utf-8")
+    with pytest.raises(ReleaseError):
+        load_policy(path)
+
+
+def test_a_fenced_heading_inside_a_released_section_is_not_a_section() -> None:
+    text = "## [Unreleased]\n\n## [0.1.0] - 2026-12-01\n\n```text\n## [Unreleased]\n```\n- x ([#7](u))\n"
+    assert unreleased_refs(text, (0, 1, 0), "v") == set()
+
+
+# A throwaway repository, cut off from the caller's git settings and any GIT_* variables (so a
+# GIT_DIR set by a hook cannot point it at the workspace); signing is off only inside it.
+def git_env() -> dict[str, str]:
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env.update(
+        GIT_CONFIG_GLOBAL=os.devnull,
+        GIT_CONFIG_NOSYSTEM="1",
+        GIT_AUTHOR_NAME="t",
+        GIT_AUTHOR_EMAIL="t@example.invalid",
+        GIT_COMMITTER_NAME="t",
+        GIT_COMMITTER_EMAIL="t@example.invalid",
+    )
+    return env
 
 
 def git(repo: Path, *args: str) -> None:
-    subprocess.run([*GIT, *args], cwd=repo, check=True, capture_output=True)
+    subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True, env=git_env())
 
 
 def commit(repo: Path, subject: str) -> None:
@@ -181,9 +205,14 @@ CHANGELOG = """# Changelog
 
 
 def run_main(repo: Path, changelog: str, capsys: pytest.CaptureFixture[str], *flags: str) -> tuple[int, str]:
-    path = repo / "CHANGELOG.md"
+    path = repo.parent / "CHANGELOG.md"
     path.write_text(changelog, encoding="utf-8")
-    code = main(["--repo", str(repo), "--changelog", str(path), *flags])
+    with pytest.MonkeyPatch.context() as mp:
+        for key in [k for k in os.environ if k.startswith("GIT_")]:
+            mp.delenv(key)
+        for key, value in git_env().items():
+            mp.setenv(key, value)
+        code = main(["--repo", str(repo), "--changelog", str(path), *flags])
     return code, capsys.readouterr().out
 
 
@@ -195,7 +224,9 @@ def test_counts_from_the_highest_semver_tag_and_flags_a_pr_only_listed_under_a_r
     assert "last release: v0.10.0; 2 changes since" in out
     assert "no release due yet (next would be v0.11.0, minor)" in out
     assert "misses 1 merged pull request" in out
-    assert "[Changed] - **plans:** A plan ([#5](https://github.com/Exios66/mailroom-dojo/pull/5))" in out
+    assert (
+        "under Changed: - **plans:** A plan. ([#5](https://github.com/Exios66/mailroom-dojo/pull/5))" in out
+    )
     assert "#4](" not in out.split("draft lines")[1]
 
 
@@ -229,5 +260,53 @@ def test_json_output_and_exit_zero_without_the_check(repo: Path, capsys: pytest.
 
 
 def test_a_git_failure_exits_two(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["--repo", str(tmp_path)]) == 2
-    assert "git tag" in capsys.readouterr().err
+    assert main(["--repo", str(tmp_path / "not-a-checkout")]) == 2
+    assert "git tag could not run" in capsys.readouterr().err
+
+
+def test_before_the_first_tag_every_version_section_counts_as_unreleased(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = tmp_path / "repo"
+    path.mkdir()
+    git(path, "init", "-q")
+    commit(path, "feat(record): the record (#2)")
+    first = "# Changelog\n\n## [Unreleased]\n\n## [0.0.1] - 2026-12-05\n\n- **record:** It. ([#2](u))\n"
+    code, out = run_main(path, first, capsys, "--check-changelog")
+    assert code == 0
+    assert "RELEASE SUGGESTED: v0.0.1 (first release)" in out
+
+
+def test_merge_commits_are_neither_counted_nor_flagged(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    git(repo, "switch", "-q", "-c", "side")
+    commit(repo, "fix(dojo): on the side (#6)")
+    git(repo, "switch", "-q", "-")
+    git(repo, "merge", "-q", "--no-ff", "-m", "release-candidate: 2026-12-05 (#7)", "side")
+    changelog = CHANGELOG.replace("### Added\n", "### Added\n\n- p ([#5](u))\n- s ([#6](u))")
+    code, out = run_main(repo, changelog, capsys, "--check-changelog")
+    assert code == 0
+    assert "3 changes since" in out
+
+
+def test_a_release_tagged_off_this_branch_still_starts_the_count(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """After the cutover the tag sits on main's merge commit, which develop never contains."""
+    path = tmp_path / "repo"
+    path.mkdir()
+    git(path, "init", "-q", "-b", "main")
+    commit(path, "feat(record): the record (#2)")
+    git(path, "tag", "v0.0.1")
+    git(path, "switch", "-q", "-c", "develop")
+    for n in range(3, 8):
+        commit(path, f"feat(dojo): feature (#{n})")
+    git(path, "switch", "-q", "main")
+    git(path, "merge", "-q", "--no-ff", "-m", "release: 2026-12-06 (#8)", "develop")
+    git(path, "tag", "v0.1.0")
+    git(path, "switch", "-q", "develop")
+    commit(path, "feat(dojo): after the release (#9)")
+    code, out = run_main(path, "## [Unreleased]\n\n- x ([#9](u))\n", capsys, "--check-changelog")
+    assert code == 0
+    assert "last release: v0.1.0; 1 changes since" in out

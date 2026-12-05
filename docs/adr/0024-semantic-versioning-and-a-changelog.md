@@ -11,7 +11,7 @@ tag format); `CHANGELOG.md`; `scripts/suggest_release.py`; `config/release/polic
 
 ## Context
 
-Forty pull requests landed on `main` without a version or a changelog. To learn what changed
+Thirty-nine pull requests landed on `main` without a version or a changelog. To learn what changed
 between two points a reader had to walk the commit log, and there was no named point to roll
 back to. ADR-0021 planned a date tag (`vYYYY.MM.DD`) on each release, but a date says only
 when a release happened, not how much it changed or whether it breaks anything, and nothing
@@ -47,17 +47,25 @@ said when a release was due: releases would happen when someone remembered.
    matters, a link to the pull request). A release moves those lines under
    `## [X.Y.Z] - YYYY-MM-DD` with a short summary.
 4. **The release suggestion.** `scripts/suggest_release.py` (`make release-check`) counts the
-   commits since the newest version tag on `HEAD`, sorts them into breaking, feature, fix and
+   non-merge commits on `HEAD` since the highest version tag in the repository, sorts them into breaking, feature, fix and
    other, and suggests the next version once any threshold in `config/release/policy.json` is
    met: one breaking change, five features, or twelve changes in all (provisional, in the
    threshold registry under `policy.release.*`). With `--check-changelog` it lists every
    merged pull request the unreleased part of the changelog misses, with a draft line, and
-   exits 1. CI runs it on every build as a notice that never fails the build, so one thread's
-   missing line cannot turn another thread's build red; the release step runs it strictly.
+   exits 1. The count restarts at every release, patch releases included: "since the last
+   release" is read as the last tag of any kind, so each suggestion covers exactly the
+   changes a new tag would hold. The highest tag is taken from every tag, not only those on
+   `HEAD`'s history, because after the cutover the tag sits on the merge commit into `main`,
+   which `develop` never contains. After every merge, the orchestrator runs it on the
+   updated branch and puts a `RELEASE SUGGESTED` result to the owner
+   (`.claude/rules/pr-flow.md`, step 7). CI also runs it on every build, as a passive notice
+   that never fails the build, so one thread's missing line cannot turn another thread's
+   build red; the release step runs it strictly.
 5. **Where releases are cut.** Before the ADR-0021 cutover, a release is cut on `main`
    directly: a pull request that moves `[Unreleased]` under the new version, then the tag on
-   its squash commit. After the cutover, the version heading is written in the `develop` to
-   `staging` candidate step, and the tag goes on the merge commit of `staging` into `main`.
+   its squash commit. After the cutover, the version heading is written by a pull request into
+   `develop` just before the candidate is promoted to `staging`, and the tag goes on the merge
+   commit of `staging` into `main`. A hotfix is its own patch release.
    Either way the tag needs the owner's go-ahead. This replaces ADR-0021's date tag.
 6. **Rollback.** Rolling back means checking out or branching from a release tag; a fix for a
    bad release is a new patch release, never a moved tag. A pushed tag is never moved or
@@ -72,6 +80,8 @@ said when a release was due: releases would happen when someone remembered.
   both sides' lines.
 - A pull request whose line was forgotten is caught at the latest when the next release runs
   the strict check, which prints a draft line to fix it.
-- The thresholds are guesses until a few releases show the real pace; they are provisional
-  entries in the threshold registry, changed with a reason like any other.
+- The thresholds (1, 5, 12) and where the version is cut after the cutover are defaults
+  chosen with this record, not owner rulings; the thresholds are provisional entries in the
+  threshold registry, changed with a reason like any other, until a few releases show the
+  real pace.
 - ADR-0021's status line notes this amendment; its date-tag sentence is superseded.

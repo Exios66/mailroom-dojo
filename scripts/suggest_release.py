@@ -2,9 +2,12 @@
 
 ADR-0024 sets the versioning: releases are semantic versions (``vMAJOR.MINOR.PATCH`` tags on
 ``main``) and ``CHANGELOG.md`` records every change under ``## [Unreleased]`` until a release
-moves it under its version. This script reads the commits since the newest version tag on
-``HEAD``, classifies each by its conventional-commit type, and says whether a release is due
-under the thresholds in ``config/release/policy.json`` and which bump it would be:
+moves it under its version. This script reads the commits on ``HEAD`` since the highest
+version tag in the repository (any release, patch releases included; the tag need not be on
+``HEAD``'s history, so it also counts right on ``develop``, which never holds the release
+merge commit on ``main``), leaves merge commits out, classifies each by its conventional-commit
+type, and says whether a release is due under the thresholds in ``config/release/policy.json``
+and which bump it would be:
 
 - a breaking change (``type!:`` or a ``BREAKING CHANGE:`` line) is a major bump, a minor
   bump while the major version is 0 (semantic versioning, item 4: 0.y.z may change anything);
@@ -125,9 +128,11 @@ def format_version(version: Version) -> str:
 def load_policy(path: Path) -> Policy:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise ReleaseError(f"cannot read the release policy {path.name}: {exc}") from exc
-    if data.get("schema") != POLICY_SCHEMA:
+    except OSError as exc:
+        raise ReleaseError(f"cannot read the release policy {path.name}: {exc.strerror}") from exc
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ReleaseError(f"the release policy {path.name} is not valid UTF-8 JSON") from exc
+    if not isinstance(data, dict) or data.get("schema") != POLICY_SCHEMA:
         raise ReleaseError(f"{path.name}: schema must be {POLICY_SCHEMA}")
     try:
         prefix = str(data["tag_prefix"])
@@ -139,12 +144,12 @@ def load_policy(path: Path) -> Policy:
         policy = Policy(
             tag_prefix=prefix,
             initial_version=initial,
-            minor_types=frozenset(types["minor"]),
-            patch_types=frozenset(types["patch"]),
-            other_types=frozenset(types["other"]),
-            breaking_at_least=int(when["breaking_at_least"]),
-            features_at_least=int(when["features_at_least"]),
-            changes_at_least=int(when["changes_at_least"]),
+            minor_types=_type_list(types, "minor", path),
+            patch_types=_type_list(types, "patch", path),
+            other_types=_type_list(types, "other", path),
+            breaking_at_least=_threshold(when, "breaking_at_least", path),
+            features_at_least=_threshold(when, "features_at_least", path),
+            changes_at_least=_threshold(when, "changes_at_least", path),
             repository_url=str(data["repository_url"]).rstrip("/"),
         )
     except (KeyError, TypeError, ValueError) as exc:
@@ -152,9 +157,21 @@ def load_policy(path: Path) -> Policy:
     groups = (policy.minor_types, policy.patch_types, policy.other_types)
     if any(a & b for i, a in enumerate(groups) for b in groups[i + 1 :]):
         raise ReleaseError(f"{path.name}: a commit type is listed under two levels")
-    if min(policy.breaking_at_least, policy.features_at_least, policy.changes_at_least) < 1:
-        raise ReleaseError(f"{path.name}: every suggest_when threshold must be at least 1")
     return policy
+
+
+def _type_list(types: object, level: str, path: Path) -> frozenset[str]:
+    value = types.get(level) if isinstance(types, dict) else None
+    if not isinstance(value, list) or not all(isinstance(item, str) and item for item in value):
+        raise ReleaseError(f"{path.name}: commit_types.{level} must be a list of commit types")
+    return frozenset(value)
+
+
+def _threshold(when: object, key: str, path: Path) -> int:
+    value = when.get(key) if isinstance(when, dict) else None
+    if not isinstance(value, int) or isinstance(value, bool) or value < 1:
+        raise ReleaseError(f"{path.name}: suggest_when.{key} must be a whole number of at least 1")
+    return value
 
 
 def classify(commit: Commit, policy: Policy) -> str:
@@ -204,7 +221,7 @@ def suggest(current: Version | None, counts: Tally, policy: Policy) -> Suggestio
         level = "patch"
     if current is None:
         return Suggestion(
-            None, level, policy.initial_version, True,
+            None, "initial", policy.initial_version, True,
             (f"no version tag yet: the first release is {format_version(policy.initial_version)}",), (),
         )  # fmt: skip
     checks = (
@@ -220,15 +237,23 @@ def suggest(current: Version | None, counts: Tally, policy: Policy) -> Suggestio
 def _git(repo: Path, *args: str) -> str:
     try:
         done = subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, check=True)
-    except (OSError, subprocess.CalledProcessError) as exc:
-        detail = getattr(exc, "stderr", "") or str(exc)
-        raise ReleaseError(f"git {' '.join(args)} failed: {detail.strip()}") from exc
+    except OSError as exc:
+        raise ReleaseError(f"git {args[0]} could not run: {exc.strerror}") from exc
+    except subprocess.CalledProcessError as exc:
+        first_line = (exc.stderr or "").strip().splitlines()[:1]
+        raise ReleaseError(
+            f"git {args[0]} failed: {first_line[0] if first_line else exc.returncode}"
+        ) from exc
     return done.stdout
 
 
 def last_release(repo: Path, policy: Policy) -> tuple[str, Version] | None:
-    """The highest version tag that ``HEAD`` contains, or ``None`` before the first release."""
-    tags = _git(repo, "tag", "--merged", "HEAD", "--list", f"{policy.tag_prefix}*").split()
+    """The highest version tag in the repository, or ``None`` before the first release.
+
+    Not only tags on ``HEAD``'s history: after the ADR-0021 cutover a release is tagged on the
+    merge commit into ``main``, which ``develop`` never contains, yet the version is cut there.
+    """
+    tags = _git(repo, "tag", "--list", f"{policy.tag_prefix}*").split()
     versions = [(tag, v) for tag in tags if (v := parse_version(tag, policy.tag_prefix)) is not None]
     return max(versions, key=lambda item: item[1]) if versions else None
 
@@ -245,8 +270,22 @@ def read_commits(repo: Path, since_tag: str | None) -> list[Commit]:
     return commits
 
 
+def _without_fences(text: str) -> str:
+    """``text`` with every fenced code block blanked, so a quoted heading is not a section."""
+    lines: list[str] = []
+    fenced = False
+    for line in text.splitlines(keepends=True):
+        if line.lstrip().startswith(("```", "~~~")):
+            fenced = not fenced
+            lines.append("\n")
+        else:
+            lines.append("\n" if fenced else line)
+    return "".join(lines)
+
+
 def unreleased_refs(changelog: str, last: Version | None, prefix: str) -> set[int]:
     """Pull request numbers named in ``[Unreleased]`` and in every version newer than ``last``."""
+    changelog = _without_fences(changelog)
     matches = list(_SECTION.finditer(changelog))
     refs: set[int] = set()
     for i, match in enumerate(matches):
@@ -269,7 +308,7 @@ def draft_line(commit: Commit, policy: Policy) -> str:
         classify(commit, policy), "Changed"
     )
     link = f"[#{commit.pr}]({policy.repository_url}/pull/{commit.pr})"
-    return f"[{heading}] - {scope}{summary[:1].upper()}{summary[1:]} ({link})"
+    return f"under {heading}: - {scope}{summary[:1].upper()}{summary[1:]}. ({link})"
 
 
 def run(repo: Path, policy_path: Path, changelog_path: Path, check_changelog: bool, as_json: bool) -> int:
@@ -285,7 +324,9 @@ def run(repo: Path, policy_path: Path, changelog_path: Path, check_changelog: bo
         try:
             text = changelog_path.read_text(encoding="utf-8")
         except OSError as exc:
-            raise ReleaseError(f"cannot read {changelog_path.name}: {exc}") from exc
+            raise ReleaseError(f"cannot read {changelog_path.name}: {exc.strerror}") from exc
+        except UnicodeDecodeError as exc:
+            raise ReleaseError(f"{changelog_path.name} is not valid UTF-8") from exc
         named = unreleased_refs(text, current, policy.tag_prefix)
         missing = [c for c in commits if c.pr is not None and c.pr not in named]
 
@@ -309,7 +350,7 @@ def run(repo: Path, policy_path: Path, changelog_path: Path, check_changelog: bo
         )
         if result.due and result.next_version:
             target = f"{policy.tag_prefix}{format_version(result.next_version)}"
-            kind = "first release" if current is None else f"{result.level} bump"
+            kind = "first release" if result.level == "initial" else f"{result.level} bump"
             print(f"RELEASE SUGGESTED: {target} ({kind}): {'; '.join(result.reasons)}")
         elif result.next_version:
             target = f"{policy.tag_prefix}{format_version(result.next_version)}"
