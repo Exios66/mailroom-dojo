@@ -212,11 +212,8 @@ def test_resolver_equals_the_oracle(data) -> None:
     assert as_oracle_shape(resolve(records, PROFILE, index)) == oracle(records, index)
 
 
-def _hub_conflict(confirmer: str) -> tuple[list[LayerRecord], dict[str, CorpusEntry]]:
-    """One cell where the Hub has both a value and a documented absence, and a ``confirmer``
-    (``review:gold`` or ``staged``) agrees with the absence."""
-    rows = [("hub", "a", "populated"), ("hub:absent", None, "schema_documented_absence")]
-    rows.append((confirmer, None, "schema_documented_absence"))
+def _one_cell(*rows: tuple[str, object, str]) -> tuple[list[LayerRecord], dict[str, CorpusEntry]]:
+    """One verified document and one field, labelled by ``rows`` of (rank, value, presence)."""
     records = [
         LayerRecord(
             document_id="D1",
@@ -246,11 +243,35 @@ def _hub_conflict(confirmer: str) -> tuple[list[LayerRecord], dict[str, CorpusEn
     return records, {"D1": entry}
 
 
-# Regression (flaky on main from fbabda0): a gold or staged label that confirms a Hub
-# documented absence resolves as that ``hub:absent`` label even when a populated ``hub``
-# row exists for the same cell; the invariant wrongly called that a fill replacing the Hub.
-@example(_hub_conflict("review:gold"), random.Random(0))
-@example(_hub_conflict("staged"), random.Random(0))
+_ABSENT = (None, "schema_documented_absence")
+
+
+# Regression: latent since #20 (8a54d80), first seen on main at fbabda0. The Hub labels one
+# cell twice (a ``hub`` and a ``hub:absent`` row, which the quality gate reports as a
+# ``duplicate_label`` error), and the winning gold or staged label equals the ``hub:absent``
+# row: the resolver returns that Hub label (ground truth), as its documented rule says, and
+# the invariant wrongly called it a fill replacing the Hub. The last example keeps the check
+# narrow: an interim correction outranks the staged confirmer, so the correction must win.
+@example(
+    _one_cell(("hub", "a", "populated"), ("hub:absent", *_ABSENT), ("review:gold", *_ABSENT)),
+    random.Random(0),
+)
+@example(
+    _one_cell(("hub", "a", "populated"), ("hub:absent", *_ABSENT), ("staged", *_ABSENT)), random.Random(0)
+)
+@example(
+    _one_cell(("review:gold", "a", "populated"), ("hub:absent", "a", "populated"), ("hub", *_ABSENT)),
+    random.Random(0),
+)
+@example(
+    _one_cell(
+        ("hub", "a", "populated"),
+        ("hub:absent", *_ABSENT),
+        ("staged", *_ABSENT),
+        ("interim:correction", "b", "populated"),
+    ),
+    random.Random(0),
+)
 @given(layer_sets(), st.randoms(use_true_random=False))
 def test_resolver_invariants(data, rnd) -> None:
     records, index = data
@@ -288,8 +309,10 @@ def test_resolver_invariants(data, rnd) -> None:
             if "hub" in fresh:
                 # A gold or staged label equal to the Hub's documented absence resolves as that
                 # absence (a Hub label, ground truth), even beside a populated Hub row.
+                # Only when the top fresh label is gold or staged and equals the absence.
+                top = min((r for r in fresh if r in ORACLE_RANK), key=ORACLE_RANK.__getitem__)
                 assert label.rank in {"hub", "review:gold", "interim:correction", "staged"} or (
-                    label.rank == "hub:absent" and confirmed_by("review:gold", "staged")
+                    label.rank == "hub:absent" and top in ("review:gold", "staged") and confirmed_by(top)
                 ), "Hub is never replaced by a fill"
             if "hub:absent" in fresh:
                 assert label.rank != "near_gold", "a Hub absence is never replaced by a near_gold label"
