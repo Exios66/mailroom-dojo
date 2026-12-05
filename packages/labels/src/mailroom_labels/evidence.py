@@ -68,6 +68,7 @@ from typing import Any
 import yaml
 
 from mailroom_labels.errors import ConfigError
+from mailroom_labels.evidence_rules import pooled_documents
 from mailroom_labels.models import TIERS, DocumentLabels
 from mailroom_labels.profile import ClientProfile, load_unique_yaml
 from mailroom_labels.splits import RETIRED_SUFFIX, SplitAssignments, load_splits
@@ -482,7 +483,9 @@ def _verdict_cell(evidence: Mapping[str, Any]) -> str:
 
 def render_evidence_markdown(report: Mapping[str, Any]) -> str:
     """A Markdown rendering of ``field_evidence(...)``: the header, then per class a field table
-    and, for subclass-scoped fields, a per-subclass table. A report judged by the evidence rules
+    and, for subclass-scoped fields, a per-subclass table with each subclass's documents over
+    every set and in the pooled sets (``evidence_rules.pooled_documents``), which its scaled
+    bars are sized on. A report judged by the evidence rules
     (``mailroom_labels.evidence_rules.judge_report``) also shows the rules' status, the passing
     fields and a verdict column. Counts, field names, hashes and tokens only."""
     sets = list(report["sets"])
@@ -581,18 +584,19 @@ def render_evidence_markdown(report: Mapping[str, Any]) -> str:
             lines += [
                 f"### {cls}: subclass-scoped fields",
                 "",
-                "| Field | Subclass | Documents | Labelled | Valued | Valued per set"
+                "| Field | Subclass | Documents | Pooled documents | Labelled | Valued | Valued per set"
                 + " | Valued by tier (gold/gt/silver) | Dominant share |"
                 + (" Verdict |" if judged else ""),
-                "| --- | --- | ---: | ---: | ---: | --- | --- | ---: |" + (" --- |" if judged else ""),
+                "| --- | --- | ---: | ---: | ---: | ---: | --- | --- | ---: |" + (" --- |" if judged else ""),
             ]
             for name, f in scoped.items():
                 for sub in f["offered_by"]:
                     s = f["by_subclass"][sub]
                     per_set = ", ".join(f"{k} {s['valued_by_set'][k]}" for k in sets)
                     sub_tiers = "/".join(str(s["valued_by_tier"][t]) for t in TIERS)
+                    pooled = pooled_documents(s["documents"], s["documents_by_set"], excluded)
                     lines.append(
-                        f"| {_cell(name)} | {_cell(sub)} | {s['documents']} | {s['labelled']} | "
+                        f"| {_cell(name)} | {_cell(sub)} | {s['documents']} | {pooled} | {s['labelled']} | "
                         f"{s['valued']} | {per_set} | {sub_tiers} | {_fmt(s['dominant_share'])} |"
                         + (f" {_verdict_cell(s['evidence'])} |" if judged else "")
                     )
