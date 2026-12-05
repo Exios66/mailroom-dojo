@@ -133,6 +133,15 @@ def test_an_exact_repeat_of_a_line_is_refused() -> None:
     assert problems == ["line 2: repeats an earlier line"]
 
 
+def test_a_repeat_with_reordered_keys_or_spacing_is_refused() -> None:
+    """Regression (PR #82, CodeAnt): the repeat check compared raw text, so the same record
+    with its keys reordered or respaced passed and counted one finding twice."""
+    record = line()
+    reordered = json.dumps(dict(reversed(list(record.items()))), indent=None, separators=(", ", ":  "))
+    _, problems = check_lines([json.dumps(record), reordered])
+    assert problems == ["line 2: repeats an earlier line"]
+
+
 def test_duplicate_key_is_refused_so_a_hidden_link_cannot_pass() -> None:
     """Regression (PR #73, CodeAnt): json keeps the last duplicate, which hid a link in the first."""
     raw = json.dumps(line())[:-1] + ', "note": "fine"}'

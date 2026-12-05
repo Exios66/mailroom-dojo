@@ -187,10 +187,6 @@ def check_lines(lines: Sequence[str]) -> tuple[list[dict[str, object]], list[str
         if not stripped:
             problems.append(f"line {number}: blank line")
             continue
-        if stripped in seen:
-            problems.append(f"line {number}: repeats an earlier line")
-            continue
-        seen.add(stripped)
         try:
             record = json.loads(stripped, object_pairs_hook=_no_duplicates)
         except _DuplicateFieldError as exc:
@@ -202,6 +198,11 @@ def check_lines(lines: Sequence[str]) -> tuple[list[dict[str, object]], list[str
         except (ValueError, RecursionError):
             problems.append(f"line {number}: not JSON (too large or too deeply nested)")
             continue
+        canonical = json.dumps(record, sort_keys=True, separators=(",", ":"))
+        if canonical in seen:
+            problems.append(f"line {number}: repeats an earlier line")
+            continue
+        seen.add(canonical)
         found = _check_record(record)
         if found:
             problems.extend(f"line {number}: {p}" for p in found)
