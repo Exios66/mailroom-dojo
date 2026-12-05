@@ -41,7 +41,7 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| (pending) | `claude/project-thread-aphw1p` | ADR-0025 (proposed): one `mailroom` command owned by the launcher, over a registry where every command declares its effect class (read, network-read, write-local, spend, hosted-write, destructive) shared by the CLI, the TUI shell and the MCP gateway; build steps C1 to C6 on issue #75, linked from #37 | Its review and the owner's four questions in the record |
+| #77 | `claude/project-thread-aphw1p` (`187e6ab`, draft) | ADR-0025 (proposed): one `mailroom` command owned by the launcher, over a registry where every command declares its effect class (read, network-read, write-local, spend, hosted-write, destructive) shared by the CLI, the TUI shell and the MCP gateway; build steps C1 to C6 on issue #75, linked from #37 | Its review and the owner's four questions in the record |
 | #74 | `claude/project-thread-628upx` (`f5d3aba`) | `CHANGELOG.md` (every merged PR under 0.0.1), ADR-0024 (semantic version tags, amending ADR-0021's date tags) and a release suggestion check | Its reviews and the owner's merge go-ahead |
 | #73 | `claude/project-thread-ct08gq` (`7543f52`, draft) | ADR-0023: a self-improvement loop for review-bot rules and project memory (`docs/review-feedback/`) | Draft; its reviews |
 | #72 | `claude/project-thread-t8m8q2` | The agent development loop design (plan, build, review, learn; `docs/plans/2026-12-04-agent-development-loop-design.md`), tracked on #70; adds #70 to the tracker table in `.claude/rules/roadmap-trackers.md` | Owner decisions D1 to D5 taken 2026-12-05; its required adversarial review's fixes, then the owner's merge go-ahead |
