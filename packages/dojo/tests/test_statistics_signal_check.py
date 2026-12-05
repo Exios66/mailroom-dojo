@@ -81,6 +81,15 @@ def test_reversed_and_flat_scores_have_no_signal():
     assert not has_signal(signal_check([0.5] * 60, labels, confidence=0.95), 0.5)
 
 
+@pytest.mark.parametrize("confidence", [0.49, 0.01])
+def test_a_confidence_below_one_half_is_refused(confidence):
+    """Regression (PR #67 bot review): below 0.5 the one-sided z is negative, so the "lower" bound
+    sat above the AUROC and a flat score (AUROC exactly 0.5) passed the check."""
+    scores, labels = [0.7] * 100, [True] * 98 + [False] * 2
+    with pytest.raises(ValueError, match="confidence"):
+        signal_check(scores, labels, confidence=confidence)
+
+
 def test_bound_must_be_strictly_above_the_minimum():
     """A lower bound equal to the minimum is not above it."""
     check = SignalCheck(auroc=0.7, auroc_lower=0.5, positives=30, negatives=30)

@@ -799,6 +799,7 @@ def set_registry_value(registry: Path, key: str, value: str) -> None:
         ("policy.review_ceiling_share", "-0.1"),
         ("method.folds", "1"),
         ("method.confidence", "1.0"),
+        ("method.confidence", "0.49"),  # PR #67 bot review: a level below 0.5 lifts the AUROC bound
         ("method.min_documents", "-1"),
         ("method.signal_min_auroc_lower", "1.5"),
         ("method.spend_bootstrap_resamples", "100001"),  # PR #67 review: one mean per draw is held

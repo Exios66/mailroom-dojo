@@ -49,7 +49,7 @@ file, which lists held-out ids, only to refuse them. A row's ``label_tier`` is t
 rows file gives it: no label snapshot is checked against yet, and ``--labels-manifest`` only
 hashes the manifest into the inputs. Every registry value the fit reads is checked against its domain (a
 cost or sweep value at least 0, ``dollars_per_review`` above 0, ``folds`` at least 2,
-``confidence`` inside (0, 1), the ceiling and the AUROC floor inside [0, 1]), and a value
+``confidence`` at least 0.5 and below 1, the ceiling and the AUROC floor inside [0, 1]), and a value
 outside it is a :class:`ConfigError` naming the entry. :func:`write_fitted` writes canonical
 YAML (sorted keys) with the sha256 of its own body (``body_sha256``), so the same inputs give
 the same bytes; :func:`check` names each input whose hash has moved since a file was written, and
@@ -644,7 +644,8 @@ def fit(
     arguments: dict[str, Any] = {
         "folds": _whole(method["folds"]["value"], "method.folds", at_least=2),
         "seed": _whole(method["seed"]["value"], "method.seed"),
-        "confidence": _real(method["confidence"]["value"], "method.confidence", above=0.0, below=1.0),
+        # At least 0.5: below it the signal check's one-sided "lower" bound sits above the AUROC.
+        "confidence": _real(method["confidence"]["value"], "method.confidence", at_least=0.5, below=1.0),
         "min_documents": _whole(method["min_documents"]["value"], "method.min_documents", at_least=0),
         "signal_min_auroc_lower": _real(
             method["signal_min_auroc_lower"]["value"],

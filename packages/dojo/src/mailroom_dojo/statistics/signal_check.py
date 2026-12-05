@@ -9,7 +9,8 @@ cutoff only when that bound is above a registered minimum.
 - :func:`rank_auroc` is the Mann-Whitney statistic: the share of (positive, negative) pairs
   the score orders correctly, ties counting half, computed exactly from counts in one sorted
   pass.
-- :func:`signal_check` adds the one-sided lower bound at ``confidence``. Its standard error is
+- :func:`signal_check` adds the one-sided lower bound at ``confidence``, which must be in
+  ``[0.5, 1)``: below 0.5 the bound would sit above the AUROC. Its standard error is
   the larger of the Hanley and McNeil (1982) error at the observed AUROC and the error under no
   signal (an AUROC of 0.5, the Mann-Whitney null), and the bound is clipped to ``[0, 1]``.
 - :func:`has_signal` says whether that bound is strictly above ``min_auroc_lower``; an
@@ -95,8 +96,13 @@ def hanley_mcneil_se(auroc: float, positives: int, negatives: int) -> float:
 
 
 def signal_check(scores: Sequence[float], positive: Sequence[bool], *, confidence: float) -> SignalCheck:
-    """The AUROC of ``scores`` for ``positive`` and its one-sided lower bound at ``confidence``."""
+    """The AUROC of ``scores`` for ``positive`` and its one-sided lower bound at ``confidence``.
+
+    ``confidence`` must be in ``[0.5, 1)``: below 0.5 the one-sided z is negative and the "lower"
+    bound would sit above the AUROC, so a flat score could pass :func:`has_signal`."""
     level = validate_confidence(confidence)
+    if level < 0.5:
+        raise ValueError(f"confidence must be at least 0.5 for a lower bound; got {confidence!r}")
     auroc = rank_auroc(scores, positive)
     positives = sum(1 for label in positive if label)
     negatives = len(positive) - positives
