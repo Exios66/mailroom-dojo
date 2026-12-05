@@ -33,9 +33,10 @@ prompt may not name a snake_case field of its class outside its schema, backtick
 its fields and trace keys, or name a listed provider or an expert label set
 (``LABEL_SOURCE_WORDS``); every hand-written line is rendered, so that check covers them too.
 Contract prose may use plain words that happen to be field names, such as "the adjuster".
-``check_prompt_set`` lists every file that is missing, differs or does not belong, and every
-symlink in the set folder; ``write_prompt_set`` never writes through a link and replaces each
-file from a fresh temporary file.
+``check_prompt_set`` lists every file that is missing, differs or does not belong, every
+symlink at or below the set folder and every entry that is not a regular file;
+``write_prompt_set`` never writes through a link at or below the set folder (links above it are
+not checked) and replaces each file from a fresh temporary file.
 ``select_prompt`` picks the prompt a specialist runs for a document by the effective schema
 ``Lineages.effective_schema`` returns, so the prompt and its JSON schema always agree and an
 unknown subclass falls back to the core prompt exactly as the schema does (ADR-0019).
@@ -501,12 +502,14 @@ def select_prompt(prompt_set: PromptSet, schema: EffectiveSchema) -> Prompt:
     raise KeyError(f"prompt set {prompt_set.spec.prompt_set!r} has no prompt for schema {schema.id!r}")
 
 
-def _walk_set(set_dir: Path) -> tuple[list[str], list[str]]:
-    """The regular files and the symlinks under ``set_dir``, as POSIX paths relative to it.
-    Links are listed, never followed. A folder that cannot be read raises ``OSError``: the
-    drift check fails closed rather than reading an unlistable folder as clean."""
+def _walk_set(set_dir: Path) -> tuple[list[str], list[str], list[str]]:
+    """The regular files, the symlinks and the other entries (FIFOs, sockets, devices) under
+    ``set_dir``, as POSIX paths relative to it. Links are listed, never followed, and no entry
+    is opened. A folder that cannot be read raises ``OSError``: the drift check fails closed
+    rather than reading an unlistable folder as clean."""
     files: list[str] = []
     links: list[str] = []
+    special: list[str] = []
     pending = [set_dir]
     while pending:
         folder = pending.pop()
@@ -517,26 +520,30 @@ def _walk_set(set_dir: Path) -> tuple[list[str], list[str]]:
                     links.append(rel)
                 elif entry.is_dir(follow_symlinks=False):
                     pending.append(Path(entry.path))
-                else:
+                elif entry.is_file(follow_symlinks=False):
                     files.append(rel)
-    return sorted(files), sorted(links)
+                else:
+                    special.append(rel)
+    return sorted(files), sorted(links), sorted(special)
 
 
 def check_prompt_set(built: PromptSet, set_dir: Path | str) -> list[str]:
     """Every generated file that is missing or differs, every file in the set folder that the
     set does not generate (the hand-written spec apart), and every symlink in the set folder
-    (``linked: <path>``; a link is drift even when the bytes it points at match). A linked set
-    folder is itself drift. A folder that cannot be read raises ``OSError``."""
+    (``linked: <path>``; a link is drift even when the bytes it points at match), and every
+    entry that is not a regular file (``not a regular file: <path>``; never opened). A linked
+    set folder is itself drift. A folder that cannot be read raises ``OSError``."""
     set_dir = Path(set_dir)
     if set_dir.is_symlink():
         return [f"linked: {set_dir.name}"]
-    files, links = _walk_set(set_dir) if set_dir.is_dir() else ([], [])
+    files, links, special = _walk_set(set_dir) if set_dir.is_dir() else ([], [], [])
     problems = [f"linked: {rel}" for rel in links]
+    problems.extend(f"not a regular file: {rel}" for rel in special)
     present = set(files)
     linked_parts = tuple(f"{rel}/" for rel in links)
     expected = built.files
     for rel, text in sorted(expected.items()):
-        if rel in links or rel.startswith(linked_parts):
+        if rel in links or rel in special or rel.startswith(linked_parts):
             continue
         if rel not in present:
             problems.append(f"missing: {rel}")
@@ -544,6 +551,16 @@ def check_prompt_set(built: PromptSet, set_dir: Path | str) -> list[str]:
             problems.append(f"differs: {rel}")
     problems.extend(f"not generated: {rel}" for rel in files if rel != SPEC_FILE and rel not in expected)
     return problems
+
+
+_FILE_MODE = 0o666
+
+
+def _current_umask() -> int:
+    """The process umask (read by setting it and restoring it at once)."""
+    mask = os.umask(0)
+    os.umask(mask)
+    return mask
 
 
 def _refuse_links(set_dir: Path, rel: str) -> None:
@@ -564,7 +581,9 @@ def write_prompt_set(built: PromptSet, set_dir: Path | str) -> list[str]:
     set no longer generates is reported by ``check_prompt_set``, never deleted here. A symlink
     on the way to a file (the set folder, a class folder or the file) raises ``ConfigError``.
     Each file is written to a fresh temporary file beside it (created exclusively, never an
-    existing path) and renamed over it, so a planted file or link is never written through.
+    existing path, with the mode a plain write would give under the current umask) and renamed
+    over it, so a planted file or link is never written through. A failed write removes its
+    temporary file. Links above the set folder are not checked.
     Writes are not locked: run one build at a time, as with the schema derivation."""
     set_dir = Path(set_dir)
     written: list[str] = []
@@ -578,6 +597,7 @@ def write_prompt_set(built: PromptSet, set_dir: Path | str) -> list[str]:
         _refuse_links(set_dir, rel)
         fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".partial", dir=path.parent)
         try:
+            os.fchmod(fd, _FILE_MODE & ~_current_umask())  # mkstemp creates 0600
             with os.fdopen(fd, "wb") as handle:
                 handle.write(data)
             os.replace(tmp, path)

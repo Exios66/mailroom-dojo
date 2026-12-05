@@ -6,6 +6,7 @@ refusal of the hand-written spec."""
 from __future__ import annotations
 
 import dataclasses
+import os
 import re
 import shutil
 import subprocess
@@ -268,6 +269,9 @@ def test_write_ignores_a_planted_partial_link_and_check_names_it(built: PromptSe
     assert write_prompt_set(built, out) == ["insurance_claim/auto.txt"]
     assert victim.read_bytes() == b"ORIGINAL"
     assert target.is_file() and not target.is_symlink()
+    umask = os.umask(0)
+    os.umask(umask)
+    assert target.stat().st_mode & 0o777 == 0o666 & ~umask  # a rewrite keeps the usual mode
     assert check_prompt_set(built, out) == ["linked: insurance_claim/auto.txt.partial"]
 
 
@@ -289,22 +293,22 @@ def test_a_linked_prompt_file_is_drift_and_is_never_written_through(built: Promp
     assert target.is_symlink()
 
 
-def test_a_linked_class_folder_cannot_hide_stray_files(built: PromptSet, tmp_path: Path) -> None:
+def test_a_linked_class_or_set_folder_is_drift_and_refused(built: PromptSet, tmp_path: Path) -> None:
     """Regression (audit of #32): a class folder moved out and linked back, with a stray file
-    added, passed the drift check. A linked folder is now drift, and the write refuses it."""
+    added, passed the drift check. A linked class folder or set folder is now drift, and the
+    write refuses both."""
     out = tmp_path / "core_v1"
     shutil.copytree(SET_DIR, out)
     external = tmp_path / "external"
     shutil.move(str(out / "insurance_claim"), external)
     (external / "stray.txt").write_text("stray\n", encoding="utf-8")
     (out / "insurance_claim").symlink_to(external, target_is_directory=True)
-    problems = check_prompt_set(built, out)
-    assert "linked: insurance_claim" in problems
-    assert problems != []
+    assert check_prompt_set(built, out) == ["linked: insurance_claim"]
     with pytest.raises(ConfigError, match="insurance_claim"):
         write_prompt_set(built, out)
     linked_set = tmp_path / "linked_set"
     linked_set.symlink_to(out, target_is_directory=True)
+    assert check_prompt_set(built, linked_set) == ["linked: linked_set"]
     with pytest.raises(ConfigError, match="linked_set"):
         write_prompt_set(built, linked_set)
 
@@ -313,8 +317,6 @@ def test_an_unreadable_folder_fails_the_check_instead_of_passing(
     built: PromptSet, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The drift check fails closed: a folder it cannot list raises, never reads as clean."""
-    import os
-
     out = tmp_path / "core_v1"
     shutil.copytree(SET_DIR, out)
     (out / "insurance_claim/stray.txt").write_text("stray\n", encoding="utf-8")
@@ -329,6 +331,35 @@ def test_an_unreadable_folder_fails_the_check_instead_of_passing(
     monkeypatch.setattr(os, "scandir", scandir)
     with pytest.raises(PermissionError):
         check_prompt_set(built, out)
+
+
+def test_a_special_file_at_a_prompt_path_is_drift_not_a_hang(built: PromptSet, tmp_path: Path) -> None:
+    """A FIFO where a prompt belongs is reported as not a regular file; the check never opens
+    it (opening a FIFO with no writer blocks forever)."""
+    out = tmp_path / "core_v1"
+    shutil.copytree(SET_DIR, out)
+    target = out / "insurance_claim/auto.txt"
+    target.unlink()
+    os.mkfifo(target)
+    assert check_prompt_set(built, out) == ["not a regular file: insurance_claim/auto.txt"]
+
+
+def test_a_failed_write_leaves_no_temporary_file(
+    built: PromptSet, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """When the rename fails, the write raises and removes its temporary file, so no stray
+    file is left for the next drift check to trip on."""
+    out = tmp_path / "core_v1"
+    shutil.copytree(SET_DIR, out)
+    (out / "insurance_claim/auto.txt").unlink()
+
+    def fail(src: Any, dst: Any) -> None:
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(os, "replace", fail)
+    with pytest.raises(OSError):
+        write_prompt_set(built, out)
+    assert sorted(p.name for p in (out / "insurance_claim").iterdir() if p.name.endswith(".partial")) == []
 
 
 def test_script_check_exit_codes(tmp_path: Path) -> None:
