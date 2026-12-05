@@ -148,7 +148,7 @@ mailroom-dojo/
 │   ├── label-roadmap/         dated label coverage catalogs behind the label repair and revision roadmap issue
 │   ├── notebooks/             Jupyter notebooks over the committed data, committed without outputs; README.md: the environment and how to run them (label-eda/: label EDA and label review)
 │   └── reports/               gate reports, written by scripts
-│       └── labels/            label data-quality, coverage, field evidence and sandbox cross-check reports
+│       └── labels/            label data-quality, coverage, field evidence, label EDA digest and sandbox cross-check reports
 ├── scripts/                   workspace checks: dependency boundaries, no patch layer, this layout map, session links, dictionary sources, stage contracts
 ├── tests/                     workspace-level tests (the dependency rule, hashing parity, the checks in scripts/, the knowledge-wiki generator)
 ├── knowledge/                 the LLM-maintained wiki and its knowledge graph (rules: `knowledge/_meta/SCHEMA.md`)
