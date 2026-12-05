@@ -19,7 +19,10 @@ Training reads ``pool`` and ``calibration`` (``pool`` alone holds two of the fiv
 Diagnostics and the disagreement check read ``dev`` only, so they never score the sets the
 model learned from. ``heldout`` and the retired held-out documents are refused everywhere: a
 documents or sorter file that names one is an error before any of its text is kept, and no
-flag opens them (``.claude/rules/label-work.md``). Build the documents file without them.
+``--set`` opens them (``.claude/rules/label-work.md``). Build the documents file without them.
+The guard is only as good as the assignments it reads: it holds for the committed runbook-v2
+files (the default ``--splits``); another ``--splits`` file is the caller's responsibility,
+and its hash is recorded in the model and in every report.
 Errors name the file and row or a count, never a document id or text.
 """
 

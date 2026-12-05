@@ -17,7 +17,9 @@ into its report all the same. How a model was trained is the ``settings`` block 
 file itself, which may differ from the file's current values.
 
 Training reads ``pool`` and ``calibration``; the other two read ``dev`` only. A documents or
-sorter file naming a held-out or retired document is refused (:mod:`.inputs`). A bad input
+sorter file naming a held-out or retired document is refused (:mod:`.inputs`): that holds for
+the committed runbook-v2 assignments, the default ``--splits``; another ``--splits`` file is the
+caller's responsibility, and its hash is recorded. A bad input
 exits 2 with a message naming it (a flag, a count, a file and row), never a value from it.
 Reports are JSON with the hashes of every input; they hold counts, rates, labels and document
 ids, never document text. Each names the tier of the labels it was scored against,
