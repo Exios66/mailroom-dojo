@@ -12,6 +12,7 @@ Last updated: 2026-12-04.
 
 | Design | Status | Decides | Records |
 |:--|:--|:--|:--|
+| `2026-12-04-agent-development-loop-design.md` | **Draft**; owner decisions D1 to D5 taken 2026-12-05; nothing built; tracker #70 | The plan, build and review loop for the agents that develop this repository (not the production pipeline): hand-off cards, a finding taxonomy, a Sonnet first pass under the required Opus review, reviewer lessons ledgers, telemetry and a process graph; rollout A1 to A6 | none yet (ADR-0022 proposed in its section 12) |
 | `2026-12-04-judge-band-per-class-design.md` | Proposed 2026-12-04, not yet approved; built on its branch with the fit (#67); the as-built notes are in `2026-12-03-threshold-method-plan.md` | A two-sided judge band per class and subclass, pooled only within a class, the judge's quality bar and false-alarm rate; extends the threshold method design for `fitted.route.judge_band` | [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md); no record of its own yet |
 | `2026-12-04-predecessor-lessons-design.md` | Approved 2026-12-04; L1 (review cause families) built with it | The predecessor's measured pain points (review saturation, misroutes, nodes that change nothing), what is already decided for each, and fixes L1 to L5; amends nothing | none yet |
 | `2026-12-04-mailroom-mcp-gateway-design.md` | **Draft**, for the owner's review; nothing built | Widens the MCP gateway draft (PR #17) to the pipeline, scoring and archive layers; stage contracts at every pipeline boundary; a seven-phase rollout | none yet (ADR-0020 proposed in its section 3) |
@@ -60,7 +61,7 @@ overrides one:
 | `2026-12-03-gold-gate-and-subclass-schemas-plan.md` | `labels`, `dojo` (G3 amended 2026-12-04 by its build note, owner-confirmed: the Dojo takes the effective schema as an argument and `scoring.yaml` is unchanged) | [ADR-0009](../adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md), [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md), [ADR-0012](../adr/0012-the-gold-gate-and-the-labeling-benchmark.md) |
 | `2026-12-03-threshold-method-plan.md` | `common`, `dojo` | [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md), [ADR-0012](../adr/0012-the-gold-gate-and-the-labeling-benchmark.md) |
 | `2026-12-02-engine-plan.md` | `engine` (E1 scaffold built in PR #16; E0 to E10) | [ADR-0013](../adr/0013-the-policy-file-is-the-graph.md), [ADR-0014](../adr/0014-no-patch-layer.md) |
-| `2026-12-02-launcher-operator-tools-plan.md` | `launcher` (planned, project 6) | none |
+| `2026-12-02-launcher-operator-tools-plan.md` | `launcher` (planned, project 6) | [ADR-0025](../adr/0025-one-command-surface-for-the-launcher-cli-tui-and-agents.md) |
 | `2026-11-18-workspace-port-inventory.md` | reference inventory for the engine and launcher chunks (the workspace port design wins where they differ) | none |
 | `2026-11-18-launcher-inventory.md` | reference inventory for the launcher chunks (the workspace port design wins where they differ) | none |
 | `2026-11-18-dojo-scoring-port-inventory.md` | reference inventory for the Dojo scoring core plan, which names it its technical reference | none |

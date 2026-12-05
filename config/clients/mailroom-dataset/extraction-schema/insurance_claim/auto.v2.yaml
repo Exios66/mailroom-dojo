@@ -9,13 +9,13 @@ version: 2
 family: property_casualty
 base:
   id: insurance_claim/families/property_casualty@v2
-  sha256: c922ebe52e9fd860a315496819b1697a200c182669cb406e19d8403cd4e87575
-hash: fd0d9a8b3f03045213e0cbbe859b99303c2206a71f7d7937055456f9c26cae67
+  sha256: 0bb3cc0dae8c3a810374d18baabe4b49cffb25a41bf612ee0ac65529b838ca8b
+hash: 42618b5c418da9f45102927174b5281bb44453b1d49c5ad252fbc31669931d31
 selection_status: selected
 derived_from:
   selection:
     name: schema-selection.yaml
-    class_sha256: b74b5aa453d9ae33fdc310cfcd3f6d0690daef783ee739282b2aa581ecc15d0d
+    class_sha256: 26649e97f5ef9fe03b76e9437fd50e2229a89f481e238eeda075cb318600b425
   derivation_rules:
     name: derivation-rules.yaml
     sha256: 96d638c659fed96e726310e2351c018617cbe99ce77ad54ee8538aa566365a7e
@@ -44,6 +44,14 @@ effective:
   type: money
   status: confirmed
   origin: core
+- name: insurer
+  type: name
+  status: confirmed
+  origin: core
+- name: date_filed
+  type: date
+  status: confirmed
+  origin: core
 candidates:
 - field: adjuster
   type: name
@@ -53,11 +61,11 @@ candidates:
   - not_signed_off
   stability: 1.0
   evidence:
-    labelled: 224
-    valued: 112
+    labelled: 300
+    valued: 150
     valued_by_tier:
       gold: 0
-      ground_truth: 112
+      ground_truth: 150
       silver: 0
     valued_dev: 31
     labelled_heldout: 76

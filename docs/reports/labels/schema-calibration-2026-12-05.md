@@ -36,8 +36,7 @@ No families.
 
 10 subclasses, 2 distinct effective schemas.
 
-- Family `certified_records` (bylaws, officer_certificate): adds none.
-  - candidate `certifying_officer`: share 0.559322 against 0.0, blocked by unconfirmed_by_truth.
+- Family `governing_records` (articles_of_incorporation, board_resolution, bylaws, charter_amendment, indenture, officer_certificate, powers_of_attorney, rights_instrument): adds jurisdiction (1.0), signatories (1.0), effective_date (1.0).
 
 ### correspondence
 
@@ -63,15 +62,15 @@ No families.
 
 | distinct | family adds | subclass adds | min stability | stable | distance | values |
 |--:|--:|--:|--:|:--|--:|:--|
-| 7 | 0 | 0 | None | yes | 0 | family_min_share_gap=0.15, family_min_lift=1.5, family_member_min_share=0.3, family_member_quorum=0.67, family_member_min_docs=3, family_max_adds=3, subclass_max_adds=1 |
-| 7 | 0 | 0 | None | yes | 1 | family_min_share_gap=0.1, family_min_lift=1.5, family_member_min_share=0.3, family_member_quorum=0.67, family_member_min_docs=3, family_max_adds=3, subclass_max_adds=1 |
-| 7 | 0 | 0 | None | yes | 1 | family_min_share_gap=0.15, family_min_lift=1.25, family_member_min_share=0.3, family_member_quorum=0.67, family_member_min_docs=3, family_max_adds=3, subclass_max_adds=1 |
-| 7 | 0 | 0 | None | yes | 1 | family_min_share_gap=0.15, family_min_lift=1.5, family_member_min_share=0.2, family_member_quorum=0.67, family_member_min_docs=3, family_max_adds=3, subclass_max_adds=1 |
-| 7 | 0 | 0 | None | yes | 1 | family_min_share_gap=0.15, family_min_lift=1.5, family_member_min_share=0.3, family_member_quorum=0.67, family_member_min_docs=3, family_max_adds=2, subclass_max_adds=1 |
-| 7 | 0 | 0 | None | yes | 1 | family_min_share_gap=0.15, family_min_lift=1.5, family_member_min_share=0.3, family_member_quorum=0.67, family_member_min_docs=3, family_max_adds=3, subclass_max_adds=0 |
-| 7 | 0 | 0 | None | yes | 1 | family_min_share_gap=0.15, family_min_lift=1.5, family_member_min_share=0.3, family_member_quorum=0.67, family_member_min_docs=3, family_max_adds=4, subclass_max_adds=1 |
-| 7 | 0 | 0 | None | yes | 1 | family_min_share_gap=0.15, family_min_lift=1.5, family_member_min_share=0.3, family_member_quorum=0.67, family_member_min_docs=5, family_max_adds=3, subclass_max_adds=1 |
-| 7 | 0 | 0 | None | yes | 1 | family_min_share_gap=0.15, family_min_lift=1.5, family_member_min_share=0.4, family_member_quorum=0.67, family_member_min_docs=3, family_max_adds=3, subclass_max_adds=1 |
-| 7 | 0 | 0 | None | yes | 1 | family_min_share_gap=0.15, family_min_lift=2.0, family_member_min_share=0.3, family_member_quorum=0.67, family_member_min_docs=3, family_max_adds=3, subclass_max_adds=1 |
+| 7 | 3 | 0 | 1.0 | yes | 0 | family_min_share_gap=0.15, family_min_lift=1.5, family_member_min_share=0.3, family_member_quorum=0.67, family_member_min_docs=3, family_max_adds=3, subclass_max_adds=1 |
+| 7 | 3 | 0 | 1.0 | yes | 1 | family_min_share_gap=0.1, family_min_lift=1.5, family_member_min_share=0.3, family_member_quorum=0.67, family_member_min_docs=3, family_max_adds=3, subclass_max_adds=1 |
+| 7 | 3 | 0 | 1.0 | yes | 1 | family_min_share_gap=0.15, family_min_lift=1.25, family_member_min_share=0.3, family_member_quorum=0.67, family_member_min_docs=3, family_max_adds=3, subclass_max_adds=1 |
+| 7 | 3 | 0 | 1.0 | yes | 1 | family_min_share_gap=0.15, family_min_lift=1.5, family_member_min_share=0.2, family_member_quorum=0.67, family_member_min_docs=3, family_max_adds=3, subclass_max_adds=1 |
+| 7 | 3 | 0 | 1.0 | yes | 1 | family_min_share_gap=0.15, family_min_lift=1.5, family_member_min_share=0.3, family_member_quorum=0.67, family_member_min_docs=3, family_max_adds=3, subclass_max_adds=0 |
+| 7 | 3 | 0 | 1.0 | yes | 1 | family_min_share_gap=0.15, family_min_lift=1.5, family_member_min_share=0.3, family_member_quorum=0.67, family_member_min_docs=3, family_max_adds=4, subclass_max_adds=1 |
+| 7 | 3 | 0 | 1.0 | yes | 1 | family_min_share_gap=0.15, family_min_lift=1.5, family_member_min_share=0.3, family_member_quorum=0.67, family_member_min_docs=5, family_max_adds=3, subclass_max_adds=1 |
+| 7 | 3 | 0 | 1.0 | yes | 1 | family_min_share_gap=0.15, family_min_lift=1.5, family_member_min_share=0.4, family_member_quorum=0.67, family_member_min_docs=3, family_max_adds=3, subclass_max_adds=1 |
+| 7 | 3 | 0 | 1.0 | yes | 1 | family_min_share_gap=0.15, family_min_lift=2.0, family_member_min_share=0.3, family_member_quorum=0.67, family_member_min_docs=3, family_max_adds=3, subclass_max_adds=1 |
+| 7 | 3 | 0 | 1.0 | yes | 1 | family_min_share_gap=0.2, family_min_lift=1.5, family_member_min_share=0.3, family_member_quorum=0.67, family_member_min_docs=3, family_max_adds=3, subclass_max_adds=1 |
 
 Distinct schema counts over all settings: [7, 8].

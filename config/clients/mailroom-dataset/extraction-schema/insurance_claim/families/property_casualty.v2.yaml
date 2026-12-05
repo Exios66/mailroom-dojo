@@ -8,13 +8,13 @@ family: property_casualty
 version: 2
 base:
   id: insurance_claim/core@v2
-  sha256: 3f5c29571b017f0fa182ddaeb48e9a34707cb2f3a46a123a3ae020bb69c4fb73
-hash: fd0d9a8b3f03045213e0cbbe859b99303c2206a71f7d7937055456f9c26cae67
+  sha256: 0aa6bcd2b64fc7acb74646bd93eac796b8ac9c9d21c1816ae370794090714dbb
+hash: 42618b5c418da9f45102927174b5281bb44453b1d49c5ad252fbc31669931d31
 selection_status: selected
 derived_from:
   selection:
     name: schema-selection.yaml
-    class_sha256: b74b5aa453d9ae33fdc310cfcd3f6d0690daef783ee739282b2aa581ecc15d0d
+    class_sha256: 26649e97f5ef9fe03b76e9437fd50e2229a89f481e238eeda075cb318600b425
   derivation_rules:
     name: derivation-rules.yaml
     sha256: 96d638c659fed96e726310e2351c018617cbe99ce77ad54ee8538aa566365a7e
@@ -23,7 +23,9 @@ derived_from:
 members:
 - auto
 - property
-reason: Property and casualty claims on a loss event; adjuster is valued only here (150 of 300 auto claims).
+reason: 'Property and casualty claims on a loss event, grouped by insurance type (owner ruling, 2026-12-05).
+  No field unites them yet: adjuster is valued on auto only (150 of 300 auto claims, 112 of 224 with held-out
+  left out; none on property).'
 exclude: []
 add: []
 effective:
@@ -45,6 +47,14 @@ effective:
   origin: core
 - name: claimed_amount
   type: money
+  status: confirmed
+  origin: core
+- name: insurer
+  type: name
+  status: confirmed
+  origin: core
+- name: date_filed
+  type: date
   status: confirmed
   origin: core
 candidates: []

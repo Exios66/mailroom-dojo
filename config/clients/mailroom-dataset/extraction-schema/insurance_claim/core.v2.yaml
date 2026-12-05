@@ -5,12 +5,12 @@ schema: mailroom-labels/extraction-schema/core/v1
 id: insurance_claim/core@v2
 class: insurance_claim
 version: 2
-hash: fd0d9a8b3f03045213e0cbbe859b99303c2206a71f7d7937055456f9c26cae67
+hash: 42618b5c418da9f45102927174b5281bb44453b1d49c5ad252fbc31669931d31
 selection_status: selected
 derived_from:
   selection:
     name: schema-selection.yaml
-    class_sha256: b74b5aa453d9ae33fdc310cfcd3f6d0690daef783ee739282b2aa581ecc15d0d
+    class_sha256: 26649e97f5ef9fe03b76e9437fd50e2229a89f481e238eeda075cb318600b425
   derivation_rules:
     name: derivation-rules.yaml
     sha256: 96d638c659fed96e726310e2351c018617cbe99ce77ad54ee8538aa566365a7e
@@ -18,8 +18,8 @@ derived_from:
     status: provisional
   evidence_rules:
     name: evidence-rules.yaml
-    sha256: 050bfd1c504d56a02893cd74bf62dfad65b8b3493d8cd120c7334b7bba0b4a18
-    version: 2026-12-05.1
+    sha256: 2d7e2f21996dea2b00156b80171265fb86c09ad980fe7ac9f02c0e9ec7d3d635
+    version: 2026-12-03.2
     status: provisional
   contracts:
     name: contracts.yaml
@@ -28,19 +28,19 @@ derived_from:
     name: subclass-names.yaml
     sha256: 421bf3a4ceda9d7c54a564688c63afd42acda42a6b98d3f800a404c2b4a0a8cc
   evidence_report:
-    name: field-evidence-2026-12-05.json
-    sha256: f01766b9c4160754862c3cb095c60decdeb7fe4c3c378ebfc9ea7b684a84d02f
+    name: field-evidence-2026-12-04.json
+    sha256: 56b717b96cbd04b01f9a5f7eccb433bcfba3150d324793db1b301d281882df76
 fields:
 - name: claim_number
   type: id
   status: confirmed
   reason: The claim's own identifier; ground truth on every claim.
   evidence:
-    labelled: 820
-    valued: 820
+    labelled: 1100
+    valued: 1100
     valued_by_tier:
       gold: 0
-      ground_truth: 820
+      ground_truth: 1100
       silver: 0
     valued_dev: 229
     failing: []
@@ -49,11 +49,11 @@ fields:
   status: confirmed
   reason: Ties the claim to its policy; ground truth on every claim.
   evidence:
-    labelled: 820
-    valued: 820
+    labelled: 1100
+    valued: 1100
     valued_by_tier:
       gold: 0
-      ground_truth: 820
+      ground_truth: 1100
       silver: 0
     valued_dev: 229
     failing: []
@@ -62,11 +62,11 @@ fields:
   status: confirmed
   reason: Who is covered; ground truth on every claim.
   evidence:
-    labelled: 820
-    valued: 820
+    labelled: 1100
+    valued: 1100
     valued_by_tier:
       gold: 0
-      ground_truth: 820
+      ground_truth: 1100
       silver: 0
     valued_dev: 229
     failing: []
@@ -75,11 +75,11 @@ fields:
   status: confirmed
   reason: When the loss happened, the date coverage turns on; ground truth on every claim.
   evidence:
-    labelled: 820
-    valued: 820
+    labelled: 1100
+    valued: 1100
     valued_by_tier:
       gold: 0
-      ground_truth: 820
+      ground_truth: 1100
       silver: 0
     valued_dev: 229
     failing: []
@@ -88,37 +88,41 @@ fields:
   status: confirmed
   reason: What is asked for, a plain money value; ground truth on every claim.
   evidence:
-    labelled: 820
-    valued: 820
+    labelled: 1100
+    valued: 1100
     valued_by_tier:
       gold: 0
-      ground_truth: 820
+      ground_truth: 1100
+      silver: 0
+    valued_dev: 229
+    failing: []
+- name: insurer
+  type: name
+  status: confirmed
+  reason: 'Who holds the policy; ground truth on every claim, valued on every claim of every subclass
+    with held-out left out, passes every rule (owner ruling, 2026-12-05: into the core on this evidence).'
+  evidence:
+    labelled: 1100
+    valued: 1100
+    valued_by_tier:
+      gold: 0
+      ground_truth: 1100
+      silver: 0
+    valued_dev: 229
+    failing: []
+- name: date_filed
+  type: date
+  status: confirmed
+  reason: 'When the claim was filed; ground truth on every claim, valued on every claim of every subclass
+    with held-out left out, passes every rule (owner ruling, 2026-12-05: into the core on this evidence).'
+  evidence:
+    labelled: 1100
+    valued: 1100
+    valued_by_tier:
+      gold: 0
+      ground_truth: 1100
       silver: 0
     valued_dev: 229
     failing: []
 dropped: []
-candidates:
-- field: insurer
-  type: name
-  reason: Passes the class rules; first admission candidate (core design, section 3).
-  evidence:
-    labelled: 820
-    valued: 820
-    valued_by_tier:
-      gold: 0
-      ground_truth: 820
-      silver: 0
-    valued_dev: 229
-    failing: []
-- field: date_filed
-  type: date
-  reason: Passes the class rules; first admission candidate (core design, section 3).
-  evidence:
-    labelled: 820
-    valued: 820
-    valued_by_tier:
-      gold: 0
-      ground_truth: 820
-      silver: 0
-    valued_dev: 229
-    failing: []
+candidates: []

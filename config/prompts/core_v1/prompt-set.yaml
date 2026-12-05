@@ -21,7 +21,7 @@ output:
   rules:
     - Read only the visible text of this document. Never invent, compute or guess a value.
     - Write every date as YYYY-MM-DD, whatever form the document prints it in.
-    - Answer null for a field the document does not state. "N/A", "[OMITTED]" and a redaction mark are not values.
+    - Answer null for a field the document does not state, and an empty list for a list field that names no one. "N/A", "[OMITTED]" and a redaction mark are not values.
     - Fill confidence and reasoning when your JSON schema has them. Confidence is the share of the requested fields you found, lowered by any doubt about a value; never a fixed default. Reasoning names, per field, the line you took the value from, in a few words.
     - Return exactly the keys of your JSON schema and no other key. Output JSON only.
 classes:

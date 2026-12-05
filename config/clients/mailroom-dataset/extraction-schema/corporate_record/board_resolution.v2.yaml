@@ -6,16 +6,16 @@ id: corporate_record/board_resolution@v2
 class: corporate_record
 subclass: board_resolution
 version: 2
-family: null
+family: governing_records
 base:
-  id: corporate_record/core@v2
-  sha256: 606a034f438b34775b1064054bb27d0325afbf63835a3389f7b0b4598683ed0e
-hash: de1a8f4631f47eec9d54798526cffde7fde47495efbb647ee325edd6a97954b5
+  id: corporate_record/families/governing_records@v1
+  sha256: 43f31a0a6e57cac122ad958358c2914a9f1b958ef34e2d3ed7fee1f7a9e79e27
+hash: b8f5430006bbeb6ac37a6b888da2a1ad032a0ad05c394a19b667e9c0d428f18b
 selection_status: selected
 derived_from:
   selection:
     name: schema-selection.yaml
-    class_sha256: 7f0f7f2698ce66deaa03dfddd6be0ce1f87cfd0b42f86a674c75fbc15390af69
+    class_sha256: 82071f9e6189b914b417fc7febed29ab56b93595cac20c9d2e252a5293ab8c9e
   derivation_rules:
     name: derivation-rules.yaml
     sha256: 96d638c659fed96e726310e2351c018617cbe99ce77ad54ee8538aa566365a7e
@@ -31,9 +31,13 @@ effective:
 - name: jurisdiction
   type: name
   status: provisional
-  origin: core
+  origin: family
+- name: signatories
+  type: entity_list:name
+  status: provisional
+  origin: family
 - name: effective_date
   type: date
   status: provisional
-  origin: core
+  origin: family
 candidates: []

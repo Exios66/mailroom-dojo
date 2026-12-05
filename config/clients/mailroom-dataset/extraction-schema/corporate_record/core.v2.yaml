@@ -5,12 +5,12 @@ schema: mailroom-labels/extraction-schema/core/v1
 id: corporate_record/core@v2
 class: corporate_record
 version: 2
-hash: de1a8f4631f47eec9d54798526cffde7fde47495efbb647ee325edd6a97954b5
+hash: 511afb416d2d7a203358db2c971b2f13a768b28e94d1e6139041690113ad3a5e
 selection_status: selected
 derived_from:
   selection:
     name: schema-selection.yaml
-    class_sha256: 7f0f7f2698ce66deaa03dfddd6be0ce1f87cfd0b42f86a674c75fbc15390af69
+    class_sha256: 82071f9e6189b914b417fc7febed29ab56b93595cac20c9d2e252a5293ab8c9e
   derivation_rules:
     name: derivation-rules.yaml
     sha256: 96d638c659fed96e726310e2351c018617cbe99ce77ad54ee8538aa566365a7e
@@ -18,8 +18,8 @@ derived_from:
     status: provisional
   evidence_rules:
     name: evidence-rules.yaml
-    sha256: 050bfd1c504d56a02893cd74bf62dfad65b8b3493d8cd120c7334b7bba0b4a18
-    version: 2026-12-05.1
+    sha256: 2d7e2f21996dea2b00156b80171265fb86c09ad980fe7ac9f02c0e9ec7d3d635
+    version: 2026-12-03.2
     status: provisional
   contracts:
     name: contracts.yaml
@@ -28,49 +28,21 @@ derived_from:
     name: subclass-names.yaml
     sha256: 421bf3a4ceda9d7c54a564688c63afd42acda42a6b98d3f800a404c2b4a0a8cc
   evidence_report:
-    name: field-evidence-2026-12-05.json
-    sha256: f01766b9c4160754862c3cb095c60decdeb7fe4c3c378ebfc9ea7b684a84d02f
+    name: field-evidence-2026-12-04.json
+    sha256: 56b717b96cbd04b01f9a5f7eccb433bcfba3150d324793db1b301d281882df76
 fields:
 - name: entity_name
   type: name
   status: confirmed
-  reason: The entity the record is about; ground truth on the Hub.
+  reason: The entity the record is about; ground truth on the Hub; valued on at least 0.93 of every subclass.
   evidence:
-    labelled: 282
-    valued: 279
+    labelled: 444
+    valued: 441
     valued_by_tier:
       gold: 0
-      ground_truth: 260
-      silver: 19
+      ground_truth: 412
+      silver: 29
     valued_dev: 158
     failing: []
-- name: jurisdiction
-  type: name
-  status: provisional
-  reason: Where the entity is organised; a plain name.
-  evidence:
-    labelled: 257
-    valued: 228
-    valued_by_tier:
-      gold: 0
-      ground_truth: 0
-      silver: 228
-    valued_dev: 126
-    failing:
-    - unconfirmed_by_truth
-- name: effective_date
-  type: date
-  status: provisional
-  reason: When the record takes effect; a plain date.
-  evidence:
-    labelled: 282
-    valued: 173
-    valued_by_tier:
-      gold: 2
-      ground_truth: 0
-      silver: 171
-    valued_dev: 100
-    failing:
-    - unconfirmed_by_truth
 dropped: []
 candidates: []
