@@ -128,7 +128,7 @@ def problems_of(raw: Any, profile: ClientProfile) -> list[str]:
 def test_the_committed_contracts_load_against_the_profile(committed_profile: ClientProfile) -> None:
     contracts = load_contracts(CONTRACTS_FILE, committed_profile)
     assert contracts.status == "provisional"
-    assert len(contracts.contracts) == 45
+    assert len(contracts.contracts) == 46
     assert "corporate_record.instrument_kind" not in contracts.contracts
     assert set(contracts.withheld) == {"corporate_record.instrument_kind"}  # owner ruling 4, 2026-12-04
     for c in contracts.contracts.values():
