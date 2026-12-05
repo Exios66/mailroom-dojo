@@ -18,9 +18,11 @@ file itself, which may differ from the file's current values, and its ``training
 block holds the hashes of the documents, split and settings files it was trained from.
 
 Training reads ``pool`` and ``calibration``; the other two read ``dev`` only. A documents or
-sorter file naming a held-out or retired document is refused (:mod:`.inputs`): that holds for
-the committed runbook-v2 assignments, the default ``--splits``; another ``--splits`` file is the
-caller's responsibility, and its hash is recorded. A bad input
+sorter file naming a held-out or retired document is refused (:mod:`.inputs`), whatever
+``--splits`` file is given: every id the committed runbook-v2 assignments (the CLI's default
+``--splits``) mark ``heldout`` or retire is refused too, and a run that cannot read those
+committed files is refused. The split files are read once; the hash a model or report records
+is of the bytes the assignments were parsed from. A bad input
 exits 2 with a message naming it (a flag, a count, a file and row), never a value from it.
 Reports are JSON with the hashes of every input; they hold counts, rates, labels and document
 ids, never document text. Each names the tier of the labels it was scored against,
@@ -32,14 +34,16 @@ The model file holds words from the training documents' vocabulary, so it is kep
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import json
 import math
+import tempfile
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 from mailroom_common.errors import ConfigError
-from mailroom_common.hashing import canonical_json, sha256_file
+from mailroom_common.hashing import canonical_json, hash_obj, sha256_file, sha256_hex
 from mailroom_common.jsonl import parse_json
 
 from .. import fit as fitting
@@ -48,6 +52,7 @@ from .disagreement import disagreement_report
 from .inputs import (
     EVALUATION_SETS,
     TRAINING_SETS,
+    held_out_ids,
     label_of,
     read_documents,
     read_settings,
@@ -89,10 +94,13 @@ LABELS_TIER = "ground_truth"
 
 
 def add_parser(commands: Any, default_splits: str) -> None:
-    """Add the ``intake-classifier`` command and its three subcommands."""
+    """Add the ``intake-classifier`` command and its three subcommands. ``default_splits`` is
+    the committed split assignments file: the default ``--splits``, and the file whose held-out
+    and retired ids are refused whatever ``--splits`` says."""
     command = commands.add_parser(
         "intake-classifier", help="offline intake classifier and sorter cross-check"
     )
+    command.set_defaults(committed_splits=default_splits)
     actions = command.add_subparsers(dest="action", required=True)
 
     train = actions.add_parser("train", help="train on pool and calibration")
@@ -122,17 +130,62 @@ def add_parser(commands: Any, default_splits: str) -> None:
 
 
 def _refuse_output_over_input(arguments: argparse.Namespace) -> None:
+    """Refuse an ``--out`` that is an input, or that a later run would read as a retired list
+    (a name matching ``RETIRED_GLOB`` beside either split assignments file, existing or not)."""
     named = [("--docs", arguments.docs), ("--splits", arguments.splits), ("--settings", arguments.settings)]
-    named += [("retired list", str(path)) for path in fitting.split_files(arguments.splits)[1:]]
+    named.append(("the committed split assignments", arguments.committed_splits))
     for flag in ("model", "sorter"):
         if getattr(arguments, flag, None) is not None:
             named.append((f"--{flag}", getattr(arguments, flag)))
     out = getattr(arguments, "out", None)
     if out is None:
         return
+    target = Path(out).resolve()
     for flag, path in named:
-        if Path(out).resolve() == Path(path).resolve():
+        if target == Path(path).resolve():
             raise ConfigError(f"--out names the same file as {flag}")
+    for splits in (arguments.splits, arguments.committed_splits):
+        beside = Path(splits).resolve().parent
+        if target.parent == beside and fnmatch.fnmatchcase(target.name, fitting.RETIRED_GLOB):
+            raise ConfigError("--out would be read as a retired list beside the split assignments")
+
+
+def _read_split_files(splits_path: str) -> tuple[str, dict[str, str], frozenset[str]]:
+    """The split files' hash (as :func:`mailroom_dojo.fit.splits_sha256` computes it), their
+    assignments and their retired ids, all from one read of the files' bytes: the bytes are
+    copied to a private temporary folder and parsed there, so a file replaced and restored
+    while the command runs cannot give assignments other than the ones the hash names."""
+    files = fitting.split_files(splits_path)
+    contents = [(path, path.read_bytes()) for path in files]
+    digest = hash_obj({path.name: sha256_hex(data) for path, data in contents})
+    with tempfile.TemporaryDirectory(prefix="intake-splits-") as scratch:
+        for path, data in contents:
+            (Path(scratch) / path.name).write_bytes(data)
+        try:
+            assignments, retired = fitting.read_splits(Path(scratch) / files[0].name)
+        except ConfigError as error:  # name the file the caller gave, not the private copy
+            context = dict(error.context)
+            if "path" in context:
+                context["path"] = str(files[0])
+            raise ConfigError(error.message, **context) from error
+    return digest, assignments, retired
+
+
+def _committed_held_out(arguments: argparse.Namespace) -> frozenset[str]:
+    """Every id the committed assignments mark ``heldout`` or retire, refused whatever
+    ``--splits`` says; empty when ``--splits`` is the committed file (its own ids cover them).
+    Read only to refuse those ids; a committed file that cannot be read is a refusal."""
+    committed = arguments.committed_splits
+    if Path(arguments.splits).resolve() == Path(committed).resolve():
+        return frozenset()
+    try:
+        assignments, retired = fitting.read_splits(committed)
+    except (ConfigError, OSError) as error:
+        raise ConfigError(
+            "cannot check the committed held-out assignments, so another --splits file is refused",
+            path=str(committed),
+        ) from error
+    return held_out_ids(assignments, retired)
 
 
 def _load_model(path: str) -> IntakeClassifier:
@@ -157,10 +210,12 @@ def _report_text(report: dict[str, Any]) -> str:
     return json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\n"
 
 
-def _inputs(arguments: argparse.Namespace) -> dict[str, str]:
+def _inputs(arguments: argparse.Namespace, splits_sha256: str | None = None) -> dict[str, str]:
+    """Every input's hash; ``splits_sha256`` is the hash of the split bytes already parsed, and
+    the files are hashed afresh when it is ``None`` (the final unchanged check)."""
     hashes = {
         "docs": sha256_file(arguments.docs),
-        "splits": fitting.splits_sha256(arguments.splits),
+        "splits": fitting.splits_sha256(arguments.splits) if splits_sha256 is None else splits_sha256,
         "settings": sha256_file(arguments.settings),
     }
     if getattr(arguments, "model", None) is not None:
@@ -175,11 +230,12 @@ def _interval(ci: tuple[float, float] | None) -> str:
 
 
 def _train(arguments: argparse.Namespace) -> int:
-    before = _inputs(arguments)
+    splits_hash, assignments, retired = _read_split_files(arguments.splits)
+    refused = retired | _committed_held_out(arguments)
+    before = _inputs(arguments, splits_hash)
     settings, _ = read_settings(arguments.settings)
-    assignments, retired = fitting.read_splits(arguments.splits)
     documents = select(
-        read_documents(arguments.docs, assignments, retired), assignments, retired, TRAINING_SETS
+        read_documents(arguments.docs, assignments, refused), assignments, refused, TRAINING_SETS
     )
     if not documents:
         raise ConfigError("no training document (pool or calibration) is in --docs")
@@ -208,16 +264,17 @@ def _train(arguments: argparse.Namespace) -> int:
 
 
 def _evaluate(arguments: argparse.Namespace) -> int:
-    before = _inputs(arguments)
+    splits_hash, assignments, retired = _read_split_files(arguments.splits)
+    refused = retired | _committed_held_out(arguments)
+    before = _inputs(arguments, splits_hash)
     model = _load_model(arguments.model)
     if model.splits_sha256 != before["splits"]:
         raise ConfigError("the model was trained under other split assignments than --splits; train it again")
     level = "subclass" if any("/" in label for label in model.labels) else "class"
-    assignments, retired = fitting.read_splits(arguments.splits)
     documents = select(
-        read_documents(arguments.docs, assignments, retired),
+        read_documents(arguments.docs, assignments, refused),
         assignments,
-        retired,
+        refused,
         frozenset({arguments.split_set}),
     )
     if not documents:
@@ -240,7 +297,7 @@ def _evaluate(arguments: argparse.Namespace) -> int:
         _, config_floor = read_settings(arguments.settings)
         floor = config_floor if arguments.min_confidence is None else arguments.min_confidence
         sorter = read_sorter_answers(arguments.sorter)
-        refuse_held_out_ids(sorter, assignments, retired, "--sorter")
+        refuse_held_out_ids(sorter, assignments, refused, "--sorter")
         by_id = {d.document_id: p for d, p in zip(documents, predictions, strict=True)}
         truth = {d.document_id: d.doc_class for d in documents}
         try:

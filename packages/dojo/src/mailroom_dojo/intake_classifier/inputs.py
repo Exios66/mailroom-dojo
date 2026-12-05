@@ -10,8 +10,9 @@ a document id is letters, digits, ``_``, ``.`` and ``-``, starting with a letter
 class is a lowercase token (:data:`mailroom_dojo.fit.TOKEN`); a subclass is a published Hub
 value, so it may hold capitals and spaces, but only letters, digits, ``_``, ``-`` and spaces,
 starting with a letter or digit, at most 64 characters (every subclass in the runbook-v2
-assignments fits).
-* Split assignments: the committed runbook-v2 file, read by :func:`mailroom_dojo.fit.read_splits`.
+assignments fits). A subclass value of that shape reaches the reports as written.
+* Split assignments: ``--splits``, the committed runbook-v2 file by default, read by
+  :func:`mailroom_dojo.fit.read_splits`; the command hashes and parses one read of its bytes.
 * Settings: ``config/intake-classifier.yaml`` (:func:`read_settings`): the training settings and
   the cross-check's default confidence floor.
 
@@ -20,9 +21,10 @@ Diagnostics and the disagreement check read ``dev`` only, so they never score th
 model learned from. ``heldout`` and the retired held-out documents are refused everywhere: a
 documents or sorter file that names one is an error before any of its text is kept, and no
 ``--set`` opens them (``.claude/rules/label-work.md``). Build the documents file without them.
-The guard is only as good as the assignments it reads: it holds for the committed runbook-v2
-files (the default ``--splits``); another ``--splits`` file is the caller's responsibility,
-and its hash is recorded in the model and in every report.
+The guard holds whatever ``--splits`` file is given: the command adds every id the committed
+runbook-v2 assignments mark ``heldout``, and every id in the committed retired list, to the ids
+it refuses (it passes them in as ``retired``), and refuses to run when it cannot read the
+committed files. Those files are read only to refuse their held-out ids.
 Errors name the file and row or a count, never a document id or text.
 """
 
@@ -45,6 +47,7 @@ __all__ = [
     "EVALUATION_SETS",
     "TRAINING_SETS",
     "Document",
+    "held_out_ids",
     "label_of",
     "read_documents",
     "read_settings",
@@ -109,9 +112,9 @@ def read_documents(
     path: str | Path, assignments: Mapping[str, str], retired: frozenset[str]
 ) -> list[Document]:
     """Every document row. An id given twice, or an id, class or subclass without its shape
-    (module docstring), is refused, and so is a file that names any held-out or retired
-    document: each row's id is checked before its text is kept, and the refusal gives only
-    the count."""
+    (module docstring), is refused, and so is a file that names any held-out document (assigned
+    ``heldout``, or in ``retired``: every id refused whatever its assignment): each row's id is
+    checked before its text is kept, and the refusal gives only the count."""
     documents: list[Document] = []
     seen: set[str] = set()
     held_out = 0
@@ -175,6 +178,11 @@ def select(
 
 def _is_held_out(doc_id: str, assignments: Mapping[str, str], retired: frozenset[str]) -> bool:
     return doc_id in retired or assignments.get(doc_id) == _HELD_OUT
+
+
+def held_out_ids(assignments: Mapping[str, str], retired: frozenset[str]) -> frozenset[str]:
+    """Every id ``assignments`` marks ``heldout``, and every retired id: the ids to refuse."""
+    return frozenset(doc_id for doc_id, set_name in assignments.items() if set_name == _HELD_OUT) | retired
 
 
 def refuse_held_out_ids(

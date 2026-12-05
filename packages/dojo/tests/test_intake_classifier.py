@@ -19,6 +19,7 @@ import pytest
 from mailroom_common.errors import ConfigError
 from mailroom_common.hashing import sha256_file
 from mailroom_dojo import cli
+from mailroom_dojo import fit as fitting
 from mailroom_dojo.intake_classifier import (
     ClassifierSettings,
     IntakeClassifier,
@@ -563,6 +564,14 @@ def test_held_out_documents_are_never_selected_or_accepted() -> None:
 # --- the command line, end to end --------------------------------------------------------------
 
 
+@pytest.fixture(autouse=True)
+def _committed_splits_by_absolute_path(monkeypatch) -> None:
+    """The command checks every ``--splits`` against the committed assignments, found through
+    the CLI's default path; pin it to the absolute path so no test depends on the working
+    directory."""
+    monkeypatch.setattr(cli, "DEFAULT_SPLITS", str(ASSIGNMENTS))
+
+
 def _write_inputs(tmp_path: Path, *, with_held_out: bool = False) -> tuple[Path, Path, dict[str, str]]:
     rng = random.Random(7)
     sets = ["pool", "calibration", "dev", "heldout"]
@@ -878,3 +887,99 @@ def test_command_never_prints_a_key_from_a_malformed_model_file(tmp_path, capsys
     assert cli.main([*argv, "--splits", str(splits), "--settings", str(CONFIG)]) == 2
     err = capsys.readouterr().err
     assert "not a usable model file" in err and "licensor" not in err
+
+
+def _committed_splits(directory: Path, held_out: str, retired: str) -> Path:
+    """A stand-in for the committed runbook-v2 files: ``held_out`` assigned ``heldout`` and
+    ``retired`` in the retired list beside it (synthetic ids, no dataset file read)."""
+    directory.mkdir()
+    committed = directory / "assignments.jsonl"
+    rows = [{"id": held_out, "set": "heldout"}, {"id": "DOC-9999", "set": "pool"}]
+    committed.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    (directory / "heldout-retired.ids").write_text(f"# retired\n{retired}\n", encoding="utf-8")
+    return committed
+
+
+def test_committed_held_out_documents_are_refused_whatever_splits_file_is_given(
+    tmp_path, capsys, monkeypatch
+) -> None:
+    """Regression (#88 CodeRabbit): another ``--splits`` file was the only authority on held-out,
+    so one that assigned a committed held-out document to pool trained on its text. Ids the
+    committed assignments hold out, or retire, are refused in --docs and --sorter whatever
+    --splits says, and an unreadable committed file is a refusal, never a pass."""
+    docs, splits, assignments = _write_inputs(tmp_path)
+    held_pool = next(doc_id for doc_id, s in assignments.items() if s == "pool")
+    retired_dev = next(doc_id for doc_id, s in assignments.items() if s == "dev")
+    committed = _committed_splits(tmp_path / "committed", held_pool, retired_dev)
+    monkeypatch.setattr(cli, "DEFAULT_SPLITS", str(committed))
+    out = tmp_path / "m.json"
+    train = ["intake-classifier", "train", "--docs", str(docs), "--splits", str(splits), "--out", str(out)]
+    capsys.readouterr()
+    assert cli.main([*train, "--settings", str(CONFIG)]) == 2
+    err = capsys.readouterr().err
+    assert "--docs names 2 held-out" in err and held_pool not in err and retired_dev not in err
+    assert not out.exists()
+
+    clean = tmp_path / "clean.jsonl"
+    rows = [json.loads(line) for line in docs.read_text(encoding="utf-8").splitlines()]
+    kept = [row for row in rows if row["document_id"] not in {held_pool, retired_dev}]
+    clean.write_text("".join(json.dumps(row) + "\n" for row in kept), encoding="utf-8")
+    model = _train(tmp_path, clean, splits)
+    trained = IntakeClassifier.from_dict(json.loads(model.read_text()))
+    assert trained.training_documents == sum(
+        assignments[row["document_id"]] in {"pool", "calibration"} for row in kept
+    )
+    sorter = tmp_path / "sorter.jsonl"
+    sorter.write_text(json.dumps({"document_id": retired_dev, "doc_class": "contract"}) + "\n")
+    base = ["--model", str(model), "--docs", str(clean), "--splits", str(splits), "--settings", str(CONFIG)]
+    capsys.readouterr()
+    assert (
+        cli.main(["intake-classifier", "disagree", *base, "--sorter", str(sorter), "--allow-unpaired"]) == 2
+    )
+    err = capsys.readouterr().err
+    assert "--sorter names 1 held-out" in err and retired_dev not in err
+
+    monkeypatch.setattr(cli, "DEFAULT_SPLITS", str(tmp_path / "absent" / "assignments.jsonl"))
+    assert cli.main(["intake-classifier", "diagnose", *base]) == 2
+    assert "cannot check the committed held-out assignments" in capsys.readouterr().err
+
+
+def test_a_split_file_swapped_and_restored_between_hash_and_parse_cannot_change_the_training_set(
+    tmp_path, capsys, monkeypatch
+) -> None:
+    """Regression (#88 CodeRabbit): the split files were hashed, then read again to parse, so a
+    file swapped in between and restored before the final check trained on one set of
+    assignments and recorded the hash of another. One read now gives both."""
+    docs, splits, assignments = _write_inputs(tmp_path)
+    original_text = splits.read_text(encoding="utf-8")
+    swapped = original_text.replace('"set": "dev"', '"set": "pool"')
+    assert swapped != original_text
+    real_read_splits = fitting.read_splits
+
+    def read_while_swapped(path):
+        splits.write_text(swapped, encoding="utf-8")
+        try:
+            return real_read_splits(path)
+        finally:
+            splits.write_text(original_text, encoding="utf-8")
+
+    monkeypatch.setattr(fitting, "read_splits", read_while_swapped)
+    model = _train(tmp_path, docs, splits)
+    trained = IntakeClassifier.from_dict(json.loads(model.read_text()))
+    assert trained.training_documents == sum(s in {"pool", "calibration"} for s in assignments.values())
+    assert trained.splits_sha256 == fitting.splits_sha256(splits)
+
+
+def test_out_is_refused_where_a_later_run_would_read_it_as_a_retired_list(tmp_path, capsys) -> None:
+    """Regression (#88 CodeRabbit): only existing retired lists were guarded, so ``--out``
+    could write a report beside --splits that later runs read as retired ids."""
+    docs, splits, _ = _write_inputs(tmp_path)
+    out = tmp_path / "report-retired.ids"
+    argv = ["intake-classifier", "train", "--docs", str(docs), "--splits", str(splits), "--out", str(out)]
+    capsys.readouterr()
+    assert cli.main([*argv, "--settings", str(CONFIG)]) == 2
+    assert "retired list" in capsys.readouterr().err
+    assert not out.exists()
+    elsewhere = tmp_path / "other"
+    elsewhere.mkdir()
+    assert cli.main([*argv[:-1], str(elsewhere / "report-retired.ids"), "--settings", str(CONFIG)]) == 0
