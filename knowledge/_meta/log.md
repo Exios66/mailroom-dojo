@@ -342,3 +342,10 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
 - [[syn-work-in-progress]]: the #89 row now says its branch has `main` merged in (conflicts
   resolved) and that its metric table is version 5, after #92's version 4. The other rows were
   not re-checked in this merge. `make wiki-check` result is in #89's evidence.
+
+## [2026-12-06] lint | #98 retargeted to main after #95 merged
+
+- [[syn-work-in-progress]]: the #95 row gone (merged as `57ed5ab`); the #98 row says its base
+  merged, the PR is retargeted to `main` and `main` is merged into its branch. The other rows
+  were not re-checked in this merge. `make wiki-check` result is in #98's evidence. Then #89
+  merged (`78f5dc7`): its row gone too.
