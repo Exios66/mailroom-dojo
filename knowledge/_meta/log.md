@@ -291,7 +291,7 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
 - [[syn-work-in-progress]]: the #90 row gone (merged); a row for the evidence-bars branch (PR not
   opened yet). No ingest: the generated pages still read `bb8414b`.
 
-## [2026-12-06] ingest | main after #72 to #78, #84, #90, #69, #93, #92 and #97
+## [2026-12-06] ingest | main after #72, #76 to #78, #84, #90, #69, #93, #92 and #97
 
 - Ref `main` at `408949e` (`git fetch origin main`, then `make wiki` on a branch from it).
 - `make wiki`: source pages for ADR-0024 and ADR-0025, `CHANGELOG.md`, the agent development loop

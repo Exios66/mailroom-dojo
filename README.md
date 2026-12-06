@@ -21,8 +21,8 @@ in `docs/adr/`.
 
 Five document classes live in the mailroom-dataset client profile: contract, corporate
 record, correspondence, insurance claim and merger agreement. Each class has a versioned
-core schema, and a subclass schema is derived from that core when the evidence supports an
-exclude or an add. Insurance claims and corporate records carry the v2 field lists the
+core schema, and each subclass has a schema derived from that core, with an exclude or an
+add only where the evidence supports it. Insurance claims and corporate records carry the v2 field lists the
 owner ruled on (#76); the other three classes keep their v1 fields. Two re-derivations since
 (#78 and #93) changed no field, so the newest files are `core.v4.yaml` for those two classes
 and `core.v3.yaml` for the other three. The contract and merger cores are still
@@ -57,7 +57,8 @@ What you can actually do with the tree on `main`:
   are not built yet.
 
 The first gold-gate round is drafted under `docs/gold-gate/` and has not been run. The
-held-out split is not a place to sample from while that is true.
+held-out split is never sampled or used for a decision unless the owner opens a held-out
+round or calls a milestone check (`.claude/rules/label-work.md`).
 
 ## Quick start
 

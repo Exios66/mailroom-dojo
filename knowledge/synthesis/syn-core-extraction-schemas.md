@@ -81,7 +81,8 @@ To try a schema on the full pipeline, read the files on `main`, for example
 `subsidiary_list` and `other`) adds `jurisdiction`, `effective_date` and `signatories` as
 provisional, replacing `certified_records`. `property_casualty` stays, as a grouping by
 insurance type. Correspondence is unchanged. Task 0 (#78, `463aea1`) re-derived
-these as v3 with the same fields (counts from the held-out-free pooled evidence).
+these as v3, and #93 (`fbabda0`) as v4, with the same fields (counts from the held-out-free
+pooled evidence).
 
 A **provisional** field fails only the rule that it has no gold or ground-truth label (an
 owner ruling of 2026-12-04); the gold gate later confirms or evicts it. No subclass has an
