@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import pickle
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
@@ -24,6 +25,7 @@ import yaml
 
 from dojo_testkit import REPOSITORY_ROOT, SOURCE_ROOT
 from mailroom_common.contracts import load_contract
+from mailroom_common.hashing import hash_obj
 from mailroom_dojo.field_scoring import PlaceholderSchemaError
 from mailroom_dojo.labels_interface import UnverifiedDocumentError
 from mailroom_dojo.measures import load_metric_table
@@ -690,3 +692,22 @@ def test_class_rows_are_computed_once_the_class_label_tier_is_set(tmp_path, monk
     assert value(card, "accuracy", "trusted") == 0.6667
     assert value(card, "f1_macro", "trusted") == 0.8
     assert value(card, "accuracy", "silver") is None
+
+
+def test_scorecard_mappings_cannot_be_changed_after_hashing(tmp_path):
+    """Regression (#48 review): the bucket counts and the contract provenance, nested vocabularies
+    included, were plain dicts, so a caller could change them and ``to_json()`` would no longer match
+    ``scorecard_hash``. Each assignment now raises ``TypeError``; the bytes and the hash stay as built."""
+    card = score(build_run(tmp_path, [A, B, C]))
+    before = card.to_json()
+    with pytest.raises(TypeError):
+        card.counts.buckets["scored"] = 999  # type: ignore[index]
+    with pytest.raises(TypeError):
+        card.provenance.contract["policy"] = "tampered"  # type: ignore[index]
+    with pytest.raises(TypeError):
+        card.provenance.contract["vocabularies"]["review_causes"] = "tampered"  # type: ignore[index]
+    assert card.to_json() == before
+    body = json.loads(before)
+    assert body.pop("scorecard_hash") == card.scorecard_hash == hash_obj(body)
+    assert body["provenance"]["contract"]["vocabularies"] == dict(card.provenance.contract["vocabularies"])
+    assert pickle.loads(pickle.dumps(card)).to_json() == before

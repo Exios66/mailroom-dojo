@@ -18,11 +18,16 @@ give the same hash); :attr:`Scorecard.scorecard_hash` hashes the whole body. Bot
 workspace's canonical JSON (``mailroom_common.hashing``). The body holds no timestamp and no
 path; documents are sorted by doc id and rows by metric, slice and subject, so one input gives
 one byte string.
+
+Every part is immutable, so the body cannot drift from ``scorecard_hash`` after it is built: the
+bucket counts and the contract provenance (nested mappings included) are stored as read-only
+mappings and lists as tuples (``_freeze``); assigning to one raises ``TypeError``. ``to_dict``
+turns them back into plain dicts and lists, so the JSON bytes are the same.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -58,6 +63,45 @@ DOCUMENT_BUCKETS: tuple[str, ...] = (
     "unlabelled",
     "flagged_unverified",
 )
+
+
+class _FrozenMapping(Mapping[str, Any]):
+    """A read-only mapping: no item assignment or deletion (``TypeError``), and it pickles."""
+
+    __slots__ = ("_items",)
+
+    def __init__(self, items: Mapping[str, Any]) -> None:
+        self._items = dict(items)
+
+    def __getitem__(self, key: str) -> Any:
+        return self._items[key]
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._items)
+
+    def __len__(self) -> int:
+        return len(self._items)
+
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}({self._items!r})"
+
+
+def _freeze(value: Any) -> Any:
+    """``value`` with every mapping read only and every list a tuple, recursively."""
+    if isinstance(value, Mapping):
+        return _FrozenMapping({key: _freeze(item) for key, item in value.items()})
+    if isinstance(value, (list, tuple)):
+        return tuple(_freeze(item) for item in value)
+    return value
+
+
+def _thaw(value: Any) -> Any:
+    """The plain JSON form of a frozen value: dicts and lists again."""
+    if isinstance(value, Mapping):
+        return {key: _thaw(item) for key, item in value.items()}
+    if isinstance(value, tuple):
+        return [_thaw(item) for item in value]
+    return value
 
 
 def _subject_key(measure: Measure) -> tuple[str, str, str]:
@@ -100,7 +144,7 @@ class ScoreRow:
 
 @dataclass(frozen=True)
 class DocumentCounts:
-    """How many of the run's documents fell in each bucket (:data:`DOCUMENT_BUCKETS`).
+    """How many of the run's documents fell in each bucket (:data:`DOCUMENT_BUCKETS`), read only.
 
     Built only when every bucket is named, none is negative and they sum to ``documents``;
     otherwise :class:`~.errors.ScoreRunRefused` (code ``document_count_mismatch``): a document
@@ -123,7 +167,9 @@ class DocumentCounts:
                 f"document buckets sum to {total}, but the run has {self.documents} documents",
                 code="document_count_mismatch",
             )
-        object.__setattr__(self, "buckets", {name: self.buckets[name] for name in DOCUMENT_BUCKETS})
+        object.__setattr__(
+            self, "buckets", _FrozenMapping({name: self.buckets[name] for name in DOCUMENT_BUCKETS})
+        )
 
     def to_dict(self) -> dict[str, Any]:
         """A plain dict for JSON output."""
@@ -179,6 +225,9 @@ class ScorecardProvenance:
     unverified_policy: str
     dojo_version: str
 
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "contract", _freeze(self.contract))
+
     def to_dict(self) -> dict[str, Any]:
         """A plain dict for JSON output."""
         return {
@@ -190,7 +239,7 @@ class ScorecardProvenance:
             "schemas": [{"id": schema_id, "hash": schema_hash} for schema_id, schema_hash in self.schemas],
             "profile_hash": self.profile_hash,
             "metric_table_hash": self.metric_table_hash,
-            "contract": dict(self.contract),
+            "contract": _thaw(self.contract),
             "evidence_checked": self.evidence_checked,
             "unverified_policy": self.unverified_policy,
             "dojo_version": self.dojo_version,
