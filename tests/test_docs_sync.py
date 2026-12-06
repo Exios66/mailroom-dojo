@@ -152,22 +152,6 @@ CHANGELOG = f"""# Changelog
 """
 
 
-def test_format_rebuilds_the_links_and_fills_placeholders_only_with_a_pr_number(
-    tmp_path: Path, policy: Policy
-) -> None:
-    (tmp_path / "CHANGELOG.md").write_text(CHANGELOG, encoding="utf-8")
-    found = check_changelog_format(tmp_path, policy, fix=True, pr=None)
-    assert [(f.message[:24], f.fixed) for f in found] == [
-        ("the link references at t", True),
-        ("1 line(s) under [Unrelea", False),
-    ]
-    check_changelog_format(tmp_path, policy, fix=True, pr=12)
-    text = (tmp_path / "CHANGELOG.md").read_text(encoding="utf-8")
-    assert f"([#12]({URL}/pull/12))" in text
-    assert text.endswith(f"[Unreleased]: {URL}/compare/v0.1.0...HEAD\n[0.1.0]: {URL}/releases/tag/v0.1.0\n")
-    assert check_changelog_format(tmp_path, policy, fix=False, pr=None) == []
-
-
 FILLED = CHANGELOG.replace("#PR", "#5").replace("/PR", "/5")
 LINKS = f"[Unreleased]: {URL}/compare/v0.1.0...HEAD\n[0.1.0]: {URL}/releases/tag/v0.1.0\n"
 
@@ -239,6 +223,41 @@ def repo(tmp_path: Path) -> Path:
     commit(path, "feat(dojo): scoring (#4)")
     git(path, "tag", "v0.1.0")
     return path
+
+
+def test_pr_fills_only_this_branchs_placeholders_and_the_links_are_rebuilt(
+    repo: Path, policy: Policy
+) -> None:
+    """Regression (Bugbot on #108): --pr gave every placeholder under [Unreleased] this PR's number,
+    including one an earlier pull request had left on main."""
+    commit(repo, "docs: changelog", rel="CHANGELOG.md", text=CHANGELOG)  # main holds one placeholder
+    mine = "- **docs:** Mine. ([#PR]({URL}/pull/PR))\n".replace("{URL}", URL)
+    (repo / "CHANGELOG.md").write_text(
+        CHANGELOG.replace("### Fixed\n\n", "### Fixed\n\n" + mine), encoding="utf-8"
+    )
+    found = check_changelog_format(repo, policy, fix=True, pr=12, main="main")
+    assert [(f.message[:30], f.fixed) for f in found] == [
+        ("the link references at the bot", True),
+        ("1 line(s) this branch added un", True),
+        ("1 line(s) under [Unreleased] s", False),
+    ]
+    text = (repo / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert f"Mine. ([#12]({URL}/pull/12))" in text and f"A fix. ([#PR]({URL}/pull/PR))" in text
+    assert text.endswith(LINKS)
+    assert "already on main" in found[2].message  # fmt: skip
+
+
+def test_a_draft_line_never_lands_inside_a_fenced_example(repo: Path, policy: Policy) -> None:
+    """Regression (Bugbot on #108): a fenced "### Added" under [Unreleased] took the draft line."""
+    example = "```text\n### Added\n\nexample\n```\n\n"
+    (repo / "CHANGELOG.md").write_text(
+        FILLED.replace("### Fixed\n", example + "### Fixed\n"), encoding="utf-8"
+    )
+    commit(repo, "feat(labels): the label rules (#6)")
+    check_changelog_coverage(repo, policy, fix=True, report=Report())
+    text = (repo / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert text.index("```text") < text.index("```\n\n### Added\n\n- **labels:**")
+    assert check_changelog_coverage(repo, policy, fix=False, report=Report()) == []  # fmt: skip
 
 
 def test_coverage_adds_a_draft_line_under_its_group_for_a_merged_pr_the_changelog_misses(
@@ -372,7 +391,9 @@ def test_main_exits_one_on_drift_two_on_a_broken_input_and_zero_in_sync(
     )
     (repo / "CHANGELOG.md").write_text(CHANGELOG, encoding="utf-8")
     assert main(["--root", str(repo), "--only", "changelog-format"]) == 1
-    assert main(["--root", str(repo), "--only", "changelog-format", "--fix", "--pr", "3"]) == 0
+    assert (
+        main(["--root", str(repo), "--main", "main", "--only", "changelog-format", "--fix", "--pr", "3"]) == 0
+    )
     assert main(["--root", str(repo), "--only", "changelog-format"]) == 0
     assert main(["--root", str(repo), "--only", "claims"]) == 2  # no claims file there
     assert "error: cannot read" in capsys.readouterr().err

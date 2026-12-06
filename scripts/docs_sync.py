@@ -16,9 +16,11 @@ Checks (``--only`` takes a comma-separated subset):
   rewrites every mention to the source's value.
 - ``changelog-format``: the version sections run newest first, the link references at the
   bottom match them, and no line still carries a placeholder pull request link (``#PR``).
-  ``--fix`` rebuilds the link references; ``--fix --pr N`` also fills the placeholders under
-  ``[Unreleased]`` with pull request N (one in a released section is fixed by hand). Fenced
-  code blocks are skipped, so a quoted example is not read as a section, link or placeholder.
+  ``--fix`` rebuilds the link references; ``--fix --pr N`` also fills, with pull request N,
+  the placeholders under ``[Unreleased]`` on lines this branch added (``git diff`` against
+  ``--main``). One already on ``main``, an earlier pull request's, or in a released section is
+  reported and fixed by hand. Fenced code blocks are skipped, so a quoted example is not read
+  as a section, group, link or placeholder.
 - ``changelog-coverage``: every pull request squash-merged since the last version tag has a
   line in an unreleased section (``scripts/suggest_release.py``'s check). ``--fix`` adds the
   draft line under its group, to be reworded by hand. Also prints the release suggestion. Both
@@ -306,7 +308,26 @@ def _unreleased_span(text: str) -> tuple[int, int] | None:
     return None
 
 
-def check_changelog_format(root: Path, policy: Policy, fix: bool, pr: int | None) -> list[Finding]:
+def _added_lines(root: Path, main: str) -> set[int]:
+    """0-based numbers of the lines of the working ``CHANGELOG.md`` that ``main`` does not have
+    (every line when ``main`` has no changelog yet; an unknown ``main`` is an error)."""
+    _git(root, "rev-parse", "--verify", "--quiet", f"{main}^{{commit}}")
+    if not _git(root, "ls-tree", "--name-only", main, "--", str(CHANGELOG)).strip():
+        return set(range(_read(root, str(CHANGELOG)).count("\n") + 1))
+    out = _git(root, "diff", "--unified=0", "--no-color", main, "--", str(CHANGELOG))
+    added: set[int] = set()
+    for m in re.finditer(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@", out, re.M):
+        first, count = int(m[1]), int(m[2]) if m[2] is not None else 1
+        added.update(range(first - 1, first - 1 + count))
+    return added
+
+
+def check_changelog_format(
+    root: Path, policy: Policy, fix: bool, pr: int | None, main: str = "origin/main"
+) -> list[Finding]:
+    """Section order, link references and ``#PR`` placeholders. ``--fix --pr N`` fills only the
+    placeholders on lines this branch added (``git diff main``): one left on ``main`` by an
+    earlier pull request is reported, never given this pull request's number."""
     path = root / CHANGELOG
     text = original = _read(root, str(CHANGELOG))
     findings: list[Finding] = []
@@ -318,10 +339,53 @@ def check_changelog_format(root: Path, policy: Policy, fix: bool, pr: int | None
                 "changelog-format", f"version sections are not newest first: {versions}", "reorder by hand"
             )
         )
-    if _unreleased_span(text) is None:
+    span = _unreleased_span(text)
+    if span is None:
         findings.append(
             Finding("changelog-format", "no ## [Unreleased] section", "add one above the versions")
         )
+    # Placeholders first, on the text as read, so their line numbers match git's diff.
+    masked = _masked(text)
+    holes = [(text.count("\n", 0, m.start()), m) for m in _PLACEHOLDER.finditer(masked)]
+    inside = {n for n, m in holes if span and span[0] <= m.start() < span[1]}
+    released = {n for n, _ in holes} - inside
+    later: list[Finding] = []
+    if released:
+        later.append(
+            Finding(
+                "changelog-format",
+                f"{len(released)} line(s) in a released section carry the placeholder link #PR",
+                "replace it by hand with the pull request that added the line",
+            )
+        )
+    if inside:
+        fill = inside & _added_lines(root, main) if fix and pr is not None else set()
+        if fill:
+            for n, m in reversed(holes):
+                if n in fill:
+                    new = f"[#{pr}]" if m.group(0) == "[#PR]" else f"/pull/{pr})"
+                    text = text[: m.start()] + new + text[m.end() :]
+            later.append(
+                Finding(
+                    "changelog-format",
+                    f"{len(fill)} line(s) this branch added under [Unreleased] carried #PR; now #{pr}",
+                    "none",
+                    fixed=True,
+                )
+            )
+        if inside - fill:
+            from_main = fix and pr is not None
+            later.append(
+                Finding(
+                    "changelog-format",
+                    f"{len(inside - fill)} line(s) under [Unreleased] still carry the placeholder pull "
+                    "request link #PR"
+                    + (f", already on {main}: an earlier pull request's" if from_main else ""),
+                    "fill each by hand with the pull request that added it"
+                    if from_main
+                    else "once the PR is open: docs_sync.py --fix --pr <number>",
+                )
+            )
     present = "".join(text[m.start() : m.end()] for m in _link_refs(text)).strip()
     if present != _link_block(versions, policy).strip():
         findings.append(
@@ -334,35 +398,7 @@ def check_changelog_format(root: Path, policy: Policy, fix: bool, pr: int | None
         )
         if fix:
             text = _with_links(text, policy)
-    span = _unreleased_span(text)
-    masked = _masked(text)
-    lines = {text.count("\n", 0, m.start()) for m in _PLACEHOLDER.finditer(masked)}
-    inside = {text.count("\n", 0, m.start()) for m in _PLACEHOLDER.finditer(masked, *span)} if span else set()
-    if lines - inside:
-        findings.append(
-            Finding(
-                "changelog-format",
-                f"{len(lines - inside)} line(s) in a released section carry the placeholder link #PR",
-                "replace it by hand with the pull request that added the line",
-            )
-        )
-    if inside and span:
-        filled = fix and pr is not None
-        findings.append(
-            Finding(
-                "changelog-format",
-                f"{len(inside)} line(s) under [Unreleased] still carry the placeholder pull request link #PR",
-                "once the PR is open: docs_sync.py --fix --pr <number>",
-                fixed=filled,
-            )
-        )
-        if filled:
-            start, end = span
-            part, kept = text[start:end], masked[start:end]
-            for m in reversed(list(_PLACEHOLDER.finditer(kept))):
-                new = f"[#{pr}]" if m.group(0) == "[#PR]" else f"/pull/{pr})"
-                part = part[: m.start()] + new + part[m.end() :]
-            text = text[:start] + part + text[end:]
+    findings += later
     if fix and text != original:
         path.write_text(text, encoding="utf-8")
     return findings
@@ -374,7 +410,7 @@ def _insert_line(text: str, heading: str, line: str) -> str:
     if span is None:
         raise SyncError("CHANGELOG.md has no ## [Unreleased] section to add a line to")
     start, end = span
-    part = text[start:end]
+    part = _masked(text)[start:end]  # a heading inside a code fence is not a group
     group = re.search(rf"^### {re.escape(heading)}[ \t]*\n\n?", part, re.M)
     if group:
         at = start + group.end()
@@ -615,7 +651,7 @@ def run_checks(
     if "changelog-coverage" in only:  # before the format check, so its new lines are checked too
         report.findings += check_changelog_coverage(root, policy, fix, report)
     if "changelog-format" in only:
-        report.findings += check_changelog_format(root, policy, fix, pr)
+        report.findings += check_changelog_format(root, policy, fix, pr, main)
     if "wiki-ingest" in only:
         report.findings += check_wiki_ingest(root, main)
     if "wiki-wip" in only:

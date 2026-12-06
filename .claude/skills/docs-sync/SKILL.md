@@ -51,9 +51,11 @@ input or a failed git or GitHub call. Never call a check done on exit 2.
   pattern in `config/docs-sync/claims.json` in the same PR. Never delete a mention to get
   green. When a source "matches N times", tighten its pattern.
 - **`changelog-format`.** `--fix` rebuilds the link references at the foot from the version
-  sections; `--fix --pr N` fills `#PR` placeholders under `[Unreleased]` (`--pr` needs `--fix`).
-  A placeholder in a released section, and sections out of order, are fixed by hand. Fenced code
-  blocks are skipped.
+  sections; `--fix --pr N` fills the `#PR` placeholders on lines your branch added under
+  `[Unreleased]` (`--pr` needs `--fix`; added means not on `--main`, `origin/main` by default,
+  so fetch it first). A placeholder already on `main` belongs to an earlier PR: find that PR
+  (`git log -S` on the line) and fill it by hand, as for one in a released section. Sections out
+  of order are fixed by hand. Fenced code blocks are skipped.
 - **`changelog-coverage`.** `--fix` adds a draft line for each merged PR the changelog misses,
   under its group. Reword each one for a reader who did not see the PR, then commit. This
   writes into `[Unreleased]`, so do it in a PR of your own or the one you are on; never on
