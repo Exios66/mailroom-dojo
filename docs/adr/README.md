@@ -50,6 +50,7 @@ departs from an approved design, or from an accepted record, gets a record of it
 | [0025](0025-one-command-surface-for-the-launcher-cli-tui-and-agents.md) | One `mailroom` command, owned by the launcher, over a registry where every command declares its effect class; the CLI, the TUI shell and the MCP gateway share its gates; `--json` envelope for agents; no model flags outside the run spec | Accepted | [launcher operator tools](../plans/2026-12-02-launcher-operator-tools-plan.md) |
 | [0026](0026-label-tier-is-a-key-of-each-result.md) | The label tier is a key of each result (a trusted and a silver slice, never pooled); headlines, default views and the archive gate read gold and ground truth; overridden labels are flagged; evidence checks run on request | Accepted | [gold gate](../plans/2026-12-03-gold-gate-and-subclass-schemas-design.md) |
 | [0027](0027-synthetic-claims-are-ground-truth-reported-by-source-corpus.md) | Synthetic claims (ideal-claims-machine) are ground truth from a dataset of their own; they may feed calibration and schema evidence and are always reported by source corpus; claim files are read by document role, a document with no role is standalone, and packages are a separate revision | Accepted | [synthetic claims source](../plans/2026-12-06-synthetic-claims-source-design.md) |
+| [0028](0028-the-digital-forensics-expert-is-a-toggled-expert.md) | A sixth agent, the Digital Forensics Expert, triages claim attachments by document role, builds archive packages and owns a client-declared `other` class; it is a toggle, off by default, that adds to ADR-0027's scoring and never changes it; out-of-scope documents are counted apart and the toggle state is a key of each result | Proposed | [digital forensics expert](../plans/2026-12-06-digital-forensics-expert-design.md) |
 
 ## Numbers taken on open branches
 
@@ -61,8 +62,8 @@ Take the next number free across every branch, not only `main` (as of 2026-12-04
 proposed by `docs/plans/2026-12-04-mailroom-mcp-gateway-design.md`, 0021 is the promotion
 pipeline (above), 0022 is reserved by `docs/plans/2026-12-04-agent-development-loop-design.md`,
 0023 and 0024 are taken by pull requests #73 and #74, 0025 is the launcher's command
-surface (above), 0026 is the label tier as a result key (pull request #89, above), and 0027 is synthetic claims
-as ground truth (the synthetic claims source design, above). Check the open pull requests before you take a number.
+surface (above), 0026 is the label tier as a result key (pull request #89, above), 0027 is synthetic claims
+as ground truth (the synthetic claims source design, above), and 0028 is the Digital Forensics Expert (its design, above). Check the open pull requests before you take a number.
 
 ## Status values
 
