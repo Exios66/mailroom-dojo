@@ -44,7 +44,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
-from mailroom_common.errors import MailroomError
+from mailroom_common.errors import IntegrityError, MailroomError
 from mailroom_common.hashing import hash_obj, sha256_hex
 from mailroom_common.jsonl import iter_jsonl, write_jsonl_atomic
 from mailroom_dojo.fit import read_splits
@@ -429,7 +429,8 @@ def _read_csv(path: str | Path, required: Sequence[str]) -> list[tuple[int, dict
 
 
 def _jsonl_rows(path: str | Path) -> Iterator[tuple[int, Any]]:
-    """``(row number, value)`` for each JSON line; a line nested too deeply to parse is refused."""
+    """``(row number, value)`` for each JSON line; a line that does not parse (bad JSON, a
+    duplicated key, nested too deeply) is refused by file and line, never quoting its text."""
     rows = iter_jsonl(path)
     number = 0
     while True:
@@ -440,6 +441,11 @@ def _jsonl_rows(path: str | Path) -> Iterator[tuple[int, Any]]:
         except RecursionError:
             raise GateInputError(
                 "a JSON line nests too deeply", path=Path(path).name, row=number + 1
+            ) from None
+        except IntegrityError as error:
+            # The parser's reason can quote the line's own text (a duplicated key): name the line only.
+            raise GateInputError(
+                "a JSON line cannot be read", path=Path(path).name, line=error.context.get("line")
             ) from None
         number += 1
         yield number, row

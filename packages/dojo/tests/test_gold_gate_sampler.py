@@ -12,7 +12,14 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from gold_gate_testkit import REGISTRY_PATH, cells_from_counts, make_cell
-from mailroom_dojo.gold_gate import AuditPolicy, GateInputError, class_target, draw_audit, load_audit_policy
+from mailroom_dojo.gold_gate import (
+    AuditPolicy,
+    GateInputError,
+    audit_manifest,
+    class_target,
+    draw_audit,
+    load_audit_policy,
+)
 
 POLICY = AuditPolicy(rate=Fraction(1, 10), min_per_class=59, stratum_min_cells=5)
 
@@ -157,6 +164,17 @@ def test_small_strata_pool_per_field_and_a_small_class_is_taken_whole():
         ("*/f2", True, 4, 4),
         ("s4/f2", False, 6, 6),
     }
+
+
+def test_strata_whose_joined_labels_collide_stay_apart_in_the_record():
+    """Regression (#101, Bugbot): ids may hold ``/``, so ``a/b`` + ``c`` and ``a`` + ``b/c`` both
+    read ``a/b/c``; each stratum records its subclass and field apart, in the draw and the manifest."""
+    cells = cells_from_counts({("cls_a", "a/b", "c"): 5, ("cls_a", "a", "b/c"): 5})
+    draw = draw_audit(cells, POLICY, seed=7)
+    pairs = [(s.subclass, s.field) for s in draw.strata]
+    assert sorted(pairs) == [("a", "b/c"), ("a/b", "c")]
+    manifest = audit_manifest(draw, POLICY, cells, registry_sha256="0" * 64)
+    assert sorted((s["subclass"], s["field"]) for s in manifest["strata"]) == sorted(pairs)
 
 
 def test_a_duplicate_cell_is_refused():

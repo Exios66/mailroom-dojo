@@ -221,6 +221,35 @@ def test_an_unreadable_input_is_refused_without_a_traceback_or_a_local_path(tmp_
         assert "assignments.jsonl" in err
 
 
+def test_a_path_with_spaces_is_cut_to_its_file_name_in_a_refusal(tmp_path, capsys):
+    """Regression (#101, Bugbot): the path scrub stopped at a space, so a folder name after it
+    (here ``my private dir``) leaked to stderr; a refusal names the file and no folder."""
+    script = gate_round_script()
+    base = tmp_path / "my private dir"
+    base.mkdir()
+    queue, _, splits, labels, profile = _inputs(base)
+    with open(splits / "assignments.jsonl", "a", encoding="utf-8") as handle:
+        handle.write('{"set": "dev"}\n')
+    assert script.main(_cells_args(queue, splits, labels, profile, base / "cells.jsonl")) == 2
+    err = capsys.readouterr().err
+    assert err.startswith("refused: ") and "assignments.jsonl" in err
+    assert "private" not in err and "splits" not in err and str(tmp_path) not in err
+
+
+def test_a_bad_json_line_is_refused_without_echoing_its_text(tmp_path, capsys):
+    """Regression (#101, Bugbot): a duplicated key in a cell line was echoed in the refusal;
+    a bad JSON line is refused by file and line only."""
+    script = gate_round_script()
+    _, _, splits, _, _ = _inputs(tmp_path)
+    cells = tmp_path / "cells.jsonl"
+    cells.write_text('{"Signed by A. Example": 1, "Signed by A. Example": 2}\n', encoding="utf-8")
+    assert script.main(_sample_args(cells, splits, tmp_path / "audit.jsonl")) == 2
+    err = capsys.readouterr().err
+    assert err.startswith("refused: ") and err.count("\n") == 1
+    assert "cells.jsonl" in err and "line=1" in err
+    assert "Example" not in err
+
+
 def test_a_free_text_id_is_refused_without_echoing_it(tmp_path, capsys):
     """A subclass cell holding free text is refused by column and line; the text never reaches stderr."""
     script = gate_round_script()

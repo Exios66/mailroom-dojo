@@ -205,3 +205,4 @@ each one. The orchestrator adds a line when a new one gets through
   item when rendered. Render the changed list (`pandoc -f commonmark -t html`) and check.
 - A doc that states as done what an open PR will do (written "is", true only "once #N
   merges"): check each such claim against the code on the base branch.
+- A refusal is scrubbed of paths and values: probe a path with a space in it, and a malformed JSON line whose parser message quotes its text (a duplicated key); a joined label (`a/b`) is not a key when its parts may hold the separator (#101).

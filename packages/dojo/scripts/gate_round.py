@@ -84,6 +84,8 @@ from mailroom_labels.profile import load_profile
 from mailroom_labels.snapshot import load_snapshot
 
 ROUND_SPLIT = "dev"
+#: A quoted absolute path, as an error's context prints it (``path='/a b/c.csv'``): may hold spaces.
+_QUOTED_PATH = re.compile(r"""(['"])((?:[A-Za-z]:)?[/\\][^'"\n]*)\1""")
 #: An absolute path inside a message (not preceded by a word character, so ``class/subclass@v1`` stays).
 _ABSOLUTE_PATH = re.compile(r"(?<![\w.@-])(?:[A-Za-z]:)?(?:[/\\][^/\\\s'\",)]+)+")
 
@@ -102,8 +104,14 @@ def default_profile() -> Path:
 
 
 def without_paths(text: str) -> str:
-    """``text`` with every absolute path cut to its last part (no local paths in output)."""
-    return _ABSOLUTE_PATH.sub(lambda match: re.split(r"[/\\]", match.group(0))[-1], text)
+    """``text`` with every absolute path cut to its last part (no local paths in output). A quoted
+    path is cut whole, spaces included; an unquoted one ends at a space, quote or comma."""
+    text = _QUOTED_PATH.sub(lambda match: match.group(1) + _last_part(match.group(2)) + match.group(1), text)
+    return _ABSOLUTE_PATH.sub(lambda match: _last_part(match.group(0)), text)
+
+
+def _last_part(path: str) -> str:
+    return re.split(r"[/\\]", path.rstrip("/\\"))[-1]
 
 
 def refuse_inside_repository(out_dir: Path) -> None:

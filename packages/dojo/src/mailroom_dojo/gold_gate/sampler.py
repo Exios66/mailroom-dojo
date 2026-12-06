@@ -113,10 +113,13 @@ def load_audit_policy(registry_path: str | Path) -> AuditPolicy:
 
 @dataclass(frozen=True)
 class StratumAllocation:
-    """One stratum's share of its class's audit."""
+    """One stratum's share of its class's audit. ``stratum`` is a display label (``subclass/field``,
+    or ``*/field`` when pooled); ids may hold ``/``, so ``subclass`` and ``field`` are the key."""
 
     doc_class: str
     stratum: str
+    subclass: str
+    field: str
     pooled: bool
     cells: int
     drawn: int
@@ -209,6 +212,8 @@ def draw_audit(cells: Iterable[Cell], policy: AuditPolicy, seed: int) -> AuditDr
                 StratumAllocation(
                     doc_class=doc_class,
                     stratum=f"{label[0]}/{label[1]}",
+                    subclass=label[0],
+                    field=label[1],
                     pooled=label[0] == POOLED,
                     cells=sizes[label],
                     drawn=len(take),
@@ -248,6 +253,8 @@ def audit_manifest(
             {
                 "doc_class": s.doc_class,
                 "stratum": s.stratum,
+                "subclass": s.subclass,
+                "field": s.field,
                 "pooled": s.pooled,
                 "cells": s.cells,
                 "drawn": s.drawn,
