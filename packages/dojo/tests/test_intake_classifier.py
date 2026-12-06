@@ -779,6 +779,15 @@ def _train(tmp_path: Path, docs: Path, splits: Path, level: str = "class") -> Pa
 
 def test_command_trains_diagnoses_and_cross_checks_without_printing_document_text(tmp_path, capsys) -> None:
     docs, splits, assignments = _write_inputs(tmp_path)
+    # A sentinel planted in one training and one dev document's text: no printed summary or
+    # report may carry it (the model file holds vocabulary on purpose and is not scanned).
+    sentinel = "qzxsentinelwordvq"
+    rows = [json.loads(line) for line in docs.read_text(encoding="utf-8").splitlines()]
+    for wanted in ("pool", "dev"):
+        row = next(r for r in rows if assignments[r["document_id"]] == wanted)
+        row["doc_text"] = f"{sentinel} {row['doc_text']}"
+    docs.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    assert sentinel in docs.read_text(encoding="utf-8")  # positive control: the scan can see it
     model = _train(tmp_path, docs, splits)
     trained = IntakeClassifier.from_dict(json.loads(model.read_text()))
     assert trained.training_documents == sum(1 for s in assignments.values() if s in {"pool", "calibration"})
@@ -788,12 +797,15 @@ def test_command_trains_diagnoses_and_cross_checks_without_printing_document_tex
         "settings": sha256_file(CONFIG),
         "splits": trained.splits_sha256,
     }
-    printed = capsys.readouterr().out
-    assert "95% Wilson" in printed and f"n={trained.training_documents}" in printed
+    printed = capsys.readouterr()
+    assert "95% Wilson" in printed.out and f"n={trained.training_documents}" in printed.out
+    assert sentinel not in printed.out + printed.err
 
     base = ["--model", str(model), "--docs", str(docs), "--splits", str(splits), "--settings", str(CONFIG)]
     assert cli.main(["intake-classifier", "diagnose", *base]) == 0
-    diagnosed = json.loads(capsys.readouterr().out)
+    printed = capsys.readouterr()
+    assert sentinel not in printed.out + printed.err
+    diagnosed = json.loads(printed.out)
     assert diagnosed["set"] == "dev" and diagnosed["diagnostics"]["n"] == sum(
         s == "dev" for s in assignments.values()
     )
@@ -806,7 +818,9 @@ def test_command_trains_diagnoses_and_cross_checks_without_printing_document_tex
         "".join(json.dumps({"document_id": i, "doc_class": "contract"}) + "\n" for i in dev_ids)
     )
     assert cli.main(["intake-classifier", "disagree", *base, "--sorter", str(sorter)]) == 0
-    out = capsys.readouterr().out
+    printed = capsys.readouterr()
+    assert sentinel not in printed.out + printed.err
+    out = printed.out
     report = json.loads(out)["disagreement"]
     assert report["n"] == len(dev_ids) and report["flag_rate"]["count"] > 0
     assert report["min_confidence"] == COMMITTED_FLOOR
