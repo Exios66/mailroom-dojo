@@ -145,3 +145,33 @@ def test_a_failed_write_leaves_no_manifest_and_no_temporary_file(tmp_path, monke
     with pytest.raises(OSError):
         write_packet(packet, tmp_path / "out")
     assert sorted(path.name for path in (tmp_path / "out").iterdir()) == ["packet.csv"]
+
+
+def test_a_second_writer_into_the_same_directory_is_refused_while_the_first_writes(tmp_path, monkeypatch):
+    """Regression (#101, CodeAnt): two runs could both pass the "already written" check, then replace
+    each other's files, leaving a manifest that hashes another CSV. The directory is claimed first,
+    so a writer that starts mid-write is refused and the packet on disk matches its manifest."""
+    cells, values = cells_and_values()
+    first = build_packet(cells, values, round_id=ROUND, seed=11)
+    second = build_packet(cells, values, round_id=ROUND, seed=12)
+    out = tmp_path / "out"
+    real_replace = os.replace
+    refusals = []
+
+    def replace_with_a_rival(source, target):
+        if not refusals:
+            refusals.append("started")
+            try:
+                write_packet(second, out)
+            except GateInputError as error:
+                refusals[0] = str(error)
+            else:
+                refusals[0] = "not refused"
+        real_replace(source, target)
+
+    monkeypatch.setattr(os, "replace", replace_with_a_rival)
+    _, _, manifest = write_packet(first, out)
+    assert "already" in refusals[0] or "in progress" in refusals[0], refusals
+    assert sha256_hex((out / "packet.csv").read_bytes()) == manifest["packet_csv_sha256"]
+    assert json.loads((out / "manifest.json").read_text(encoding="utf-8")) == manifest
+    assert sorted(path.name for path in out.iterdir()) == ["manifest.json", "packet.csv"]

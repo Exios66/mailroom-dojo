@@ -319,7 +319,8 @@ snapshot) land: Hub cells and rc.19 values the queue did not promote are not in 
 3. `packet` writes `packet.csv` (the values, for a person to fill in: `decision` is `keep`,
    `correct` or `unsure`) and `manifest.json` (round, seed, counts, allowed decisions and
    hashes), each through a fsynced temporary file, a rename and a folder fsync, the manifest
-   last. It refuses an output
+   last, while an exclusive `.packet.lock` claims the directory (a second writer is refused; a
+   lock left by a crash refuses the directory until a person removes it). It refuses an output
    directory inside a git working tree: the packet holds values, so it goes to the project's
    shared files, never into git. **Open `packet.csv` with every column as text**: a value
    starting with `=`, `+`, `-` or `@` would otherwise be read by a spreadsheet as a formula.

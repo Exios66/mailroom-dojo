@@ -28,6 +28,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import os
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -71,6 +72,8 @@ OPEN_AS_TEXT_NOTE = (
 )
 PACKET_FILE = "packet.csv"
 MANIFEST_FILE = "manifest.json"
+#: Created exclusively while a packet is being written, so two writers never share a directory.
+LOCK_FILE = ".packet.lock"
 
 
 def item_id(round_id: str, seed: int, document_id: str, field: str) -> str:
@@ -156,16 +159,32 @@ def write_packet(packet: Packet, out_dir: str | Path) -> tuple[Path, Path, dict[
     fsynced temporary file, a rename and a folder fsync (``fit.write_text_atomic``), the manifest
     last. The manifest written gains
     ``packet_csv_sha256``, the hash of the CSV bytes written; it is returned with the two paths.
-    An existing packet there is refused, never overwritten. Where the directory may be is the
+    An existing packet there is refused, never overwritten. The directory is claimed first by
+    creating ``LOCK_FILE`` exclusively, so a second writer that starts mid-write is refused rather
+    than racing past the existence check; the lock is removed when the write ends, and one left by
+    a crash refuses the directory until a person removes it. Where the directory may be is the
     caller's check."""
     directory = Path(out_dir)
     directory.mkdir(parents=True, exist_ok=True)
     csv_path, manifest_path = directory / PACKET_FILE, directory / MANIFEST_FILE
-    for path in (csv_path, manifest_path):
-        if path.exists():
-            raise GateInputError("a packet is already written here; choose a new directory", file=path.name)
-    csv_text = packet.csv_text()
-    manifest = {**packet.manifest, "packet_csv_sha256": sha256_hex(csv_text.encode("utf-8"))}
-    write_text_atomic(csv_text, csv_path)
-    write_text_atomic(json.dumps(manifest, indent=2, sort_keys=True) + "\n", manifest_path)
+    lock_path = directory / LOCK_FILE
+    try:
+        os.close(os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644))
+    except FileExistsError:
+        raise GateInputError(
+            "a packet write is in progress here, or one was interrupted; choose a new directory",
+            file=LOCK_FILE,
+        ) from None
+    try:
+        for path in (csv_path, manifest_path):
+            if path.exists():
+                raise GateInputError(
+                    "a packet is already written here; choose a new directory", file=path.name
+                )
+        csv_text = packet.csv_text()
+        manifest = {**packet.manifest, "packet_csv_sha256": sha256_hex(csv_text.encode("utf-8"))}
+        write_text_atomic(csv_text, csv_path)
+        write_text_atomic(json.dumps(manifest, indent=2, sort_keys=True) + "\n", manifest_path)
+    finally:
+        lock_path.unlink(missing_ok=True)
     return csv_path, manifest_path, manifest
