@@ -28,6 +28,10 @@ Every notable change to this workspace, newest first. The format follows
 
 ### Added
 
+- **common:** Stage contracts gain run-scope rules (legacy contract v2): an empty run is
+  refused instead of reported clean, a document missing from the run header leaves the
+  headline, and torn import lines and missing provenance in the header are warned about.
+  ([#96](https://github.com/Exios66/mailroom-dojo/pull/96))
 - **dojo:** The threshold fit now reports each routing score's AURC (area under the
   risk-coverage curve) beside its signal check, with a perfect ranking's AURC for scale, so
   routing scores can be compared by how well they order documents for review; the fitted
@@ -41,12 +45,23 @@ Every notable change to this workspace, newest first. The format follows
 
 ### Changed
 
+- **docs:** The README now says what the workspace runs today, which commands exist and which
+  packages are still a scaffold, with a reading map; the knowledge wiki is re-ingested and its
+  work-in-progress, schema, Dojo and overview pages are current with `main`
+  ([#100](https://github.com/Exios66/mailroom-dojo/pull/100)).
 - **governance:** The label rules name the one sanctioned held-out use, the subclass
   replication check in schema derivation, and record the owner's rulings that pooled evidence
   counts and evidence bars leave held-out out.
   ([#69](https://github.com/Exios66/mailroom-dojo/pull/69))
 
 ### Fixed
+
+- **labels:** The resolver's random-input invariant test no longer fails now and then on a
+  cell the Hub labels twice (a `hub` and a `hub:absent` row) where the winning gold or
+  staged label equals the `hub:absent` row: that resolves as the `hub:absent` label (ground
+  truth), as the resolver's documented rule says. Four inputs are pinned as fixed examples.
+  The resolver itself is unchanged.
+  ([#97](https://github.com/Exios66/mailroom-dojo/pull/97))
 
 - **labels:** The evidence bars and family member eligibility are sized on the pool,
   calibration and dev documents only, as the pooled counts already were. The class bars
