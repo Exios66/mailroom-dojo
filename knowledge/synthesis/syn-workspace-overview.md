@@ -2,7 +2,7 @@
 title: "Overview: the mailroom-dojo workspace"
 type: synthesis
 created: '2026-12-03'
-updated: '2026-12-05'
+updated: '2026-12-06'
 status: draft
 author: llm
 summary: What the workspace is, what is built, what is planned, and where to start reading.
@@ -54,7 +54,10 @@ parallel work ([[src-claude-rules-parallel-work]]), promotion flow
 starting, record shipped work with its evidence) and wiki upkeep
 ([[src-claude-rules-wiki-upkeep]]), which makes this wiki the first resource reference.
 The owner's standing preferences and rulings are catalogued in [[src-claude-project-memory]]
-(since #62). The
+(since #62). Releases carry semantic version tags and a [[src-changelog]], with `make
+release-check` suggesting the next version ([[src-adr-0024-semantic-versioning-and-a-changelog]],
+since #74); the launcher's one command surface is decided in
+[[src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents]] (#77). The
 package dependency rule is in
 [[syn-package-architecture]]; how plans and decisions trace to requirements is in
 [[syn-requirements-map]].

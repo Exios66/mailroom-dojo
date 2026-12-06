@@ -349,6 +349,8 @@ DESIGN_ROWS = frozenset(
         "log_chains_verified",
         "cost_estimate_to_billed_ratio",
         "fields_without_gold",
+        "routing_aurc",
+        "routing_aurc_optimal",
         *(f"{metric}_vs_gold" for metric in ("reviewer_class_accuracy", "reviewer_wrong_accept_upper_95")),
         *(f"{metric}_vs_gold" for metric in ("judge_verdict_accuracy", "judge_escalation_recall")),
         *(f"{metric}_vs_gold" for metric in ("arbiter_decision_accuracy", "arbiter_wrongful_accept_rate")),
@@ -394,15 +396,19 @@ def test_each_vs_gold_row_is_computed_per_tier_slice_and_its_view_reads_the_trus
 #: Kept labelled rows never computed on silver (ADR-0026, decision 3): calibration reads gold and
 #: ground truth only (ADR-0011), and the labeling benchmark rests on gold only (ADR-0012).
 CALIBRATION_ROWS = frozenset({"confidence_calibration_error", "reviewer_confidence_ece"})
+#: The threshold fit's routing AURC rows (#92): the fit reads gold and ground truth only (ADR-0011).
+THRESHOLD_FIT_ROWS = frozenset({"routing_aurc", "routing_aurc_optimal"})
 
 
-def test_only_calibration_and_the_labeling_benchmark_leave_silver_out(table: MetricTable) -> None:
+def test_only_calibration_the_threshold_fit_and_the_labeling_benchmark_leave_silver_out(
+    table: MetricTable,
+) -> None:
     """Every other kept labelled row takes all three tiers, headlines and gate rows included."""
     without_silver = {
         row.id for row in table.rows if row.status != "not_ported" and row.tiers and "silver" not in row.tiers
     }
-    assert without_silver == CALIBRATION_ROWS | LABELING_ROWS
-    for metric in sorted(CALIBRATION_ROWS):
+    assert without_silver == CALIBRATION_ROWS | THRESHOLD_FIT_ROWS | LABELING_ROWS
+    for metric in sorted(CALIBRATION_ROWS | THRESHOLD_FIT_ROWS):
         assert table.get(metric).tiers == ("gold", "ground_truth"), metric
 
 
@@ -586,11 +592,11 @@ def test_per_field_extraction_accuracy_is_kept_for_the_keep_rule(table: MetricTa
 def test_counts(table: MetricTable) -> None:
     """The table's shape, so a change to it is a visible, reviewed change."""
     statuses = [row.status for row in table.rows]
-    assert len(table.rows) == 184 + 10 + len(DESIGN_ROWS) == 230
+    assert len(table.rows) == 184 + 10 + len(DESIGN_ROWS) == 232
     assert len(table.headline_rows(include_not_ported=True)) == 14
     assert len(table.headline_rows()) == 13  # bert_elapsed_ms is not ported
     assert {status: statuses.count(status) for status in set(statuses)} == {
         "implemented": 19,
-        "planned": 125,
+        "planned": 127,
         "not_ported": 86,
     }

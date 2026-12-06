@@ -82,6 +82,12 @@ git diff --quiet "$S" HEAD && echo "merged tree equals the source tree" || echo 
 Who: the orchestrator of a thread the owner asked to cut a release candidate.
 
 1. Check that no PR into `develop` is mid-merge and that `develop`'s head is green in CI.
+   Cut the version first (ADR-0024), with a normal PR into `develop`: run
+   `git fetch origin --tags` and `python3 scripts/suggest_release.py --check-changelog`, add
+   any line it reports missing, and move `CHANGELOG.md`'s `[Unreleased]` lines under
+   `## [X.Y.Z] - YYYY-MM-DD` with the version it suggests (or the one the owner picks) and a
+   short summary. If an earlier candidate's version section never reached `main`, fold its
+   lines into the new section instead of leaving an untagged version behind.
 2. Open a PR from `develop` into `staging` with `.github/PULL_REQUEST_TEMPLATE/promotion.md`.
    List every PR it carries (`git log --oneline origin/staging..origin/develop`), each
    PR's cross-repo impact and any stage gate or owner decision it depends on.
@@ -118,12 +124,24 @@ Who: the orchestrator of a thread the owner asked to cut a release candidate.
 6. Fetch again and confirm both heads are still the ones gated (re-gate if either moved).
    Merge with a **merge commit**, title `release: <date> (#N)`, body listing the PRs, by
    the same command as for a candidate.
-   Then, with the owner's go-ahead, tag `main`'s new head `vYYYY.MM.DD` (`.N` for a second
-   release that day), and run `CIRCLE_BRANCH=main bash .circleci/check_no_session_links.sh`
+   Record the sha of that merge commit. Then, with the owner's go-ahead, tag that sha (not
+   whatever `main`'s head is by then, which a hotfix may have moved) `vX.Y.Z`, the version of
+   `CHANGELOG.md`'s newest section (ADR-0024; a GitHub release from that section, marked
+   pre-release while the major version is 0), and run `CIRCLE_BRANCH=main bash .circleci/check_no_session_links.sh`
    on it.
 7. After the release: update the trackers (#21, #25) for what reached `main`, re-ingest the
    wiki from `main` (`.claude/rules/wiki-upkeep.md`), and move released rows off the
    work-in-progress page.
+
+## Releasing before the cutover
+
+Until `develop` exists (ADR-0024, decision 5), a release is cut on `main` itself: when
+`make release-check` prints `RELEASE SUGGESTED` (or the owner asks), open a normal PR into
+`main` that adds any changelog line the check reports missing and moves the
+`[Unreleased]` lines under the new version; after its squash-merge, and with the owner's
+go-ahead, tag that squash commit `vX.Y.Z` and publish its GitHub release from that section.
+A pushed tag is never moved or deleted without the owner; a bad release is followed by a
+new patch release.
 
 ## Hotfixes
 
@@ -132,7 +150,17 @@ Only for a defect in production that cannot wait for the next release.
 1. Ask the owner. Only the owner applies the `hotfix` label; an agent never does.
 2. Branch from `origin/main`, open the PR into `main`, and follow `pr-flow.md` in full
    (squash, the one review, the owner's go-ahead).
-3. After it merges, open merge-commit PRs from `main` into `develop` and into `staging`
+3. A hotfix is a patch release (ADR-0024, decision 6). It is the one exception to the
+   `[Unreleased]` rule in `pr-flow.md`: its PR writes its changelog line straight under a
+   new `## [X.Y.Z] - YYYY-MM-DD` section, placed above the newest released version on
+   `main`. Pick X.Y.Z as the next patch above the highest version anywhere: every tag
+   (`git fetch origin --tags`) and every version section on `develop` or `staging` not yet
+   tagged. If a pending candidate already holds that version, the candidate is re-cut to a
+   new version on `develop` and gated again before it is promoted; a version is never used
+   twice. After the merge, with the owner's go-ahead, tag the squash commit `vX.Y.Z` and
+   publish a GitHub release from that section, marked pre-release while the major version
+   is 0. The back-merges below carry that section to `develop` and `staging`.
+4. After it merges, open merge-commit PRs from `main` into `develop` and into `staging`
    (the back-merges, merged by the candidate step's command, and gated on the merged result
    like any promotion, "Gate the merged result" above) so the fix is not lost at the
    next promotion. If the back-merge into `staging` conflicts, do not resolve it on another

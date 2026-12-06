@@ -15,7 +15,7 @@ repo_path: docs/adr/0018-specialist-prompts-are-generated-from-the-core-schemas-
 
 # ADR-0018: Specialist prompts are generated from the core schemas and the field contracts
 
-Repository path: `docs/adr/0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts.md` (at `bb8414b`).
+Repository path: `docs/adr/0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts.md` (at `e58e3018`).
 
 Status line: Accepted (2026-12-05)
 

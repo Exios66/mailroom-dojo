@@ -134,7 +134,7 @@ Plan: `docs/plans/2026-11-18-dojo-d2-measures-plan.md`.
 | The loader refuses a broken table at its path | `test_metric_table.py`: fault cases for every column, duplicate YAML keys, a `table_format` that is not an int (`1.0`, `true`), a noise floor too large for a float (`10**400`, raised `OverflowError` before), a `source` key that is not a non-empty string (`1` and `"1"` collapsed through `str()` before), an id, agent or family with a trailing newline (`$` matched before it), unknown keys of two types (`sorted()` raised `TypeError`), a scalar PyYAML cannot construct (`version: 2026-02-30` raised `ValueError`), the roster, default views and guards (a guard that needs labels in a view with no label layer), label layers, pairing, alias, `same_as` and design ids; `check()` refuses a measure whose subject agent the row does not target, a fractional count, an interval outside the unit range or not around the value, a negative value outside `utility` and `float[-1,1]`, and a measure filed under an alias |
 | Every live agent has a view; none for legacy or retired | `test_metric_table.py`: `test_every_live_agent_has_one_entry_and_no_legacy_or_retired_agent_has_one`, `test_no_default_or_guard_uses_a_directionless_or_dropped_metric`, `test_the_default_views_are_the_reviewed_ones` (views and roster against `fixtures/measures/default_views.json`); agent picks are read from the data, never named in code |
 | Directions are stated and frozen; names are only linted | `test_metric_directions.py`: every direction equals `fixtures/measures/metric_directions.json`; the whole-word name lint reports exactly the 53 reviewed exceptions; whole words only; keep-rule rows have a direction |
-| A content change bumps the version | `test_metric_table.py::test_the_version_and_content_hash_are_the_frozen_ones` against `fixtures/measures/table_identity.json` (version 4) |
+| A content change bumps the version | `test_metric_table.py::test_the_version_and_content_hash_are_the_frozen_ones` against `fixtures/measures/table_identity.json` (version 5) |
 | One spelling per unit | `test_metric_table.py::test_the_unit_vocabulary_is_closed` |
 | Every column moves the content hash | `test_metric_table.py::test_every_column_is_part_of_the_hash` (one valid single-column edit each) and `test_the_canonical_form_writes_every_row_and_view_field` |
 | Label layers are the labels package's | `test_metric_table.py::test_label_layers_are_the_labels_package_layers_and_derived_gold` (skips without `mailroom_labels`) |
@@ -319,9 +319,106 @@ Mutation check (G3), each applied by a scratch script that restored the file:
 | `STATUS_TIER` drifted from the client profile (`staged` made ground truth) | 2 failed |
 | the empty-schema refusal removed | 1 failed |
 
+## The intake classifier (issue #79)
+
+`packages/dojo/tests/test_intake_classifier.py`, synthetic documents only (made-up words per
+class, never dataset text).
+
+| Claim | Test |
+|:---|:---|
+| It learns separable classes and ranks labels best first | `test_learns_separable_classes_and_ranks_best_first` |
+| Training is deterministic and the model file round-trips | `test_training_is_deterministic_and_the_model_file_round_trips` |
+| Confidence is calibrated out of fold, not on what the model saw | `test_temperature_is_fitted_out_of_fold_so_noise_labels_give_low_confidence` |
+| A document never shapes the vocabulary or IDF of its own out-of-fold score, and only documents outside its dealt fold shape it; a fold left with no word is refused | `test_a_document_never_shapes_the_features_of_its_own_out_of_fold_score`, `test_refuses_a_fold_whose_training_documents_keep_no_word` |
+| Every fold holds documents, so no logit is left at zero (the test sets its own temperature grid and checks every document's out-of-fold logits) | `test_every_fold_holds_documents_so_the_temperature_is_never_fitted_on_zeros` |
+| Folds are a balanced SHA-256 order of the seed and index, the same on every numpy version | `test_folds_are_a_balanced_sha256_order_of_the_seed_and_index` |
+| Predict scores from the model's own IDF, weights, bias and temperature, raw and calibrated | `test_predict_scores_from_the_model_s_own_idf_weights_bias_and_temperature` |
+| Temperature ties go to the first, lowest grid value; only a genuine tie of the unclipped log loss counts | `test_temperature_ties_go_to_the_first_lowest_grid_value`, `test_temperature_fit_compares_the_true_log_loss_not_a_clipped_one` |
+| The fitted temperature never makes the final model's scores on its training documents non-finite (a tiny `temperature_low` the out-of-fold logits tolerate is left out); a grid of only such temperatures is refused | `test_the_temperature_never_overflows_the_final_model_s_scores_on_its_own_training_documents` |
+| Features survive an IDF whose squares overflow; a document with no vocabulary word stays valid | `test_features_survive_an_idf_whose_squares_overflow_and_an_empty_document_stays_valid` |
+| Scores that overflow are refused before the softmax hides them; finite scores whose probabilities round to zero stay valid | `test_predict_refuses_scores_that_overflow_before_softmax_but_keeps_underflowing_probabilities` |
+| `max_chars`, `vocab_size`, `l2` and `steps` each change the trained model (from a baseline the test sets, not the committed config) | `test_each_training_setting_changes_the_trained_model` (4 cases) |
+| A model file that does not fit is refused, naming the field and never its value (an integer too large for a float in a coefficient or a setting included); the model records its training input hashes; labels that mix levels or lack their level's shape are refused | `test_refuses_a_model_file_that_does_not_fit` (24 cases), `test_training_is_deterministic_and_the_model_file_round_trips` |
+| The out-of-fold accuracy carries its Wilson interval and count | `test_out_of_fold_accuracy_carries_its_wilson_interval_and_count`, and the train print in the command test |
+| The settings file, not the code, decides the word length and the temperature grid | `test_min_word_length_from_the_settings_decides_the_vocabulary`, `test_the_temperature_grid_comes_from_the_settings` |
+| The committed config loads; a missing, unknown or bad value is refused (a NaN floor, an integer too large for a float, and a `min_word_length` above `max_chars` or the regex repeat limit included), and invalid YAML by file and line, never the loader's text | `test_the_committed_config_sets_every_setting_and_flags_every_disagreement`, `test_the_config_refuses_a_missing_unknown_or_bad_value` (14 cases, editing parsed keys so they hold whatever the tuned values are) |
+| The command trains with the config's settings, takes its floor from the config unless `--min-confidence` overrides it, and hashes the config into each report | `test_command_trains_diagnoses_and_cross_checks_without_printing_document_text` |
+| Training it cannot do is refused, a diverging fit, a grid with no finite loss and labels mixing class and subclass levels by name | `test_refuses_training_it_cannot_do` (6 cases) |
+| Diagnostics count hits, unseen labels (with the seen-label accuracy's support and interval), groups and confusions (capped), with the raw and calibrated Brier scores; an unseen truth is never a hit | `test_diagnostics_count_hits_unseen_labels_groups_and_confusions` |
+| The disagreement check flags by class above a floor and counts catches, false alarms and silent misses, each over its own denominator | `test_disagreement_flags_by_class_with_confidence_floor_and_counts_what_flags_catch` |
+| A subclass model is read by its class mass, not its top subclass; a class tie goes to the higher-ranked label | `test_disagreement_reads_a_subclass_model_by_its_class_mass_not_its_top_subclass` |
+| The floor is inclusive; unpaired documents count on both sides | `test_disagreement_floor_is_inclusive_and_unpaired_counts_both_sides` |
+| Unpaired documents and missing labels are refused; the floor has no default in code | `test_disagreement_refuses_unpaired_documents_unless_allowed_and_needs_every_label` |
+| A repeated id, an id, class or subclass that is not its shape, and a class holding `/` (in the documents or the sorter file) are refused by row, never by value | `test_an_input_row_that_does_not_fit_is_refused_by_row_never_by_value` (11 cases) |
+| Published subclass values with capitals and spaces are read, every non-held-out one in the committed assignments included | `test_published_subclass_values_with_capitals_and_spaces_are_read` |
+| Held-out and retired documents never enter; checks never score the training sets | `test_held_out_documents_are_never_selected_or_accepted`, `test_command_refuses_held_out_documents_and_in_sample_sets` |
+| The committed held-out and retired ids are refused whatever `--splits` says, a link to the committed file included, the committed lists read beside the file it resolves to; an unreadable committed file is a refusal | `test_committed_held_out_documents_are_refused_whatever_splits_file_is_given`, `test_a_linked_splits_file_still_refuses_the_committed_retired_list` |
+| The split files' hash and assignments come from one read, the committed files' hash and refusal set too | `test_a_split_file_swapped_and_restored_between_hash_and_parse_cannot_change_the_training_set`, `test_the_committed_refusal_set_comes_from_the_bytes_its_hash_names` |
+| The committed files' hash is recorded as `committed_splits` (reports only, not the model's `training_inputs`) and rechecked before anything is written | `test_a_committed_retired_list_changed_during_the_run_is_refused` (2 cases) |
+| Every other input (documents, settings, sorter, model) is hashed and parsed from one read; parse errors name the file given, never the private copy | `test_an_input_replaced_and_restored_around_its_parse_cannot_change_the_report` (4 cases) |
+| `--out` is never written where a later run would read it as a retired list, judged by the name it gives (a link named like a retired list, a folder link, the folder of a linked `--splits`), nor over the file an existing retired-list link points to, a link retargeted there during the run included (checked again just before the write) | `test_out_is_refused_where_a_later_run_would_read_it_as_a_retired_list`, `test_out_through_a_link_named_like_a_retired_list_is_refused`, `test_out_is_refused_over_the_file_a_retired_list_link_points_to` (2 cases), `test_out_is_refused_over_a_file_a_retired_list_link_is_retargeted_to_during_the_run` (2 cases) |
+| The model and report files are written `0600` whatever the umask, a rewrite too | `test_intake_model_and_report_files_are_private_whatever_the_umask` |
+| The command trains, diagnoses and cross-checks without printing document text (a sentinel planted in a training and a dev document is absent from the train summary and both reports, and present in the documents file), and each report names its label tier | `test_command_trains_diagnoses_and_cross_checks_without_printing_document_text` |
+| `--out` writes the printed report, `--top-k` sets k, `--allow-unpaired` lets a partial sorter run through | `test_command_honours_out_top_k_and_allow_unpaired` |
+| A model whose scores overflow is refused, nothing written | `test_command_refuses_a_model_whose_scores_overflow` (2 cases) |
+| A subclass model is scored per subclass and cross-checked by class | `test_command_scores_a_subclass_model_per_subclass_and_cross_checks_by_class` |
+| A bad input is named | `test_command_names_the_bad_input` (3 cases) |
+| A model trained under other split assignments is refused | `test_command_refuses_a_model_trained_under_other_split_assignments` |
+| An input that changes while it is read is refused, in training and in the checks | `test_command_refuses_an_input_that_changes_while_it_is_read` |
+| An input removed before the final check is refused the same way (exit 2, no path in the message), not a raw file error | `test_command_refuses_an_input_deleted_while_it_is_read` |
+| A malformed model file's keys never reach the error text | `test_command_never_prints_a_key_from_a_malformed_model_file` |
+
+Mutations shown to turn a test red (2026-12-05): fitting the temperature on in-sample logits
+(the noise-label test: mean confidence 0.99, bar 0.7); reading a subclass model by its top
+subclass; an exclusive floor; counting unpaired documents on one side; random fold draws;
+keeping held-out documents from `--docs`; allowing the training sets in the checks; forcing
+the class level; keeping retired documents in `select`; ignoring retired ids in `--docs`. Added with the config file
+(2026-12-05): a fixed word pattern; a fixed temperature grid; accepting an unknown training key;
+ignoring the config's floor; training with other settings than the config's; dropping the
+interval from the train print; an unbounded `out_of_fold_correct`; allowing `--out` over
+`--settings`. Regressions from the review bots, each red before its fix and green after: a
+vocabulary and IDF shared across folds; a repeated vocabulary word accepted from a model file;
+a class name holding `/`; the seen-label accuracy without its interval; a model not pinned to
+its split files; inputs hashed apart from their reads (training and checks); a repeated JSON
+key's name in the error text; the seen-label support counting every document. From the adversarial review: the seen-label interval over every document; the
+out-of-fold interval over the fold count. From the #88 audit (2026-12-05), each survived the
+earlier tests and now turns one red: the calibrated Brier score from the raw confidences;
+false alarms over every labelled document; silent misses over the sorter errors; sorter
+accuracy from its errors; `class_vote` ties to the last class; no confusions cap; temperature
+ties to the last grid value; the raw confidence set to the calibrated one; IDF ignored at
+predict; `max_chars`, `vocab_size`, `l2` or `steps` ignored; a repeated document or sorter id
+accepted; `--out` never written; `--allow-unpaired` or `--top-k` ignored. Added with the audit's
+fixes: the non-finite score refusal removed; each id, class and subclass shape check removed;
+the subclass length cap removed, or spaces refused; a `class/subclass` sorter answer accepted;
+`labels_tier` dropped; the fold order without the seed, unbalanced, or numpy's permutation
+back in training; `training_inputs` not written, its keys unchecked, or not set by the
+command; the divergence refusal removed. From the CodeRabbit review of #88 (2026-12-05), each
+red before its fix (on the PR's earlier head) and under its mutation after: the committed
+held-out ids ignored under another `--splits`; an unreadable committed file let through; the
+assignments parsed from the live file rather than the hashed bytes; an `--out` matching the
+retired-list glob allowed; an unseen truth credited as a top-1 or top-k hit; the raw Brier
+score from the calibrated confidences; the YAML loader's text re-raised; no scaling before the
+feature norm; a grid with no finite loss returning 1.0; mixed label levels, or a label without
+its level's shape, accepted. From CodeRabbit's second pass on #88 (2026-12-06), each red on the
+earlier head and under its mutation after: `--out` resolved before its name was checked, or the
+folder of a linked `--splits` left out; the committed check skipped for a `--splits` link, or
+the committed lists read beside an unresolved link; a non-split input parsed from the given
+file rather than the hashed bytes, or a parse error naming the private copy; the private mode
+set to `0644`, or ignored by the writer; the temperature loss capped at `-log 1e-12`; mixed
+label levels accepted by the trainer. From CodeRabbit's third pass on #88 (2026-12-06), each
+red on the earlier head and under its mutation after: the OverflowError guard removed from the
+number conversion, or the floor converted before its range check; the finiteness check moved
+back after the softmax, or a probability that rounds to zero refused; the resolved comparison of
+`--out` with existing retired lists removed, or done unresolved; the committed files left out of
+the final check, or parsed from a separate live read. Two test-only fixes, each shown failing
+with correct code under a re-tuned committed config and passing after: the fold test with a grid
+of 0.01 to 0.02 (now also red when only one fold's logits are filled), and the settings test
+with `l2: 0.5` (still red when the fit ignores `l2`). The config cases edit parsed keys: with the shipped floor moved to
+0.5, only the test that pins the shipped floor goes red.
+
 ## G3b: label tier slices in the metric table
 
-Issue #47 (metric table version 4; ADR-0011; ADR-0026; gold gate design, sections 2 and 5).
+Issue #47 (metric table version 5; ADR-0011; ADR-0026; gold gate design, sections 2 and 5).
 Each result is keyed by (metric id, tier slice); views and the archive gate read the trusted
 slice.
 
@@ -336,7 +433,7 @@ slice.
 | Default views, guards and the archive gate read the trusted slice | `test_metric_table.py::test_every_trusted_only_view_refuses_silver_and_takes_its_trusted_slice`, `test_reads_trusted_only_is_the_labelled_view_and_gate_rows`, `test_view_measures_keep_the_view_rows_and_drop_the_silver_slice` |
 | The loader refuses bad tiers | `test_metric_table.py`'s loader fault table: tiers not a list, a tier twice, out of order, an unknown word, tiers on a label-free row, a kept labelled row without tiers, a headline on gold alone, an archive gate row, a default view's metric and its guard without gold or ground truth |
 | Each `*_vs_gold` row declares per-slice computation (its tiers; no producer computes it until `score_run`, #48); no `_vs_silver` row | `test_metric_table_parity.py::test_each_vs_gold_row_is_computed_per_tier_slice_and_its_view_reads_the_trusted_one` |
-| Only calibration and the benchmark leave silver out | `test_metric_table_parity.py::test_only_calibration_and_the_labeling_benchmark_leave_silver_out`, `test_the_labeling_rows_rest_on_gold_and_feed_the_benchmark_only` |
+| Only calibration, the threshold fit's routing AURC rows and the benchmark leave silver out | `test_metric_table_parity.py::test_only_calibration_the_threshold_fit_and_the_labeling_benchmark_leave_silver_out`, `test_the_labeling_rows_rest_on_gold_and_feed_the_benchmark_only` |
 | Only utility and an agreement coefficient may be negative | `test_metric_table.py::test_only_utility_and_an_agreement_coefficient_may_be_negative` |
 
 Mutation check (G3b, ADR-0026 model), each applied by a scratch script that restored the

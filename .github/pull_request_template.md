@@ -66,7 +66,7 @@ Commit: `<short sha>`
 
 - Review (`pre-pr-reviewer` or `adversarial-reviewer`, model, effort, on `<sha>`): `<verdict>`, findings `<B BLOCKING / M MAJOR / m MINOR>`
 - Fixes verified on `<sha>`: `<finding -> commit, red-then-green test or probe re-run>` or none needed
-- Review bots (CodeRabbit, CodeAnt): `<valid findings fixed in <sha> / not valid, and why>`
+- Review bots (CodeRabbit, CodeAnt, Bugbot): `<valid findings fixed in <sha> / not valid, and why; a bot that hit a limit, skipped or never ran; lines added to docs/review-feedback/observations.jsonl>`
 
 ## Risks and rollback
 
@@ -86,6 +86,7 @@ Commit: `<short sha>`
 - [ ] Package boundaries hold; tuning lives in `config/` or `labels/`, not in code
 - [ ] Docs, READMEs and the wiki page for this change match; every path and command named exists
 - [ ] New files sit where `.claude/rules/file-organization.md` puts them; a new folder has a map line; a move updates every reference
+- [ ] `CHANGELOG.md` has this PR's line under `[Unreleased]`, with the PR link (ADR-0024)
 - [ ] No real model call, paid run or hosted write without the owner's go-ahead
 - [ ] Roadmap step: `<tracker #N and the step>`, not owned by another thread in its live-work table; on merge its tracker gets an entry (PR, squash sha, pinned links, gate evidence; `.claude/rules/roadmap-trackers.md`). Or: not a roadmap step
 - [ ] No session links or tool footers in commits, title or this description

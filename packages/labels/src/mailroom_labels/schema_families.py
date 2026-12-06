@@ -24,7 +24,7 @@ from fractions import Fraction
 from hashlib import sha256
 from typing import Any
 
-from mailroom_labels.evidence_rules import EvidenceRules, failing_rules, scope_measures
+from mailroom_labels.evidence_rules import EvidenceRules, failing_rules, pooled_documents, scope_measures
 
 #: Family rule names a field can fail (listed in ``blocked_by``), in a fixed order.
 FAMILY_SHARE_GAP = "family_share_gap"
@@ -178,13 +178,25 @@ class FamilyNumbers:
 
 
 def family_numbers(
-    meta: FieldMeta, by_subclass: Mapping[str, Any], members: Sequence[str], others: Sequence[str]
+    meta: FieldMeta,
+    by_subclass: Mapping[str, Any],
+    members: Sequence[str],
+    others: Sequence[str],
+    *,
+    pooled_exclude_sets: Iterable[str],
 ) -> FamilyNumbers:
+    """A field's ``FamilyNumbers``. Each member's documents are those of the pooled sets: the
+    report's ``pooled_exclude_sets`` (required; empty pools every set) are left out, as they are
+    left out of the share they stand beside (the owner's ruling of 2026-12-05)."""
+    excluded = tuple(pooled_exclude_sets)
     inside = pool(member_row(meta, by_subclass, s) for s in members)
     outside = pool(member_row(meta, by_subclass, s) for s in others)
     member_counts = []
     for s in members:
-        documents = (by_subclass.get(s) or {}).get("documents", 0)
+        r_all = by_subclass.get(s)
+        documents = (
+            0 if r_all is None else pooled_documents(r_all["documents"], r_all["documents_by_set"], excluded)
+        )
         r = member_row(meta, by_subclass, s)
         member_counts.append((documents, None if r is None else share(r["valued"], r["labelled"])))
     return FamilyNumbers(
@@ -195,8 +207,9 @@ def family_numbers(
 
 
 def reaching(numbers: FamilyNumbers, policy: FamilyPolicy) -> tuple[int, int]:
-    """Members with at least ``member_min_docs`` documents (eligible, whether or not the field is
-    offered there), and those of them whose share reaches ``member_min_share``."""
+    """Members with at least ``member_min_docs`` documents in the pooled sets (eligible, whether
+    or not the field is offered there), and those of them whose share reaches
+    ``member_min_share``."""
     eligible = [s for n, s in numbers.members if n >= policy.member_min_docs]
     hit = sum(1 for s in eligible if s is not None and s >= policy.member_min_share)
     return hit, len(eligible)
@@ -225,7 +238,7 @@ def scope_failing(
     contracts: frozenset[str],
 ) -> list[str]:
     """The evidence rules a field fails on one subclass's or one family's pooled counts (the
-    subclass bars, scaled to those documents)."""
+    subclass bars, scaled to those documents in the pooled sets: ``scope_measures``)."""
     if row is None:
         return [NO_TRUTH]
     m = scope_measures(row, row["documents"], row["documents_by_set"], "subclass", rules)
@@ -348,15 +361,17 @@ def heldout_failing(
     policy: FamilyPolicy,
     min_labelled: int = 1,
 ) -> list[str]:
-    """Does a subclass add replicate on the held-out set alone? (The subclass evidence rules
-    read every set, held-out included, so this is a second look at that set, not a fully
-    independent sample.) Its share on the held-out set alone must still clear the family gap
-    and lift over the rest of the class on that set, measured on at least ``min_labelled``
-    labelled documents of the subclass in that set (else ``heldout_too_few``: there is nothing
-    to replicate on). The share is valued over labelled documents of the set: a row's
-    ``labelled_by_set`` when the report has it (counted since 2026-12-04), else the row's
-    labelled documents spread over its sets in proportion to their documents, which an
-    unlabelled held-out set dilutes."""
+    """Does a subclass add replicate on the held-out set alone? (Since 2026-12-05 the pooled counts
+    the subclass evidence rules read leave the sets the evidence rules name under
+    ``pooled_exclude_sets`` out, held-out among them, so this reads that set's own columns,
+    which the report keeps; a report from before that pooled held-out, and this was then a
+    second look at that set, not an independent sample.) Its share on the held-out set alone
+    must still clear the family gap and lift over the rest of the class on that set,
+    measured on at least ``min_labelled`` labelled documents of the subclass in that set
+    (else ``heldout_too_few``: there is nothing to replicate on). The share is valued over
+    labelled documents of the set: a row's ``labelled_by_set`` when the report has it
+    (counted since 2026-12-04), else the row's labelled documents spread over its sets in
+    proportion to their documents, which an unlabelled held-out set dilutes."""
 
     def set_labelled(r: Mapping[str, Any]) -> Fraction:
         by_set = r.get("labelled_by_set")
@@ -411,7 +426,10 @@ def subclass_add_failing(
     failing += heldout_failing(meta, by_subclass, sub, others, heldout_set, policy, heldout_min_labelled)
     if family_members is not None and len(family_members) > 1:
         rest = [s for s in subclasses if s not in family_members]
-        if not uniting_failing(family_numbers(meta, by_subclass, family_members, rest), policy):
+        numbers = family_numbers(
+            meta, by_subclass, family_members, rest, pooled_exclude_sets=rules.pooled_exclude_sets
+        )
+        if not uniting_failing(numbers, policy):
             failing.append(UNITES_FAMILY)
     return failing
 
@@ -428,7 +446,11 @@ def rng_for(seed: int, *parts: str) -> random.Random:
 
 
 def resample_row(
-    row: Mapping[str, Any], rng: random.Random, counted_tiers: Iterable[str] | None = None
+    row: Mapping[str, Any],
+    rng: random.Random,
+    counted_tiers: Iterable[str] | None = None,
+    *,
+    pooled_exclude_sets: Iterable[str] = (),
 ) -> dict[str, Any]:
     """One bootstrap resample of a subclass row: its documents drawn with replacement, each
     document being one of: valued in a set and tier, labelled but not valued in a set, or
@@ -441,7 +463,16 @@ def resample_row(
     only the report's counted tiers; pass the report's ``counted_tiers`` so the valued cells are
     drawn from counted tiers only (``None`` takes every tier the row lists). A document valued
     in an uncounted tier is then one of the set's not-valued documents, as the report counts it,
-    and is not weighted twice."""
+    and is not weighted twice.
+
+    Pass the report's ``pooled_exclude_sets`` too (``mailroom_labels.evidence``): a drawn
+    document of one of those sets counts in its set's columns only, never in the pooled
+    ``labelled``, ``valued`` and ``valued_by_tier``, as the report counts it. The empty default
+    reads a report that pooled every set, which is what a report without the key did.
+
+    Because each draw redraws ``documents_by_set``, a resample's pooled document count varies
+    from draw to draw, and with it the scaled bars and the family ``member_min_docs``
+    eligibility that are sized on it; the stability bootstrap judges them per draw."""
     documents = row["documents"]
     cells: list[tuple[str, str]] = []
     weights: list[float] = []
@@ -451,6 +482,7 @@ def resample_row(
     lab_rest = row["labelled"] - row["valued"]
     p_lab = lab_rest / rest_total if rest_total > 0 else 0.0
     counted = None if counted_tiers is None else frozenset(counted_tiers)
+    excluded = frozenset(pooled_exclude_sets)
     for set_name, n in sorted(row["documents_by_set"].items()):
         for tier, v in sorted(row["valued_by_set_by_tier"].get(set_name, {}).items()):
             if v and (counted is None or tier in counted):
@@ -485,16 +517,18 @@ def resample_row(
         out["documents_by_set"][set_name] += 1
         if kind == "unlabelled":
             continue
-        out["labelled"] += 1
+        pooled = set_name not in excluded
+        out["labelled"] += pooled
         if exact:
             out["labelled_by_set"][set_name] += 1
         if kind.startswith("valued:"):
             tier = kind.split(":", 1)[1]
-            out["valued"] += 1
             out["valued_by_set"][set_name] += 1
-            out["valued_by_tier"][tier] = out["valued_by_tier"].get(tier, 0) + 1
             by_tier = out["valued_by_set_by_tier"][set_name]
             by_tier[tier] = by_tier.get(tier, 0) + 1
+            if pooled:
+                out["valued"] += 1
+                out["valued_by_tier"][tier] = out["valued_by_tier"].get(tier, 0) + 1
     return out
 
 
@@ -505,12 +539,18 @@ def resamples(
     n: int,
     seed: int,
     counted_tiers: Iterable[str] | None = None,
+    *,
+    pooled_exclude_sets: Iterable[str] = (),
 ) -> list[dict[str, Any]]:
     """``n`` resamples of a field's per-subclass rows, each subclass drawn within itself, from
-    the report's ``counted_tiers`` (see ``resample_row``)."""
+    the report's ``counted_tiers`` and with its ``pooled_exclude_sets`` (see ``resample_row``)."""
     tiers = None if counted_tiers is None else tuple(counted_tiers)
+    excluded = tuple(pooled_exclude_sets)
     gens = {sub: rng_for(seed, doc_class, field, sub) for sub in sorted(by_subclass)}
     return [
-        {sub: resample_row(by_subclass[sub], gens[sub], tiers) for sub in sorted(by_subclass)}
+        {
+            sub: resample_row(by_subclass[sub], gens[sub], tiers, pooled_exclude_sets=excluded)
+            for sub in sorted(by_subclass)
+        }
         for _ in range(n)
     ]

@@ -17,18 +17,27 @@
 #   {share_of_documents, floor, cap}
 #                         a minimum scaled to the scope's documents: clamp(ceil(share * documents),
 #                         floor, cap); a count below it fails. documents are the class's verified
-#                         documents (class scope) or the subclass's (subclass scope), and for a
-#                         set bar those of the scope in that set.
+#                         documents (class scope) or the subclass's (subclass scope) in the pooled
+#                         sets (pooled_exclude_sets left out, as in the counts they bound; since
+#                         2026-12-05.2), and for a set bar those of the scope in that set.
 #   applies_to            the scopes a rule is checked for: class (a field of every subclass) or
 #                         subclass (a field offered by named subclasses, checked per subclass)
 schema: mailroom-labels/evidence-rules/v2
-version: "2026-12-03.2"
+version: "2026-12-05.2"
 status: provisional
 source: docs/plans/2026-12-03-core-extraction-schema-design.md (section 2)
 threshold_method: docs/plans/2026-12-03-threshold-method-design.md
 # The tiers every count rests on. The gold gate design (section 2) lets field evidence count
 # silver labels; the report shows each count by tier as well.
 count_tiers: [gold, ground_truth, silver]
+# The sets whose documents stay out of every pooled count the rules and the schema derivation
+# read (labelled, valued, the per-tier counts and the shares): the owner's answer of 2026-12-04
+# (design integration notes, Q9) that the evidence rules count only pool, calibration and dev.
+# Since 2026-12-05.2 (the owner's ruling of 2026-12-05) they stay out of the documents every
+# scaled bar and the family member_min_docs eligibility are sized on, too. Their documents still
+# count in their own per-set columns, which the held-out replication check of the schema
+# derivation reads. A valued_in_set bar may not name one of them.
+pooled_exclude_sets: [heldout, heldout-retired]
 # What one valued document of each tier counts for in too_little_truth (owner ruling B): silver
 # supports a field at half weight. no_truth and unconfirmed_by_truth count unweighted.
 tier_weights:
@@ -66,6 +75,10 @@ rules:
     # Chosen from the data (sensitivity in the core schema hand-off): every class of 400 or more
     # verified documents keeps the earlier 30 overall and 10 in dev; merger_agreement (152
     # documents, 59 in dev) gets 11 and 5. Subclasses of 50 or more documents keep 15 and 8.
+    # Since 2026-12-05.2 the bars are sized on the pooled sets' documents, and the shares were not
+    # re-chosen: correspondence (751 pooled) and insurance_claim (820) keep 30 and 10, contract
+    # (352) gets 25 and 10, corporate_record (282) 20 and 10, merger_agreement (93, 59 in dev)
+    # 10 and 5.
     class:
       valued: {share_of_documents: 0.07, floor: 10, cap: 30}
       valued_in_set:
@@ -81,7 +94,10 @@ rules:
     applies_to: [class, subclass]
     confirming_tiers: [gold, ground_truth]
     # Its own floor: at least 10 gold or ground-truth values for a class field (2% of the
-    # class's documents, at most 20), at least 5 for a subclass field (10%, at most 10).
+    # class's documents, at most 20), at least 5 for a subclass field (10%, at most 10). Sized on
+    # the pooled sets' documents since 2026-12-05.2, the class bars are correspondence 16,
+    # insurance_claim 17 and 10 for the other three (on every set's documents: 20, 20, and 12
+    # for contract).
     class: {share_of_documents: 0.02, floor: 10, cap: 20}
     subclass: {share_of_documents: 0.1, floor: 5, cap: 10}
   near_constant:

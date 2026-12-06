@@ -1,0 +1,254 @@
+# Changelog
+
+Every notable change to this workspace, newest first. The format follows
+[Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), and releases follow
+[Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (ADR-0024).
+
+**How to use this file**
+
+- **Every pull request adds its line under `## [Unreleased]`**, in the group that fits:
+  Added, Changed, Deprecated, Removed, Fixed or Security. One line per pull request, written
+  for a reader who did not see it: what changed and why it matters, the area in bold, and a
+  link to the pull request.
+- **A release** moves the `[Unreleased]` lines under a new `## [X.Y.Z] - YYYY-MM-DD`
+  heading, adds a two-line summary, and updates the links at the bottom; the tag
+  `vX.Y.Z` goes on the commit on `main` that carries it.
+- **When to release:** `make release-check` (`scripts/suggest_release.py`) counts the
+  changes since the last tag, suggests the next version once a threshold in
+  `config/release/policy.json` is met, and lists any squash-merged pull request this file
+  misses, with a draft line for it. Merge commits (promotions and back-merges) are not
+  counted or checked: the squash commits they carry are.
+- While the version is 0.y.z, a breaking change bumps the minor version, a feature the
+  minor version, and a fix or a docs-only release the patch version. 1.0.0 is the owner's
+  call.
+- To roll back to a release, check out or branch from its tag, for example
+  `git switch --detach v0.0.1`.
+
+## [Unreleased]
+
+### Added
+
+- **dojo:** An offline intake classifier beside the sorter (issue #79): `mailroom-dojo
+  intake-classifier train|diagnose|disagree` trains a small TF-IDF classifier on `pool` and
+  `calibration`, reports its diagnostics on `dev`, and flags documents where its class
+  disagrees with a sorter run, as a free second opinion that is never a prompt input; its
+  settings live in `config/intake-classifier.yaml`.
+  ([#88](https://github.com/Exios66/mailroom-dojo/pull/88))
+- **governance:** A self-improvement loop for the review bots and the project memory: every
+  handled bot finding, bot silence and agent mistake gets a line in
+  `docs/review-feedback/observations.jsonl`, checked in `make test`; a weekly round reads the
+  digest and refines the bot rules, the reviewer's lessons and the memory (ADR-0023). Adds
+  Bugbot's rule file. ([#73](https://github.com/Exios66/mailroom-dojo/pull/73))
+- **common:** Stage contracts gain run-scope rules (legacy contract v2): an empty run is
+  refused instead of reported clean, a document missing from the run header leaves the
+  headline, and torn import lines and missing provenance in the header are warned about.
+  ([#96](https://github.com/Exios66/mailroom-dojo/pull/96))
+- **dojo:** The threshold fit now reports each routing score's AURC (area under the
+  risk-coverage curve) beside its signal check, with a perfect ranking's AURC for scale, so
+  routing scores can be compared by how well they order documents for review; the fitted
+  file moves to `mailroom.thresholds_fitted/v3`
+  ([#92](https://github.com/Exios66/mailroom-dojo/pull/92)).
+- **labels:** The rc.19 silver promotion queue is in the repository as the label repair
+  campaign's work list: 7,474 silver candidates with their values, sources and role in the
+  current extraction schemas. Held-out documents are left out; committing the values is an
+  owner ruling recorded in the label rules. ([#95](https://github.com/Exios66/mailroom-dojo/pull/95))
+- **labels:** A review list of the rc.19 silver labels cut down to the fields each document
+  type's core extraction schema needs (class core and family fields): 3,291 promotion
+  candidates in review order and a per-field catalog with per-split counts of documents,
+  candidates and existing gold, held-out never counted and no label value. 901 candidates are
+  eligible for the first gold gate rounds, on six provisional fields in `dev`.
+  ([#98](https://github.com/Exios66/mailroom-dojo/pull/98))
+
+### Changed
+
+- **docs:** The README now says what the workspace runs today, which commands exist and which
+  packages are still a scaffold, with a reading map; the knowledge wiki is re-ingested and its
+  work-in-progress, schema, Dojo and overview pages are current with `main`
+  ([#100](https://github.com/Exios66/mailroom-dojo/pull/100)).
+- **governance:** The label rules name the one sanctioned held-out use, the subclass
+  replication check in schema derivation, and record the owner's rulings that pooled evidence
+  counts and evidence bars leave held-out out.
+  ([#69](https://github.com/Exios66/mailroom-dojo/pull/69))
+- **dojo:** Each scored result is keyed by its label tier: a trusted slice (gold and ground
+  truth) and a silver slice, never pooled. Headlines, default views and the archive gate show
+  the trusted slice only, calibration never reads silver, and every labelled measure must state
+  its tier; the metric table moves to version 5 and gains nine planned labeling benchmark rows
+  (ADR-0026). ([#89](https://github.com/Exios66/mailroom-dojo/pull/89))
+
+### Fixed
+
+- **labels:** The resolver's random-input invariant test no longer fails now and then on a
+  cell the Hub labels twice (a `hub` and a `hub:absent` row) where the winning gold or
+  staged label equals the `hub:absent` row: that resolves as the `hub:absent` label (ground
+  truth), as the resolver's documented rule says. Four inputs are pinned as fixed examples.
+  The resolver itself is unchanged.
+  ([#97](https://github.com/Exios66/mailroom-dojo/pull/97))
+
+- **labels:** The evidence bars and family member eligibility are sized on the pool,
+  calibration and dev documents only, as the pooled counts already were. The class bars
+  drop (contract 25 valued and 10 confirming, corporate_record 20 valued, correspondence
+  16 and insurance_claim 17 confirming, merger_agreement 10 valued), four corporate record
+  subclass fields clear `too_little_truth`, and no field changes status. `contracts.yaml`
+  gains a `withheld` record for fields kept out of the contracts by an owner ruling
+  (`instrument_kind`) and a provisional `officer_title` contract.
+  ([#93](https://github.com/Exios66/mailroom-dojo/pull/93))
+
+- **labels:** The schema selection refuses a family with one member. One member always meets
+  the family quorum, so a one-member family let a field unique to that subclass enter as a
+  family add and skip the subclass-add bar (held-out replication, stability and the owner's
+  sign-off). A family's `rulings` that is not a list is now a configuration error.
+  ([#99](https://github.com/Exios66/mailroom-dojo/pull/99))
+
+## [0.0.1] - 2026-12-05
+
+The first pre-release. It collects the groundwork of the lean Mailroom rewrite from the
+first commit to this release: the run record, the shared libraries, labels with tiers, the
+Dojo scoring core, the review desk, the engine scaffold, the v1 extraction schemas and their
+specialist prompts, and the rules, CI and wiki that hold the work together.
+
+### Added
+
+#### Packages and code
+
+- **record:** The append-only, hash-chained run record and its store: an event log with one
+  hash chain per document, chained seals, content-addressed blobs with tombstones, and
+  read-time schema upgrades (ADR-0001 to ADR-0005).
+  ([#2](https://github.com/Exios66/mailroom-dojo/pull/2))
+- **common, dictionaries:** The two shared leaf packages: an error family, a strict YAML
+  loader with typed overlays, canonical hashing, JSONL IO, logging with secret redaction,
+  and versioned vocabularies (ADR-0007); with the workspace's dev tooling and gates.
+  ([#6](https://github.com/Exios66/mailroom-dojo/pull/6))
+- **record:** Import sandbox run folders as records (idempotent, free text kept only as
+  hashes), rebuild the floor replay timeline, pack, unpack and prune runs, and the stage 1
+  gate (ADR-0006). ([#13](https://github.com/Exios66/mailroom-dojo/pull/13))
+- **labels:** Versioned, hash-checked label snapshots with tamper detection, four label
+  layers resolved by a profile-driven precedence, a strict quality gate, coverage reports,
+  importers that refuse to drop source data, the `mailroom-labels` command and the real
+  label data. ([#5](https://github.com/Exios66/mailroom-dojo/pull/5))
+- **dojo:** The Dojo scoring core, ported from llm-dojo-scoring 0.30.1, with a validated,
+  hashed per-client scoring profile in place of global settings and hard-coded tables.
+  ([#7](https://github.com/Exios66/mailroom-dojo/pull/7))
+- **desk:** The human review desk, step D1: enqueue, the queue fold, the review policy and
+  reviewers, event-sourced on the run record so a restart loses nothing (ADR-0008).
+  ([#9](https://github.com/Exios66/mailroom-dojo/pull/9))
+- **dojo:** Statistics (bootstrap, Wilson, calibration, ranking, cutoff search and paired
+  run comparison), the `Measure` type and the flat metric table (steps D1 and D2), and the
+  port plans. ([#8](https://github.com/Exios66/mailroom-dojo/pull/8))
+- **labels:** The core schema inputs and label tiers: the 2026-11-30 near-gold labels, the
+  reviewed subclass corrections, the runbook-v2 split, and the field evidence report with
+  provisional evidence rules (core plan 0.1 to 2, gold gate G1).
+  ([#20](https://github.com/Exios66/mailroom-dojo/pull/20))
+- **labels:** Field contracts for 45 core and add-on fields, checked against the client
+  profile; urgency gets its four-level scale.
+  ([#24](https://github.com/Exios66/mailroom-dojo/pull/24))
+- **labels:** The v1 schema lineages: one core per class, a family layer and one schema per
+  subclass, derived from the field evidence report and logged in a hash-chained admission
+  log, with a calibration sweep of the family policy (G2).
+  ([#29](https://github.com/Exios66/mailroom-dojo/pull/29))
+- **dojo:** Scoring on each document's effective extraction schema, with results reported
+  per label tier (G3). ([#53](https://github.com/Exios66/mailroom-dojo/pull/53))
+- **desk:** Case actions (assign, claim with a lease, release, escalate, defer, reopen,
+  resolve), the case view and label export (steps D2 and D3).
+  ([#18](https://github.com/Exios66/mailroom-dojo/pull/18))
+- **dictionaries:** Every review cause names a family that says whether it counts as a
+  review and whether a production policy may park on it, so outages no longer inflate the
+  review rate; with the predecessor lessons design.
+  ([#60](https://github.com/Exios66/mailroom-dojo/pull/60))
+- **common:** The stage contract checker, the legacy stage contract (12 rules) and its
+  command (M1). ([#65](https://github.com/Exios66/mailroom-dojo/pull/65))
+- **engine:** The engine go decision, the E1 scaffold with its boundary test, the
+  no-patch-layer scan, and ADR-0013 (the policy file is the graph) and ADR-0014 (no patch
+  layer). ([#16](https://github.com/Exios66/mailroom-dojo/pull/16))
+- **common:** The threshold registry, `config/thresholds.yaml`, which names every number
+  the workspace decides with, each with a reason and its source.
+  ([#61](https://github.com/Exios66/mailroom-dojo/pull/61))
+- **labels:** Generated `core_v1` specialist prompts, one per class core and per subclass,
+  built from the v1 schemas and field contracts, with a drift check in `make check`
+  (ADR-0018, ADR-0019). ([#32](https://github.com/Exios66/mailroom-dojo/pull/32))
+- **dojo:** `mailroom-dojo fit`: per-class cost-minimising routing cutoffs fitted on the
+  calibration set, with out-of-fold rates and bounds, a signal check that sends no-signal
+  classes to review, and a hashed fitted file that `fit --check` verifies.
+  ([#67](https://github.com/Exios66/mailroom-dojo/pull/67))
+- **dojo:** A judge band fitted per class and subclass (below it reviews, above it
+  archives, inside it goes to the judge), kept only where the judge meets its quality bar.
+  ([#68](https://github.com/Exios66/mailroom-dojo/pull/68))
+- **labels:** The v2 insurance and corporate record schemas: the insurance core adds
+  insurer and date filed, and corporate records gain a governing records family.
+  ([#76](https://github.com/Exios66/mailroom-dojo/pull/76))
+- **labels:** A held-out-free label EDA for every class (field profiles, co-occurrence,
+  clause clusters, deal points, family checks), a dated digest with `--check`, and a review
+  notebook. ([#90](https://github.com/Exios66/mailroom-dojo/pull/90))
+
+#### Designs, plans and label work
+
+- **plans:** The merger and contract schemas design, from MAUD and CUAD.
+  ([#22](https://github.com/Exios66/mailroom-dojo/pull/22))
+- **labels:** The draft gold gate round-one review packet for the class cores with no gold
+  yet. ([#28](https://github.com/Exios66/mailroom-dojo/pull/28))
+- **labels:** A counts-only silver-label gap catalog (942 rows) for the label repair
+  roadmap. ([#27](https://github.com/Exios66/mailroom-dojo/pull/27))
+- **plans:** The Mailroom MCP gateway design across pipeline, scoring and archive.
+  ([#44](https://github.com/Exios66/mailroom-dojo/pull/44))
+- **plans:** The MAUD and CUAD schema build plan, with the owner's approval conditions.
+  ([#35](https://github.com/Exios66/mailroom-dojo/pull/35))
+- **plans:** The agent development loop design: hand-off cards, a finding taxonomy, tiered
+  review and telemetry for the agents that build this repository.
+  ([#72](https://github.com/Exios66/mailroom-dojo/pull/72))
+- **adr:** ADR-0025: one `mailroom` command, owned by the launcher, over a registry where
+  every command declares its effect class, shared by the CLI, the TUI and agents.
+  ([#77](https://github.com/Exios66/mailroom-dojo/pull/77))
+
+#### Governance, CI and the knowledge wiki
+
+- **governance:** Agent guidance (`CLAUDE.md`, `AGENTS.md`), the PR flow, the session-link
+  guard, guard hooks and their tests. ([#4](https://github.com/Exios66/mailroom-dojo/pull/4))
+- **wiki:** The knowledge wiki of the workspace and its graph, with `make wiki` and
+  `make wiki-check`. ([#19](https://github.com/Exios66/mailroom-dojo/pull/19))
+- **wiki:** Work-in-progress tracking and the wiki-upkeep rule that makes the wiki every
+  agent's first resource reference. ([#23](https://github.com/Exios66/mailroom-dojo/pull/23))
+- **repo:** The PR template, review-bot configs, and the test-suite and file-organization
+  rules. ([#26](https://github.com/Exios66/mailroom-dojo/pull/26))
+- **agents:** The label-work and parallel-work rules.
+  ([#30](https://github.com/Exios66/mailroom-dojo/pull/30))
+- **agents:** The roadmap trackers rule: read the tracker, claim the step, record shipped
+  work with its evidence. ([#34](https://github.com/Exios66/mailroom-dojo/pull/34))
+- **ci:** The develop, staging and main promotion pipeline with its `promotion-path` CI job
+  (ADR-0021); CI runs the full session-link guard and the governance tests.
+  ([#63](https://github.com/Exios66/mailroom-dojo/pull/63))
+- **agents:** A running project memory catalog under `.claude/`.
+  ([#62](https://github.com/Exios66/mailroom-dojo/pull/62))
+- **release:** This changelog, semantic versioning (ADR-0024) and `make release-check`,
+  which suggests the next release from the changes since the last tag and checks that this
+  file names every merged pull request.
+  ([#74](https://github.com/Exios66/mailroom-dojo/pull/74))
+
+### Changed
+
+- **governance:** One fresh pre-PR review per pull request, worked through a written
+  checklist, in place of up to three adversarial rounds.
+  ([#11](https://github.com/Exios66/mailroom-dojo/pull/11))
+- **readme:** The workspace READMEs restructured for quick reading.
+  ([#12](https://github.com/Exios66/mailroom-dojo/pull/12))
+- **plans, adr:** The finished record plan archived; every design and decision record now
+  names the others. ([#33](https://github.com/Exios66/mailroom-dojo/pull/33))
+- **rules:** The label roadmap folder documented as on `main`.
+  ([#64](https://github.com/Exios66/mailroom-dojo/pull/64))
+- **wiki:** Re-ingests that kept the generated wiki and its status pages current.
+  ([#31](https://github.com/Exios66/mailroom-dojo/pull/31),
+  [#66](https://github.com/Exios66/mailroom-dojo/pull/66), [#71](https://github.com/Exios66/mailroom-dojo/pull/71))
+
+### Fixed
+
+- **common:** Redaction linearity tests measure CPU-time growth instead of a wall-clock
+  bound, so they no longer fail on loaded CI machines.
+  ([#14](https://github.com/Exios66/mailroom-dojo/pull/14))
+- **record, labels:** Five hardening fixes from late review findings: overflowing floats,
+  malformed review lines and oversized integers are refused or treated as absent.
+  ([#15](https://github.com/Exios66/mailroom-dojo/pull/15))
+- **wiki:** The generator drops relative links from quoted prose.
+  ([#36](https://github.com/Exios66/mailroom-dojo/pull/36))
+- **labels:** The evidence counts pool only the pool, calibration and dev splits; held-out
+  documents no longer leak into them. ([#78](https://github.com/Exios66/mailroom-dojo/pull/78))
+
+[Unreleased]: https://github.com/Exios66/mailroom-dojo/compare/v0.0.1...HEAD
+[0.0.1]: https://github.com/Exios66/mailroom-dojo/releases/tag/v0.0.1
