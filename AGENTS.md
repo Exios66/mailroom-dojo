@@ -668,4 +668,5 @@ labels this repository imports were made. They are background, not this reposito
 here only a signed gold gate round makes gold (ADR-0011).
 
 Private material (label values, filled review packets, cell-level queues) lives in the
-project's shared files, never in git (`.claude/rules/label-work.md`).
+project's shared files, never in git, except the owner-ruled rc.19 promotion queue
+(`.claude/rules/label-work.md`).

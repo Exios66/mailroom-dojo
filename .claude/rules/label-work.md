@@ -113,7 +113,12 @@ plans say. What stays out of git:
 - a review packet with values filled in, a reviewer's answers, and cell-level queues of
   values the dataset does not publish. These go to the project's shared files; the
   repository keeps counts, ids, hashes, the scripts and a README that says where the
-  private part lives;
+  private part lives. **One exception, owner-ruled (2026-12-05):** the rc.19 silver
+  promotion queue is committed with its values, held-out rows left out
+  (`docs/label-roadmap/2026-12-04/silver_promotion_queue_without_heldout.csv`), so the label
+  repair campaign can judge each candidate from the repository. The ruling names that file;
+  a later queue or packet with values still goes to the shared files unless the owner rules
+  again;
 - example values in a reviewer prompt or contract taken from documents rather than from the
   public dataset.
 
