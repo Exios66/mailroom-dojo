@@ -43,17 +43,18 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 
 ## Open pull requests
 
-Heads as GitHub listed them on 2026-12-06 at about 08:00 UTC. "Merges cleanly" is
+Heads as GitHub listed them on 2026-12-06 at about 23:05 UTC (none is a draft any more). "Merges cleanly" is
 `git merge-tree` against `main` at `94be7f7`. `make docs-sync DOCS_SYNC_ARGS=--github` compares
 this table with GitHub's open list (the docs-sync skill, once its PR merges).
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| #108 (draft, this refresh) | `claude/docs-sync-179653165118483` | `make docs-sync` (`scripts/docs_sync.py`) and the `docs-sync` skill: the wiki, `CHANGELOG.md` and repeated facts checked together; carries this page's refresh and the ingest from `94be7f7` | Its review fixes verified, CircleCI, and the owner's merge go-ahead (#70's live-work row) |
-| #107 (draft) | `claude/governance-fake-tool-python-17965410761901` (`35d35ce`) | Governance tests: the session-link guard's fake `grep` and `curl` start on the test's Python, so CircleCI's `lint` job no longer hangs | CircleCI's `lint` job on its head and the owner's merge go-ahead; merges cleanly. Every other open PR's `lint` job fails until it merges and they take `main` |
-| #106 (draft) | `claude/project-thread-sjjltr` (`3ed8ba3`) | Dojo: score a whole sealed run from the record | Its owner thread; merges cleanly |
-| #105 (draft) | `claude/zealous-euler-i86qh0-s2-document-roles` (`fa3b576`, stacked on #104) | Labels: route documents by role, keep packages apart (synthetic claims step S2) | #104; merges cleanly |
-| #104 | `claude/zealous-euler-i86qh0` (`e7d78f6`) | Labels: a synthetic claims source, step S1 (routing keys on the Hub corpus index) | Its reviews and the owner's merge go-ahead; merges cleanly |
+| #108 (this refresh) | `claude/docs-sync-179653165118483` | `make docs-sync` (`scripts/docs_sync.py`) and the `docs-sync` skill: the wiki, `CHANGELOG.md` and repeated facts checked together; carries this page's refresh and the ingest from `94be7f7` | Its review fixes verified, CircleCI, and the owner's merge go-ahead (#70's live-work row) |
+| #107 | `claude/governance-fake-tool-python-17965410761901` (`35d35ce`) | Governance tests: the session-link guard's fake `grep` and `curl` start on the test's Python, so CircleCI's `lint` job no longer hangs | CircleCI's `lint` job on its head and the owner's merge go-ahead; merges cleanly. Every other open PR's `lint` job fails until it merges and they take `main` |
+| #106 | `claude/project-thread-sjjltr` (`3ed8ba3`) | Dojo: score a whole sealed run from the record | Its owner thread; merges cleanly |
+| #109 | `claude/dfe-adr-design` (`f12f9ba`, stacked on #105) | Docs: ADR-0028 and the design for the Digital Forensics Expert, a toggled expert | #105 and #104; its reviews and the owner's merge go-ahead |
+| #105 | `claude/zealous-euler-i86qh0-s2-document-roles` (`fa3b576`, stacked on #104) | Labels: route documents by role, keep packages apart (synthetic claims step S2) | #104; merges cleanly |
+| #104 | `claude/zealous-euler-i86qh0` (`81bdd42`) | Labels: a synthetic claims source, step S1 (routing keys on the Hub corpus index) | Its reviews and the owner's merge go-ahead; merges cleanly |
 | #103 | `claude/intake-balanced-weights-179653222123630` (`999d553`) | Dojo: class-balanced training weights for the intake subclass model (after #88) | Its reviews and the owner's merge go-ahead; merges cleanly |
 | #101 | `claude/gold-gate-cells-sampler-packet` (`c0612e9`) | Dojo: prepare gold gate rounds (cells, the audit sample, the blind packet) | The owner's three sampler decisions and merge go-ahead; merges cleanly |
 | #86 | `cursor/bundled-signatories-f3a6` (`86ca1a4`) | Prompts: read a signature on every record in a bundled filing (`config/prompts/core_v1/corporate_record/`) | Its reviews and the owner's merge go-ahead; merges cleanly |
