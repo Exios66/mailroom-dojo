@@ -34,6 +34,8 @@ All labelled by construction (ADR-0027: synthetic ground truth, reported by sour
 
 ### 2.1 Files
 
+Both files are proposals, built in step DFE-2 (section 7); neither exists yet.
+
 - `config/clients/mailroom-dataset/experts.yaml`:
 
   ```yaml
@@ -49,7 +51,10 @@ All labelled by construction (ADR-0027: synthetic ground truth, reported by sour
   `other` class's scoring entry (subclasses from the `other_kind` vocabulary, fields and
   vocabularies), its specialist, its role assignments (the `attachment` group of each class but
   `cover_letter`), the `other` class's role `other_document`, and the client `doc_classes`
-  override entry for `other`.
+  override entry for `other`. The labels quality gate reads role groups from the
+  `DocumentRoles` it is given, loaded from `document-roles.yaml`, not from this overlay, so the
+  shared reader (2.2) adds the overlay's role groups to those `DocumentRoles` when the expert is
+  on; otherwise every `other_document` row would fail as `unknown_group_role`.
 
 Neither file is an input the field evidence report pins, so adding them changes no lineage. The
 two threshold entries of section 6 are not in the overlay: every number lives in the threshold
@@ -69,8 +74,13 @@ registry, so they change `config/thresholds.yaml` once (2.3).
   "unknown" score alike. The `other` class does the same with its `other_kind` value `other`;
   telling the two apart is not asked of any class today.
 - `mailroom_labels.profile` composes the same overlay for the labels profile, so a label set with
-  `other` rows passes the quality gate only when the expert is on; with it off those rows are
-  out of scope (2.3), not `unknown_class` errors. The labels package imports only `record` and the
+  `other` rows passes the quality gate only when the expert is on. With it off, `other` is not in
+  the composed profile, and `load_label_set` checks every row before `score_run` scopes anything,
+  so the gate itself must hold those rows back or they fail as `unknown_class`: given the expert
+  state, the gate reports a document of a class that only a disabled overlay defines as
+  `held_back_expert_off` (info, not an error), leaves its labels out of the resolved set and lists
+  its id on the label set; a class no overlay defines is still `unknown_class`. Those are the
+  documents `score_run` puts out of scope (2.3). The labels package imports only `record` and the
   Dojo imports `labels` (`AGENTS.md`, section 3), so the one reader of `experts.yaml` and the
   overlay lives in `mailroom_labels`, and the Dojo's `scope()` uses it: both decide scope from
   the same file through the same code.
@@ -85,7 +95,8 @@ registry, so they change `config/thresholds.yaml` once (2.3).
 
 `score_run` puts every document of a run in exactly one bucket, and the buckets must add up to
 the run's documents. Step DFE-6 adds one bucket, **`out_of_scope_expert_off`**, filled by
-`scope()` right after the contract gate and before any label is looked up: before
+`scope()` (with the label set's held-back ids, 2.2) right after the contract gate and before any
+label is looked up: before
 `expected_values` (which raises for a class the profile does not have) and before the unverified
 check. With the DFE off:
 
@@ -129,7 +140,7 @@ more, and each would be an `unknown_group_role` error:
 | `insurance_claim` | `attorney_letter`, `beneficiary_form`, `contents_inventory`, `death_certificate`, `declarations_page`, `demand_letter`, `fire_report`, `incident_report`, `photos`, `physician_report`, `recorded_statement`, `summons_complaint`, `sworn_proof_of_loss`, `travel_itinerary`, `wage_statement` | `attachment` (they value only what they print), in DFE-2 |
 | `insurance_claim` | `claim_note` (a terse claim note, a must-not-be-`other` hard positive) | `claim_level`, in DFE-2 |
 | `correspondence` | the subclass token (`email`, `memo`, `letter`, …, and `dunning_letter`) | the generator changes: a thread member carries the Hub's role `correspondence`, its kind stays in `doc_kind` (the generator's stack 18, planned) |
-| `other` | `other_document` | listed in the DFE overlay (it exists only when the expert is on) |
+| `other` | `other_document` | listed in the DFE overlay (it exists only when the expert is on); the shared reader adds it to the `DocumentRoles` the gate reads (2.1) |
 
 The `insurance_claim` additions are client configuration (ADR-0027, ruling 3), not code, and do
 not change what any existing row reads: no committed snapshot carries those roles.
@@ -143,7 +154,9 @@ and a cover letter's archive place is "beside the parent" (question 5).
 
 - A new agent status in the metric table, **`toggled`**: its rows exist and appear in default
   views only when the expert is on, so the live roster (16 agents) and the frozen agent families
-  do not change.
+  do not change. Today's `default_view(agent)` and `view_measures()` read static views with no
+  expert state, so DFE-3 gives them the toggle state (every expert off by default, which leaves
+  today's views unchanged) and leaves a `toggled` agent's rows out when its expert is off.
 - `digital_forensics_expert` joins the roster as `toggled`, with design rows read by a new reader,
   `forensics_report`: attachment kind accuracy, key fact F1, forensic flag F1, archive package
   structure accuracy, `other` triage action accuracy, reclaim accuracy, panning catch rate and
@@ -187,8 +200,8 @@ version bump is designed, the nesting travels in the event payload.
 | Step | What | Tracker | Depends on | State |
 |:--|:--|:--|:--|:--|
 | DFE-1 | ADR-0028 and this design | #21 | S2 (#105) | **This branch** |
-| DFE-2 | `experts.yaml`, the overlay, the shared reader, the two `policy.dfe.*` threshold entries, `load_scoring_profile(experts=)`, `scope()`, the labels profile's composition, the role additions of section 3; tests that with the expert off the loaded profiles and label set are equal to today's and that both states run | #21 | DFE-1, S2 | not started |
-| DFE-3 | The `toggled` status, the roster entry, the design rows and their reader; the metric table version, its fixtures and a score changelog entry | #52 | DFE-1 | not started |
+| DFE-2 | `experts.yaml`, the overlay, the shared reader, the two `policy.dfe.*` threshold entries, `load_scoring_profile(experts=)`, `scope()`, the labels profile's composition, the overlay's role groups in the gate's `DocumentRoles`, the gate holding back a disabled overlay's class (`held_back_expert_off`), the role additions of section 3; tests that with the expert off the loaded profiles and label set are equal to today's and that both states run | #21 | DFE-1, S2 | not started |
+| DFE-3 | The `toggled` status, the roster entry, the design rows and their reader; the toggle state in `default_view` and `view_measures`; the metric table version, its fixtures and a score changelog entry | #52 | DFE-1 | not started |
 | DFE-4 | `other` and attachment triage schemas, lineages and prompts | #21 | S4, S7, DFE-2 | not started |
 | DFE-5 | The generator's corpus imported (documents, archive packages, DFE expectations); splits. Its `other` matters only after DFE-2 and DFE-6 | #25 | S3, S5, S10; DFE-2 and DFE-6 for `other` | not started |
 | DFE-6 | `score_run` applies `scope()` and the `out_of_scope_expert_off` bucket; the toggle state as a result key; `SCORECARD_FORMAT` 2 | #52 | #106, S6, DFE-2 | not started |
