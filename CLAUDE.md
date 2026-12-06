@@ -58,7 +58,8 @@ tools must read them):
   things, and a regular tidy review logged in `docs/file-organization-log.md`.
 - `label-work.md`: tiers (only a signed gold gate round makes gold), never sample or decide
   on the held-out split (the owner-ruled subclass replication check excepted), label
-  values and document text stay out of git, progress goes to the tracking issues (#21
+  values and document text stay out of git (the owner-ruled rc.19 promotion queue
+  excepted), progress goes to the tracking issues (#21
   schemas, #25 labels).
 - `roadmap-trackers.md`: read the step's roadmap tracker (#21, #25, #52 or #37) and its live-work table before you start; claim
   your step's row before you start work and read it back; when it ships, tick it and add a dated entry with

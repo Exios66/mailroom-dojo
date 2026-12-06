@@ -287,10 +287,12 @@ way. `cells` and `sample` never overwrite: an `--out` (or the sample manifest) t
 exists, an input included, is refused.
 
 **Inputs, and what the population leaves out.** `--queue` (the rc.19 promotion queue) and
-`--select` (the core-field review queue) take the formats of the files PRs #95 and #98 add, not
-on `main` yet. The queue applies the promotion-candidate rule that is still pending as tracker
-#25's ruling 1, so the round's population is a guess until that ruling and G4 (the staged rc.19
-snapshot) land: Hub cells and rc.19 values the queue did not promote are not in it.
+`--select` (the core-field review queue) take the formats of
+`docs/label-roadmap/2026-12-04/silver_promotion_queue_without_heldout.csv` (on `main` since
+#95) and of the file PR #98 adds (not on `main` yet). The queue applies the promotion-candidate
+rule that is still pending as tracker #25's ruling 1, so the round's population is a guess until
+that ruling and G4 (the staged rc.19 snapshot) land: Hub cells and rc.19 values the queue did not
+promote are not in it.
 
 1. `cells` builds the cell list (JSON Lines, ids and hashes only). With `--select` it keeps that
    file's `round_eligible == yes` rows in `review_order`; without it, only rows with

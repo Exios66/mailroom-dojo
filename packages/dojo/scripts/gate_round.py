@@ -24,7 +24,8 @@ Run from the workspace root with the workspace virtual environment::
         --assignments-dir config/clients/mailroom-dataset/splits/runbook-v2 --out <dir outside the repo>
 
 Inputs. ``--queue`` is the rc.19 promotion queue and ``--select`` the core-field review queue, in
-the formats of the files PRs #95 and #98 add (not on ``main`` yet). The queue applies the
+the formats of ``docs/label-roadmap/2026-12-04/silver_promotion_queue_without_heldout.csv`` (on
+``main`` since #95) and of the file PR #98 adds (not on ``main`` yet). The queue applies the
 promotion-candidate rule still pending as tracker #25's ruling 1, so the round's population is a
 guess until that ruling and G4 land (Hub cells and unpromoted rc.19 values are not in it).
 ``cells`` keeps the ``--select`` file's ``round_eligible == yes`` rows in its ``review_order``;

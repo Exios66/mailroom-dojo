@@ -291,6 +291,12 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
 - [[syn-work-in-progress]]: the #90 row gone (merged); a row for the evidence-bars branch (PR not
   opened yet). No ingest: the generated pages still read `bb8414b`.
 
+## [2026-12-06] lint | #99 opened; #92, #93 and #97 merged
+
+- [[syn-work-in-progress]]: the #92, #93 and #97 rows gone (merged, checked on GitHub); a row
+  for #99 (one-member family guard). #94, the superseded G2 branch's PR, was closed unmerged:
+  G2 reached `main` as #29. No ingest.
+
 ## [2026-12-06] ingest | main after #72, #76 to #78, #84, #90, #69, #93, #92, #97 and #96
 
 - Ref `main` at `e58e301` (`git fetch origin main`, merged into the refresh branch, then `make wiki`).
@@ -305,3 +311,8 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
 - [[syn-work-in-progress]]: rows for #69, #74, #92, #93, #96 and #97 gone (merged); every open PR's
   head from GitHub at about 01:20 UTC on 2026-12-06; `git merge-tree` against `408949e`: #82,
   #87, #89 and #98 conflicted, the rest merged cleanly.
+
+## [2026-12-06] lint | #101 merged with main after #95 merged
+
+- [[syn-work-in-progress]]: the #95 row gone (merged as `57ed5ab`). The other rows were not
+  re-checked in this merge. `make wiki-check` result is in #101's evidence.

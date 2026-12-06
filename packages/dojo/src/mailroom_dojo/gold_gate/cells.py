@@ -19,7 +19,8 @@ the cell list can be committed and handed to the sandbox (S5) as the round's con
   other id is refused when the cell is built, never later.
 
 **Where the candidates come from, and what that leaves out.** The input is the rc.19 promotion
-queue (the format of the file PR #95 adds; not on ``main`` yet). That queue applies the
+queue (the format of ``docs/label-roadmap/2026-12-04/silver_promotion_queue_without_heldout.csv``,
+on ``main`` since #95). That queue applies the
 promotion-candidate rule that is still a pending owner ruling on tracker #25 (ruling 1), so the
 round's population is a guess until that ruling and G4 (the staged rc.19 snapshot) land: Hub
 cells and rc.19 values the queue did not promote are not in it. Without a selection file, only

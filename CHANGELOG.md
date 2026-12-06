@@ -42,6 +42,10 @@ Every notable change to this workspace, newest first. The format follows
   routing scores can be compared by how well they order documents for review; the fitted
   file moves to `mailroom.thresholds_fitted/v3`
   ([#92](https://github.com/Exios66/mailroom-dojo/pull/92)).
+- **labels:** The rc.19 silver promotion queue is in the repository as the label repair
+  campaign's work list: 7,474 silver candidates with their values, sources and role in the
+  current extraction schemas. Held-out documents are left out; committing the values is an
+  owner ruling recorded in the label rules. ([#95](https://github.com/Exios66/mailroom-dojo/pull/95))
 - **dojo:** Gold gate rounds can be prepared: `gate_round.py` builds a round's cell list from
   the rc.19 promotion queue (dev only, held-out documents refused, values named by hash), draws
   the seeded, stratified audit sample from the registry's `gold_gate` policy, and writes the blind
@@ -77,6 +81,12 @@ Every notable change to this workspace, newest first. The format follows
   gains a `withheld` record for fields kept out of the contracts by an owner ruling
   (`instrument_kind`) and a provisional `officer_title` contract.
   ([#93](https://github.com/Exios66/mailroom-dojo/pull/93))
+
+- **labels:** The schema selection refuses a family with one member. One member always meets
+  the family quorum, so a one-member family let a field unique to that subclass enter as a
+  family add and skip the subclass-add bar (held-out replication, stability and the owner's
+  sign-off). A family's `rulings` that is not a list is now a configuration error.
+  ([#99](https://github.com/Exios66/mailroom-dojo/pull/99))
 
 ## [0.0.1] - 2026-12-05
 
