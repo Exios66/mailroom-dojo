@@ -16,9 +16,11 @@ requires-python = ">=3.11"
 # float32 arithmetic; an error names np.float64(nan)), and the parity corpora were captured
 # with NumPy 2; scipy 1.13 is the first release built for NumPy 2.
 # mailroom-common is the workspace's shared layer (the threshold registry, strict YAML and
-# JSON Lines, hashing); `make install` installs it first.
+# JSON Lines, hashing); `make install` installs it first. mailroom-record is read only, by
+# mailroom_dojo.runs.record_reader alone (score_run reads a sealed run; the Dojo never writes one).
 dependencies = [
     "mailroom-common",
+    "mailroom-record",
     "python-dateutil>=2.8",
     "jellyfish>=1.0",
     "scipy>=1.13",
