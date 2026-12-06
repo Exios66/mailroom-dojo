@@ -184,7 +184,12 @@ So **R0 re-pins the Hub at `cb1e8c98`** (or at a tag the dataset's maintainers p
 1. `import-hub` at the new revision into a new snapshot `hub-cb1e8c98` (a committed snapshot is
    never edited), a new pins entry in `hub-revisions.yaml`, and `profile.yaml` rebuilt for the
    new revision and shard hashes. The split assignments stay valid (same ids); their manifest
-   gains the text revision beside `drawn_on`.
+   gains the text revision beside `drawn_on`. The owner, who maintains the dataset, approved
+   tagging the header revision on 2026-12-06. The Hub's branch `corporate-labels-v9.2.1`
+   (`0a2f8292`, on v9.2) is not ahead of `main`: `main` already holds every corporate label it
+   carries, and the two differ only in `expected_specialist` on the 152 merger agreements (`main`'s
+   later v9.3 amendment). So the revision to tag is `main` plus the header change, which is what
+   `cb1e8c98`'s files are.
 2. **Overlay labels on the 1,000 emails.** Interim, near-gold, review and rc.19 rows carry the
    `content_sha256` of the text they were made from; against the new corpus entries every such
    hash stops matching, and the reader treats the label as read from another text. That is the
@@ -268,15 +273,19 @@ after S4.
    client profile of its own for the synthetic set?
 4. Travel claims carry `claim_type` `other`: keep, or add a `travel` claim type to the vocabulary
    (a vocabulary change, so also a schema round)?
-5. R0: are interim, near-gold, review and rc.19 labels on the 1,000 emails carried to the header
-   revision for the fields the header does not state (through a reconciliation list), or are all
-   of them read as made from another text until a gate round re-reads them? Recommended: carry the
-   non-header fields, drop the header fields.
-6. R0: pin `cb1e8c98` as it is, or first ask the dataset's maintainers to tag it (and merge it into
-   the Hub's `main`) so the pin names a release? Recommended: ask for the tag, pin the sha either way.
+5. R0, **answered 2026-12-06:** carry the interim, near-gold, review and rc.19 labels on the 1,000
+   emails across the re-pin for the fields the header does not state (through the reconciliation
+   list), and drop them for the header fields (sender, recipients, sent date), which a gate round
+   re-reads.
+6. R0, **answered 2026-12-06:** the owner maintains the dataset and approved tagging the header
+   revision and bringing it onto the Hub's `main`. Pin the tagged commit's sha.
 7. S11: does each retired email give its place to a drawn synthetic claim (the scored set keeps its
    size), or does the set just shrink? And how large is the supplement (S10's targets) beside the
-   Hub's 1,100 insurance claims?
+   Hub's 1,100 insurance claims? The owner's direction (2026-12-06), for later work: consolidate the
+   weakest correspondence subclasses (the Hub has 557 emails but only 3 attorney demands, and 53
+   to 83 of each other subclass) and then add subclasses that generalize better or strengthen the
+   kept ones, from correspondence variants of the generator (emails, memos, letters) and from open
+   business-email corpora; a design of its own, after R0.
 
 ## 6. Not in this design
 
