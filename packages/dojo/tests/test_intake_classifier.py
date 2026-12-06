@@ -1163,6 +1163,46 @@ def test_out_through_a_link_named_like_a_retired_list_is_refused(tmp_path, capsy
     assert "retired list" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("beside", ["splits", "committed"])
+def test_out_is_refused_over_the_file_a_retired_list_link_points_to(
+    tmp_path, capsys, monkeypatch, beside
+) -> None:
+    """Regression (#88 CodeRabbit, third pass): --out was checked against retired lists by name
+    only, so it could name the ordinary file an existing retired-list link (beside --splits or
+    beside the committed assignments) points to; the atomic write replaced that file, and the
+    next run read the model or report as its retired ids."""
+    docs, splits, _ = _write_inputs(tmp_path)
+    if beside == "committed":
+        committed_folder = tmp_path / "committed"
+        committed_folder.mkdir()
+        committed = committed_folder / "assignments.jsonl"
+        committed.write_bytes(splits.read_bytes())
+        monkeypatch.setattr(cli, "DEFAULT_SPLITS", str(committed))
+        folder = committed_folder
+    else:
+        folder = tmp_path
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    pointed_to = elsewhere / "model.json"
+    pointed_to.write_text("# retired\n", encoding="utf-8")
+    (folder / "heldout-retired.ids").symlink_to(pointed_to)
+    argv = [
+        "intake-classifier",
+        "train",
+        "--docs",
+        str(docs),
+        "--splits",
+        str(splits),
+        "--settings",
+        str(CONFIG),
+    ]
+    capsys.readouterr()
+    assert cli.main([*argv, "--out", str(pointed_to)]) == 2
+    assert "retired list" in capsys.readouterr().err
+    assert pointed_to.read_text(encoding="utf-8") == "# retired\n"
+    assert cli.main([*argv, "--out", str(elsewhere / "other.json")]) == 0
+
+
 def test_a_linked_splits_file_still_refuses_the_committed_retired_list(tmp_path, capsys, monkeypatch) -> None:
     """Regression (#88 CodeRabbit, second pass): a --splits that resolved to the committed file
     skipped the committed check, but its retired lists were read beside the path as given, so a

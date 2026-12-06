@@ -138,14 +138,16 @@ def add_parser(commands: Any, default_splits: str) -> None:
 
 
 def _refuse_output_over_input(arguments: argparse.Namespace) -> None:
-    """Refuse an ``--out`` that is an input, or that a later run would read as a retired list
-    (a name matching ``RETIRED_GLOB`` beside either split assignments file, existing or not).
+    """Refuse an ``--out`` that is an input, or that a later run would read as a retired list:
+    a name matching ``RETIRED_GLOB`` beside either split assignments file, existing or not, or
+    the file an existing retired list there resolves to (a retired-list link to an ordinary
+    file would read the artifact the atomic write puts in that file's place).
 
-    The retired-list check reads the name ``--out`` gives, not the name a link there resolves
-    to: the atomic write replaces a link with a file under the link's own name. Its folder is
-    resolved, so a folder link into the splits folder is caught too, and both the folder a
-    splits path names and the one it resolves to count (retired lists are read beside the path
-    as given)."""
+    The name check reads the name ``--out`` gives, not the name a link there resolves to: the
+    atomic write replaces a link with a file under the link's own name. Its folder is resolved,
+    so a folder link into the splits folder is caught too, and both the folder a splits path
+    names and the one it resolves to count (retired lists are read beside the path as given,
+    and the committed ones beside the file it resolves to)."""
     named = [("--docs", arguments.docs), ("--splits", arguments.splits), ("--settings", arguments.settings)]
     named.append(("the committed split assignments", arguments.committed_splits))
     for flag in ("model", "sorter"):
@@ -158,10 +160,12 @@ def _refuse_output_over_input(arguments: argparse.Namespace) -> None:
     for flag, path in named:
         if target.resolve() == Path(path).resolve():
             raise ConfigError(f"--out names the same file as {flag}")
-    folder = target.parent.resolve()
+    folder, resolved = target.parent.resolve(), target.resolve()
     for splits in (arguments.splits, arguments.committed_splits):
         beside = {Path(splits).absolute().parent.resolve(), Path(splits).resolve().parent}
-        if folder in beside and fnmatch.fnmatchcase(target.name, fitting.RETIRED_GLOB):
+        named_like_one = folder in beside and fnmatch.fnmatchcase(target.name, fitting.RETIRED_GLOB)
+        listed = {path.resolve() for place in beside for path in place.glob(fitting.RETIRED_GLOB)}
+        if named_like_one or resolved in listed:
             raise ConfigError("--out would be read as a retired list beside the split assignments")
 
 
