@@ -64,7 +64,7 @@ Every notable change to this workspace, newest first. The format follows
   changelog misses, broken version links and every fact in `config/docs-sync/claims.json` that
   disagrees with its source; `--fix` applies the mechanical repairs, and `cut-release` moves
   `[Unreleased]` under a new version. The claims and changelog format are held in every build.
-  ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
+  ([#108](https://github.com/Exios66/mailroom-dojo/pull/108))
 
 ### Changed
 
