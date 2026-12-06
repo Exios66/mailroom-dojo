@@ -201,11 +201,12 @@ mailroom-dojo/
 │   ├── handoff/               notes from one session to the next
 │   ├── gold-gate/             one folder per gold gate round
 │   ├── label-roadmap/         dated coverage catalogs for the label repair tracker
+│   ├── review-feedback/       the self-improvement loop's log of review findings and agent mistakes, and its rounds
 │   ├── notebooks/             Jupyter notebooks over the committed data, committed without outputs (label-eda/)
 │   └── reports/               gate reports, written by scripts
 │       └── labels/            data-quality, coverage, field evidence, label EDA digest and cross-check reports
-├── scripts/                   workspace checks: boundaries, no patch layer, this map, session links, dictionaries, stage contracts, promotion path, release suggestion
-├── tests/                     workspace tests, including those checks and the wiki generator
+├── scripts/                   workspace checks: boundaries, no patch layer, this map, session links, dictionaries, stage contracts, promotion path, release suggestion, the review-feedback log
+├── tests/                     workspace tests, including those checks, the wiki generator and the review-feedback log
 ├── knowledge/                 the wiki and its graph (rules: knowledge/_meta/SCHEMA.md)
 │   ├── sources/               one generated page per committed Markdown document
 │   ├── entities/              generated pages for packages, config areas and snapshots
@@ -219,6 +220,7 @@ mailroom-dojo/
 ├── .circleci/                 CI (CircleCI only) and the full session-link guard
 ├── .claude/                   agent rules, subagents, hooks and the project memory
 ├── .codeant/                  CodeAnt review rules (review.json). CodeRabbit's settings are .coderabbit.yaml
+├── .cursor/                   Cursor Bugbot's review rules (BUGBOT.md)
 └── .github/                   PR templates and the contributing guide
 ```
 

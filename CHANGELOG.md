@@ -34,6 +34,11 @@ Every notable change to this workspace, newest first. The format follows
   disagrees with a sorter run, as a free second opinion that is never a prompt input; its
   settings live in `config/intake-classifier.yaml`.
   ([#88](https://github.com/Exios66/mailroom-dojo/pull/88))
+- **governance:** A self-improvement loop for the review bots and the project memory: every
+  handled bot finding, bot silence and agent mistake gets a line in
+  `docs/review-feedback/observations.jsonl`, checked in `make test`; a weekly round reads the
+  digest and refines the bot rules, the reviewer's lessons and the memory (ADR-0023). Adds
+  Bugbot's rule file. ([#73](https://github.com/Exios66/mailroom-dojo/pull/73))
 - **common:** Stage contracts gain run-scope rules (legacy contract v2): an empty run is
   refused instead of reported clean, a document missing from the run header leaves the
   headline, and torn import lines and missing provenance in the header are warned about.
