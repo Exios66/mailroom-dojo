@@ -116,7 +116,7 @@ def test_training_is_deterministic_and_the_model_file_round_trips() -> None:
 
 
 def test_settings_and_model_are_hashable_and_their_class_weight_cannot_change() -> None:
-    """Regression (#100 review): ``class_weight`` was a dict inside frozen dataclasses, so the
+    """Regression (#103 review): ``class_weight`` was a dict inside frozen dataclasses, so the
     settings and the model were unhashable and the weighting could change in place. A mapping
     given on construction is stored as sorted ``(level, value)`` pairs, a later change to that
     mapping does not reach them, and the model file still holds a plain ``{level: value}`` map."""
