@@ -12,7 +12,8 @@ value, so it may hold capitals and spaces, but only letters, digits, ``_``, ``-`
 starting with a letter or digit, at most 64 characters (every subclass in the runbook-v2
 assignments fits). A subclass value of that shape reaches the reports as written.
 * Split assignments: ``--splits``, the committed runbook-v2 file by default, read by
-  :func:`mailroom_dojo.fit.read_splits`; the command hashes and parses one read of its bytes.
+  :func:`mailroom_dojo.fit.read_splits`; the command hashes and parses one read of its bytes,
+  as it does for every other input.
 * Settings: ``config/intake-classifier.yaml`` (:func:`read_settings`): the training settings and
   the cross-check's default confidence floor.
 
