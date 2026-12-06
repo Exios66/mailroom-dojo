@@ -177,7 +177,9 @@ email's header. The revision this workspace pins does not have them in the text:
   removed the header, so most messages' sender, recipients and date were not in the text a model
   reads.
 - Measured here (both revisions' `default` and `ground_truth` parquet, train and test): the same
-  3,302 `document_id`s; 1,000 rows differ (915 train, 85 test). In `default` only `doc_text`
+  3,302 `document_id`s; 1,000 rows differ (915 train, 85 test): the 977 correspondence
+  documents with no role and the 23 thread members. The 2 bundle and 8 stream rows are not
+  rows of these four shards, so they are not in that count. In `default` only `doc_text`
   changed; in `ground_truth` only `content_sha256`, `normalized_text_sha256` and, inside
   `gt_fields`, `token_estimate` (1,000 rows) and `context_window_band` (4 rows). No label value,
   presence, class, subclass, split, `group_role` or `matter_id` changed.
