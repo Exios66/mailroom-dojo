@@ -918,3 +918,41 @@ def test_a_failed_run_scope_error_rule_refuses_the_run_under_either_policy(tmp_p
         gate_run(load_contract(CONTRACT_PATH), header, [], policy=policy, vocabularies=VOCABULARIES)
     assert raised.value.code == "run_contract_failed", str(raised.value)
     assert "S0.run_has_documents" in str(raised.value)
+
+
+def test_a_contract_zeroed_document_with_an_unreadable_output_still_scores_zero(tmp_path):
+    """Regression (#106 review): a document that failed an output error rule is scored 0 whatever its
+    output blob holds. Before, an unreadable extraction was checked first, so the document left every
+    row and the run mean rose instead of counting its fields as 0."""
+    zeroed = DocSpec("zeroed unreadable", b"[1, 2]", class_confidence=1.5)
+    label = {"policy_number": Label("P", "gold")}
+    labels = Labels((base_labels().docs[0], Doc(zeroed.text, zeroed.doc_id, label)))
+    card = score(build_run(tmp_path, [A, zeroed]), labels)
+    doc = next(d for d in card.documents if d.doc_id == zeroed.doc_id)
+    assert (doc.bucket, doc.fields) == ("scored_zero_by_contract", (("policy_number", 0.0, "gold"),))
+
+
+def test_a_field_with_a_tier_but_no_status_takes_the_document_s_status(tmp_path, monkeypatch):
+    """Regression (#106 review): a scored field with a tier but no label status of its own (a marker
+    derived from the subclass) rests on the document's labels, so it takes their combined status. It
+    used to be recorded as ``mixed``, which turned an all-gold slice ``mixed``."""
+    import mailroom_dojo.runs.score as score_module
+
+    real = score_module.expected_values
+
+    def without_one_status(*args, **kwargs):
+        expected = real(*args, **kwargs)
+        statuses = {k: v for k, v in expected.field_status.items() if k != "claim_ref"}
+        return replace(expected, field_status=type(expected.field_status)(statuses))
+
+    gold = {"policy_number": Label("P-1", "gold"), "claim_ref": Label("C-9", "gold")}
+    monkeypatch.setattr(score_module, "expected_values", without_one_status)
+    card = score(build_run(tmp_path, [A]), Labels((Doc(A.text, A.doc_id, gold),)))
+    row = next(
+        r
+        for r in card.rows
+        if r.metric == "extraction_overall_score"
+        and r.slice == "trusted"
+        and r.measure.subject.doc_class is None
+    )
+    assert row.measure.label_status == "gold"

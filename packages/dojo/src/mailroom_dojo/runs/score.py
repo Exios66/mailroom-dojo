@@ -16,12 +16,13 @@ Issue #48. The flow, in order:
    ``unverified="flag"``; under ``refuse`` an unverified document raises
    :class:`~mailroom_dojo.labels_interface.UnverifiedDocumentError`); output unreadable (the
    extraction blob is gone, corrupt or not a JSON object: the record cannot say what the
-   model produced, so it is left out and counted); then scored, with no prediction (every
-   requested field 0) when the contract zeroed it, the final event is an error, or there is
-   no final event or no extraction. A scored document is scored on the effective schema of
-   its *labelled* class and subclass (``schemas.effective_schema``) with each field's tier
-   (``score_extraction(schema=..., expected_tiers=...)``); a schema the profile cannot score
-   (a placeholder, another class) raises and refuses the run.
+   model produced, so it is left out and counted, unless the contract zeroed it); then
+   scored, with no prediction (every requested field 0) when the contract zeroed it, the
+   final event is an error, or there is no final event or no extraction. A scored document is
+   scored on the effective schema of its *labelled* class and subclass
+   (``schemas.effective_schema``) with each field's tier (``score_extraction(schema=...,
+   expected_tiers=...)``); a schema the profile cannot score (a placeholder, another class)
+   raises and refuses the run.
 4. **Rows, per slice, never pooled** (ADR-0026). A document's value on a slice is the mean of
    its scored fields on that slice (trusted: gold and ground truth; silver: silver); a run or
    class value is the mean of those document values over the documents that have at least
@@ -369,7 +370,8 @@ def score_run(
                 )
             )
             continue
-        if outcome.state == "unreadable":
+        # A contract-zeroed document scores 0 whatever its output holds, so it never leaves the rows here.
+        if outcome.state == "unreadable" and doc_id not in gate.zeroed:
             results.append(
                 DocumentResult(
                     doc_id,
@@ -396,8 +398,12 @@ def score_run(
         schemas_used.add((schema.id, schema.hash))
         tiers = result.field_tiers or {}
         doc_fields = tuple(sorted((name, score, tiers[name]) for name, score in result.field_scores.items()))
+        # A field with a tier but no status of its own (a marker derived from the subclass) rests on
+        # the document's labels, so it takes their combined status; "mixed" only when there is none.
+        own = tuple(expected.field_status.values())
+        doc_status = combined_label_status(own) if own else "mixed"
         for name, score, tier in doc_fields:
-            status = expected.field_status.get(name, "mixed")
+            status = expected.field_status.get(name, doc_status)
             scored.append(_ScoredField(doc_id, expected.class_key, name, score, tier, status))
         results.append(
             DocumentResult(
