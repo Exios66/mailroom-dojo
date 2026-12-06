@@ -15,6 +15,7 @@ import shlex
 import shutil
 import stat
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -334,7 +335,7 @@ def fake_grep(tmp_path: Path) -> dict[str, str]:
     bin_dir.mkdir()
     fake = bin_dir / "grep"
     fake.write_text(
-        "#!/usr/bin/env python3\n"
+        f"#!{sys.executable}\n"  # never python3 from PATH: a pyenv shim there runs grep
         "import subprocess, sys\n"
         "data = sys.stdin.buffer.read()\n"
         f"if {SCAN_FAIL.encode()!r} in data:\n"
@@ -344,6 +345,55 @@ def fake_grep(tmp_path: Path) -> dict[str, str]:
     )
     fake.chmod(fake.stat().st_mode | stat.S_IXUSR)
     return {"PATH": f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"}
+
+
+def python_shim(tmp_path: Path) -> tuple[Path, Path]:
+    """A ``python3`` and ``python`` that, like pyenv's shims, run ``grep`` before they exec; they
+    log every start."""
+    shim_dir = tmp_path / "shimbin"
+    shim_dir.mkdir()
+    marker = tmp_path / "python-on-path.log"
+    shim = shim_dir / "python3"
+    shim.write_text(
+        "#!/bin/bash\n"
+        "depth=$(( ${SHIM_DEPTH:-0} + 1 )); export SHIM_DEPTH=$depth\n"
+        f'echo "$depth" >> {shlex.quote(str(marker))}\n'
+        'if [ "$depth" -gt 1 ]; then exit 97; fi  # stop the loop the real shim would run forever\n'
+        "echo x | grep -q x\n"
+        f'exec {shlex.quote(sys.executable)} "$@"\n',
+        encoding="utf-8",
+    )
+    shim.chmod(shim.stat().st_mode | stat.S_IXUSR)
+    (shim_dir / "python").symlink_to(shim)
+    return shim_dir, marker
+
+
+def test_fake_tools_never_resolve_python_through_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression: on CircleCI ``python3`` is a pyenv shim that runs ``grep``, so a fake ``grep``
+    started by ``#!/usr/bin/env python3`` re-entered itself and the governance step hung until
+    the lint job timed out. The fakes must run on this interpreter, not the one on PATH."""
+    shim_dir, marker = python_shim(tmp_path)
+    (tmp_path / "g").mkdir()
+    (tmp_path / "c").mkdir()
+    monkeypatch.setenv("PATH", f"{shim_dir}{os.pathsep}{os.environ.get('PATH', '')}")
+    grep_env = {**os.environ, **fake_grep(tmp_path / "g")}
+    curl_env = {**os.environ, **stub_curl(tmp_path / "c", {"7": {"title": "t", "body": ""}})}
+    grep = shutil.which("grep", path=grep_env["PATH"])
+    curl = shutil.which("curl", path=curl_env["PATH"])
+    assert grep and curl
+    found = subprocess.run([grep, "x"], input="x\n", env=grep_env, capture_output=True, text=True, timeout=60)
+    served = subprocess.run(
+        [curl, "https://api.github.com/repos/o/r/pulls/7"],
+        env=curl_env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert (found.returncode, found.stdout) == (0, "x\n")
+    assert served.returncode == 0 and json.loads(served.stdout)["title"] == "t"
+    assert not marker.exists(), "a fake tool started python3 from PATH"
 
 
 def test_grep_error_on_a_commit_message_fails_and_names_the_commit(repo: Repo, tmp_path: Path) -> None:
@@ -418,7 +468,7 @@ def stub_curl(tmp_path: Path, responses: dict[str, object]) -> dict[str, str]:
     calls = tmp_path / "curl-calls.jsonl"
     fake = bin_dir / "curl"
     fake.write_text(
-        "#!/usr/bin/env python3\n"
+        f"#!{sys.executable}\n"  # never python3 from PATH: a pyenv shim there runs grep
         "import json, sys\n"
         f"responses = json.load(open({str(data)!r}, encoding='utf-8'))\n"
         "args = sys.argv[1:]\n"
