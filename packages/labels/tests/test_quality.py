@@ -109,16 +109,17 @@ TEST_ROLES = parse_document_roles(
 )
 
 
-def routed(root: Path, rows: list[tuple[str, str | None, str | None]]) -> list[Path]:
-    """A hub/v2 snapshot of new letters, each ``(document_id, group_role, matter_id)``."""
+def routed(root: Path, rows: list[tuple[str, ...]]) -> list[Path]:
+    """A hub/v2 snapshot of new letters, each ``(document_id, group_role, matter_id)``, with
+    an optional fourth item for the source corpus (``example/generator`` when left out)."""
     hub_rows = [
         {
-            **hub_row(doc, fields={}),
-            "source_corpus": "example/generator",
-            "group_role": role,
-            "matter_id": matter,
+            **hub_row(row[0], fields={}),
+            "source_corpus": row[3] if len(row) > 3 else "example/generator",
+            "group_role": row[1],
+            "matter_id": row[2],
         }
-        for doc, role, matter in rows
+        for row in rows
     ]
     return [
         make_snapshot(
@@ -411,6 +412,14 @@ EXPECTED_SEVERITY = {
     "unknown_group_role": "error",
     "package_beside_its_documents": "error",
 }
+
+
+def test_a_matter_belongs_to_its_source_corpus(tmp_path: Path) -> None:
+    """Two corpora may reuse a matter id: a package beside a document of another corpus with the
+    same id is not beside its own documents (review of S2)."""
+    rows = [("D7", "bundle", "M-7", "example/generator"), ("D8", "form", "M-7", "example/hub")]
+    report, _ = check_dirs([*standard_set(tmp_path), *routed(tmp_path, rows)], profile(), TEST_ROLES)
+    assert report.findings == ()
 
 
 def test_severity_table_matches_the_gate_contract() -> None:

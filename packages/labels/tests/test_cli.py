@@ -8,6 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
 from labels_testkit import PROFILE_PATH, make_snapshot, near_gold_row, review_row
@@ -137,9 +138,13 @@ def test_real_process_exit_codes(tmp_path: Path, snapshot_dirs) -> None:
     assert "manifest_mismatch" in broken.stdout
 
 
-def test_verify_reads_document_roles_and_refuses_a_bad_roles_file(tmp_path: Path, snapshot_dirs) -> None:
-    """``--document-roles`` turns a listed role into its group (a claim-level letter passes),
-    an unlisted one into ``unknown_group_role``; a broken roles file exits 2, never a default."""
+@pytest.mark.parametrize("command", ["verify", "coverage"])
+def test_verify_reads_document_roles_and_refuses_a_bad_roles_file(
+    tmp_path: Path, snapshot_dirs, command: str
+) -> None:
+    """``verify`` and ``coverage`` with ``--document-roles`` turn a listed role into its group
+    (a claim-level letter passes), an unlisted one into ``unknown_group_role``; a broken roles
+    file exits 2, never a default."""
     from labels_testkit import hub_row
     from mailroom_labels.layers import CURRENT_LAYER_SCHEMA
 
@@ -156,7 +161,9 @@ def test_verify_reads_document_roles_and_refuses_a_bad_roles_file(tmp_path: Path
         snapshot_id="hub-routed",
         layer_schema=CURRENT_LAYER_SCHEMA["hub"],
     )
-    verify = ("verify", "--profile", PROFILE_PATH, *snapshot_dirs, routed)
+    reports = ("--json-out", tmp_path / "c.json", "--md-out", tmp_path / "c.md")
+    outputs = reports if command == "coverage" else ()
+    verify = (command, "--profile", PROFILE_PATH, *outputs, *snapshot_dirs, routed)
     with_roles = runner.invoke(app, args(*verify, "--document-roles", roles))
     assert with_roles.exit_code == 0, with_roles.output
     without = runner.invoke(app, args(*verify))

@@ -3,6 +3,8 @@ refusals that keep a misconfigured file from reading an attachment as claim-leve
 
 from __future__ import annotations
 
+import copy
+import pickle
 from pathlib import Path
 
 import pytest
@@ -11,6 +13,7 @@ from mailroom_labels.document_roles import (
     DOCUMENT_ROLES_SCHEMA,
     NO_DOCUMENT_ROLES,
     STANDALONE_GROUP,
+    DocumentRoles,
     load_document_roles,
     parse_document_roles,
 )
@@ -27,8 +30,7 @@ def config(**classes: object) -> dict[str, object]:
 def test_the_committed_roles_route_a_claim_file_by_group() -> None:
     """The client's file reads: a claim form speaks for the claim, a police report is an
     attachment, a claim file is a package, and no token of another class is borrowed. The
-    Hub's own role (23 email thread members) reads as speaking for itself, so a re-import of
-    the Hub through the v2 importer passes the gate."""
+    Hub's own role (23 email thread members) reads as speaking for itself."""
     roles = load_document_roles(COMMITTED)
     assert roles.group_of("insurance_claim", "claim_form") == "claim_level"
     assert roles.group_of("insurance_claim", "police_report") == "attachment"
@@ -95,3 +97,18 @@ def test_an_unreadable_file_is_refused(tmp_path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8")
     with pytest.raises(ConfigError):
         load_document_roles(path)
+
+
+def test_roles_are_read_only_and_survive_a_copy(tmp_path: Path) -> None:
+    """The shared default cannot be changed in place (it is every caller's default argument),
+    and parsed roles pickle and deep-copy to equal roles (review of S2)."""
+    with pytest.raises(TypeError):
+        NO_DOCUMENT_ROLES.groups["letter"] = {"form": "claim_level"}  # type: ignore[index]
+    assert NO_DOCUMENT_ROLES.group_of("letter", "form") is None
+    built = DocumentRoles({"letter": {"form": "claim_level"}})
+    with pytest.raises(TypeError):
+        built.groups["letter"]["form"] = "package"  # type: ignore[index]
+    roles = load_document_roles(COMMITTED)
+    for twin in (pickle.loads(pickle.dumps(roles)), copy.deepcopy(roles)):
+        assert twin == roles
+        assert twin.group_of("insurance_claim", "claim_file") == "package"

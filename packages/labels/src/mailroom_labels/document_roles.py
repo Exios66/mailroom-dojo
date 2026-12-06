@@ -56,6 +56,23 @@ class DocumentRoles:
 
     groups: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
 
+    def __post_init__(self) -> None:
+        # Frozen all the way down: the empty default is every caller's default argument.
+        frozen = {cls: MappingProxyType(dict(roles)) for cls, roles in self.groups.items()}
+        object.__setattr__(self, "groups", MappingProxyType(frozen))
+
+    def __reduce__(self) -> tuple[type[DocumentRoles], tuple[dict[str, dict[str, str]]]]:
+        # A read-only mapping cannot be pickled; rebuild from plain dicts.
+        return (DocumentRoles, ({cls: dict(roles) for cls, roles in self.groups.items()},))
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, DocumentRoles):
+            return NotImplemented
+        return {c: dict(r) for c, r in self.groups.items()} == {c: dict(r) for c, r in other.groups.items()}
+
+    def __hash__(self) -> int:
+        return hash(tuple(sorted((c, tuple(sorted(r.items()))) for c, r in self.groups.items())))
+
     def group_of(self, doc_class: str, role: str | None) -> str | None:
         """The group of ``role`` in ``doc_class``: ``STANDALONE_GROUP`` for no role, ``None``
         for a token the configuration does not list for that class."""
@@ -111,7 +128,7 @@ def parse_document_roles(raw: object, path: Path | None = None) -> DocumentRoles
         groups[cls] = roles
     if problems:
         raise ConfigError(path, problems)
-    return DocumentRoles(MappingProxyType({c: MappingProxyType(r) for c, r in groups.items()}))
+    return DocumentRoles(groups)
 
 
 def load_document_roles(path: Path | str) -> DocumentRoles:

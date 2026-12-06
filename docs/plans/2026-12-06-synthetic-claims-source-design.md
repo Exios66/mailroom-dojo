@@ -133,8 +133,11 @@ corpora). Its 1,100 insurance claims come from four of them: CMS DE-SynPUF 600 (
 inpatient, outpatient, pde), a synthetic insurance dataset 200 (property), a motor claims dataset
 150 and INSURBIAS 150 (auto), so a synthetic insurance corpus is already ground truth in the Hub.
 `group_role` is empty on 3,279 rows and `correspondence` on 23 emails, which share 9 `matter_id`s
-(email threads). The S1 importer copies these, so the next Hub import (3.8) carries them; S2 lists
-`correspondence` as a claim-level role of its class so those 23 pass the gate.
+(email threads). The S1 importer copies these, so the next Hub import (3.8) carries them. S2 lists
+`correspondence` as a claim-level role of its class, so those 23 pass `verify` and `coverage` run
+with `--document-roles`. Every other reader of a label set (the field evidence report, schema
+derivation, the EDA and `labels_report.py`) loads it without a roles file and would fail them as
+`unknown_group_role`; R0 wires the client's roles file into those readers first (3.8, step 0).
 
 ### 3.5 Splits (step S5)
 
@@ -181,6 +184,12 @@ email's header. The revision this workspace pins does not have them in the text:
 
 So **R0 re-pins the Hub at `cb1e8c98`** (or at a tag the dataset's maintainers put on it):
 
+0. **Every reader takes the roles file.** The field evidence report and derivation
+   (`evidence_from_files`), the EDA loader and `labels_report.py` read the client's
+   `document-roles.yaml`, as `verify` and `coverage` do with `--document-roles`, with a test that a
+   v2 Hub row carrying `correspondence` loads in each. Without this the re-import fails every one
+   of them on the 23 thread members. This changes what the evidence report reads, so it lands with
+   the cascade in step 3.
 1. `import-hub` at the new revision into a new snapshot `hub-cb1e8c98` (a committed snapshot is
    never edited), a new pins entry in `hub-revisions.yaml`, and `profile.yaml` rebuilt for the
    new revision and shard hashes. The split assignments stay valid (same ids); their manifest
@@ -246,7 +255,7 @@ counted in a bucket of their own, as `heldout-retired` documents are.
 | Step | What | Tracker | Depends on | State |
 |:--|:--|:--|:--|:--|
 | S1 | Hub layer v2: `source_corpus`, `group_role`, `matter_id` on the corpus index; v1 upgrades with nulls | #21 (this claim) | none | **Built on this branch** |
-| R0 | Re-pin the Hub at the header revision `cb1e8c98`: new Hub snapshot, pins, profile; overlay labels on the 1,000 emails by question 5; lineages re-derived | #25 (snapshot), #21 (round) | question 5 | not started |
+| R0 | Re-pin the Hub at the header revision `cb1e8c98`: every label-set reader takes the roles file; new Hub snapshot, pins, profile; overlay labels on the 1,000 emails by question 5; lineages re-derived | #25 (snapshot), #21 (round) | question 5 | not started |
 | S2 | `document-roles.yaml` per client; `unknown_group_role` and `package_beside_its_documents` quality checks; `--document-roles` on `verify` and `coverage` | #25 | S1 | **Built on the stacked branch** (evidence and the Dojo read the groups in S4 and S6) |
 | S3 | Labels profile for the synthetic source (subclasses), a pins file, `import-hub` for the synthetic repository, documents and packages as separate snapshots | #25 | S2; a released dataset revision | not started |
 | S4 | Schema round: six subclass tokens in `scoring.yaml` (with the regression test), core evidence on claim-level roles, per-source evidence columns, lineages re-derived; liability's family | #21 | S3, S5 | not started |

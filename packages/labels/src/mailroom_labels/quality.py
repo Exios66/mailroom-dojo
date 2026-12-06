@@ -454,7 +454,8 @@ def _text_unverified_owners(snapshots: Sequence[LabelSnapshot]) -> dict[str, str
 def _check_document_roles(index: Mapping[str, CorpusEntry], roles: DocumentRoles, out: _Once) -> None:
     """Every role is one the client lists for its class; no package shares its matter with
     another document of the set (ADR-0027)."""
-    by_matter: dict[str, list[tuple[CorpusEntry, str | None]]] = defaultdict(list)
+    # A matter id is only unique within its source corpus.
+    by_matter: dict[tuple[str, str], list[tuple[CorpusEntry, str | None]]] = defaultdict(list)
     for entry in sorted(index.values(), key=lambda e: e.document_id):
         group = roles.group_of(entry.doc_class, entry.group_role)
         if group is None:
@@ -468,8 +469,8 @@ def _check_document_roles(index: Mapping[str, CorpusEntry], roles: DocumentRoles
                 ("unknown_group_role", entry.document_id),
             )
         if entry.matter_id is not None:
-            by_matter[entry.matter_id].append((entry, group))
-    for matter, members in sorted(by_matter.items()):
+            by_matter[(entry.source_corpus or "", entry.matter_id)].append((entry, group))
+    for (_, matter), members in sorted(by_matter.items()):
         packages = [e for e, g in members if g == "package"]
         others = len(members) - len(packages)
         if not packages or not others:
