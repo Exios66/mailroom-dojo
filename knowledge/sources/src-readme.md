@@ -15,12 +15,13 @@ repo_path: README.md
 
 # mailroom-dojo
 
-Repository path: `README.md` (at `bb8414b`).
+Repository path: `README.md` (at `e58e3018`).
 
 First paragraph: The workspace for the lean Mailroom rewrite: installable packages built around one append-only, hash-chained run record. Every package lives under `packages/`: `packages/record/` (`mailroom_record`: the run record and its blob store), `packages/labels/` (`mailroom_labels`: label snapshots, precedence, the quality gate and coverage), `packages/desk/` (`mailroom_desk`: the human review desk), and the shared libraries `packages/common/` and `packages/dictionaries/`.
 
 ## Links (evidence in the repository)
 
+- [[cfg-release]] (backticked repo path)
 - [[pkg-common]] (backticked repo path, names the package)
 - [[pkg-desk]] (backticked repo path, names the package)
 - [[pkg-dictionaries]] (backticked repo path, names the package)
@@ -40,7 +41,9 @@ First paragraph: The workspace for the lean Mailroom rewrite: installable packag
 - [[req-r8]] (requirement reference)
 - [[req-r9]] (requirement reference)
 - [[src-adr-0014-no-patch-layer]] (mentions ADR-0014)
+- [[src-adr-0024-semantic-versioning-and-a-changelog]] (mentions ADR-0024)
 - [[src-agents]] (backticked repo path)
+- [[src-changelog]] (backticked repo path)
 - [[src-claude-rules-file-organization]] (backticked repo path)
 - [[src-claude-rules-wiki-upkeep]] (backticked repo path)
 - [[src-packages-common-readme]] (backticked repo path, markdown link)
