@@ -4,12 +4,12 @@ The `mailroom_dojo` package: the pure scoring layers of the Mailroom Dojo, drive
 per-client **scoring profile**. It decides what "correct" means for one extracted field,
 one label or one document class. It holds no global state, reads no environment
 variable or clock, and opens no network connection. It imports `mailroom_common` (the
-threshold registry, strict YAML and JSON Lines, hashing), may import `mailroom_record` and
-`mailroom_labels` (the label interface is structural, so no import is needed today), and
-imports nothing from any engine or from `llm_dojo_scoring`.
+threshold registry, strict YAML and JSON Lines, hashing) and `mailroom_record` (read only, by
+`runs/record_reader.py` alone), may import `mailroom_labels` (the label interface is structural,
+so no import is needed today), and imports nothing from any engine or from `llm_dojo_scoring`.
 
 ```bash
-.venv/bin/pip install -e packages/common -e "packages/dojo[dev]"
+.venv/bin/pip install -e packages/common -e packages/record -e "packages/dojo[dev]"
 .venv/bin/python -m pytest packages/dojo/tests -q -n 4
 ```
 
@@ -42,6 +42,7 @@ imports nothing from any engine or from `llm_dojo_scoring`.
 | `fit.py` | `read_fit_rows`, `read_splits` (the split assignments every row is checked against), `fit`, `write_fitted` and `write_text_atomic` (fsynced temporary file, then a rename), `check` (moved inputs and a hand-edited body): from the registry, a rows file and the split assignments to the fitted document (see "The threshold fit" below). |
 | `fit_report.py` | `render_report`: the fitted document as a markdown report (provisional banner, class tables, projections, binding and breached review ceilings, sweep tables); no document id or text. |
 | `cli.py` | the `mailroom-dojo` console script: `mailroom-dojo fit` and `fit --check`. |
+| `runs/` | `score_run(run, labels, profile, schemas, table, *, pins, contract=None, vocabularies=None, contract_policy="exclude", unverified="refuse", check_evidence=False, selectors=LEGACY_SELECTORS)` scores one sealed run from the record into a frozen `Scorecard` (issue #48). `open_sealed_run(log, blobs, run_id)` (`record_reader.py`, the only Dojo module that imports `mailroom_record`) runs `verify_run` and refuses an unsealed, pruned or damaged run, then exposes the events up to the last seal only. The stage-contract gate (`contracts_gate.py`) leaves documents that fail an integrity error rule out of every row and scores those that fail an output error rule 0 (`exclude`), or refuses the run (`refuse`); with no contract the scorecard says contracts not checked. Run-scope contract rules (#96) are not on this branch yet: once #96 is merged in, a failed run-scope error rule refuses the run. `outcomes.py` reads each document's final extraction and predicted class through `OutcomeSelectors` (`LEGACY_SELECTORS`: the record importer's shape). Each document is scored on the effective schema of its labelled class with label tiers, and rows (`ScoreRow`) are keyed by slice (trusted: gold and ground truth; silver), never pooled: `extraction_overall_score` (run and per class) and `per_field_scores`; `accuracy` and `f1_macro` are missing until class labels carry a tier (`score.CLASS_LABEL_TIER`). `DocumentCounts` puts every document in one bucket and refuses buckets that do not sum to the run; `ScorecardProvenance` names the run and seal hashes, the snapshot, schemas, profile, metric table and contract; `Scorecard.headline(table)` shows the trusted slice only; `inputs_hash` and `scorecard_hash` are canonical JSON hashes. Refusals are named in `errors.py` (`ScoreRunRefused` and its `code`). |
 | `labels_interface/` | structural Protocols (`LabelSource`, `ExpectedDocument`, `PresenceExpectation`) meant to match the labels package's shapes (tested with stand-ins; not yet checked against `mailroom_labels`, where `doc_class` and `content_sha256` may be None), `expected_values(...)` (keeps scorable fields only, with each field's status and tier; refuses or flags unverified documents), and `hub_rows.py`, a reference adapter for Hub rows that is meant to move to `mailroom_labels`. |
 
 ## The scoring profile
