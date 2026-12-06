@@ -313,6 +313,11 @@ The full flow is `.claude/rules/pr-flow.md`. The points that matter most:
   (`.github/PULL_REQUEST_TEMPLATE/promotion.md`) with the whole gate re-run on the merged
   result; a hotfix goes to `main` only with the owner's `hotfix` label and is merged back.
   The steps are in `.claude/rules/promotion-flow.md`.
+- **Changelog and versions (ADR-0024):** every PR adds one line under `## [Unreleased]`
+  in `CHANGELOG.md` (Keep a Changelog groups, area in bold, the PR link). Releases are
+  semantic versions tagged `vX.Y.Z`; `make release-check` suggests when one is due and
+  which bump, and lists merged PRs the changelog misses. Release steps:
+  `.claude/rules/promotion-flow.md`.
 - **Review bots** may re-wrap the description under their own heading and append a
   section inviting bot commands. Overwrite from your scratch file again before merging,
   and never reply to a bot by comment.
@@ -411,6 +416,9 @@ account. `.circleci/config.yml` is on `main` (since #2). Its `checks` workflow r
 - `lint` also runs the governance tests (`tools/governance/tests`).
 - `no-session-links`: `bash .circleci/check_no_session_links.sh`, the full guard (below):
   commits, PR titles and descriptions, and tracked files.
+- `release-suggest`: `python3 scripts/suggest_release.py --check-changelog`, a notice that
+  never fails the build: it prints the changes since the last release tag, the suggested
+  next version once a threshold is met, and any merged PR the changelog misses (ADR-0024).
 - `promotion-path`: `scripts/check_promotion_path.py --from-circleci` fails a PR into
   `main` that does not come from `staging` (or carry the owner's `hotfix` label), and a PR
   into `staging` that does not come from `develop` or `main` (ADR-0021). It passes
@@ -558,10 +566,11 @@ folder (`.claude/`, `.github/`, `.circleci/`, `tools/governance/`).
 | `.claude/rules/test-suite-upkeep.md` | The bar a test must meet, and the regular suite review for speed, effectiveness and bloat. |
 | `.claude/rules/file-organization.md` | Where each kind of file goes, names, READMEs, moves, and the regular tidy review. |
 | `.claude/rules/wiki-upkeep.md` | The knowledge wiki as the first resource reference; its regular check and repairs. |
-| `.claude/rules/label-work.md` | Label tiers, the gold gate, never reading the held-out split, what stays out of the public repository, and the tracking issues. |
+| `.claude/rules/label-work.md` | Label tiers, the gold gate, never reading the held-out split (one named exception), what stays out of the public repository, and the tracking issues. |
 | `.claude/rules/roadmap-trackers.md` | The roadmap trackers (#21, #25, #52, #37) and the evidence map #45: read the tracker and its live-work table first, claim a step before starting it, record shipped work with its evidence. |
 | `.claude/rules/parallel-work.md` | Working beside other agents: who owns a step, open-PR and file-overlap checks, and the files that conflict most. |
 | `.claude/rules/promotion-flow.md` | The develop, staging and main pipeline (ADR-0021): base branches, promotion and release steps, hotfixes, the exempt footer line. |
+| `.claude/rules/review-feedback.md` | The self-improvement loop: log bot findings, bot silences and agent mistakes; a regular round refines the bot rules, reviewer lessons and project memory (ADR-0023). |
 | `.claude/agents/implementer.md` | Opus subagent for heavy lifting. |
 | `.claude/agents/scoped-worker.md` | Sonnet subagent (effort high) for tightly scoped tasks. |
 | `.claude/agents/runner.md` | Haiku subagent for fetches, commands and mechanical edits. |
@@ -577,6 +586,7 @@ folder (`.claude/`, `.github/`, `.circleci/`, `tools/governance/`).
 | `.github/CONTRIBUTING.md` | One-page PR guidance. |
 | `.coderabbit.yaml` | CodeRabbit settings: path rules from this file, generated files filtered out, summary kept out of the PR description, no commits or chat replies from the bot. |
 | `.codeant/review.json` | CodeAnt custom review rules drawn from CLAUDE.md's hard rules and this manual (boundaries, configuration, record, scoring, tests, public-repository hygiene). |
+| `.cursor/BUGBOT.md` | Cursor Bugbot's rules: where to look hardest (logic that moves a number), what is not a finding. Refined by the review-feedback round. |
 | `.circleci/check_no_session_links.sh` | The session-link guard (section 12). |
 | `tools/governance/README.md` | What the governance tests cover and how to run them. |
 | `tools/governance/tests/` | Tests for the guard and both hooks, on real temporary git repositories. |
@@ -649,7 +659,7 @@ included.
 | Where a thread stopped | `docs/handoff/`, and the "Hand-off" section of its PR |
 | Every gate command | `make help` (`make check` runs them in CI order) |
 | Label snapshots and their manifests | `labels/README.md` |
-| Review bots | `.coderabbit.yaml`, `.codeant/review.json` (section 14) |
+| Review bots | `.coderabbit.yaml`, `.codeant/review.json`, `.cursor/BUGBOT.md` (section 14); their findings over time in `docs/review-feedback/` (`.claude/rules/review-feedback.md`) |
 
 From `local-mailroom-sandbox`, read-only (never patch it from here; section 13): its
 near-gold labeling playbook (`docs/gold-labels/NEAR_GOLD_PLAYBOOK.md`) and the

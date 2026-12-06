@@ -9,6 +9,20 @@ in the split assignments: a missing one is an error (``ConfigError``), never a s
 member of a set (``SplitAssignments.is_retired``: the sandbox's spent held-out documents) is
 counted under its own bucket ``<set>-retired`` (one of the report's ``sets``), never in its set.
 
+**Pooled counts leave some sets out.** A document in a set named by ``pooled_exclude_sets`` (the
+evidence rules' key of that name: ``heldout`` and ``heldout-retired`` for the committed client,
+the owner's answer of 2026-12-04 that the evidence rules count only ``pool``, ``calibration``
+and ``dev``) adds to the per-set columns (``*_by_set``, ``valued_by_set_by_tier``) and to the
+document counts only. It never adds to the pooled ``labelled``, ``valued``,
+``labelled_by_tier``, ``valued_by_tier``, the value counts behind ``dominant_share`` and
+``within_subclass_dominant_share``: those are what the evidence rules and the schema derivation
+read as "pooled". The document counts (``verified_documents``, ``documents``) keep every set,
+beside their ``*_by_set`` split; the readers size their bars and the family member eligibility on
+the pooled sets' documents by leaving the excluded sets' ``documents_by_set`` out
+(``evidence_rules.pooled_documents``). The replication check on the held-out set
+(``schema_families.heldout_failing``) reads that set's own columns, which stay. The report lists
+the excluded sets (``pooled_exclude_sets``).
+
 Per field (of each class the profile defines):
 
 - ``type``: the client profile's type; ``scoring_type``: the scoring profile's type, or None
@@ -16,13 +30,15 @@ Per field (of each class the profile defines):
   exist);
 - ``scope``: ``class`` when the scoring profile offers the field on every subclass, else
   ``subclass``, with ``offered_by`` naming the subclasses that offer it;
-- ``labelled``: verified documents whose resolved label of the field is scorable (populated or
-  a documented absence) and in a counted tier; ``valued``: of those, the ones whose value is
-  populated and non-empty; each also per set (``*_by_set``) and per tier (``*_by_tier``, every
-  tier, counted or not, so a reader sees which tiers a count rests on), and ``valued`` per set
-  and tier (``valued_by_set_by_tier``, every tier too);
-- ``dominant_share``: the share of the most common value among the labelled documents, an
-  empty value (absent, ``""``, ``[]``, ``{}``) being one value; no minimum count. The value
+- ``labelled``: verified documents outside the excluded sets whose resolved label of the field
+  is scorable (populated or a documented absence) and in a counted tier; ``valued``: of those,
+  the ones whose value is populated and non-empty; each also per set (``*_by_set``, every set,
+  excluded ones included) and per tier (``*_by_tier``, every tier, counted or not, so a reader
+  sees which tiers a count rests on; excluded sets left out, as for the pooled count), and
+  ``valued`` per set and tier (``valued_by_set_by_tier``, every set and every tier);
+- ``dominant_share``: the share of the most common value among the labelled documents (pooled:
+  excluded sets left out), an empty value (absent, ``""``, ``[]``, ``{}``) being one value; no
+  minimum count. The value
   itself is printed only as its token (type, size, short sha256), never as text;
 - ``within_subclass_dominant_share`` (class-scoped fields): the document-weighted mean over
   subclasses of each subclass's dominant share, that is how far the subclass alone predicts
@@ -52,6 +68,7 @@ from typing import Any
 import yaml
 
 from mailroom_labels.errors import ConfigError
+from mailroom_labels.evidence_rules import pooled_documents
 from mailroom_labels.models import TIERS, DocumentLabels
 from mailroom_labels.profile import ClientProfile, load_unique_yaml
 from mailroom_labels.splits import RETIRED_SUFFIX, SplitAssignments, load_splits
@@ -177,16 +194,21 @@ class _Tally:
         self.values: Counter[str] = Counter()
         self.example: dict[str, Any] = {}
 
-    def add(self, set_name: str, tier: str, value: Any, valued: bool, counted: bool) -> None:
+    def add(self, set_name: str, tier: str, value: Any, valued: bool, counted: bool, pooled: bool) -> None:
+        """Count one label. ``counted``: its tier is counted; ``pooled``: its set is not one of
+        the excluded sets, so it adds to the pooled and per-tier counts as well as its set's."""
+        self.valued_by_set_by_tier[set_name][tier] += valued
+        if counted:
+            self.labelled_by_set[set_name] += 1
+            self.valued_by_set[set_name] += valued
+        if not pooled:
+            return
         self.labelled_by_tier[tier] += 1
         self.valued_by_tier[tier] += valued
-        self.valued_by_set_by_tier[set_name][tier] += valued
         if not counted:
             return
         self.labelled += 1
         self.valued += valued
-        self.labelled_by_set[set_name] += 1
-        self.valued_by_set[set_name] += valued
         key = _value_key(value)
         self.values[key] += 1
         self.example.setdefault(key, None if key == _EMPTY_KEY else value)
@@ -204,6 +226,7 @@ def field_evidence(
     splits: SplitAssignments,
     scoring_fields: Mapping[str, Mapping[str, ScoringField]],
     *,
+    pooled_exclude_sets: Sequence[str],
     counted_tiers: Sequence[str] = TIERS,
     header: Mapping[str, Any] | None = None,
     subclass_names: SubclassNames | None = None,
@@ -211,7 +234,9 @@ def field_evidence(
     """The field evidence report as a JSON-safe dict (see the module docstring). ``header`` is
     copied into the report as given (the label set's and the split's identities and hashes).
     With ``subclass_names``, documents are counted under their subclass's schema name
-    (``mailroom_labels.subclass_names``), not the dataset's."""
+    (``mailroom_labels.subclass_names``), not the dataset's. ``pooled_exclude_sets`` (required,
+    from the evidence rules; empty pools every set) names the sets left out of the pooled
+    counts; each must be a set of the split or its ``<set>-retired`` bucket (``ConfigError``)."""
     names = subclass_names or SubclassNames()
     unknown = sorted(set(counted_tiers) - set(TIERS))
     if unknown or not counted_tiers:
@@ -220,6 +245,13 @@ def field_evidence(
     # A retired member keeps its set in the split but is counted apart from it, under
     # ``<set>-retired``, as the sandbox leaves it out of its set's draw.
     sets = tuple(sorted({*splits.sets, *(f"{s}{RETIRED_SUFFIX}" for s in splits.retired())}))
+    known = {*splits.sets, *(f"{s}{RETIRED_SUFFIX}" for s in splits.sets)}
+    bad = [s for s in pooled_exclude_sets if s not in known]
+    if bad:
+        raise ConfigError(
+            None, [f"pooled_exclude_sets: {s!r} is not a set of split {splits.split_id!r}" for s in bad]
+        )
+    excluded = frozenset(pooled_exclude_sets)
     docs = sorted(documents, key=lambda d: d.document_id)
     missing = [d.document_id for d in docs if splits.set_of(d.document_id) is None]
     if missing:
@@ -261,8 +293,9 @@ def field_evidence(
             label = doc.fields[name]
             valued = label.presence == "populated" and not is_empty_value(label.value)
             is_counted = label.tier in counted
-            row["tallies"][name].add(set_name, label.tier, label.value, valued, is_counted)
-            row["sub_tallies"][name][sub].add(set_name, label.tier, label.value, valued, is_counted)
+            pooled = set_name not in excluded
+            row["tallies"][name].add(set_name, label.tier, label.value, valued, is_counted, pooled)
+            row["sub_tallies"][name][sub].add(set_name, label.tier, label.value, valued, is_counted, pooled)
 
     classes: dict[str, Any] = {}
     for cls, row in per_class.items():
@@ -334,6 +367,7 @@ def field_evidence(
         "client": profile.client,
         **dict(header or {}),
         "counted_tiers": [t for t in TIERS if t in counted],
+        "pooled_exclude_sets": sorted(excluded),
         "sets": list(sets),
         "classes": classes,
     }
@@ -387,6 +421,7 @@ def evidence_from_files(
     labels_root: Path | str,
     splits: Path | str,
     scoring: Path | str,
+    pooled_exclude_sets: Sequence[str],
     counted_tiers: Sequence[str] = TIERS,
     subclass_names: Path | str | None = None,
 ) -> dict[str, Any]:
@@ -394,7 +429,8 @@ def evidence_from_files(
     warning), the split and the scoring profile, and return ``field_evidence`` with a header
     naming each input by id and hash: the label set's snapshots and their manifest hashes, the
     split's manifest hash, the profile's and scoring profile's sha256 and, with
-    ``subclass_names``, that file's (documents are then counted by schema subclass name)."""
+    ``subclass_names``, that file's (documents are then counted by schema subclass name).
+    ``pooled_exclude_sets`` is the evidence rules' key of that name (``field_evidence``)."""
     from mailroom_labels.labelset import label_set_directories, load_label_set
     from mailroom_labels.profile import load_profile
 
@@ -421,6 +457,7 @@ def evidence_from_files(
         prof,
         split,
         read_scoring_fields(scoring_path),
+        pooled_exclude_sets=pooled_exclude_sets,
         counted_tiers=counted_tiers,
         header=header,
         subclass_names=names,
@@ -446,7 +483,9 @@ def _verdict_cell(evidence: Mapping[str, Any]) -> str:
 
 def render_evidence_markdown(report: Mapping[str, Any]) -> str:
     """A Markdown rendering of ``field_evidence(...)``: the header, then per class a field table
-    and, for subclass-scoped fields, a per-subclass table. A report judged by the evidence rules
+    and, for subclass-scoped fields, a per-subclass table with each subclass's documents over
+    every set and in the pooled sets (``evidence_rules.pooled_documents``), which its scaled
+    bars are sized on. A report judged by the evidence rules
     (``mailroom_labels.evidence_rules.judge_report``) also shows the rules' status, the passing
     fields and a verdict column. Counts, field names, hashes and tokens only."""
     sets = list(report["sets"])
@@ -465,12 +504,22 @@ def render_evidence_markdown(report: Mapping[str, Any]) -> str:
             + "The rules gate; they do not pick.",
             "",
         ]
-    for key in sorted(k for k in report if k not in {"report", "client", "classes", "sets", "counted_tiers"}):
+    shown_apart = {"report", "client", "classes", "sets", "counted_tiers", "pooled_exclude_sets"}
+    for key in sorted(k for k in report if k not in shown_apart):
         lines.append(f"- {key}: `{json.dumps(report[key], sort_keys=True)}`")
+    excluded = list(report.get("pooled_exclude_sets", []))
     lines += [
         f"- counted tiers: {', '.join(report['counted_tiers'])} (every count below rests on these; "
         "`by tier` columns show all tiers)",
         f"- sets: {', '.join(sets)}",
+        "- pooled counts leave out: "
+        + (
+            f"{', '.join(excluded)} (their documents count only in their own `Valued <set>` columns; "
+            "`Labelled`, `Valued`, the by-tier columns, the shares and the documents the scaled "
+            "bars are sized on leave them out)"
+            if excluded
+            else "none (every set is pooled)"
+        ),
         "",
         "Counts are documents. `valued` counts non-empty truth; `labelled` adds documented absences. "
         "Dominant share: the most common value's share of the labelled documents (empty is one value). "
@@ -497,17 +546,17 @@ def render_evidence_markdown(report: Mapping[str, Any]) -> str:
                     f"gold or ground truth; gold gate candidates): {_cell(unconfirmed)}.",
                     "",
                 ]
-            bars = next(
-                (
-                    f["evidence"]["measures"]["bars"]
-                    for f in c["fields"].values()
-                    if "measures" in f["evidence"]
-                ),
+            class_measures = next(
+                (f["evidence"]["measures"] for f in c["fields"].values() if "measures" in f["evidence"]),
                 None,
             )
-            if bars:
-                shown = ", ".join(f"{k} {v}" for k, v in bars.items())
-                lines += [f"Class-scope bars, scaled to the class's documents: {shown}.", ""]
+            if class_measures and class_measures["bars"]:
+                shown = ", ".join(f"{k} {v}" for k, v in class_measures["bars"].items())
+                lines += [
+                    f"Class-scope bars, scaled to the class's {class_measures['documents']} documents "
+                    f"in the pooled sets: {shown}.",
+                    "",
+                ]
         lines += [
             "| Field | Type | Scope | Labelled | Valued | "
             + " | ".join(f"Valued {s}" for s in sets)
@@ -535,18 +584,19 @@ def render_evidence_markdown(report: Mapping[str, Any]) -> str:
             lines += [
                 f"### {cls}: subclass-scoped fields",
                 "",
-                "| Field | Subclass | Documents | Labelled | Valued | Valued per set"
+                "| Field | Subclass | Documents | Pooled documents | Labelled | Valued | Valued per set"
                 + " | Valued by tier (gold/gt/silver) | Dominant share |"
                 + (" Verdict |" if judged else ""),
-                "| --- | --- | ---: | ---: | ---: | --- | --- | ---: |" + (" --- |" if judged else ""),
+                "| --- | --- | ---: | ---: | ---: | ---: | --- | --- | ---: |" + (" --- |" if judged else ""),
             ]
             for name, f in scoped.items():
                 for sub in f["offered_by"]:
                     s = f["by_subclass"][sub]
                     per_set = ", ".join(f"{k} {s['valued_by_set'][k]}" for k in sets)
                     sub_tiers = "/".join(str(s["valued_by_tier"][t]) for t in TIERS)
+                    pooled = pooled_documents(s["documents"], s["documents_by_set"], excluded)
                     lines.append(
-                        f"| {_cell(name)} | {_cell(sub)} | {s['documents']} | {s['labelled']} | "
+                        f"| {_cell(name)} | {_cell(sub)} | {s['documents']} | {pooled} | {s['labelled']} | "
                         f"{s['valued']} | {per_set} | {sub_tiers} | {_fmt(s['dominant_share'])} |"
                         + (f" {_verdict_cell(s['evidence'])} |" if judged else "")
                     )

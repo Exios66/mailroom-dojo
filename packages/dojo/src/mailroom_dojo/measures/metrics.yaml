@@ -35,7 +35,7 @@
 #                 MetricTable.check refuses a Measure that pools the two slices, a
 #                 valued Measure that needs labels and states no label_tiers (under every
 #                 row), and one whose label_tiers fall outside the row's tiers. Since
-#                 table version 4: a kept row that needs labels (ground_truth required or
+#                 table version 5: a kept row that needs labels (ground_truth required or
 #                 optional) names at least one tier; a row that needs no labels
 #                 (structural, none) names none; a not_ported row may keep its tiers or
 #                 none. A row that reads trusted only (a kept headline, the metric or
@@ -165,7 +165,7 @@
 #                 its status_reason names its reader. A new rule for an old metric is a design
 #                 row too, never an edit of the old row: <old id>_vs_gold carries the decision
 #                 agents' gold derived from the labels, and the old id keeps its old rule.
-#                 SUPERSEDED (table version 4): the 2026-11-18 decision that this gold comes
+#                 SUPERSEDED (table version 5): the 2026-11-18 decision that this gold comes
 #                 from every label layer (hub, interim, near_gold, review), pooled, is
 #                 replaced by the gold gate design, section 2, ADR-0011 and ADR-0026.
 #                 <old id>_vs_gold keeps its id and default-view role and is computed per
@@ -194,7 +194,7 @@
 #   old_source    default null; the old function, relative to llm_dojo_scoring
 
 table_format: 1
-version: 4
+version: 5
 source:
   old_dojo_commit: "23f8234c3c548bdc203033388bb316e52e588a2c"
   old_dojo_version: "0.30.1"
@@ -4105,7 +4105,7 @@ metrics:
     denominator: "gold"
     origin: "design"
     citation: "Owner decision, 2026-11-18 (intake simplified to what is absolutely necessary: triage-class accuracy, no guard)."
-    inclusion: "Documents with a resolved class label in the named label layers (hub, interim, near_gold, review; precedence unchanged), counted in the slice of its tier (table version 4, ADR-0026: computed per tier slice; the default view reads the trusted slice, gold and ground truth, and the silver slice is reported under this id with its tier); none for an empty set."
+    inclusion: "Documents with a resolved class label in the named label layers (hub, interim, near_gold, review; precedence unchanged), counted in the slice of its tier (table version 5, ADR-0026: computed per tier slice; the default view reads the trusted slice, gold and ground truth, and the silver slice is reported under this id with its tier); none for an empty set."
   - id: "labeling_agreement_rate"
     description: "Share of person-reviewed cells where the labeling model's final value scores as a match against the person's value under the Dojo's own field scorer"
     unit: "float[0,1]"
@@ -4267,3 +4267,40 @@ metrics:
     origin: "design"
     citation: "Gold gate design, section 5: reliability bins, using the existing statistics module."
     inclusion: "Cells a person reviewed in the gate round (the benchmark set's cell list). One bin per confidence range over every reviewed cell, its counts summed with each audited cell weighted by the inverse of its stratum's sampling rate (the disagreement queue is a census, weight 1), and the report states the weights; none for an empty set. A structure, so it carries no interval."
+  - id: "routing_aurc"
+    description: "Area under the risk-coverage curve of a routing score: the mean, over the documents sorted best score first, of the share not safe to archive (a wrong archive or a missed key field) among those automated at each cut, per decision point, class and subclass"
+    unit: "float[0,1]"
+    direction: "lower"
+    aggregation: "none"
+    agents: ["LIVE_SPECIALISTS"]
+    ground_truth: "required"
+    tiers: ["gold", "ground_truth"]
+    headline: false
+    metric_id: "dojo:routing_aurc"
+    layer: "D6"
+    status: "planned"
+    readers: ["confidence_report"]
+    status_reason: "Reader: confidence_report, beside the signal check's AUROC. The fit already computes it (mailroom_dojo.statistics.risk_coverage.aurc, recorded as aurc in each fitted class and band entry since mailroom.thresholds_fitted/v3); the Measure producer is D6's (the confidence report), the statistic itself is D1's. Report only: it sets no cutoff. Label tiers: the fit reads gold and ground truth only, never silver (ADR-0011)."
+    pairing_note: "An area over a set of documents whose outcome is the run's own decisions at one decision point, so two runs divide by different documents; the paired document bootstrap of the difference belongs to the field risk study (field risk routing design, stage 2a)."
+    denominator: "run"
+    origin: "design"
+    citation: "Field risk routing design (docs/plans/2026-12-05-field-risk-routing-design.md), stage 1: ties enter together and each member takes the group's end risk, so the value does not depend on input order; lower is better."
+    inclusion: "Scorable rows of the decision point with both outcomes present (some safe and some not); none otherwise."
+  - id: "routing_aurc_optimal"
+    description: "Area under the risk-coverage curve of a perfect ranking (every safe document before every unsafe one): the best any score could do on the same rows, per decision point, class and subclass"
+    unit: "float[0,1]"
+    direction: "none"
+    aggregation: "none"
+    agents: ["LIVE_SPECIALISTS"]
+    ground_truth: "required"
+    tiers: ["gold", "ground_truth"]
+    headline: false
+    metric_id: "dojo:routing_aurc_optimal"
+    layer: "D6"
+    status: "planned"
+    readers: ["confidence_report"]
+    status_reason: "Reader: confidence_report, as the reference beside routing_aurc: it depends on the outcomes only, not on any score, so it has no direction. The fit already computes it (mailroom_dojo.statistics.risk_coverage.optimal_aurc, recorded as aurc_optimal since mailroom.thresholds_fitted/v3). Label tiers as routing_aurc."
+    denominator: "run"
+    origin: "design"
+    citation: "Field risk routing design (docs/plans/2026-12-05-field-risk-routing-design.md), stage 1."
+    inclusion: "Scorable rows of the decision point with both outcomes present; none otherwise."

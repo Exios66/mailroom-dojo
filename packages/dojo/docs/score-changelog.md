@@ -599,6 +599,18 @@ the engine does. What the fit decides, and where its method lives:
   except at a cutoff point whose documents below the cutoff go on to a next step (as at
   `route.judge_band` while it was one cutoff, below which the judge decided).
 
+## New (routing AURC beside the signal check)
+
+Not a score change: no measure, scorer, cutoff, band or reported rate moves. `mailroom-dojo fit`
+also records, for every class fit and band fit, `aurc` and `aurc_optimal`
+(`statistics/risk_coverage.py`; field risk routing design,
+`docs/plans/2026-12-05-field-risk-routing-design.md`, stage 1): the area under the score's
+risk-coverage curve and a perfect ranking's, on exactly the rows and the "safe to archive"
+outcome its signal check uses. Tied scores enter together, so the value does not depend on row
+order. The fit report prints them in an `AURC (optimal)` column. The fitted file's schema moves
+to `mailroom.thresholds_fitted/v3` for the two new keys, and the metric table to version 4 for
+the planned rows `routing_aurc` and `routing_aurc_optimal`.
+
 ## New (judge band per class and subclass)
 
 Not a score change: no measure, scorer or reported rate of a run moves. The judge band
@@ -688,8 +700,8 @@ its old keys.
 
 ## Intended differences (G3b: label tier slices, 2026-12-05, #47)
 
-The metric table is `version: 4` (content hash `3cf07ff14ff3c607aa7ebae636825a05a93fad8187615e0f60854c9611b8f4b4`,
-was `316eec8718a4fe4d1ec46a9751ce0ef1bf9c924bde4415355207cd8f695f04e4` at version 3). No
+The metric table is `version: 5` (content hash `a1516dd43b44f3ab6c4bfb558e47b95a845665b8384096693a28e304dc810f89`,
+was `a9cc1d231e56ecfbb03f27ffb95179fba01e886a14a2c6e762bf946b82a0416b` at version 4, the routing AURC rows of #92). No
 old id's meaning changes and no value an existing producer computes changes; what a measure
 may carry, and what a view may show, does. The model is the owner's of 2026-12-05,
 recorded in [ADR-0026](../../../docs/adr/0026-label-tier-is-a-key-of-each-result.md): the
@@ -705,8 +717,9 @@ label tier is a key of each result, not a separate row.
   `[gold, ground_truth, silver]` (headlines, default-view metrics and guards, the `*_vs_gold`
   rows and the archive-gate rows included), with two restrictions: the calibration rows
   `confidence_calibration_error` and `reviewer_confidence_ece` take `[gold, ground_truth]`
-  (ADR-0011: calibration reads gold and ground truth only), and the nine `labeling_*` rows take
-  `[gold]` (the benchmark rests on gold only). A row that needs no labels names none. The loader
+  (ADR-0011: calibration reads gold and ground truth only), as do the planned `routing_aurc`
+  and `routing_aurc_optimal` rows (#92: the fit reads gold and ground truth only), and the nine
+  `labeling_*` rows take `[gold]` (the benchmark rests on gold only). A row that needs no labels names none. The loader
   refuses a kept labelled row with no tiers, a label-free row with some, an unknown or repeated
   tier, tiers out of the order `gold`, `ground_truth`, `silver`, and a row that reads trusted
   only (a kept headline, a default view's metric or guard, a row the archive gate reads) whose
@@ -774,7 +787,7 @@ label tier is a key of each result, not a separate row.
   call `check_for_view`. `tests/test_metric_table_parity.py` gains
   `test_each_vs_gold_row_is_computed_per_tier_slice_and_its_view_reads_the_trusted_one` (new).
 - **Fixtures refreshed, each on purpose:** `tests/fixtures/measures/table_identity.json`
-  (version 4 and the hash above); `metric_directions.json` (the nine `labeling_*` rows'
+  (version 5 and the hash above); `metric_directions.json` (the nine `labeling_*` rows'
   directions, and four reviewed name-lint exceptions: `labeling_agreement_rate`,
   `labeling_distance`, `labeling_over_correction_rate`, `labeling_verdict_kappa`; no existing
   direction changes); `default_views.json` (the roster gains `labeler`; no view changes).

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import ast
 import copy
+import dataclasses
 import json
 import shutil
 from fractions import Fraction
@@ -35,13 +36,14 @@ from mailroom_labels.evidence_rules import (
     load_contract_scales,
     load_evidence_rules,
     parse_evidence_rules,
+    pooled_documents,
     scope_measures,
 )
 
 ROOT = Path(__file__).resolve().parents[3]
 CLIENT = ROOT / "config/clients/mailroom-dataset"
 RULES_FILE = CLIENT / "extraction-schema/evidence-rules.yaml"
-REPORT_JSON = ROOT / "docs/reports/labels/field-evidence-2026-12-04.json"
+REPORT_JSON = ROOT / "docs/reports/labels/field-evidence-2026-12-05.json"
 
 
 def scaled(share: float, floor: int, cap: int) -> dict[str, Any]:
@@ -59,6 +61,7 @@ RAW: dict[str, Any] = {
     "source": "test",
     "threshold_method": "test",
     "count_tiers": ["gold", "ground_truth", "silver"],
+    "pooled_exclude_sets": [],
     "tier_weights": {"gold": 1.0, "ground_truth": 1.0, "silver": 0.5},
     "contracts": "contracts.yaml",
     "rules": {
@@ -213,6 +216,73 @@ def test_the_bars_of_a_scope_are_scaled_to_its_own_documents() -> None:
     assert big == {"valued_min": 30, "dev_min": 10, "confirming_min": 20}
     assert small == {"valued_min": 15, "dev_min": 6, "confirming_min": 10}
     assert sub == {"valued_min": 9, "dev_min": 3, "confirming_min": 5}
+
+
+@settings(max_examples=80, deadline=None)
+@given(
+    pooled=st.integers(0, 1200),
+    dev_share=st.integers(0, 100),
+    heldout=st.integers(1, 600),
+    scope=st.sampled_from(["class", "subclass"]),
+)
+def test_heldout_documents_never_raise_a_scopes_bars(
+    pooled: int, dev_share: int, heldout: int, scope: str
+) -> None:
+    """Regression (owner's ruling of 2026-12-05): the bars are scaled to the documents of the
+    pooled sets only, as the valued counts they are compared with are; a document in an
+    excluded set neither raises a bar nor counts in the ``documents`` a verdict shows."""
+    rules = rules_from(_mutate("pooled_exclude_sets", ["heldout"]))
+    row = {
+        "valued": 0,
+        "valued_by_tier": {"gold": 0, "ground_truth": 0, "silver": 0},
+        "valued_by_set_by_tier": {},
+    }
+    dev = pooled * dev_share // 100
+    without = scope_measures(row, pooled, {"dev": dev, "heldout": 0}, scope, rules)
+    with_heldout = scope_measures(row, pooled + heldout, {"dev": dev, "heldout": heldout}, scope, rules)
+    assert with_heldout == without
+    assert with_heldout["documents"] == pooled
+    # Control: rules that pool every set do scale the bars to the held-out documents too.
+    pooled_all = scope_measures(row, pooled + heldout, {"dev": dev, "heldout": heldout}, scope, RULES)
+    assert pooled_all["documents"] == pooled + heldout
+
+
+def test_a_subclass_with_heldout_documents_is_judged_on_its_pooled_documents() -> None:
+    """Regression (owner's ruling of 2026-12-05): 20 pooled documents and 10 held-out ones, 7
+    ground-truth values in dev. The bar on the 20 pooled documents is 6 (30%), so the field
+    passes; on all 30 it would be 9, and held-out documents, which never add a value to the
+    pooled count, would fail it."""
+    rules = rules_from(_mutate("pooled_exclude_sets", ["heldout"]))
+    s = {**sub_row(gt=7, dev=7, documents=30), "documents_by_set": {"dev": 20, "heldout": 10}}
+    scoped = field("subclass", offered_by=["memo"], by_subclass={"memo": s})
+    rep = {**tiny_report({"stamp": scoped}), "pooled_exclude_sets": ["heldout"]}
+    memo = judge_report(rep, rules)["classes"]["letter"]["fields"]["stamp"]["by_subclass"]["memo"]
+    assert memo["evidence"]["failing"] == []
+    assert memo["evidence"]["measures"]["documents"] == 20
+    assert memo["evidence"]["measures"]["bars"] == {"valued_min": 6, "dev_min": 6, "confirming_min": 5}
+    assert memo["documents"] == 30  # the report's own row still counts every set
+
+
+@pytest.mark.parametrize(
+    ("documents_by_set", "message"),
+    [
+        pytest.param({"heldout": 101}, "more than the scope", id="more-than-the-scope"),
+        pytest.param({"heldout": -50}, "not a count", id="negative"),
+        pytest.param({"heldout": 2.5}, "not a count", id="float"),
+        pytest.param({"heldout": "50"}, "not a count", id="text"),
+        pytest.param({"heldout": True}, "not a count", id="bool"),
+    ],
+)
+def test_pooled_documents_refuses_an_impossible_excluded_count(
+    documents_by_set: dict[str, Any], message: str
+) -> None:
+    """``pooled_documents`` refuses excluded sets holding more documents than the scope, and an
+    excluded set's count that is not a whole number of at least 0: a negative one would raise
+    the bar silently (review of the pooled-bars branch: 100 documents less -50 gave 150)."""
+    with pytest.raises(ValueError, match=message):
+        pooled_documents(100, {"dev": 50, **documents_by_set}, ["heldout"])
+    # A set the rules do not exclude is never read.
+    assert pooled_documents(100, {"dev": 50, **documents_by_set}, ["calibration"]) == 100
 
 
 # --- tier weights -------------------------------------------------------------------------------
@@ -569,6 +639,10 @@ _DELETE = object()
         ("version", "", "version: must be"),
         ("count_tiers", ["gold", "platinum"], "count_tiers"),
         ("count_tiers", [], "count_tiers"),
+        ("pooled_exclude_sets", ["heldout", "heldout"], "pooled_exclude_sets"),
+        ("pooled_exclude_sets", "heldout", "pooled_exclude_sets"),
+        ("pooled_exclude_sets", [""], "pooled_exclude_sets"),
+        ("pooled_exclude_sets", ["dev"], "valued_in_set names excluded sets"),
         ("tier_weights", {"gold": 1.0, "ground_truth": 1.0}, "tier_weights"),
         ("tier_weights.silver", 0, "tier_weights"),
         ("tier_weights.silver", 1.5, "tier_weights"),
@@ -607,6 +681,15 @@ _DELETE = object()
 def test_the_loader_refuses_each_problem(path: str, value: Any, message: str) -> None:
     with pytest.raises(ConfigError, match=message):
         rules_from(_mutate(path, value))
+
+
+def test_a_report_pooled_on_other_sets_than_the_rules_name_is_refused() -> None:
+    """A verdict must rest on the pooled counts the rules define: a report that pooled held-out
+    is not judged by rules that leave it out."""
+    rules = rules_from(_mutate("pooled_exclude_sets", ["heldout"]))
+    with pytest.raises(ConfigError, match="leave out"):
+        judge_report(tiny_report({}), rules)
+    assert judge_report({**tiny_report({}), "pooled_exclude_sets": ["heldout"]}, rules)["classes"]
 
 
 def test_confirming_tiers_must_be_counted() -> None:
@@ -648,9 +731,10 @@ def test_no_threshold_type_or_field_name_appears_in_the_code() -> None:
 
 def test_the_committed_rules_are_the_chosen_numbers() -> None:
     r = load_evidence_rules(RULES_FILE)
-    assert (r.name, r.status, r.version) == ("evidence-rules.yaml", "provisional", "2026-12-03.2")
+    assert (r.name, r.status, r.version) == ("evidence-rules.yaml", "provisional", "2026-12-05.2")
     assert r.sha256 == sha256(RULES_FILE.read_bytes()).hexdigest()
     assert r.count_tiers == ("gold", "ground_truth", "silver")
+    assert r.pooled_exclude_sets == ("heldout", "heldout-retired")
     assert dict(r.tier_weights) == {"gold": 1, "ground_truth": 1, "silver": Fraction(1, 2)}
     assert r.contracts == "contracts.yaml" and r.requires_contract == {"correspondence.urgency"}
     assert r.simple_types == {"name", "date", "money", "id", "label", "entity_list:name"}
@@ -676,15 +760,33 @@ def test_the_committed_rules_are_the_chosen_numbers() -> None:
     assert r.applies_to["fixed_by_subclass"] == {"class"}
 
 
-def test_large_classes_keep_the_earlier_bars_and_merger_gets_lower_ones() -> None:
+#: The class bars on the pooled sets' documents (held-out and heldout-retired left out; rules
+#: 2026-12-05.2), which the owner accepted on 2026-12-05. On every set's documents they were 30
+#: and 12 for contract, 30 valued for corporate_record, 20 confirming for correspondence and
+#: insurance_claim, and 11 valued for merger_agreement.
+POOLED_CLASS_BARS = {
+    "contract": {"valued_min": 25, "dev_min": 10, "confirming_min": 10},
+    "corporate_record": {"valued_min": 20, "dev_min": 10, "confirming_min": 10},
+    "correspondence": {"valued_min": 30, "dev_min": 10, "confirming_min": 16},
+    "insurance_claim": {"valued_min": 30, "dev_min": 10, "confirming_min": 17},
+    "merger_agreement": {"valued_min": 10, "dev_min": 5, "confirming_min": 10},
+}
+
+
+def test_class_bars_are_sized_on_the_pooled_documents_not_every_set() -> None:
+    """Regression (rules 2026-12-05.2): every class's bars, in the committed report and as the
+    rules compute them from its counts, are the pooled-document bars; the bars sized on every
+    set's documents, held-out included, differ for every class."""
+    rules = load_evidence_rules(RULES_FILE)
+    every_set_rules = dataclasses.replace(rules, pooled_exclude_sets=())
     classes = committed_report()["classes"]
-    first = {
-        cls: next(f for f in c["fields"].values() if f["scope"] == "class")["evidence"]["measures"]["bars"]
-        for cls, c in classes.items()
-    }
-    for cls in ("contract", "corporate_record", "correspondence", "insurance_claim"):
-        assert (first[cls]["valued_min"], first[cls]["dev_min"]) == (30, 10), cls
-    assert first["merger_agreement"] == {"valued_min": 11, "dev_min": 5, "confirming_min": 10}
+    assert set(classes) == set(POOLED_CLASS_BARS)
+    for cls, c in classes.items():
+        field = next(f for f in c["fields"].values() if f["scope"] == "class")
+        counts = (field, c["verified_documents"], c["verified_documents_by_set"], "class")
+        assert field["evidence"]["measures"]["bars"] == POOLED_CLASS_BARS[cls], cls
+        assert scope_measures(*counts, rules)["bars"] == POOLED_CLASS_BARS[cls], cls
+        assert scope_measures(*counts, every_set_rules)["bars"] != POOLED_CLASS_BARS[cls], cls
 
 
 def committed_inputs(rules: Path) -> dict[str, Any]:
@@ -714,7 +816,8 @@ def test_the_committed_report_carries_the_rules_hash_and_status() -> None:
 def test_the_design_worked_cases_get_their_failing_rules() -> None:
     c = committed_report()["classes"]
     expected = {
-        ("merger_agreement", "effective_date"): ["unconfirmed_by_truth"],  # 11.5 weighted >= 11
+        # 7.5 weighted < 11 once its 8 held-out values leave the pooled count (was 11.5 >= 11)
+        ("merger_agreement", "effective_date"): ["too_little_truth", "unconfirmed_by_truth"],
         ("merger_agreement", "per_share_cash_amount"): ["unconfirmed_by_truth"],
         ("correspondence", "urgency"): ["unconfirmed_by_truth"],  # its contract defines the scale
         ("insurance_claim", "claim_type"): ["fixed_by_subclass"],
@@ -751,8 +854,9 @@ def test_status_in_the_header_follows_the_file(tmp_path: Path) -> None:
 
 
 def test_changing_one_number_in_a_copy_moves_the_verdict(tmp_path: Path) -> None:
-    """Contract effective_date has 42 silver values (21 weighted, under the bar of 30): a copy
-    weighting silver at 1.0 lifts it to 42, and only unconfirmed_by_truth is left."""
+    """Contract effective_date has 37 silver values (18.5 weighted, under the bar of 25 on its
+    352 pooled documents; 18 of 36 in dev): a copy weighting silver at 1.0 lifts it to 37 and
+    36, and only unconfirmed_by_truth is left."""
     text = RULES_FILE.read_text(encoding="utf-8")
     assert text.count("silver: 0.5") == 1
     copy_file = tmp_path / "evidence-rules.yaml"

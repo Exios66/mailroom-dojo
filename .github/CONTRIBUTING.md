@@ -50,7 +50,8 @@ This workspace replaces three older repositories with packages around one run re
   cross-repo impact, where "none" needs a reason); the named docs and stage-gate
   templates keep their own sections. Then fill in Evidence with the commit sha and raw
   output, Not verified, and the Review log (with the model and effort of each review,
-  and what was done with each CodeRabbit or CodeAnt finding).
+  and what was done with each CodeRabbit, CodeAnt or Bugbot finding, logged in
+  `docs/review-feedback/observations.jsonl`).
 - **No session links, ever.** No claude.ai link, session trailer or Claude Code footer in
   a commit, PR title, PR body, comment, tag or release note. In cloud sessions the PR
   creation and comment tools append one on the server side, where no hook sees it, so
@@ -65,8 +66,10 @@ This workspace replaces three older repositories with packages around one run re
 ## Merging
 
 - CircleCI is the only CI (`test` on Python 3.11 to 3.13, `lint` with the governance
-  tests, `no-session-links` with the full guard, and `promotion-path`). GitHub Actions are
-  not used.
+  tests, `no-session-links` with the full guard, `release-suggest`, a notice that never
+  fails, and `promotion-path`). GitHub Actions are not used.
+- **Changelog:** every PR adds one line under `## [Unreleased]` in `CHANGELOG.md`, with
+  its link; releases are semantic versions (ADR-0024, `make release-check`).
 - **Base branch:** `main` until the ADR-0021 cutover, then `develop`. Promotions to
   `staging` and `main` follow `.claude/rules/promotion-flow.md` and
   `.github/PULL_REQUEST_TEMPLATE/promotion.md`, and use a merge commit; feature PRs are

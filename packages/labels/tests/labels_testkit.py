@@ -289,3 +289,43 @@ def standard_set(root: Path) -> list[Path]:
         layer_schema=CURRENT_LAYER_SCHEMA["review"],
     )
     return [hub, interim, near_gold, review]
+
+
+def eda_data(
+    docs: list[tuple[str, str, str | None, str, dict[str, Any]]],
+    fields: dict[str, dict[str, tuple[str, tuple[str, ...] | None]]],
+    *,
+    sets: tuple[str, ...] = ("dev",),
+) -> Any:
+    """A synthetic ``mailroom_labels.eda.data.EdaData``: ``docs`` are ``(id, class, subclass,
+    set, {field: value or (presence, value)})`` with every label in the silver tier; a bare
+    value is populated, ``None`` is a documented absence. ``fields`` is ``{class: {field:
+    (type, offered_by)}}``."""
+    from types import MappingProxyType
+
+    from mailroom_labels.eda.data import Cell, EdaData, EdaRow
+    from mailroom_labels.evidence import is_empty_value
+
+    rows = []
+    for doc_id, cls, sub, set_name, cells in docs:
+        built = {}
+        for name, spec in cells.items():
+            presence, value = (
+                spec
+                if isinstance(spec, tuple)
+                else (
+                    "populated" if spec is not None else "schema_documented_absence",
+                    spec,
+                )
+            )
+            valued = presence == "populated" and not is_empty_value(value)
+            built[name] = Cell(presence=presence, tier="silver", value=value, valued=valued)
+        rows.append(EdaRow(doc_id, cls, sub, set_name, MappingProxyType(built)))
+    return EdaData(
+        rows=tuple(sorted(rows, key=lambda r: r.document_id)),
+        sets=sets,
+        excluded_sets=("heldout",),
+        excluded_documents=0,
+        unverified={},
+        fields=fields,
+    )

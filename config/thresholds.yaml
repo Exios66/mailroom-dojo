@@ -121,7 +121,7 @@ policy:
   core_extraction.no_truth.valued.fail_at_or_below:
     {value: 0, provisional: true, reason: "a field with no non-empty truth in the counted tiers fails", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.no_truth.valued.fail_at_or_below}
   core_extraction.too_little_truth.class.valued.share_of_documents:
-    {value: 0.07, provisional: true, reason: "every class of 400 or more verified documents in the current data keeps the earlier 30 valued", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.class.valued.share_of_documents}
+    {value: 0.07, provisional: true, reason: "sized on the pooled sets' documents (held-out left out, rules 2026-12-05.2): correspondence (751) and insurance_claim (820) reach the cap of 30, contract (352) needs 25, corporate_record (282) 20, merger_agreement (93) the floor of 10", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.class.valued.share_of_documents}
   core_extraction.too_little_truth.class.valued.floor:
     {value: 10, provisional: true, reason: "the least valued truth a small class needs, whatever its size", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.class.valued.floor}
   core_extraction.too_little_truth.class.valued.cap:
@@ -207,6 +207,14 @@ policy:
     {value: 10, provisional: true, reason: "labelled documents the held-out set must hold before a subclass add can replicate there; set equal to subclass_min_docs", source: config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml, key: heldout_min_labelled}
   schema_derivation.calibration.min_stability:
     {value: 0.80, provisional: true, reason: "a calibration setting is chosen only if every add is selected in at least this share of the bootstrap resamples", source: config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml, key: calibration.min_stability}
+
+  # Releases (ADR-0024): when scripts/suggest_release.py suggests the next version.
+  release.suggest_when.breaking_at_least:
+    {value: 1, provisional: true, reason: "any breaking change is worth its own version, so a rollback can skip it", source: config/release/policy.json, key: suggest_when.breaking_at_least}
+  release.suggest_when.features_at_least:
+    {value: 5, provisional: true, reason: "about a week of features at the pace up to 0.0.1; keeps each minor version small enough to roll back", source: config/release/policy.json, key: suggest_when.features_at_least}
+  release.suggest_when.changes_at_least:
+    {value: 12, provisional: true, reason: "a release of docs, tests and fixes alone once this many changes have landed", source: config/release/policy.json, key: suggest_when.changes_at_least}
 
 # Empty until the owner sets targets from a measured baseline (design, section 5).
 targets: {}

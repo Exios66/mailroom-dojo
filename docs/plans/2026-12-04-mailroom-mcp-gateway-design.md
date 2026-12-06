@@ -188,7 +188,9 @@ Each rule has an id (`S3.value_type`), a severity, a class and a scope:
   them in `contract_failures`, in line with the Dojo's rule that an error is a zero, never an
   unscored row (PR #53, `field_scoring/applicability.py`).
 - **scope**: `event` (one event alone), `document` (across a document's chain: S4 against S2),
-  or `run` (the run header against its events: every document reached a terminal stage).
+  or `run` (the run header against its events and the run's own events: the run holds a
+  document, every document is listed, the header keeps its provenance; `legacy` v2, #38).
+  Every document reaching a terminal stage stays a `document` rule (`S9.document_terminal`).
 
 ### 3.2 Where contracts are checked
 
@@ -196,7 +198,7 @@ Each rule has an id (`S3.value_type`), a severity, a class and a scope:
 |:--|:--|:--|:--|
 | Write | engine nodes (planned) | before appending the event | the node raises a typed `ContractViolation`; the policy routes it like any node error. Nothing invalid is written |
 | Import | the gateway, the stage contract command (`scripts/check_stage_contracts.py`, M1, issue #38) or the launcher, on a finished import (the record package imports nothing of ours and does not run the checker) | after an import, as a report, never by changing the import | the report names the rules and events; the import is unchanged (the record stores what the source said) |
-| Read | Dojo (section 5) | before scoring a run | for an `integrity` rule, the document is excluded from every headline row and counted in a `contract_failures` row per rule; for an `output` rule, the affected fields score 0 and are counted there too; the excluded count and fraction are printed beside every headline, and above a configured fraction (a policy entry in the threshold registry) the run is refused rather than scored on a small remainder |
+| Read | Dojo (section 5; planned: M2, #39, with `score_run`, #48) | before scoring a run | for an `integrity` rule, the document is excluded from every headline row and counted in a `contract_failures` row per rule; for an `output` rule, the affected fields score 0 and are counted there too; the excluded count and fraction are printed beside every headline, and above a configured fraction (a policy entry in the threshold registry) the run is refused rather than scored on a small remainder; a run-scope `error` on the run itself (`ContractReport.run_errors()`, such as an empty run) refuses the run outright |
 | Read | desk | when a case is opened | the case view shows the failed rules as causes; the reviewer sees why |
 | On demand | gateway `contracts_check_run` | when a caller asks | the full report for the run |
 

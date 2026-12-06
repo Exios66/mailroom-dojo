@@ -1,11 +1,11 @@
 {
   "stats": {
-    "nodes": 180,
-    "edges": 1619,
-    "communities": 5,
+    "nodes": 192,
+    "edges": 1753,
+    "communities": 7,
     "dangling": 0,
-    "relations_total": 185,
-    "relations_inferred_or_ambiguous": 31
+    "relations_total": 188,
+    "relations_inferred_or_ambiguous": 34
   },
   "nodes": [
     {
@@ -22,7 +22,7 @@
       "subtype": null,
       "title": "config/contracts",
       "status": "draft",
-      "community": 1
+      "community": 5
     },
     {
       "id": "cfg-prompts",
@@ -31,6 +31,14 @@
       "title": "config/prompts",
       "status": "draft",
       "community": 0
+    },
+    {
+      "id": "cfg-release",
+      "type": "entity",
+      "subtype": null,
+      "title": "config/release",
+      "status": "draft",
+      "community": 1
     },
     {
       "id": "cfg-review",
@@ -46,7 +54,7 @@
       "subtype": null,
       "title": "labels/gold-review-2026-11-18-r2",
       "status": "draft",
-      "community": 0
+      "community": 4
     },
     {
       "id": "labels-hub-ccd040f6",
@@ -62,7 +70,7 @@
       "subtype": null,
       "title": "labels/interim-2026-11-01",
       "status": "draft",
-      "community": 0
+      "community": 4
     },
     {
       "id": "labels-near-gold-2026-11-17",
@@ -70,7 +78,7 @@
       "subtype": null,
       "title": "labels/near-gold-2026-11-17",
       "status": "draft",
-      "community": 0
+      "community": 4
     },
     {
       "id": "labels-near-gold-2026-11-30-r4",
@@ -94,7 +102,7 @@
       "subtype": null,
       "title": "mailroom_common (packages/common)",
       "status": "draft",
-      "community": 1
+      "community": 0
     },
     {
       "id": "pkg-desk",
@@ -110,7 +118,7 @@
       "subtype": null,
       "title": "mailroom_dictionaries (packages/dictionaries)",
       "status": "draft",
-      "community": 1
+      "community": 5
     },
     {
       "id": "pkg-dojo",
@@ -150,7 +158,7 @@
       "subtype": null,
       "title": "mailroom_launcher (the launcher, planned)",
       "status": "draft",
-      "community": 2
+      "community": 0
     },
     {
       "id": "req-r1",
@@ -214,7 +222,7 @@
       "subtype": null,
       "title": "R7: The CLI, the TUI and all floor replay move into this repo; the TUI starts from `mailroom-reloaded` and adds every native sandbox CLI and TUI feature",
       "status": "draft",
-      "community": 2
+      "community": 0
     },
     {
       "id": "req-r8",
@@ -286,7 +294,7 @@
       "subtype": null,
       "title": "ADR-0007: Shared leaf packages: `common` and `dictionaries`",
       "status": "draft",
-      "community": 1
+      "community": 5
     },
     {
       "id": "src-adr-0008-review-desk-is-event-sourced-on-the-record",
@@ -369,6 +377,22 @@
       "community": 1
     },
     {
+      "id": "src-adr-0024-semantic-versioning-and-a-changelog",
+      "type": "source",
+      "subtype": null,
+      "title": "ADR-0024: Releases are semantic versions with a changelog, suggested by a change count",
+      "status": "draft",
+      "community": 1
+    },
+    {
+      "id": "src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents",
+      "type": "source",
+      "subtype": null,
+      "title": "ADR-0025: One command surface for the launcher's CLI, its TUI and agents",
+      "status": "draft",
+      "community": 2
+    },
+    {
       "id": "src-adr-readme",
       "type": "source",
       "subtype": null,
@@ -381,6 +405,14 @@
       "type": "source",
       "subtype": null,
       "title": "AGENTS.md: mailroom-dojo manual",
+      "status": "draft",
+      "community": 1
+    },
+    {
+      "id": "src-changelog",
+      "type": "source",
+      "subtype": null,
+      "title": "Changelog",
       "status": "draft",
       "community": 1
     },
@@ -566,7 +598,7 @@
       "subtype": null,
       "title": ".github/PULL_REQUEST_TEMPLATE/docs.md",
       "status": "draft",
-      "community": 0
+      "community": 1
     },
     {
       "id": "src-github-pull-request-template-promotion",
@@ -622,7 +654,7 @@
       "subtype": null,
       "title": "Handoff: project 2 (labels package and EDA move)",
       "status": "draft",
-      "community": 0
+      "community": 4
     },
     {
       "id": "src-handoff-2026-11-18-review-desk-d0-d1",
@@ -638,7 +670,7 @@
       "subtype": null,
       "title": "Handoff: shared libraries, tooling and dictionaries",
       "status": "draft",
-      "community": 1
+      "community": 5
     },
     {
       "id": "src-handoff-2026-12-03-core-schema-inputs",
@@ -689,12 +721,28 @@
       "community": 4
     },
     {
+      "id": "src-notebooks-label-eda-readme",
+      "type": "source",
+      "subtype": null,
+      "title": "Label EDA and label review notebook",
+      "status": "draft",
+      "community": 0
+    },
+    {
+      "id": "src-notebooks-readme",
+      "type": "source",
+      "subtype": null,
+      "title": "Notebooks",
+      "status": "draft",
+      "community": 0
+    },
+    {
       "id": "src-packages-common-readme",
       "type": "source",
       "subtype": null,
       "title": "mailroom_common",
       "status": "draft",
-      "community": 1
+      "community": 5
     },
     {
       "id": "src-packages-desk-readme",
@@ -710,7 +758,7 @@
       "subtype": null,
       "title": "mailroom-dictionaries",
       "status": "draft",
-      "community": 1
+      "community": 5
     },
     {
       "id": "src-packages-dojo-docs-golden-parity",
@@ -838,7 +886,7 @@
       "subtype": null,
       "title": "Launcher operator tools: refreshed inventory and port plan",
       "status": "draft",
-      "community": 2
+      "community": 0
     },
     {
       "id": "src-plans-2026-12-03-archive-integration-design",
@@ -854,7 +902,7 @@
       "subtype": null,
       "title": "Core extraction schema and field admission: design",
       "status": "draft",
-      "community": 4
+      "community": 0
     },
     {
       "id": "src-plans-2026-12-03-core-extraction-schema-plan",
@@ -870,7 +918,7 @@
       "subtype": null,
       "title": "Design integration: the engine go, the core extraction schema and the threshold method",
       "status": "draft",
-      "community": 4
+      "community": 0
     },
     {
       "id": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
@@ -902,7 +950,15 @@
       "subtype": null,
       "title": "Threshold Method Implementation Plan",
       "status": "draft",
-      "community": 4
+      "community": 0
+    },
+    {
+      "id": "src-plans-2026-12-04-agent-development-loop-design",
+      "type": "source",
+      "subtype": null,
+      "title": "The agent development loop: plan, build, review, learn",
+      "status": "draft",
+      "community": 1
     },
     {
       "id": "src-plans-2026-12-04-judge-band-per-class-design",
@@ -941,6 +997,22 @@
       "type": "source",
       "subtype": null,
       "title": "Lessons from the predecessor pipeline: design",
+      "status": "draft",
+      "community": 2
+    },
+    {
+      "id": "src-plans-2026-12-05-field-risk-routing-design",
+      "type": "source",
+      "subtype": null,
+      "title": "Field risk score for routing and review: design",
+      "status": "draft",
+      "community": 2
+    },
+    {
+      "id": "src-plans-2026-12-05-field-risk-routing-plan",
+      "type": "source",
+      "subtype": null,
+      "title": "Field risk score for routing and review: implementation plan",
       "status": "draft",
       "community": 2
     },
@@ -1001,6 +1073,22 @@
       "community": 3
     },
     {
+      "id": "src-reports-labels-field-evidence-2026-12-05",
+      "type": "source",
+      "subtype": null,
+      "title": "Field evidence: mailroom-dataset",
+      "status": "draft",
+      "community": 6
+    },
+    {
+      "id": "src-reports-labels-label-eda-2026-12-05",
+      "type": "source",
+      "subtype": null,
+      "title": "Label EDA digest: 2026-12-05",
+      "status": "draft",
+      "community": 0
+    },
+    {
       "id": "src-reports-labels-schema-calibration-2026-12-04",
       "type": "source",
       "subtype": null,
@@ -1009,12 +1097,20 @@
       "community": 3
     },
     {
+      "id": "src-reports-labels-schema-calibration-2026-12-05",
+      "type": "source",
+      "subtype": null,
+      "title": "Schema calibration, 2026-12-05",
+      "status": "draft",
+      "community": 0
+    },
+    {
       "id": "src-specs-2026-11-18-lean-rewrite-design",
       "type": "source",
       "subtype": null,
       "title": "Lean Mailroom Rewrite Design",
       "status": "draft",
-      "community": 2
+      "community": 0
     },
     {
       "id": "src-test-strategy-desk",
@@ -1134,7 +1230,7 @@
       "subtype": null,
       "title": "Work in progress",
       "status": "draft",
-      "community": 4
+      "community": 2
     },
     {
       "id": "syn-workspace-overview",
@@ -1543,7 +1639,7 @@
       "target": "pkg-record",
       "relation_type": "depends-on",
       "confidence": "extracted",
-      "because": "pyproject dependency 'mailroom-record' in packages/labels/pyproject.toml; imports mailroom_record in mailroom_labels/evidence.py, mailroom_labels/importers/review.py, mailroom_labels/labelset.py (+4 more files)",
+      "because": "pyproject dependency 'mailroom-record' in packages/labels/pyproject.toml; imports mailroom_record in mailroom_labels/eda/clauses.py, mailroom_labels/eda/profiling.py, mailroom_labels/eda/review.py (+7 more files)",
       "weight": 1
     },
     {
@@ -2339,6 +2435,13 @@
     },
     {
       "source": "src-adr-0021-development-staging-main-promotion",
+      "target": "src-adr-0024-semantic-versioning-and-a-changelog",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0021-development-staging-main-promotion",
       "target": "src-agents",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -2360,6 +2463,174 @@
     },
     {
       "source": "src-adr-0021-development-staging-main-promotion",
+      "target": "src-specs-2026-11-18-lean-rewrite-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0024-semantic-versioning-and-a-changelog",
+      "target": "cfg-release",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0024-semantic-versioning-and-a-changelog",
+      "target": "src-adr-0021-development-staging-main-promotion",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0024-semantic-versioning-and-a-changelog",
+      "target": "src-changelog",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0024-semantic-versioning-and-a-changelog",
+      "target": "src-claude-rules-parallel-work",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0024-semantic-versioning-and-a-changelog",
+      "target": "src-claude-rules-pr-flow",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0024-semantic-versioning-and-a-changelog",
+      "target": "src-claude-rules-promotion-flow",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents",
+      "target": "pkg-common",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents",
+      "target": "pkg-record",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents",
+      "target": "planned-launcher",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents",
+      "target": "req-r5",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents",
+      "target": "req-r7",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents",
+      "target": "req-r9",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents",
+      "target": "src-adr-0006-importing-sandbox-runs",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents",
+      "target": "src-adr-0007-shared-leaf-packages",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents",
+      "target": "src-adr-0008-review-desk-is-event-sourced-on-the-record",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents",
+      "target": "src-adr-0013-the-policy-file-is-the-graph",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents",
+      "target": "src-adr-0021-development-staging-main-promotion",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents",
+      "target": "src-agents",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents",
+      "target": "src-claude",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents",
+      "target": "src-plans-2026-11-18-launcher-inventory",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents",
+      "target": "src-plans-2026-11-18-workspace-port-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents",
+      "target": "src-plans-2026-12-02-launcher-operator-tools-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents",
+      "target": "src-plans-2026-12-04-mailroom-mcp-gateway-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents",
       "target": "src-specs-2026-11-18-lean-rewrite-design",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -2493,6 +2764,27 @@
     },
     {
       "source": "src-adr-readme",
+      "target": "src-adr-0024-semantic-versioning-and-a-changelog",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-readme",
+      "target": "src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-readme",
+      "target": "src-changelog",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-readme",
       "target": "src-claude-rules-promotion-flow",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -2521,6 +2813,13 @@
     },
     {
       "source": "src-adr-readme",
+      "target": "src-plans-2026-12-02-launcher-operator-tools-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-readme",
       "target": "src-plans-2026-12-03-archive-integration-design",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -2536,6 +2835,13 @@
     {
       "source": "src-adr-readme",
       "target": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-readme",
+      "target": "src-plans-2026-12-04-agent-development-loop-design",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -2581,6 +2887,14 @@
       "relation_type": "documents",
       "confidence": "extracted",
       "because": "package named in the doc's title or first paragraph",
+      "weight": 1
+    },
+    {
+      "source": "src-adr-readme",
+      "target": "planned-launcher",
+      "relation_type": "mentions",
+      "confidence": "inferred",
+      "because": "phrase 'the launcher' appears 3 time(s); no import name",
       "weight": 1
     },
     {
@@ -2705,6 +3019,20 @@
     {
       "source": "src-agents",
       "target": "src-adr-0021-development-staging-main-promotion",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-agents",
+      "target": "src-adr-0024-semantic-versioning-and-a-changelog",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-agents",
+      "target": "src-changelog",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -2949,6 +3277,119 @@
       "weight": 1
     },
     {
+      "source": "src-changelog",
+      "target": "cfg-release",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-changelog",
+      "target": "src-adr-0001-event-log-is-the-only-truth",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-changelog",
+      "target": "src-adr-0005-schema-versions-and-read-time-upgrades",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-changelog",
+      "target": "src-adr-0006-importing-sandbox-runs",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-changelog",
+      "target": "src-adr-0007-shared-leaf-packages",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-changelog",
+      "target": "src-adr-0008-review-desk-is-event-sourced-on-the-record",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-changelog",
+      "target": "src-adr-0013-the-policy-file-is-the-graph",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-changelog",
+      "target": "src-adr-0014-no-patch-layer",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-changelog",
+      "target": "src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-changelog",
+      "target": "src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-changelog",
+      "target": "src-adr-0021-development-staging-main-promotion",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-changelog",
+      "target": "src-adr-0024-semantic-versioning-and-a-changelog",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-changelog",
+      "target": "src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-changelog",
+      "target": "src-agents",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-changelog",
+      "target": "src-claude",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-changelog",
+      "target": "planned-launcher",
+      "relation_type": "mentions",
+      "confidence": "inferred",
+      "because": "phrase 'the launcher' appears 1 time(s); no import name",
+      "weight": 1
+    },
+    {
       "source": "src-claude",
       "target": "pkg-record",
       "relation_type": "wikilink",
@@ -3049,6 +3490,13 @@
     {
       "source": "src-claude",
       "target": "src-adr-0021-development-staging-main-promotion",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude",
+      "target": "src-adr-0024-semantic-versioning-and-a-changelog",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -3342,6 +3790,13 @@
     },
     {
       "source": "src-claude-project-memory",
+      "target": "cfg-release",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-project-memory",
       "target": "pkg-labels",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -3370,6 +3825,13 @@
     },
     {
       "source": "src-claude-project-memory",
+      "target": "src-adr-0024-semantic-versioning-and-a-changelog",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-project-memory",
       "target": "src-adr-readme",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -3378,6 +3840,13 @@
     {
       "source": "src-claude-project-memory",
       "target": "src-agents",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-project-memory",
+      "target": "src-changelog",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -3433,7 +3902,21 @@
     },
     {
       "source": "src-claude-project-memory",
+      "target": "src-plans-2026-12-04-agent-development-loop-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-project-memory",
       "target": "src-plans-2026-12-04-mailroom-mcp-gateway-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-project-memory",
+      "target": "src-plans-2026-12-05-field-risk-routing-design",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -3622,6 +4105,13 @@
     },
     {
       "source": "src-claude-rules-label-work",
+      "target": "pkg-labels",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-rules-label-work",
       "target": "src-adr-0011-label-tiers-gold-ground-truth-silver",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -3686,6 +4176,13 @@
     {
       "source": "src-claude-rules-label-work",
       "target": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-rules-label-work",
+      "target": "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -3783,7 +4280,21 @@
     },
     {
       "source": "src-claude-rules-parallel-work",
+      "target": "src-adr-0024-semantic-versioning-and-a-changelog",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-rules-parallel-work",
       "target": "src-agents",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-rules-parallel-work",
+      "target": "src-changelog",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -3860,7 +4371,21 @@
     },
     {
       "source": "src-claude-rules-pr-flow",
+      "target": "src-adr-0024-semantic-versioning-and-a-changelog",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-rules-pr-flow",
       "target": "src-agents",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-rules-pr-flow",
+      "target": "src-changelog",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -3917,6 +4442,20 @@
     {
       "source": "src-claude-rules-promotion-flow",
       "target": "src-adr-0021-development-staging-main-promotion",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-rules-promotion-flow",
+      "target": "src-adr-0024-semantic-versioning-and-a-changelog",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-claude-rules-promotion-flow",
+      "target": "src-changelog",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -4168,7 +4707,21 @@
     },
     {
       "source": "src-github-contributing",
+      "target": "src-adr-0024-semantic-versioning-and-a-changelog",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-github-contributing",
       "target": "src-agents",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-github-contributing",
+      "target": "src-changelog",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -4225,6 +4778,20 @@
     {
       "source": "src-github-pull-request-template",
       "target": "req-r8",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-github-pull-request-template",
+      "target": "src-adr-0024-semantic-versioning-and-a-changelog",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-github-pull-request-template",
+      "target": "src-changelog",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -4315,6 +4882,20 @@
     },
     {
       "source": "src-github-pull-request-template-docs",
+      "target": "src-adr-0024-semantic-versioning-and-a-changelog",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-github-pull-request-template-docs",
+      "target": "src-changelog",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-github-pull-request-template-docs",
       "target": "src-claude-rules-roadmap-trackers",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -4330,6 +4911,34 @@
     {
       "source": "src-github-pull-request-template-promotion",
       "target": "src-adr-0021-development-staging-main-promotion",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-github-pull-request-template-promotion",
+      "target": "src-adr-0024-semantic-versioning-and-a-changelog",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-github-pull-request-template-promotion",
+      "target": "src-changelog",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-github-pull-request-template-stage-gate",
+      "target": "src-adr-0024-semantic-versioning-and-a-changelog",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-github-pull-request-template-stage-gate",
+      "target": "src-changelog",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -5267,6 +5876,34 @@
       "weight": 1
     },
     {
+      "source": "src-notebooks-label-eda-readme",
+      "target": "cfg-clients-mailroom-dataset",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-notebooks-label-eda-readme",
+      "target": "pkg-labels",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-notebooks-label-eda-readme",
+      "target": "src-notebooks-readme",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-notebooks-readme",
+      "target": "pkg-labels",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
       "source": "src-packages-common-readme",
       "target": "cfg-contracts",
       "relation_type": "wikilink",
@@ -5469,6 +6106,13 @@
     {
       "source": "src-packages-dojo-docs-score-changelog",
       "target": "src-plans-2026-12-04-judge-band-per-class-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-packages-dojo-docs-score-changelog",
+      "target": "src-plans-2026-12-05-field-risk-routing-design",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -7473,6 +8117,13 @@
     },
     {
       "source": "src-plans-2026-12-02-launcher-operator-tools-plan",
+      "target": "src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-02-launcher-operator-tools-plan",
       "target": "src-claude-rules-label-work",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -8572,6 +9223,153 @@
       "weight": 1
     },
     {
+      "source": "src-plans-2026-12-04-agent-development-loop-design",
+      "target": "req-r1",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-agent-development-loop-design",
+      "target": "req-r2",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-agent-development-loop-design",
+      "target": "req-r3",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-agent-development-loop-design",
+      "target": "req-r8",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-agent-development-loop-design",
+      "target": "src-adr-0021-development-staging-main-promotion",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-agent-development-loop-design",
+      "target": "src-agents",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-agent-development-loop-design",
+      "target": "src-claude",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-agent-development-loop-design",
+      "target": "src-claude-agents-adversarial-reviewer",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-agent-development-loop-design",
+      "target": "src-claude-agents-implementer",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-agent-development-loop-design",
+      "target": "src-claude-agents-pre-pr-reviewer",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-agent-development-loop-design",
+      "target": "src-claude-project-memory",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-agent-development-loop-design",
+      "target": "src-claude-rules-evidence-contract",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-agent-development-loop-design",
+      "target": "src-claude-rules-orchestration",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-agent-development-loop-design",
+      "target": "src-claude-rules-parallel-work",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-agent-development-loop-design",
+      "target": "src-claude-rules-pr-flow",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-agent-development-loop-design",
+      "target": "src-claude-rules-promotion-flow",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-agent-development-loop-design",
+      "target": "src-claude-rules-roadmap-trackers",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-agent-development-loop-design",
+      "target": "src-github-pull-request-template",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-agent-development-loop-design",
+      "target": "src-github-pull-request-template-docs",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-agent-development-loop-design",
+      "target": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-04-agent-development-loop-design",
+      "target": "src-plans-readme",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
       "source": "src-plans-2026-12-04-judge-band-per-class-design",
       "target": "src-adr-0011-label-tiers-gold-ground-truth-silver",
       "relation_type": "wikilink",
@@ -9048,6 +9846,147 @@
       "weight": 1
     },
     {
+      "source": "src-plans-2026-12-05-field-risk-routing-design",
+      "target": "cfg-prompts",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-05-field-risk-routing-design",
+      "target": "cfg-review",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-05-field-risk-routing-design",
+      "target": "pkg-dojo",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-05-field-risk-routing-design",
+      "target": "pkg-engine",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-05-field-risk-routing-design",
+      "target": "src-adr-0006-importing-sandbox-runs",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-05-field-risk-routing-design",
+      "target": "src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-05-field-risk-routing-design",
+      "target": "src-adr-0011-label-tiers-gold-ground-truth-silver",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-05-field-risk-routing-design",
+      "target": "src-plans-2026-12-03-threshold-method-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-05-field-risk-routing-design",
+      "target": "src-plans-2026-12-04-judge-band-per-class-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-05-field-risk-routing-design",
+      "target": "src-plans-2026-12-04-predecessor-lessons-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-05-field-risk-routing-design",
+      "target": "src-plans-2026-12-05-field-risk-routing-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-05-field-risk-routing-design",
+      "target": "src-plans-readme",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-05-field-risk-routing-plan",
+      "target": "pkg-dojo",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-05-field-risk-routing-plan",
+      "target": "pkg-labels",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-05-field-risk-routing-plan",
+      "target": "pkg-record",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-05-field-risk-routing-plan",
+      "target": "src-adr-0006-importing-sandbox-runs",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-05-field-risk-routing-plan",
+      "target": "src-claude-rules-pr-flow",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-05-field-risk-routing-plan",
+      "target": "src-packages-dojo-readme",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-05-field-risk-routing-plan",
+      "target": "src-plans-2026-12-05-field-risk-routing-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-2026-12-05-field-risk-routing-plan",
+      "target": "pkg-dojo",
+      "relation_type": "documents",
+      "confidence": "inferred",
+      "because": "package named in the doc's first lines, not its title or first paragraph",
+      "weight": 1
+    },
+    {
       "source": "src-plans-archive-2026-11-18-record-and-store-plan",
       "target": "pkg-dojo",
       "relation_type": "wikilink",
@@ -9386,6 +10325,13 @@
     },
     {
       "source": "src-plans-readme",
+      "target": "src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
       "target": "src-adr-readme",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -9526,6 +10472,13 @@
     },
     {
       "source": "src-plans-readme",
+      "target": "src-plans-2026-12-04-agent-development-loop-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
       "target": "src-plans-2026-12-04-judge-band-per-class-design",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -9561,6 +10514,20 @@
     },
     {
       "source": "src-plans-readme",
+      "target": "src-plans-2026-12-05-field-risk-routing-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
+      "target": "src-plans-2026-12-05-field-risk-routing-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-plans-readme",
       "target": "src-plans-archive-2026-11-18-record-and-store-plan",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -9586,6 +10553,13 @@
       "relation_type": "mentions",
       "confidence": "inferred",
       "because": "phrase 'the launcher' appears 1 time(s); no import name",
+      "weight": 1
+    },
+    {
+      "source": "src-readme",
+      "target": "cfg-release",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
       "weight": 1
     },
     {
@@ -9723,7 +10697,21 @@
     },
     {
       "source": "src-readme",
+      "target": "src-adr-0024-semantic-versioning-and-a-changelog",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-readme",
       "target": "src-agents",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-readme",
+      "target": "src-changelog",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -9813,7 +10801,21 @@
       "weight": 1
     },
     {
+      "source": "src-reports-labels-label-eda-2026-12-05",
+      "target": "pkg-labels",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
       "source": "src-reports-labels-schema-calibration-2026-12-04",
+      "target": "pkg-labels",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "src-reports-labels-schema-calibration-2026-12-05",
       "target": "pkg-labels",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -10831,6 +11833,20 @@
     },
     {
       "source": "syn-dojo",
+      "target": "src-plans-2026-12-03-threshold-method-plan",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-dojo",
+      "target": "src-plans-2026-12-05-field-risk-routing-design",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-dojo",
       "target": "src-packages-dojo-docs-golden-parity",
       "relation_type": "wikilink",
       "confidence": "extracted",
@@ -11625,7 +12641,7 @@
     },
     {
       "source": "syn-work-in-progress",
-      "target": "syn-workspace-overview",
+      "target": "syn-dojo",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -11927,6 +12943,27 @@
     {
       "source": "syn-workspace-overview",
       "target": "src-claude-project-memory",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-workspace-overview",
+      "target": "src-changelog",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-workspace-overview",
+      "target": "src-adr-0024-semantic-versioning-and-a-changelog",
+      "relation_type": "wikilink",
+      "confidence": "extracted",
+      "weight": 1
+    },
+    {
+      "source": "syn-workspace-overview",
+      "target": "src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1
@@ -12973,12 +14010,17 @@
     {
       "id": "src-specs-2026-11-18-lean-rewrite-design",
       "type": "source",
-      "degree": 100
+      "degree": 101
     },
     {
       "id": "src-agents",
       "type": "source",
-      "degree": 78
+      "degree": 83
+    },
+    {
+      "id": "src-plans-readme",
+      "type": "source",
+      "degree": 83
     },
     {
       "id": "src-glossary",
@@ -12986,9 +14028,14 @@
       "degree": 77
     },
     {
-      "id": "src-plans-readme",
-      "type": "source",
-      "degree": 77
+      "id": "pkg-labels",
+      "type": "entity",
+      "degree": 59
+    },
+    {
+      "id": "pkg-dojo",
+      "type": "entity",
+      "degree": 58
     },
     {
       "id": "src-plans-2026-11-18-review-desk-plan",
@@ -12998,37 +14045,27 @@
     {
       "id": "src-plans-2026-11-18-workspace-port-design",
       "type": "source",
-      "degree": 56
-    },
-    {
-      "id": "pkg-dojo",
-      "type": "entity",
-      "degree": 55
-    },
-    {
-      "id": "pkg-labels",
-      "type": "entity",
-      "degree": 53
-    },
-    {
-      "id": "syn-workspace-overview",
-      "type": "synthesis",
-      "degree": 52
+      "degree": 57
     },
     {
       "id": "src-claude",
       "type": "source",
-      "degree": 50
+      "degree": 54
+    },
+    {
+      "id": "syn-workspace-overview",
+      "type": "synthesis",
+      "degree": 54
     },
     {
       "id": "pkg-record",
       "type": "entity",
-      "degree": 49
+      "degree": 51
     },
     {
       "id": "src-adr-0011-label-tiers-gold-ground-truth-silver",
       "type": "source",
-      "degree": 45
+      "degree": 46
     },
     {
       "id": "src-plans-2026-12-02-engine-plan",
@@ -13041,16 +14078,68 @@
       "degree": 44
     },
     {
-      "id": "src-plans-2026-12-03-core-extraction-schema-plan",
+      "id": "src-readme",
       "type": "source",
-      "degree": 42
+      "degree": 44
     }
   ],
   "bridges": [
     {
-      "id": "pkg-record",
-      "connects": 7,
+      "id": "pkg-labels",
+      "connects": 6,
       "sources": [
+        "src-claude-project-memory",
+        "src-claude-rules-file-organization",
+        "src-claude-rules-label-work",
+        "src-config-prompts-readme",
+        "src-file-organization-log",
+        "src-handoff-2026-11-18-dojo-scoring-core",
+        "src-handoff-2026-11-18-labels",
+        "src-handoff-2026-11-18-review-desk-d0-d1",
+        "src-handoff-2026-12-03-core-schema-inputs",
+        "src-handoff-2026-12-04-field-contracts",
+        "src-handoff-2026-12-04-schema-lineages",
+        "src-handoff-2026-12-04-specialist-prompts",
+        "src-label-roadmap-2026-12-04-readme",
+        "src-labels-readme",
+        "src-notebooks-label-eda-readme",
+        "src-notebooks-readme",
+        "src-packages-desk-readme",
+        "src-packages-dojo-readme",
+        "src-packages-engine-readme",
+        "src-packages-labels-readme",
+        "src-plans-2026-11-18-dojo-scoring-core-plan",
+        "src-plans-2026-11-18-dojo-scoring-port-inventory",
+        "src-plans-2026-11-18-labels-plan",
+        "src-plans-2026-11-18-launcher-inventory",
+        "src-plans-2026-11-18-review-desk-plan",
+        "src-plans-2026-11-18-workspace-port-design",
+        "src-plans-2026-11-18-workspace-port-inventory",
+        "src-plans-2026-12-02-engine-plan",
+        "src-plans-2026-12-03-core-extraction-schema-design",
+        "src-plans-2026-12-03-core-extraction-schema-plan",
+        "src-plans-2026-12-03-design-integration",
+        "src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan",
+        "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design",
+        "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan",
+        "src-plans-2026-12-05-field-risk-routing-plan",
+        "src-plans-archive-2026-11-18-record-and-store-plan",
+        "src-readme",
+        "src-reports-labels-data-quality-2026-11-18",
+        "src-reports-labels-label-eda-2026-12-05",
+        "src-reports-labels-schema-calibration-2026-12-04",
+        "src-reports-labels-schema-calibration-2026-12-05",
+        "src-specs-2026-11-18-lean-rewrite-design",
+        "src-test-strategy-desk",
+        "src-test-strategy-dojo-core",
+        "src-test-strategy-labels"
+      ]
+    },
+    {
+      "id": "pkg-record",
+      "connects": 6,
+      "sources": [
+        "src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents",
         "src-adr-readme",
         "src-agents",
         "src-claude",
@@ -13077,6 +14166,7 @@
         "src-plans-2026-12-03-core-extraction-schema-plan",
         "src-plans-2026-12-03-design-integration",
         "src-plans-2026-12-04-mailroom-mcp-gateway-design",
+        "src-plans-2026-12-05-field-risk-routing-plan",
         "src-plans-archive-2026-11-18-record-and-store-plan",
         "src-plans-readme",
         "src-readme",
@@ -13119,56 +14209,13 @@
         "src-plans-2026-12-04-mailroom-mcp-gateway-design",
         "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design",
         "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan",
+        "src-plans-2026-12-05-field-risk-routing-design",
+        "src-plans-2026-12-05-field-risk-routing-plan",
         "src-plans-archive-2026-11-18-record-and-store-plan",
         "src-readme",
         "src-specs-2026-11-18-lean-rewrite-design",
         "src-test-strategy-dojo-core",
         "src-test-strategy-engine"
-      ]
-    },
-    {
-      "id": "pkg-labels",
-      "connects": 3,
-      "sources": [
-        "src-claude-project-memory",
-        "src-claude-rules-file-organization",
-        "src-config-prompts-readme",
-        "src-file-organization-log",
-        "src-handoff-2026-11-18-dojo-scoring-core",
-        "src-handoff-2026-11-18-labels",
-        "src-handoff-2026-11-18-review-desk-d0-d1",
-        "src-handoff-2026-12-03-core-schema-inputs",
-        "src-handoff-2026-12-04-field-contracts",
-        "src-handoff-2026-12-04-schema-lineages",
-        "src-handoff-2026-12-04-specialist-prompts",
-        "src-label-roadmap-2026-12-04-readme",
-        "src-labels-readme",
-        "src-packages-desk-readme",
-        "src-packages-dojo-readme",
-        "src-packages-engine-readme",
-        "src-packages-labels-readme",
-        "src-plans-2026-11-18-dojo-scoring-core-plan",
-        "src-plans-2026-11-18-dojo-scoring-port-inventory",
-        "src-plans-2026-11-18-labels-plan",
-        "src-plans-2026-11-18-launcher-inventory",
-        "src-plans-2026-11-18-review-desk-plan",
-        "src-plans-2026-11-18-workspace-port-design",
-        "src-plans-2026-11-18-workspace-port-inventory",
-        "src-plans-2026-12-02-engine-plan",
-        "src-plans-2026-12-03-core-extraction-schema-design",
-        "src-plans-2026-12-03-core-extraction-schema-plan",
-        "src-plans-2026-12-03-design-integration",
-        "src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan",
-        "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design",
-        "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan",
-        "src-plans-archive-2026-11-18-record-and-store-plan",
-        "src-readme",
-        "src-reports-labels-data-quality-2026-11-18",
-        "src-reports-labels-schema-calibration-2026-12-04",
-        "src-specs-2026-11-18-lean-rewrite-design",
-        "src-test-strategy-desk",
-        "src-test-strategy-dojo-core",
-        "src-test-strategy-labels"
       ]
     },
     {
@@ -13186,6 +14233,7 @@
         "src-plans-2026-11-18-workspace-port-inventory",
         "src-plans-2026-12-02-engine-plan",
         "src-plans-2026-12-03-core-extraction-schema-design",
+        "src-plans-2026-12-05-field-risk-routing-design",
         "src-plans-readme",
         "src-test-strategy-engine"
       ]
@@ -13196,6 +14244,7 @@
       "sources": [
         "src-adr-0007-shared-leaf-packages",
         "src-adr-0013-the-policy-file-is-the-graph",
+        "src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents",
         "src-agents",
         "src-file-organization-log",
         "src-handoff-2026-11-18-review-desk-d0-d1",
@@ -13222,7 +14271,10 @@
       "connects": 2,
       "sources": [
         "src-adr-0006-importing-sandbox-runs",
+        "src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents",
+        "src-adr-readme",
         "src-agents",
+        "src-changelog",
         "src-glossary",
         "src-packages-engine-readme",
         "src-plans-2026-11-18-labels-plan",
@@ -13252,30 +14304,40 @@
         "src-plans-2026-12-03-archive-integration-design",
         "src-plans-2026-12-03-threshold-method-plan",
         "src-plans-2026-12-04-predecessor-lessons-design",
+        "src-plans-2026-12-05-field-risk-routing-design",
         "src-test-strategy-desk"
+      ]
+    },
+    {
+      "id": "cfg-release",
+      "connects": 2,
+      "sources": [
+        "src-adr-0024-semantic-versioning-and-a-changelog",
+        "src-changelog",
+        "src-claude-project-memory",
+        "src-readme"
       ]
     }
   ],
   "communities": [
     {
       "community": 0,
-      "size": 45,
-      "label": "Workspace port: system design for the r…",
+      "size": 52,
+      "label": "Lean Mailroom Rewrite Design",
       "by_type": {
-        "entity": 8,
-        "concept": 9,
-        "source": 26,
+        "entity": 7,
+        "concept": 10,
+        "source": 33,
         "synthesis": 2
       },
       "members": [
         "cfg-clients-mailroom-dataset",
         "cfg-prompts",
-        "labels-gold-review-2026-11-18-r2",
-        "labels-interim-2026-11-01",
-        "labels-near-gold-2026-11-17",
+        "pkg-common",
         "pkg-dojo",
         "pkg-engine",
         "pkg-labels",
+        "planned-launcher",
         "req-r1",
         "req-r10",
         "req-r2",
@@ -13283,14 +14345,15 @@
         "req-r4",
         "req-r5",
         "req-r6",
+        "req-r7",
         "req-r8",
         "req-r9",
         "src-adr-0013-the-policy-file-is-the-graph",
         "src-adr-0014-no-patch-layer",
-        "src-github-pull-request-template-docs",
         "src-handoff-2026-11-18-dojo-scoring-core",
-        "src-handoff-2026-11-18-labels",
         "src-handoff-2026-12-03-core-schema-inputs",
+        "src-notebooks-label-eda-readme",
+        "src-notebooks-readme",
         "src-packages-dojo-docs-golden-parity",
         "src-packages-dojo-docs-score-changelog",
         "src-packages-dojo-readme",
@@ -13304,9 +14367,16 @@
         "src-plans-2026-11-18-workspace-port-design",
         "src-plans-2026-11-18-workspace-port-inventory",
         "src-plans-2026-12-02-engine-plan",
+        "src-plans-2026-12-02-launcher-operator-tools-plan",
+        "src-plans-2026-12-03-core-extraction-schema-design",
         "src-plans-2026-12-03-core-extraction-schema-plan",
+        "src-plans-2026-12-03-design-integration",
+        "src-plans-2026-12-03-threshold-method-plan",
         "src-plans-2026-12-04-mailroom-mcp-gateway-design",
         "src-reports-labels-coverage-2026-11-18",
+        "src-reports-labels-label-eda-2026-12-05",
+        "src-reports-labels-schema-calibration-2026-12-05",
+        "src-specs-2026-11-18-lean-rewrite-design",
         "src-test-strategy-dojo-core",
         "src-test-strategy-engine",
         "src-test-strategy-labels",
@@ -13317,20 +14387,19 @@
     },
     {
       "community": 1,
-      "size": 39,
+      "size": 37,
       "label": "AGENTS.md: mailroom-dojo manual",
       "by_type": {
-        "entity": 3,
+        "entity": 1,
         "source": 34,
         "synthesis": 2
       },
       "members": [
-        "cfg-contracts",
-        "pkg-common",
-        "pkg-dictionaries",
-        "src-adr-0007-shared-leaf-packages",
+        "cfg-release",
         "src-adr-0021-development-staging-main-promotion",
+        "src-adr-0024-semantic-versioning-and-a-changelog",
         "src-agents",
+        "src-changelog",
         "src-claude",
         "src-claude-agents-adversarial-reviewer",
         "src-claude-agents-implementer",
@@ -13352,13 +14421,12 @@
         "src-file-organization-log",
         "src-github-contributing",
         "src-github-pull-request-template",
+        "src-github-pull-request-template-docs",
         "src-github-pull-request-template-promotion",
         "src-github-pull-request-template-stage-gate",
-        "src-handoff-2026-11-18-shared-libs-and-dictionaries",
         "src-handoff-2026-12-04-schema-lineages",
         "src-label-roadmap-2026-12-04-readme",
-        "src-packages-common-readme",
-        "src-packages-dictionaries-readme",
+        "src-plans-2026-12-04-agent-development-loop-design",
         "src-readme",
         "src-test-suite-log",
         "src-tools-governance-readme",
@@ -13369,19 +14437,17 @@
     {
       "community": 2,
       "size": 35,
-      "label": "Lean Mailroom Rewrite Design",
+      "label": "Designs and plans: what is current",
       "by_type": {
-        "entity": 4,
-        "concept": 9,
-        "source": 20,
-        "synthesis": 2
+        "entity": 3,
+        "source": 21,
+        "synthesis": 3,
+        "concept": 8
       },
       "members": [
         "cfg-review",
         "pkg-desk",
         "pkg-record",
-        "planned-launcher",
-        "req-r7",
         "src-adr-0001-event-log-is-the-only-truth",
         "src-adr-0002-per-document-hash-chains-and-chained-seals",
         "src-adr-0003-content-addressed-blobs-with-tombstones",
@@ -13389,21 +14455,23 @@
         "src-adr-0005-schema-versions-and-read-time-upgrades",
         "src-adr-0006-importing-sandbox-runs",
         "src-adr-0008-review-desk-is-event-sourced-on-the-record",
+        "src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents",
         "src-adr-readme",
         "src-handoff-2026-11-18-review-desk-d0-d1",
         "src-packages-desk-readme",
         "src-packages-record-readme",
         "src-plans-2026-11-18-review-desk-plan",
-        "src-plans-2026-12-02-launcher-operator-tools-plan",
         "src-plans-2026-12-03-archive-integration-design",
         "src-plans-2026-12-04-predecessor-lessons-design",
+        "src-plans-2026-12-05-field-risk-routing-design",
+        "src-plans-2026-12-05-field-risk-routing-plan",
         "src-plans-archive-2026-11-18-record-and-store-plan",
         "src-plans-readme",
-        "src-specs-2026-11-18-lean-rewrite-design",
         "src-test-strategy-desk",
         "src-test-strategy-record",
         "syn-review-desk",
         "syn-run-record",
+        "syn-work-in-progress",
         "task-desk-d0",
         "task-desk-d1",
         "task-desk-d2",
@@ -13466,12 +14534,14 @@
       "size": 26,
       "label": "ADR-0011: Labels carry a tier: gold, gr…",
       "by_type": {
-        "entity": 3,
-        "source": 22,
-        "synthesis": 1
+        "entity": 6,
+        "source": 20
       },
       "members": [
+        "labels-gold-review-2026-11-18-r2",
         "labels-hub-ccd040f6",
+        "labels-interim-2026-11-01",
+        "labels-near-gold-2026-11-17",
         "labels-near-gold-2026-11-30-r4",
         "labels-subclass-corrections-df4dfd1",
         "src-adr-0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring",
@@ -13483,20 +14553,45 @@
         "src-config-prompts-readme",
         "src-gold-gate-2026-12-04-round-1-readme",
         "src-gold-gate-2026-12-04-round-1-reviewer-prompt",
+        "src-handoff-2026-11-18-labels",
         "src-handoff-2026-12-04-field-contracts",
         "src-handoff-2026-12-04-specialist-prompts",
         "src-labels-readme",
-        "src-plans-2026-12-03-core-extraction-schema-design",
-        "src-plans-2026-12-03-design-integration",
         "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
         "src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan",
         "src-plans-2026-12-03-threshold-method-design",
-        "src-plans-2026-12-03-threshold-method-plan",
         "src-plans-2026-12-04-judge-band-per-class-design",
         "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design",
         "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan",
-        "src-reports-labels-data-quality-2026-11-18",
-        "syn-work-in-progress"
+        "src-reports-labels-data-quality-2026-11-18"
+      ]
+    },
+    {
+      "community": 5,
+      "size": 6,
+      "label": "mailroom_dictionaries (packages/diction…",
+      "by_type": {
+        "entity": 2,
+        "source": 4
+      },
+      "members": [
+        "cfg-contracts",
+        "pkg-dictionaries",
+        "src-adr-0007-shared-leaf-packages",
+        "src-handoff-2026-11-18-shared-libs-and-dictionaries",
+        "src-packages-common-readme",
+        "src-packages-dictionaries-readme"
+      ]
+    },
+    {
+      "community": 6,
+      "size": 1,
+      "label": "Field evidence: mailroom-dataset",
+      "by_type": {
+        "source": 1
+      },
+      "members": [
+        "src-reports-labels-field-evidence-2026-12-05"
       ]
     }
   ]

@@ -191,7 +191,7 @@ F21 (each fitted input records its source, so `--check` can recompute it).
 - Produces:
   - `read_fit_rows(path) -> list[FitRow]` (JSONL; one object per row; unknown keys refused).
   - `fit(registry_path, rows_path, *, inputs: Mapping[str, str]) -> dict`: the fitted
-    document has `schema: mailroom.thresholds_fitted/v1` (`v2` since the judge band, PR #68); `inputs` (registry sha, rows sha,
+    document has `schema: mailroom.thresholds_fitted/v1` (`v2` since the judge band, PR #68; `v3` since the routing AURC, PR #92); `inputs` (registry sha, rows sha,
     plus caller-given hashes such as `labels_manifest` and `runs`); `costs` (with `provisional`
     flags); `method`; `fitted: {<id>: {<class>: ClassFit as dict}}`; and `sweep`.
   - `write_fitted(doc, path)`: canonical YAML (sorted keys, fixed float format), so bytes are
