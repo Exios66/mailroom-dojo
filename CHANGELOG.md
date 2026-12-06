@@ -28,6 +28,11 @@ Every notable change to this workspace, newest first. The format follows
 
 ### Added
 
+- **labels:** The Hub snapshot keeps each document's source corpus, its role in a claim file
+  and its matter (`hub/v2`; a v1 snapshot reads with all three empty), the first step for the
+  synthetic insurance claims of `ideal-claims-machine`, which ADR-0027 makes ground truth
+  reported by source corpus; the design plans the rest (attachments by role, packages apart,
+  the new lines' subclasses, splits by matter).
 - **governance:** A self-improvement loop for the review bots and the project memory: every
   handled bot finding, bot silence and agent mistake gets a line in
   `docs/review-feedback/observations.jsonl`, checked in `make test`; a weekly round reads the

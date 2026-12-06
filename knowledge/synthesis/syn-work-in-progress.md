@@ -70,6 +70,7 @@ and #89 uses 0026.
 
 | Branch (head) | What it holds | State |
 |:---|:---|:---|
+| `claude/zealous-euler-i86qh0` | Synthetic claims source (`ideal-claims-machine`): the design `docs/plans/2026-12-06-synthetic-claims-source-design.md`, ADR-0027 (owner rulings 2026-12-06) and step S1, the Hub layer v2 with `source_corpus`, `group_role` and `matter_id` on the corpus index | Claimed on #21 on 2026-12-06; no pull request yet (added by its own thread) |
 | `claude/affectionate-noether-h53ah7-thresholds` (`8d52d05`) | The first cut of threshold method task 1 | Superseded by #61, merged as `b325bb7` (inferred: #61 says it took this work over) |
 | `claude/project-thread-83eej0` (`0c8bcd2`) | The earlier core specialist prompts checkpoint, built on the superseded G2 branch | Conflicts widely with `main` (`git merge-tree` against `2b94334`: 72 conflicting files, mostly schema files); #32 (merged as `7b5cdef`, ADR-0018 accepted) says its generated set supersedes this branch, and the branch had commits at 05:18 UTC (its owner not asked) |
 | `claude/project-thread-kv1jgg` (`8a2a146`) | #92's branch (merged as `13ae222`, tree equal); #54 says L6 Part B (#91, the offline field risk study) restarts from `main` on it | Claimed on #54; no new commits yet |
@@ -82,6 +83,8 @@ and #89 uses 0026.
 - **#98:** a source page for `docs/label-roadmap/2026-12-05/README.md`; #95 changes files under
   an existing `docs/label-roadmap/2026-12-04/` folder.
 - **#17:** one new source page for the gateway design.
+- **`claude/zealous-euler-i86qh0`:** source pages for ADR-0027 and the synthetic claims source
+  design; [[syn-core-extraction-schemas]] gains the synthetic source and its steps S2 to S8.
 
 After any of these merges: `git fetch origin`, `make wiki`, update the synthesis pages
 named above, move the row out of this page, and append an `ingest` entry to
