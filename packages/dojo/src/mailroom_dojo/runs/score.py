@@ -32,7 +32,9 @@ Issue #48. The flow, in order:
 5. **Classification.** Class labels carry no tier yet (owner decision, 2026-12-06: report the
    classification rows missing until the labels package publishes a class tier), so
    ``accuracy`` and ``f1_macro`` are missing on both slices with the reason "class label tier
-   not published"; each scored document still keeps its labelled and predicted class.
+   not published"; each scored document still keeps its labelled and predicted class (a
+   class key of the profile, or ``unknown_class`` for a decision value that names none:
+   ``read_outcome``).
    :data:`CLASS_LABEL_TIER` is the one line to change once the tier is decided.
 
 Flagged-unverified documents are counted and never scored, so they reach no row. The
@@ -41,7 +43,7 @@ scorecard holds no label value, extracted value or document text.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from importlib import metadata
 from types import MappingProxyType
@@ -257,6 +259,27 @@ def _classification_rows(
     return rows
 
 
+def _class_reader(profile: ScoringProfile) -> Callable[[str], str | None]:
+    """Read a decision's class value as a class key of ``profile``, or None (see ``read_outcome``).
+
+    An exact class key is kept; any other value goes through the profile's class label rules
+    (``ClassLabelSet.normalize``, as classification reads a classifier output) and is kept only
+    when that yields a class key.
+    """
+    keys = frozenset(profile.class_keys)
+    label_sets: list[ClassLabelSet] = []
+
+    def read(value: str) -> str | None:
+        if value in keys:
+            return value
+        if not label_sets:
+            label_sets.append(ClassLabelSet.from_profile(profile))
+        key = label_sets[0].normalize(value)
+        return key if key in keys else None
+
+    return read
+
+
 def _zero_bucket(outcome: Outcome, zeroed: bool) -> tuple[str, dict[str, Any] | None]:
     if zeroed:
         return "scored_zero_by_contract", None
@@ -315,6 +338,7 @@ def score_run(
             by_doc.setdefault(event.doc_id, []).append(event)
     doc_ids = sorted((set(header.document_ids) - run_docs) | set(by_doc))
     label_for = _labels_by_content(labels)
+    classify = _class_reader(profile)
 
     results: list[DocumentResult] = []
     scored: list[_ScoredField] = []
@@ -329,7 +353,7 @@ def score_run(
             results.append(DocumentResult(doc_id, "unlabelled", None, rules, None, None, None))
             continue
         expected = expected_values(label, profile, unverified=unverified)
-        outcome = read_outcome(by_doc.get(doc_id, ()), selectors, run.read_blob)
+        outcome = read_outcome(by_doc.get(doc_id, ()), selectors, run.read_blob, classify)
         if not expected.verified:
             results.append(
                 DocumentResult(

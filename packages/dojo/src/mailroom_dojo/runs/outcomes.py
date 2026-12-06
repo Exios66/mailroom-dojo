@@ -17,9 +17,16 @@ item failed; ``decision["doc_type"]`` is the predicted class; the extraction is 
   document never reached one) or ``unreadable`` (the blob is missing, tombstoned, corrupt,
   not JSON or not a JSON object);
 - ``predicted`` is the extraction (a dict) only when ``state`` is ``ok``, else None;
-- ``predicted_class`` is the decision's class key when it is a string, else None.
+- ``predicted_class`` is a class key of the scoring profile, :data:`UNKNOWN_CLASS` or None.
+  The decision's value is model output, so it is never copied as it is: ``classify`` (from
+  ``score_run``: the profile's class key the value names, exactly or through the profile's
+  class label rules, else None) turns it into a class key, and a value that names no class
+  (free text, an unknown class, a scrubbed ``{"sha256", "chars"}`` object) becomes
+  :data:`UNKNOWN_CLASS`, which classification counts as a wrong prediction. None means the
+  decision names no class (no key, null or a blank string).
 
-It never returns or logs blob text beyond the parsed extraction handed to the scorer.
+It never returns or logs blob text beyond the parsed extraction handed to the scorer, and no
+decision text at all.
 """
 
 from __future__ import annotations
@@ -31,10 +38,20 @@ from typing import Any
 
 from .record_reader import BlobRef, BlobUnavailable, Event
 
-__all__ = ["LEGACY_SELECTORS", "OUTCOME_STATES", "Outcome", "OutcomeSelectors", "read_outcome"]
+__all__ = [
+    "LEGACY_SELECTORS",
+    "OUTCOME_STATES",
+    "UNKNOWN_CLASS",
+    "Outcome",
+    "OutcomeSelectors",
+    "read_outcome",
+]
 
 #: Every outcome state, in report order.
 OUTCOME_STATES = ("ok", "error", "no_extraction", "no_final_event", "unreadable")
+
+#: The predicted class of a decision whose class value names none of the profile's classes.
+UNKNOWN_CLASS = "unknown_class"
 
 
 @dataclass(frozen=True)
@@ -72,8 +89,19 @@ class Outcome:
     predicted_class: str | None
 
 
+def _predicted_class(raw: Any, classify: Callable[[str], str | None]) -> str | None:
+    if raw is None or (isinstance(raw, str) and not raw.strip()):
+        return None
+    if not isinstance(raw, str):
+        return UNKNOWN_CLASS
+    return classify(raw) or UNKNOWN_CLASS
+
+
 def read_outcome(
-    events: Iterable[Event], selectors: OutcomeSelectors, read_blob: Callable[[BlobRef], bytes]
+    events: Iterable[Event],
+    selectors: OutcomeSelectors,
+    read_blob: Callable[[BlobRef], bytes],
+    classify: Callable[[str], str | None],
 ) -> Outcome:
     """The final outcome of one document's events (see the module doc)."""
     finals = [
@@ -85,8 +113,7 @@ def read_outcome(
         return Outcome("no_final_event", None, None)
     final = max(finals, key=lambda event: event.seq)
     decision = final.decision if isinstance(final.decision, dict) else {}
-    raw_class = decision.get(selectors.class_key)
-    predicted_class = raw_class if isinstance(raw_class, str) and raw_class.strip() else None
+    predicted_class = _predicted_class(decision.get(selectors.class_key), classify)
     if final.kind in selectors.error_kinds:
         return Outcome("error", None, predicted_class)
     refs = [ref for ref in final.outputs if ref.role == selectors.extraction_role]

@@ -363,12 +363,25 @@ def test_scorecard_reproduces_hand_computed_numbers(tmp_path):
     assert card.provenance.schemas == ((f"{CLASS}/core@v1", "c" * 64),)
 
 
-def test_document_results_carry_no_label_or_extracted_value(tmp_path):
-    """Per-document results keep ids, buckets, classes, scores and tiers, never a label or extracted value."""
-    card = score(build_run(tmp_path, [A, B, C]))
+#: Model free text in the decision's class key (regression, #48 review): an email, a URL and a long
+#: string, none of them a class of the profile.
+FREE_TEXT_CLASS = "jane.doe@example.com wrote: see https://example.org/x " + "x" * 500
+
+
+def test_document_results_carry_no_label_or_extracted_value(tmp_path, monkeypatch):
+    """Per-document results keep ids, buckets, classes, scores and tiers, never a label or extracted value,
+    and never model free text: a predicted class that is not one of the profile's classes is stored as
+    ``unknown_class``, which classification counts as wrong (accuracy 2/3 once a class tier is set)."""
+    import mailroom_dojo.runs.score as score_module
+
+    monkeypatch.setattr(score_module, "CLASS_LABEL_TIER", "ground_truth")
+    card = score(build_run(tmp_path, [A, B, replace(C, doc_type=FREE_TEXT_CLASS)]))
     text = card.to_json().decode()
-    for planted in ("P-1", "C-9", "C-1", "premium", "synthetic document"):
+    for planted in ("P-1", "C-9", "C-1", "premium", "synthetic document", "jane.doe", "example", "x" * 20):
         assert planted not in text
+    doc_c = next(doc for doc in card.documents if doc.doc_id == C.doc_id)
+    assert doc_c.predicted_class == "unknown_class"
+    assert value(card, "accuracy", "trusted") == 0.6667
     doc_a = next(doc for doc in card.documents if doc.doc_id == A.doc_id)
     assert doc_a.fields == (
         ("claim_ref", 0.0, "ground_truth"),
