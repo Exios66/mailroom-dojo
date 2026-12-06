@@ -48,6 +48,19 @@ TRAINING_INPUTS = ("docs", "settings", "splits")
 SUBCLASS_VALUE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_ -]{0,63}")
 
 
+def _finite(value: Any) -> float | None:
+    """``value`` as a finite float, or ``None`` when it is not a number (a bool is not), is NaN
+    or infinite, or is an integer too large for a float (``float`` raises ``OverflowError`` on
+    it, which no caller expects)."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    try:
+        number = float(value)
+    except OverflowError:
+        return None
+    return number if math.isfinite(number) else None
+
+
 @dataclass(frozen=True)
 class ClassifierSettings:
     """What the classifier reads and how it is trained. Every value comes from
@@ -88,13 +101,7 @@ class ClassifierSettings:
         if self.temperature_points < 2:
             raise ValueError("temperature_points must be at least 2")
         for name in ("learning_rate", "l2", "temperature_low", "temperature_high"):
-            value = getattr(self, name)
-            if (
-                isinstance(value, bool)
-                or not isinstance(value, (int, float))
-                or not math.isfinite(value)
-                or value < 0
-            ):
+            if _finite(getattr(self, name)) is None or getattr(self, name) < 0:
                 raise ValueError(f"{name} must be a finite number, zero or more")
         if self.learning_rate == 0:
             raise ValueError("learning_rate must be above zero")
@@ -265,9 +272,10 @@ def _refuse_labels(labels: Sequence[str]) -> None:
 
 
 def _number(value: Any, name: str) -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+    number = _finite(value)
+    if number is None:
         raise _malformed(name)
-    return float(value)
+    return number
 
 
 def _numbers(data: dict[str, Any], name: str) -> list[float]:

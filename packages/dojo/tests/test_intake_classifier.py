@@ -158,6 +158,10 @@ def test_temperature_is_fitted_out_of_fold_so_noise_labels_give_low_confidence()
             "labels",
         ),
         (lambda d: d.update(labels=[f"{x}/ok/licensor" for x in d["labels"]]), "labels"),
+        # Regression (#88 CodeRabbit, third pass): an integer too large for a float raised
+        # OverflowError, which the command does not catch, so a traceback replaced exit 2.
+        (lambda d: d.update(bias=[10**400] * len(d["bias"])), "bias"),
+        (lambda d: d["settings"].update(l2=10**400), "l2"),
     ],
     ids=[
         "schema",
@@ -182,6 +186,8 @@ def test_temperature_is_fitted_out_of_fold_so_noise_labels_give_low_confidence()
         "labels-class-syntax",
         "labels-subclass-syntax",
         "labels-two-separators",
+        "bias-huge-int",
+        "settings-huge-int",
     ],
 )
 def test_refuses_a_model_file_that_does_not_fit(change, message) -> None:
@@ -422,8 +428,26 @@ def _config_with(tmp_path: Path, name: str, change: Callable[[dict], object]) ->
         # Regression (#88 CodeRabbit): the YAML loader's text, which quotes the bad value, reached
         # the error; the refusal names the file and line only.
         (lambda c: re.sub(r"min_confidence: .*", "min_confidence: !!int notanumber", c), "not valid YAML"),
+        # Regression (#88 CodeRabbit, third pass): an integer too large for a float raised
+        # OverflowError from the range check and the settings validator, a traceback, not exit 2.
+        (_config_edit(lambda d: d["check"].update(min_confidence=10**400)), "min_confidence"),
+        (_config_edit(lambda d: d["check"].update(min_confidence=math.nan)), "min_confidence"),
+        (_config_edit(lambda d: d["training"].update(learning_rate=10**400)), "learning_rate"),
     ],
-    ids=["schema", "unknown-key", "missing-key", "top-level", "folds", "grid", "floor", "floor-bool", "yaml"],
+    ids=[
+        "schema",
+        "unknown-key",
+        "missing-key",
+        "top-level",
+        "folds",
+        "grid",
+        "floor",
+        "floor-bool",
+        "yaml",
+        "floor-huge-int",
+        "floor-nan",
+        "setting-huge-int",
+    ],
 )
 def test_the_config_refuses_a_missing_unknown_or_bad_value(tmp_path, edit, message) -> None:
     original = CONFIG.read_text(encoding="utf-8")

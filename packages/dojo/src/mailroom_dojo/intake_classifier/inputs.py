@@ -31,7 +31,6 @@ Errors name the file and row or a count, never a document id or text.
 
 from __future__ import annotations
 
-import math
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, fields
@@ -229,6 +228,8 @@ def read_settings(path: str | Path) -> tuple[ClassifierSettings, float]:
         raise ConfigError("check must set exactly: min_confidence", **where)
     floor = check["min_confidence"]
     is_number = isinstance(floor, (int, float)) and not isinstance(floor, bool)
-    if not is_number or not math.isfinite(floor) or not 0 <= floor <= 1:
+    # The range check before any float conversion: it also refuses NaN and the infinities, and an
+    # integer too large for a float, which ``math.isfinite`` or ``float`` would raise on.
+    if not is_number or not 0 <= floor <= 1:
         raise ConfigError("check.min_confidence must be a number in [0, 1]", **where)
     return settings, float(floor)
