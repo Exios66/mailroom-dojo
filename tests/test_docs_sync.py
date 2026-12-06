@@ -212,12 +212,14 @@ def test_a_fenced_example_is_not_a_section_a_link_or_a_placeholder(tmp_path: Pat
     assert (tmp_path / "CHANGELOG.md").read_text(encoding="utf-8") == text
 
 
-def git(repo: Path, *args: str) -> None:
+def git(repo: Path, *args: str) -> str:
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     who = {"NAME": "t", "EMAIL": "t@example.invalid"}
     env.update({f"GIT_{role}_{k}": v for role in ("AUTHOR", "COMMITTER") for k, v in who.items()})
     env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
-    subprocess.run(["git", *args], cwd=repo, env=env, check=True, capture_output=True)
+    return subprocess.run(
+        ["git", *args], cwd=repo, env=env, check=True, capture_output=True, text=True
+    ).stdout
 
 
 def commit(repo: Path, subject: str, rel: str = "notes.txt", text: str | None = None) -> None:
@@ -252,7 +254,8 @@ def test_coverage_adds_a_draft_line_under_its_group_for_a_merged_pr_the_changelo
     text = (repo / "CHANGELOG.md").read_text(encoding="utf-8")
     assert f"### Added\n\n- **labels:** The label rules. ([#6]({URL}/pull/6))\n\n### Changed" in text
     assert "### Changed\n\n- **Breaking.** **record:** A new chain format." in text
-    assert text.index("### Added") < text.index("### Changed") < text.index("### Fixed")  # Keep a Changelog order
+    # Keep a Changelog's group order
+    assert text.index("### Added") < text.index("### Changed") < text.index("### Fixed")
     assert [n.split(":")[0] for n in report.notices] == ["RELEASE SUGGESTED"]  # a breaking change
     assert check_changelog_coverage(repo, policy, fix=False, report=Report()) == []
 
@@ -351,9 +354,7 @@ def test_git_runs_in_the_root_even_under_a_hook_that_sets_git_dir(
 
 
 def test_the_ingest_is_stale_only_when_main_changed_outside_the_wiki(repo: Path) -> None:
-    sha = subprocess.run(
-        ["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True
-    ).stdout.strip()
+    sha = git(repo, "rev-parse", "HEAD").strip()
     log = f"# Log\n\n## [2026-12-06] ingest | main\n\n- Ref `main` at `{sha[:7]}` (then `make wiki`).\n"
     commit(repo, "docs(wiki): ingest", rel="knowledge/_meta/log.md", text=log)
     assert check_wiki_ingest(repo, "main") == []
