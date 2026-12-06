@@ -153,7 +153,7 @@
 #   old_source    default null; the old function, relative to llm_dojo_scoring
 
 table_format: 1
-version: 3
+version: 4
 source:
   old_dojo_commit: "23f8234c3c548bdc203033388bb316e52e588a2c"
   old_dojo_version: "0.30.1"
@@ -3973,3 +3973,38 @@ metrics:
     origin: "design"
     citation: "Owner decision, 2026-11-18 (intake simplified to what is absolutely necessary: triage-class accuracy, no guard)."
     inclusion: "Documents with a gold class in the named label layers (hub, interim, near_gold, review; precedence unchanged); none for an empty set."
+  - id: "routing_aurc"
+    description: "Area under the risk-coverage curve of a routing score: the mean, over the documents sorted best score first, of the share not safe to archive (a wrong archive or a missed key field) among those automated at each cut, per decision point, class and subclass"
+    unit: "float[0,1]"
+    direction: "lower"
+    aggregation: "none"
+    agents: ["LIVE_SPECIALISTS"]
+    ground_truth: "required"
+    headline: false
+    metric_id: "dojo:routing_aurc"
+    layer: "D6"
+    status: "planned"
+    readers: ["confidence_report"]
+    status_reason: "Reader: confidence_report, beside the signal check's AUROC. The fit already computes it (mailroom_dojo.statistics.risk_coverage.aurc, recorded as aurc in each fitted class and band entry since mailroom.thresholds_fitted/v3); the Measure producer is D6's (the confidence report), the statistic itself is D1's. Report only: it sets no cutoff. Label tiers: the fit reads gold and ground truth only, never silver (ADR-0011)."
+    pairing_note: "An area over a set of documents whose outcome is the run's own decisions at one decision point, so two runs divide by different documents; the paired document bootstrap of the difference belongs to the field risk study (field risk routing design, stage 2a)."
+    denominator: "run"
+    origin: "design"
+    citation: "Field risk routing design (docs/plans/2026-12-05-field-risk-routing-design.md), stage 1: ties enter together and each member takes the group's end risk, so the value does not depend on input order; lower is better."
+    inclusion: "Scorable rows of the decision point with both outcomes present (some safe and some not); none otherwise."
+  - id: "routing_aurc_optimal"
+    description: "Area under the risk-coverage curve of a perfect ranking (every safe document before every unsafe one): the best any score could do on the same rows, per decision point, class and subclass"
+    unit: "float[0,1]"
+    direction: "none"
+    aggregation: "none"
+    agents: ["LIVE_SPECIALISTS"]
+    ground_truth: "required"
+    headline: false
+    metric_id: "dojo:routing_aurc_optimal"
+    layer: "D6"
+    status: "planned"
+    readers: ["confidence_report"]
+    status_reason: "Reader: confidence_report, as the reference beside routing_aurc: it depends on the outcomes only, not on any score, so it has no direction. The fit already computes it (mailroom_dojo.statistics.risk_coverage.optimal_aurc, recorded as aurc_optimal since mailroom.thresholds_fitted/v3). Label tiers as routing_aurc."
+    denominator: "run"
+    origin: "design"
+    citation: "Field risk routing design (docs/plans/2026-12-05-field-risk-routing-design.md), stage 1."
+    inclusion: "Scorable rows of the decision point with both outcomes present; none otherwise."

@@ -313,6 +313,20 @@ def test_heldout_documents_never_enter_the_pooled_counts() -> None:
     assert memo["documents_by_set"] == {"dev": 1, "heldout": 1, "heldout-retired": 1, "pool": 1}
 
 
+def test_the_subclass_table_shows_the_pooled_documents_the_bars_are_sized_on() -> None:
+    """The Markdown subclass table shows each subclass's documents over every set and in the
+    pooled sets, which its scaled bars are sized on (owner's ruling of 2026-12-05), so a reader
+    can re-derive a subclass bar. The six notices hold stamp; two of them are held-out."""
+    md = render_evidence_markdown(report(pooled_exclude_sets=("heldout",)))
+    assert "| Field | Subclass | Documents | Pooled documents | Labelled | Valued |" in md
+    (row,) = [line for line in md.splitlines() if line.startswith("| stamp | notice |")]
+    assert row.startswith("| stamp | notice | 6 | 4 | 4 | 4 |")
+    # Control: with every set pooled, both columns are the same.
+    every_set = render_evidence_markdown(report()).splitlines()
+    (row,) = [line for line in every_set if line.startswith("| stamp | notice |")]
+    assert row.startswith("| stamp | notice | 6 | 6 | 6 | 6 |")
+
+
 def test_an_excluded_set_the_split_does_not_have_is_an_error() -> None:
     """A misspelt excluded set would silently pool held-out again: refuse it."""
     with pytest.raises(ConfigError) as info:

@@ -117,7 +117,6 @@ def test_same_inputs_give_identical_bytes(workspace, tmp_path, band):
 def test_fitted_document_carries_each_class_and_its_signal(workspace):
     """Each class of the fitted id has a basis, its out-of-fold rates and its signal check."""
     doc = fit(workspace["registry"], workspace["rows"], splits_path=workspace["splits"], inputs={})
-    assert doc["schema"] == "mailroom.thresholds_fitted/v2"
     assert sorted(doc["fitted"]) == ["route.archive_cutoff"]
     assert doc["unfitted"] == ["route.judge_band"]
     classes = doc["fitted"]["route.archive_cutoff"]
@@ -125,12 +124,48 @@ def test_fitted_document_carries_each_class_and_its_signal(workspace):
     for fitted in classes.values():
         assert fitted["basis"] in {"fitted", "pooled", "review_all", "no_signal"}
         assert {"auroc", "auroc_lower", "positives", "negatives", "ceiling_breached"} <= set(fitted)
+        assert {"aurc", "aurc_optimal"} <= set(fitted)
         assert fitted["unscorable"] > 0
     assert sorted(doc["sweep"]["route.archive_cutoff"]) == [
         "dollars_per_review",
         "missed_key_field",
         "wrong_archive",
     ]
+
+
+def test_fitted_schema_is_v3(workspace):
+    """Guards the schema id: v3 since the fitted entries carry AURC (field risk routing design, stage 1)."""
+    doc = fit(workspace["registry"], workspace["rows"], splits_path=workspace["splits"], inputs={})
+    assert doc["schema"] == "mailroom.thresholds_fitted/v3" == fit_module.SCHEMA
+
+
+def _oracle_aurc(rows: list[dict]) -> tuple[float, float]:
+    """AURC and its optimum for "safe to archive", written out by hand: for each position the share
+    of errors among the items scored at least as high as it (a tied group counts whole)."""
+    safe = [(row["score"], not row["archive_wrong"] and row["missed_key_fields"] == 0) for row in rows]
+    total = len(safe)
+    risks = []
+    for score, _ in safe:
+        above = [item for item in safe if item[0] >= score]
+        risks.append(sum(1 for _, ok in above if not ok) / len(above))
+    right = sum(1 for _, ok in safe if ok)
+    best = [max(0, k - right) / k for k in range(1, total + 1)]
+    return sum(risks) / total, sum(best) / total
+
+
+def test_fit_records_aurc_on_signal_rows(workspace):
+    """Guards where AURC is measured: on the class's scorable rows, exactly as the signal check is
+    (the unscorable rows are left out), with the "safe to archive" outcome; an independent hand
+    oracle agrees. Mutation: computing it on every row turns this red."""
+    doc = fit(workspace["registry"], workspace["rows"], splits_path=workspace["splits"], inputs={})
+    rows = synthetic_rows()
+    assert any(not row["scorable"] for row in rows)
+    for name, fitted in doc["fitted"]["route.archive_cutoff"].items():
+        own = [row for row in rows if row["doc_class"] == name and row["scorable"]]
+        expected, optimal = _oracle_aurc(own)
+        assert fitted["aurc"] == pytest.approx(expected, rel=1e-12)
+        assert fitted["aurc_optimal"] == pytest.approx(optimal, rel=1e-12)
+        assert fitted["aurc_optimal"] <= fitted["aurc"]
 
 
 def test_fitted_document_names_the_label_tiers_its_numbers_rest_on(workspace):
@@ -1226,6 +1261,30 @@ def test_projection_overlap_counts_documents_at_both_points(band_workspace):
     )
     assert "projection_overlap" not in alone
     assert "Projections across decision points" not in render_report(alone)
+
+
+def test_band_fit_records_aurc(band_workspace):
+    """Guards where a band fit's AURC is measured: on the rows its signal check reads (the
+    subclass's own scorable rows, or its class's when it is pooled), against the hand oracle."""
+    doc = fit(
+        band_workspace["registry"], band_workspace["rows"], splits_path=band_workspace["splits"], inputs={}
+    )
+    rows = synthetic_band_rows()
+    pooled = 0
+    for name, subclasses in doc["fitted"]["route.judge_band"].items():
+        for subclass, band in subclasses.items():
+            pooled += band["fitted_on"] == "class"
+            signal_rows = [
+                row
+                for row in rows
+                if row["scorable"]
+                and row["doc_class"] == name
+                and (band["fitted_on"] == "class" or row["doc_subclass"] == subclass)
+            ]
+            expected, optimal = _oracle_aurc(signal_rows)
+            assert band["aurc"] == pytest.approx(expected, rel=1e-12)
+            assert band["aurc_optimal"] == pytest.approx(optimal, rel=1e-12)
+    assert pooled > 0  # the pooled subclass reads its class's rows
 
 
 def test_a_band_ceiling_breach_is_listed_with_its_class_and_subclass(band_workspace):

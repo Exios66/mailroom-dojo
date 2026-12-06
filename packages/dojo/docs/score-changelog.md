@@ -599,6 +599,18 @@ the engine does. What the fit decides, and where its method lives:
   except at a cutoff point whose documents below the cutoff go on to a next step (as at
   `route.judge_band` while it was one cutoff, below which the judge decided).
 
+## New (routing AURC beside the signal check)
+
+Not a score change: no measure, scorer, cutoff, band or reported rate moves. `mailroom-dojo fit`
+also records, for every class fit and band fit, `aurc` and `aurc_optimal`
+(`statistics/risk_coverage.py`; field risk routing design,
+`docs/plans/2026-12-05-field-risk-routing-design.md`, stage 1): the area under the score's
+risk-coverage curve and a perfect ranking's, on exactly the rows and the "safe to archive"
+outcome its signal check uses. Tied scores enter together, so the value does not depend on row
+order. The fit report prints them in an `AURC (optimal)` column. The fitted file's schema moves
+to `mailroom.thresholds_fitted/v3` for the two new keys, and the metric table to version 4 for
+the planned rows `routing_aurc` and `routing_aurc_optimal`.
+
 ## New (judge band per class and subclass)
 
 Not a score change: no measure, scorer or reported rate of a run moves. The judge band

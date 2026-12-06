@@ -64,12 +64,14 @@ from typing import Any, Literal
 
 from ._checks import validate_confidence, validate_count
 from .calibration import clopper_pearson_upper
+from .risk_coverage import aurc, optimal_aurc
 from .signal_check import SignalCheck, has_signal, signal_check
 
 __all__ = [
     "ClassFit",
     "Costs",
     "FitRow",
+    "RankingSignal",
     "cross_fit_by_class",
     "cutoff_at_min_cost",
     "cutoff_within_ceiling",
@@ -312,7 +314,9 @@ class ClassFit:
     ``mean_cost`` is in review units per document, spend included, and ``mean_spend_usd`` the
     mean model spend. A rate with no denominator is ``None``. ``auroc``, ``auroc_lower``,
     ``positives`` and ``negatives`` are the signal check on all the rows the cutoff is fitted
-    on; each fold is also gated on its own training rows when that check passes.
+    on; each fold is also gated on its own training rows when that check passes. ``aurc`` and
+    ``aurc_optimal`` are the risk-coverage measures of the score on those same rows and that same
+    outcome (report only; ``None`` when the check is undefined).
 
     ``ceiling_binds`` is true when the review ceiling moved the cutoff away from the
     unconstrained cost-optimal one; ``ceiling_extra_wrong`` and ``ceiling_extra_mean_cost``
@@ -350,15 +354,41 @@ class ClassFit:
     ceiling_binds: bool = False
     ceiling_extra_wrong: int = 0
     ceiling_extra_mean_cost: float = 0.0
+    # Last, so a positional construction written before they existed binds as it did.
+    aurc: float | None = None
+    aurc_optimal: float | None = None
 
 
 def _safe_to_archive(row: FitRow) -> bool:
     return not row.archive_wrong and row.missed_key_fields == 0
 
 
-def _signal(rows: Sequence[FitRow], confidence: float) -> SignalCheck:
-    return signal_check(
-        [row.score for row in rows], [_safe_to_archive(row) for row in rows], confidence=confidence
+@dataclass(frozen=True)
+class RankingSignal(SignalCheck):
+    """The signal check plus how well the same score routes on the same rows: ``aurc`` (the mean
+    risk over the risk-coverage curve, lower is better) and ``aurc_optimal`` (a perfect ranking's),
+    for the same "safe to archive" outcome. Report only: no cutoff or gate reads them (field risk
+    routing design, stage 1)."""
+
+    aurc: float | None = None
+    aurc_optimal: float | None = None
+
+
+def _signal(rows: Sequence[FitRow], confidence: float, *, ranking: bool = True) -> RankingSignal:
+    """The signal check on ``rows``; with ``ranking`` (the default) also their AURC. A fold's
+    gate reads only the check, so it passes ``ranking=False`` and skips the AURC."""
+    scores = [row.score for row in rows]
+    safe = [_safe_to_archive(row) for row in rows]
+    check = signal_check(scores, safe, confidence=confidence)
+    if not ranking:
+        return RankingSignal(check.auroc, check.auroc_lower, check.positives, check.negatives)
+    return RankingSignal(
+        check.auroc,
+        check.auroc_lower,
+        check.positives,
+        check.negatives,
+        aurc=aurc(scores, safe),
+        aurc_optimal=optimal_aurc(safe),
     )
 
 
@@ -375,7 +405,7 @@ def _class_fit(
     fold_of: dict[str, int],
     cutoff: float | None,
     basis: Basis,
-    signal: SignalCheck,
+    signal: RankingSignal,
     costs: Costs,
     confidence: float,
 ) -> ClassFit:
@@ -417,6 +447,8 @@ def _class_fit(
         auroc_lower=signal.auroc_lower,
         positives=signal.positives,
         negatives=signal.negatives,
+        aurc=signal.aurc,
+        aurc_optimal=signal.aurc_optimal,
     )
 
 
@@ -436,7 +468,7 @@ def _fold_cutoffs(
     out: dict[int, float | None] = {}
     for fold in sorted({fold_of[row.doc_id] for row in rows}):
         train = [row for row in rows if fold_of[row.doc_id] != fold]
-        gated = has_signal(_signal(train, confidence), signal_min)
+        gated = has_signal(_signal(train, confidence, ranking=False), signal_min)
         out[fold] = _within_ceiling(train, costs, ceiling).cutoff if gated else None
     return out
 

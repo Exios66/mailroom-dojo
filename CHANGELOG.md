@@ -26,6 +26,14 @@ Every notable change to this workspace, newest first. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **dojo:** The threshold fit now reports each routing score's AURC (area under the
+  risk-coverage curve) beside its signal check, with a perfect ranking's AURC for scale, so
+  routing scores can be compared by how well they order documents for review; the fitted
+  file moves to `mailroom.thresholds_fitted/v3`
+  ([#92](https://github.com/Exios66/mailroom-dojo/pull/92)).
+
 ### Changed
 
 - **governance:** The label rules name the one sanctioned held-out use, the subclass
@@ -35,9 +43,26 @@ Every notable change to this workspace, newest first. The format follows
 
 ### Fixed
 
+- **labels:** The resolver's random-input invariant test no longer fails now and then on a
+  cell the Hub labels twice (a `hub` and a `hub:absent` row) where the winning gold or
+  staged label equals the `hub:absent` row: that resolves as the `hub:absent` label (ground
+  truth), as the resolver's documented rule says. Four inputs are pinned as fixed examples.
+  The resolver itself is unchanged.
+  ([#97](https://github.com/Exios66/mailroom-dojo/pull/97))
+
+- **labels:** The evidence bars and family member eligibility are sized on the pool,
+  calibration and dev documents only, as the pooled counts already were. The class bars
+  drop (contract 25 valued and 10 confirming, corporate_record 20 valued, correspondence
+  16 and insurance_claim 17 confirming, merger_agreement 10 valued), four corporate record
+  subclass fields clear `too_little_truth`, and no field changes status. `contracts.yaml`
+  gains a `withheld` record for fields kept out of the contracts by an owner ruling
+  (`instrument_kind`) and a provisional `officer_title` contract.
+  ([#93](https://github.com/Exios66/mailroom-dojo/pull/93))
+
 - **labels:** The schema selection refuses a family with one member. One member always meets
-  the family quorum, so a field unique to one subclass could enter as a family add and skip
-  the subclass-add bar (held-out replication, stability and the owner's sign-off).
+  the family quorum, so a one-member family let a field unique to that subclass enter as a
+  family add and skip the subclass-add bar (held-out replication, stability and the owner's
+  sign-off). A family's `rulings` that is not a list is now a configuration error.
   ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
 
 ## [0.0.1] - 2026-12-05
