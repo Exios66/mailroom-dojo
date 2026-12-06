@@ -1207,6 +1207,11 @@ def test_a_subclass_add_that_unites_its_family_is_proposed(tmp_path: Path) -> No
         # replication, stability or sign-off), since one member always meets the quorum
         ({"a": {"members": ["annual"], "reason": "r"}}, "at least two members"),
         ({"a": {"members": ["annual", "amendment"], "reason": "r", "rulings": 5}}, "rulings: must be a list"),
+        # regression: a falsy non-list (YAML false or 0) was read as no rulings
+        (
+            {"a": {"members": ["annual", "amendment"], "reason": "r", "rulings": False}},
+            "rulings: must be a list",
+        ),
         (
             {
                 "a": {

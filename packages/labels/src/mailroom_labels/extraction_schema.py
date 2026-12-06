@@ -515,7 +515,9 @@ def _families(
         if not _one_line(body["reason"]):
             problems.append(f"{fwhere}.reason: must be one non-empty line")
         rulings: dict[str, tuple[str, str]] = {}
-        raw_rulings = body.get("rulings") or []
+        raw_rulings = body.get("rulings")
+        if raw_rulings is None:  # absent or an empty YAML key: no rulings
+            raw_rulings = []
         if not isinstance(raw_rulings, list):
             problems.append(f"{fwhere}.rulings: must be a list")
             raw_rulings = []
