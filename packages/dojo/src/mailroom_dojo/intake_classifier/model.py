@@ -61,6 +61,9 @@ SUBCLASS_VALUE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_ -]{0,63}")
 LEVELS = ("class", "subclass")
 #: The class weightings ``class_weight`` may name for a level (module docstring).
 CLASS_WEIGHTS = ("none", "balanced")
+#: The model file's schema id. v2 added ``settings.class_weight``: a v1 file, trained before
+#: class weights, is refused by its schema.
+_MODEL_SCHEMA = "mailroom-dojo/intake-classifier/v2"
 
 
 def _finite(value: Any) -> float | None:
@@ -464,7 +467,7 @@ class IntakeClassifier:
     def to_dict(self) -> dict[str, Any]:
         """A JSON-ready form; :meth:`from_dict` reads it back exactly."""
         return {
-            "schema": "mailroom-dojo/intake-classifier/v1",
+            "schema": _MODEL_SCHEMA,
             "labels": list(self.labels),
             "vocabulary": list(self.vocabulary),
             "idf": list(self.idf),
@@ -489,8 +492,8 @@ class IntakeClassifier:
     def from_dict(cls, data: Any) -> IntakeClassifier:
         """Read :meth:`to_dict`'s form. A wrong schema, a shape that does not fit, or labels that
         mix class and ``class/subclass`` levels or lack their level's shape is a ``ValueError``."""
-        if not isinstance(data, dict) or data.get("schema") != "mailroom-dojo/intake-classifier/v1":
-            raise ValueError("not an intake classifier (schema mailroom-dojo/intake-classifier/v1)")
+        if not isinstance(data, dict) or data.get("schema") != _MODEL_SCHEMA:
+            raise ValueError(f"not an intake classifier (schema {_MODEL_SCHEMA})")
         try:
             settings = ClassifierSettings(**_mapping(data, "settings"))
         except TypeError as error:

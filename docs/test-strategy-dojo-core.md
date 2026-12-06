@@ -344,7 +344,7 @@ class, never dataset text).
 | Balanced weights of an out-of-fold fit come from its fold's training rows: flipping a held document's label leaves its fold's logits alone | `test_a_document_never_shapes_the_features_of_its_own_out_of_fold_score` (`balanced` case) |
 | The committed config trains a class model unweighted and a subclass model balanced, and each model file records which | `test_command_trains_diagnoses_and_cross_checks_without_printing_document_text`, `test_command_scores_a_subclass_model_per_subclass_and_cross_checks_by_class` |
 | `max_chars`, `vocab_size`, `l2` and `steps` each change the trained model (from a baseline the test sets, not the committed config) | `test_each_training_setting_changes_the_trained_model` (4 cases) |
-| A model file that does not fit is refused, naming the field and never its value (an integer too large for a float in a coefficient or a setting included); the model records its training input hashes; labels that mix levels or lack their level's shape are refused; so is a `class_weight` missing, not a map, of another value than `none` or `balanced`, or naming another level than the model's | `test_refuses_a_model_file_that_does_not_fit` (29 cases), `test_training_is_deterministic_and_the_model_file_round_trips` |
+| A model file that does not fit is refused, naming the field and never its value (an integer too large for a float in a coefficient or a setting included); the model records its training input hashes; labels that mix levels or lack their level's shape are refused; so is a `class_weight` missing, not a map, of another value than `none` or `balanced`, or naming another level than the model's; a v1 model file, trained before class weights, is refused by its schema (the model file is `mailroom-dojo/intake-classifier/v2`), not as malformed settings | `test_refuses_a_model_file_that_does_not_fit` (30 cases), `test_training_is_deterministic_and_the_model_file_round_trips` |
 | The out-of-fold accuracy carries its Wilson interval and count | `test_out_of_fold_accuracy_carries_its_wilson_interval_and_count`, and the train print in the command test |
 | The settings file, not the code, decides the word length and the temperature grid | `test_min_word_length_from_the_settings_decides_the_vocabulary`, `test_the_temperature_grid_comes_from_the_settings` |
 | The committed config loads; a missing, unknown or bad value is refused (a NaN floor, an integer too large for a float, and a `min_word_length` above `max_chars` or the regex repeat limit included, and a `class_weight` that leaves out a level, names an unknown one, holds another value or is not a map), and invalid YAML by file and line, never the loader's text | `test_the_committed_config_sets_every_setting_and_flags_every_disagreement`, `test_the_config_refuses_a_missing_unknown_or_bad_value` (18 cases, editing parsed keys so they hold whatever the tuned values are) |
@@ -437,6 +437,9 @@ mutation, and under the bias-only one (`(error / len(x)).sum(axis=0)`, which als
 minority-lift test red at both levels). Storing `class_weight` as the mapping it was given,
 or as any mutable form, fails the import-time `replace` of the committed settings, so the whole
 file goes red at collection; dropping the sort turns the hashable-settings test red.
+The model file's schema id moved to `mailroom-dojo/intake-classifier/v2`: with it left at v1, a
+v1 file without `class_weight` was refused as "malformed: settings", and the model-file
+`schema-v1` case went red.
 
 ## G3b: label tier slices in the metric table
 

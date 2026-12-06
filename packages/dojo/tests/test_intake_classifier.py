@@ -150,6 +150,15 @@ def test_temperature_is_fitted_out_of_fold_so_noise_labels_give_low_confidence()
     ("change", "message"),
     [
         (lambda d: d.update(schema="other"), "not an intake classifier"),
+        # A model file from before class weights (schema v1, no class_weight) is refused by its
+        # schema, not as malformed settings.
+        (
+            lambda d: (
+                d.update(schema="mailroom-dojo/intake-classifier/v1"),
+                d["settings"].pop("class_weight"),
+            ),
+            "not an intake classifier",
+        ),
         (lambda d: d.update(bias=d["bias"][:-1]), "shapes"),
         (lambda d: d["weights"][0].pop(), "shapes"),
         (lambda d: d.update(labels=[d["labels"][0]] * len(d["labels"])), "distinct"),
@@ -191,6 +200,7 @@ def test_temperature_is_fitted_out_of_fold_so_noise_labels_give_low_confidence()
     ],
     ids=[
         "schema",
+        "schema-v1",
         "bias",
         "weights-row",
         "duplicate-labels",
