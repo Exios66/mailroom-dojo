@@ -51,7 +51,7 @@ from types import MappingProxyType
 from mailroom_common.hashing import hash_obj
 from mailroom_common.thresholds import Registry, load_registry
 
-from .cells import Cell, GateInputError, cells_sha256
+from .cells import Cell, GateInputError, cells_sha256, check_split
 
 __all__ = [
     "POLICY_IDS",
@@ -229,14 +229,17 @@ AUDIT_MANIFEST_SCHEMA = "mailroom.gate_audit_manifest/v1"
 
 
 def audit_manifest(
-    draw: AuditDraw, policy: AuditPolicy, input_cells: Iterable[Cell], *, registry_sha256: str
+    draw: AuditDraw, policy: AuditPolicy, input_cells: Iterable[Cell], *, registry_sha256: str, split: str
 ) -> dict[str, object]:
-    """The record of one draw: seed, policy (entry ids and values, and the registry file's hash),
+    """The record of one draw: seed, the split the round drew from (refused unless allowed),
+    policy (entry ids and values, and the registry file's hash),
     the hashes of the input and drawn cell lists, and the allocation per class and stratum. Ids,
     counts and hashes only; the same inputs give the same manifest."""
+    check_split(split)
     return {
         "schema": AUDIT_MANIFEST_SCHEMA,
         "seed": draw.seed,
+        "split": split,
         "policy": {
             POLICY_IDS["rate"]: str(policy.rate),
             POLICY_IDS["min_per_class"]: policy.min_per_class,

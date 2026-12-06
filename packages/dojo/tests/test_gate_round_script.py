@@ -105,6 +105,7 @@ def test_the_command_line_runs_cells_sample_and_packet_end_to_end(tmp_path, caps
     assert script.main(_packet_args(tmp_path / "audit.jsonl", queue, splits, tmp_path / "packet")) == 0
     with open(tmp_path / "packet" / "packet.csv", encoding="utf-8", newline="") as handle:
         assert len(list(csv.DictReader(handle))) == 59
+    assert json.loads((tmp_path / "packet" / "manifest.json").read_text(encoding="utf-8"))["split"] == "dev"
     digest = capsys.readouterr().out
     assert "already gold, left out: 1" in digest and "cells written: 149" in digest
     assert "class cls_a: cells 149 target 59 drawn 59" in digest
@@ -121,7 +122,8 @@ def test_without_select_only_selected_core_and_family_add_rows_become_cells(tmp_
 
 
 def test_the_sample_manifest_is_written_and_deterministic(tmp_path):
-    """sample writes <stem>.manifest.json (seed, policy, hashes, allocation); same inputs, same bytes."""
+    """sample writes <stem>.manifest.json (seed, split, policy, hashes, allocation); same inputs, same
+    bytes."""
     script = gate_round_script()
     queue, select, splits, labels, profile = _inputs(tmp_path)
     script.main(
@@ -135,7 +137,7 @@ def test_the_sample_manifest_is_written_and_deterministic(tmp_path):
     first = (tmp_path / "a" / "audit.manifest.json").read_bytes()
     assert first == (tmp_path / "b" / "audit.manifest.json").read_bytes()
     manifest = json.loads(first)
-    assert manifest["seed"] == 7
+    assert manifest["seed"] == 7 and manifest["split"] == "dev"
     assert manifest["policy"]["policy.gold_gate.audit_min_per_class"] == 59
     assert len(manifest["registry_sha256"]) == 64
     assert manifest["input_cells_sha256"] == cells_sha256(read_cells(tmp_path / "cells.jsonl"))

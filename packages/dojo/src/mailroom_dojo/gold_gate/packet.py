@@ -37,7 +37,7 @@ from typing import Any
 from mailroom_common.hashing import hash_obj, sha256_hex
 from mailroom_dojo.fit import write_text_atomic
 
-from .cells import Cell, GateInputError, candidate_hash, cells_sha256, check_round_id
+from .cells import Cell, GateInputError, candidate_hash, cells_sha256, check_round_id, check_split
 
 __all__ = [
     "DECISIONS",
@@ -97,11 +97,13 @@ class Packet:
 
 
 def build_packet(
-    cells: Iterable[Cell], values: Mapping[tuple[str, str], str], *, round_id: str, seed: int
+    cells: Iterable[Cell], values: Mapping[tuple[str, str], str], *, round_id: str, seed: int, split: str
 ) -> Packet:
     """The blind packet for ``cells``, with each candidate value looked up in ``values``
     (``(document_id, field) -> value text``). A cell of another round, a missing value, a value
-    whose hash differs from the cell's ``candidate_hash`` and a duplicate cell are refused."""
+    whose hash differs from the cell's ``candidate_hash`` and a duplicate cell are refused. The
+    manifest records ``split``, the split the round drew from, refused unless this stage allows it."""
+    check_split(split)
     if isinstance(seed, bool) or not isinstance(seed, int):
         raise GateInputError("the packet seed must be a whole number")
     check_round_id(round_id)
@@ -145,6 +147,7 @@ def build_packet(
         "schema": MANIFEST_SCHEMA,
         "round_id": round_id,
         "seed": seed,
+        "split": split,
         "items": len(rows),
         "decisions": list(DECISIONS),
         "open_as_text": OPEN_AS_TEXT_NOTE,

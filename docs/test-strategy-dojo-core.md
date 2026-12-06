@@ -340,7 +340,7 @@ command-line tests are in `test_gate_round_script.py`.
 | The policy comes from the registry, not code; the draw is recorded | `test_gold_gate_sampler.py::test_the_policy_is_read_from_the_threshold_registry`; `test_gate_round_script.py::test_the_sample_manifest_is_written_and_deterministic` (its input and audit hashes equal the files' cell-list hashes) |
 | The draw is seeded and order-free | `test_gold_gate_sampler.py::test_the_draw_does_not_depend_on_input_order` (hypothesis), `test_a_different_seed_gives_a_different_draw` |
 | The packet is blind and never prefilled | `test_gold_gate_packet.py::test_the_packet_is_blind_to_source_tier_rank_verdict_and_queue`, `test_the_person_columns_are_never_prefilled`, `test_the_order_is_seeded_and_ignores_the_input_order` |
-| Packet values match their cells; the manifest holds ids, decisions and hashes only | `test_gold_gate_packet.py::test_each_value_matches_its_cell_hash_and_a_changed_value_is_refused`, `test_a_cell_without_its_value_or_from_another_round_is_refused`, `test_the_manifest_holds_ids_and_hashes_only` |
+| Packet values match their cells; the manifest holds ids, decisions and hashes only | `test_gold_gate_packet.py::test_each_value_matches_its_cell_hash_and_a_changed_value_is_refused`, `test_a_cell_without_its_value_or_from_another_round_is_refused`, `test_the_manifest_holds_ids_and_hashes_only`, `test_a_manifest_for_a_split_other_than_dev_is_refused` (both manifests record the split; held-out, retired and calibration refused) |
 | The packet is written atomically, manifest last | `test_gold_gate_packet.py::test_a_failed_write_leaves_no_manifest_and_no_temporary_file` (a failing rename injected), `test_a_second_writer_into_the_same_directory_is_refused_while_the_first_writes` (a rival write injected mid-write) |
 | The packet is never written inside a git working tree | `test_gate_round_script.py::test_packet_refuses_an_output_inside_a_working_tree` |
 | A bad input is a one-line refusal with no traceback and no local path | `test_gate_round_script.py::test_an_unreadable_input_is_refused_without_a_traceback_or_a_local_path` (missing file, not UTF-8, short row, field over the csv limit, nested cell line, a bad split row whose error carries its path), `test_a_path_with_spaces_is_cut_to_its_file_name_in_a_refusal`; `test_gold_gate_cells.py::test_a_malformed_queue_row_is_refused_by_line` (short, long, oversized), `test_a_deeply_nested_cell_line_is_refused` |
@@ -349,7 +349,7 @@ command-line tests are in `test_gate_round_script.py`.
 | The command line runs end to end | `test_gate_round_script.py::test_the_command_line_runs_cells_sample_and_packet_end_to_end` |
 
 Mutation check (G6), each applied by a scratch script that restored the file, over the four G6
-test files (94 tests), measured on the final head:
+test files (97 tests), measured on the final head:
 
 | Mutation | Result |
 |:---|:---|
@@ -387,6 +387,10 @@ test files (94 tests), measured on the final head:
 | a bad JSON line passed through with its parser text | 1 failed |
 | a stratum's subclass and field taken from its joined label | 1 failed |
 | the packet directory's lock file created without `O_EXCL` | 1 failed |
+| the split check removed from `audit_manifest` | 3 failed |
+| the split check removed from `build_packet` | 3 failed |
+| the split left out of the sample manifest | 1 failed |
+| the split left out of the packet manifest | 2 failed |
 
 ## Running
 

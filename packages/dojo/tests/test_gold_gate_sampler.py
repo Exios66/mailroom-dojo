@@ -173,7 +173,7 @@ def test_strata_whose_joined_labels_collide_stay_apart_in_the_record():
     draw = draw_audit(cells, POLICY, seed=7)
     pairs = [(s.subclass, s.field) for s in draw.strata]
     assert sorted(pairs) == [("a", "b/c"), ("a/b", "c")]
-    manifest = audit_manifest(draw, POLICY, cells, registry_sha256="0" * 64)
+    manifest = audit_manifest(draw, POLICY, cells, registry_sha256="0" * 64, split="dev")
     assert sorted((s["subclass"], s["field"]) for s in manifest["strata"]) == sorted(pairs)
 
 

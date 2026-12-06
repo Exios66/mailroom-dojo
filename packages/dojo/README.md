@@ -313,11 +313,11 @@ snapshot) land: Hub cells and rc.19 values the queue did not promote are not in 
    ranked by the sha256 of the canonical JSON (sorted keys, no spaces, UTF-8) of
    `{"document_id": <id>, "field": <field>, "seed": "<seed as decimal text>"}`, ascending: the
    design's `{doc_id, field, round_seed}` under the workspace's names. It prints the allocation and writes
-   `<out stem>.manifest.json` beside the audit file: seed, policy, registry hash, the input and
-   audit cell-list hashes and the allocation (per stratum its `subclass` and `field` apart, since an
+   `<out stem>.manifest.json` beside the audit file: seed, split (`dev`), policy, registry hash,
+   the input and audit cell-list hashes and the allocation (per stratum its `subclass` and `field` apart, since an
    id may hold `/`; `stratum` is only the display label).
 3. `packet` writes `packet.csv` (the values, for a person to fill in: `decision` is `keep`,
-   `correct` or `unsure`) and `manifest.json` (round, seed, counts, allowed decisions and
+   `correct` or `unsure`) and `manifest.json` (round, seed, split, counts, allowed decisions and
    hashes), each through a fsynced temporary file, a rename and a folder fsync, the manifest
    last, while an exclusive `.packet.lock` claims the directory (a second writer is refused; a
    lock left by a crash refuses the directory until a person removes it). It refuses an output

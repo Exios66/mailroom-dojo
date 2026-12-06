@@ -64,6 +64,7 @@ __all__ = [
     "candidate_hash",
     "cells_sha256",
     "check_round_id",
+    "check_split",
     "check_token",
     "load_assignments",
     "load_existing_gold",
@@ -226,7 +227,8 @@ def _source_rank(reason: str) -> int:
     return SOURCE_RANKS.get(reason, OTHER_SOURCE_RANK)
 
 
-def _check_split(split: str) -> None:
+def check_split(split: str) -> None:
+    """Refuse a split this stage does not allow a round to draw from (only ``ALLOWED_SPLITS``)."""
     if split not in ALLOWED_SPLITS:
         raise GateInputError(
             "a gate round draws from dev only in this stage; the owner opens any other split",
@@ -260,7 +262,7 @@ def build_cell_list(
     kept, sorted by (document_id, field). Of the cells that would be kept, those in
     ``existing_gold`` are left out and counted.
     """
-    _check_split(split)
+    check_split(split)
     check_round_id(round_id)
     gold = set(existing_gold)
     seen: set[tuple[str, str]] = set()
@@ -359,7 +361,7 @@ def build_cells(
 def refuse_outside_split(cells: Iterable[Cell], assignments: Mapping[str, str], *, split: str) -> None:
     """Refuse a cell list holding a document outside ``split`` (a held-out one above all), so a
     hand-made cell file cannot carry held-out documents into a sample or a packet."""
-    _check_split(split)
+    check_split(split)
     for cell in cells:
         assigned = assignments.get(cell.document_id)
         if assigned in HELD_OUT_SETS:

@@ -194,7 +194,9 @@ def _sample(args: argparse.Namespace) -> int:
     registry = Path(args.registry or default_registry())
     policy = load_audit_policy(registry)
     draw = draw_audit(cells, policy, args.seed)
-    manifest = audit_manifest(draw, policy, cells, registry_sha256=registry_sha256(registry))
+    manifest = audit_manifest(
+        draw, policy, cells, registry_sha256=registry_sha256(registry), split=ROUND_SPLIT
+    )
     write_cells(out, draw.cells)
     write_text_atomic(json.dumps(manifest, indent=2, sort_keys=True) + "\n", sample_manifest_path(out))
     print(
@@ -220,7 +222,7 @@ def _packet(args: argparse.Namespace) -> int:
     cells = read_cells(args.cells)
     refuse_outside_split(cells, load_assignments(args.assignments_dir), split=ROUND_SPLIT)
     values = {candidate.key: candidate.value for candidate in read_queue(args.queue)}
-    packet = build_packet(cells, values, round_id=args.round_id, seed=args.seed)
+    packet = build_packet(cells, values, round_id=args.round_id, seed=args.seed, split=ROUND_SPLIT)
     csv_path, manifest_path, manifest = write_packet(packet, out_dir)
     print(f"packet items: {manifest['items']}; cells sha256 {manifest['cells_sha256'][:12]}")
     print(
