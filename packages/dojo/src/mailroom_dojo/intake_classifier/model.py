@@ -239,9 +239,24 @@ def _log_loss(scores: np.ndarray, y: np.ndarray) -> float:
     return float((log_normaliser - shifted[np.arange(len(y)), y]).mean())
 
 
-def _fit_temperature(logits: np.ndarray, y: np.ndarray, temperatures: Sequence[float]) -> float:
+def _fit_temperature(
+    logits: np.ndarray,
+    y: np.ndarray,
+    temperatures: Sequence[float],
+    final_logits: np.ndarray | None = None,
+) -> float:
     """The grid temperature with the lowest finite negative log-likelihood (ties to the first,
-    lowest). A grid where no temperature gives a finite loss is a ``ValueError``."""
+    lowest). With ``final_logits`` (the final model's logits on its training documents), a
+    temperature that makes any of them non-finite is left out first: the out-of-fold logits can
+    be smaller, so a tiny temperature could fit them and still make ``predict`` refuse the
+    training documents. A grid where no temperature is left, or none gives a finite loss, is a
+    ``ValueError``."""
+    if final_logits is not None:
+        temperatures = [t for t in temperatures if np.isfinite(final_logits / t).all()]
+        if not temperatures:
+            raise ValueError(
+                "no temperature in the grid keeps the model's scores finite; raise temperature_low"
+            )
     best_loss: float = math.inf
     best: float | None = None
     for temperature in temperatures:
@@ -483,7 +498,7 @@ def train_classifier(
     if not (np.isfinite(out_of_fold).all() and np.isfinite(weights).all() and np.isfinite(bias).all()):
         raise ValueError("training diverged: the weights are not finite numbers; lower learning_rate")
     with np.errstate(over="ignore", invalid="ignore"):  # a grid with no finite loss is refused
-        temperature = _fit_temperature(out_of_fold, y, settings.temperatures())
+        temperature = _fit_temperature(out_of_fold, y, settings.temperatures(), x @ weights + bias)
     oof_correct = int((out_of_fold.argmax(axis=1) == y).sum())
     return IntakeClassifier(
         labels=names,

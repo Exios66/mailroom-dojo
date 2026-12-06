@@ -327,6 +327,22 @@ def test_temperature_fit_compares_the_true_log_loss_not_a_clipped_one() -> None:
     assert _fit_temperature(np.array([[0.0, -100.0]]), np.array([1]), (0.5, 1.0)) == 1.0
 
 
+def test_the_temperature_never_overflows_the_final_model_s_scores_on_its_own_training_documents() -> None:
+    """Regression (#88 CodeRabbit, fourth pass): a tiny ``temperature_low`` gave finite
+    out-of-fold losses, so the fit chose it, but the final model's larger training logits
+    overflowed at it, and train saved a model that predict refused on its own training documents.
+    Grid temperatures that make those logits non-finite are left out; a grid of only such
+    temperatures is refused. On this corpus the out-of-fold logits stay below about 4.9 and the
+    final model's reach about 5.0, so 2.7e-308 and 2.8e-308 sit between the two overflow points."""
+    texts, labels = _corpus(12, seed=6)
+    fit = {"min_doc_freq": 1, "steps": 400, "folds": 2, "learning_rate": 5.0, "temperature_points": 2}
+    model = train_classifier(texts, labels, _settings(**fit, temperature_low=2.7e-308, temperature_high=1.0))
+    assert model.temperature == pytest.approx(1.0)
+    assert [p.label for p in model.predict(texts)] == labels
+    with pytest.raises(ValueError, match="no temperature in the grid keeps"):
+        train_classifier(texts, labels, _settings(**fit, temperature_low=2.7e-308, temperature_high=2.8e-308))
+
+
 def test_features_survive_an_idf_whose_squares_overflow_and_an_empty_document_stays_valid() -> None:
     """Regression (#88 CodeRabbit): a finite IDF of 1e200 squared to an infinite row norm, which
     erased every feature and left bias-only predictions. Row normalisation is scale-free, so

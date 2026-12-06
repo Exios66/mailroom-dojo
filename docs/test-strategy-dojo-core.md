@@ -334,6 +334,7 @@ class, never dataset text).
 | Folds are a balanced SHA-256 order of the seed and index, the same on every numpy version | `test_folds_are_a_balanced_sha256_order_of_the_seed_and_index` |
 | Predict scores from the model's own IDF, weights, bias and temperature, raw and calibrated | `test_predict_scores_from_the_model_s_own_idf_weights_bias_and_temperature` |
 | Temperature ties go to the first, lowest grid value; only a genuine tie of the unclipped log loss counts | `test_temperature_ties_go_to_the_first_lowest_grid_value`, `test_temperature_fit_compares_the_true_log_loss_not_a_clipped_one` |
+| The fitted temperature never makes the final model's scores on its training documents non-finite (a tiny `temperature_low` the out-of-fold logits tolerate is left out); a grid of only such temperatures is refused | `test_the_temperature_never_overflows_the_final_model_s_scores_on_its_own_training_documents` |
 | Features survive an IDF whose squares overflow; a document with no vocabulary word stays valid | `test_features_survive_an_idf_whose_squares_overflow_and_an_empty_document_stays_valid` |
 | Scores that overflow are refused before the softmax hides them; finite scores whose probabilities round to zero stay valid | `test_predict_refuses_scores_that_overflow_before_softmax_but_keeps_underflowing_probabilities` |
 | `max_chars`, `vocab_size`, `l2` and `steps` each change the trained model (from a baseline the test sets, not the committed config) | `test_each_training_setting_changes_the_trained_model` (4 cases) |
