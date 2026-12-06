@@ -22,9 +22,11 @@ sorter file naming a held-out or retired document is refused (:mod:`.inputs`), w
 ``--splits`` file is given: every id the committed runbook-v2 assignments (the CLI's default
 ``--splits``) mark ``heldout`` or retire is refused too, and a run that cannot read those
 committed files is refused. Each input file is read once and its hash recorded: ``docs``,
-``settings``, ``model`` and ``sorter``, ``splits`` (the ``--splits`` file and the retired lists
-beside it) and ``committed_splits`` (the committed assignments and the retired lists beside the
-file they resolve to). What the command parses comes from those bytes (``diagnose`` hashes
+``settings``, ``model_file`` (the SHA-256 of the model file's bytes) and ``sorter``, ``splits``
+(the ``--splits`` file and the retired lists beside it) and ``committed_splits`` (the committed
+assignments and the retired lists beside the file they resolve to). A report's top-level
+``model`` is the model's canonical content hash (``IntakeClassifier.content_hash``), not a file
+hash. What the command parses comes from those bytes (``diagnose`` hashes
 ``--settings`` without parsing it). Before writing anything it hashes the files again and
 refuses the run if any recorded hash changed; a change that is undone before that final check
 is not seen, and cannot have changed the result. A model's ``training_inputs`` keep their three
