@@ -61,6 +61,11 @@ Every notable change to this workspace, newest first. The format follows
 
 ### Changed
 
+- **dojo:** The intake classifier's subclass model now trains with class-balanced weights,
+  set per level in `config/intake-classifier.yaml` (`class_weight`: subclass `balanced`, class
+  `none`, which trains exactly as before), so rare subclasses pull as hard as common ones; each
+  model file records its weighting, and a model file from before this change must be retrained.
+  ([#PRNUM](https://github.com/Exios66/mailroom-dojo/pull/PRNUM))
 - **docs:** The README now says what the workspace runs today, which commands exist and which
   packages are still a scaffold, with a reading map; the knowledge wiki is re-ingested and its
   work-in-progress, schema, Dojo and overview pages are current with `main`
