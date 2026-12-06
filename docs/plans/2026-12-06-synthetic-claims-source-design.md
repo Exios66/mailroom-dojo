@@ -1,7 +1,9 @@
 # Synthetic claims as a second source of insurance ground truth: design and plan
 
 **Status:** Draft, for the owner's review. The three rulings it rests on were taken on 2026-12-06
-(ADR-0027); step S1 is built with this document; the rest is not started.
+(ADR-0027); step S1 is built with this document and S2 on the branch stacked on it; sections 3.8
+to 3.10 (the header revision, the larger corpus and the correspondence swap) were added on
+2026-12-06 at the owner's request; the rest is not started.
 **Decision records:** [ADR-0027](../adr/0027-synthetic-claims-are-ground-truth-reported-by-source-corpus.md); builds on [ADR-0009](../adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md), [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md), [ADR-0019](../adr/0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback.md), [ADR-0026](../adr/0026-label-tier-is-a-key-of-each-result.md)
 **Trackers:** #21 (schemas: subclass tokens, evidence, lineages, prompts), #25 (labels: import, pins, splits), #52 (Dojo: results by source corpus)
 **Inputs:** `Exios66/ideal-claims-machine`, its stacked pull requests #1 to #5 (none merged; newest head `0039224`), in particular its `docs/handoff/mailroom-dojo-requirements.md` (seven requests of this workspace, read against `159500e`) and its design `docs/superpowers/specs/2026-12-03-claims-generation-suite-design.md` (sections 7, 10 and 10a).
@@ -123,6 +125,17 @@ one `matter_id` (`package_beside_its_documents`, error). Packages are scored in 
   markers) and its audit refuses them; health claims will use `health_professional` and
   `health_institutional`.
 
+### 3.4a What the Hub already publishes (measured 2026-12-06)
+
+Read from the Hub's `ground_truth` parquet at `ccd040f6` and at `cb1e8c98` (counts only, 3,302
+rows each): the Hub already carries the routing columns. `source_corpus` is set on every row (8
+corpora). Its 1,100 insurance claims come from four of them: CMS DE-SynPUF 600 (carrier,
+inpatient, outpatient, pde), a synthetic insurance dataset 200 (property), a motor claims dataset
+150 and INSURBIAS 150 (auto), so a synthetic insurance corpus is already ground truth in the Hub.
+`group_role` is empty on 3,279 rows and `correspondence` on 23 emails, which share 9 `matter_id`s
+(email threads). The S1 importer copies these, so the next Hub import (3.8) carries them; S2 lists
+`correspondence` as a claim-level role of its class so those 23 pass the gate.
+
 ### 3.5 Splits (step S5)
 
 The synthetic set gets assignments of its own in the runbook layout (`pool`, `calibration`,
@@ -145,18 +158,100 @@ shard hashes); `mailroom-labels import-hub` runs with a profile that names the s
 repository. The generator's export is deterministic, so a pin can be checked against a fresh
 export. Publishing the dataset to the Hub is a hosted write: it needs the owner's go-ahead.
 
+### 3.8 The pinned Hub revision must carry the email headers (step R0)
+
+Correspondence entity extraction reads the sender, the recipients and the sent date from an
+email's header. The revision this workspace pins does not have them in the text:
+
+- `profile.yaml` pins the Hub at `ccd040f6` (`main`); the split assignments were drawn on
+  `ff4ca546` (the `v9.3` tag). The two are the same dataset: the Hub's tree listing gives the
+  same object id for each of their 23 files.
+- The Hub branch `correspondence-headers-v9.3`, at `cb1e8c98` (2026-11-29, built on `ff4ca546`,
+  not merged into `main` and not tagged), puts each of the 1,000 correspondence documents' email
+  header back at the top of `doc_text` (`Date`, `From`, `To`, `Cc`, `Subject`, `X-From`, `X-To`,
+  `X-cc`, verbatim from the source maildir, every file matched on `Message-ID` and body), and the
+  same text on the 2 bundle and 8 stream rows that copy one. Its changelog says cleaning had
+  removed the header, so most messages' sender, recipients and date were not in the text a model
+  reads.
+- Measured here (both revisions' `default` and `ground_truth` parquet, train and test): the same
+  3,302 `document_id`s; 1,000 rows differ (915 train, 85 test). In `default` only `doc_text`
+  changed; in `ground_truth` only `content_sha256`, `normalized_text_sha256` and, inside
+  `gt_fields`, `token_estimate` (1,000 rows) and `context_window_band` (4 rows). No label value,
+  presence, class, subclass, split, `group_role` or `matter_id` changed.
+
+So **R0 re-pins the Hub at `cb1e8c98`** (or at a tag the dataset's maintainers put on it):
+
+1. `import-hub` at the new revision into a new snapshot `hub-cb1e8c98` (a committed snapshot is
+   never edited), a new pins entry in `hub-revisions.yaml`, and `profile.yaml` rebuilt for the
+   new revision and shard hashes. The split assignments stay valid (same ids); their manifest
+   gains the text revision beside `drawn_on`.
+2. **Overlay labels on the 1,000 emails.** Interim, near-gold, review and rc.19 rows carry the
+   `content_sha256` of the text they were made from; against the new corpus entries every such
+   hash stops matching, and the reader treats the label as read from another text. That is the
+   right default for the header fields (sender, recipients, sent date): a label made without the
+   header may say absent where the header now states the value. A reconciliation list (old and
+   new hash per document, from the Hub's `header_restoration.jsonl`) can carry the other fields
+   over; whether it may is the owner's call (question 5).
+3. **Cascade.** `profile.yaml`'s hash is pinned by the field evidence report and the report's by
+   every lineage, so R0 re-versions all 62 lineages, as S4 does. R0 runs as a round of its own
+   before S4, because every correspondence score at `ccd040f6` reads text without its header;
+   S4 then builds on it.
+4. **Cross-repo.** The sandbox repositories keep reading `ccd040f6` until cutover; scores here
+   and there differ on correspondence from R0 on, and each report names its Hub revision.
+
+### 3.9 A larger synthetic corpus, and a supplement drawn from it (steps S9 and S10)
+
+The generator composes a **full corpus** much larger than the supplement this workspace scores:
+every line, every role, the absences and the shapes the Hub lacks (attachments, multi-document
+files, lines the Hub has no claims of), released as a versioned dataset of its own (publishing it
+is a hosted write: the owner's go-ahead). This workspace then **draws the supplement** from it:
+
+- The draw is deterministic: a fixed seed, **by matter** (a claim's documents and both its
+  packages are drawn together), stratified by line and role toward written targets, and it reads
+  only the generator's row metadata (line, role, matter, generator split), never a label value or
+  a score, so it cannot be tuned to the pipeline.
+- Its config and its output live here: a dated `synthetic-supplement` config under
+  `config/clients/mailroom-dataset/` (targets, seed, the corpus revision it draws from) and a
+  manifest of the drawn matter ids with the hashes of every input. The draw runs before the
+  synthetic split assignments (S5), which are then made over the drawn matters.
+- The undrawn rest of the corpus stays outside every score and fit, so a later, larger draw (or a
+  fresh one for a held-out round the owner opens) has unseen claims to take.
+
+### 3.10 Retiring weak correspondence for synthetic claims (step S11)
+
+Correspondence documents that are weak as test material may be retired and their share of the
+scored set given to synthetic claims. This workspace never edits the Hub dataset, so a retirement
+is client configuration: a list of document ids with a reason code each, beside the splits'
+`heldout-retired.ids`. Retired documents leave every score, fit and evidence count and are
+counted in a bucket of their own, as `heldout-retired` documents are.
+
+- **After R0, not before.** The known defect of these documents is the missing header; quality is
+  judged on the restored text, or documents are retired for a fault the header fixes.
+- **Criteria are written first** and read only text-level facts (length, duplicates, empty
+  bodies, the share of fields `not_applicable`), never a model's score on them.
+- **Never on `heldout`.** Choosing which held-out documents to retire is a decision on the held-out
+  split: the retirement reads `pool`, `calibration` and `dev` only, unless the owner opens a
+  held-out round (`.claude/rules/label-work.md`).
+- Whether the scored set keeps its 1,000 correspondence documents' weight (each retired email
+  replaced by a drawn claim) or simply shrinks is the owner's call (question 7); per-class
+  results are unaffected either way, only pooled ones.
+
 ## 4. Plan
 
 | Step | What | Tracker | Depends on | State |
 |:--|:--|:--|:--|:--|
 | S1 | Hub layer v2: `source_corpus`, `group_role`, `matter_id` on the corpus index; v1 upgrades with nulls | #21 (this claim) | none | **Built on this branch** |
-| S2 | `document-roles.yaml` per client; `unknown_group_role` and `package_beside_its_documents` quality checks; role groups readable by evidence and the Dojo | #25 | S1 | not started |
+| R0 | Re-pin the Hub at the header revision `cb1e8c98`: new Hub snapshot, pins, profile; overlay labels on the 1,000 emails by question 5; lineages re-derived | #25 (snapshot), #21 (round) | question 5 | not started |
+| S2 | `document-roles.yaml` per client; `unknown_group_role` and `package_beside_its_documents` quality checks; `--document-roles` on `verify` and `coverage` | #25 | S1 | **Built on the stacked branch** (evidence and the Dojo read the groups in S4 and S6) |
 | S3 | Labels profile for the synthetic source (subclasses), a pins file, `import-hub` for the synthetic repository, documents and packages as separate snapshots | #25 | S2; a released dataset revision | not started |
 | S4 | Schema round: six subclass tokens in `scoring.yaml` (with the regression test), core evidence on claim-level roles, per-source evidence columns, lineages re-derived; liability's family | #21 | S3, S5 | not started |
 | S5 | Synthetic split assignments by matter | #25 | S3 | not started |
 | S6 | Dojo results keyed by source corpus beside the tier slice | #52 | S1 | not started |
 | S7 | Specialist prompts for the new lineages | #21 | S4 | not started |
 | S8 | First scored run and calibration read on the synthetic set (any paid or real-model run needs the owner's go-ahead) | #52 | S4, S6 | not started |
+| S9 | Generator: the full corpus, released as its own dataset (`ideal-claims-machine`) | generator | its stack #1 to #5 | not started |
+| S10 | The supplement draw: config, seeded by-matter draw, manifest | #25 | S9, S3 | not started |
+| S11 | Correspondence retirement list, criteria first, `heldout` excluded | #25 | R0, question 7 | not started |
 
 On the generator's side (`ideal-claims-machine`, not this workspace): merge its stack #1 to #5,
 publish a release (owner's go-ahead), bump its `MAILROOM_DOJO_COMMIT` pin after each step here
@@ -173,6 +268,15 @@ after S4.
    client profile of its own for the synthetic set?
 4. Travel claims carry `claim_type` `other`: keep, or add a `travel` claim type to the vocabulary
    (a vocabulary change, so also a schema round)?
+5. R0: are interim, near-gold, review and rc.19 labels on the 1,000 emails carried to the header
+   revision for the fields the header does not state (through a reconciliation list), or are all
+   of them read as made from another text until a gate round re-reads them? Recommended: carry the
+   non-header fields, drop the header fields.
+6. R0: pin `cb1e8c98` as it is, or first ask the dataset's maintainers to tag it (and merge it into
+   the Hub's `main`) so the pin names a release? Recommended: ask for the tag, pin the sha either way.
+7. S11: does each retired email give its place to a drawn synthetic claim (the scored set keeps its
+   size), or does the set just shrink? And how large is the supplement (S10's targets) beside the
+   Hub's 1,100 insurance claims?
 
 ## 6. Not in this design
 

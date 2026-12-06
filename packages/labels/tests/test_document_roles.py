@@ -26,12 +26,15 @@ def config(**classes: object) -> dict[str, object]:
 
 def test_the_committed_roles_route_a_claim_file_by_group() -> None:
     """The client's file reads: a claim form speaks for the claim, a police report is an
-    attachment, a claim file is a package, and no token of another class is borrowed."""
+    attachment, a claim file is a package, and no token of another class is borrowed. The
+    Hub's own role (23 email thread members) reads as speaking for itself, so a re-import of
+    the Hub through the v2 importer passes the gate."""
     roles = load_document_roles(COMMITTED)
     assert roles.group_of("insurance_claim", "claim_form") == "claim_level"
     assert roles.group_of("insurance_claim", "police_report") == "attachment"
     assert roles.group_of("insurance_claim", "claim_file") == "package"
     assert roles.group_of("correspondence", "police_report") is None
+    assert roles.group_of("correspondence", "correspondence") == "claim_level"
 
 
 def test_no_role_is_standalone_and_an_unlisted_role_has_no_group() -> None:

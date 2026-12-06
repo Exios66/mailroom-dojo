@@ -61,6 +61,14 @@ tracker (#25), and feed the results into the core entity extraction schema desig
 
 ## Gotchas
 
+- **The pinned Hub text lacks the email headers.** `profile.yaml` pins `ccd040f6`; the Hub
+  branch `correspondence-headers-v9.3` (`cb1e8c98`, untagged) puts the header back on the 1,000
+  emails and changes nothing else but their hashes and token estimates (measured 2026-12-06).
+  Until R0 re-pins it, every correspondence score reads text without sender, recipients or date
+  (synthetic claims design, section 3.8).
+- **The Hub already publishes `source_corpus`, `group_role` and `matter_id`.** 23 emails carry
+  `group_role: correspondence`; the next Hub import through the v2 importer carries them, and
+  `document-roles.yaml` must list every role the Hub uses or the gate fails.
 - **Any edit to `config/clients/mailroom-dataset/scoring.yaml` re-versions every schema
   lineage.** The field evidence report pins that file's sha256 and every lineage pins the
   report's, so `derive_schemas.py --check` goes stale on all 62 with no field changed (seen
