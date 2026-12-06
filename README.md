@@ -180,6 +180,7 @@ mailroom-dojo/
 │   │       ├── extraction-schema/  evidence rules, field contracts, selection, derivation rules, subclass names, the admission log
 │   │       │   └── <class>/        core.vN.yaml, families/<family>.vN.yaml, <subclass>.vN.yaml, written by derive_schemas.py
 │   │       └── splits/        one folder per split (runbook-v2/ holds the assignments)
+│   ├── intake-classifier.yaml the offline intake classifier's settings and the cross-check's floor (issue #79)
 │   ├── contracts/stages/<lineage>/  what each pipeline stage must hand on (legacy/ for runs imported from the old stack)
 │   ├── release/               policy.json: when a release is suggested and which commit types bump what (ADR-0024)
 │   ├── review/                review-desk rules (default.yaml) and the reviewer roster (reviewers.yaml)

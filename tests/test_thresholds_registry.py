@@ -29,10 +29,13 @@ TUNED_FILES = (
     "config/clients/mailroom-dataset/extraction-schema/contracts.yaml",
     "config/clients/mailroom-dataset/overlay-import.yaml",
     "config/release/policy.json",
+    "config/intake-classifier.yaml",
 )
 
 _DERIVATION = "config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml"
 _GRID = "a value grid the calibration sweeps, not a value in force"
+_INTAKE = "config/intake-classifier.yaml"
+_TRAINING = "how the offline intake classifier is trained (issue #79), not a decision; hashed into each model"
 
 # Numeric leaves that are not decision numbers, or that have no clean dotted key yet. ``[]``
 # stands for "any item of this list". Each must still exist (a stale exemption fails).
@@ -59,6 +62,18 @@ NOT_REGISTERED = {
     (_DERIVATION, "calibration.grid.family_member_min_docs"): _GRID,
     (_DERIVATION, "calibration.grid.family_max_adds"): _GRID,
     (_DERIVATION, "calibration.grid.subclass_max_adds"): _GRID,
+    (_INTAKE, "training.max_chars"): _TRAINING,
+    (_INTAKE, "training.min_word_length"): _TRAINING,
+    (_INTAKE, "training.min_doc_freq"): _TRAINING,
+    (_INTAKE, "training.vocab_size"): _TRAINING,
+    (_INTAKE, "training.steps"): _TRAINING,
+    (_INTAKE, "training.learning_rate"): _TRAINING,
+    (_INTAKE, "training.l2"): _TRAINING,
+    (_INTAKE, "training.folds"): _TRAINING,
+    (_INTAKE, "training.seed"): _TRAINING,
+    (_INTAKE, "training.temperature_low"): _TRAINING,
+    (_INTAKE, "training.temperature_high"): _TRAINING,
+    (_INTAKE, "training.temperature_points"): _TRAINING,
 }
 
 

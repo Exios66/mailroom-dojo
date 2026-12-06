@@ -28,6 +28,12 @@ Every notable change to this workspace, newest first. The format follows
 
 ### Added
 
+- **dojo:** An offline intake classifier beside the sorter (issue #79): `mailroom-dojo
+  intake-classifier train|diagnose|disagree` trains a small TF-IDF classifier on `pool` and
+  `calibration`, reports its diagnostics on `dev`, and flags documents where its class
+  disagrees with a sorter run, as a free second opinion that is never a prompt input; its
+  settings live in `config/intake-classifier.yaml`.
+  ([#88](https://github.com/Exios66/mailroom-dojo/pull/88))
 - **governance:** A self-improvement loop for the review bots and the project memory: every
   handled bot finding, bot silence and agent mistake gets a line in
   `docs/review-feedback/observations.jsonl`, checked in `make test`; a weekly round reads the
