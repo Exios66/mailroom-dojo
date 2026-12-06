@@ -8,7 +8,7 @@ import random
 from pathlib import Path
 
 import pytest
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 
 from labels_testkit import (
@@ -212,6 +212,70 @@ def test_resolver_equals_the_oracle(data) -> None:
     assert as_oracle_shape(resolve(records, PROFILE, index)) == oracle(records, index)
 
 
+def _value_json(value: object) -> str:
+    return json.dumps(value, sort_keys=True)
+
+
+def _one_cell(*rows: tuple[str, object, str]) -> tuple[list[LayerRecord], dict[str, CorpusEntry]]:
+    """One verified document and one field, labelled by ``rows`` of (rank, value, presence)."""
+    records = [
+        LayerRecord(
+            document_id="D1",
+            field="sender",
+            value=value,
+            presence=presence,
+            rank=rank,
+            layer=LAYER_OF.get(rank, rank.split(":")[0]),
+            native_status=rank,
+            source=f"src-{rank}",
+            content_sha256=None,
+            doc_class=None,
+            subclass=None,
+            snapshot_id="s0",
+            file="rows.jsonl",
+            line=i + 1,
+        )
+        for i, (rank, value, presence) in enumerate(rows)
+    ]
+    entry = CorpusEntry(
+        document_id="D1",
+        doc_class="letter",
+        subclass=None,
+        content_sha256=text_hash("D1"),
+        text_verified=True,
+    )
+    return records, {"D1": entry}
+
+
+_ABSENT = (None, "schema_documented_absence")
+
+
+# Regression: latent since #20 (8a54d80), first seen on main at fbabda0. The Hub labels one
+# cell twice (a ``hub`` and a ``hub:absent`` row, which the quality gate reports as a
+# ``duplicate_label`` error), and the winning gold or staged label equals the ``hub:absent``
+# row: the resolver returns that Hub label (ground truth), as its documented rule says, and
+# the invariant wrongly called it a fill replacing the Hub. The last example keeps the check
+# narrow: an interim correction outranks the staged confirmer, so the correction must win.
+@example(
+    _one_cell(("hub", "a", "populated"), ("hub:absent", *_ABSENT), ("review:gold", *_ABSENT)),
+    random.Random(0),
+)
+@example(
+    _one_cell(("hub", "a", "populated"), ("hub:absent", *_ABSENT), ("staged", *_ABSENT)), random.Random(0)
+)
+@example(
+    _one_cell(("review:gold", "a", "populated"), ("hub:absent", "a", "populated"), ("hub", *_ABSENT)),
+    random.Random(0),
+)
+@example(
+    _one_cell(
+        ("hub", "a", "populated"),
+        ("hub:absent", *_ABSENT),
+        ("staged", *_ABSENT),
+        ("interim:correction", "b", "populated"),
+    ),
+    random.Random(0),
+)
 @given(layer_sets(), st.randoms(use_true_random=False))
 def test_resolver_invariants(data, rnd) -> None:
     records, index = data
@@ -233,18 +297,43 @@ def test_resolver_invariants(data, rnd) -> None:
             fresh = {
                 r.rank for r in mine if r.field == name and not oracle_stale(r, index.get(doc.document_id))
             }
-            if "review:gold" in fresh:
-                confirms_hub = label.rank in ("hub", "hub:absent") and any(
-                    r.rank == "review:gold" and r.value == label.value and r.presence == label.presence
+
+            def confirmed_by(*ranks: str, name: str = name, label=label, doc=doc, mine=mine) -> bool:
+                """The effective label is a Hub label that a fresh ``ranks`` label agrees with."""
+                return label.rank in ("hub", "hub:absent") and any(
+                    r.rank in ranks and r.value == label.value and r.presence == label.presence
                     for r in mine
                     if r.field == name and not oracle_stale(r, index.get(doc.document_id))
                 )
-                assert label.rank == "review:gold" or confirms_hub, (
+
+            if "review:gold" in fresh:
+                assert label.rank == "review:gold" or confirmed_by("review:gold"), (
                     "a gold decision always wins, unless it confirms the Hub label"
                 )
             if "hub" in fresh:
-                assert label.rank in {"hub", "review:gold", "interim:correction", "staged"}, (
-                    "Hub is never replaced by a fill"
+                # A winning gold or staged label equal to a ``hub:absent`` row resolves as that
+                # Hub label (ground truth), even beside a ``hub`` row of another value. Allowed
+                # only when a fresh label at the top rank (gold or staged) equals it; the oracle
+                # test pins which row of that rank wins.
+                top = min((r for r in fresh if r in ORACLE_RANK), key=ORACLE_RANK.__getitem__)
+                assert label.rank in {"hub", "review:gold", "interim:correction", "staged"} or (
+                    label.rank == "hub:absent" and top in ("review:gold", "staged") and confirmed_by(top)
+                ), "Hub is never replaced by a fill"
+            golds = {
+                (_value_json(r.value), r.presence)
+                for r in mine
+                if r.field == name
+                and r.rank == "review:gold"
+                and not oracle_stale(r, index.get(doc.document_id))
+            }
+            hub_equal = any(
+                r.rank in ("hub", "hub:absent") and (_value_json(r.value), r.presence) in golds
+                for r in mine
+                if r.field == name and not oracle_stale(r, index.get(doc.document_id))
+            )
+            if len(golds) == 1 and hub_equal:
+                assert label.rank in ("hub", "hub:absent"), (
+                    "a gold decision equal to a Hub label keeps the Hub label"
                 )
             if "hub:absent" in fresh:
                 assert label.rank != "near_gold", "a Hub absence is never replaced by a near_gold label"
