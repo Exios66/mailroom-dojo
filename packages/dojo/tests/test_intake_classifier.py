@@ -7,8 +7,10 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import random
 import re
+import stat
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import replace
@@ -1192,3 +1194,24 @@ def test_an_input_replaced_and_restored_around_its_parse_cannot_change_the_repor
     assert cli.main(argv) == 2
     err = capsys.readouterr().err
     assert str(target) in err and "intake-inputs-" not in err
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX file modes")
+def test_intake_model_and_report_files_are_private_whatever_the_umask(tmp_path, capsys) -> None:
+    """Regression (#88 CodeRabbit, second pass): the model (training vocabulary) and reports (ids
+    and labels) were written 0644 whatever the umask. Each is written 0600, a rewrite too."""
+    docs, splits, _ = _write_inputs(tmp_path)
+    previous = os.umask(0o022)
+    try:
+        model = _train(tmp_path, docs, splits)
+        report = tmp_path / "report.json"
+        report.write_text("{}\n", encoding="utf-8")
+        report.chmod(0o644)
+        argv = ["intake-classifier", "diagnose", "--model", str(model), "--docs", str(docs)]
+        argv += ["--splits", str(splits), "--settings", str(CONFIG), "--out", str(report)]
+        assert cli.main(argv) == 0
+    finally:
+        os.umask(previous)
+    assert stat.S_IMODE(model.stat().st_mode) == 0o600
+    assert stat.S_IMODE(report.stat().st_mode) == 0o600
+    assert json.loads(report.read_text())["labels_tier"] == "ground_truth"

@@ -30,6 +30,8 @@ ids, never document text. Each names the tier of the labels it was scored agains
 ``"labels_tier": "ground_truth"``: the documents file holds the published Hub values, which
 are ground truth under ADR-0011 (``.claude/rules/label-work.md``).
 The model file holds words from the training documents' vocabulary, so it is kept out of git.
+The model and report files are written with mode ``0600`` (:data:`PRIVATE_MODE`), a rewrite of
+an existing file too.
 """
 
 from __future__ import annotations
@@ -91,6 +93,9 @@ __all__ = ["add_parser", "run"]
 
 #: The classifier's settings and the cross-check's default floor.
 DEFAULT_SETTINGS = "config/intake-classifier.yaml"
+#: The mode of every file the command writes: the model holds training vocabulary and a report
+#: holds document ids and labels, so neither is readable by other accounts, a rewrite included.
+PRIVATE_MODE = 0o600
 #: The tier of the labels the checks score against: the documents file's published Hub values
 #: (ADR-0011). Every report says it, so no number reads as gold.
 LABELS_TIER = "ground_truth"
@@ -296,7 +301,9 @@ def _train(arguments: argparse.Namespace) -> int:
         splits_sha256=before["splits"],
         training_inputs=tuple(sorted((name, before[name]) for name in TRAINING_INPUTS)),
     )
-    fitting.write_text_atomic(canonical_json(model.to_dict()).decode("utf-8") + "\n", arguments.out)
+    fitting.write_text_atomic(
+        canonical_json(model.to_dict()).decode("utf-8") + "\n", arguments.out, mode=PRIVATE_MODE
+    )
     print(
         f"wrote {arguments.out}: {model.training_documents} documents, {len(model.labels)} labels, "
         f"out-of-fold accuracy {model.out_of_fold_accuracy:.3f} ({_interval(model.out_of_fold_ci)}, "
@@ -370,7 +377,7 @@ def _evaluate_captured(
     _unchanged(arguments, before)
     text = _report_text(report)
     if arguments.out is not None:
-        fitting.write_text_atomic(text, arguments.out)
+        fitting.write_text_atomic(text, arguments.out, mode=PRIVATE_MODE)
     print(text, end="")
     return 0
 
