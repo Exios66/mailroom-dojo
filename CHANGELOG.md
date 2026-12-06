@@ -80,7 +80,7 @@ Every notable change to this workspace, newest first. The format follows
 - **governance:** The guard tests' fake `grep` and `curl` now start on the test's own Python
   instead of the `python3` found on `PATH`. On CircleCI that `python3` is a pyenv shim that runs
   `grep` itself, so the fake `grep` called itself without end and the `lint` job timed out on
-  every pull request. ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
+  every pull request. ([#107](https://github.com/Exios66/mailroom-dojo/pull/107))
 
 - **labels:** The resolver's random-input invariant test no longer fails now and then on a
   cell the Hub labels twice (a `hub` and a `hub:absent` row) where the winning gold or
