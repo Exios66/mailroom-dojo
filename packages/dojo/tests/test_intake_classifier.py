@@ -379,10 +379,16 @@ def test_balanced_class_weight_lifts_the_minority_label_at_the_level_it_is_set_f
     assert bias_balanced > bias_none and margin_balanced > margin_none
 
 
-def test_balanced_row_weights_follow_the_scikit_learn_formula_over_the_labels_present() -> None:
+def test_row_weights_follow_the_scikit_learn_formula_and_weigh_as_repeated_rows() -> None:
     """``n / (k * n_c)`` over the rows given: six rows, labels 0, 0, 0, 0, 1, 2 of four (label 3
     absent, so k = 3) weigh 6 / (3 * 4) and 6 / (3 * 1); ``none`` is no weights at all, and a
-    balanced fit of a balanced corpus is the unweighted fit (every weight is exactly 1)."""
+    balanced fit of a balanced corpus is the unweighted fit (every weight is exactly 1).
+
+    Row weights scale each row's pull in the weight matrix and the bias alike: integer weights
+    fit as the unweighted fit of each row repeated that many times. The weighted gradient divides
+    by the ``n`` rows given and the repeated one by ``sum(w)`` rows, and ``l2`` enters both
+    unscaled, so the two updates are the same step exactly when ``sum(w) == n``: the weights here
+    sum to the 8 rows."""
     weights = intake_model._row_weights(np.array([0, 0, 0, 0, 1, 2]), 4, "balanced")
     assert weights is not None and weights.tolist() == [0.5, 0.5, 0.5, 0.5, 2.0, 2.0]
     assert intake_model._row_weights(np.array([0, 1]), 2, "none") is None
@@ -390,6 +396,16 @@ def test_balanced_row_weights_follow_the_scikit_learn_formula_over_the_labels_pr
     y = np.array([0, 1, 0, 1])
     balanced = _fit(x, y, 2, FAST, intake_model._row_weights(y, 2, "balanced"))
     assert all(np.array_equal(a, b) for a, b in zip(balanced, _fit(x, y, 2, FAST, None), strict=True))
+    rng = np.random.default_rng(9)
+    x = rng.random((8, 5))
+    y = np.array([0, 1, 2, 0, 1, 2, 0, 1])
+    counts = np.array([3, 1, 0, 2, 1, 1, 0, 0])
+    assert counts.sum() == len(x) and FAST.l2 > 0
+    weighted = _fit(x, y, 3, FAST, counts.astype(float))
+    repeated = _fit(np.repeat(x, counts, axis=0), np.repeat(y, counts), 3, FAST, None)
+    for fitted, expected in zip(weighted, repeated, strict=True):
+        assert np.allclose(fitted, expected, rtol=1e-9, atol=1e-12)
+    assert not np.allclose(weighted[0], _fit(x, y, 3, FAST, None)[0])  # the weights moved the matrix
 
 
 def test_out_of_fold_accuracy_carries_its_wilson_interval_and_count() -> None:
