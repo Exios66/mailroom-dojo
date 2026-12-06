@@ -348,7 +348,8 @@ def fake_grep(tmp_path: Path) -> dict[str, str]:
 
 
 def python_shim(tmp_path: Path) -> tuple[Path, Path]:
-    """A ``python3`` that, like a pyenv shim, runs ``grep`` before it execs; it logs every start."""
+    """A ``python3`` and ``python`` that, like pyenv's shims, run ``grep`` before they exec; they
+    log every start."""
     shim_dir = tmp_path / "shimbin"
     shim_dir.mkdir()
     marker = tmp_path / "python-on-path.log"
@@ -363,6 +364,7 @@ def python_shim(tmp_path: Path) -> tuple[Path, Path]:
         encoding="utf-8",
     )
     shim.chmod(shim.stat().st_mode | stat.S_IXUSR)
+    (shim_dir / "python").symlink_to(shim)
     return shim_dir, marker
 
 
