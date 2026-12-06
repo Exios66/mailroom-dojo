@@ -176,7 +176,7 @@ mailroom-dojo/
 │       (each package: pyproject.toml, README.md, src/<module>/, tests/, scripts/)
 ├── config/                    tuning, versioned and hashed into each run (from project 2 on)
 │   ├── clients/<client>/      one client's classes, schemas, scoring profile and label sets
-│   │   └── mailroom-dataset/  profile.yaml, scoring.yaml, label-sets.yaml, label-eda.yaml, known-warnings.yaml, hub-revisions.yaml, overlay-import.yaml, profile-extensions.yaml
+│   │   └── mailroom-dataset/  profile.yaml, scoring.yaml, label-sets.yaml, label-eda.yaml, known-warnings.yaml, hub-revisions.yaml, overlay-import.yaml, profile-extensions.yaml, document-roles.yaml
 │   │       ├── extraction-schema/  evidence rules, field contracts, selection, derivation rules, subclass names, the admission log
 │   │       │   └── <class>/        core.vN.yaml, families/<family>.vN.yaml, <subclass>.vN.yaml, written by derive_schemas.py
 │   │       └── splits/        one folder per split (runbook-v2/ holds the assignments)
