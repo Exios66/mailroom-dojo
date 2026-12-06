@@ -482,6 +482,10 @@ def test_a_bundled_filing_reads_every_record_s_signature_and_nothing_else_beyond
         role = prompt.text.splitlines()[0]
         assert "is read from its first record, except that a signature" in role, prompt.file
         assert "execution block of any record in the bundle" in role, prompt.file
-        assert "Secretary of State's certifying signature" in role, prompt.file
-        assert "notary acknowledgment" in role, prompt.file
+        # The phrases above still match if the exclusion is flipped to "is an execution
+        # signature". The whole clause has to stay an exclusion (PR #86 review).
+        assert (
+            "a Secretary of State's certifying signature or a notary acknowledgment "
+            "is not an execution signature"
+        ) in role, prompt.file
         assert "not a certifying signature" not in role, prompt.file
