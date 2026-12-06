@@ -44,6 +44,10 @@ Every notable change to this workspace, newest first. The format follows
 
 ### Changed
 
+- **docs:** The README now says what the workspace runs today, which commands exist and which
+  packages are still a scaffold, with a reading map; the knowledge wiki is re-ingested and its
+  work-in-progress, schema, Dojo and overview pages are current with `main`
+  ([#100](https://github.com/Exios66/mailroom-dojo/pull/100)).
 - **governance:** The label rules name the one sanctioned held-out use, the subclass
   replication check in schema derivation, and record the owner's rulings that pooled evidence
   counts and evidence bars leave held-out out.

@@ -15,7 +15,7 @@ repo_path: CLAUDE.md
 
 # CLAUDE.md: mailroom-dojo
 
-Repository path: `CLAUDE.md` (at `bb8414b`).
+Repository path: `CLAUDE.md` (at `e58e3018`).
 
 First paragraph: Workspace for the lean Mailroom rewrite: installable packages around one append-only, hash-chained run record. The engine and launcher write records; the Dojo only reads them and is the one place a run is scored. Python 3.11 or later. The design (the master plan, with requirements R1 to R10) is `docs/specs/2026-11-18-lean-rewrite-design.md`; each project has a dated build plan in `docs/plans/`. **Read `docs/plans/README.md` before any design or plan:** it says which design is current and...
 
@@ -36,6 +36,7 @@ First paragraph: Workspace for the lean Mailroom rewrite: installable packages a
 - [[src-adr-0011-label-tiers-gold-ground-truth-silver]] (mentions ADR-0011)
 - [[src-adr-0012-the-gold-gate-and-the-labeling-benchmark]] (mentions ADR-0012)
 - [[src-adr-0021-development-staging-main-promotion]] (mentions ADR-0021)
+- [[src-adr-0024-semantic-versioning-and-a-changelog]] (mentions ADR-0024)
 - [[src-agents]] (backticked repo path)
 - [[src-claude-project-memory]] (backticked repo path)
 - [[src-claude-rules-evidence-contract]] (backticked repo path)
