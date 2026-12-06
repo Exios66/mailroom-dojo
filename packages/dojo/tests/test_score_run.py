@@ -704,9 +704,10 @@ def test_document_counts_refuse_buckets_that_do_not_sum_to_the_run(buckets):
 
 
 def test_class_rows_are_computed_once_the_class_label_tier_is_set(tmp_path, monkeypatch):
-    """The pending class-tier decision is one constant: set to ground_truth, accuracy and f1_macro
-    are computed on the trusted slice. C is predicted as ``letter``: accuracy 2/3; one-vs-rest for
-    the one expected class has precision 1, recall 2/3, so F1 = 0.8."""
+    """With the interim class-tier switch set to ground_truth (the tier will come from each label once
+    the labels package publishes one), accuracy and f1_macro are computed on the trusted slice. C is
+    predicted as ``letter``: accuracy 2/3; one-vs-rest for the one expected class has precision 1,
+    recall 2/3, so F1 = 0.8."""
     import mailroom_dojo.runs.score as score_module
 
     monkeypatch.setattr(score_module, "CLASS_LABEL_TIER", "ground_truth")

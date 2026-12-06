@@ -30,13 +30,14 @@ Issue #48. The flow, in order:
    slice with no document is ``Measure.missing`` with a reason. Every measure goes through
    ``table.check``. Values are rounded to four places, like field scores, once: the document
    means are kept unrounded and only the run or class value is rounded.
-5. **Classification.** Class labels carry no tier yet (owner decision, 2026-12-06: report the
-   classification rows missing until the labels package publishes a class tier), so
+5. **Classification.** The owner ruled (2026-12-06, #48) that the classification rows stay
+   missing until the labels package publishes a tier for each class label. Until then
    ``accuracy`` and ``f1_macro`` are missing on both slices with the reason "class label tier
    not published"; each scored document still keeps its labelled and predicted class (a
    class key of the profile, or ``unknown_class`` for a decision value that names none:
-   ``read_outcome``).
-   :data:`CLASS_LABEL_TIER` is the one line to change once the tier is decided.
+   ``read_outcome``). Once the labels package publishes it, the tier is read from each label
+   through the label source, not set by editing a constant; :data:`CLASS_LABEL_TIER` is only
+   the interim switch until then.
 
 Flagged-unverified documents are counted and never scored, so they reach no row. The
 scorecard holds no label value, extracted value or document text.
@@ -74,10 +75,10 @@ from .scorecard import (
 
 __all__ = ["CLASS_LABEL_TIER", "RunPins", "SchemaProvider", "score_run"]
 
-#: The tier of a document's class label. None while class labels carry no tier (owner decision
-#: of 2026-12-06 on #48: missing until the labels package publishes a class tier), so
-#: ``accuracy`` and ``f1_macro`` are missing on both slices. Setting a tier computes them on
-#: that tier's slice.
+#: Interim switch for the class-label tier, None by the owner's ruling of 2026-12-06 on #48: the
+#: classification rows stay missing (on both slices) until the labels package publishes a tier per
+#: class label. That tier will then be read from each label through the label source, per
+#: document, not set here; until then a value (as a test sets) computes them on that tier's slice.
 CLASS_LABEL_TIER: str | None = None
 
 _TRUSTED = frozenset({"gold", "ground_truth"})
