@@ -62,6 +62,11 @@ SEVERITY: dict[str, str] = {
     "unknown_field": "error",
     "type_mismatch": "error",
     "vocabulary_violation": "error",
+    # against the client's document roles (ADR-0027): a group_role token the roles do not list
+    # for the document's class (never guessed as claim-level), and a package beside a document
+    # of the same matter in one label set (the package repeats it: packages are their own revision)
+    "unknown_group_role": "error",
+    "package_beside_its_documents": "error",
 }
 
 

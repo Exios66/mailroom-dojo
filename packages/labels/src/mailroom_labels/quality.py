@@ -20,6 +20,10 @@ pinned snapshot id that loads with another manifest hash or layer schema
 would silently lose its legacy gold).
 Against the client profile: unknown class, subclass or field, a value that does not have
 its field type, a closed-label value outside its vocabulary.
+Against the client's document roles (``document_roles``, ADR-0027): a ``group_role`` the roles
+do not list for the document's class (``unknown_group_role``; with no roles given, every role
+is unknown), and a package that shares its matter with another document of the label set
+(``package_beside_its_documents``). A document with no role is standalone: never a finding.
 """
 
 from __future__ import annotations
@@ -31,6 +35,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from mailroom_labels.document_roles import NO_DOCUMENT_ROLES, DocumentRoles
 from mailroom_labels.errors import (
     DuplicateSnapshot,
     ManifestMismatch,
@@ -48,7 +53,7 @@ from mailroom_labels.layers import (
     read_layer,
     supports,
 )
-from mailroom_labels.models import DROPPED_SOURCE_KEYS, Finding, LayerRecord
+from mailroom_labels.models import DROPPED_SOURCE_KEYS, CorpusEntry, Finding, LayerRecord
 from mailroom_labels.profile import ClientProfile
 from mailroom_labels.snapshot import LabelSnapshot, load_snapshot
 from mailroom_record.hashing import canonical_json
@@ -446,13 +451,51 @@ def _text_unverified_owners(snapshots: Sequence[LabelSnapshot]) -> dict[str, str
     return owners
 
 
+def _check_document_roles(index: Mapping[str, CorpusEntry], roles: DocumentRoles, out: _Once) -> None:
+    """Every role is one the client lists for its class; no package shares its matter with
+    another document of the set (ADR-0027)."""
+    by_matter: dict[str, list[tuple[CorpusEntry, str | None]]] = defaultdict(list)
+    for entry in sorted(index.values(), key=lambda e: e.document_id):
+        group = roles.group_of(entry.doc_class, entry.group_role)
+        if group is None:
+            out.add(
+                finding(
+                    "unknown_group_role",
+                    doc=entry.document_id,
+                    layer="hub",
+                    detail=f"group role {entry.group_role!r} is not a document role of {entry.doc_class!r}",
+                ),
+                ("unknown_group_role", entry.document_id),
+            )
+        if entry.matter_id is not None:
+            by_matter[entry.matter_id].append((entry, group))
+    for matter, members in sorted(by_matter.items()):
+        packages = [e for e, g in members if g == "package"]
+        others = len(members) - len(packages)
+        if not packages or not others:
+            continue
+        for entry in packages:
+            out.add(
+                finding(
+                    "package_beside_its_documents",
+                    doc=entry.document_id,
+                    layer="hub",
+                    detail=f"package {entry.group_role!r} shares matter {matter!r} with {others} other "
+                    "document(s) of this label set: import packages as their own revision",
+                ),
+                ("package_beside_its_documents", entry.document_id),
+            )
+
+
 def check_read(
     read: LayerRead,
     profile: ClientProfile,
     snapshots: Sequence[LabelSnapshot] = (),
     extra: Iterable[Finding] = (),
+    roles: DocumentRoles = NO_DOCUMENT_ROLES,
 ) -> QualityReport:
-    """Run every record-level check over what the layer readers produced."""
+    """Run every record-level check over what the layer readers produced. ``roles`` are the
+    client's document roles (ADR-0027); without them every document with a role is unknown."""
     out = _Once()
     for f in (*extra, *read.findings):
         out.add(f)
@@ -504,6 +547,7 @@ def check_read(
     _check_decisions(read.records, out)
     _check_staged_subclasses(read.records, index, out)
     _check_subclass_corrections(read, index, profile, out)
+    _check_document_roles(index, roles, out)
 
     items = [
         f.model_copy(update={"known": True}) if known_entry(f, snapshots) is not None else f
@@ -512,7 +556,9 @@ def check_read(
     return QualityReport(tuple(sorted(items, key=_sort_key)))
 
 
-def check(snapshots: Sequence[LabelSnapshot], profile: ClientProfile) -> QualityReport:
+def check(
+    snapshots: Sequence[LabelSnapshot], profile: ClientProfile, roles: DocumentRoles = NO_DOCUMENT_ROLES
+) -> QualityReport:
     """Read and check already-loaded snapshots. A snapshot whose files changed after it was
     loaded is a ``manifest_mismatch`` finding (its rows are left out), never an exception."""
     read = LayerRead()
@@ -573,11 +619,11 @@ def check(snapshots: Sequence[LabelSnapshot], profile: ClientProfile) -> Quality
                         detail=f"the importer left {n} source item(s) out (source.{key})",
                     )
                 )
-    return check_read(read, profile, snapshots, extra)
+    return check_read(read, profile, snapshots, extra, roles)
 
 
 def check_dirs(
-    directories: Iterable[Path | str], profile: ClientProfile
+    directories: Iterable[Path | str], profile: ClientProfile, roles: DocumentRoles = NO_DOCUMENT_ROLES
 ) -> tuple[QualityReport, tuple[LabelSnapshot, ...]]:
     """Load and check snapshot directories. A snapshot that fails to load (or whose layer
     schema this code cannot read) is a finding and is left out; the others are still
@@ -621,7 +667,7 @@ def check_dirs(
         seen.add(snap.snapshot_id)
         loaded.append(snap)
     loaded.sort(key=lambda s: s.snapshot_id)
-    report = check(loaded, profile)
+    report = check(loaded, profile, roles)
     if extra:
         report = QualityReport(tuple(sorted((*report.findings, *extra), key=_sort_key)))
     return report, tuple(loaded)
