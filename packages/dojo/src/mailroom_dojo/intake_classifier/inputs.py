@@ -194,7 +194,7 @@ def refuse_held_out_ids(
         raise ConfigError(f"{source} names {count} held-out documents; held-out is never read here")
 
 
-_SETTINGS_SCHEMA = "mailroom-dojo/intake-classifier-config/v1"
+_SETTINGS_SCHEMA = "mailroom-dojo/intake-classifier-config/v2"
 
 
 def read_settings(path: str | Path) -> tuple[ClassifierSettings, float]:

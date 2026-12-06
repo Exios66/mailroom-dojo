@@ -2,7 +2,7 @@
 # Read by `mailroom-dojo intake-classifier` through mailroom_dojo.intake_classifier.inputs.read_settings;
 # every training value is also written into each model file it trains, and the file's hash into
 # each report. Change a value here with a reason, never in code.
-schema: mailroom-dojo/intake-classifier-config/v1
+schema: mailroom-dojo/intake-classifier-config/v2
 
 training:
   max_chars: 8000            # characters read from the start of each document

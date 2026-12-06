@@ -638,6 +638,18 @@ def _config_with(tmp_path: Path, name: str, change: Callable[[dict], object]) ->
         (_config_edit(lambda d: d["training"]["class_weight"].update(subclass="inverse")), "class_weight"),
         (_config_edit(lambda d: d["training"]["class_weight"].update(document="none")), "class_weight"),
         (_config_edit(lambda d: d["training"].update(class_weight="balanced")), "class_weight"),
+        # Regression (#103 CodeAnt): class_weight became a required key, so the config's shape
+        # changed and its schema id moved to v2; a config of the old shape (v1, no class_weight)
+        # is refused by its schema, not read as a v1 file missing a key.
+        (
+            _config_edit(
+                lambda d: (
+                    d.update(schema="mailroom-dojo/intake-classifier-config/v1"),
+                    d["training"].pop("class_weight"),
+                )
+            ),
+            "schema",
+        ),
     ],
     ids=[
         "schema",
@@ -658,6 +670,7 @@ def _config_with(tmp_path: Path, name: str, change: Callable[[dict], object]) ->
         "class-weight-unknown-value",
         "class-weight-unknown-level",
         "class-weight-not-a-map",
+        "old-v1-shape",
     ],
 )
 def test_the_config_refuses_a_missing_unknown_or_bad_value(tmp_path, edit, message) -> None:
