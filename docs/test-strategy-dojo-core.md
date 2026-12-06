@@ -335,19 +335,21 @@ command-line tests are in `test_gate_round_script.py`.
 | Existing gold comes only from the snapshot the client profile pins | `test_gate_round_script.py::test_cells_refuses_a_labels_snapshot_the_profile_does_not_pin` (other hash, other snapshot) |
 | Ids are tokens, checked when a cell is built | `test_gold_gate_cells.py::test_a_round_id_that_is_not_a_token_is_refused`, `test_an_empty_or_odd_id_is_refused_when_the_cell_is_built`; `test_gate_round_script.py::test_a_round_id_that_is_not_a_token_is_refused_by_the_command_line` |
 | A cell names its value by hash only and serialises deterministically | `test_gold_gate_cells.py::test_a_cell_names_its_value_by_hash_only`, `test_cells_serialise_the_same_bytes_whatever_the_input_order`, `test_a_cell_file_carrying_a_value_is_refused` |
-| Source rank and tier follow the documented rule; a selection keeps its order | `test_gold_gate_cells.py::test_source_rank_follows_the_reason_and_every_cell_is_silver`, `test_a_selection_keeps_its_eligible_rows_in_review_order` |
-| The audit meets the rate, the per-class minimum, the cap and one per stratum, with small strata pooled per field | `test_gold_gate_sampler.py::test_the_class_target_is_the_rate_or_the_minimum_capped_at_all_cells`, `test_the_allocation_meets_the_rate_the_minimum_and_one_per_stratum` (hypothesis), `test_small_strata_pool_per_field_and_a_small_class_is_taken_whole`, `test_largest_remainders_and_ties_follow_the_documented_rule`, `test_owed_strata_can_leave_another_stratum_below_its_quota_floor` |
-| The policy comes from the registry, not code; the draw is recorded | `test_gold_gate_sampler.py::test_the_policy_is_read_from_the_threshold_registry`; `test_gate_round_script.py::test_the_sample_manifest_is_written_and_deterministic` |
+| Source rank and tier follow the documented rule; a selection keeps its order, counts its keys off dev and needs ASCII review orders | `test_gold_gate_cells.py::test_source_rank_follows_the_reason_and_every_cell_is_silver`, `test_a_selection_keeps_its_eligible_rows_in_review_order`, `test_a_selection_key_off_the_split_is_counted_and_order_must_be_ascii_digits`; `test_gate_round_script.py::test_a_selected_key_off_dev_is_counted_in_the_digest` |
+| The audit meets the rate, the per-class minimum, the cap and one per stratum, with small strata pooled per field | `test_gold_gate_sampler.py::test_the_class_target_is_the_rate_or_the_minimum_capped_at_all_cells`, `test_the_allocation_meets_the_rate_the_minimum_and_one_per_stratum` (hypothesis), `test_small_strata_pool_per_field_and_a_small_class_is_taken_whole`, `test_largest_remainders_and_ties_follow_the_documented_rule`, `test_an_equal_deficit_goes_to_the_larger_stratum`, `test_owed_strata_can_leave_another_stratum_below_its_quota_floor` |
+| The policy comes from the registry, not code; the draw is recorded | `test_gold_gate_sampler.py::test_the_policy_is_read_from_the_threshold_registry`; `test_gate_round_script.py::test_the_sample_manifest_is_written_and_deterministic` (its input and audit hashes equal the files' cell-list hashes) |
 | The draw is seeded and order-free | `test_gold_gate_sampler.py::test_the_draw_does_not_depend_on_input_order` (hypothesis), `test_a_different_seed_gives_a_different_draw` |
 | The packet is blind and never prefilled | `test_gold_gate_packet.py::test_the_packet_is_blind_to_source_tier_rank_verdict_and_queue`, `test_the_person_columns_are_never_prefilled`, `test_the_order_is_seeded_and_ignores_the_input_order` |
 | Packet values match their cells; the manifest holds ids, decisions and hashes only | `test_gold_gate_packet.py::test_each_value_matches_its_cell_hash_and_a_changed_value_is_refused`, `test_a_cell_without_its_value_or_from_another_round_is_refused`, `test_the_manifest_holds_ids_and_hashes_only` |
 | The packet is written atomically, manifest last | `test_gold_gate_packet.py::test_a_failed_write_leaves_no_manifest_and_no_temporary_file` (a failing rename injected) |
 | The packet is never written inside a git working tree | `test_gate_round_script.py::test_packet_refuses_an_output_inside_a_working_tree` |
-| A bad input is a one-line refusal with no local path | `test_gate_round_script.py::test_an_unreadable_input_is_refused_without_a_traceback_or_a_local_path` (missing file, not UTF-8) |
+| A bad input is a one-line refusal with no traceback and no local path | `test_gate_round_script.py::test_an_unreadable_input_is_refused_without_a_traceback_or_a_local_path` (missing file, not UTF-8, short row, field over the csv limit, nested cell line, a bad split row whose error carries its path); `test_gold_gate_cells.py::test_a_malformed_queue_row_is_refused_by_line` (short, long, oversized), `test_a_deeply_nested_cell_line_is_refused` |
+| A refusal never echoes an input value | `test_gold_gate_cells.py::test_a_refusal_names_the_key_and_line_never_the_value`, `test_a_cell_file_with_a_non_token_id_is_refused_by_key_and_row`; `test_gate_round_script.py::test_a_free_text_id_is_refused_without_echoing_it` |
+| Outputs never overwrite an input or an earlier output | `test_gate_round_script.py::test_an_existing_output_or_an_input_is_never_overwritten` (cells onto its queue or a file, sample onto a file or its manifest) |
 | The command line runs end to end | `test_gate_round_script.py::test_the_command_line_runs_cells_sample_and_packet_end_to_end` |
 
 Mutation check (G6), each applied by a scratch script that restored the file, over the four G6
-test files (72 tests):
+test files (90 tests), measured on the final head:
 
 | Mutation | Result |
 |:---|:---|
@@ -359,7 +361,7 @@ test files (72 tests):
 | the gold count taken over every gold key | 2 failed |
 | the round id check skipped | 6 failed |
 | the round id `..` check removed | 1 failed |
-| the cell token check removed | 4 failed |
+| the token check in `Cell` removed (a hand-made cell file) | 1 failed |
 | owed strata not given one cell first | 3 failed |
 | the allowed decisions left out of the packet manifest | 1 failed |
 | the packet manifest renamed into place before the CSV | 1 failed |
@@ -369,6 +371,18 @@ test files (72 tests):
 | `OSError` not caught by the script | 1 failed |
 | `UnicodeDecodeError` not caught by the script | 1 failed |
 | the registry hash left out of the sample manifest | 1 failed |
+| the short or long CSV row check removed | 2 failed |
+| `csv.Error` not turned into a refusal | 1 failed |
+| `RecursionError` not turned into a refusal | 1 failed |
+| a token refusal that echoes the value | 2 failed |
+| the candidate token check before any message removed | 1 failed |
+| `without_paths` made the identity | 1 failed |
+| the larger-stratum tie-break removed | 1 failed |
+| the larger-stratum tie-break reversed | 1 failed |
+| the sample manifest's input hash taken over the audit cells | 1 failed |
+| selected keys off the split not counted | 2 failed |
+| the ASCII-digit review_order check removed | 1 failed |
+| existing outputs not refused | 4 failed |
 
 ## Running
 

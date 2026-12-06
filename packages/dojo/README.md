@@ -279,7 +279,12 @@ real calibration rows. Tests call `mailroom_dojo.cli.main(argv)` directly.
 "Person review, blind"). It draws from the **`dev` split only** and refuses any other split, and
 it refuses every held-out or retired document (`heldout`, `heldout-retired`) at each step: the
 committed split list is read only to refuse them. Its module docstring has the full commands. A
-refused input exits 2 with a one-line message that names files by name only.
+refused input exits 2 with a one-line message that names files by name only and points at a
+column, key, line or row and its length, never at an input value: every id is checked as a
+token before any message names it. A CSV row with more or fewer cells than its header, a CSV
+field over the csv module's size limit and a JSON line nested too deeply are refused the same
+way. `cells` and `sample` never overwrite: an `--out` (or the sample manifest) that already
+exists, an input included, is refused.
 
 **Inputs, and what the population leaves out.** `--queue` (the rc.19 promotion queue) and
 `--select` (the core-field review queue) take the formats of the files PRs #95 and #98 add, not
@@ -291,7 +296,8 @@ snapshot) land: Hub cells and rc.19 values the queue did not promote are not in 
    file's `round_eligible == yes` rows in `review_order`; without it, only rows with
    `selection_status == selected` and `schema_role` `core` or `family_add`. It leaves out the
    cells a person already decided (`<labels-dir>/decisions.jsonl` rows with
-   `reviewer.model == human`) and refuses a labels snapshot that the client profile (`--profile`,
+   `reviewer.model == human`). With `--select`, a selected key whose document is not on `dev` is
+   left out and counted in the digest (`selected but not on dev, left out: N`) and refuses a labels snapshot that the client profile (`--profile`,
    default `config/clients/mailroom-dataset/profile.yaml`) does not pin under
    `legacy_gold_reviews` by snapshot id and manifest hash. `candidate_hash` is for integrity, not
    secrecy: a short value can be guessed.
@@ -302,13 +308,17 @@ snapshot) land: Hub cells and rc.19 values the queue did not promote are not in 
    cells (raised to the number of owed strata if that is larger). Strata are (subclass, field)
    pairs; pairs under `audit_stratum_min_cells` pool per field. Every stratum of at least that
    size gets one cell first, then the rest goes by largest remainder; so another stratum can end
-   below the floor of its quota, and a small pooled stratum can draw 0. Within a stratum the
-   sha256 of `{document_id, field, seed}` ranks the cells. It prints the allocation and writes
+   below the floor of its quota, and a small pooled stratum can draw 0. An equal deficit goes to
+   the larger stratum, then to the stratum label in sorted order. Within a stratum, cells are
+   ranked by the sha256 of the canonical JSON (sorted keys, no spaces, UTF-8) of
+   `{"document_id": <id>, "field": <field>, "seed": "<seed as decimal text>"}`, ascending: the
+   design's `{doc_id, field, round_seed}` under the workspace's names. It prints the allocation and writes
    `<out stem>.manifest.json` beside the audit file: seed, policy, registry hash, the input and
    audit cell-list hashes and the allocation.
 3. `packet` writes `packet.csv` (the values, for a person to fill in: `decision` is `keep`,
    `correct` or `unsure`) and `manifest.json` (round, seed, counts, allowed decisions and
-   hashes), each through a temporary file and a rename, the manifest last. It refuses an output
+   hashes), each through a fsynced temporary file, a rename and a folder fsync, the manifest
+   last. It refuses an output
    directory inside a git working tree: the packet holds values, so it goes to the project's
    shared files, never into git. **Open `packet.csv` with every column as text**: a value
    starting with `=`, `+`, `-` or `@` would otherwise be read by a spreadsheet as a formula.
