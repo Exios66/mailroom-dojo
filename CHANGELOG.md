@@ -33,6 +33,7 @@ Every notable change to this workspace, newest first. The format follows
   synthetic insurance claims of `ideal-claims-machine`, which ADR-0027 makes ground truth
   reported by source corpus; the design plans the rest (attachments by role, packages apart,
   the new lines' subclasses, splits by matter).
+  ([#104](https://github.com/Exios66/mailroom-dojo/pull/104))
 - **labels:** Documents route by their role in a claim file: the client's
   `document-roles.yaml` says which roles speak for the claim, which are attachments and which
   are packages, and `verify --document-roles` fails a role the file does not list (never read

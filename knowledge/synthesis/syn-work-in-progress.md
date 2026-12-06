@@ -49,6 +49,7 @@ titles and bases only.
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
+| #104 (draft) | `claude/zealous-euler-i86qh0` (`88c152a`, then this row's commit) | Synthetic claims source (`ideal-claims-machine`): the design `docs/plans/2026-12-06-synthetic-claims-source-design.md`, ADR-0027 (owner rulings 2026-12-06) and step S1, the Hub layer v2 with `source_corpus`, `group_role` and `matter_id` on the corpus index | Its review is done; the owner's merge go-ahead; merges cleanly at `94be7f7` |
 | #103 (draft) | `claude/intake-balanced-weights-179653222123630` (`ab7a9e4`) | Dojo: class-balanced training weights for the intake subclass model | Its reviews; merges cleanly |
 | #101 | `claude/gold-gate-cells-sampler-packet` (`c438027`) | Dojo: prepare gold gate rounds (cells, audit sample, blind packet) | Its reviews and the owner's merge go-ahead; conflicts with `main` |
 | #86 | `cursor/bundled-signatories-f3a6` (`6e01e29`) | Prompts: read a signature on every record in a bundled filing (`config/prompts/core_v1/corporate_record/`) | Its reviews and the owner's merge go-ahead; merges cleanly |
@@ -67,8 +68,7 @@ ADR numbers: 0013 and 0014 (#16), 0018 and 0019 (#32), 0021 (#63), 0023 (#73), 0
 
 | Branch (head) | What it holds | State |
 |:---|:---|:---|
-| `claude/zealous-euler-i86qh0` | Synthetic claims source (`ideal-claims-machine`): the design `docs/plans/2026-12-06-synthetic-claims-source-design.md`, ADR-0027 (owner rulings 2026-12-06) and step S1, the Hub layer v2 with `source_corpus`, `group_role` and `matter_id` on the corpus index | Claimed on #21 on 2026-12-06; no pull request yet (added by its own thread) |
-| `claude/zealous-euler-i86qh0-s2-document-roles` (stacked on the branch above) | Step S2: `config/clients/mailroom-dataset/document-roles.yaml`, `mailroom_labels.document_roles`, the `unknown_group_role` and `package_beside_its_documents` checks, `--document-roles`; the design's sections 3.8 to 3.10 (Hub header re-pin R0, the larger corpus S9 and S10, the correspondence swap S11) | Claimed on #25 on 2026-12-06; no pull request yet (added by its own thread) |
+| `claude/zealous-euler-i86qh0-s2-document-roles` (stacked on #104) | Step S2: `config/clients/mailroom-dataset/document-roles.yaml`, `mailroom_labels.document_roles`, the `unknown_group_role` and `package_beside_its_documents` checks, `--document-roles`; the design's sections 3.8 to 3.10 (Hub header re-pin R0, the larger corpus S9 and S10, the correspondence swap S11) | Claimed on #25 on 2026-12-06; no pull request yet (added by its own thread) |
 | `claude/affectionate-noether-h53ah7-thresholds` (`8d52d05`) | The first cut of threshold method task 1 | Superseded by #61, merged as `b325bb7` (inferred: #61 says it took this work over) |
 | `claude/project-thread-83eej0` (`0c8bcd2`) | The earlier core specialist prompts checkpoint, built on the superseded G2 branch | Conflicts widely with `main` (`git merge-tree` against `2b94334`: 72 conflicting files, mostly schema files); #32 (merged as `7b5cdef`, ADR-0018 accepted) says its generated set supersedes this branch, and the branch had commits at 05:18 UTC (its owner not asked) |
 | `claude/project-thread-kv1jgg` (`8a2a146`) | #92's branch (merged as `13ae222`, tree equal); #54 says L6 Part B (#91, the offline field risk study) restarts from `main` on it | Claimed on #54; no new commits yet |
@@ -81,7 +81,7 @@ ADR numbers: 0013 and 0014 (#16), 0018 and 0019 (#32), 0021 (#63), 0023 (#73), 0
 - **#88 (merged, `94be7f7`):** the next ingest adds a config page for `config/intake-classifier.yaml` and lists the
   `intake_classifier` subpackage on [[pkg-dojo]].
 - **#17:** one new source page for the gateway design.
-- **`claude/zealous-euler-i86qh0`:** source pages for ADR-0027 and the synthetic claims source
+- **#104 (`claude/zealous-euler-i86qh0`):** source pages for ADR-0027 and the synthetic claims source
   design; [[syn-core-extraction-schemas]] gains the synthetic source and its steps S2 to S8.
 - **#78 (merged, `463aea1`):** [[syn-core-extraction-schemas]] moved the Task 0 rules,
   reports and lineages to `main` by hand; the source pages for `field-evidence-2026-12-05` and
