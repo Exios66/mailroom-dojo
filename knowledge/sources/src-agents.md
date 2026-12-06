@@ -20,7 +20,7 @@ relations:
 
 # AGENTS.md: mailroom-dojo manual
 
-Repository path: `AGENTS.md` (at `408949e9`).
+Repository path: `AGENTS.md` (at `e58e3018`).
 
 First paragraph: The long-form manual for any agent tool (Claude Code, Cursor, Codex, OpenCode and others) working in this repository. `CLAUDE.md` is the short version that Claude Code loads every session; the binding rules are in `.claude/rules/`. Read the section you need, when you need it.
 

@@ -15,7 +15,7 @@ repo_path: docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan
 
 # Plan: merger and contract schemas built from MAUD and CUAD
 
-Repository path: `docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan.md` (at `408949e9`).
+Repository path: `docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan.md` (at `e58e3018`).
 
 First paragraph: **Decision records:** ADR-0010 (this plan's family layer extends it for contract and merger), ADR-0011. ADR-0017 (the transform layer) is pending: Task 1 writes it.
 

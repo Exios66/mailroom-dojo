@@ -48,7 +48,7 @@ relations:
 
 # Project 2: the labels package and the EDA move
 
-Repository path: `docs/plans/2026-11-18-labels-plan.md` (at `408949e9`).
+Repository path: `docs/plans/2026-11-18-labels-plan.md` (at `e58e3018`).
 
 First paragraph: **Decision records:** ADR-0009, ADR-0011 (amends this plan).
 

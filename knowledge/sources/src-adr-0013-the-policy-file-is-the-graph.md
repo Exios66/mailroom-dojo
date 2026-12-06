@@ -15,7 +15,7 @@ repo_path: docs/adr/0013-the-policy-file-is-the-graph.md
 
 # ADR-0013: The policy file is the graph
 
-Repository path: `docs/adr/0013-the-policy-file-is-the-graph.md` (at `408949e9`).
+Repository path: `docs/adr/0013-the-policy-file-is-the-graph.md` (at `e58e3018`).
 
 Status line: Proposed
 

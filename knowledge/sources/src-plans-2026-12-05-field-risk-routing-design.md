@@ -15,7 +15,7 @@ repo_path: docs/plans/2026-12-05-field-risk-routing-design.md
 
 # Field risk score for routing and review: design
 
-Repository path: `docs/plans/2026-12-05-field-risk-routing-design.md` (at `408949e9`).
+Repository path: `docs/plans/2026-12-05-field-risk-routing-design.md` (at `e58e3018`).
 
 Status line: approved by the owner (2026-12-05); plan `2026-12-05-field-risk-routing-plan
 

@@ -15,7 +15,7 @@ repo_path: docs/adr/0011-label-tiers-gold-ground-truth-silver.md
 
 # ADR-0011: Labels carry a tier: gold, ground truth or silver; rc.19 is a staged layer above the Hub
 
-Repository path: `docs/adr/0011-label-tiers-gold-ground-truth-silver.md` (at `408949e9`).
+Repository path: `docs/adr/0011-label-tiers-gold-ground-truth-silver.md` (at `e58e3018`).
 
 Status line: Accepted
 

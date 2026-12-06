@@ -15,7 +15,7 @@ repo_path: docs/adr/0002-per-document-hash-chains-and-chained-seals.md
 
 # ADR-0002: One hash chain per document, committed by chained seals
 
-Repository path: `docs/adr/0002-per-document-hash-chains-and-chained-seals.md` (at `408949e9`).
+Repository path: `docs/adr/0002-per-document-hash-chains-and-chained-seals.md` (at `e58e3018`).
 
 Status line: Accepted
 

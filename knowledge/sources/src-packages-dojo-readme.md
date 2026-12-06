@@ -20,7 +20,7 @@ relations:
 
 # mailroom-dojo
 
-Repository path: `packages/dojo/README.md` (at `408949e9`).
+Repository path: `packages/dojo/README.md` (at `e58e3018`).
 
 First paragraph: The `mailroom_dojo` package: the pure scoring layers of the Mailroom Dojo, driven by a per-client **scoring profile**. It decides what "correct" means for one extracted field, one label or one document class. It holds no global state, reads no environment variable or clock, and opens no network connection. It imports `mailroom_common` (the threshold registry, strict YAML and JSON Lines, hashing), may import `mailroom_record` and `mailroom_labels` (the label interface is structural, so no...
 

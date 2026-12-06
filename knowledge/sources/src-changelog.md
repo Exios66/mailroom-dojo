@@ -20,7 +20,7 @@ relations:
 
 # Changelog
 
-Repository path: `CHANGELOG.md` (at `408949e9`).
+Repository path: `CHANGELOG.md` (at `e58e3018`).
 
 First paragraph: Every notable change to this workspace, newest first. The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), and releases follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (ADR-0024).
 

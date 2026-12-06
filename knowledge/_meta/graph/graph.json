@@ -1,7 +1,7 @@
 {
   "stats": {
     "nodes": 192,
-    "edges": 1754,
+    "edges": 1753,
     "communities": 7,
     "dangling": 0,
     "relations_total": 188,
@@ -12642,13 +12642,6 @@
     {
       "source": "syn-work-in-progress",
       "target": "syn-dojo",
-      "relation_type": "wikilink",
-      "confidence": "extracted",
-      "weight": 1
-    },
-    {
-      "source": "syn-work-in-progress",
-      "target": "cfg-contracts",
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 1

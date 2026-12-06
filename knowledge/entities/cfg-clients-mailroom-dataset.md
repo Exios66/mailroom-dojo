@@ -14,7 +14,7 @@ lifecycle: built
 
 # config/clients/mailroom-dataset
 
-Repository path: `config/clients/mailroom-dataset/` at `408949e9`.
+Repository path: `config/clients/mailroom-dataset/` at `e58e3018`.
 
 Files (224):
 - `config/clients/mailroom-dataset/extraction-schema/admission-log.jsonl`

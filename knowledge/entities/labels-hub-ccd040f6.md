@@ -14,7 +14,7 @@ lifecycle: built
 
 # labels/hub-ccd040f6
 
-Repository path: `labels/hub-ccd040f6/` at `408949e9`.
+Repository path: `labels/hub-ccd040f6/` at `e58e3018`.
 
 Files (2):
 - `labels/hub-ccd040f6/documents.jsonl`

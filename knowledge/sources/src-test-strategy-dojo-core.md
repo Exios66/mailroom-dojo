@@ -20,7 +20,7 @@ relations:
 
 # Test strategy: `mailroom_dojo` scoring core
 
-Repository path: `docs/test-strategy-dojo-core.md` (at `408949e9`).
+Repository path: `docs/test-strategy-dojo-core.md` (at `e58e3018`).
 
 First paragraph: What the Dojo core must prove, how each claim is tested and where the test lives. The plan is `docs/plans/2026-11-18-dojo-scoring-core-plan.md`; the port inventory is `docs/plans/2026-11-18-dojo-scoring-port-inventory.md`. This file covers task A (profile, values, normalization, scalar scorers, scorer registry, similarity backend, CMS plug-in); tasks B and C and chunk D1 (statistics) add their sections.
 

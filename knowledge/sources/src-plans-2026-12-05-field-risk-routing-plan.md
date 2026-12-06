@@ -20,7 +20,7 @@ relations:
 
 # Field risk score for routing and review: implementation plan
 
-Repository path: `docs/plans/2026-12-05-field-risk-routing-plan.md` (at `408949e9`).
+Repository path: `docs/plans/2026-12-05-field-risk-routing-plan.md` (at `e58e3018`).
 
 First paragraph: **Goal:** Measure how well a score routes (stage 1), then build and test, offline and with no model call, a per-field risk score that can route better than the self-reported `specialist_confidence` (stage 2a).
 

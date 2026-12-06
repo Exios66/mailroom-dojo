@@ -28,6 +28,6 @@ relations:
 
 # mailroom_engine (packages/engine)
 
-Built package at `packages/engine/` (`408949e9`). Distribution `mailroom-engine`, import name `mailroom_engine`.
+Built package at `packages/engine/` (`e58e3018`). Distribution `mailroom-engine`, import name `mailroom_engine`.
 
 Description (pyproject): The Mailroom engine: a multi-agent graph compiled from one policy file, with the run record as its only state.

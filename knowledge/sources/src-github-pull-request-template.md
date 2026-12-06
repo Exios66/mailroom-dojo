@@ -15,7 +15,7 @@ repo_path: .github/pull_request_template.md
 
 # .github/pull_request_template.md
 
-Repository path: `.github/pull_request_template.md` (at `408949e9`).
+Repository path: `.github/pull_request_template.md` (at `e58e3018`).
 
 First paragraph: - **What:** - **Why:** - **Decision needed:** none
 

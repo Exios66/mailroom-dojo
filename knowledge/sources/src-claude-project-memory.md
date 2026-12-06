@@ -15,7 +15,7 @@ repo_path: .claude/project-memory.md
 
 # Project memory
 
-Repository path: `.claude/project-memory.md` (at `408949e9`).
+Repository path: `.claude/project-memory.md` (at `e58e3018`).
 
 First paragraph: A running catalog of what agents working in this repository need to know and cannot read off the code: the owner's standing preferences, rulings and their status, gotchas, and where to find the open work. Read it at the start of any task here, alongside the knowledge wiki. It is a memory, not a source of truth: the docs, ADRs, issues and code it points to win, so check a line against its source before you act on it.
 

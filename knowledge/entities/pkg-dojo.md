@@ -24,6 +24,6 @@ relations:
 
 # mailroom_dojo (packages/dojo)
 
-Built package at `packages/dojo/` (`408949e9`). Distribution `mailroom-dojo`, import name `mailroom_dojo`.
+Built package at `packages/dojo/` (`e58e3018`). Distribution `mailroom-dojo`, import name `mailroom_dojo`.
 
 Description (pyproject): Deterministic scoring for the Mailroom: field-type scorers, label folding and client scoring profiles.
