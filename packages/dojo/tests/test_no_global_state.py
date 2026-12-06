@@ -49,6 +49,8 @@ IMMUTABLE_FACTORIES = {
     "_FixedPivotParserInfo",
     "datetime.datetime",
     "_simple_section",
+    # A frozen dataclass of tuples and strings (mailroom_dojo.runs.outcomes.LEGACY_SELECTORS).
+    "OutcomeSelectors",
 }
 
 
