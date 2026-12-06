@@ -326,6 +326,9 @@ RECORD_WRITE_NAMES = frozenset(
         "Index",
         "LogWriter",
         "put",
+        "write_exclusive",
+        "_shared_maintenance_lock",
+        "_maintenance",
     }
 )
 #: The one Dojo module allowed to import mailroom_record.
@@ -368,9 +371,12 @@ def test_the_record_write_check_catches_each_reference(tmp_path):
     bad.write_text(
         "from mailroom_record import Index, seal_run\n"
         "import mailroom_record.log\n"
-        "def f(log, blobs):\n"
+        "from mailroom_record.blobs import write_exclusive\n"
+        "from mailroom_record.log import _shared_maintenance_lock\n"
+        "def f(log, blobs, pack):\n"
         "    log.open_writer('r', 'w').append()\n"
         "    blobs.put(b'x', 'original')\n"
+        "    pack._maintenance(log.root, 1.0)\n"
         "    return create_run\n"
     )
     joined = "\n".join(record_write_problems(bad))
@@ -380,6 +386,9 @@ def test_the_record_write_check_catches_each_reference(tmp_path):
         "names .open_writer",
         "names .put",
         "names create_run",
+        "imports write_exclusive",
+        "imports _shared_maintenance_lock",
+        "names ._maintenance",
         "imports mailroom_record outside",
     ):
         assert expected in joined, expected
