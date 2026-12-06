@@ -7,6 +7,7 @@ import random
 import pytest
 
 from gold_gate_testkit import (
+    QUEUE_HEADER,
     ROUND,
     SELECT_HEADER,
     queue_row,
@@ -141,6 +142,75 @@ def test_an_empty_or_odd_id_is_refused_when_the_cell_is_built(key):
         build([candidate("DOC-1", **{key: ""})], {"DOC-1": "dev"})
     with pytest.raises(GateInputError, match="token"):
         build([candidate("DOC-1", **{key: "a b"})], {"DOC-1": "dev"})
+
+
+def test_a_refusal_names_the_key_and_line_never_the_value():
+    """A free-text subclass is refused by key, length and line; the text itself is not in the error."""
+    text = "Free text that is not an id, at 1 Example Road"
+    with pytest.raises(GateInputError) as caught:
+        build([candidate("DOC-1", subclass=text, line=7)], {"DOC-1": "dev"})
+    assert "Example Road" not in str(caught.value)
+    assert (caught.value.context["key"], caught.value.context["line"]) == ("subclass", 7)
+
+
+@pytest.mark.parametrize("fault", ["short row", "long row", "field over the csv limit"])
+def test_a_malformed_queue_row_is_refused_by_line(tmp_path, fault):
+    """A row with fewer or more cells than the header, or one the csv module cannot read, is refused."""
+    header = ",".join(QUEUE_HEADER)
+    good = ",".join(queue_row("DOC-1", "f_a")[k] for k in QUEUE_HEADER)
+    bad = {
+        "short row": "DOC-2,cls_a,sub_a,f_a,dev",
+        "long row": good.replace("DOC-1", "DOC-2") + ",extra",
+        "field over the csv limit": good.replace("DOC-1", "DOC-2").replace("synthetic value", "x" * 200_000),
+    }[fault]
+    path = tmp_path / "queue.csv"
+    path.write_text(f"{header}\n{good}\n{bad}\n", encoding="utf-8")
+    with pytest.raises(GateInputError) as caught:
+        read_queue(path)
+    context = caught.value.context
+    assert context.get("line") == 3 or context.get("after_line") == 2
+
+
+def test_a_selection_key_off_the_split_is_counted_and_order_must_be_ascii_digits(tmp_path):
+    """A selected key whose candidate is not on dev is counted, not silently dropped; a review_order
+    in non-ASCII digits is refused."""
+    candidates = [candidate("DOC-1"), candidate("DOC-cal", set_name="calibration")]
+    assignments = {"DOC-1": "dev", "DOC-cal": "calibration"}
+    selection = [("DOC-cal", "f_a"), ("DOC-1", "f_a")]
+    built = build_cell_list(candidates, assignments, split="dev", round_id=ROUND, selection=selection)
+    assert ([c.document_id for c in built.cells], built.selected_off_split) == (["DOC-1"], 1)
+    rows = [
+        {
+            "review_order": "\u0663",
+            "review_batch": "1",
+            "round_eligible": "yes",
+            "doc_id": "DOC-1",
+            "field": "f_a",
+        }
+    ]
+    with pytest.raises(GateInputError, match="ASCII digits"):
+        read_selection(write_csv(tmp_path / "select.csv", SELECT_HEADER, rows))
+
+
+def test_a_cell_file_with_a_non_token_id_is_refused_by_key_and_row(tmp_path):
+    """A hand-made cell file whose subclass is free text is refused when read, without the text."""
+    path = tmp_path / "cells.jsonl"
+    write_cells(path, build([candidate("DOC-1")], {"DOC-1": "dev"}))
+    path.write_text(
+        path.read_text(encoding="utf-8").replace('"sub_a"', '"Free text, 1 Example Road"'), encoding="utf-8"
+    )
+    with pytest.raises(GateInputError) as caught:
+        read_cells(path)
+    assert (caught.value.context["key"], caught.value.context["row"]) == ("subclass", 1)
+    assert "Example Road" not in str(caught.value)
+
+
+def test_a_deeply_nested_cell_line_is_refused(tmp_path):
+    """A cell file line nested past the parser's depth is a refusal, not a RecursionError."""
+    path = tmp_path / "cells.jsonl"
+    path.write_text("[" * 100_000 + "]" * 100_000 + "\n", encoding="utf-8")
+    with pytest.raises(GateInputError, match="nests too deeply"):
+        read_cells(path)
 
 
 def test_a_duplicate_document_field_is_refused():

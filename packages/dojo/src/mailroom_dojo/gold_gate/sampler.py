@@ -29,9 +29,13 @@ Per class, over its ``N`` cells:
   draw 1, 1 and 1). Ties go to the larger stratum, then to the stratum label in sorted order. A
   stratum never gets more cells than it has (it is taken whole). A pooled stratum smaller than
   ``audit_stratum_min_cells`` is owed nothing and can draw 0.
-- **Draw.** Within a stratum, cells are ranked by the sha256 of ``{document_id, field, seed}``
-  (the design's rule) and the first ones taken, so the draw depends on the seed and never on the
-  input order. The same seed gives the same draw.
+- **Draw.** Within a stratum, cells are ranked by the lowercase hex sha256 of the canonical JSON
+  (sorted keys, no spaces, UTF-8) of ``{"document_id": <document id>, "field": <field>,
+  "seed": "<seed as decimal text>"}``, ascending, ties by (document_id, field), and the first ones
+  taken. This is the design's ``{doc_id, field, round_seed}`` with the workspace's names:
+  ``document_id`` is the design's ``doc_id`` and ``seed`` (the round's ``--seed``, as a string)
+  its ``round_seed``. So the draw depends on the seed and never on the input order, and the same
+  seed gives the same draw.
 """
 
 from __future__ import annotations

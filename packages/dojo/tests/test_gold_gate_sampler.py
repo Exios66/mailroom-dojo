@@ -125,6 +125,17 @@ def test_largest_remainders_and_ties_follow_the_documented_rule():
     assert {s.stratum: s.drawn for s in draw.strata} == {"w/f": 2, "x/f": 1}
 
 
+def test_an_equal_deficit_goes_to_the_larger_stratum():
+    """A pooled 3-cell stratum and an owed 13-cell one tie on deficit (0.3 each, target/N = 1/10):
+    the last cell goes to the larger stratum, not to the label that sorts first ('*/f1')."""
+    cells = cells_from_counts(
+        {("c", "s1", "f1"): 3, ("c", "s2", "f2"): 13, ("c", "s3", "f2"): 12, ("c", "s4", "f2"): 12}
+    )
+    draw = draw_audit(cells, AuditPolicy(rate=Fraction(1, 10), min_per_class=1, stratum_min_cells=5), seed=1)
+    assert draw.classes[0].target == 4
+    assert {s.stratum: s.drawn for s in draw.strata} == {"*/f1": 0, "s2/f2": 2, "s3/f2": 1, "s4/f2": 1}
+
+
 def test_owed_strata_can_leave_another_stratum_below_its_quota_floor():
     """Strata of 4, 4 and 22 cells with a target of 3 draw 1, 1 and 1: the owed cells come first,
     so the 22-cell stratum ends below the floor (2) of its quota 2.2, as the docstring says."""

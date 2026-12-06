@@ -28,14 +28,13 @@ from __future__ import annotations
 import csv
 import io
 import json
-import os
-import tempfile
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from mailroom_common.hashing import hash_obj, sha256_hex
+from mailroom_dojo.fit import write_text_atomic
 
 from .cells import Cell, GateInputError, candidate_hash, cells_sha256, check_round_id
 
@@ -152,23 +151,10 @@ def build_packet(
     return Packet(rows=tuple(rows), manifest=manifest)
 
 
-def _write_atomic(path: Path, data: bytes) -> None:
-    """Write ``data`` to a temporary file beside ``path``, fsync it, then rename it into place."""
-    handle, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
-    try:
-        with os.fdopen(handle, "wb") as stream:
-            stream.write(data)
-            stream.flush()
-            os.fsync(stream.fileno())
-        os.replace(temporary, path)
-    except BaseException:
-        Path(temporary).unlink(missing_ok=True)
-        raise
-
-
 def write_packet(packet: Packet, out_dir: str | Path) -> tuple[Path, Path, dict[str, Any]]:
     """Write ``packet.csv`` and ``manifest.json`` into ``out_dir`` (created if needed), each through a
-    temporary file and a rename, the manifest last. The manifest written gains
+    fsynced temporary file, a rename and a folder fsync (``fit.write_text_atomic``), the manifest
+    last. The manifest written gains
     ``packet_csv_sha256``, the hash of the CSV bytes written; it is returned with the two paths.
     An existing packet there is refused, never overwritten. Where the directory may be is the
     caller's check."""
@@ -178,8 +164,8 @@ def write_packet(packet: Packet, out_dir: str | Path) -> tuple[Path, Path, dict[
     for path in (csv_path, manifest_path):
         if path.exists():
             raise GateInputError("a packet is already written here; choose a new directory", file=path.name)
-    csv_bytes = packet.csv_text().encode("utf-8")
-    manifest = {**packet.manifest, "packet_csv_sha256": sha256_hex(csv_bytes)}
-    _write_atomic(csv_path, csv_bytes)
-    _write_atomic(manifest_path, (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8"))
+    csv_text = packet.csv_text()
+    manifest = {**packet.manifest, "packet_csv_sha256": sha256_hex(csv_text.encode("utf-8"))}
+    write_text_atomic(csv_text, csv_path)
+    write_text_atomic(json.dumps(manifest, indent=2, sort_keys=True) + "\n", manifest_path)
     return csv_path, manifest_path, manifest

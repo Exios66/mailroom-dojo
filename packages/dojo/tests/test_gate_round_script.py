@@ -21,7 +21,7 @@ from gold_gate_testkit import (
     write_review_snapshot,
     write_split_dir,
 )
-from mailroom_dojo.gold_gate import read_cells, write_cells
+from mailroom_dojo.gold_gate import cells_sha256, read_cells, write_cells
 
 
 def _inputs(tmp_path):
@@ -137,7 +137,9 @@ def test_the_sample_manifest_is_written_and_deterministic(tmp_path):
     manifest = json.loads(first)
     assert manifest["seed"] == 7
     assert manifest["policy"]["policy.gold_gate.audit_min_per_class"] == 59
-    assert len(manifest["registry_sha256"]) == len(manifest["input_cells_sha256"]) == 64
+    assert len(manifest["registry_sha256"]) == 64
+    assert manifest["input_cells_sha256"] == cells_sha256(read_cells(tmp_path / "cells.jsonl"))
+    assert manifest["audit_cells_sha256"] == cells_sha256(read_cells(tmp_path / "a" / "audit.jsonl"))
     assert manifest["classes"] == [{"doc_class": "cls_a", "cells": 149, "target": 59, "drawn": 59}]
     assert sum(stratum["drawn"] for stratum in manifest["strata"]) == 59
 
@@ -180,18 +182,97 @@ def test_cells_refuses_a_labels_snapshot_the_profile_does_not_pin(tmp_path, caps
     assert "not pinned under legacy_gold_reviews" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("fault", ["missing file", "not UTF-8"])
+UNREADABLE = [
+    "missing file",
+    "not UTF-8",
+    "short row",
+    "field over the csv limit",
+    "nested cell line",
+    "bad split row",
+]
+
+
+@pytest.mark.parametrize("fault", UNREADABLE)
 def test_an_unreadable_input_is_refused_without_a_traceback_or_a_local_path(tmp_path, capsys, fault):
-    """A missing or non-UTF-8 queue exits 2 with a one-line refusal that names no absolute path."""
+    """Each bad input exits 2 with a one-line refusal (no traceback) that names files by name only;
+    the bad split row's error carries its file path, which must be cut to the file name."""
     script = gate_round_script()
     queue, _, splits, labels, profile = _inputs(tmp_path)
+    args = _cells_args(queue, splits, labels, profile, tmp_path / "cells.jsonl")
     if fault == "missing file":
-        queue = tmp_path / "absent.csv"
-    else:
+        args[args.index(str(queue))] = str(tmp_path / "absent.csv")
+    elif fault == "not UTF-8":
         queue.write_bytes(b"doc_id,value\n\xff\xfe\n")
+    elif fault in ("short row", "field over the csv limit"):
+        text = queue.read_text(encoding="utf-8")
+        bad = "DOC-x,cls_a,sub_a,f_a,dev" if fault == "short row" else "DOC-x," + "y" * 200_000
+        queue.write_text(text + bad + "\n", encoding="utf-8")
+    elif fault == "nested cell line":
+        (tmp_path / "deep.jsonl").write_text("[" * 100_000 + "]" * 100_000 + "\n", encoding="utf-8")
+        args = _sample_args(tmp_path / "deep.jsonl", splits, tmp_path / "audit.jsonl")
+    else:
+        with open(splits / "assignments.jsonl", "a", encoding="utf-8") as handle:
+            handle.write('{"set": "dev"}\n')
+    assert script.main(args) == 2
+    err = capsys.readouterr().err
+    assert err.startswith("refused: ") and err.count("\n") == 1
+    assert str(tmp_path) not in err
+    if fault == "bad split row":
+        assert "assignments.jsonl" in err
+
+
+def test_a_free_text_id_is_refused_without_echoing_it(tmp_path, capsys):
+    """A subclass cell holding free text is refused by column and line; the text never reaches stderr."""
+    script = gate_round_script()
+    queue, _, splits, labels, profile = _inputs(tmp_path)
+    text = queue.read_text(encoding="utf-8").replace(",sub_1,", ",Signed by A. Example at 1 Fake Street,", 1)
+    queue.write_text(text, encoding="utf-8")
     assert script.main(_cells_args(queue, splits, labels, profile, tmp_path / "cells.jsonl")) == 2
     err = capsys.readouterr().err
-    assert err.startswith("refused: ") and str(tmp_path) not in err
+    assert "key='subclass'" in err and "Fake Street" not in err and "Example" not in err
+
+
+def test_a_selected_key_off_dev_is_counted_in_the_digest(tmp_path, capsys):
+    """--select naming a calibration document reports it as left out, never silently."""
+    script = gate_round_script()
+    queue, select, splits, labels, profile = _inputs(tmp_path)
+    with open(select, "a", encoding="utf-8", newline="") as handle:
+        handle.write("999,1,yes,DOC-cal-1,f_a\r\n")
+    assert (
+        script.main(
+            _cells_args(queue, splits, labels, profile, tmp_path / "c.jsonl", "--select", str(select))
+        )
+        == 0
+    )
+    assert "selected but not on dev, left out: 1" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "target", ["cells onto its queue", "cells onto a file", "sample onto a file", "sample manifest"]
+)
+def test_an_existing_output_or_an_input_is_never_overwritten(tmp_path, capsys, target):
+    """cells and sample refuse an --out that is an input or an existing file (the sample's manifest too)."""
+    script = gate_round_script()
+    queue, select, splits, labels, profile = _inputs(tmp_path)
+    assert (
+        script.main(
+            _cells_args(queue, splits, labels, profile, tmp_path / "cells.jsonl", "--select", str(select))
+        )
+        == 0
+    )
+    before = {path: path.read_bytes() for path in (queue, tmp_path / "cells.jsonl")}
+    if target == "cells onto its queue":
+        args = _cells_args(queue, splits, labels, profile, queue)
+    elif target == "cells onto a file":
+        args = _cells_args(queue, splits, labels, profile, tmp_path / "cells.jsonl")
+    else:
+        existing = tmp_path / ("audit.jsonl" if target == "sample onto a file" else "audit.manifest.json")
+        existing.write_text("keep me\n", encoding="utf-8")
+        before[existing] = existing.read_bytes()
+        args = _sample_args(tmp_path / "cells.jsonl", splits, tmp_path / "audit.jsonl")
+    assert script.main(args) == 2
+    assert "refused: " in capsys.readouterr().err
+    assert all(path.read_bytes() == data for path, data in before.items())
 
 
 @pytest.mark.parametrize("where", ["git working tree", "repository root"])

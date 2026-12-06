@@ -41,12 +41,18 @@ candidates, a departure from the design that the owner decides. Beside ``--out``
 ``packet`` refuses an output directory inside this repository or any git working tree: the
 filled packet goes to the project's shared files. Open its CSV with every column as text.
 
-A refused input exits 2 with a message naming files by name only.
+``cells`` and ``sample`` never overwrite: an ``--out`` (or the sample manifest) that already
+exists, an input included, is refused.
+
+A refused input exits 2 with a one-line message that names files by name only and points at a
+column, key, line or row and its length, never at an input value. A short or long CSV row, a CSV
+field over the csv module's size limit and a JSON line nested too deeply are refusals too.
 """
 
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import re
 import sys
@@ -55,6 +61,7 @@ from pathlib import Path
 
 from mailroom_common.errors import MailroomError
 from mailroom_common.thresholds import registry_sha256
+from mailroom_dojo.fit import write_text_atomic
 from mailroom_dojo.gold_gate import (
     GateInputError,
     audit_manifest,
@@ -127,7 +134,18 @@ def pinned_gold(labels_dir: Path, profile_path: Path) -> set[tuple[str, str]]:
     return load_existing_gold(snapshot.directory / "decisions.jsonl")
 
 
+def refuse_outputs(outputs: Sequence[Path]) -> None:
+    """Refuse an output path that already exists: outputs never overwrite anything, so never an
+    input either (every input exists by the time a command runs)."""
+    for output in outputs:
+        if output.exists() or output.is_symlink():
+            raise GateInputError(
+                "an output path exists already (an input or an earlier output)", file=output.name
+            )
+
+
 def _cells(args: argparse.Namespace) -> int:
+    refuse_outputs([Path(args.out)])
     candidates = read_queue(args.queue)
     selection = read_selection(args.select) if args.select else None
     assignments = load_assignments(args.assignments_dir)
@@ -144,6 +162,8 @@ def _cells(args: argparse.Namespace) -> int:
     print(f"candidates read: {build.candidates}; on {args.split}: {build.on_split}")
     rule = "not selected (--select)" if selection is not None else "not selected core or family_add"
     print(f"{rule}, left out: {build.not_in_round}")
+    if selection is not None:
+        print(f"selected but not on {args.split}, left out: {build.selected_off_split}")
     print(f"already gold, left out: {build.gold_left_out}")
     print(f"cells written: {count} -> {Path(args.out).name}")
     by_class: dict[str, int] = {}
@@ -159,17 +179,16 @@ def sample_manifest_path(out: Path) -> Path:
 
 
 def _sample(args: argparse.Namespace) -> int:
+    out = Path(args.out)
+    refuse_outputs([out, sample_manifest_path(out)])
     cells = read_cells(args.cells)
     refuse_outside_split(cells, load_assignments(args.assignments_dir), split=ROUND_SPLIT)
     registry = Path(args.registry or default_registry())
     policy = load_audit_policy(registry)
     draw = draw_audit(cells, policy, args.seed)
     manifest = audit_manifest(draw, policy, cells, registry_sha256=registry_sha256(registry))
-    out = Path(args.out)
     write_cells(out, draw.cells)
-    sample_manifest_path(out).write_text(
-        json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
+    write_text_atomic(json.dumps(manifest, indent=2, sort_keys=True) + "\n", sample_manifest_path(out))
     print(
         f"policy: rate {policy.rate} min_per_class {policy.min_per_class} "
         f"stratum_min_cells {policy.stratum_min_cells}; seed {args.seed}"
@@ -248,6 +267,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         message = f"cannot read or write {name}: {error.strerror or type(error).__name__}"
     except UnicodeDecodeError:
         message = "an input file is not valid UTF-8"
+    except csv.Error:
+        message = "a CSV input cannot be read"
+    except RecursionError:
+        message = "an input nests too deeply to read"
     print(f"refused: {without_paths(message)}", file=sys.stderr)
     return 2
 

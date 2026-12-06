@@ -5,11 +5,11 @@ from __future__ import annotations
 import csv
 import io
 import json
+import os
 import random
 
 import pytest
 
-import mailroom_dojo.gold_gate.packet as packet_module
 from gold_gate_testkit import (
     ROUND,
     make_cell,
@@ -132,7 +132,7 @@ def test_a_failed_write_leaves_no_manifest_and_no_temporary_file(tmp_path, monke
     manifest (so no manifest ever names a missing or partial CSV) and no temporary file."""
     cells, values = cells_and_values()
     packet = build_packet(cells, values, round_id=ROUND, seed=11)
-    real_replace = packet_module.os.replace
+    real_replace = os.replace
     calls = []
 
     def failing_replace(source, target):
@@ -141,7 +141,7 @@ def test_a_failed_write_leaves_no_manifest_and_no_temporary_file(tmp_path, monke
             raise OSError(28, "No space left on device")
         real_replace(source, target)
 
-    monkeypatch.setattr(packet_module.os, "replace", failing_replace)
+    monkeypatch.setattr(os, "replace", failing_replace)
     with pytest.raises(OSError):
         write_packet(packet, tmp_path / "out")
     assert sorted(path.name for path in (tmp_path / "out").iterdir()) == ["packet.csv"]
