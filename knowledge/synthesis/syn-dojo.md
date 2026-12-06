@@ -2,7 +2,7 @@
 title: The Dojo, where every run is scored
 type: synthesis
 created: '2026-12-03'
-updated: '2026-12-04'
+updated: '2026-12-06'
 status: draft
 author: llm
 summary: The Dojo's role (read-only scoring of records against labels), what is ported so far, and how parity is proved.
@@ -47,6 +47,15 @@ variable, no clock, no network. The profile for the sample client is part of
   document's effective subclass schema (`field_scoring/applicability.py`), and each measure
   reports the label tiers it rests on (`label_tiers`), so headline values need gold or
   ground truth ([[syn-core-extraction-schemas]]).
+- The threshold fit ([[src-plans-2026-12-03-threshold-method-plan]]; summarised from
+  `CHANGELOG.md` and the pull request titles, not re-read in the code):
+  `mailroom-dojo fit` fits per-class cost-minimising routing cutoffs on the `calibration`
+  split, with a signal check and a review ceiling (#67, `fcb8a0e`), over the threshold
+  registry `config/thresholds.yaml` (#61, `b325bb7`); a judge band per class and subclass,
+  kept only where the judge meets its 10% miss-rate bar (#68, `bb8414b`); and, beside every
+  signal check, the routing score's AURC with a perfect ranking's AURC for scale, fitted
+  file `mailroom.thresholds_fitted/v3` (#92, `13ae222`, L6 Part A of
+  [[src-plans-2026-12-05-field-risk-routing-design]]).
 
 **Proof it scores right.** Parity with the old scorers is proved on recorded outputs
 ([[src-packages-dojo-docs-golden-parity]]); every intended difference, and every old
