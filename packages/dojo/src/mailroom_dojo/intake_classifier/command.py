@@ -21,14 +21,19 @@ Training reads ``pool`` and ``calibration``; the other two read ``dev`` only. A 
 sorter file naming a held-out or retired document is refused (:mod:`.inputs`), whatever
 ``--splits`` file is given: every id the committed runbook-v2 assignments (the CLI's default
 ``--splits``) mark ``heldout`` or retire is refused too, and a run that cannot read those
-committed files is refused. Every input is read once: the hash a model or report records is of
-the bytes it was parsed from, and a file whose bytes change before the run ends is refused. A
-bad input
-exits 2 with a message naming it (a flag, a count, a file and row), never a value from it.
-Reports are JSON with the hashes of every input; they hold counts, rates, labels and document
-ids, never document text. Each names the tier of the labels it was scored against,
-``"labels_tier": "ground_truth"``: the documents file holds the published Hub values, which
-are ground truth under ADR-0011 (``.claude/rules/label-work.md``).
+committed files is refused. Each input file is read once and its hash recorded: ``docs``,
+``settings``, ``model`` and ``sorter``, ``splits`` (the ``--splits`` file and the retired lists
+beside it) and ``committed_splits`` (the committed assignments and the retired lists beside the
+file they resolve to). What the command parses comes from those bytes (``diagnose`` hashes
+``--settings`` without parsing it). Before writing anything it hashes the files again and
+refuses the run if any recorded hash changed; a change that is undone before that final check
+is not seen, and cannot have changed the result. A model's ``training_inputs`` keep their three
+keys (``docs``, ``settings``, ``splits``); ``committed_splits`` is in the before-and-after check
+and in each report's ``inputs``. A bad input exits 2 with a message naming it (a flag, a count, a
+file and row), never a value from it. Reports are JSON with the hash of every input file; they
+hold counts, rates, labels and document ids, never document text. Each names the tier of the
+labels it was scored against, ``"labels_tier": "ground_truth"``: the documents file holds the
+published Hub values, which are ground truth under ADR-0011 (``.claude/rules/label-work.md``).
 The model file holds words from the training documents' vocabulary, so it is kept out of git.
 The model and report files are written with mode ``0600`` (:data:`PRIVATE_MODE`), a rewrite of
 an existing file too.
@@ -190,20 +195,26 @@ def _read_split_files(splits_path: str) -> tuple[str, dict[str, str], frozenset[
     return digest, assignments, retired
 
 
-def _committed_held_out(arguments: argparse.Namespace) -> frozenset[str]:
-    """Every id the committed assignments mark ``heldout`` or retire, refused whatever
-    ``--splits`` says, including a ``--splits`` that is the committed file or a link to it: the
-    retired lists are read beside the resolved committed file, so a link elsewhere cannot leave
-    them out. Read only to refuse those ids; a committed file that cannot be read is a refusal."""
-    committed = Path(arguments.committed_splits).resolve()
+def _committed_files(arguments: argparse.Namespace) -> Path:
+    """The committed split assignments file, resolved: its retired lists are read beside the
+    file it resolves to, so a link elsewhere cannot leave them out."""
+    return Path(arguments.committed_splits).resolve()
+
+
+def _committed_held_out(arguments: argparse.Namespace) -> tuple[str, frozenset[str]]:
+    """The committed split files' hash and every id they mark ``heldout`` or retire, refused
+    whatever ``--splits`` says, including a ``--splits`` that is the committed file or a link to
+    it. Both come from one read of the files' bytes (:func:`_read_split_files`), and the hash is
+    recorded as the ``committed_splits`` input, so the final unchanged check covers these files
+    too. Read only to refuse those ids; a committed file that cannot be read is a refusal."""
     try:
-        assignments, retired = fitting.read_splits(committed)
+        digest, assignments, retired = _read_split_files(str(_committed_files(arguments)))
     except (ConfigError, OSError) as error:
         raise ConfigError(
             "cannot check the committed held-out assignments, so another --splits file is refused",
             path=str(arguments.committed_splits),
         ) from error
-    return held_out_ids(assignments, retired)
+    return digest, held_out_ids(assignments, retired)
 
 
 def _load_model(path: str | Path) -> IntakeClassifier:
@@ -267,7 +278,10 @@ def _report_text(report: dict[str, Any]) -> str:
 
 def _inputs(arguments: argparse.Namespace) -> dict[str, str]:
     """Every input's hash, from the files as they are now (the final unchanged check)."""
-    hashes = {"splits": fitting.splits_sha256(arguments.splits)}
+    hashes = {
+        "splits": fitting.splits_sha256(arguments.splits),
+        "committed_splits": fitting.splits_sha256(_committed_files(arguments)),
+    }
     for flag, key in _CAPTURED:
         if getattr(arguments, flag, None) is not None:
             hashes[key] = sha256_file(getattr(arguments, flag))
@@ -280,7 +294,8 @@ def _interval(ci: tuple[float, float] | None) -> str:
 
 def _train(arguments: argparse.Namespace) -> int:
     splits_hash, assignments, retired = _read_split_files(arguments.splits)
-    refused = retired | _committed_held_out(arguments)
+    committed_hash, committed_refused = _committed_held_out(arguments)
+    refused = retired | committed_refused
     with tempfile.TemporaryDirectory(prefix="intake-inputs-") as scratch:
         captured, copies = _capture(arguments, Path(scratch))
         with _named_as_given(arguments, copies):
@@ -288,7 +303,7 @@ def _train(arguments: argparse.Namespace) -> int:
             documents = select(
                 read_documents(copies["docs"], assignments, refused), assignments, refused, TRAINING_SETS
             )
-    before = {**captured, "splits": splits_hash}
+    before = {**captured, "splits": splits_hash, "committed_splits": committed_hash}
     if not documents:
         raise ConfigError("no training document (pool or calibration) is in --docs")
     try:
@@ -319,13 +334,13 @@ def _train(arguments: argparse.Namespace) -> int:
 
 def _evaluate(arguments: argparse.Namespace) -> int:
     splits_hash, assignments, retired = _read_split_files(arguments.splits)
-    refused = retired | _committed_held_out(arguments)
+    committed_hash, committed_refused = _committed_held_out(arguments)
+    refused = retired | committed_refused
+    before_splits = {"splits": splits_hash, "committed_splits": committed_hash}
     with tempfile.TemporaryDirectory(prefix="intake-inputs-") as scratch:
         captured, copies = _capture(arguments, Path(scratch))
         with _named_as_given(arguments, copies):
-            return _evaluate_captured(
-                arguments, {**captured, "splits": splits_hash}, copies, assignments, refused
-            )
+            return _evaluate_captured(arguments, {**captured, **before_splits}, copies, assignments, refused)
 
 
 def _evaluate_captured(

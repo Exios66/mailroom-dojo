@@ -1235,6 +1235,78 @@ def test_a_linked_splits_file_still_refuses_the_committed_retired_list(tmp_path,
     assert not out.exists()
 
 
+@pytest.mark.parametrize(("action", "hook"), [("train", "train_classifier"), ("diagnose", "diagnose")])
+def test_a_committed_retired_list_changed_during_the_run_is_refused(
+    tmp_path, capsys, monkeypatch, action, hook
+) -> None:
+    """Regression (#88 CodeRabbit, third pass): the final unchanged check covered --splits but not
+    the committed files the held-out refusal set came from, so an id the committed retired list
+    gained mid-run (assigned pool or dev by another --splits) was used and the output written.
+    Their hash is now recorded under ``committed_splits`` (in the report inputs, not the model's
+    ``training_inputs``) and rechecked before anything is written."""
+    docs, splits, assignments = _write_inputs(tmp_path)
+    committed = _committed_splits(tmp_path / "committed", "DOC-9998", "DOC-9997")
+    monkeypatch.setattr(cli, "DEFAULT_SPLITS", str(committed))
+    model = _train(tmp_path, docs, splits)
+    assert set(json.loads(model.read_text())["training_inputs"]) == {"docs", "settings", "splits"}
+    report = tmp_path / "report.json"
+    base = ["--docs", str(docs), "--splits", str(splits), "--settings", str(CONFIG), "--out"]
+    argv = {
+        "train": ["intake-classifier", "train", *base, str(tmp_path / "second.json")],
+        "diagnose": ["intake-classifier", "diagnose", "--model", str(model), *base, str(report)],
+    }[action]
+    assert cli.main(argv) == 0
+    if action == "diagnose":
+        assert json.loads(report.read_text())["inputs"]["committed_splits"] == fitting.splits_sha256(
+            committed
+        )
+        report.unlink()
+    (tmp_path / "second.json").unlink(missing_ok=True)
+
+    newly_retired = next(doc_id for doc_id, s in assignments.items() if s in {"pool", "dev"})
+    real = getattr(intake_command, hook)
+
+    def run_then_retire(*args, **kwargs):
+        result = real(*args, **kwargs)
+        with (committed.parent / "heldout-retired.ids").open("a", encoding="utf-8") as stream:
+            stream.write(f"{newly_retired}\n")
+        return result
+
+    monkeypatch.setattr(intake_command, hook, run_then_retire)
+    capsys.readouterr()
+    assert cli.main(argv) == 2
+    assert "changed while" in capsys.readouterr().err
+    assert not report.exists() and not (tmp_path / "second.json").exists()
+
+
+def test_the_committed_refusal_set_comes_from_the_bytes_its_hash_names(tmp_path, capsys, monkeypatch) -> None:
+    """Regression (#88 CodeRabbit, third pass): the committed files must be parsed from the read
+    their recorded hash names, or a retired list emptied while it is parsed and then restored
+    would admit a retired document under a hash that still lists it."""
+    docs, splits, assignments = _write_inputs(tmp_path)
+    retired_pool = next(doc_id for doc_id, s in assignments.items() if s == "pool")
+    committed = _committed_splits(tmp_path / "committed", "DOC-9998", retired_pool)
+    monkeypatch.setattr(cli, "DEFAULT_SPLITS", str(committed))
+    retired_list = committed.parent / "heldout-retired.ids"
+    original = retired_list.read_bytes()
+    real_read_splits = fitting.read_splits
+
+    def read_while_emptied(path):
+        retired_list.write_bytes(b"# retired\n")
+        try:
+            return real_read_splits(path)
+        finally:
+            retired_list.write_bytes(original)
+
+    monkeypatch.setattr(fitting, "read_splits", read_while_emptied)
+    out = tmp_path / "model.json"
+    argv = ["intake-classifier", "train", "--docs", str(docs), "--splits", str(splits), "--out", str(out)]
+    capsys.readouterr()
+    assert cli.main([*argv, "--settings", str(CONFIG)]) == 2
+    assert "--docs names 1 held-out" in capsys.readouterr().err
+    assert not out.exists()
+
+
 def _other_docs(docs: Path) -> bytes:
     rows = docs.read_text(encoding="utf-8").splitlines()
     return ("\n".join(rows[: len(rows) // 2]) + "\n").encode()
