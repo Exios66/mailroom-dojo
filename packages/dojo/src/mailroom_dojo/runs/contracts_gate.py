@@ -24,7 +24,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from typing import Any, Literal, get_args
+from typing import Any, Literal
 
 from mailroom_common.contracts import ContractError, ContractReport, StageContract, check_run
 
@@ -42,8 +42,9 @@ __all__ = [
 
 #: The contract policies ``score_run`` and :func:`gate_run` take (the module doc says what each does).
 ContractPolicy = Literal["exclude", "refuse"]
-#: The same policies as a tuple, for checks and messages: the one list, read from ``ContractPolicy``.
-CONTRACT_POLICIES: tuple[str, ...] = get_args(ContractPolicy)
+#: The same policies as a tuple, for checks and messages (a literal tuple: module state stays immutable;
+#: ``test_score_run`` checks it equals ``get_args(ContractPolicy)``).
+CONTRACT_POLICIES: tuple[str, ...] = ("exclude", "refuse")
 
 
 def check_contract_policy(policy: str) -> None:

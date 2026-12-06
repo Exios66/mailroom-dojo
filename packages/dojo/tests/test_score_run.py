@@ -894,3 +894,12 @@ def test_the_run_hash_is_of_the_bytes_the_header_was_read_from(tmp_path, monkeyp
     run = open_sealed_run(store.log, store.blobs, RUN_ID)
     stored = record_canonical_json(run.header.model_dump(mode="json"))
     assert run.run_hash == hashlib.sha256(stored).hexdigest()
+
+
+def test_contract_policy_tuple_matches_the_policy_type():
+    """The policy tuple used for checks and messages lists exactly the ``ContractPolicy`` values."""
+    from typing import get_args
+
+    from mailroom_dojo.runs.contracts_gate import CONTRACT_POLICIES, ContractPolicy
+
+    assert get_args(ContractPolicy) == CONTRACT_POLICIES
