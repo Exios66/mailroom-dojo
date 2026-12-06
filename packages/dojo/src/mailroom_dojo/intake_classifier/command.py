@@ -319,7 +319,9 @@ def _evaluate(arguments: argparse.Namespace) -> int:
     with tempfile.TemporaryDirectory(prefix="intake-inputs-") as scratch:
         captured, copies = _capture(arguments, Path(scratch))
         with _named_as_given(arguments, copies):
-            return _evaluate_captured(arguments, {**captured, "splits": splits_hash}, copies, assignments, refused)
+            return _evaluate_captured(
+                arguments, {**captured, "splits": splits_hash}, copies, assignments, refused
+            )
 
 
 def _evaluate_captured(

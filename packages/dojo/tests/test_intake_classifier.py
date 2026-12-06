@@ -1086,7 +1086,16 @@ def test_out_through_a_link_named_like_a_retired_list_is_refused(tmp_path, capsy
     linked_to.write_text("{}\n", encoding="utf-8")
     link = tmp_path / "report-retired.ids"
     link.symlink_to(linked_to)
-    argv = ["intake-classifier", "train", "--docs", str(docs), "--splits", str(splits), "--settings", str(CONFIG)]
+    argv = [
+        "intake-classifier",
+        "train",
+        "--docs",
+        str(docs),
+        "--splits",
+        str(splits),
+        "--settings",
+        str(CONFIG),
+    ]
     capsys.readouterr()
     assert cli.main([*argv, "--out", str(link)]) == 2
     assert "retired list" in capsys.readouterr().err
