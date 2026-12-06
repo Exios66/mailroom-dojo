@@ -24,6 +24,9 @@ OMIT = object()  # review_row_v2(gate=OMIT): the row has no ``gate`` key at all
 #: The layer schema ``make_snapshot`` writes by default. Review rows from ``review_row`` have the
 #: v1 shape (as the committed review snapshot and ``import-review`` do), so a review snapshot is
 #: v1 unless a test asks for v2 (``review_row_v2``) with ``layer_schema=CURRENT_LAYER_SCHEMA[...]``.
+#: Hub rows from ``hub_row`` have the v1 shape too (the committed Hub snapshot's, with no routing
+#: keys), so a hub snapshot is v1, read through the v1 upgrade, unless a test passes
+#: ``layer_schema=CURRENT_LAYER_SCHEMA["hub"]``.
 DEFAULT_LAYER_SCHEMA = {**SNAPSHOT_SCHEMA, "review": REVIEW_V1_SCHEMA, "hub": HUB_V1_SCHEMA}
 
 

@@ -26,7 +26,7 @@ GitHub listed them at about 05:50 UTC, refreshed at about 09:20 UTC, 17:30 UTC, 
 about 09:40 UTC on 2026-12-05 from GitHub's open list (heads and draft states), after #71, #72, #76
 and #77 merged; rows for pull requests first listed then (#80 to #89) are drawn from their titles
 and bases only. On 2026-12-06 at about 01:30 UTC the whole page was refreshed from GitHub's open list
-after #69, #74, #92, #93, #96 and #97 merged, with the wiki re-ingested from `main` at `e58e301`. Not reviewed by a person. The generated pages describe
+after #69, #74, #92, #93, #96 and #97 merged, with the wiki re-ingested from `main` at `e58e301`; the open pull request rows were refreshed again at about 05:40 UTC on 2026-12-06 from GitHub's open list, after #100, #73, #99, #95, #89, #98 and #88 merged. Not reviewed by a person. The generated pages describe
 `main` only (the last ingest is in `knowledge/_meta/log.md`); this page, with
 [[syn-core-extraction-schemas]] for the schema work, is where the wiki describes work that is
 not on `main` yet. Paths below exist on the named branch, not on `main`, until that branch
@@ -43,28 +43,25 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 
 ## Open pull requests
 
-Heads as GitHub listed them on 2026-12-06 at about 01:50 UTC; only #99 is a draft. "Merges cleanly"
-is `git merge-tree` against `main` at `408949e`; #96 merged after that, as `e58e301`.
+Heads as GitHub listed them on 2026-12-06 at about 05:40 UTC. "Merges cleanly" is
+`git merge-tree` against `main` at `94be7f7`. Rows for #101 and #103 are drawn from their
+titles and bases only.
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| #100 (this refresh) | `claude/project-thread-r2ksp4` | #87's `README.md` rewrite merged with `main` (it conflicted with #74's map lines), the wiki re-ingested from `main` at `e58e301`, and the synthesis pages brought current; carries #87's commit, but a squash merge does not mark #87 merged: close #87 by hand once this merges | Its reviews and the owner's merge go-ahead; merging it makes #73, #82, #88, #89, #95 and #98 conflict on this page (#73, #82 and #88 also on `README.md`) |
-| #99 | `claude/project-thread-tujkjj` (`53e8efc`, draft) | Labels: refuse a schema family with one member (`extraction_schema.py` and its tests) | Draft; its reviews and the owner's merge go-ahead (opened after the merge-tree check above) |
-| #98 | `claude/core-field-silver-review` | Labels: the rc.19 silver list cut down to the core extraction fields (ids, counts and review order, no values), dev first; tracked on #25 | Its base #95 merged (`57ed5ab`): retargeted to `main`, with `main` merged in on 2026-12-06; the owner's merge go-ahead |
-| #88 | `claude/project-thread-pr4xng` (`1add34a`) | Dojo: an offline intake classifier, its diagnostics and a sorter cross-check (step 6 of #79) | Its reviews and the owner's merge go-ahead; merges cleanly |
-| #87 | `cursor/readme-overhaul-f3a6` (`7b96af9`) | `README.md`: what the workspace does today | Conflicts with `main` in `README.md`; carried by this refresh |
+| #103 (draft) | `claude/intake-balanced-weights-179653222123630` (`ab7a9e4`) | Dojo: class-balanced training weights for the intake subclass model | Its reviews; merges cleanly |
+| #101 | `claude/gold-gate-cells-sampler-packet` (`c438027`) | Dojo: prepare gold gate rounds (cells, audit sample, blind packet) | Its reviews and the owner's merge go-ahead; conflicts with `main` |
 | #86 | `cursor/bundled-signatories-f3a6` (`6e01e29`) | Prompts: read a signature on every record in a bundled filing (`config/prompts/core_v1/corporate_record/`) | Its reviews and the owner's merge go-ahead; merges cleanly |
-| #82 | `cursor/review-feedback-nits-f3a6` (`9dd545b`, stacked on #73) | Governance: refuse an exact repeat in the review-feedback log | #73; conflicts with `main` |
-| #80 | `cursor/release-tag-fetch-f3a6` (`1ac9074`) | CI: skip the release suggestion when the tag fetch fails (its base #74 merged; now based on `main`) | Its reviews and the owner's merge go-ahead; merges cleanly |
-| #73 | `claude/project-thread-ct08gq` (`cec1680`) | ADR-0023: a self-improvement loop for review-bot rules and project memory (`.claude/rules/review-feedback.md`, the log under `docs/review-feedback/`) | Reviews done; owner's go-ahead given 2026-12-06, merging after this merge of `main` |
+| #82 | `cursor/review-feedback-nits-f3a6` (`9dd545b`, stacked on #73, which merged as `159500e`) | Governance: refuse an exact repeat in the review-feedback log | Conflicts with `main` |
+| #80 | `cursor/release-tag-fetch-f3a6` (`1ac9074`) | CI: skip the release suggestion when the tag fetch fails | Its reviews and the owner's merge go-ahead; merges cleanly |
 | #17 | `claude/review-gateway-mcp-design` (`274f19d`) | A draft design for an MCP review gateway in front of the desk | The owner fleshing it out; marked not for merge yet; the MCP gateway design on `main` (#44) widens it |
 
-Merged since the last refresh (from `origin/main` at `e58e301`): #96 (`e58e301`, MCP M1b), #74 (`6c1112b`, the changelog
-and ADR-0024), #69 (`81ad5be`, the held-out replication exception), #93 (`fbabda0`, the evidence
-bars), #92 (`13ae222`, routing AURC) and #97 (`408949e`, the resolver invariant test); earlier
-#71, #72, #76, #77, #78 (with #84) and #90. #94 closed unmerged. ADR numbers: 0013 and 0014
-(#16), 0018 and 0019 (#32), 0021 (#63), 0024 (#74) and 0025 (#77) are on `main`; #73 uses 0023
-and #89 uses 0026.
+Merged since the last refresh: #100 (`6ba5e04`), #73 (`159500e`), #99 (`b18f786`), #95
+(`57ed5ab`), #89 (`78f5dc7`), #98 (`80cbf1d`) and #88 (`94be7f7`, the intake classifier); #87
+closed unmerged. Earlier: #96 (`e58e301`), #74 (`6c1112b`), #69 (`81ad5be`), #93 (`fbabda0`), #92
+(`13ae222`), #97 (`408949e`), #71, #72, #76, #77, #78 (with #84) and #90; #94 closed unmerged.
+ADR numbers: 0013 and 0014 (#16), 0018 and 0019 (#32), 0021 (#63), 0023 (#73), 0024 (#74), 0025
+(#77) and 0026 (#89) are on `main`.
 
 ## Branches with no pull request yet
 
@@ -78,13 +75,20 @@ and #89 uses 0026.
 
 ## What changes in the wiki when each merges
 
-- **#73:** a source page for ADR-0023 and the review-feedback rule.
-- **#89:** a source page for ADR-0026; [[syn-dojo]] adds the tier slices.
-- **#98:** a source page for `docs/label-roadmap/2026-12-05/README.md`; #95 changes files under
-  an existing `docs/label-roadmap/2026-12-04/` folder.
+- **#73** and **#74 (merged, `6c1112b`):** source pages for ADR-0023 and ADR-0024 (ADR-0024's waits for the next ingest);
+  [[syn-workspace-overview]] names the changelog and the release check.
+- **#88 (merged, `94be7f7`):** the next ingest adds a config page for `config/intake-classifier.yaml` and lists the
+  `intake_classifier` subpackage on [[pkg-dojo]].
 - **#17:** one new source page for the gateway design.
 - **`claude/zealous-euler-i86qh0`:** source pages for ADR-0027 and the synthetic claims source
   design; [[syn-core-extraction-schemas]] gains the synthetic source and its steps S2 to S8.
+- **#78 (merged, `463aea1`):** [[syn-core-extraction-schemas]] moved the Task 0 rules,
+  reports and lineages to `main` by hand; the source pages for `field-evidence-2026-12-05` and
+  `schema-calibration-2026-12-05` wait for the next ingest (`make wiki`).
+- **#90 (merged, `6393a42`, the label EDA):** source pages for the EDA digest and the notebooks
+  README wait for the next ingest (`make wiki`).
+- **#93 (merged, `fbabda0`, the evidence bars):** [[syn-core-extraction-schemas]] reads its bars
+  and contracts lines as on `main` at the next refresh.
 
 After any of these merges: `git fetch origin`, `make wiki`, update the synthesis pages
 named above, move the row out of this page, and append an `ingest` entry to

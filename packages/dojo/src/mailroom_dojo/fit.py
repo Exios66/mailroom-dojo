@@ -1059,7 +1059,7 @@ def dumps_fitted(doc: Mapping[str, Any]) -> str:
     return HEADER + _dump({**body, BODY_KEY: digest})
 
 
-def write_text_atomic(text: str, path: str | Path) -> None:
+def write_text_atomic(text: str, path: str | Path, *, mode: int | None = None) -> None:
     """Replace ``path`` with ``text`` so a crash leaves the old file or the new one, never a torn one.
 
     The text goes to a temporary file in the same folder, which is flushed and fsynced, then
@@ -1068,13 +1068,15 @@ def write_text_atomic(text: str, path: str | Path) -> None:
     the folder sync fails after it, the error is raised, and ``path`` already holds the new text
     though the rename may not survive a crash.
     The new file keeps the old one's permission bits, or gets ``0644`` when there was none
-    (``mkstemp`` alone would leave ``0600``).
+    (``mkstemp`` alone would leave ``0600``). A caller that passes ``mode`` gets exactly that
+    mode, a rewrite too (the intake classifier's private files).
     """
     target = Path(path)
-    try:
-        mode = stat.S_IMODE(target.stat().st_mode)
-    except FileNotFoundError:
-        mode = 0o644
+    if mode is None:
+        try:
+            mode = stat.S_IMODE(target.stat().st_mode)
+        except FileNotFoundError:
+            mode = 0o644
     handle, temporary = tempfile.mkstemp(dir=target.parent, prefix=f".{target.name}.", suffix=".tmp")
     try:
         # The stream owns the descriptor from here, so a failure setting the mode closes it too.

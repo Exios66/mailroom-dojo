@@ -316,6 +316,14 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
 - [[syn-work-in-progress]]: the #90 row gone (merged); a row for the evidence-bars branch (PR not
   opened yet). No ingest: the generated pages still read `bb8414b`.
 
+## [2026-12-05] lint | open pull requests checked against GitHub (#88 branch)
+
+- Ref `main` at `81ad5be`, then `fbabda0` after #93 merged (`git fetch origin`); generated pages still read `bb8414b`, so no ingest
+  here: the next `make wiki` belongs in its own refresh PR.
+- [[syn-work-in-progress]]: every open row checked against GitHub's open list at about 18:55 UTC.
+  Heads updated (#73, #80, #82, #86, #89); #80 is now based on `main`; rows added for #92, #93
+  and #94 from their titles; #69, #74, #90 and #93 moved to the merged line; a #88 merge note added.
+
 ## [2026-12-06] lint | #99 opened; #92, #93 and #97 merged
 
 - [[syn-work-in-progress]]: the #92, #93 and #97 rows gone (merged, checked on GitHub); a row
@@ -349,3 +357,11 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   merged, the PR is retargeted to `main` and `main` is merged into its branch. The other rows
   were not re-checked in this merge. `make wiki-check` result is in #98's evidence. Then #89
   merged (`78f5dc7`): its row gone too.
+
+## [2026-12-06] lint | open pull requests refreshed from GitHub at `94be7f7`
+
+- Regular check: the last ingest is at `e58e301`; `origin/main` is at `94be7f7` (#100, #73,
+  #99, #95, #89, #98 and #88 merged since), so the next ingest is due; not run in this branch.
+- [[syn-work-in-progress]]: rows for #88 and #87 gone (#88 merged as `94be7f7`, #87 closed
+  unmerged); rows for #101 and #103 added; every open PR's head from GitHub at about 05:40 UTC;
+  `git merge-tree` against `94be7f7`: #82 and #101 conflict, the rest merge cleanly.
