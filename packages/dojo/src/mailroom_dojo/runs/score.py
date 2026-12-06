@@ -59,7 +59,7 @@ from ..labels_interface import ExpectedDocument, LabelSource, expected_values
 from ..measures import Measure, MetricTable, Subject, combined_label_status, label_slice
 from ..profile import ScoringProfile
 from ..values.summation import compensated_sum
-from .contracts_gate import gate_run
+from .contracts_gate import ContractPolicy, check_contract_policy, gate_run
 from .errors import EvidenceCheckUnavailable, PinMismatchError, ScoreRunRefused
 from .outcomes import LEGACY_SELECTORS, Outcome, OutcomeSelectors, read_outcome
 from .record_reader import Event, SealedRun
@@ -309,7 +309,7 @@ def score_run(
     pins: RunPins,
     contract: StageContract | None = None,
     vocabularies: Mapping[str, Iterable[str]] | None = None,
-    contract_policy: Literal["exclude", "refuse"] = "exclude",
+    contract_policy: ContractPolicy = "exclude",
     unverified: Literal["refuse", "flag"] = "refuse",
     check_evidence: bool = False,
     selectors: OutcomeSelectors = LEGACY_SELECTORS,
@@ -325,8 +325,7 @@ def score_run(
         )
     if unverified not in ("refuse", "flag"):
         raise ValueError(f"unverified must be 'refuse' or 'flag', not {unverified!r}")
-    if contract_policy not in ("exclude", "refuse"):
-        raise ValueError(f"contract_policy must be 'exclude' or 'refuse', not {contract_policy!r}")
+    check_contract_policy(contract_policy)
     _check_pins(pins, labels, contract)
 
     header = run.header

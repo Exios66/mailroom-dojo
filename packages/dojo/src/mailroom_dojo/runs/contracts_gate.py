@@ -24,18 +24,32 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 
 from mailroom_common.contracts import ContractError, ContractReport, StageContract, check_run
 
 from .errors import ContractRunRefused
 from .record_reader import Event, Run
 
-__all__ = ["CONTRACT_POLICIES", "ContractGate", "ContractFailureRow", "gate_run"]
+__all__ = [
+    "CONTRACT_POLICIES",
+    "ContractFailureRow",
+    "ContractGate",
+    "ContractPolicy",
+    "check_contract_policy",
+    "gate_run",
+]
 
+#: The contract policies ``score_run`` and :func:`gate_run` take (the module doc says what each does).
 ContractPolicy = Literal["exclude", "refuse"]
-#: The contract policies ``score_run`` takes.
-CONTRACT_POLICIES: tuple[str, ...] = ("exclude", "refuse")
+#: The same policies as a tuple, for checks and messages: the one list, read from ``ContractPolicy``.
+CONTRACT_POLICIES: tuple[str, ...] = get_args(ContractPolicy)
+
+
+def check_contract_policy(policy: str) -> None:
+    """Refuse a policy that is not one of :data:`CONTRACT_POLICIES` (``ValueError``)."""
+    if policy not in CONTRACT_POLICIES:
+        raise ValueError(f"contract_policy must be one of {', '.join(CONTRACT_POLICIES)}, not {policy!r}")
 
 
 @dataclass(frozen=True)
@@ -108,12 +122,11 @@ def gate_run(
     header: Run,
     events: Iterable[Event],
     *,
-    policy: str,
+    policy: ContractPolicy,
     vocabularies: Mapping[str, Iterable[str]] | None = None,
 ) -> ContractGate:
     """Check the sealed run against ``contract`` and apply ``policy`` (see the module doc)."""
-    if policy not in CONTRACT_POLICIES:
-        raise ValueError(f"contract_policy must be one of {', '.join(CONTRACT_POLICIES)}, not {policy!r}")
+    check_contract_policy(policy)
     if contract is None:
         return _not_checked(policy)
     try:
