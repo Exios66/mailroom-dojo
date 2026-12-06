@@ -6,8 +6,9 @@ weighed, the decision and its consequences. 0001 to 0006 cover the `mailroom_rec
 2026-12-03 (source of truth, schema lineages, label tiers and the gold gate), 0013 and 0014
 the engine (project 5), 0018 and 0019 the specialist prompts built from the core schemas, 0021
 the development, staging and main promotion pipeline, 0024 semantic versioning with a
-changelog, and 0025 the launcher's one command surface for its CLI, its TUI and agents, and 0027 synthetic claims as a
-second source of ground truth.
+changelog, 0025 the launcher's one command surface for its CLI, its TUI and agents, 0026 the
+label tier as a key of each result, and 0027 synthetic claims as a second source of ground
+truth.
 0023 is a governance process with no design document: the review-feedback loop.
 
 The decisions come from the master design, `docs/specs/2026-11-18-lean-rewrite-design.md`, and
@@ -37,7 +38,7 @@ departs from an approved design, or from an accepted record, gets a record of it
 | [0008](0008-review-desk-is-event-sourced-on-the-record.md) | The review desk is event-sourced on the run record; decisions export as label candidates | Accepted; amended by 0011 and 0012 (gold only inside a signed gate round) | [master](../specs/2026-11-18-lean-rewrite-design.md); [review desk plan](../plans/2026-11-18-review-desk-plan.md) |
 | [0009](0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md) | This workspace is the source of truth for extraction schemas and scoring alignment; the sandbox follows | Accepted | [gold gate](../plans/2026-12-03-gold-gate-and-subclass-schemas-design.md) |
 | [0010](0010-core-schema-per-class-and-derived-schema-per-subclass.md) | A core schema per class and a derived schema per subclass, each in its own lineage | Accepted | [gold gate](../plans/2026-12-03-gold-gate-and-subclass-schemas-design.md) |
-| [0011](0011-label-tiers-gold-ground-truth-silver.md) | Labels carry a tier (gold, ground truth, silver); rc.19 is a staged layer above the Hub | Accepted | [gold gate](../plans/2026-12-03-gold-gate-and-subclass-schemas-design.md) |
+| [0011](0011-label-tiers-gold-ground-truth-silver.md) | Labels carry a tier (gold, ground truth, silver); rc.19 is a staged layer above the Hub | Accepted; amended by 0026 (silver kept apart per result) and 0027 (a second source of ground truth) | [gold gate](../plans/2026-12-03-gold-gate-and-subclass-schemas-design.md) |
 | [0012](0012-the-gold-gate-and-the-labeling-benchmark.md) | The gold gate: model review, a person on disagreements, a stratified blind audit, and a published benchmark | Accepted | [gold gate](../plans/2026-12-03-gold-gate-and-subclass-schemas-design.md) |
 | [0013](0013-the-policy-file-is-the-graph.md) | One closed, hashed policy file is the engine's whole graph: routes are data evaluated by one evaluator, with no Python router and no runtime rule registry | Proposed | [engine plan](../plans/2026-12-02-engine-plan.md) |
 | [0014](0014-no-patch-layer.md) | No layer patches workspace code at run time; a fix goes in the node that owns it, an experiment is a policy toggle with an owner, a test and an expiry | Proposed | [engine plan](../plans/2026-12-02-engine-plan.md) |

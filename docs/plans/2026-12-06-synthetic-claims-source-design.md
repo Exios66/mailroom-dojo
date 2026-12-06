@@ -105,8 +105,9 @@ one `matter_id` (`package_beside_its_documents`, error). Packages are scored in 
   way. Chosen in S3.
 - **Scoring profile.** `insurance_claim.subclasses.tokens` gains the six tokens. Until then each
   folds onto the unknown label `other`, so a life claim routed as travel counts as a subclass match
-  (shown on this branch with a test that fails before the tokens are added and passes after; the
-  change was then held back, below).
+  (probe: `normalize_subclass("insurance_claim", "life")` and `("insurance_claim", "travel")`
+  both return `other`; a test showing it red before the tokens and green after was written in
+  this work thread and held back with the change, below).
 - **Why S4 is a schema round.** The field evidence report pins the sha256 of `scoring.yaml`, and
   every lineage pins the report's sha256, so any edit to `scoring.yaml` re-versions all 62
   lineages with no field changed (seen on this branch: `derive_schemas.py --check` went from

@@ -44,14 +44,17 @@ nothing in this workspace yet tells an attachment from a document that speaks fo
    no claim is assumed to carry attachments. Which role tokens are claim-level, attachments or
    packages is client configuration, never code. Packages (`claim_submission`, `claim_file`) are a
    separate dataset revision, imported and scored apart and never in one label set with the
-   documents they repeat.
+   documents they repeat. (This ruling adopts the generator's proposal for packages and adds the
+   owner's requirement that attachments route by role and that no claim is assumed to carry them;
+   the quality checks that enforce both are the design's steps S2 and S3.)
 
 ## Consequences
 
 - The Hub layer gains the three routing keys (`hub/v2`); the committed v1 snapshot upgrades at
   read time with all three null, so every existing label and score is unchanged.
 - Field evidence for a class core counts the documents that speak for their claim; attachments
-  are counted in rows of their own, so a police report that lacks a claim number never demotes
+  are counted in rows of their own (how, and in which step, is the design's proposal, S4, not a
+  ruling of its own), so a police report that lacks a claim number never demotes
   `claim_number` from the core.
 - The six subclass tokens the generator emits (`liability`, `workers_comp`, `life`, `travel`,
   `health_professional`, `health_institutional`) are registered in the scoring profile and the

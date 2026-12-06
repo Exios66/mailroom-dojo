@@ -310,6 +310,7 @@ def test_hub_v1_snapshot_reads_as_v2_with_no_routing(tmp_path: Path) -> None:
         pytest.param("v1", {"group_role": "police_report"}, id="v1-row-claiming-a-routing-key"),
         pytest.param("v2", {"group_role": ""}, id="v2-empty-role"),
         pytest.param("v2", {"matter_id": " M-1"}, id="v2-padded-matter"),
+        # a number is refused by the corpus entry model itself, not by the reader's own check
         pytest.param("v2", {"source_corpus": 7}, id="v2-number-corpus"),
         pytest.param("v2", {"drop": "matter_id"}, id="v2-missing-key"),
     ],
@@ -320,6 +321,7 @@ def test_hub_routing_keys_are_checked(tmp_path: Path, schema: str, change: dict)
     row = hub_row("D1", fields={"sender": "Ann"})
     if schema == "v2":
         row.update(ROUTING)
+    change = dict(change)  # never mutate the shared parameter
     drop = change.pop("drop", None)
     row.update(change)
     if drop:
