@@ -49,14 +49,14 @@ is `git merge-tree` against `main` at `408949e`; #96 merged after that, as `e58e
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| #88 | `claude/project-thread-pr4xng` (`68322a1`; `main` at `80cbf1d` merged in after, in this row's commit) | Dojo: an offline intake classifier, its diagnostics and a sorter cross-check (step 6 of #79) | Its reviews and the owner's merge go-ahead (given); #100, #73, #99, #95, #89 and #98 merged in |
+| #103 | `claude/intake-balanced-weights-179653222123630` (`4000376`) | Dojo: class-balanced training weights for the intake subclass model, a per-level `class_weight` setting (follow-up on #79); model file schema v2, config schema v2 | The owner's merge go-ahead; shares `CHANGELOG.md`, the Dojo test strategy and README and this page with #101 |
 | #87 | `cursor/readme-overhaul-f3a6` (`7b96af9`) | `README.md`: what the workspace does today | Conflicts with `main` in `README.md`; carried by this refresh |
 | #86 | `cursor/bundled-signatories-f3a6` (`6e01e29`) | Prompts: read a signature on every record in a bundled filing (`config/prompts/core_v1/corporate_record/`) | Its reviews and the owner's merge go-ahead; merges cleanly |
 | #82 | `cursor/review-feedback-nits-f3a6` (`9dd545b`, stacked on #73) | Governance: refuse an exact repeat in the review-feedback log | #73; conflicts with `main` |
 | #80 | `cursor/release-tag-fetch-f3a6` (`1ac9074`) | CI: skip the release suggestion when the tag fetch fails (its base #74 merged; now based on `main`) | Its reviews and the owner's merge go-ahead; merges cleanly |
 | #17 | `claude/review-gateway-mcp-design` (`274f19d`) | A draft design for an MCP review gateway in front of the desk | The owner fleshing it out; marked not for merge yet; the MCP gateway design on `main` (#44) widens it |
 
-Merged since the last refresh (from `origin/main` at `e58e301`; #100, this refresh, merged as `6ba5e04` after, then #73 as `159500e`, #99 as `b18f786`, #95 as `57ed5ab`, #89 as `78f5dc7` and #98 as `80cbf1d`): #96 (`e58e301`, MCP M1b), #74 (`6c1112b`, the changelog
+Merged since the last refresh (from `origin/main` at `e58e301`; #100, this refresh, merged as `6ba5e04` after, then #73 as `159500e`, #99 as `b18f786`, #95 as `57ed5ab`, #89 as `78f5dc7`, #98 as `80cbf1d` and #88 as `94be7f7`): #96 (`e58e301`, MCP M1b), #74 (`6c1112b`, the changelog
 and ADR-0024), #69 (`81ad5be`, the held-out replication exception), #93 (`fbabda0`, the evidence
 bars), #92 (`13ae222`, routing AURC) and #97 (`408949e`, the resolver invariant test); earlier
 #71, #72, #76, #77, #78 (with #84) and #90. #94 closed unmerged. ADR numbers: 0013 and 0014
