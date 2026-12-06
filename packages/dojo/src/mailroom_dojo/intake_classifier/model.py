@@ -28,7 +28,7 @@ import hashlib
 import math
 import re
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from typing import Any
 
@@ -94,9 +94,12 @@ class ClassifierSettings:
     temperature_low: float
     temperature_high: float
     temperature_points: int
-    #: The class weighting per level, ``{level: "none" | "balanced"}``: both levels in the config
-    #: (``inputs.read_settings``), only the level it was trained at in a model.
-    class_weight: dict[str, str]
+    #: The class weighting per level, as sorted ``(level, "none" | "balanced")`` pairs: both
+    #: levels in the config (``inputs.read_settings``), only the level it was trained at in a
+    #: model. A ``{level: value}`` mapping is accepted on construction and stored as such pairs,
+    #: so the settings stay hashable and the caller's mapping cannot change them later;
+    #: :meth:`to_dict` writes the mapping back.
+    class_weight: tuple[tuple[str, str], ...]
 
     def __post_init__(self) -> None:
         whole_numbers = (
@@ -131,15 +134,31 @@ class ClassifierSettings:
             raise ValueError("learning_rate must be above zero")
         if not 0 < self.temperature_low < self.temperature_high:
             raise ValueError("the temperature grid needs 0 < temperature_low < temperature_high")
-        weighting = self.class_weight
+        weighting: object = self.class_weight
+        pairs: list[tuple[object, object]] = []
+        if isinstance(weighting, Mapping):  # the config and the model file
+            pairs = list(weighting.items())
+        elif isinstance(weighting, tuple) and all(isinstance(p, tuple) and len(p) == 2 for p in weighting):
+            pairs = list(weighting)  # the stored form, as ``dataclasses.replace`` passes it on
+        levels = [level for level, _ in pairs]
         if (
-            not isinstance(weighting, dict)
-            or not weighting
-            or not set(weighting) <= set(LEVELS)
-            or not all(isinstance(value, str) and value in CLASS_WEIGHTS for value in weighting.values())
+            not pairs
+            or len(set(levels)) != len(levels)
+            or not set(levels) <= set(LEVELS)
+            or not all(isinstance(value, str) and value in CLASS_WEIGHTS for _, value in pairs)
         ):
             raise ValueError("class_weight must map class or subclass to none or balanced")
-        object.__setattr__(self, "class_weight", dict(weighting))  # a copy the caller cannot change
+        stored = tuple(sorted((str(level), str(value)) for level, value in pairs))  # checked above
+        object.__setattr__(self, "class_weight", stored)
+
+    def class_weight_for(self, level: str) -> str | None:
+        """The class weighting set for ``level``, or ``None`` when the settings leave it out."""
+        return dict(self.class_weight).get(level)
+
+    def to_dict(self) -> dict[str, Any]:
+        """A JSON-ready form, ``class_weight`` as a plain ``{level: value}`` mapping (the
+        config's and the model file's form)."""
+        return {**asdict(self), "class_weight": dict(self.class_weight)}
 
     def temperatures(self) -> tuple[float, ...]:
         """The temperatures tried when fitting: ``temperature_points`` log-spaced values from
@@ -456,7 +475,7 @@ class IntakeClassifier:
             "out_of_fold_accuracy": self.out_of_fold_accuracy,
             "out_of_fold_ci": None if self.out_of_fold_ci is None else list(self.out_of_fold_ci),
             "training_documents": self.training_documents,
-            "settings": asdict(self.settings),
+            "settings": self.settings.to_dict(),
             "splits_sha256": self.splits_sha256,
             "training_inputs": None if self.training_inputs is None else dict(self.training_inputs),
         }
@@ -496,7 +515,8 @@ class IntakeClassifier:
         if len(set(labels)) != len(labels) or len(labels) < 2:
             raise ValueError("an intake classifier needs two or more distinct labels")
         _refuse_labels(labels)
-        if set(settings.class_weight) != {_level(labels)}:  # only the level the model was trained at
+        # Only the level the model was trained at.
+        if [level for level, _ in settings.class_weight] != [_level(labels)]:
             raise _malformed("settings.class_weight")
         if len(idf) != len(vocabulary) or len(weights) != len(vocabulary) or len(bias) != len(labels):
             raise ValueError("intake classifier shapes do not fit its vocabulary and labels")
@@ -553,9 +573,9 @@ def train_classifier(
     if len(texts) < settings.folds:
         raise ValueError("training needs at least as many documents as folds")
     level = _level(names)
-    if level not in settings.class_weight:
+    class_weight = settings.class_weight_for(level)
+    if class_weight is None:
         raise ValueError(f"class_weight sets nothing for the {level} level")
-    class_weight = settings.class_weight[level]
     index = {name: j for j, name in enumerate(names)}
     y = np.array([index[label] for label in labels])
     tokens = [tokenize(text, settings.max_chars, settings.min_word_length) for text in texts]

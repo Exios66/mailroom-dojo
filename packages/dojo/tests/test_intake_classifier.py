@@ -115,6 +115,24 @@ def test_training_is_deterministic_and_the_model_file_round_trips() -> None:
     assert reread.predict(probe) == first.predict(probe)
 
 
+def test_settings_and_model_are_hashable_and_their_class_weight_cannot_change() -> None:
+    """Regression (#100 review): ``class_weight`` was a dict inside frozen dataclasses, so the
+    settings and the model were unhashable and the weighting could change in place. A mapping
+    given on construction is stored as sorted ``(level, value)`` pairs, a later change to that
+    mapping does not reach them, and the model file still holds a plain ``{level: value}`` map."""
+    given = {"subclass": "balanced", "class": "none"}
+    settings = replace(FAST, class_weight=given)
+    given["class"] = "balanced"
+    assert settings.class_weight == (("class", "none"), ("subclass", "balanced"))
+    assert settings.class_weight_for("class") == "none" and settings.class_weight_for("document") is None
+    with pytest.raises(TypeError):
+        settings.class_weight["class"] = "balanced"  # type: ignore[index]
+    texts, labels = _corpus(30, seed=6)
+    model = train_classifier(texts, labels, settings)
+    assert hash(settings) == hash(replace(settings)) and hash(model) == hash(replace(model))
+    assert model.to_dict()["settings"]["class_weight"] == {"class": "none"}
+
+
 def test_temperature_is_fitted_out_of_fold_so_noise_labels_give_low_confidence() -> None:
     """Labels unrelated to the text: a temperature fitted on in-sample logits would keep the
     model confident; fitted out of fold it must pull confidence towards a coin flip."""
@@ -354,7 +372,7 @@ def test_class_weight_none_trains_bit_for_bit_as_the_unweighted_fit(monkeypatch,
     monkeypatch.setattr(intake_model, "_fit", _unweighted_fit)
     unweighted = train_classifier(texts, labels, settings)
     assert weighted == unweighted and weighted.predict(probe) == unweighted.predict(probe)
-    assert weighted.settings.class_weight == {level: "none"}
+    assert dict(weighted.settings.class_weight) == {level: "none"}
 
 
 @pytest.mark.parametrize("level", ["class", "subclass"])
@@ -369,7 +387,7 @@ def test_balanced_class_weight_lifts_the_minority_label_at_the_level_it_is_set_f
     def lift(scheme: str) -> tuple[float, float]:
         flipped = "none" if scheme == "balanced" else "balanced"
         model = train_classifier(texts, labels, replace(FAST, class_weight={level: scheme, other: flipped}))
-        assert model.settings.class_weight == {level: scheme}
+        assert dict(model.settings.class_weight) == {level: scheme}
         j = model.labels.index(minority)
         logits = model._logits(probe)
         margin = float((logits[:, j] - np.delete(logits, j, axis=1).max(axis=1)).mean())

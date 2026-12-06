@@ -339,6 +339,7 @@ class, never dataset text).
 | Scores that overflow are refused before the softmax hides them; finite scores whose probabilities round to zero stay valid | `test_predict_refuses_scores_that_overflow_before_softmax_but_keeps_underflowing_probabilities` |
 | `class_weight: none` trains bit for bit as the pre-weighting gradient descent (the trainer re-run with that fit swapped in, on an imbalanced corpus, at both levels) | `test_class_weight_none_trains_bit_for_bit_as_the_unweighted_fit` (2 cases) |
 | `class_weight: balanced` lifts the minority label's bias and raw logit margin, for the level it is set for and never the other; the model records the weighting it used | `test_balanced_class_weight_lifts_the_minority_label_at_the_level_it_is_set_for` (2 cases) |
+| The settings and the model stay hashable: `class_weight` is stored as sorted `(level, value)` pairs, a mapping given on construction cannot change them later, and the model file still holds a plain `{level: value}` map | `test_settings_and_model_are_hashable_and_their_class_weight_cannot_change` |
 | Balanced row weights are `n / (k * n_c)` over the labels present in the fit; a balanced corpus fits as the unweighted one; integer row weights summing to `n` fit as the unweighted fit of each row repeated that many times, in the weight matrix and the bias alike | `test_row_weights_follow_the_scikit_learn_formula_and_weigh_as_repeated_rows` |
 | Balanced weights of an out-of-fold fit come from its fold's training rows: flipping a held document's label leaves its fold's logits alone | `test_a_document_never_shapes_the_features_of_its_own_out_of_fold_score` (`balanced` case) |
 | The committed config trains a class model unweighted and a subclass model balanced, and each model file records which | `test_command_trains_diagnoses_and_cross_checks_without_printing_document_text`, `test_command_scores_a_subclass_model_per_subclass_and_cross_checks_by_class` |
@@ -433,7 +434,9 @@ The row weights in the weight-matrix gradient (`x.T @ gradient`) were first guar
 test: with `x.T @ (error / len(x))`, all 129 tests stayed green, since the minority-lift margin
 includes the bias. The repeated-rows equivalence in the formula test now goes red under that
 mutation, and under the bias-only one (`(error / len(x)).sum(axis=0)`, which also turns the
-minority-lift test red at both levels).
+minority-lift test red at both levels). Storing `class_weight` as the mapping it was given,
+or as any mutable form, fails the import-time `replace` of the committed settings, so the whole
+file goes red at collection; dropping the sort turns the hashable-settings test red.
 
 ## G3b: label tier slices in the metric table
 

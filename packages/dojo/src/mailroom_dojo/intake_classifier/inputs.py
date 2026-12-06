@@ -224,7 +224,8 @@ def read_settings(path: str | Path) -> tuple[ClassifierSettings, float]:
         settings = ClassifierSettings(**training)
     except ValueError as error:
         raise ConfigError(f"training: {error}", **where) from error
-    if set(settings.class_weight) != set(LEVELS):  # the file decides the weighting of each level
+    # The file decides the weighting of each level.
+    if {level for level, _ in settings.class_weight} != set(LEVELS):
         raise ConfigError(f"training: class_weight must set exactly: {', '.join(LEVELS)}", **where)
     if not isinstance(check, dict) or set(check) != {"min_confidence"}:
         raise ConfigError("check must set exactly: min_confidence", **where)
