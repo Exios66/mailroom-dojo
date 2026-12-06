@@ -28,6 +28,12 @@ Every notable change to this workspace, newest first. The format follows
 
 ### Added
 
+- **labels:** The Hub snapshot keeps each document's source corpus, its role in a claim file
+  and its matter (`hub/v2`; a v1 snapshot reads with all three empty), the first step for the
+  synthetic insurance claims of `ideal-claims-machine`, which ADR-0027 makes ground truth
+  reported by source corpus; the design plans the rest (attachments by role, packages apart,
+  the new lines' subclasses, splits by matter).
+  ([#104](https://github.com/Exios66/mailroom-dojo/pull/104))
 - **dojo:** An offline intake classifier beside the sorter (issue #79): `mailroom-dojo
   intake-classifier train|diagnose|disagree` trains a small TF-IDF classifier on `pool` and
   `calibration`, reports its diagnostics on `dev`, and flags documents where its class

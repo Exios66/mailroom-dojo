@@ -3,11 +3,19 @@
 Native shapes (one JSON object per line), keyed by the manifest's ``kind`` and
 ``layer_schema``:
 
-``hub`` / ``mailroom-labels/hub/v1`` — one row per dataset document (rank ``hub`` for a
+``hub`` / ``mailroom-labels/hub/v2`` — one row per dataset document (rank ``hub`` for a
 populated field, ``hub:absent`` for a documented absence or ``not_applicable``)::
 
     {"document_id", "doc_class", "subclass", "split", "content_sha256", "filename",
+     "source_corpus", "group_role", "matter_id",
      "fields": {<field>: {"value": <json>, "presence": <presence>}}}
+
+  ``source_corpus``, ``group_role`` and ``matter_id`` are the dataset's own routing columns,
+  each a name or null: the corpus a document comes from, its place in a claim file or package
+  (a claim form, an attachment, a whole package) and the matter its file belongs to
+  (ADR-0027). Null means the dataset did not say: a standalone document. A v1 row
+  (``mailroom-labels/hub/v1``, without the three keys) is upgraded at read time with all
+  three null.
 
   ``presence`` is ``populated``, ``schema_documented_absence``, ``not_applicable`` or
   ``unlabeled``; an ``unlabeled`` field yields no label. Every row also becomes a
@@ -104,6 +112,8 @@ from mailroom_labels.snapshot import MANIFEST_NAME, LabelSnapshot, Row
 
 __all__ = [
     "CURRENT_LAYER_SCHEMA",
+    "HUB_ROUTING_KEYS",
+    "HUB_V1_SCHEMA",
     "SNAPSHOT_SCHEMA",
     "GATE_BASES",
     "HUB_PRESENCES",
@@ -122,7 +132,7 @@ __all__ = [
 ]
 
 CURRENT_LAYER_SCHEMA: dict[str, str] = {
-    "hub": "mailroom-labels/hub/v1",
+    "hub": "mailroom-labels/hub/v2",
     "interim": "mailroom-interim-labels/v1",
     "near_gold": "mailroom-interim-labels/v1",
     "review": "mailroom-labels/review/v2",
@@ -134,6 +144,11 @@ SNAPSHOT_SCHEMA: dict[str, str] = {
     **CURRENT_LAYER_SCHEMA,
     "subclass_correction": "mailroom-labels/subclass-corrections/v1",
 }
+#: The first Hub row version, without the routing keys; read through the upgrade below. The
+#: committed ``hub-ccd040f6`` snapshot is v1.
+HUB_V1_SCHEMA = "mailroom-labels/hub/v1"
+#: The Hub row keys v2 adds: the dataset's routing columns (ADR-0027).
+HUB_ROUTING_KEYS: tuple[str, ...] = ("source_corpus", "group_role", "matter_id")
 #: The first review row version, read through the upgrade below. ``import-review`` writes v2
 #: (with no gate block); the committed pre-gate snapshot is v1.
 REVIEW_V1_SCHEMA = "mailroom-labels/review/v1"
@@ -165,9 +180,21 @@ def _review_v1_to_v2(row: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _hub_v1_to_v2(row: dict[str, Any]) -> dict[str, Any]:
+    """A v1 Hub row as v2: the three routing keys, all null (v1 recorded none of them). A v1
+    row that already holds one of them is left with a marker key, so the reader reports it
+    as malformed rather than trusting a key its version does not have."""
+    out = dict(row)
+    if any(key in out for key in HUB_ROUTING_KEYS):
+        out["v1_row_with_routing_keys"] = True
+        return out
+    return {**out, **dict.fromkeys(HUB_ROUTING_KEYS)}
+
+
 #: ``(kind, old_schema) -> (new_schema, upgrade_row)``. Applied until the current schema.
 UPGRADES: dict[tuple[str, str], tuple[str, Callable[[dict[str, Any]], dict[str, Any]]]] = {
     ("review", REVIEW_V1_SCHEMA): (CURRENT_LAYER_SCHEMA["review"], _review_v1_to_v2),
+    ("hub", HUB_V1_SCHEMA): (CURRENT_LAYER_SCHEMA["hub"], _hub_v1_to_v2),
 }
 
 #: The Hub presence that means "not labelled yet": the reader skips the field (no label).
@@ -263,6 +290,7 @@ def _read_hub(snap: LabelSnapshot, row: Row, out: LayerRead, unverified: frozens
     ctx, d = _Ctx(snap, row), row.data
     doc = d.get("document_id")
     expected = {"document_id", "doc_class", "subclass", "split", "content_sha256", "filename", "fields"}
+    expected |= set(HUB_ROUTING_KEYS)
     problems = []
     if set(d) != expected:
         problems.append(f"keys must be {sorted(expected)}, got {sorted(d)}")
@@ -270,7 +298,7 @@ def _read_hub(snap: LabelSnapshot, row: Row, out: LayerRead, unverified: frozens
         problems.append("document_id must be a name")
     if not _is_name(d.get("doc_class")):
         problems.append("doc_class must be a name")
-    for key in ("subclass", "split", "filename"):
+    for key in ("subclass", "split", "filename", *HUB_ROUTING_KEYS):
         if not _opt_name(d.get(key)):
             problems.append(f"{key} must be a name or null")
     sha = d.get("content_sha256")
@@ -289,6 +317,9 @@ def _read_hub(snap: LabelSnapshot, row: Row, out: LayerRead, unverified: frozens
             split=d["split"],
             content_sha256=sha,
             text_verified=doc not in unverified,
+            source_corpus=d["source_corpus"],
+            group_role=d["group_role"],
+            matter_id=d["matter_id"],
         )
     )
     for fname, lab in sorted(d["fields"].items()):

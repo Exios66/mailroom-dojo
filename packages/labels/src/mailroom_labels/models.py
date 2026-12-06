@@ -181,6 +181,13 @@ class CorpusEntry(BaseModel):
 
     ``text_verified`` is False when the importer found that the Hub text does not hash to
     ``content_sha256`` (recorded once at import time; never re-fetched by tests).
+
+    ``source_corpus``, ``group_role`` and ``matter_id`` are the dataset's routing columns
+    (ADR-0027): the corpus the document comes from, its place in a claim file or package and
+    the matter that file belongs to. ``None`` means the dataset did not say (every v1 Hub
+    snapshot): a standalone document, which is read as speaking for its whole matter. Their
+    values are the dataset's own tokens; which roles are attachments or packages is client
+    configuration, never named here.
     """
 
     model_config = _FROZEN
@@ -191,6 +198,9 @@ class CorpusEntry(BaseModel):
     split: str | None = None
     content_sha256: str | None = None
     text_verified: bool = True
+    source_corpus: str | None = None
+    group_role: str | None = None
+    matter_id: str | None = None
 
 
 class SubclassCorrection(BaseModel):
