@@ -1252,6 +1252,43 @@ def test_out_is_refused_over_the_file_a_retired_list_link_points_to(
     assert cli.main([*argv, "--out", str(elsewhere / "other.json")]) == 0
 
 
+@pytest.mark.parametrize(("action", "hook"), [("train", "train_classifier"), ("diagnose", "diagnose")])
+def test_out_is_refused_over_a_file_a_retired_list_link_is_retargeted_to_during_the_run(
+    tmp_path, capsys, monkeypatch, action, hook
+) -> None:
+    """Regression (#88 CodeRabbit, fourth pass): --out was checked against the retired-list
+    links once, before the inputs were read. A link retargeted mid-run to a byte-identical file
+    that --out names kept every input hash, so the write replaced the file the link now reads.
+    The check runs again just before the write."""
+    docs, splits, _ = _write_inputs(tmp_path)
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    first, out = elsewhere / "first.ids", elsewhere / "out.json"
+    for path in (first, out):
+        path.write_text("# retired\n", encoding="utf-8")
+    link = tmp_path / "heldout-retired.ids"
+    link.symlink_to(first)
+    model = _train(tmp_path, docs, splits)  # under the split files with the link, as diagnose needs
+    base = ["--docs", str(docs), "--splits", str(splits), "--settings", str(CONFIG), "--out", str(out)]
+    argv = {
+        "train": ["intake-classifier", "train", *base],
+        "diagnose": ["intake-classifier", "diagnose", "--model", str(model), *base],
+    }[action]
+    real = getattr(intake_command, hook)
+
+    def run_then_retarget(*args, **kwargs):
+        result = real(*args, **kwargs)
+        link.unlink()
+        link.symlink_to(out)
+        return result
+
+    monkeypatch.setattr(intake_command, hook, run_then_retarget)
+    capsys.readouterr()
+    assert cli.main(argv) == 2
+    assert "retired list" in capsys.readouterr().err
+    assert out.read_text(encoding="utf-8") == "# retired\n"
+
+
 def test_a_linked_splits_file_still_refuses_the_committed_retired_list(tmp_path, capsys, monkeypatch) -> None:
     """Regression (#88 CodeRabbit, second pass): a --splits that resolved to the committed file
     skipped the committed check, but its retired lists were read beside the path as given, so a

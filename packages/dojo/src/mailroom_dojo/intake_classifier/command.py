@@ -152,7 +152,13 @@ def _refuse_output_over_input(arguments: argparse.Namespace) -> None:
     atomic write replaces a link with a file under the link's own name. Its folder is resolved,
     so a folder link into the splits folder is caught too, and both the folder a splits path
     names and the one it resolves to count (retired lists are read beside the path as given,
-    and the committed ones beside the file it resolves to)."""
+    and the committed ones beside the file it resolves to).
+
+    It runs twice: before any input is read, and again just before the model or report is
+    written, after the final unchanged check, so a retired-list link retargeted during the run
+    to the file ``--out`` names is refused (a byte-identical target keeps every input hash). A
+    link retargeted between that second check and the atomic rename is not seen: the window is
+    narrowed, not closed."""
     named = [("--docs", arguments.docs), ("--splits", arguments.splits), ("--settings", arguments.settings)]
     named.append(("the committed split assignments", arguments.committed_splits))
     for flag in ("model", "sorter"):
@@ -320,6 +326,7 @@ def _train(arguments: argparse.Namespace) -> int:
     except ValueError as error:  # its messages carry counts and setting names only
         raise ConfigError(f"cannot train: {error}") from error
     _unchanged(arguments, before)
+    _refuse_output_over_input(arguments)  # again: a retired-list link may have moved since
     model = replace(
         model,
         splits_sha256=before["splits"],
@@ -401,6 +408,7 @@ def _evaluate_captured(
             hint = "; pass --allow-unpaired to leave them out" if "only one of" in str(error) else ""
             raise ConfigError(f"{error}{hint}") from error
     _unchanged(arguments, before)
+    _refuse_output_over_input(arguments)  # again: a retired-list link may have moved since
     text = _report_text(report)
     if arguments.out is not None:
         fitting.write_text_atomic(text, arguments.out, mode=PRIVATE_MODE)
