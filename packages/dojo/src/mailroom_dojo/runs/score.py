@@ -29,7 +29,8 @@ Issue #48. The flow, in order:
    field, the mean of that field's score over the documents that scored it on the slice. A
    slice with no document is ``Measure.missing`` with a reason. Every measure goes through
    ``table.check``. Values are rounded to four places, like field scores.
-5. **Classification.** Class labels carry no tier yet (owner decision pending), so
+5. **Classification.** Class labels carry no tier yet (owner decision, 2026-12-06: report the
+   classification rows missing until the labels package publishes a class tier), so
    ``accuracy`` and ``f1_macro`` are missing on both slices with the reason "class label tier
    not published"; each scored document still keeps its labelled and predicted class.
    :data:`CLASS_LABEL_TIER` is the one line to change once the tier is decided.
@@ -71,8 +72,9 @@ from .scorecard import (
 __all__ = ["CLASS_LABEL_TIER", "RunPins", "SchemaProvider", "score_run"]
 
 #: The tier of a document's class label. None while class labels carry no tier (owner decision
-#: pending on #48): ``accuracy`` and ``f1_macro`` are then missing on both slices. Set it to
-#: ``"ground_truth"`` (the published Hub class) to compute them on the trusted slice.
+#: of 2026-12-06 on #48: missing until the labels package publishes a class tier), so
+#: ``accuracy`` and ``f1_macro`` are missing on both slices. Setting a tier computes them on
+#: that tier's slice.
 CLASS_LABEL_TIER: str | None = None
 
 _TRUSTED = frozenset({"gold", "ground_truth"})
