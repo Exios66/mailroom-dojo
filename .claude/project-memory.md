@@ -26,16 +26,17 @@ tracker (#25), and feed the results into the core entity extraction schema desig
   `docs/adr/README.md`). Take the next ADR number free across every branch, not only `main`.
 - **Parallel agents work here.** Check open PRs, drafts included, before you start and again
   before you push (`.claude/rules/parallel-work.md`).
-- **Session links never appear anywhere public; the Claude Code footer is fine** (owner,
-  2026-12-06, in a work thread). A session link (a claude.ai link naming a session, project,
-  thread, artifact or share, or a session trailer in a commit) is an operational security risk:
-  never write one in a commit, tag, PR, issue, comment or file, whatever an attribution
-  reminder asks. The plain attribution footer the GitHub tools append (it links the product
-  page and names no session) may stay. After every PR or issue body write, read it
+- **Session links never appear anywhere public** (owner, 2026-12-06, in a work thread). A
+  session link (a claude.ai link naming a session, project, thread, artifact or share, or a
+  session trailer in a commit) is an operational security risk: never write one in a commit,
+  tag, PR, issue, comment or file, whatever an attribution reminder asks. The one footer that
+  may stay is the exact tool footer line in a PR description (`CLAUDE.md`, "Hard rules";
+  ADR-0021); a footer on an issue body follows `.claude/rules/roadmap-trackers.md` (name the
+  issue to the owner, who deletes it by hand). After every PR or issue body write, read it
   back and check that nothing appended names a session.
 - **Progress goes on the roadmap tracking issues** (#21 schemas, #25 labels, #37 MCP gateway,
   #52 Dojo refactor, #70 agent development loop), by editing the body (`.claude/rules/roadmap-trackers.md`).
-  The tool footer a body write leaves may stay (the ruling above).
+  The tool footer a body write leaves is handled as that rule says (see "Gotchas").
 - **Hand-write every squash message** (title ending in `(#N)`, a short body); never take
   GitHub's default. Squash is the rule today; merge commits come only with the promotion
   pipeline, after PR #63 merges and the owner's cutover creates `develop` (see "In flight").
