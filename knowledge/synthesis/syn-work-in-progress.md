@@ -43,16 +43,17 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 
 ## Open pull requests
 
-Heads as GitHub listed them on 2026-12-06 at about 01:20 UTC; none is a draft. "Merges cleanly"
+Heads as GitHub listed them on 2026-12-06 at about 01:50 UTC; only #99 is a draft. "Merges cleanly"
 is `git merge-tree` against `main` at `408949e`; #96 merged after that, as `e58e301`.
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
 | (this refresh) | `claude/project-thread-r2ksp4` | #87's `README.md` rewrite merged with `main` (it conflicted with #74's map lines), the wiki re-ingested from `main` at `e58e301`, and the synthesis pages brought current; carries #87's commit, but a squash merge does not mark #87 merged: close #87 by hand once this merges | Its reviews and the owner's merge go-ahead; merging it makes #73, #82, #88, #89, #95 and #98 conflict on this page (#73, #82 and #88 also on `README.md`) |
+| #99 | `claude/project-thread-tujkjj` (`53e8efc`, draft) | Labels: refuse a schema family with one member (`extraction_schema.py` and its tests) | Draft; its reviews and the owner's merge go-ahead (opened after the merge-tree check above) |
 | #98 | `claude/core-field-silver-review` (`e6e4a1d`, stacked on #95) | Labels: the rc.19 silver list cut down to the core extraction fields (ids, counts and review order, no values), dev first; tracked on #25 | #95; conflicts with `main` only on this page |
-| #95 | `claude/project-thread-n1wb3r` (`ea43708`) | Labels: the rc.19 silver promotion queue with its values, held-out rows left out (owner ruling); tracked on #25 | Its reviews and the owner's merge go-ahead; merges cleanly |
+| #95 | `claude/project-thread-n1wb3r` (`3bc3610`) | Labels: the rc.19 silver promotion queue with its values, held-out rows left out (owner ruling); tracked on #25 | Its reviews and the owner's merge go-ahead; merges cleanly |
 | #89 | `claude/wonderful-ride-uvy58x` (`41f9dfd`) | Scoring G3b (#47 on #52, ADR-0026): each result keyed by its label tier slice (trusted: gold and ground truth; silver), never pooled | Conflicts with `main` (the project memory, the wiki log, this page and four Dojo measure files and tests); then the owner's merge go-ahead |
-| #88 | `claude/project-thread-pr4xng` (`efe2644`) | Dojo: an offline intake classifier, its diagnostics and a sorter cross-check (step 6 of #79) | Its reviews and the owner's merge go-ahead; merges cleanly |
+| #88 | `claude/project-thread-pr4xng` (`1add34a`) | Dojo: an offline intake classifier, its diagnostics and a sorter cross-check (step 6 of #79) | Its reviews and the owner's merge go-ahead; merges cleanly |
 | #87 | `cursor/readme-overhaul-f3a6` (`7b96af9`) | `README.md`: what the workspace does today | Conflicts with `main` in `README.md`; carried by this refresh |
 | #86 | `cursor/bundled-signatories-f3a6` (`6e01e29`) | Prompts: read a signature on every record in a bundled filing (`config/prompts/core_v1/corporate_record/`) | Its reviews and the owner's merge go-ahead; merges cleanly |
 | #82 | `cursor/review-feedback-nits-f3a6` (`9dd545b`, stacked on #73) | Governance: refuse an exact repeat in the review-feedback log | #73; conflicts with `main` |
