@@ -15,12 +15,15 @@ Checks (``--only`` takes a comma-separated subset):
   finding too, so rewording a sentence cannot quietly drop it from the check. ``--fix``
   rewrites every mention to the source's value.
 - ``changelog-format``: the version sections run newest first, the link references at the
-  bottom match them, and no ``[Unreleased]`` line still carries a placeholder pull request
-  link (``#PR``). ``--fix`` rebuilds the link references; ``--fix --pr N`` also fills the
-  placeholders with pull request N.
+  bottom match them, and no line still carries a placeholder pull request link (``#PR``).
+  ``--fix`` rebuilds the link references; ``--fix --pr N`` also fills the placeholders under
+  ``[Unreleased]`` with pull request N (one in a released section is fixed by hand). Fenced
+  code blocks are skipped, so a quoted example is not read as a section, link or placeholder.
 - ``changelog-coverage``: every pull request squash-merged since the last version tag has a
   line in an unreleased section (``scripts/suggest_release.py``'s check). ``--fix`` adds the
-  draft line under its group, to be reworded by hand. Also prints the release suggestion.
+  draft line under its group, to be reworded by hand. Also prints the release suggestion. Both
+  read ``HEAD``, as ``make release-check`` does: on a feature branch the suggestion counts the
+  branch's own commits, so put it to the owner from ``main`` after a merge.
 - ``wiki-ingest``: the wiki's last ingest (``knowledge/_meta/log.md``) is from a ``main``
   that has not changed outside ``knowledge/`` since.
 - ``wiki-wip``: no row of ``knowledge/synthesis/syn-work-in-progress.md``'s open pull request
@@ -34,7 +37,9 @@ merged in, and a work-in-progress row is prose (``knowledge/_meta/SCHEMA.md``).
 
 ``cut-release VERSION --summary TEXT`` moves the ``[Unreleased]`` lines under
 ``## [VERSION] - DATE`` with the summary and rebuilds the link references (ADR-0024; tag only
-after the merge, with the owner's go-ahead).
+after the merge, with the owner's go-ahead). It refuses a version not above the newest section,
+an empty summary, a date that is not a calendar date, an empty ``[Unreleased]`` and one that
+still holds a ``#PR`` placeholder.
 
 Run it:
 
@@ -60,6 +65,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import suggest_release
 from suggest_release import (
     Commit,
     Policy,
@@ -138,6 +144,8 @@ def _place(raw: object, where: str) -> Place:
     path, pattern = raw["path"], raw["pattern"]
     if not isinstance(path, str) or not path or not isinstance(pattern, str) or not pattern:
         raise SyncError(f"{where}: path and pattern must be non-empty strings")
+    if Path(path).is_absolute() or ".." in Path(path).parts:
+        raise SyncError(f"{where}: path must be relative to the checkout, without '..'")
     try:
         compiled = re.compile(pattern, re.M)
     except re.error as exc:
@@ -238,8 +246,29 @@ def check_claims(root: Path, claims: Sequence[Claim], fix: bool) -> list[Finding
 # --- the changelog -----------------------------------------------------------------------
 
 
+def _masked(text: str) -> str:
+    """``text`` with every fenced code block's characters turned to spaces, newlines kept, so
+    offsets still index ``text`` and a quoted heading, link or placeholder is not read as one."""
+    out: list[str] = []
+    fence = ""  # the opening fence while inside a block
+    for line in text.splitlines(keepends=True):
+        match = suggest_release._FENCE.match(line)
+        inside = bool(fence)
+        if match and not fence:
+            fence, inside = match["fence"], True
+        elif (
+            match
+            and match["fence"][0] == fence[0]
+            and len(match["fence"]) >= len(fence)
+            and not match["rest"]
+        ):
+            fence = ""
+        out.append(re.sub(r"[^\n]", " ", line) if inside else line)
+    return "".join(out)
+
+
 def _sections(text: str) -> list[re.Match[str]]:
-    return list(_SECTION.finditer(text))
+    return list(_SECTION.finditer(_masked(text)))
 
 
 def _versions(text: str) -> list[str]:
@@ -256,9 +285,15 @@ def _link_block(versions: Sequence[str], policy: Policy) -> str:
     return "\n".join([head, *(f"[{v}]: {url}/releases/tag/{prefix}{v}" for v in versions)]) + "\n"
 
 
+def _link_refs(text: str) -> list[re.Match[str]]:
+    return list(_LINK_REF.finditer(_masked(text)))
+
+
 def _with_links(text: str, policy: Policy) -> str:
-    body = _LINK_REF.sub("", text).rstrip("\n") + "\n\n"
-    return body + _link_block(_versions(text), policy)
+    body = text
+    for m in reversed(_link_refs(text)):
+        body = body[: m.start()] + body[m.end() :]
+    return body.rstrip("\n") + "\n\n" + _link_block(_versions(text), policy)
 
 
 def _unreleased_span(text: str) -> tuple[int, int] | None:
@@ -266,7 +301,7 @@ def _unreleased_span(text: str) -> tuple[int, int] | None:
     for i, m in enumerate(sections):
         if m["name"] == "Unreleased":
             end = sections[i + 1].start() if i + 1 < len(sections) else len(text)
-            refs = _LINK_REF.search(text, m.end(), end)
+            refs = _LINK_REF.search(_masked(text), m.end(), end)
             return m.end(), (refs.start() if refs else end)
     return None
 
@@ -287,7 +322,7 @@ def check_changelog_format(root: Path, policy: Policy, fix: bool, pr: int | None
         findings.append(
             Finding("changelog-format", "no ## [Unreleased] section", "add one above the versions")
         )
-    present = "".join(m.group(0) for m in _LINK_REF.finditer(text)).strip()
+    present = "".join(text[m.start() : m.end()] for m in _link_refs(text)).strip()
     if present != _link_block(versions, policy).strip():
         findings.append(
             Finding(
@@ -300,20 +335,33 @@ def check_changelog_format(root: Path, policy: Policy, fix: bool, pr: int | None
         if fix:
             text = _with_links(text, policy)
     span = _unreleased_span(text)
-    holes = {text.count("\n", 0, m.start()) for m in _PLACEHOLDER.finditer(text, *span)} if span else set()
-    if holes:
+    masked = _masked(text)
+    lines = {text.count("\n", 0, m.start()) for m in _PLACEHOLDER.finditer(masked)}
+    inside = {text.count("\n", 0, m.start()) for m in _PLACEHOLDER.finditer(masked, *span)} if span else set()
+    if lines - inside:
+        findings.append(
+            Finding(
+                "changelog-format",
+                f"{len(lines - inside)} line(s) in a released section carry the placeholder link #PR",
+                "replace it by hand with the pull request that added the line",
+            )
+        )
+    if inside and span:
         filled = fix and pr is not None
         findings.append(
             Finding(
                 "changelog-format",
-                f"{len(holes)} line(s) under [Unreleased] still carry the placeholder pull request link #PR",
+                f"{len(inside)} line(s) under [Unreleased] still carry the placeholder pull request link #PR",
                 "once the PR is open: docs_sync.py --fix --pr <number>",
                 fixed=filled,
             )
         )
-        if filled and span:
+        if filled:
             start, end = span
-            part = text[start:end].replace("[#PR]", f"[#{pr}]").replace("/pull/PR)", f"/pull/{pr})")
+            part, kept = text[start:end], masked[start:end]
+            for m in reversed(list(_PLACEHOLDER.finditer(kept))):
+                new = f"[#{pr}]" if m.group(0) == "[#PR]" else f"/pull/{pr})"
+                part = part[: m.start()] + new + part[m.end() :]
             text = text[:start] + part + text[end:]
     if fix and text != original:
         path.write_text(text, encoding="utf-8")
@@ -362,7 +410,9 @@ def check_changelog_coverage(root: Path, policy: Policy, fix: bool, report: Repo
     if result.due and result.next_version:
         report.notices.append(
             f"RELEASE SUGGESTED: {policy.tag_prefix}{format_version(result.next_version)} "
-            f"({'; '.join(result.reasons)}). Ask the owner; cut it with docs_sync.py cut-release."
+            f"({'; '.join(result.reasons)}; counted on HEAD since {tag or 'the first commit'}, so a "
+            "branch's own commits count: read it on main after a merge). Ask the owner; cut it with "
+            "docs_sync.py cut-release."
         )
     text = _read(root, str(CHANGELOG))
     named = unreleased_refs(text, current, policy.tag_prefix)
@@ -391,8 +441,12 @@ def cut_release(root: Path, policy: Policy, version: str, summary: str, date: st
         raise SyncError(f"{version!r} is not a version (X.Y.Z)")
     if not summary.strip():
         raise SyncError("a release needs a summary (--summary)")
-    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
-        raise SyncError(f"{date!r} is not a date (YYYY-MM-DD)")
+    try:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+            raise ValueError(date)
+        dt.date.fromisoformat(date)
+    except ValueError as exc:
+        raise SyncError(f"{date!r} is not a date (YYYY-MM-DD)") from exc
     text = _read(root, str(CHANGELOG))
     versions = _versions(text)
     new = parse_version(policy.tag_prefix + version, policy.tag_prefix)
@@ -406,6 +460,8 @@ def cut_release(root: Path, policy: Policy, version: str, summary: str, date: st
     body = text[start:end].strip("\n")
     if not re.search(r"^- ", body, re.M):
         raise SyncError("[Unreleased] holds no lines to release")
+    if _PLACEHOLDER.search(_masked(text), start, end):
+        raise SyncError("[Unreleased] still has a #PR placeholder: fill it before the release")
     summary_text = textwrap.fill(" ".join(summary.split()), width=92)
     moved = f"\n\n## [{version}] - {date}\n\n{summary_text}\n\n{body}\n\n"
     return _with_links(text[:start] + moved + text[end:].lstrip("\n"), policy)
@@ -415,12 +471,11 @@ def cut_release(root: Path, policy: Policy, version: str, summary: str, date: st
 
 
 def _git(root: Path, *args: str) -> str:
+    """git in ``root``, with the variables that point git elsewhere (a hook's GIT_DIR) removed."""
     try:
-        done = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=True)
-    except (OSError, subprocess.CalledProcessError) as exc:
-        detail = getattr(exc, "stderr", "") or str(exc)
-        raise SyncError(f"git {' '.join(args[:2])} failed: {detail.strip().splitlines()[:1]}") from exc
-    return done.stdout
+        return suggest_release._git(root, *args)
+    except ReleaseError as exc:
+        raise SyncError(str(exc)) from exc
 
 
 def last_ingest(log_text: str) -> str | None:
@@ -513,10 +568,14 @@ def parse_open_prs(raw: object) -> list[OpenPr]:
         raise SyncError("the open pull request list must be a JSON array")
     prs: list[OpenPr] = []
     for item in raw:
-        try:
-            prs.append(OpenPr(int(item["number"]), str(item["head"]["sha"])))
-        except (TypeError, KeyError, ValueError) as exc:
-            raise SyncError(f"an open pull request entry lacks number or head.sha: {exc}") from exc
+        number = item.get("number") if isinstance(item, dict) else None
+        head = item.get("head") if isinstance(item, dict) else None
+        sha = head.get("sha") if isinstance(head, dict) else None
+        if type(number) is not int or number < 1:
+            raise SyncError(f"an open pull request entry has no positive integer number: {number!r}")
+        if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{7,40}", sha):
+            raise SyncError(f"open pull request #{number} has no head.sha")
+        prs.append(OpenPr(number, sha))
     return prs
 
 
@@ -531,7 +590,7 @@ def fetch_open_prs(policy: Policy) -> list[OpenPr]:
             timeout=60,
         )
         return parse_open_prs(json.loads(done.stdout))
-    except (OSError, subprocess.SubprocessError, ValueError) as exc:
+    except (OSError, subprocess.SubprocessError, ValueError, RecursionError) as exc:
         raise SyncError(f"could not list the open pull requests with gh: {exc}") from exc
 
 
@@ -545,9 +604,12 @@ def run_checks(
     pr: int | None,
     main: str,
     open_prs: Sequence[OpenPr] | None,
+    report: Report | None = None,
 ) -> Report:
+    """Run the checks in ``only`` into ``report`` (a new one by default), so a caller still holds
+    the fixes already written when a later check raises."""
     policy = load_policy(root / POLICY)
-    report = Report()
+    report = report if report is not None else Report()
     if "claims" in only:
         report.findings += check_claims(root, load_claims(root / CLAIMS), fix)
     if "changelog-coverage" in only:  # before the format check, so its new lines are checked too
@@ -586,13 +648,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--only", default=",".join(CHECKS), help=f"comma-separated subset of {', '.join(CHECKS)}"
     )
     parser.add_argument("--fix", action="store_true", help="apply the mechanical fixes")
-    parser.add_argument("--pr", type=int, help="with --fix: the PR number for #PR placeholders")
+    parser.add_argument("--pr", type=int, help="with --fix: the PR number (1 or more) for #PR placeholders")
     parser.add_argument("--main", default="origin/main", help="the ref that is main (default: origin/main)")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--github", action="store_true", help="list the open pull requests with gh")
     group.add_argument("--open-prs", type=Path, help="the open pull requests as GitHub's JSON list")
     args = parser.parse_args(argv)
     root: Path = args.root
+    if args.pr is not None and (args.pr < 1 or not args.fix):
+        parser.error("--pr takes a pull request number (1 or more) and needs --fix")
+    report = Report()
     try:
         if args.command == "cut-release":
             policy = load_policy(root / POLICY)
@@ -603,15 +668,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0
         only = [c.strip() for c in args.only.split(",") if c.strip()]
         unknown = sorted(set(only) - set(CHECKS))
-        if unknown:
-            parser.error(f"unknown check(s): {', '.join(unknown)}")
+        if unknown or not only:
+            parser.error(f"--only takes one or more of {', '.join(CHECKS)}")
         open_prs: list[OpenPr] | None = None
         if args.open_prs:
             open_prs = parse_open_prs(json.loads(args.open_prs.read_text(encoding="utf-8")))
         elif args.github:
             open_prs = fetch_open_prs(load_policy(root / POLICY))
-        report = run_checks(root, only, args.fix, args.pr, args.main, open_prs)
-    except (SyncError, ReleaseError, OSError, ValueError) as exc:
+        run_checks(root, only, args.fix, args.pr, args.main, open_prs, report)
+    except (SyncError, ReleaseError, OSError, ValueError, RecursionError) as exc:
+        for f in report.findings:
+            if f.fixed:
+                print(f"fixed [{f.check}] {f.message}")
         print(f"error: {exc}", file=sys.stderr)
         return 2
     return _print(report)

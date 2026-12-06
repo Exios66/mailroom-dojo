@@ -4,16 +4,12 @@
   "claims": [
     {
       "id": "metric-table-version",
-      "what": "The Dojo metric table's version (bumped with every content change; ADR-0026)",
+      "what": "The Dojo metric table's version (bumped with every content change; ADR-0026). The frozen fixture fixtures/measures/table_identity.json is not a mention: it is refreshed by hand with its hash, and test_metric_table.py compares its version",
       "source": {
         "path": "packages/dojo/src/mailroom_dojo/measures/metrics.yaml",
         "pattern": "^version: (\\d+)$"
       },
       "mentions": [
-        {
-          "path": "packages/dojo/tests/fixtures/measures/table_identity.json",
-          "pattern": "^ *\"version\": (\\d+),$"
-        },
         {
           "path": "docs/test-strategy-dojo-core.md",
           "pattern": "`fixtures/measures/table_identity\\.json` \\(version (\\d+)\\)"

@@ -44,12 +44,16 @@ input or a failed git or GitHub call. Never call a check done on exit 2.
 
 ## Repairs, check by check
 
-- **`claims`.** `--fix` rewrites each mention to the source's value. When the finding says
+- **`claims`.** `--fix` rewrites each mention to the source's value. A frozen fixture that
+  carries its own hash (the metric table's `table_identity.json`) is not a mention: refresh it
+  by hand with its hash, as its test says. When the finding says
   "pattern lost", someone reworded the sentence: restore the fact, or update the mention's
   pattern in `config/docs-sync/claims.json` in the same PR. Never delete a mention to get
   green. When a source "matches N times", tighten its pattern.
 - **`changelog-format`.** `--fix` rebuilds the link references at the foot from the version
-  sections; `--fix --pr N` fills `#PR` placeholders. Sections out of order are fixed by hand.
+  sections; `--fix --pr N` fills `#PR` placeholders under `[Unreleased]` (`--pr` needs `--fix`).
+  A placeholder in a released section, and sections out of order, are fixed by hand. Fenced code
+  blocks are skipped.
 - **`changelog-coverage`.** `--fix` adds a draft line for each merged PR the changelog misses,
   under its group. Reword each one for a reader who did not see the PR, then commit. This
   writes into `[Unreleased]`, so do it in a PR of your own or the one you are on; never on
@@ -80,14 +84,17 @@ evidence: `docs-sync: 0 drift finding(s), …`, exit 0.
 
 A release is the owner's decision (ADR-0024, `.claude/rules/promotion-flow.md`). The tool
 prints `RELEASE SUGGESTED` with the version and the reason when the policy's thresholds are
-met: put that to the owner in one message, and go on only with their go-ahead.
+met: put that to the owner in one message, and go on only with their go-ahead. It counts
+`HEAD`, as `make release-check` does, so on a feature branch it includes the branch's own
+commits: quote it from an up-to-date `main` after a merge, not from a branch.
 
 1. Before the cutover (no `develop`): a normal PR into `main`. After it: a normal PR into
    `develop` before the release-candidate promotion.
 2. `make docs-sync DOCS_SYNC_ARGS="--fix --only changelog-coverage"`, reword the draft lines.
 3. `python3 scripts/docs_sync.py cut-release <X.Y.Z> --summary "<two lines>"`. It refuses a
-   version that is not above the newest section, an empty summary or an empty `[Unreleased]`.
-4. `make docs-sync` exits 0 (`changelog-format` and `changelog-coverage` both pass).
+   version that is not above the newest section, an empty summary, a date that is not a calendar
+   date, an empty `[Unreleased]` and one that still holds a `#PR` placeholder.
+4. `make docs-sync DOCS_SYNC_ARGS="--only changelog-format,changelog-coverage"` exits 0.
 5. After the merge, and with the owner's go-ahead, tag the squash or release commit `vX.Y.Z`
    and publish its GitHub release from that section (`promotion-flow.md`). Never move a pushed
    tag.
