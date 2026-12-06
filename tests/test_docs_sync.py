@@ -246,6 +246,11 @@ def test_pr_fills_only_this_branchs_placeholders_and_the_links_are_rebuilt(
     assert f"Mine. ([#12]({URL}/pull/12))" in text and f"A fix. ([#PR]({URL}/pull/PR))" in text
     assert text.endswith(LINKS)
     assert "already on main" in found[2].message  # fmt: skip
+    # Regression (CodeRabbit on #108): rewording main's placeholder line made it look added.
+    (repo / "CHANGELOG.md").write_text(CHANGELOG.replace("A fix.", "A better fix."), encoding="utf-8")
+    reworded = check_changelog_format(repo, policy, fix=True, pr=12, main="main")
+    assert f"A better fix. ([#PR]({URL}/pull/PR))" in (repo / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert any("already on main" in f.message and not f.fixed for f in reworded)
 
 
 def test_a_draft_line_never_lands_inside_a_fenced_example(repo: Path, policy: Policy) -> None:

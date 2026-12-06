@@ -314,13 +314,21 @@ def _unreleased_span(text: str) -> tuple[int, int] | None:
 
 def _added_lines(root: Path, main: str) -> set[int]:
     """0-based numbers of the lines of the working ``CHANGELOG.md`` that ``main`` does not have
-    (every line when ``main`` has no changelog yet; an unknown ``main`` is an error)."""
+    (every line when ``main`` has no changelog yet; an unknown ``main`` is an error). A change
+    that removes one of ``main``'s placeholder lines rewords an earlier pull request's line, so
+    its added lines are left out: their placeholders are reported, never given this PR's number."""
     _git(root, "rev-parse", "--verify", "--quiet", f"{main}^{{commit}}")
     if not _git(root, "ls-tree", "--name-only", main, "--", str(CHANGELOG)).strip():
         return set(range(_read(root, str(CHANGELOG)).count("\n") + 1))
     out = _git(root, "diff", "--unified=0", "--no-color", main, "--", str(CHANGELOG))
     added: set[int] = set()
-    for m in re.finditer(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@", out, re.M):
+    for hunk in re.split(r"^(?=@@ )", out, flags=re.M):
+        m = re.match(r"@@ -\S+ \+(\d+)(?:,(\d+))? @@", hunk)
+        if m is None:
+            continue
+        removed = [line for line in hunk.splitlines()[1:] if line.startswith("-")]
+        if any(_PLACEHOLDER.search(line) for line in removed):
+            continue  # main's placeholder line, reworded here: an earlier pull request's
         first, count = int(m[1]), int(m[2]) if m[2] is not None else 1
         added.update(range(first - 1, first - 1 + count))
     return added
