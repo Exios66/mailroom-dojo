@@ -21,8 +21,9 @@ Training reads ``pool`` and ``calibration``; the other two read ``dev`` only. A 
 sorter file naming a held-out or retired document is refused (:mod:`.inputs`), whatever
 ``--splits`` file is given: every id the committed runbook-v2 assignments (the CLI's default
 ``--splits``) mark ``heldout`` or retire is refused too, and a run that cannot read those
-committed files is refused. The split files are read once; the hash a model or report records
-is of the bytes the assignments were parsed from. A bad input
+committed files is refused. Every input is read once: the hash a model or report records is of
+the bytes it was parsed from, and a file whose bytes change before the run ends is refused. A
+bad input
 exits 2 with a message naming it (a flag, a count, a file and row), never a value from it.
 Reports are JSON with the hashes of every input; they hold counts, rates, labels and document
 ids, never document text. Each names the tier of the labels it was scored against,
@@ -34,10 +35,12 @@ The model file holds words from the training documents' vocabulary, so it is kep
 from __future__ import annotations
 
 import argparse
+import contextlib
 import fnmatch
 import json
 import math
 import tempfile
+from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -194,40 +197,71 @@ def _committed_held_out(arguments: argparse.Namespace) -> frozenset[str]:
     return held_out_ids(assignments, retired)
 
 
-def _load_model(path: str) -> IntakeClassifier:
+def _load_model(path: str | Path) -> IntakeClassifier:
     try:
         data = parse_json(Path(path).read_bytes())
     except ValueError as error:  # its text can name a key, so only the kind is given
-        raise ConfigError("not a usable model file: not valid JSON", path=path) from error
+        raise ConfigError("not a usable model file: not valid JSON", path=str(path)) from error
     try:
         return IntakeClassifier.from_dict(data)
     except ValueError as error:  # names a field, never a value
-        raise ConfigError(f"not a usable model file: {error}", path=path) from error
+        raise ConfigError(f"not a usable model file: {error}", path=str(path)) from error
 
 
 def _unchanged(arguments: argparse.Namespace, before: dict[str, str]) -> None:
-    """Refuse when an input's bytes moved while it was read, so the hashes a report or model
-    records are those of the bytes it was built from."""
+    """Refuse when an input's bytes changed since they were read: the run used the bytes its
+    hashes name, but a file that no longer holds them would not reproduce it."""
     if _inputs(arguments) != before:
         raise ConfigError("an input changed while it was read; run again")
+
+
+#: The inputs other than the split files, by flag, with the key of their hash.
+_CAPTURED = (("docs", "docs"), ("settings", "settings"), ("model", "model_file"), ("sorter", "sorter"))
+
+
+def _capture(arguments: argparse.Namespace, scratch: Path) -> tuple[dict[str, str], dict[str, Path]]:
+    """Each non-split input's hash and a private copy of its bytes, from one read: the command
+    parses the copy, so a file replaced and restored while the command runs cannot give results
+    other than the ones its hash names (as :func:`_read_split_files` does for the split files)."""
+    hashes: dict[str, str] = {}
+    copies: dict[str, Path] = {}
+    for flag, key in _CAPTURED:
+        path = getattr(arguments, flag, None)
+        if path is None:
+            continue
+        data = Path(path).read_bytes()
+        hashes[key] = sha256_hex(data)
+        copies[flag] = scratch / flag
+        copies[flag].write_bytes(data)
+    return hashes, copies
+
+
+@contextlib.contextmanager
+def _named_as_given(arguments: argparse.Namespace, copies: dict[str, Path]) -> Iterator[None]:
+    """Name the file the caller gave, not its private copy, in an error raised while parsing."""
+    try:
+        yield
+    except ConfigError as error:
+        given = {str(copy): str(getattr(arguments, flag)) for flag, copy in copies.items()}
+        context = {
+            key: given.get(value, value) if isinstance(value, str) else value
+            for key, value in error.context.items()
+        }
+        if context == error.context:
+            raise
+        raise ConfigError(error.message, **context) from error
 
 
 def _report_text(report: dict[str, Any]) -> str:
     return json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\n"
 
 
-def _inputs(arguments: argparse.Namespace, splits_sha256: str | None = None) -> dict[str, str]:
-    """Every input's hash; ``splits_sha256`` is the hash of the split bytes already parsed, and
-    the files are hashed afresh when it is ``None`` (the final unchanged check)."""
-    hashes = {
-        "docs": sha256_file(arguments.docs),
-        "splits": fitting.splits_sha256(arguments.splits) if splits_sha256 is None else splits_sha256,
-        "settings": sha256_file(arguments.settings),
-    }
-    if getattr(arguments, "model", None) is not None:
-        hashes["model_file"] = sha256_file(arguments.model)
-    if getattr(arguments, "sorter", None) is not None:
-        hashes["sorter"] = sha256_file(arguments.sorter)
+def _inputs(arguments: argparse.Namespace) -> dict[str, str]:
+    """Every input's hash, from the files as they are now (the final unchanged check)."""
+    hashes = {"splits": fitting.splits_sha256(arguments.splits)}
+    for flag, key in _CAPTURED:
+        if getattr(arguments, flag, None) is not None:
+            hashes[key] = sha256_file(getattr(arguments, flag))
     return hashes
 
 
@@ -238,11 +272,14 @@ def _interval(ci: tuple[float, float] | None) -> str:
 def _train(arguments: argparse.Namespace) -> int:
     splits_hash, assignments, retired = _read_split_files(arguments.splits)
     refused = retired | _committed_held_out(arguments)
-    before = _inputs(arguments, splits_hash)
-    settings, _ = read_settings(arguments.settings)
-    documents = select(
-        read_documents(arguments.docs, assignments, refused), assignments, refused, TRAINING_SETS
-    )
+    with tempfile.TemporaryDirectory(prefix="intake-inputs-") as scratch:
+        captured, copies = _capture(arguments, Path(scratch))
+        with _named_as_given(arguments, copies):
+            settings, _ = read_settings(copies["settings"])
+            documents = select(
+                read_documents(copies["docs"], assignments, refused), assignments, refused, TRAINING_SETS
+            )
+    before = {**captured, "splits": splits_hash}
     if not documents:
         raise ConfigError("no training document (pool or calibration) is in --docs")
     try:
@@ -272,13 +309,26 @@ def _train(arguments: argparse.Namespace) -> int:
 def _evaluate(arguments: argparse.Namespace) -> int:
     splits_hash, assignments, retired = _read_split_files(arguments.splits)
     refused = retired | _committed_held_out(arguments)
-    before = _inputs(arguments, splits_hash)
-    model = _load_model(arguments.model)
+    with tempfile.TemporaryDirectory(prefix="intake-inputs-") as scratch:
+        captured, copies = _capture(arguments, Path(scratch))
+        with _named_as_given(arguments, copies):
+            return _evaluate_captured(arguments, {**captured, "splits": splits_hash}, copies, assignments, refused)
+
+
+def _evaluate_captured(
+    arguments: argparse.Namespace,
+    before: dict[str, str],
+    copies: dict[str, Path],
+    assignments: dict[str, str],
+    refused: frozenset[str],
+) -> int:
+    """:func:`_evaluate` on the private copies of its inputs (:func:`_capture`)."""
+    model = _load_model(copies["model"])
     if model.splits_sha256 != before["splits"]:
         raise ConfigError("the model was trained under other split assignments than --splits; train it again")
     level = "subclass" if any("/" in label for label in model.labels) else "class"
     documents = select(
-        read_documents(arguments.docs, assignments, refused),
+        read_documents(copies["docs"], assignments, refused),
         assignments,
         refused,
         frozenset({arguments.split_set}),
@@ -300,9 +350,9 @@ def _evaluate(arguments: argparse.Namespace) -> int:
         truths = [label_of(d, level) for d in documents]
         report["diagnostics"] = diagnose(predictions, truths, model.labels, top_k=arguments.top_k).to_dict()
     else:
-        _, config_floor = read_settings(arguments.settings)
+        _, config_floor = read_settings(copies["settings"])
         floor = config_floor if arguments.min_confidence is None else arguments.min_confidence
-        sorter = read_sorter_answers(arguments.sorter)
+        sorter = read_sorter_answers(copies["sorter"])
         refuse_held_out_ids(sorter, assignments, refused, "--sorter")
         by_id = {d.document_id: p for d, p in zip(documents, predictions, strict=True)}
         truth = {d.document_id: d.doc_class for d in documents}

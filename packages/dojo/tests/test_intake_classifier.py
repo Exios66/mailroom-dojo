@@ -1116,3 +1116,79 @@ def test_a_linked_splits_file_still_refuses_the_committed_retired_list(tmp_path,
     assert cli.main([*argv, "--out", str(out), "--settings", str(CONFIG)]) == 2
     assert "--docs names 1 held-out" in capsys.readouterr().err
     assert not out.exists()
+
+
+def _other_docs(docs: Path) -> bytes:
+    rows = docs.read_text(encoding="utf-8").splitlines()
+    return ("\n".join(rows[: len(rows) // 2]) + "\n").encode()
+
+
+def _other_settings(settings: Path) -> bytes:
+    data = yaml.safe_load(settings.read_text(encoding="utf-8"))
+    data["check"]["min_confidence"] = 0.0 if data["check"]["min_confidence"] else 1.0
+    return yaml.safe_dump(data).encode()
+
+
+def _other_sorter(sorter: Path) -> bytes:
+    return sorter.read_bytes().replace(b"contract", b"correspondence")
+
+
+def _other_model(model: Path) -> bytes:
+    data = json.loads(model.read_text(encoding="utf-8"))
+    data["temperature"] = data["temperature"] * 3
+    return json.dumps(data).encode()
+
+
+@pytest.mark.parametrize(
+    ("flag", "reader", "other"),
+    [
+        ("docs", "read_documents", _other_docs),
+        ("settings", "read_settings", _other_settings),
+        ("sorter", "read_sorter_answers", _other_sorter),
+        ("model", "_load_model", _other_model),
+    ],
+    ids=["docs", "settings", "sorter", "model"],
+)
+def test_an_input_replaced_and_restored_around_its_parse_cannot_change_the_report(
+    tmp_path, capsys, monkeypatch, flag, reader, other
+) -> None:
+    """Regression (#88 CodeRabbit, second pass): the non-split inputs were hashed before and
+    after, but parsed from a read of their own, so a file replaced while it was parsed and then
+    restored gave a report built from other bytes than the hashes it records. Each is now hashed
+    and parsed from one read."""
+    docs, splits, assignments = _write_inputs(tmp_path)
+    model = _train(tmp_path, docs, splits)
+    settings = tmp_path / "settings.yaml"
+    settings.write_bytes(CONFIG.read_bytes())
+    sorter = tmp_path / "sorter.jsonl"
+    dev = [doc_id for doc_id, s in assignments.items() if s == "dev"]
+    sorter.write_text("".join(json.dumps({"document_id": i, "doc_class": "contract"}) + "\n" for i in dev))
+    paths = {"docs": docs, "settings": settings, "sorter": sorter, "model": model}
+    argv = ["intake-classifier", "disagree", "--splits", str(splits), "--allow-unpaired"]
+    argv += [arg for name, path in paths.items() for arg in (f"--{name}", str(path))]
+    baseline = tmp_path / "baseline.json"
+    assert cli.main([*argv, "--out", str(baseline)]) == 0
+
+    target, real = paths[flag], getattr(intake_command, reader)
+    original, replacement = target.read_bytes(), other(target)
+    assert replacement != original
+
+    def parse_while_replaced(*args, **kwargs):
+        target.write_bytes(replacement)
+        try:
+            return real(*args, **kwargs)
+        finally:
+            target.write_bytes(original)
+
+    monkeypatch.setattr(intake_command, reader, parse_while_replaced)
+    report = tmp_path / "report.json"
+    capsys.readouterr()
+    assert cli.main([*argv, "--out", str(report)]) == 0
+    assert json.loads(report.read_text()) == json.loads(baseline.read_text())
+
+    # An error from parsing the private copy names the file the caller gave, never the copy.
+    monkeypatch.setattr(intake_command, reader, real)
+    target.write_bytes(b"[\n")
+    assert cli.main(argv) == 2
+    err = capsys.readouterr().err
+    assert str(target) in err and "intake-inputs-" not in err
