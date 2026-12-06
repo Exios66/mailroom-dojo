@@ -180,17 +180,16 @@ def _read_split_files(splits_path: str) -> tuple[str, dict[str, str], frozenset[
 
 def _committed_held_out(arguments: argparse.Namespace) -> frozenset[str]:
     """Every id the committed assignments mark ``heldout`` or retire, refused whatever
-    ``--splits`` says; empty when ``--splits`` is the committed file (its own ids cover them).
-    Read only to refuse those ids; a committed file that cannot be read is a refusal."""
-    committed = arguments.committed_splits
-    if Path(arguments.splits).resolve() == Path(committed).resolve():
-        return frozenset()
+    ``--splits`` says, including a ``--splits`` that is the committed file or a link to it: the
+    retired lists are read beside the resolved committed file, so a link elsewhere cannot leave
+    them out. Read only to refuse those ids; a committed file that cannot be read is a refusal."""
+    committed = Path(arguments.committed_splits).resolve()
     try:
         assignments, retired = fitting.read_splits(committed)
     except (ConfigError, OSError) as error:
         raise ConfigError(
             "cannot check the committed held-out assignments, so another --splits file is refused",
-            path=str(committed),
+            path=str(arguments.committed_splits),
         ) from error
     return held_out_ids(assignments, retired)
 

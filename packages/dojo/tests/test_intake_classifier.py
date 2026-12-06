@@ -1084,3 +1084,35 @@ def test_out_through_a_link_named_like_a_retired_list_is_refused(tmp_path, capsy
     argv[argv.index(str(splits))] = str(elsewhere / "assignments.jsonl")
     assert cli.main([*argv, "--out", str(elsewhere / "model-retired.ids")]) == 2
     assert "retired list" in capsys.readouterr().err
+
+
+def test_a_linked_splits_file_still_refuses_the_committed_retired_list(tmp_path, capsys, monkeypatch) -> None:
+    """Regression (#88 CodeRabbit, second pass): a --splits that resolved to the committed file
+    skipped the committed check, but its retired lists were read beside the path as given, so a
+    link to the committed file from another folder dropped the committed retired list. A link
+    as the committed path itself is read beside the file it resolves to."""
+    committed_folder = tmp_path / "committed"
+    committed_folder.mkdir()
+    docs, committed, assignments = _write_inputs(committed_folder)
+    retired_pool = next(doc_id for doc_id, s in assignments.items() if s == "pool")
+    (committed_folder / "heldout-retired.ids").write_text(f"# retired\n{retired_pool}\n", encoding="utf-8")
+    monkeypatch.setattr(cli, "DEFAULT_SPLITS", str(committed))
+    linked = tmp_path / "linked"
+    linked.mkdir()
+    (linked / "assignments.jsonl").symlink_to(committed)
+    out = tmp_path / "model.json"
+    argv = ["intake-classifier", "train", "--docs", str(docs), "--splits", str(linked / "assignments.jsonl")]
+    capsys.readouterr()
+    assert cli.main([*argv, "--out", str(out), "--settings", str(CONFIG)]) == 2
+    err = capsys.readouterr().err
+    assert "--docs names 1 held-out" in err and retired_pool not in err
+    assert not out.exists()
+    # The committed path itself a link: its lists are read beside the file it resolves to.
+    monkeypatch.setattr(cli, "DEFAULT_SPLITS", str(linked / "assignments.jsonl"))
+    other = tmp_path / "other"
+    other.mkdir()
+    (other / "assignments.jsonl").write_bytes(committed.read_bytes())
+    argv[argv.index("--splits") + 1] = str(other / "assignments.jsonl")
+    assert cli.main([*argv, "--out", str(out), "--settings", str(CONFIG)]) == 2
+    assert "--docs names 1 held-out" in capsys.readouterr().err
+    assert not out.exists()
