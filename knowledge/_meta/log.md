@@ -357,3 +357,15 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   merged, the PR is retargeted to `main` and `main` is merged into its branch. The other rows
   were not re-checked in this merge. `make wiki-check` result is in #98's evidence. Then #89
   merged (`78f5dc7`): its row gone too.
+
+## [2026-12-06] ingest | main after #100, #73, #99, #95, #89, #98 and #88
+
+- Ref `main` at `94be7f7` (`git fetch origin main`, then `make wiki`; a second `make wiki` left
+  `git status --short` empty).
+- `make wiki`: source pages for ADR-0024, the `2026-12-05` field evidence, schema calibration and
+  label EDA reports and the notebooks READMEs (#78, #90, #74); [[pkg-dojo]] lists the
+  `intake_classifier` subpackage (#88).
+- [[syn-work-in-progress]]: rows for #88 (merged) and #87 (closed unmerged) gone; rows for #101,
+  #103 to #107 added; #17, #80 and #86 heads updated, from GitHub at about 07:25 UTC;
+  `git merge-tree` against `94be7f7`: #82 conflicts, the rest merge cleanly. Found by
+  `make docs-sync DOCS_SYNC_ARGS=--github` (12 findings before, on the branch that adds it).
