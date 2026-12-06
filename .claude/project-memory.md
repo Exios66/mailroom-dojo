@@ -26,9 +26,17 @@ tracker (#25), and feed the results into the core entity extraction schema desig
   `docs/adr/README.md`). Take the next ADR number free across every branch, not only `main`.
 - **Parallel agents work here.** Check open PRs, drafts included, before you start and again
   before you push (`.claude/rules/parallel-work.md`).
+- **No session link and no Claude Code footer anywhere public, ever** (owner, 2026-12-06, in a
+  work thread, after the tool footer appeared on #21 and #25): this outranks ADR-0021's
+  tolerance of the PR-description footer and the rules' fallback of writing a tracker body and
+  asking the owner to delete the footer. A cloud session writes no PR, issue body or comment
+  through the GitHub tools, since each such write gets the footer appended server side. It
+  pushes clean branches and hands the owner the PR title, body and tracker text to paste. The
+  rules (`pr-flow.md` step 0, `roadmap-trackers.md`, `promotion-flow.md`) still describe the
+  old fallback until a governance PR brings them in line.
 - **Progress goes on the roadmap tracking issues** (#21 schemas, #25 labels, #37 MCP gateway,
-  #52 Dojo refactor, #70 agent development loop), by editing the body (`.claude/rules/roadmap-trackers.md`). The tool
-  footer a body write leaves is handled as that rule says (see "Gotchas").
+  #52 Dojo refactor, #70 agent development loop), in the body (`.claude/rules/roadmap-trackers.md`);
+  from a cloud session, as text the owner pastes (the ruling above).
 - **Hand-write every squash message** (title ending in `(#N)`, a short body); never take
   GitHub's default. Squash is the rule today; merge commits come only with the promotion
   pipeline, after PR #63 merges and the owner's cutover creates `develop` (see "In flight").
