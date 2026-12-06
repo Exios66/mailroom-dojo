@@ -72,7 +72,8 @@ class PinMismatchError(ScoreRunRefused):
 
 class ContractRunRefused(ScoreRunRefused):
     """The stage contract refused the run: under ``contract_policy="refuse"`` an ``error`` rule failed
-    (code ``contract_failed``), or the contract cannot be applied to this run (code
+    (code ``contract_failed``), a run-scope ``error`` rule failed on the run itself under either
+    policy (code ``run_contract_failed``), or the contract cannot be applied to this run (code
     ``contract_error``: another origin, a vocabulary not supplied)."""
 
     code = "contract_failed"

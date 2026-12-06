@@ -15,9 +15,9 @@ JSON form of the run header and its **sealed** events, and applies the policy:
 
 With no contract, the scorecard says "contracts not checked".
 
-This branch carries the M1 checker only (scopes ``event`` and ``document``). The run-scope
-rules of #96 are not here yet; when #96 is merged in, a failed run-scope ``error`` rule
-refuses the run under both policies, because no document can be scored apart from it.
+A failed run-scope ``error`` rule (a failure on the run itself, ``ContractReport.run_errors``,
+#96; for example an empty run in ``legacy`` v2) refuses the run under both policies, code
+``run_contract_failed``: no document can be left out to keep the rest honest.
 """
 
 from __future__ import annotations
@@ -142,6 +142,13 @@ def gate_run(
             f"contract {contract.lineage} v{contract.version} cannot check run {header.run_id!r}: {exc}",
             code="contract_error",
         ) from None
+    run_errors = report.run_errors()
+    if run_errors:
+        raise ContractRunRefused(
+            f"run {header.run_id!r} fails run-scope rules of contract {report.lineage} v{report.version}: "
+            f"{', '.join(sorted(run_errors))}",
+            code="run_contract_failed",
+        )
     if policy == "refuse" and not report.ok:
         failed = sorted(r.rule_id for r in report.results if r.severity == "error" and r.failed)
         raise ContractRunRefused(

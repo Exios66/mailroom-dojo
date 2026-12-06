@@ -3,7 +3,7 @@
 Every run here is synthetic and built under ``tmp_path`` through the record package's own
 public writer (``EventLog.create_run``, ``open_writer().append``, ``BlobStore.put``,
 ``seal_run``), in the shape the record importer gives a sandbox run, so the legacy stage
-contract (``config/contracts/stages/legacy/v1.yaml``) applies. No model call, no network.
+contract (``config/contracts/stages/legacy/v2.yaml``) applies. No model call, no network.
 
 The base run has three documents of one class, scored on three exact-match fields (two
 ``id`` fields and a closed ``label`` field, each scoring 0 or 1), each field labelled with
@@ -48,7 +48,7 @@ from mailroom_record import BlobStore, EventLog, Run, pack_run, prune_run, seal_
 from mailroom_record.hashing import canonical_json as record_canonical_json
 from mailroom_record.models import event_hash as record_event_hash
 
-CONTRACT_PATH = REPOSITORY_ROOT / "config" / "contracts" / "stages" / "legacy" / "v1.yaml"
+CONTRACT_PATH = REPOSITORY_ROOT / "config" / "contracts" / "stages" / "legacy" / "v2.yaml"
 VOCABULARIES = {"review_causes": ["low_confidence"]}
 RUN_ID = "synthetic-run-1"
 TS = "2026-12-01T00:00:00Z"
@@ -195,16 +195,16 @@ def build_run(root: Path, specs: list[DocSpec], *, seal: bool = True) -> Store:
             origin="imported_sandbox",
             policy_name=None,
             policy_hash=None,
-            prompt_set=None,
-            prompt_hashes={},
-            agent_models={},
-            code_version=None,
+            prompt_set="deploy_v1",
+            prompt_hashes={"extractor": "e" * 64},
+            agent_models={"extractor": "synthetic-model"},
+            code_version="0000000",
             label_snapshot_ids=[SNAPSHOT],
             document_ids=sorted(spec.doc_id for spec in specs),
             caps={},
-            signed_by=None,
+            signed_by="XX",
             created_at=TS,
-            source={},
+            source={"spec_hash": "f" * 64},
         )
     )
     with log.open_writer(RUN_ID, "w0") as writer:
@@ -297,7 +297,7 @@ def score(store: Store, labels: Labels | None = None, **overrides: Any):
     """Open the store's run read only and score it with the legacy contract (overridable)."""
     kwargs: dict[str, Any] = {
         "pins": RunPins(
-            snapshot_id=SNAPSHOT, manifest_hash=MANIFEST, contract_lineage="legacy", contract_version=1
+            snapshot_id=SNAPSHOT, manifest_hash=MANIFEST, contract_lineage="legacy", contract_version=2
         ),
         "contract": load_contract(CONTRACT_PATH),
         "vocabularies": VOCABULARIES,
@@ -499,7 +499,7 @@ REFUSALS = [
     pytest.param(
         {},
         None,
-        {"pins": RunPins(snapshot_id=SNAPSHOT, contract_lineage="legacy", contract_version=2)},
+        {"pins": RunPins(snapshot_id=SNAPSHOT, contract_lineage="legacy", contract_version=1)},
         PinMismatchError,
         "pin_mismatch",
         id="contract-pin",
@@ -903,3 +903,18 @@ def test_contract_policy_tuple_matches_the_policy_type():
     from mailroom_dojo.runs.contracts_gate import CONTRACT_POLICIES, ContractPolicy
 
     assert get_args(ContractPolicy) == CONTRACT_POLICIES
+
+
+@pytest.mark.parametrize("policy", ["exclude", "refuse"])
+def test_a_failed_run_scope_error_rule_refuses_the_run_under_either_policy(tmp_path, policy):
+    """A run-scope error rule that fails on the run itself (legacy v2 ``S0.run_has_documents``:
+    a run with no documents) has no document to leave out, so the gate refuses the run under
+    both policies (#96, ``ContractReport.run_errors``) instead of scoring it as clean."""
+    from mailroom_dojo.runs.contracts_gate import gate_run
+
+    store = build_run(tmp_path, [A])
+    header = open_sealed_run(store.log, store.blobs, RUN_ID).header.model_copy(update={"document_ids": []})
+    with pytest.raises(ContractRunRefused) as raised:
+        gate_run(load_contract(CONTRACT_PATH), header, [], policy=policy, vocabularies=VOCABULARIES)
+    assert raised.value.code == "run_contract_failed", str(raised.value)
+    assert "S0.run_has_documents" in str(raised.value)

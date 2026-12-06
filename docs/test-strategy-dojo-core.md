@@ -469,7 +469,7 @@ Mutations after the final pre-PR review of PR #89, each restored (the first thre
 
 `test_score_run.py` builds every run under `tmp_path` through the record package's public
 writer (`EventLog.create_run`, `open_writer().append`, `BlobStore.put`, `seal_run`), in the
-importer's shape, and scores it with the legacy stage contract v1. No model call, no network.
+importer's shape, and scores it with the legacy stage contract v2. No model call, no network.
 
 | Claim | Test |
 |:---|:---|
@@ -480,6 +480,7 @@ importer's shape, and scores it with the legacy stage contract v1. No model call
 | Only the sealed prefix is scored | `test_events_appended_after_the_seal_do_not_change_the_scorecard`: an all-wrong item event after the seal changes no byte; the reader notes one unsealed event |
 | The Dojo writes nothing to the record | `test_scoring_writes_nothing_to_the_store` (every file's path, size and sha256 unchanged) and `test_boundaries.py::test_no_module_names_a_record_write_api` (no write API named; only `runs/record_reader.py` imports `mailroom_record`), with a planted positive control |
 | One input, one byte string; every input is hashed | `test_label_order_does_not_change_the_scorecard_bytes`; `test_each_input_is_in_the_inputs_hash` (profile, metric table, snapshot) |
+| A failed run-scope error rule refuses the run under either policy (#96) | `test_a_failed_run_scope_error_rule_refuses_the_run_under_either_policy` (an empty run fails `S0.run_has_documents`; mutation: the `run_errors` refusal skipped, both cases red) |
 | Every document is in exactly one bucket | `test_every_document_lands_in_exactly_one_bucket` (eight documents, one per bucket; zero buckets score 0); `test_document_counts_refuse_buckets_that_do_not_sum_to_the_run` |
 | The class-tier decision is one constant | `test_class_rows_are_computed_once_the_class_label_tier_is_set`: accuracy 0.6667, F1 0.8 on the trusted slice |
 
