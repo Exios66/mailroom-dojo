@@ -327,6 +327,22 @@ def test_git_grep_exit_1_with_diagnostics_fails(repo: Repo, tmp_path: Path) -> N
 SCAN_FAIL = "SCAN" + "FAIL-MARKER"
 
 
+def python_tool(path: Path, source: str) -> None:
+    """Make ``path`` an executable that runs ``source`` on this test's interpreter.
+
+    Never ``#!/usr/bin/env python3``: on CircleCI that resolves a pyenv shim that runs ``grep``.
+    Never ``#!<sys.executable>`` either: the kernel ends a ``#!`` path at its first space. So a
+    ``/bin/sh`` wrapper execs the quoted ``sys.executable`` (read at call time) on the script.
+    """
+    script = path.with_name(f"{path.name}-tool.py")
+    script.write_text(source, encoding="utf-8")
+    path.write_text(
+        f'#!/bin/sh\nexec {shlex.quote(sys.executable)} {shlex.quote(str(script))} "$@"\n',
+        encoding="utf-8",
+    )
+    path.chmod(path.stat().st_mode | stat.S_IXUSR)
+
+
 def fake_grep(tmp_path: Path) -> dict[str, str]:
     """A ``grep`` first on PATH that exits 2 when its input holds SCAN_FAIL, else is real."""
     real_grep = shutil.which("grep")
@@ -334,16 +350,14 @@ def fake_grep(tmp_path: Path) -> dict[str, str]:
     bin_dir = tmp_path / "grepbin"
     bin_dir.mkdir()
     fake = bin_dir / "grep"
-    fake.write_text(
-        f"#!{sys.executable}\n"  # never python3 from PATH: a pyenv shim there runs grep
+    python_tool(
+        fake,
         "import subprocess, sys\n"
         "data = sys.stdin.buffer.read()\n"
         f"if {SCAN_FAIL.encode()!r} in data:\n"
         "    sys.exit(2)\n"
         f"sys.exit(subprocess.run([{real_grep!r}, *sys.argv[1:]], input=data).returncode)\n",
-        encoding="utf-8",
     )
-    fake.chmod(fake.stat().st_mode | stat.S_IXUSR)
     return {"PATH": f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"}
 
 
@@ -394,6 +408,35 @@ def test_fake_tools_never_resolve_python_through_path(
     assert (found.returncode, found.stdout) == (0, "x\n")
     assert served.returncode == 0 and json.loads(served.stdout)["title"] == "t"
     assert not marker.exists(), "a fake tool started python3 from PATH"
+
+
+def test_fake_tools_start_when_the_interpreter_path_has_a_space(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression (#107 review): the kernel ends a ``#!`` interpreter path at its first space,
+    so a fake started by ``#!<sys.executable>`` could not start from a checkout under a
+    folder with a space in its name."""
+    spaced = tmp_path / "py with space"
+    spaced.mkdir()
+    (spaced / "python").symlink_to(sys.executable)
+    monkeypatch.setattr(sys, "executable", str(spaced / "python"))
+    (tmp_path / "g").mkdir()
+    (tmp_path / "c").mkdir()
+    grep_env = {**os.environ, **fake_grep(tmp_path / "g")}
+    curl_env = {**os.environ, **stub_curl(tmp_path / "c", {"7": {"title": "t", "body": ""}})}
+    grep = shutil.which("grep", path=grep_env["PATH"])
+    curl = shutil.which("curl", path=curl_env["PATH"])
+    assert grep and curl
+    found = subprocess.run([grep, "x"], input="x\n", env=grep_env, capture_output=True, text=True, timeout=60)
+    served = subprocess.run(
+        [curl, "https://api.github.com/repos/o/r/pulls/7"],
+        env=curl_env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert (found.returncode, found.stdout) == (0, "x\n"), found.stderr
+    assert served.returncode == 0 and json.loads(served.stdout)["title"] == "t", served.stderr
 
 
 def test_grep_error_on_a_commit_message_fails_and_names_the_commit(repo: Repo, tmp_path: Path) -> None:
@@ -467,8 +510,8 @@ def stub_curl(tmp_path: Path, responses: dict[str, object]) -> dict[str, str]:
     data.write_text(json.dumps(responses), encoding="utf-8")
     calls = tmp_path / "curl-calls.jsonl"
     fake = bin_dir / "curl"
-    fake.write_text(
-        f"#!{sys.executable}\n"  # never python3 from PATH: a pyenv shim there runs grep
+    python_tool(
+        fake,
         "import json, sys\n"
         f"responses = json.load(open({str(data)!r}, encoding='utf-8'))\n"
         "args = sys.argv[1:]\n"
@@ -482,9 +525,7 @@ def stub_curl(tmp_path: Path, responses: dict[str, object]) -> dict[str, str]:
         "if body is None:\n"
         "    sys.exit(22)\n"
         "print(body if isinstance(body, str) else json.dumps(body))\n",
-        encoding="utf-8",
     )
-    fake.chmod(fake.stat().st_mode | stat.S_IXUSR)
     return {"PATH": f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"}
 
 
