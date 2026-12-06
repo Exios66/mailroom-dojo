@@ -15,7 +15,7 @@ repo_path: docs/adr/0003-content-addressed-blobs-with-tombstones.md
 
 # ADR-0003: Content-addressed blobs with tombstones
 
-Repository path: `docs/adr/0003-content-addressed-blobs-with-tombstones.md` (at `e58e3018`).
+Repository path: `docs/adr/0003-content-addressed-blobs-with-tombstones.md` (at `94be7f7b`).
 
 Status line: Accepted
 
