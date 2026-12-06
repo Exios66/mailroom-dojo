@@ -430,7 +430,8 @@ class IntakeClassifier:
 def train_classifier(
     texts: Sequence[str], labels: Sequence[str], settings: ClassifierSettings
 ) -> IntakeClassifier:
-    """Train on ``texts`` with their ``labels`` (two or more distinct labels).
+    """Train on ``texts`` with their ``labels`` (two or more distinct labels, all class tokens or
+    all ``class/subclass`` labels, as :meth:`IntakeClassifier.from_dict` requires).
 
     The vocabulary and document frequencies come from these texts only. The temperature is
     fitted on out-of-fold logits: each document is scored by a model whose vocabulary, IDF and
@@ -440,6 +441,7 @@ def train_classifier(
     if len(texts) != len(labels):
         raise ValueError("texts and labels must have the same length")
     names = tuple(sorted(set(labels)))
+    _refuse_labels(names)  # the labels the model file's reader accepts, so the file reads back
     if len(names) < 2:
         raise ValueError("training needs two or more distinct labels")
     if len(texts) < settings.folds:

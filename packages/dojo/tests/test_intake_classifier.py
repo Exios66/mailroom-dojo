@@ -209,8 +209,16 @@ def test_refuses_a_model_file_that_does_not_fit(change, message) -> None:
             replace(FAST, temperature_low=1e-320, temperature_high=2e-320),
             "no temperature",
         ),
+        # Regression (#88 CodeRabbit, second pass): the trainer kept mixed class and subclass
+        # labels, and wrote a model its own reader refuses.
+        (
+            _corpus(30, seed=6)[0],
+            ["contract/lease" if label == "contract" else label for label in _corpus(30, seed=6)[1]],
+            FAST,
+            "mix class and subclass",
+        ),
     ],
-    ids=["one-label", "lengths", "too-few", "diverges", "no-finite-temperature"],
+    ids=["one-label", "lengths", "too-few", "diverges", "no-finite-temperature", "mixed-levels"],
 )
 def test_refuses_training_it_cannot_do(texts, labels, settings, message) -> None:
     with pytest.raises(ValueError, match=message) as refused:
