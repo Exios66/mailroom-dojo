@@ -2,7 +2,7 @@
 title: 'Project 5: the engine'
 type: source
 created: '2026-12-04'
-updated: '2026-12-04'
+updated: '2026-12-05'
 status: draft
 author: llm
 generated: true
@@ -52,7 +52,7 @@ relations:
 
 # Project 5: the engine
 
-Repository path: `docs/plans/2026-12-02-engine-plan.md` (at `bb8414b`).
+Repository path: `docs/plans/2026-12-02-engine-plan.md` (at `e58e3018`).
 
 First paragraph: **Decision records:** ADR-0013, ADR-0014.
 

@@ -15,7 +15,7 @@ repo_path: docs/handoff/2026-12-04-schema-lineages.md
 
 # Hand-off: schema lineages (gold gate plan, step G2)
 
-Repository path: `docs/handoff/2026-12-04-schema-lineages.md` (at `bb8414b`).
+Repository path: `docs/handoff/2026-12-04-schema-lineages.md` (at `e58e3018`).
 
 First paragraph: Branch `claude/project-thread-tujkjj`, built on `claude/gallant-knuth-pt23ag` (core plan steps 0.1 to 2 and G1). Plan: `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-plan.md`, step G2.
 
