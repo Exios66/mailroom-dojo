@@ -460,6 +460,17 @@ def _config_with(tmp_path: Path, name: str, change: Callable[[dict], object]) ->
         (_config_edit(lambda d: d["check"].update(min_confidence=10**400)), "min_confidence"),
         (_config_edit(lambda d: d["check"].update(min_confidence=math.nan)), "min_confidence"),
         (_config_edit(lambda d: d["training"].update(learning_rate=10**400)), "learning_rate"),
+        # Regression (#88 CodeRabbit, fourth pass): a huge min_word_length passed validation, then
+        # the word pattern raised OverflowError in training, a traceback, not exit 2. A word
+        # longer than the text read is refused, and so is one above the regex repeat limit.
+        (
+            _config_edit(lambda d: d["training"].update(min_word_length=d["training"]["max_chars"] + 1)),
+            "min_word_length",
+        ),
+        (
+            _config_edit(lambda d: d["training"].update(max_chars=4294967295, min_word_length=4294967295)),
+            "min_word_length",
+        ),
     ],
     ids=[
         "schema",
@@ -474,6 +485,8 @@ def _config_with(tmp_path: Path, name: str, change: Callable[[dict], object]) ->
         "floor-huge-int",
         "floor-nan",
         "setting-huge-int",
+        "word-longer-than-read",
+        "word-over-pattern-limit",
     ],
 )
 def test_the_config_refuses_a_missing_unknown_or_bad_value(tmp_path, edit, message) -> None:

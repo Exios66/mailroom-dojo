@@ -96,6 +96,12 @@ class ClassifierSettings:
                 raise ValueError(f"{name} must be a positive integer")
         if isinstance(self.seed, bool) or not isinstance(self.seed, int) or self.seed < 0:
             raise ValueError("seed must be a whole number, zero or more")
+        if self.min_word_length > self.max_chars:
+            raise ValueError("min_word_length must be no larger than max_chars")
+        try:
+            _word_pattern(self.min_word_length)
+        except OverflowError as error:  # above the regex engine's repeat limit
+            raise ValueError("min_word_length is too large for the word pattern") from error
         if self.folds < 2:
             raise ValueError("folds must be at least 2")
         if self.temperature_points < 2:
@@ -132,10 +138,16 @@ class Prediction:
         return any(name == label for name, _ in self.ranked[:k])
 
 
+def _word_pattern(min_word_length: int) -> re.Pattern[str]:
+    """The pattern of a word of at least ``min_word_length`` letters. A length above the regex
+    engine's repeat limit raises ``OverflowError``; :class:`ClassifierSettings` refuses it first."""
+    return re.compile(f"[a-z]{{{min_word_length},}}")
+
+
 def tokenize(text: str, max_chars: int, min_word_length: int) -> list[str]:
     """The lowercase words of at least ``min_word_length`` letters in the first ``max_chars``
     characters."""
-    return re.findall(f"[a-z]{{{min_word_length},}}", text[:max_chars].lower())
+    return _word_pattern(min_word_length).findall(text[:max_chars].lower())
 
 
 def _softmax(scores: np.ndarray) -> np.ndarray:
