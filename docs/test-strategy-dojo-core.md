@@ -347,7 +347,7 @@ class, never dataset text).
 | A model file that does not fit is refused, naming the field and never its value (an integer too large for a float in a coefficient or a setting included); the model records its training input hashes; labels that mix levels or lack their level's shape are refused; so is a `class_weight` missing, not a map, of another value than `none` or `balanced`, or naming another level than the model's; a v1 model file, trained before class weights, is refused by its schema (the model file is `mailroom-dojo/intake-classifier/v2`), not as malformed settings | `test_refuses_a_model_file_that_does_not_fit` (30 cases), `test_training_is_deterministic_and_the_model_file_round_trips` |
 | The out-of-fold accuracy carries its Wilson interval and count | `test_out_of_fold_accuracy_carries_its_wilson_interval_and_count`, and the train print in the command test |
 | The settings file, not the code, decides the word length and the temperature grid | `test_min_word_length_from_the_settings_decides_the_vocabulary`, `test_the_temperature_grid_comes_from_the_settings` |
-| The committed config loads; a missing, unknown or bad value is refused (a NaN floor, an integer too large for a float, and a `min_word_length` above `max_chars` or the regex repeat limit included, and a `class_weight` that leaves out a level, names an unknown one, holds another value or is not a map), and invalid YAML by file and line, never the loader's text | `test_the_committed_config_sets_every_setting_and_flags_every_disagreement`, `test_the_config_refuses_a_missing_unknown_or_bad_value` (18 cases, editing parsed keys so they hold whatever the tuned values are) |
+| The committed config loads; a missing, unknown or bad value is refused (a NaN floor, an integer too large for a float, and a `min_word_length` above `max_chars` or the regex repeat limit included, and a `class_weight` that leaves out a level, names an unknown one, holds another value or is not a map), a config of the old shape (schema v1, no `class_weight`) by its schema (the config is `mailroom-dojo/intake-classifier-config/v2`), and invalid YAML by file and line, never the loader's text | `test_the_committed_config_sets_every_setting_and_flags_every_disagreement`, `test_the_config_refuses_a_missing_unknown_or_bad_value` (19 cases, editing parsed keys so they hold whatever the tuned values are) |
 | The command trains with the config's settings, takes its floor from the config unless `--min-confidence` overrides it, and hashes the config into each report | `test_command_trains_diagnoses_and_cross_checks_without_printing_document_text` |
 | Training it cannot do is refused, a diverging fit, a grid with no finite loss, labels mixing class and subclass levels and a `class_weight` that sets nothing for the labels' level by name | `test_refuses_training_it_cannot_do` (7 cases) |
 | Diagnostics count hits, unseen labels (with the seen-label accuracy's support and interval), groups and confusions (capped), with the raw and calibrated Brier scores; an unseen truth is never a hit | `test_diagnostics_count_hits_unseen_labels_groups_and_confusions` |
@@ -439,7 +439,14 @@ or as any mutable form, fails the import-time `replace` of the committed setting
 file goes red at collection; dropping the sort turns the hashable-settings test red.
 The model file's schema id moved to `mailroom-dojo/intake-classifier/v2`: with it left at v1, a
 v1 file without `class_weight` was refused as "malformed: settings", and the model-file
-`schema-v1` case went red.
+`schema-v1` case went red. The config's schema id moved to
+`mailroom-dojo/intake-classifier-config/v2` (#103 CodeAnt): with it left at v1 in the reader
+and the config, an old-shape config was refused for its missing key, not its schema, and the
+config `old-v1-shape` case went red. How these runs were made, so they can be rerun: one
+scratch script replaces one exact source string per mutation, runs
+`PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest packages/dojo/tests/test_intake_classifier.py -q -p no:cacheprovider`,
+and restores the file. Keep the bytecode setting: a mutation and its restore in the same
+second, at the same size, can leave a stale `.pyc` that Python still trusts.
 
 ## G3b: label tier slices in the metric table
 
