@@ -51,7 +51,7 @@ from their titles and bases only.
 |:--|:--|:--|:--|
 | #104 (draft) | `claude/zealous-euler-i86qh0` (`81bdd42`) | Synthetic claims source (`ideal-claims-machine`): the design `docs/plans/2026-12-06-synthetic-claims-source-design.md`, ADR-0027 (owner rulings 2026-12-06) and step S1, the Hub layer v2 with `source_corpus`, `group_role` and `matter_id` on the corpus index | Its review is done; the owner's merge go-ahead; merges cleanly at `94be7f7` |
 | #105 (draft, stacked on #104) | `claude/zealous-euler-i86qh0-s2-document-roles` (`fa3b576`) | Step S2: `config/clients/mailroom-dataset/document-roles.yaml`, `mailroom_labels.document_roles`, the `unknown_group_role` and `package_beside_its_documents` checks, `--document-roles`; the design's sections 3.8 to 3.10 (Hub header re-pin R0, the larger corpus S9 and S10, the correspondence swap S11) | #104 merging first, then a retarget to `main`; its own reviews |
-| #NNN (draft, stacked on #105) | `claude/dfe-adr-design` | Digital Forensics Expert, step DFE-1: ADR-0028 (proposed: a toggled expert, off by default, that adds attachment triage, archive packages and the `other` bin to the claim pipeline and never changes ADR-0027's scoring) and the design `docs/plans/2026-12-06-digital-forensics-expert-design.md` (steps DFE-2 to DFE-6 on S2 to S10 and #106; the generator's role tokens beyond `document-roles.yaml`) | #104 and #105 merging first, then a retarget to `main`; the owner's ruling on ADR-0028 |
+| #109 (draft, stacked on #105) | `claude/dfe-adr-design` (`f2ab84f`, then this row's commit) | Digital Forensics Expert, step DFE-1: ADR-0028 (proposed: a toggled expert, off by default, that adds attachment triage, archive packages and the `other` bin to the claim pipeline and never changes ADR-0027's scoring) and the design `docs/plans/2026-12-06-digital-forensics-expert-design.md` (steps DFE-2 to DFE-6 on S2 to S10 and #106; the generator's role tokens beyond `document-roles.yaml`) | #104 and #105 merging first, then a retarget to `main`; the owner's ruling on ADR-0028 |
 | #108 (draft) | `claude/docs-sync-179653165118483` (`0216cb9`) | Scripts: `make docs-sync` keeps the wiki, changelog and docs in step | Its reviews and the owner's merge go-ahead |
 | #107 (draft) | `claude/governance-fake-tool-python-17965410761901` (`35d35ce`) | Governance: the guard tests' fake tools start on the test's Python | Its reviews and the owner's merge go-ahead |
 | #106 (draft) | `claude/project-thread-sjjltr` (`3ed8ba3`) | Dojo: `score_run` scores a whole sealed run from the record into a hashed scorecard (part of #52; closes #48 on merge) | Its reviews and the owner's merge go-ahead |
@@ -87,7 +87,7 @@ ADR numbers: 0013 and 0014 (#16), 0018 and 0019 (#32), 0021 (#63), 0023 (#73), 0
 - **#17:** one new source page for the gateway design.
 - **#104 (`claude/zealous-euler-i86qh0`):** source pages for ADR-0027 and the synthetic claims source
   design; [[syn-core-extraction-schemas]] gains the synthetic source and its steps S2 to S8.
-- **`claude/dfe-adr-design` (DFE-1):** source pages for ADR-0028 and the Digital Forensics Expert design.
+- **#109 (`claude/dfe-adr-design`, DFE-1):** source pages for ADR-0028 and the Digital Forensics Expert design.
 - **#78 (merged, `463aea1`):** [[syn-core-extraction-schemas]] moved the Task 0 rules,
   reports and lineages to `main` by hand; the source pages for `field-evidence-2026-12-05` and
   `schema-calibration-2026-12-05` wait for the next ingest (`make wiki`).
