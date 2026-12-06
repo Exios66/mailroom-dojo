@@ -364,6 +364,7 @@ class, never dataset text).
 | A bad input is named | `test_command_names_the_bad_input` (3 cases) |
 | A model trained under other split assignments is refused | `test_command_refuses_a_model_trained_under_other_split_assignments` |
 | An input that changes while it is read is refused, in training and in the checks | `test_command_refuses_an_input_that_changes_while_it_is_read` |
+| An input removed before the final check is refused the same way (exit 2, no path in the message), not a raw file error | `test_command_refuses_an_input_deleted_while_it_is_read` |
 | A malformed model file's keys never reach the error text | `test_command_never_prints_a_key_from_a_malformed_model_file` |
 
 Mutations shown to turn a test red (2026-12-05): fitting the temperature on in-sample logits

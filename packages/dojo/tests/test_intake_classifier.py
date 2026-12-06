@@ -993,6 +993,26 @@ def test_command_refuses_an_input_that_changes_while_it_is_read(tmp_path, capsys
     assert not second.exists()
 
 
+def test_command_refuses_an_input_deleted_while_it_is_read(tmp_path, capsys, monkeypatch) -> None:
+    """Regression (#88 review): an input removed before the final check made the re-hash raise
+    FileNotFoundError, a traceback instead of the usual refusal with exit 2."""
+    docs, splits, _ = _write_inputs(tmp_path)
+    original_documents = intake_command.read_documents
+
+    def read_documents_then_delete(path, assignments, retired):
+        documents = original_documents(path, assignments, retired)
+        docs.unlink()
+        return documents
+
+    monkeypatch.setattr(intake_command, "read_documents", read_documents_then_delete)
+    out = tmp_path / "model.json"
+    train = ["intake-classifier", "train", "--docs", str(docs), "--splits", str(splits), "--out", str(out)]
+    capsys.readouterr()
+    assert cli.main([*train, "--settings", str(CONFIG)]) == 2
+    assert "changed while" in capsys.readouterr().err
+    assert not out.exists()
+
+
 @pytest.mark.parametrize(
     "change",
     [

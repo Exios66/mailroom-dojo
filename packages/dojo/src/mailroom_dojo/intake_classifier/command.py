@@ -230,8 +230,13 @@ def _load_model(path: str | Path) -> IntakeClassifier:
 
 def _unchanged(arguments: argparse.Namespace, before: dict[str, str]) -> None:
     """Refuse when an input's bytes changed since they were read: the run used the bytes its
-    hashes name, but a file that no longer holds them would not reproduce it."""
-    if _inputs(arguments) != before:
+    hashes name, but a file that no longer holds them would not reproduce it. A file that can no
+    longer be read (removed or locked since) is a change too."""
+    try:
+        now = _inputs(arguments)
+    except (ConfigError, OSError) as error:
+        raise ConfigError("an input changed while it was read; run again") from error
+    if now != before:
         raise ConfigError("an input changed while it was read; run again")
 
 
