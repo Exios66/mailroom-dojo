@@ -509,10 +509,19 @@ def _families(
                 seen[m] = name
         if len(set(members)) != len(members):
             problems.append(f"{fwhere}.members: lists a subclass twice")
+        elif len(members) < 2:
+            # one member always meets the quorum, so its fields would skip the subclass-add bar
+            problems.append(f"{fwhere}.members: a family needs at least two members")
         if not _one_line(body["reason"]):
             problems.append(f"{fwhere}.reason: must be one non-empty line")
         rulings: dict[str, tuple[str, str]] = {}
-        for i, r in enumerate(body.get("rulings") or []):
+        raw_rulings = body.get("rulings")
+        if raw_rulings is None:  # absent or an empty YAML key: no rulings
+            raw_rulings = []
+        if not isinstance(raw_rulings, list):
+            problems.append(f"{fwhere}.rulings: must be a list")
+            raw_rulings = []
+        for i, r in enumerate(raw_rulings):
             if not isinstance(r, dict) or set(r) != {"field", "date", "ruling"}:
                 problems.append(f"{fwhere}.rulings[{i}]: must be exactly {{field, date, ruling}}")
                 continue
@@ -955,7 +964,13 @@ def derive_family(inputs: DerivationInputs, core: DerivedCore, family: str) -> D
         entries.append(
             FamilyEntry(
                 meta=meta,
-                numbers=family_numbers(meta, row["by_subclass"], members, others),
+                numbers=family_numbers(
+                    meta,
+                    row["by_subclass"],
+                    members,
+                    others,
+                    pooled_exclude_sets=pooled_exclude_sets_of(inputs),
+                ),
                 evidence_failing=tuple(
                     family_evidence(
                         meta, row["by_subclass"], members, inputs.evidence_rules, inputs.contracts

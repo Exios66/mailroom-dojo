@@ -15,7 +15,7 @@ import yaml
 from hypothesis import given
 from hypothesis import strategies as st
 
-from mailroom_labels.contracts import load_contracts, missing_contracts, parse_contracts
+from mailroom_labels.contracts import load_contracts, missing_contracts, parse_contracts, uncovered_fields
 from mailroom_labels.errors import ConfigError
 from mailroom_labels.evidence_rules import load_contract_scales, load_evidence_rules
 from mailroom_labels.profile import ClientProfile, load_profile
@@ -128,8 +128,9 @@ def problems_of(raw: Any, profile: ClientProfile) -> list[str]:
 def test_the_committed_contracts_load_against_the_profile(committed_profile: ClientProfile) -> None:
     contracts = load_contracts(CONTRACTS_FILE, committed_profile)
     assert contracts.status == "provisional"
-    assert len(contracts.contracts) == 45
+    assert len(contracts.contracts) == 46
     assert "corporate_record.instrument_kind" not in contracts.contracts
+    assert set(contracts.withheld) == {"corporate_record.instrument_kind"}  # owner ruling 4, 2026-12-04
     for c in contracts.contracts.values():
         assert c.type == committed_profile.classes[c.doc_class].fields[c.field].type, c.key
         assert c.lessons, c.key
@@ -138,14 +139,15 @@ def test_the_committed_contracts_load_against_the_profile(committed_profile: Cli
 def test_every_proposed_core_and_add_on_field_has_a_contract(committed_profile: ClientProfile) -> None:
     contracts = load_contracts(CONTRACTS_FILE, committed_profile)
     wanted = {f"{cls}.{f}" for cls, fields in PROPOSED.items() for f in fields}
-    assert missing_contracts(contracts, wanted) == []
+    assert missing_contracts(contracts, wanted) == []  # a withheld entry does not stand in here
 
 
 def test_every_field_the_evidence_report_passes_or_leaves_to_the_gate_has_a_contract(
     committed_profile: ClientProfile,
 ) -> None:
     """A field that passes every rule, or fails only unconfirmed_by_truth (a gold gate
-    candidate), can enter a schema, so it needs a contract first."""
+    candidate), can enter a schema, so it needs a contract first, unless the file records the
+    owner's ruling that withholds it."""
     contracts = load_contracts(CONTRACTS_FILE, committed_profile)
     report = json.loads(REPORT_JSON.read_text(encoding="utf-8"))
     candidates = {
@@ -154,7 +156,7 @@ def test_every_field_the_evidence_report_passes_or_leaves_to_the_gate_has_a_cont
         for f in [*c["passing_fields"], *c["unconfirmed_only_fields"]]
     }
     assert "correspondence.urgency" in candidates  # its contract moved it into the candidates
-    assert missing_contracts(contracts, candidates) == []
+    assert uncovered_fields(contracts, candidates) == []
 
 
 def test_every_field_the_rules_say_needs_a_contract_has_its_scale(committed_profile: ClientProfile) -> None:
@@ -320,6 +322,76 @@ def test_an_unknown_key_is_refused(committed_profile: ClientProfile) -> None:
     assert problems_of(minimal(guide="extra"), committed_profile) == [
         "contracts.correspondence.sender: unknown key 'guide'"
     ]
+
+
+def test_a_withheld_field_is_read_and_left_out_of_uncovered_fields(committed_profile: ClientProfile) -> None:
+    """A withheld field is read with its ruling; it still has no contract (``missing_contracts``
+    names it), but ``uncovered_fields`` counts it as accounted for."""
+    raw = minimal()
+    raw["withheld"] = {"correspondence.recipient": "Owner ruling of a date; returns through an admission."}
+    loaded = parse_contracts(raw, committed_profile, digest="0" * 64)
+    assert dict(loaded.withheld) == {
+        "correspondence.recipient": "Owner ruling of a date; returns through an admission."
+    }
+    keys = {"correspondence.sender", "correspondence.recipient"}
+    assert missing_contracts(loaded, keys) == ["correspondence.recipient"]
+    assert uncovered_fields(loaded, keys) == []
+
+
+def test_a_candidate_with_neither_a_contract_nor_a_withheld_entry_is_missing(
+    committed_profile: ClientProfile,
+) -> None:
+    """The coverage check (``uncovered_fields``) honours only the fields the file withholds by
+    name: any other field without a contract is still uncovered."""
+    raw = minimal()
+    raw["withheld"] = {"correspondence.recipient": "Owner ruling."}
+    loaded = parse_contracts(raw, committed_profile, digest="0" * 64)
+    candidates = {"correspondence.sender", "correspondence.recipient", "correspondence.urgency"}
+    assert uncovered_fields(loaded, candidates) == ["correspondence.urgency"]
+
+
+@pytest.mark.parametrize(
+    ("withheld", "problem"),
+    [
+        (
+            {"correspondence.sender": "Owner ruling."},
+            "withheld.correspondence.sender: a withheld field has no contract; remove one of the two",
+        ),
+        (
+            {"correspondence.no_such_field": "Owner ruling."},
+            "withheld.correspondence.no_such_field: the profile has no such class and field",
+        ),
+        ({"correspondence": "Owner ruling."}, "withheld: key 'correspondence' must be <class>.<field>"),
+        ({"correspondence.recipient": " "}, "withheld.correspondence.recipient: must be non-blank text"),
+        (
+            {"correspondence.recipient": "Owner ruling.\nA second line."},
+            "withheld.correspondence.recipient: the reason must be one line",
+        ),
+        (
+            {"correspondence.recipient": "Owner ruling.\rA second line."},
+            "withheld.correspondence.recipient: the reason must be one line",
+        ),
+        (
+            ["correspondence.recipient"],
+            "withheld: must map <class>.<field> to the owner's ruling that withholds it",
+        ),
+    ],
+    ids=[
+        "also-contracted",
+        "unknown-field",
+        "not-class-dot-field",
+        "blank-reason",
+        "multi-line-reason",
+        "carriage-return-reason",
+        "not-a-mapping",
+    ],
+)
+def test_a_bad_withheld_entry_is_refused(
+    committed_profile: ClientProfile, withheld: Any, problem: str
+) -> None:
+    raw = minimal()
+    raw["withheld"] = withheld
+    assert problems_of(raw, committed_profile) == [problem]
 
 
 def test_a_type_without_a_type_rule_is_refused(committed_profile: ClientProfile) -> None:
@@ -630,6 +702,7 @@ def test_the_loaded_mappings_are_read_only(committed_profile: ClientProfile) -> 
         contracts.sources,
         contracts.sources["guide"],
         contracts.type_rules,
+        contracts.withheld,
         date_of_loss.by_subclass,
     ):
         with pytest.raises(TypeError):

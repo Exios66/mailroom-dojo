@@ -210,6 +210,45 @@ def report(**over: Any) -> dict[str, Any]:
     return out
 
 
+#: A family needs two members, so selections with families run on a profile where each class
+#: has a twin subclass whose report rows copy its sibling's: filing restated (of amendment),
+#: letter note (of memo).
+TWINS = {"filing": ("amendment", "restated"), "letter": ("memo", "note")}
+
+
+def twin_profile() -> Any:
+    prof = synthetic_profile()
+    classes = dict(prof.classes)
+    for cls, (_, twin) in TWINS.items():
+        classes[cls] = classes[cls].model_copy(update={"subclasses": (*classes[cls].subclasses, twin)})
+    return prof.model_copy(update={"classes": classes})
+
+
+def with_twins(rep: dict[str, Any], selection: dict[str, Any]) -> dict[str, Any]:
+    """The report with each twin that is a family member given its sibling's rows where a test
+    set none, the field totals counting them; a twin outside every family stays unvalued, so it
+    never shifts a family's outside share."""
+    rep = copy.deepcopy(rep)
+    for cls, (sib, twin) in TWINS.items():
+        families = selection["classes"].get(cls, {}).get("families") or {}
+        if not any(twin in f.get("members", []) for f in families.values()):
+            continue
+        for row in rep["classes"].get(cls, {}).get("fields", {}).values():
+            if sib in row["by_subclass"] and twin not in row["by_subclass"]:
+                copied = copy.deepcopy(row["by_subclass"][sib])
+                row["by_subclass"][twin] = copied
+                row["labelled"] += copied["labelled"]
+                row["valued"] += copied["valued"]
+                for t, v in copied["valued_by_tier"].items():
+                    row["valued_by_tier"][t] = row["valued_by_tier"].get(t, 0) + v
+                for k, v in copied["valued_by_set"].items():
+                    row["valued_by_set"][k] = row["valued_by_set"].get(k, 0) + v
+            offered = row.get("offered_by")
+            if isinstance(offered, list) and sib in offered and twin not in offered:
+                offered.append(twin)
+    return rep
+
+
 SELECTION_RAW: dict[str, Any] = {
     "schema": "mailroom-labels/schema-selection/v1",
     "version": "test",
@@ -240,11 +279,14 @@ def inputs(
     evidence_rules: Any = None,
     **rules_over: Any,
 ) -> DerivationInputs:
-    prof = synthetic_profile()
+    has_families = any("families" in c for c in (selection or SELECTION_RAW)["classes"].values())
+    prof = twin_profile() if has_families else synthetic_profile()
     sel = parse_selection(
         copy.deepcopy(selection or SELECTION_RAW), name="schema-selection.yaml", digest="s" * 64, profile=prof
     )
     rep = rep or report()
+    if has_families:
+        rep = with_twins(rep, selection or SELECTION_RAW)
     if contracts_sha is not None:
         rep["evidence_rules"]["contracts"]["sha256"] = contracts_sha
     return DerivationInputs(
@@ -1028,7 +1070,10 @@ def test_an_interrupted_write_resumes_after_its_inputs_change(
 
 
 def with_family(
-    cls: str = "filing", name: str = "amended", members: tuple[str, ...] = ("amendment",), **extra: Any
+    cls: str = "filing",
+    name: str = "amended",
+    members: tuple[str, ...] = ("amendment", "restated"),
+    **extra: Any,
 ) -> dict[str, Any]:
     sel = copy.deepcopy(SELECTION_RAW)
     sel["classes"][cls]["families"] = {name: {"members": list(members), "reason": "r", **extra}}
@@ -1060,7 +1105,7 @@ def test_the_script_picks_a_family_add_and_members_derive_from_the_family(tmp_pa
     contracts = frozenset({"filing.signers"})
     derive_into(tmp_path, inputs(selection=with_family(), contracts=contracts))
     fam = family_file(tmp_path, "filing", "amended")
-    assert fam["base"]["id"] == "filing/core@v1" and fam["members"] == ["amendment"]
+    assert fam["base"]["id"] == "filing/core@v1" and fam["members"] == ["amendment", "restated"]
     assert [(a["name"], a["status"], a["contract"]) for a in fam["add"]] == [
         ("signers", "confirmed", "filing.signers")
     ]
@@ -1120,13 +1165,13 @@ def test_family_adds_are_capped_in_rank_order(tmp_path: Path) -> None:
         inputs(rep=uniting_report(), selection=with_family(), contracts=contracts, family_max_adds=1),
     )
     fam = family_file(tmp_path, "filing", "amended")
-    # both unite one member fully; notes_ref ranks first (unbounded lift, then by name)
+    # both unite both members fully; notes_ref ranks first (unbounded lift, then by name)
     assert [a["name"] for a in fam["add"]] == ["notes_ref"]
     assert ("signers", ["family_max_adds"]) in [(c["field"], c["blocked_by"]) for c in fam["candidates"]]
 
 
 def test_a_family_excludes_a_core_field_every_member_lacks(tmp_path: Path) -> None:
-    derive_into(tmp_path, inputs(selection=with_family("letter", "internal", ("memo",))))
+    derive_into(tmp_path, inputs(selection=with_family("letter", "internal", ("memo", "note"))))
     fam = family_file(tmp_path, "letter", "internal")
     assert [e["field"] for e in fam["exclude"]] == ["sent_on"]
     memo = yaml.safe_load((tmp_path / "letter/memo.v1.yaml").read_text())
@@ -1135,7 +1180,7 @@ def test_a_family_excludes_a_core_field_every_member_lacks(tmp_path: Path) -> No
 
 
 def test_a_subclass_add_that_unites_its_family_is_proposed(tmp_path: Path) -> None:
-    sel = with_family("filing", "all", ("annual", "amendment"))
+    sel = with_family("filing", "all", ("annual", "amendment", "restated"))
     sel["classes"]["filing"]["subclasses"]["amendment"] = {
         "add": [{"field": "kind", "reason": "r", **SIGNED}]
     }
@@ -1158,10 +1203,19 @@ def test_a_subclass_add_that_unites_its_family_is_proposed(tmp_path: Path) -> No
         ({"a": {"members": ["memo"], "reason": "r"}}, "not a subclass"),
         ({"core": {"members": ["annual"], "reason": "r"}}, "not core"),
         ({"a": {"members": [], "reason": "r"}}, "non-empty list"),
+        # a one-member family would carry a field past the subclass-add bar (no held-out
+        # replication, stability or sign-off), since one member always meets the quorum
+        ({"a": {"members": ["annual"], "reason": "r"}}, "at least two members"),
+        ({"a": {"members": ["annual", "amendment"], "reason": "r", "rulings": 5}}, "rulings: must be a list"),
+        # regression: a falsy non-list (YAML false or 0) was read as no rulings
+        (
+            {"a": {"members": ["annual", "amendment"], "reason": "r", "rulings": False}},
+            "rulings: must be a list",
+        ),
         (
             {
                 "a": {
-                    "members": ["annual"],
+                    "members": ["annual", "amendment"],
                     "reason": "r",
                     "rulings": [{"field": "entity", "date": "2026-12-04", "ruling": "x"}],
                 }
@@ -1171,7 +1225,7 @@ def test_a_subclass_add_that_unites_its_family_is_proposed(tmp_path: Path) -> No
         (
             {
                 "a": {
-                    "members": ["annual"],
+                    "members": ["annual", "amendment"],
                     "reason": "r",
                     "rulings": [{"field": "kind", "date": "soon", "ruling": "x"}],
                 }
@@ -1456,9 +1510,99 @@ def test_unlabelled_documents_do_not_dilute_a_family_share() -> None:
     row = field_row(
         "money", [], {"cash": sub_row(12, 20, documents=58), "stock": sub_row(0, 40, documents=40)}
     )
-    numbers = family_numbers(field_meta("m", "p", row), row["by_subclass"], ["cash"], ["stock"])
+    numbers = family_numbers(
+        field_meta("m", "p", row), row["by_subclass"], ["cash"], ["stock"], pooled_exclude_sets=()
+    )
     assert numbers.share == Fraction(12, 20) and numbers.outside == 0
     assert numbers.members == ((58, Fraction(12, 20)),)  # eligible by documents, share by labelled
+
+
+def test_family_member_eligibility_counts_only_pooled_documents() -> None:
+    """Regression (owner's ruling of 2026-12-05): a member is eligible for the quorum on its
+    documents in the pooled sets, as its share is measured on them; held-out documents alone
+    never make it eligible. ``thin`` has 2 dev documents and 40 held-out ones, under the
+    ``family_member_min_docs`` of 3."""
+    from mailroom_labels.schema_families import family_numbers, field_meta, reaching
+
+    subs = {
+        "thin": sub_row(0, 2, documents=42, heldout=(40, 0)),
+        "full": sub_row(6, 10, documents=10),
+        "rest": sub_row(0, 10, documents=10),
+    }
+    row = field_row("name", [], subs)
+    meta = field_meta("m", "p", row)
+    policy = derivation_rules(family_member_min_docs=3).policy
+    numbers = family_numbers(
+        meta, row["by_subclass"], ["thin", "full"], ["rest"], pooled_exclude_sets=RULES.pooled_exclude_sets
+    )
+    assert numbers.members == ((2, Fraction(0)), (10, Fraction(6, 10)))
+    assert reaching(numbers, policy) == (1, 1)  # only full is eligible, and it reaches the share
+    # Control: pooling every set makes thin eligible on its held-out documents alone.
+    every_set = family_numbers(meta, row["by_subclass"], ["thin", "full"], ["rest"], pooled_exclude_sets=())
+    assert reaching(every_set, policy) == (1, 2)
+
+
+def _heldout_member_report(excluded: list[str]) -> dict[str, Any]:
+    """Family ``all`` of filing (annual and amendment), on a report that leaves ``excluded`` out
+    of its pooled counts. ``ref_no`` is valued on all 40 labelled amendments (ground truth) and
+    on none of annual's 2 labelled dev documents; annual's other 40 documents are held-out. On
+    the pooled sets annual has 2 documents, under ``family_member_min_docs`` of 3, so only the
+    amendment is eligible and ``ref_no`` reaches the quorum of 0.6 (1 of 1). Counting held-out
+    makes annual eligible on held-out documents alone, and 1 of 2 misses the quorum."""
+    rep = report(pooled_exclude_sets=excluded)
+    rep["classes"]["filing"]["fields"]["ref_no"] = field_row(
+        "id",
+        [],
+        {
+            "annual": sub_row(0, 2, documents=42, heldout=(40, 0)),
+            "amendment": sub_row(40, 40, gt=40, heldout=(20, 20)),
+        },
+    )
+    return rep
+
+
+def _unites_at(site: str, excluded: list[str], tmp_path: Path) -> bool:
+    """Whether ``ref_no`` unites family ``all`` as ``site`` reports it: the derivation's family
+    add, the calibration sweep's count of family adds, or ``unites_family`` on a subclass add
+    of ``ref_no`` to amendment (with the family's adds capped at 0, so the add stays open)."""
+    from mailroom_labels.schema_calibration import calibrate
+
+    sel = with_family("filing", "all", ("annual", "amendment"))
+    over: dict[str, Any] = {"family_member_quorum": 0.6}
+    if site == "subclass-add":
+        sel["classes"]["filing"]["subclasses"]["amendment"] = {
+            "add": [{"field": "ref_no", "reason": "r", **SIGNED}]
+        }
+        over["family_max_adds"] = 0
+    inp = inputs(
+        rep=_heldout_member_report(excluded),
+        selection=sel,
+        contracts=frozenset({"filing.ref_no"}),
+        evidence_rules=replace(RULES, pooled_exclude_sets=tuple(excluded)),
+        **over,
+    )
+    if site == "derivation":
+        derive_into(tmp_path, inp)
+        return [a["name"] for a in family_file(tmp_path, "filing", "all")["add"]] == ["ref_no"]
+    if site == "calibration":
+        (row,) = calibrate(inp, date="2026-12-05")["settings"]
+        adds: int = row["family_adds"]
+        assert adds in (0, 1)
+        return adds == 1
+    derive_into(tmp_path, inp)
+    return "unites_family" in proposed(tmp_path, "filing", "amendment").get("ref_no", [])
+
+
+@pytest.mark.parametrize("site", ["derivation", "calibration", "subclass-add"])
+def test_family_member_eligibility_leaves_heldout_out_at_every_caller(site: str, tmp_path: Path) -> None:
+    """Every caller of ``family_numbers`` (the derivation's family adds, the calibration sweep
+    and the subclass add's ``unites_family`` check) passes the excluded sets, so a member never
+    reaches ``family_member_min_docs`` on held-out documents alone (owner's ruling of
+    2026-12-05). Regression (pre-PR review of the pooled-bars branch): passing
+    ``pooled_exclude_sets=()`` at any one call site left every test green."""
+    assert _unites_at(site, ["heldout"], tmp_path / "pooled")
+    # Control: the same counts on a report that pools held-out do not unite the family.
+    assert not _unites_at(site, [], tmp_path / "every-set")
 
 
 def test_unlabelled_documents_do_not_dilute_a_heldout_share() -> None:

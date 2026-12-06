@@ -117,8 +117,10 @@ __all__ = [
 ]
 
 #: v2 since the judge band (PR #68): a band point holds ``low`` and ``high`` per class and
-#: subclass where a cutoff point holds one ``cutoff`` per class.
-SCHEMA = "mailroom.thresholds_fitted/v2"
+#: subclass where a cutoff point holds one ``cutoff`` per class. v3 since the field risk routing
+#: design (stage 1): every class and band fit also holds ``aurc`` and ``aurc_optimal``, the
+#: risk-coverage measures of its signal check's rows (report only; no cutoff changes).
+SCHEMA = "mailroom.thresholds_fitted/v3"
 #: The fitted file's key for the sha256 of its own body (every other key, as parsed back), so
 #: ``--check`` can tell a hand-edited file from the one the fit wrote.
 BODY_KEY = "body_sha256"
@@ -182,6 +184,7 @@ CODE_FILES = (
     "mailroom_dojo/statistics/bootstrap.py",
     "mailroom_dojo/statistics/calibration.py",
     "mailroom_dojo/statistics/cost.py",
+    "mailroom_dojo/statistics/risk_coverage.py",
     "mailroom_dojo/statistics/signal_check.py",
     "mailroom_dojo/values/summation.py",
 )
@@ -1056,7 +1059,7 @@ def dumps_fitted(doc: Mapping[str, Any]) -> str:
     return HEADER + _dump({**body, BODY_KEY: digest})
 
 
-def write_text_atomic(text: str, path: str | Path) -> None:
+def write_text_atomic(text: str, path: str | Path, *, mode: int | None = None) -> None:
     """Replace ``path`` with ``text`` so a crash leaves the old file or the new one, never a torn one.
 
     The text goes to a temporary file in the same folder, which is flushed and fsynced, then
@@ -1065,13 +1068,15 @@ def write_text_atomic(text: str, path: str | Path) -> None:
     the folder sync fails after it, the error is raised, and ``path`` already holds the new text
     though the rename may not survive a crash.
     The new file keeps the old one's permission bits, or gets ``0644`` when there was none
-    (``mkstemp`` alone would leave ``0600``).
+    (``mkstemp`` alone would leave ``0600``). A caller that passes ``mode`` gets exactly that
+    mode, a rewrite too (the intake classifier's private files).
     """
     target = Path(path)
-    try:
-        mode = stat.S_IMODE(target.stat().st_mode)
-    except FileNotFoundError:
-        mode = 0o644
+    if mode is None:
+        try:
+            mode = stat.S_IMODE(target.stat().st_mode)
+        except FileNotFoundError:
+            mode = 0o644
     handle, temporary = tempfile.mkstemp(dir=target.parent, prefix=f".{target.name}.", suffix=".tmp")
     try:
         # The stream owns the descriptor from here, so a failure setting the mode closes it too.

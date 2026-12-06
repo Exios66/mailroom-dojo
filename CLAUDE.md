@@ -57,8 +57,10 @@ tools must read them):
   regular can both navigate: where each kind of file goes, names, READMEs, how to move
   things, and a regular tidy review logged in `docs/file-organization-log.md`.
 - `label-work.md`: tiers (only a signed gold gate round makes gold), never sample or decide
-  on the held-out split, label values and document text stay out of git, progress goes to
-  the tracking issues (#21 schemas, #25 labels).
+  on the held-out split (the owner-ruled subclass replication check excepted), label
+  values and document text stay out of git (the owner-ruled rc.19 promotion queue
+  excepted), progress goes to the tracking issues (#21
+  schemas, #25 labels).
 - `roadmap-trackers.md`: read the step's roadmap tracker (#21, #25, #52 or #37) and its live-work table before you start; claim
   your step's row before you start work and read it back; when it ships, tick it and add a dated entry with
   the PR, squash sha, pinned links and gate evidence, and drop the row.
@@ -68,6 +70,11 @@ tools must read them):
 - `promotion-flow.md`: after the cutover, feature PRs target `develop`; `develop` is promoted
   to `staging` and `staging` to `main` by merge-commit PRs with the whole gate re-run; hotfixes
   only with the owner's `hotfix` label, then merged back.
+- `review-feedback.md`: the self-improvement loop: log every handled review-bot finding,
+  bot silence and agent mistake in `docs/review-feedback/observations.jsonl`; a regular round
+  refines the bot rules (`.coderabbit.yaml`, `.codeant/review.json`, `.cursor/BUGBOT.md`), the
+  reviewer's lessons and the project memory from it; owner rulings outrank bot suggestions
+  (ADR-0023).
 - `wiki-upkeep.md`: the wiki is the first resource reference; a regular check (last ingest
   against `origin/main`, `make wiki-check`, the work-in-progress page against the open PRs)
   and repairs, and the page each event updates.
@@ -198,9 +205,11 @@ Not hook-enforced but equally binding: a committed label snapshot is never edite
   local `bash .circleci/check_no_session_links.sh` run and a read-back of the PR title and
   body are the evidence. There are two guard scripts: `make session-links` runs the narrow
   `scripts/check_no_session_links.sh` (no PR text); CI and you run the full one.
-- **Never sample from the held-out split**, for a gold gate packet, an admission, a fit or a
+- **Never sample from or decide on the held-out split**, for a gold gate packet, an admission, a fit or a
   quick look, unless the owner opens a held-out round or calls a milestone check
-  (`.claude/rules/label-work.md`). The first gate rounds cover `dev` only.
+  (`.claude/rules/label-work.md`; its one exception is the owner-ruled
+  subclass replication check in schema derivation).
+  The first gate rounds cover `dev` only.
 - **Owner review is not gold.** Only a signed gold gate round makes gold (ADR-0011), apart
   from the 8 pinned `legacy_gold_reviews` decisions; count anything else as silver.
 - **Parallel agents.** Other threads work here at the same time. Check open PRs, drafts

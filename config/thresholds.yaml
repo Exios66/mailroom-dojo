@@ -108,6 +108,10 @@ policy:
     {value: 30, provisional: true, reason: "set by hand with the desk's case actions; review at the baseline", source: config/review/default.yaml, key: lease.minutes}
   desk.lease.max_minutes:
     {value: 480, provisional: true, reason: "set by hand with the desk's case actions; review at the baseline", source: config/review/default.yaml, key: lease.max_minutes}
+  # The offline intake classifier's cross-check (issue #79): a disagreement with the sorter is
+  # flagged when the classifier's class mass is at least this. Report-only; it routes nothing.
+  intake_cross_check.min_confidence:
+    {value: 0.0, provisional: true, reason: "0 flags every disagreement; the class mass of a subclass model is a ranking threshold, not a calibrated probability; set after the dev check on real sorter answers", source: config/intake-classifier.yaml, key: check.min_confidence}
 
   # Core extraction: the evidence rules (core extraction schema design, section 2, as scaled by
   # the owner's rulings of 2026-12-03). They live in the evidence rules file; ids follow its keys,
@@ -121,7 +125,7 @@ policy:
   core_extraction.no_truth.valued.fail_at_or_below:
     {value: 0, provisional: true, reason: "a field with no non-empty truth in the counted tiers fails", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.no_truth.valued.fail_at_or_below}
   core_extraction.too_little_truth.class.valued.share_of_documents:
-    {value: 0.07, provisional: true, reason: "every class of 400 or more verified documents in the current data keeps the earlier 30 valued", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.class.valued.share_of_documents}
+    {value: 0.07, provisional: true, reason: "sized on the pooled sets' documents (held-out left out, rules 2026-12-05.2): correspondence (751) and insurance_claim (820) reach the cap of 30, contract (352) needs 25, corporate_record (282) 20, merger_agreement (93) the floor of 10", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.class.valued.share_of_documents}
   core_extraction.too_little_truth.class.valued.floor:
     {value: 10, provisional: true, reason: "the least valued truth a small class needs, whatever its size", source: config/clients/mailroom-dataset/extraction-schema/evidence-rules.yaml, key: rules.too_little_truth.class.valued.floor}
   core_extraction.too_little_truth.class.valued.cap:
