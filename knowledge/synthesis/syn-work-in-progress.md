@@ -49,7 +49,7 @@ is `git merge-tree` against `main` at `408949e`; #96 merged after that, as `e58e
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| #103 | `claude/intake-balanced-weights-179653222123630` (`c64d022` when marked ready for review, 2026-12-06 05:28 UTC; the bot-review fixes follow it) | Dojo: class-balanced training weights for the intake subclass model, a per-level `class_weight` setting (follow-up on #79); model file schema v2, config schema v2 | Its bot-review fixes and the owner's merge go-ahead; shares `CHANGELOG.md`, the Dojo test strategy and README and this page with #101 |
+| #103 | `claude/intake-balanced-weights-179653222123630` (`4000376`) | Dojo: class-balanced training weights for the intake subclass model, a per-level `class_weight` setting (follow-up on #79); model file schema v2, config schema v2 | The owner's merge go-ahead; shares `CHANGELOG.md`, the Dojo test strategy and README and this page with #101 |
 | #87 | `cursor/readme-overhaul-f3a6` (`7b96af9`) | `README.md`: what the workspace does today | Conflicts with `main` in `README.md`; carried by this refresh |
 | #86 | `cursor/bundled-signatories-f3a6` (`6e01e29`) | Prompts: read a signature on every record in a bundled filing (`config/prompts/core_v1/corporate_record/`) | Its reviews and the owner's merge go-ahead; merges cleanly |
 | #82 | `cursor/review-feedback-nits-f3a6` (`9dd545b`, stacked on #73) | Governance: refuse an exact repeat in the review-feedback log | #73; conflicts with `main` |
