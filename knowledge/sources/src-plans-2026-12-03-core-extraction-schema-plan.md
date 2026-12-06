@@ -2,7 +2,7 @@
 title: 'Plan: core extraction schema and field admission'
 type: source
 created: '2026-12-04'
-updated: '2026-12-04'
+updated: '2026-12-05'
 status: draft
 author: llm
 generated: true
@@ -48,7 +48,7 @@ relations:
 
 # Plan: core extraction schema and field admission
 
-Repository path: `docs/plans/2026-12-03-core-extraction-schema-plan.md` (at `bb8414b`).
+Repository path: `docs/plans/2026-12-03-core-extraction-schema-plan.md` (at `408949e9`).
 
 First paragraph: **Decision records:** ADR-0009, ADR-0010, ADR-0011.
 

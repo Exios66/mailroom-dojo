@@ -15,14 +15,16 @@ repo_path: .github/CONTRIBUTING.md
 
 # Contributing
 
-Repository path: `.github/CONTRIBUTING.md` (at `bb8414b`).
+Repository path: `.github/CONTRIBUTING.md` (at `408949e9`).
 
 First paragraph: This workspace replaces three older repositories with packages around one run record. `CLAUDE.md` is the short version of the rules, `AGENTS.md` the manual, and `.claude/rules/` the binding detail. This page is the pull request guidance.
 
 ## Links (evidence in the repository)
 
 - [[src-adr-0021-development-staging-main-promotion]] (mentions ADR-0021)
+- [[src-adr-0024-semantic-versioning-and-a-changelog]] (mentions ADR-0024)
 - [[src-agents]] (backticked repo path)
+- [[src-changelog]] (backticked repo path)
 - [[src-claude]] (backticked repo path)
 - [[src-claude-rules-orchestration]] (backticked repo path)
 - [[src-claude-rules-pr-flow]] (backticked repo path)

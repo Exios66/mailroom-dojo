@@ -2,7 +2,7 @@
 title: 'Design integration: the engine go, the core extraction schema and the threshold method'
 type: source
 created: '2026-12-04'
-updated: '2026-12-04'
+updated: '2026-12-05'
 status: draft
 author: llm
 generated: true
@@ -20,7 +20,7 @@ relations:
 
 # Design integration: the engine go, the core extraction schema and the threshold method
 
-Repository path: `docs/plans/2026-12-03-design-integration.md` (at `bb8414b`).
+Repository path: `docs/plans/2026-12-03-design-integration.md` (at `408949e9`).
 
 Status line: every call of section 7 is decided by the owner (Q2, Q3, Q9 and Q10 on
 

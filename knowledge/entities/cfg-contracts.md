@@ -14,7 +14,7 @@ lifecycle: built
 
 # config/contracts
 
-Repository path: `config/contracts/` at `bb8414b`.
+Repository path: `config/contracts/` at `408949e9`.
 
 Files (1):
 - `config/contracts/stages/legacy/v1.yaml`

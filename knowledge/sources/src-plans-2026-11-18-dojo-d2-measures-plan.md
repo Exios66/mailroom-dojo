@@ -20,7 +20,7 @@ relations:
 
 # Plan: Dojo D2, `Measure` and the metric table
 
-Repository path: `docs/plans/2026-11-18-dojo-d2-measures-plan.md` (at `bb8414b`).
+Repository path: `docs/plans/2026-11-18-dojo-d2-measures-plan.md` (at `408949e9`).
 
 First paragraph: **Decision records:** ADR-0011 (amends this plan), ADR-0012 (amends this plan).
 

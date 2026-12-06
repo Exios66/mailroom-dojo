@@ -20,7 +20,7 @@ relations:
 
 # Designs and plans: what is current
 
-Repository path: `docs/plans/README.md` (at `bb8414b`).
+Repository path: `docs/plans/README.md` (at `408949e9`).
 
 First paragraph: Read this before any design or plan in this folder. A document amended by a later one carries a note at its top; where the two differ, the later one wins. Decision records are in `docs/adr/`; each design and plan names its records on a **Decision records** line under its title, and each record names its design on a **Design** line (`docs/adr/README.md`, "Links between records and designs"). Documents that no longer guide any work are in `archive/` (below).
 
@@ -50,6 +50,7 @@ First paragraph: Read this before any design or plan in this folder. A document 
 - [[src-adr-0014-no-patch-layer]] (markdown link, mentions ADR-0014)
 - [[src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts]] (markdown link, mentions ADR-0018)
 - [[src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback]] (markdown link, mentions ADR-0019)
+- [[src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents]] (markdown link, mentions ADR-0025)
 - [[src-adr-readme]] (backticked repo path)
 - [[src-packages-record-readme]] (backticked repo path)
 - [[src-plans-2026-11-18-dojo-d2-measures-plan]] (backticked repo path)
@@ -70,11 +71,14 @@ First paragraph: Read this before any design or plan in this folder. A document 
 - [[src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan]] (backticked repo path)
 - [[src-plans-2026-12-03-threshold-method-design]] (backticked repo path)
 - [[src-plans-2026-12-03-threshold-method-plan]] (backticked repo path)
+- [[src-plans-2026-12-04-agent-development-loop-design]] (backticked repo path)
 - [[src-plans-2026-12-04-judge-band-per-class-design]] (backticked repo path)
 - [[src-plans-2026-12-04-mailroom-mcp-gateway-design]] (backticked repo path)
 - [[src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design]] (backticked repo path)
 - [[src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan]] (backticked repo path)
 - [[src-plans-2026-12-04-predecessor-lessons-design]] (backticked repo path)
+- [[src-plans-2026-12-05-field-risk-routing-design]] (backticked repo path)
+- [[src-plans-2026-12-05-field-risk-routing-plan]] (backticked repo path)
 - [[src-plans-archive-2026-11-18-record-and-store-plan]] (backticked repo path)
 - [[src-specs-2026-11-18-lean-rewrite-design]] (backticked repo path)
 - [[src-test-strategy-record]] (backticked repo path)

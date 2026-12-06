@@ -15,7 +15,7 @@ repo_path: docs/plans/2026-12-03-core-extraction-schema-design.md
 
 # Core extraction schema and field admission: design
 
-Repository path: `docs/plans/2026-12-03-core-extraction-schema-design.md` (at `bb8414b`).
+Repository path: `docs/plans/2026-12-03-core-extraction-schema-design.md` (at `408949e9`).
 
 Status line: approved by the owner (2026-12-03), with every threshold in it provisional
 

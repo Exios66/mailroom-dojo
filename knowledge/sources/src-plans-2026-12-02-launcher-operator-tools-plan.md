@@ -2,7 +2,7 @@
 title: 'Launcher operator tools: refreshed inventory and port plan'
 type: source
 created: '2026-12-04'
-updated: '2026-12-04'
+updated: '2026-12-05'
 status: draft
 author: llm
 generated: true
@@ -32,9 +32,9 @@ relations:
 
 # Launcher operator tools: refreshed inventory and port plan
 
-Repository path: `docs/plans/2026-12-02-launcher-operator-tools-plan.md` (at `bb8414b`).
+Repository path: `docs/plans/2026-12-02-launcher-operator-tools-plan.md` (at `408949e9`).
 
-First paragraph: **Decision records:** none.
+First paragraph: **Decision records:** ADR-0025 (accepted 2026-12-05: one `mailroom` command over a registry of declared effects, shared by the CLI, the TUI shell and the MCP gateway).
 
 ## Links (evidence in the repository)
 
@@ -45,6 +45,7 @@ First paragraph: **Decision records:** none.
 - [[req-r7]] (requirement reference)
 - [[req-r8]] (requirement reference)
 - [[req-r9]] (requirement reference)
+- [[src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents]] (markdown link, mentions ADR-0025)
 - [[src-claude-rules-label-work]] (backticked repo path)
 - [[src-claude-rules-orchestration]] (backticked repo path)
 - [[src-plans-2026-11-18-launcher-inventory]] (backticked repo path)

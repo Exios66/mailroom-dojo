@@ -56,7 +56,7 @@ relations:
 
 # Lean Mailroom Rewrite Design
 
-Repository path: `docs/specs/2026-11-18-lean-rewrite-design.md` (at `bb8414b`).
+Repository path: `docs/specs/2026-11-18-lean-rewrite-design.md` (at `408949e9`).
 
 First paragraph: 2026-11-18 · JJB
 

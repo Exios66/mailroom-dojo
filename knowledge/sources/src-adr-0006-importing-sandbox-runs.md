@@ -20,7 +20,7 @@ relations:
 
 # ADR-0006: Importing sandbox run folders
 
-Repository path: `docs/adr/0006-importing-sandbox-runs.md` (at `bb8414b`).
+Repository path: `docs/adr/0006-importing-sandbox-runs.md` (at `408949e9`).
 
 Status line: Accepted
 

@@ -2,7 +2,7 @@
 title: labels
 type: source
 created: '2026-11-18'
-updated: '2026-12-04'
+updated: '2026-12-05'
 status: draft
 author: llm
 generated: true
@@ -15,7 +15,7 @@ repo_path: labels/README.md
 
 # labels
 
-Repository path: `labels/README.md` (at `bb8414b`).
+Repository path: `labels/README.md` (at `408949e9`).
 
 First paragraph: Committed label snapshots for the `mailroom-dataset` client. Each subdirectory is one snapshot: `.jsonl` data files plus `manifest.json` (sha256, row count and size of every file, the source, the builder, accepted warnings and `manifest_hash`). Loading verifies the manifest before reading a row, so an edited file is refused. Never edit a snapshot by hand; rebuild it with its importer (`packages/labels/README.md`, "Rebuild the committed snapshots") and check it with `--check`.
 

@@ -2,7 +2,7 @@
 title: 'Lessons from the predecessor pipeline: design'
 type: source
 created: '2026-12-04'
-updated: '2026-12-04'
+updated: '2026-12-05'
 status: draft
 author: llm
 generated: true
@@ -15,11 +15,11 @@ repo_path: docs/plans/2026-12-04-predecessor-lessons-design.md
 
 # Lessons from the predecessor pipeline: design
 
-Repository path: `docs/plans/2026-12-04-predecessor-lessons-design.md` (at `bb8414b`).
+Repository path: `docs/plans/2026-12-04-predecessor-lessons-design.md` (at `408949e9`).
 
 Status line: approved by the owner (2026-12-04)**, the three questions at the end answered the same
 
-First paragraph: **Decision records:** none of its own yet. It builds on the master design (`docs/specs/2026-11-18-lean-rewrite-design.md`), the threshold method (`2026-12-03-threshold-method-design.md`) and the engine plan (`docs/plans/2026-12-02-engine-plan.md`, after PR #16 merges), and amends none of them.
+First paragraph: **Decision records:** none of its own yet. It builds on the master design (`docs/specs/2026-11-18-lean-rewrite-design.md`), the threshold method (`2026-12-03-threshold-method-design.md`) and the engine plan (`docs/plans/2026-12-02-engine-plan.md`, on `main` since #16), and amends none of them.
 
 ## Links (evidence in the repository)
 

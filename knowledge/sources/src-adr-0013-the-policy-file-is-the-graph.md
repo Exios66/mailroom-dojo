@@ -2,7 +2,7 @@
 title: 'ADR-0013: The policy file is the graph'
 type: source
 created: '2026-12-04'
-updated: '2026-12-04'
+updated: '2026-12-05'
 status: draft
 author: llm
 generated: true
@@ -15,7 +15,7 @@ repo_path: docs/adr/0013-the-policy-file-is-the-graph.md
 
 # ADR-0013: The policy file is the graph
 
-Repository path: `docs/adr/0013-the-policy-file-is-the-graph.md` (at `bb8414b`).
+Repository path: `docs/adr/0013-the-policy-file-is-the-graph.md` (at `408949e9`).
 
 Status line: Proposed
 

@@ -2,7 +2,7 @@
 title: 'Mailroom MCP gateway: pipeline, scoring and archive integration, and stage contracts'
 type: source
 created: '2026-12-04'
-updated: '2026-12-04'
+updated: '2026-12-05'
 status: draft
 author: llm
 generated: true
@@ -44,7 +44,7 @@ relations:
 
 # Mailroom MCP gateway: pipeline, scoring and archive integration, and stage contracts
 
-Repository path: `docs/plans/2026-12-04-mailroom-mcp-gateway-design.md` (at `bb8414b`).
+Repository path: `docs/plans/2026-12-04-mailroom-mcp-gateway-design.md` (at `408949e9`).
 
 Status line: draft**; the owner settled scope, checker placement, the first lineage and the read-time policy on 2026-12-04 (below)
 
