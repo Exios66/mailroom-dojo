@@ -326,16 +326,20 @@ class IntakeClassifier:
 
     def predict(self, texts: Sequence[str]) -> list[Prediction]:
         """One :class:`Prediction` per text, in order. A model whose scores overflow (finite but
-        extreme weights or temperature) is a ``ValueError``, never a NaN probability."""
+        extreme weights or temperature) is a ``ValueError``, never a NaN probability. The scores
+        are checked before the softmax, which would turn ``[0, -inf]`` into a finite ``[1, 0]``;
+        finite scores whose probabilities round to zero are a valid prediction."""
         if not texts:
             return []
         with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
             logits = self._logits(texts)
-            calibrated = _softmax(logits / self.temperature)
-            raw = _softmax(logits)
-        if not (np.isfinite(calibrated).all() and np.isfinite(raw).all()):
-            # Finite but extreme weights or temperature overflow: never report NaN as a score.
+            scaled = logits / self.temperature
+        if not (np.isfinite(logits).all() and np.isfinite(scaled).all()):
+            # Finite but extreme weights or temperature overflow: never report them as a score.
             raise ValueError("the model produced non-finite scores")
+        with np.errstate(over="ignore", under="ignore"):  # -inf after the shift is a zero probability
+            calibrated = _softmax(scaled)
+            raw = _softmax(logits)
         predictions = []
         for row in range(len(texts)):
             order = sorted(range(len(self.labels)), key=lambda j: (-calibrated[row, j], j))

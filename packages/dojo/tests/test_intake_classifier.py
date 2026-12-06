@@ -365,6 +365,23 @@ def test_predict_scores_from_the_model_s_own_idf_weights_bias_and_temperature() 
     assert dict(prediction.ranked) == pytest.approx(expected, rel=1e-9)
 
 
+def test_predict_refuses_scores_that_overflow_before_softmax_but_keeps_underflowing_probabilities() -> None:
+    """Regression (#88 CodeRabbit, third pass): finiteness was checked after the softmax, so
+    scaled scores of ``[0, -inf, -inf]`` (bias ``[0, -2, -2]`` at temperature 1e-308) came out
+    as the finite ``[1, 0, 0]`` and diagnose published them. Finite scores whose probabilities
+    round to zero are still a valid prediction."""
+    texts, labels = _corpus(30, seed=6)
+    model = train_classifier(texts, labels, FAST)
+    zero = tuple(tuple(0.0 for _ in row) for row in model.weights)
+    overflowing = replace(model, weights=zero, bias=(0.0, -2.0, -2.0), temperature=1e-308)
+    with pytest.raises(ValueError, match="non-finite scores"):
+        overflowing.predict(texts[:1])
+    underflowing = replace(model, weights=zero, bias=(0.0, -2000.0, -2000.0), temperature=1.0)
+    prediction = underflowing.predict(texts[:1])[0]
+    assert prediction.label == model.labels[0] and prediction.confidence == 1.0
+    assert [probability for _, probability in prediction.ranked[1:]] == [0.0, 0.0]
+
+
 @pytest.mark.parametrize(
     "change",
     [{"max_chars": 60}, {"vocab_size": 4}, {"l2": 0.5}, {"steps": 20}],
