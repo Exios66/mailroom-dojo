@@ -28,7 +28,8 @@ Issue #48. The flow, in order:
    one field on the slice, and ``n`` counts them. ``per_field_scores`` is, per class and
    field, the mean of that field's score over the documents that scored it on the slice. A
    slice with no document is ``Measure.missing`` with a reason. Every measure goes through
-   ``table.check``. Values are rounded to four places, like field scores.
+   ``table.check``. Values are rounded to four places, like field scores, once: the document
+   means are kept unrounded and only the run or class value is rounded.
 5. **Classification.** Class labels carry no tier yet (owner decision, 2026-12-06: report the
    classification rows missing until the labels package publishes a class tier), so
    ``accuracy`` and ``f1_macro`` are missing on both slices with the reason "class label tier
@@ -153,8 +154,9 @@ def _labels_by_content(labels: LabelSource) -> dict[str, ExpectedDocument]:
 
 
 def _mean(values: Iterable[float]) -> float:
+    """The unrounded mean (compensated sum); callers round the final value only."""
     items = list(values)
-    return round(compensated_sum(items) / len(items), 4)
+    return compensated_sum(items) / len(items)
 
 
 def _slice_tiers(slice_: str) -> frozenset[str]:
@@ -179,7 +181,7 @@ def _measure(
         return _missing(metric, slice_, subject, f"no {slice_} labelled field scored")
     fields = [item for items in per_doc.values() for item in items]
     return Measure(
-        value=_mean(_mean(item.score for item in per_doc[doc]) for doc in sorted(per_doc)),
+        value=round(_mean(_mean(item.score for item in per_doc[doc]) for doc in sorted(per_doc)), 4),
         n=len(per_doc),
         cost_basis="none",
         label_status=combined_label_status(item.status for item in fields),

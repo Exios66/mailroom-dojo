@@ -777,3 +777,20 @@ def test_an_extraction_blob_that_cannot_be_read_is_excluded_and_counted(tmp_path
     doc_a = next(doc for doc in card.documents if doc.doc_id == A.doc_id)
     assert (doc_a.bucket, doc_a.outcome, doc_a.fields) == ("excluded_output_unreadable", "unreadable", ())
     assert card.counts.buckets["excluded_output_unreadable"] == 1 and card.counts.buckets["scored"] == 2
+
+
+def test_a_run_value_rounds_once_not_per_document():
+    """Regression (#48 review): document means of 0, 1/7 and 1/7 give a run value of 2/21 = 0.0952. The
+    old code rounded each document mean first (0.1429) and the run value again, giving 0.0953."""
+    from mailroom_dojo.measures import Subject
+    from mailroom_dojo.runs.score import _measure, _ScoredField
+
+    def doc(doc_id: str, right: int) -> list[_ScoredField]:
+        return [
+            _ScoredField(doc_id, CLASS, f"field_{i}", 1.0 if i < right else 0.0, "gold", "gold")
+            for i in range(7)
+        ]
+
+    per_doc = {"d0": doc("d0", 0), "d1": doc("d1", 1), "d2": doc("d2", 1)}
+    measure = _measure("extraction_overall_score", "trusted", Subject(), per_doc)
+    assert (measure.value, measure.n) == (0.0952, 3)
