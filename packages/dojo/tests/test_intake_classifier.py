@@ -299,6 +299,13 @@ def test_temperature_ties_go_to_the_first_lowest_grid_value() -> None:
     assert _fit_temperature(np.zeros((4, 2)), np.array([0, 1, 0, 1]), (0.5, 1.0, 2.0)) == 0.5
 
 
+def test_temperature_fit_compares_the_true_log_loss_not_a_clipped_one() -> None:
+    """Regression (#88 CodeRabbit, second pass): the true-label probability was clipped at
+    1e-12, so two temperatures whose probabilities both fell below it tied, and the first won
+    though the other had the lower negative log-likelihood (here 100 against 200)."""
+    assert _fit_temperature(np.array([[0.0, -100.0]]), np.array([1]), (0.5, 1.0)) == 1.0
+
+
 def test_features_survive_an_idf_whose_squares_overflow_and_an_empty_document_stays_valid() -> None:
     """Regression (#88 CodeRabbit): a finite IDF of 1e200 squared to an infinite row norm, which
     erased every feature and left bias-only predictions. Row normalisation is scale-free, so

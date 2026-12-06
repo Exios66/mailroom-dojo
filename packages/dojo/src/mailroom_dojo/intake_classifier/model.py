@@ -212,14 +212,21 @@ def _out_of_fold_logits(
     return out_of_fold
 
 
+def _log_loss(scores: np.ndarray, y: np.ndarray) -> float:
+    """The mean negative log-likelihood of ``y`` under ``scores``, by a stable log-softmax:
+    unclipped, so a true label far below every floor still counts by how far it is."""
+    shifted = scores - scores.max(axis=1, keepdims=True)
+    log_normaliser = np.log(np.exp(shifted).sum(axis=1))
+    return float((log_normaliser - shifted[np.arange(len(y)), y]).mean())
+
+
 def _fit_temperature(logits: np.ndarray, y: np.ndarray, temperatures: Sequence[float]) -> float:
     """The grid temperature with the lowest finite negative log-likelihood (ties to the first,
     lowest). A grid where no temperature gives a finite loss is a ``ValueError``."""
     best_loss: float = math.inf
     best: float | None = None
-    rows = np.arange(len(y))
     for temperature in temperatures:
-        loss = float(-np.log(_softmax(logits / temperature)[rows, y].clip(1e-12)).mean())
+        loss = _log_loss(logits / temperature, y)
         if math.isfinite(loss) and (best is None or loss < best_loss):
             best_loss, best = loss, temperature
     if best is None:
