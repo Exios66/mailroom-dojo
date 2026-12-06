@@ -63,6 +63,19 @@ jobs:
           # re-run this job after opening the PR and after every body edit.
           command: bash .circleci/check_no_session_links.sh
 
+  release-suggest:
+    executor: python
+    steps:
+      - checkout
+      - run:
+          name: Suggest the next release and list changelog gaps (a notice; never fails)
+          # ADR-0024. Standard library only, so no install. Tags are fetched because the count
+          # starts at the newest version tag. A missing changelog line from another thread
+          # must not turn this build red, so the strict check runs only at release time.
+          command: |
+            git fetch --tags --quiet origin || echo "WARNING: could not fetch tags; the count below may start from an older release and overstate the changes"
+            python3 scripts/suggest_release.py --check-changelog || echo "notice only: see the lines above"
+
   promotion-path:
     executor: python
     steps:
@@ -82,4 +95,5 @@ workflows:
               python: ["3.11.14", "3.12.7", "3.13.9"]
       - lint
       - no-session-links
+      - release-suggest
       - promotion-path

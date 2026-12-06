@@ -509,10 +509,19 @@ def _families(
                 seen[m] = name
         if len(set(members)) != len(members):
             problems.append(f"{fwhere}.members: lists a subclass twice")
+        elif len(members) < 2:
+            # one member always meets the quorum, so its fields would skip the subclass-add bar
+            problems.append(f"{fwhere}.members: a family needs at least two members")
         if not _one_line(body["reason"]):
             problems.append(f"{fwhere}.reason: must be one non-empty line")
         rulings: dict[str, tuple[str, str]] = {}
-        for i, r in enumerate(body.get("rulings") or []):
+        raw_rulings = body.get("rulings")
+        if raw_rulings is None:  # absent or an empty YAML key: no rulings
+            raw_rulings = []
+        if not isinstance(raw_rulings, list):
+            problems.append(f"{fwhere}.rulings: must be a list")
+            raw_rulings = []
+        for i, r in enumerate(raw_rulings):
             if not isinstance(r, dict) or set(r) != {"field", "date", "ruling"}:
                 problems.append(f"{fwhere}.rulings[{i}]: must be exactly {{field, date, ruling}}")
                 continue
@@ -730,8 +739,43 @@ def check_inputs_agree(inputs: DerivationInputs) -> None:
         problems.append(
             f"heldout_set {inputs.derivation_rules.heldout_set!r} is not a set of the evidence report {sets}"
         )
+    problems.extend(_pooled_exclude_problems(report, inputs.evidence_rules))
     if problems:
         raise ConfigError(None, problems)
+
+
+def _pooled_exclude_problems(report: Mapping[str, Any], rules: EvidenceRules) -> list[str]:
+    """A report judged by rules that leave sets out of the pool must say so.
+
+    Omitting ``pooled_exclude_sets`` used to mean every set was pooled. That reading stays
+    only when the rules themselves exclude nothing. Otherwise a missing key, or a key that is
+    not the rules' list, would resample held-out documents into the pooled counts while the
+    rules hash still matched.
+    """
+    expected = list(sorted(rules.pooled_exclude_sets))
+    if "pooled_exclude_sets" not in report:
+        if not expected:
+            return []
+        return [
+            "the evidence report omits pooled_exclude_sets but the rules "
+            f"{rules.name} leave {expected} out of pooled counts: rewrite the report"
+        ]
+    raw = report["pooled_exclude_sets"]
+    if not isinstance(raw, list) or list(raw) != expected:
+        return [
+            f"the evidence report leaves {list(raw) if isinstance(raw, list) else raw!r} out of its "
+            f"pooled counts but the rules {rules.name} leave out {expected}: rewrite the report"
+        ]
+    return []
+
+
+def pooled_exclude_sets_of(inputs: DerivationInputs) -> tuple[str, ...]:
+    """The sets the report leaves out of its pooled counts, checked against the rules."""
+    problems = _pooled_exclude_problems(inputs.report, inputs.evidence_rules)
+    if problems:
+        raise ConfigError(None, problems)
+    raw = inputs.report.get("pooled_exclude_sets", [])
+    return tuple(raw)
 
 
 def _summary(row: Mapping[str, Any]) -> dict[str, Any]:
@@ -920,7 +964,13 @@ def derive_family(inputs: DerivationInputs, core: DerivedCore, family: str) -> D
         entries.append(
             FamilyEntry(
                 meta=meta,
-                numbers=family_numbers(meta, row["by_subclass"], members, others),
+                numbers=family_numbers(
+                    meta,
+                    row["by_subclass"],
+                    members,
+                    others,
+                    pooled_exclude_sets=pooled_exclude_sets_of(inputs),
+                ),
                 evidence_failing=tuple(
                     family_evidence(
                         meta, row["by_subclass"], members, inputs.evidence_rules, inputs.contracts
@@ -1013,7 +1063,8 @@ def subclass_add_stability(
     inputs: DerivationInputs, cls: str, sub: str, name: str, policy: FamilyPolicy | None = None
 ) -> Fraction:
     """The share of bootstrap resamples in which a subclass add passes the checks the counts
-    decide (``schema_families.subclass_add_failing``)."""
+    decide (``schema_families.subclass_add_failing``), drawn as the report counts: from its
+    ``counted_tiers``, with its ``pooled_exclude_sets`` out of the pooled counts."""
     rules = inputs.derivation_rules
     policy = policy or rules.policy
     row = inputs.report["classes"][cls]["fields"][name]
@@ -1021,7 +1072,15 @@ def subclass_add_stability(
     subs = _subclasses(inputs, cls)
     fam = inputs.selection.classes[cls].family_of(sub)
     members = inputs.selection.classes[cls].families[fam].members if fam else None
-    draws = resamples(cls, name, row["by_subclass"], rules.calibration.resamples, rules.calibration.seed)
+    draws = resamples(
+        cls,
+        name,
+        row["by_subclass"],
+        rules.calibration.resamples,
+        rules.calibration.seed,
+        inputs.report["counted_tiers"],
+        pooled_exclude_sets=pooled_exclude_sets_of(inputs),
+    )
     passed = sum(
         1
         for by_sub in draws

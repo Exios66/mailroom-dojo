@@ -41,6 +41,13 @@ def _bounded(value: Any, bound: Any, places: int = 4, side: str = "upper") -> st
     return f"{_number(value, places)} ({side} {_number(bound, places)})" if value is not None else "n/a"
 
 
+def _aurc(item: Mapping[str, Any]) -> str:
+    """The AURC of the score and, in brackets, that of a perfect ranking (both lower is better)."""
+    if item["aurc"] is None:
+        return "n/a"
+    return f"{_number(item['aurc'])} ({_number(item['aurc_optimal'])})"
+
+
 def _ratio(count: Any, total: Any, value: Any, bound: Any) -> str:
     """A conditional rate as ``count / total = rate (upper bound)``, so its denominator shows."""
     return f"{_number(count)} / {_number(total)} = {_bounded(value, bound)}"
@@ -113,6 +120,15 @@ JUDGE_BAR_NOTE = (
     " At a judge band point the judge's quality bar works the same way: when it fails on all the "
     "fitting rows no fold judges, and when it passes each fold keeps its judge step only when its "
     "own training rows prove the bar."
+)
+
+
+#: Added to every report's header: what the AURC column is and that it moves nothing.
+AURC_NOTE = (
+    " AURC is the mean risk (the share of the documents automated that were not safe to archive: "
+    "a wrong archive or a missed key field) over the score's "
+    "risk-coverage curve, lower is better, with a perfect ranking's in brackets; it is on the same "
+    "rows and outcome as the AUROC and sets no cutoff."
 )
 
 
@@ -238,6 +254,7 @@ def _band(point: str, fitted: Mapping[str, Any]) -> list[str]:
             ),
             _number(band["mean_cost"]),
             _pool(band) + _bounded(band["auroc"], band["auroc_lower"], side="lower"),
+            _pool(band) + _aurc(band),
         ]
         for name, subclasses in sorted(fitted["fitted"][point].items())
         for subclass, band in sorted(subclasses.items())
@@ -258,6 +275,7 @@ def _band(point: str, fitted: Mapping[str, Any]) -> list[str]:
         "Archives that missed a key field / archives = missed-field rate",
         "Mean cost",
         "AUROC (lower bound)",
+        "AURC (optimal)",
     ]
     lines += [*_table(header, rows), ""]
     quality = [
@@ -384,7 +402,8 @@ def render_report(fitted: Mapping[str, Any]) -> str:
         "fails every row is reviewed in every fold (a cautious direction, so those rates are not "
         "strictly out of fold); when it passes, each fold is also gated on its own training rows. "
         "Unscorable documents in the projections follow the final cutoff."
-        + (JUDGE_BAR_NOTE if fitted.get("judge_quality") else ""),
+        + (JUDGE_BAR_NOTE if fitted.get("judge_quality") else "")
+        + AURC_NOTE,
         "",
     ]
     inputs = [[name, f"`{value[:12]}`"] for name, value in sorted(fitted["inputs"].items())]
@@ -411,6 +430,7 @@ def render_report(fitted: Mapping[str, Any]) -> str:
                 _bounded(fit["review_rate"], fit["review_rate_upper"]),
                 _number(fit["mean_cost"]),
                 _bounded(fit["auroc"], fit["auroc_lower"], side="lower"),
+                _aurc(fit),
                 f"{fit['positives']} / {fit['negatives']}",
                 _ceiling(fit),
             ]
@@ -428,6 +448,7 @@ def render_report(fitted: Mapping[str, Any]) -> str:
             "Review rate",
             "Mean cost",
             "AUROC (lower bound)",
+            "AURC (optimal)",
             "Safe / not",
             "Ceiling",
         ]

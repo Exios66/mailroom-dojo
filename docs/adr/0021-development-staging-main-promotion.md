@@ -1,7 +1,8 @@
 # ADR-0021: Changes land on develop, are promoted to staging, then to main
 
-**Status:** Accepted. The cutover is pending: the owner creates the branches and settings
-listed at the end.
+**Status:** Accepted; amended by [ADR-0024](0024-semantic-versioning-and-a-changelog.md)
+(releases are tagged `vMAJOR.MINOR.PATCH`, not by date). The cutover is pending: the owner
+creates the branches and settings listed at the end.
 **Date:** 2026-12-04
 **Deciders:** JJB (owner decisions of 2026-12-04: the pipeline itself, merge commits for
 promotion pull requests only, and the PR-description footer exemption)
@@ -40,8 +41,8 @@ until a person deleted the footer by hand.
    since the last promotion read once, and the whole local gate (`make check`, the governance
    tests, `make wiki-check`, the full session-link guard) on the merged result. Into `main`:
    the same on the merged result of `staging` into `main`, any stage gate the release carries run on stored runs, and
-   the owner's go-ahead. A tag (`vYYYY.MM.DD`, or with `.N` for a second release that day)
-   marks each release on `main`, with the owner's go-ahead.
+   the owner's go-ahead. A tag marks each release on `main`, with the owner's go-ahead
+   (a semantic version since ADR-0024, which replaced the date tag first planned here).
 4. **Hotfixes.** A production fix may go straight to `main` only when the owner applies the
    `hotfix` label to its PR. It is then merged back from `main` into `staging` and
    `develop` by merge-commit PRs.

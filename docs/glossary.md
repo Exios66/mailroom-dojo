@@ -119,6 +119,16 @@ See also: [Label status](#label-status).
 
 Source: llm-dojo-scoring llm_dojo_scoring/schemas/label_policy.py
 
+## Label slice
+
+The part of a metric's results that rests on one group of label tiers. A result is keyed by its metric id and its slice: trusted (gold, ground truth or both) or silver. A measure that pools silver with gold or ground truth is refused. Headlines, default views and the archive gate show the trusted slice only; the silver slice is reported beside it under its tier, never in its place.
+
+Also called: tier slice, trusted slice, silver slice.
+
+See also: [Label status](#label-status), [Gold](#gold).
+
+Source: docs/adr/0026-label-tier-is-a-key-of-each-result.md
+
 ## Label snapshot
 
 A committed, versioned file set of labels with a manifest hash. A run records the snapshot it was scored against, so a score is tied to the exact labels. A snapshot is checked against the dataset's content hashes and the closed label vocabularies before it is used; a document whose content hash does not match is flagged as unverified.

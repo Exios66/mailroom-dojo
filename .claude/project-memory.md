@@ -5,7 +5,7 @@ off the code: the owner's standing preferences, rulings and their status, gotcha
 to find the open work. Read it at the start of any task here, alongside the knowledge wiki. It is a memory, not a source of truth: the docs, ADRs, issues and code it
 points to win, so check a line against its source before you act on it.
 
-Last updated: 2026-12-05, at `origin/main` 2b94334.
+Last updated: 2026-12-05, at `origin/main` 13ae222.
 
 ## Goal
 
@@ -27,7 +27,7 @@ tracker (#25), and feed the results into the core entity extraction schema desig
 - **Parallel agents work here.** Check open PRs, drafts included, before you start and again
   before you push (`.claude/rules/parallel-work.md`).
 - **Progress goes on the roadmap tracking issues** (#21 schemas, #25 labels, #37 MCP gateway,
-  #52 Dojo refactor), by editing the body (`.claude/rules/roadmap-trackers.md`). The tool
+  #52 Dojo refactor, #70 agent development loop), by editing the body (`.claude/rules/roadmap-trackers.md`). The tool
   footer a body write leaves is handled as that rule says (see "Gotchas").
 - **Hand-write every squash message** (title ending in `(#N)`, a short body); never take
   GitHub's default. Squash is the rule today; merge commits come only with the promotion
@@ -50,8 +50,13 @@ tracker (#25), and feed the results into the core entity extraction schema desig
 | Sign-off format: `signed_off: YYYY-MM-DD`, date only, as the code takes it; the PR #22 plan's initials plus date is not adopted | Kept as the current default (as above) | PR #29, `packages/labels/src/mailroom_labels/extraction_schema.py` |
 | Owner review outside a gate round counts as silver (#25, ruling 2) | Pending the owner's confirmation; repository rules already read it as silver | #25, `.claude/rules/label-work.md` |
 | Promotion-candidate rule (#25, ruling 1) | Pending | #25 |
-| Subclass adds keep the held-out replication test, the one sanctioned held-out use (owner, 2026-12-04) | Settled; the rule text is PR #69, not merged | #25, `config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml` |
+| Subclass adds keep the held-out replication test, the one sanctioned held-out use (owner, 2026-12-04) | Settled; the rule text is in `.claude/rules/label-work.md` (#69). Held-out also leaves the pooled evidence counts (owner, 2026-12-04; #78) and the evidence bars and family member eligibility (owner, 2026-12-05; on `main` since #93) | #25, `config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml` |
+| The rc.19 silver promotion queue goes into the repository with its label values, held-out rows left out (owner, 2026-12-05) | Settled; the one exception to the values-out-of-git rule | `.claude/rules/label-work.md`, `docs/label-roadmap/2026-12-04/README.md` |
 | Drop `instrument_kind` from the sandbox's core field list (#25, ruling 3) | Pending | #25 |
+| Label tier as a key of each result (owner, 2026-12-05, design consult on #47): a trusted (gold, ground truth) and a silver slice per metric, never pooled; no `_vs_silver` twin rows; headlines, default views and the archive gate read the trusted slice; calibration never on silver; every labelled measure states its tier; label ranking unchanged, overridden values to be flagged in the label data with a silver agreement report (follow-up); evidence-span checks in `score_run` only on request | Decided; built in PR #89 (not merged); the overridden flag is a follow-up | `docs/adr/0026-label-tier-is-a-key-of-each-result.md` (PR #89) |
+| A dedicated changelog under semantic versioning, an automatic release suggestion from a count of changes since the last release, and v0.0.1 as the first pre-release (owner, 2026-12-05) | Settled; ADR-0024 | `CHANGELOG.md`, `config/release/policy.json`, `scripts/suggest_release.py` |
+| Review tiers for agent work (D1 to D5, owner, 2026-12-05): a Sonnet first pass on every code PR and on docs or rule PRs over about 500 lines; `adversarial-reviewer` is the one required Opus review on every PR, fed the first pass's PASS or FAIL per checklist item with its probe (Opus spot-checks one PASS item per PR); raw agent telemetry in the project's private files, recomputable aggregates in the repository; two weeks of measuring before any alarm band; ADR-0022 for D1 and D2 | Decided; not built (rollout A1 to A6 on #70); today's rules still apply until A2 lands | PR #72, `docs/plans/2026-12-04-agent-development-loop-design.md` section 12 |
+| Field risk routing (owner, 2026-12-05): the design is approved with the staged, reviewer-minutes-first approach, and every field of the effective condensed schema counts as a key field | Settled; Part A is PR #92, Part B (the offline study) follows; any paid run needs the owner's approval | #91 on #54, `docs/plans/2026-12-05-field-risk-routing-design.md` |
 
 ## Gotchas
 

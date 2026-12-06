@@ -26,9 +26,12 @@ from mailroom_dojo.measures import (
     PAIRING_METHODS,
     READERS,
     ConfidenceInterval,
+    LabelTierOutsideRowError,
+    LabelTiersUnstatedError,
     Measure,
     MeasureError,
     MetricTableError,
+    PooledLabelTiersError,
     SilverInHeadlineError,
     Subject,
     UnknownMetricError,
@@ -266,6 +269,7 @@ COLUMN_EDITS: dict[str, Callable[[dict[str, Any]], None]] = {
     "status_reason": _set("bert_elapsed_ms", "status_reason", "another reason"),
     "agents": _set("judge_error_rate", "agents", ["ALL"]),
     "ground_truth": _set("bert_elapsed_ms", "ground_truth", "optional"),
+    "tiers": _set("judge_verdict_accuracy", "tiers", ["gold", "ground_truth"]),
     "headline": _set("bert_elapsed_ms", "headline", False),
     "cost": _set("bert_elapsed_ms", "cost", True),
     "metric_id": _set("bert_elapsed_ms", "metric_id", "pipeline.intake.bert_elapsed_ms"),
@@ -652,6 +656,54 @@ FAULTS: list[tuple[str, Callable[[dict[str, Any]], None], str]] = [
         lambda raw: raw["default_views"][CONFIRMED_AGENT].update({7: "seven", "tier": 0}),
         f"default_views.{CONFIRMED_AGENT}.7: unknown key",
     ),
+    # Label tiers (gold gate design, section 2; #47)
+    (
+        "tier outside the vocabulary",
+        _set("judge_verdict_accuracy", "tiers", ["gold", "bronze"]),
+        "(judge_verdict_accuracy).tiers[1]: 'bronze' is not one of gold, ground_truth, silver",
+    ),
+    ("tiers not a list", _set("judge_verdict_accuracy", "tiers", "gold"), "must be a list of label tiers"),
+    ("tier twice", _set("judge_verdict_accuracy", "tiers", ["gold", "gold"]), "lists a tier twice"),
+    ("tiers out of order", _set("judge_verdict_accuracy", "tiers", ["silver", "gold"]), "out of order"),
+    (
+        "labelled kept row with no tiers",
+        _drop("judge_verdict_accuracy", "tiers"),
+        "(judge_verdict_accuracy).tiers: a kept row that needs labels names the label tiers",
+    ),
+    (
+        "label-free row with tiers",
+        _set("prompt_tokens", "tiers", ["gold"]),
+        "(prompt_tokens).tiers: ground_truth none needs no labels",
+    ),
+    # A row that reads trusted only names gold and ground_truth among its tiers (ADR-0026)
+    (
+        "headline on gold alone",
+        _set("accuracy", "tiers", ["gold"]),
+        "(accuracy).tiers: 'accuracy' is computed on gold; a headline reads gold and ground truth only",
+    ),
+    (
+        "archive gate row without ground truth",
+        _set("wrong_archive_rate", "tiers", ["gold", "silver"]),
+        "(wrong_archive_rate).tiers: 'wrong_archive_rate' is computed on gold, silver; the archive gate "
+        "reads gold and ground truth only",
+    ),
+    (
+        "default view metric without ground truth",
+        _set("intake_class_accuracy", "tiers", ["gold", "silver"]),
+        "default_views.intake.metric: 'intake_class_accuracy' is computed on gold, silver; a default view "
+        "reads gold and ground truth only",
+    ),
+    (
+        "default view on a silver-only row",
+        _set("judge_verdict_accuracy_vs_gold", "tiers", ["silver"]),
+        "default_views.judge.metric: 'judge_verdict_accuracy_vs_gold' is computed on silver; a default view",
+    ),
+    (
+        "default view guard on a silver-only row",
+        _set("judge_escalation_recall_vs_gold", "tiers", ["silver"]),
+        "default_views.judge.guard: 'judge_escalation_recall_vs_gold' is computed on silver; a default "
+        "view's guard reads gold and ground truth only",
+    ),
     (
         "guard needing labels in a view without layers",
         _view(UNLABELLED_AGENT, guard="accuracy"),
@@ -982,7 +1034,9 @@ def test_check_accepts_measures_that_keep_their_rows() -> None:
     table = load_metric_table()
     assert table.check(_measure("accuracy")).id == "accuracy"
     assert table.check(_measure("wer", value=1.7)).unit == "error_rate"
-    assert table.check(_measure("cost_per_document", value=0.02, cost_basis="token_price_estimate")).cost
+    assert table.check(
+        _measure("cost_per_document", value=0.02, cost_basis="token_price_estimate", label_status="none")
+    ).cost
     assert table.check(Measure.missing(method="accuracy", reason="gt_missing"))
     assert table.check(_measure("prompt_tokens", value=120, label_status="none")).unit == "count"
     assert table.check(_measure("prompt_tokens", value=120.0, label_status="none")).unit == "count"
@@ -1114,11 +1168,15 @@ RUN_DENOMINATOR = frozenset(
         "boss_wrongful_approve_rate_vs_gold",
         "boss_needless_review_rate",
         "boss_needless_review_rate_vs_gold",
+        "labeling_wrong_accept_rate",
+        "labeling_wrong_accept_upper_95",
         "review_tray_wasted_review_rate",
         "wrong_archive_rate",
         "wrong_archive_upper95",
         "slot_override_rate",
         "cost_per_decision",
+        "routing_aurc",
+        "routing_aurc_optimal",
     }
 )
 
@@ -1210,6 +1268,7 @@ def test_the_unit_vocabulary_is_closed() -> None:
         "docs/min",
         "ratio",
         "utility",
+        "float[-1,1]",
     }
     assert set(NON_NUMERIC_UNITS) == {"tag", "text", "structure"}
     assert {row.unit for row in load_metric_table().rows} <= set(UNITS)
@@ -1281,9 +1340,16 @@ def test_the_archive_gate_reads_judge_error_rate() -> None:
     assert "archive_gate" in row.readers and row.direction == "lower"
 
 
-def test_utility_may_be_negative_and_nothing_else_may() -> None:
+def test_only_utility_and_an_agreement_coefficient_may_be_negative() -> None:
+    """utility is any finite number, float[-1,1] (Cohen's kappa) stays in [-1, 1], nothing else is below 0."""
     table = load_metric_table()
     assert table.check(_measure("document_utility", value=-0.101)).unit == "utility"
+    assert (
+        table.check(_measure("labeling_verdict_kappa", value=-0.3, ci=_ci(-1.0, 0.1))).unit == "float[-1,1]"
+    )
+    for value in (-1.2, 1.1):
+        with pytest.raises(MeasureError, match=r"labeling_verdict_kappa: value .* is outside \[-1, 1\]"):
+            table.check(_measure("labeling_verdict_kappa", value=value))
     with pytest.raises(MeasureError, match="is negative"):
         table.check(_measure("cost_estimate_to_billed_ratio", value=-0.5, label_status="none"))
 
@@ -1306,49 +1372,61 @@ def test_a_design_id_is_its_own_and_only_a_design_rows(
         load_metric_table(raw)
 
 
-# Headlines read gold and ground truth only (ADR-0011; gold gate design, section 2)
+# Label tiers (ADR-0011; gold gate design, section 2; ADR-0026): each result is keyed by its tier
+# slice, check() refuses unstated, pooled and out-of-row tiers, and the views read the trusted slice.
+
+SILVER = frozenset({"silver"})
+TRUSTED = frozenset({"gold", "ground_truth"})
 
 
 @pytest.mark.parametrize(
-    "tiers",
-    [frozenset({"silver"}), frozenset({"gold", "silver"}), frozenset()],
+    ("tiers", "error"),
+    [
+        (SILVER, SilverInHeadlineError),
+        (frozenset({"gold", "silver"}), PooledLabelTiersError),
+        (frozenset(), LabelTiersUnstatedError),
+    ],
     ids=["silver", "gold and silver", "no tier stated"],
 )
-def test_a_headline_over_silver_or_unstated_labels_is_refused(tiers: frozenset[str]) -> None:
-    """A labelled headline (accuracy) refuses a measure that rests on silver or states no tier."""
-    with pytest.raises(SilverInHeadlineError, match="accuracy"):
-        load_metric_table().check(_measure("accuracy", label_status="mixed", label_tiers=tiers))
+def test_a_headline_view_over_silver_or_unstated_labels_is_refused(
+    tiers: frozenset[str], error: type[MeasureError]
+) -> None:
+    """A labelled headline's view (accuracy) refuses a measure that rests on silver or states no tier.
+    Moved from check() to check_for_view() (ADR-0026); pooled and unstated tiers fail check() itself."""
+    with pytest.raises(error, match="accuracy"):
+        load_metric_table().check_for_view(_measure("accuracy", label_status="mixed", label_tiers=tiers))
 
 
 @pytest.mark.parametrize("tiers", [{"gold"}, {"ground_truth"}, {"gold", "ground_truth"}])
-def test_a_headline_over_gold_and_ground_truth_is_accepted(tiers: set[str]) -> None:
-    assert (
-        load_metric_table()
-        .check(_measure("accuracy", label_status="mixed", label_tiers=frozenset(tiers)))
-        .headline
-    )
+def test_a_headline_view_over_gold_and_ground_truth_is_accepted(tiers: set[str]) -> None:
+    measure = _measure("accuracy", label_status="mixed", label_tiers=frozenset(tiers))
+    assert load_metric_table().check_for_view(measure).headline
 
 
-def test_silver_is_reported_in_its_own_non_headline_row() -> None:
-    """A labelled non-headline row takes silver, and a missing headline value (no value, no claim) passes."""
+def test_the_silver_slice_of_a_headline_passes_check_but_not_its_view() -> None:
+    """ADR-0026: silver under a headline id is that metric's silver slice, so check() takes it and
+    only the view refuses it; a non-view row's view check takes silver, and a missing value and a
+    label-free headline pass the view."""
     table = load_metric_table()
-    row = table.check(
-        _measure("judge_verdict_accuracy", label_status="near_gold", label_tiers=frozenset({"silver"}))
-    )
-    assert not row.headline
-    assert table.check(Measure.missing(method="accuracy", reason="gt_missing")).headline
-    assert table.check(_measure("ttft_seconds", value=0.2, label_status="none")).headline
+    silver = _measure("accuracy", label_status="near_gold", label_tiers=SILVER)
+    assert table.check(silver).headline
+    with pytest.raises(SilverInHeadlineError, match="accuracy: a headline, default view or archive gate"):
+        table.check_for_view(silver)
+    plain = _measure("judge_verdict_accuracy", label_status="near_gold", label_tiers=SILVER)
+    assert not table.check_for_view(plain).headline
+    assert table.check_for_view(Measure.missing(method="accuracy", reason="gt_missing")).headline
+    assert table.check_for_view(_measure("ttft_seconds", value=0.2, label_status="none")).headline
 
 
 def test_an_optional_labels_headline_measured_without_labels_is_not_refused() -> None:
     """A headline whose ground truth is optional takes a label-free measure (label_status 'none',
-    no tiers); the same row measured on silver labels is still refused."""
+    no tiers) in its view; the same row measured on silver labels is still refused there."""
     raw = _raw()
     _set("accuracy", "ground_truth", "optional")(raw)
     table = load_metric_table(raw)
-    assert table.check(_measure("accuracy", label_status="none")).headline
+    assert table.check_for_view(_measure("accuracy", label_status="none")).headline
     with pytest.raises(SilverInHeadlineError):
-        table.check(_measure("accuracy", label_status="near_gold", label_tiers=frozenset({"silver"})))
+        table.check_for_view(_measure("accuracy", label_status="near_gold", label_tiers=SILVER))
 
 
 def test_a_headline_with_unstated_ground_truth_still_refuses_silver() -> None:
@@ -1357,7 +1435,205 @@ def test_a_headline_with_unstated_ground_truth_still_refuses_silver() -> None:
     _set("accuracy", "ground_truth", None)(raw)
     table = load_metric_table(raw)
     with pytest.raises(SilverInHeadlineError):
-        table.check(_measure("accuracy", label_status="near_gold", label_tiers=frozenset({"silver"})))
-    assert table.check(
+        table.check_for_view(_measure("accuracy", label_status="near_gold", label_tiers=SILVER))
+    assert table.check_for_view(
         _measure("accuracy", label_status="hub", label_tiers=frozenset({"ground_truth"}))
     ).headline
+
+
+@pytest.mark.parametrize(
+    "metric",
+    ["judge_verdict_accuracy_vs_gold", "judge_escalation_recall_vs_gold", "wrong_archive_upper95"],
+    ids=["default view metric", "default view guard", "archive gate row"],
+)
+def test_every_trusted_only_view_refuses_silver_and_takes_its_trusted_slice(metric: str) -> None:
+    """Decisions 1 and 2 of ADR-0026: a default view's metric and guard and the archive gate read
+    gold and ground truth only; check() takes either slice under the same id."""
+    table = load_metric_table()
+    silver = _measure(metric, value=0.0, label_status="near_gold", label_tiers=SILVER)
+    assert table.reads_trusted_only(metric)
+    assert table.check(silver).id == metric
+    with pytest.raises(SilverInHeadlineError, match=metric):
+        table.check_for_view(silver)
+    assert table.check_for_view(_measure(metric, value=0.0, label_status="mixed", label_tiers=TRUSTED))
+
+
+@pytest.mark.parametrize(
+    ("metric", "expected"),
+    [
+        ("accuracy", True),
+        ("intake_class_accuracy", True),
+        ("wrong_archive_rate", True),
+        ("judge_verdict_accuracy", False),
+        ("ttft_seconds", False),
+        ("judge_error_rate", False),
+        ("bert_elapsed_ms", False),
+    ],
+    ids=[
+        "labelled headline",
+        "labelled default view",
+        "labelled archive gate row",
+        "labelled row no view shows",
+        "label-free headline",
+        "structural archive gate row",
+        "dropped headline",
+    ],
+)
+def test_reads_trusted_only_is_the_labelled_view_and_gate_rows(metric: str, expected: bool) -> None:
+    assert load_metric_table().reads_trusted_only(metric) is expected
+
+
+@pytest.mark.parametrize(
+    "measure",
+    [
+        _measure(
+            "accuracy", value=None, n=0, reason="gt_missing", label_status="near_gold", label_tiers=SILVER
+        ),
+        _measure("accuracy", label_status="near_gold", label_tiers=SILVER),
+        _measure("accuracy", label_status="mixed", label_tiers=TRUSTED),
+        Measure.missing(method="accuracy", reason="gt_missing"),
+        _measure("ttft_seconds", value=0.2, label_status="none"),
+    ],
+    ids=["missing silver slice", "silver slice", "trusted slice", "missing, no tier", "label-free headline"],
+)
+def test_check_for_view_takes_exactly_what_view_measures_keeps_on_a_view_row(measure: Measure) -> None:
+    """Regression (PR #89 review): a missing measure on the silver slice of a headline passed
+    check_for_view while view_measures dropped it; the two agree on every view row."""
+    table = load_metric_table()
+    try:
+        table.check_for_view(measure)
+    except SilverInHeadlineError:
+        accepted = False
+    else:
+        accepted = True
+    assert (table.view_measures([measure]) == (measure,)) is accepted
+
+
+def test_view_measures_keep_the_view_rows_and_drop_the_silver_slice() -> None:
+    """The helper a scorecard calls: what a headline, view or gate may show, in order."""
+    table = load_metric_table()
+    shown = [
+        _measure("accuracy", label_status="mixed", label_tiers=TRUSTED),
+        _measure("wrong_archive_rate", value=0.0, label_status="gold", label_tiers=frozenset({"gold"})),
+        _measure("ttft_seconds", value=0.2, label_status="none"),
+    ]
+    hidden = [
+        _measure("accuracy", label_status="near_gold", label_tiers=SILVER),
+        _measure("judge_verdict_accuracy", label_status="mixed", label_tiers=TRUSTED),
+    ]
+    assert table.view_measures([hidden[0], shown[0], hidden[1], shown[1], shown[2]]) == tuple(shown)
+    with pytest.raises(PooledLabelTiersError):
+        table.view_measures([_measure("accuracy", label_status="mixed", label_tiers=TRUSTED | SILVER)])
+
+
+@pytest.mark.parametrize(
+    "metric",
+    [
+        "accuracy",
+        "judge_verdict_accuracy",
+        "judge_verdict_accuracy_vs_gold",
+        "wrong_archive_rate",
+        "reviewer_confidence_ece",
+        "labeling_agreement_rate",
+    ],
+)
+@pytest.mark.parametrize(
+    "tiers",
+    [{"gold", "silver"}, {"ground_truth", "silver"}, {"gold", "ground_truth", "silver"}],
+    ids=["gold+silver", "ground_truth+silver", "all three"],
+)
+def test_a_measure_pooling_silver_with_trusted_tiers_is_refused_under_any_row(
+    metric: str, tiers: set[str]
+) -> None:
+    """ADR-0011, "never pooled", per result (ADR-0026): the error names both slices."""
+    measure = _measure(metric, value=0.0, label_status="mixed", label_tiers=frozenset(tiers))
+    expected = r"the trusted slice \(gold, ground_truth\) and the silver slice"
+    with pytest.raises(PooledLabelTiersError, match=expected):
+        load_metric_table().check(measure)
+
+
+@pytest.mark.parametrize(
+    "metric",
+    [
+        "judge_verdict_accuracy",
+        "judge_verdict_accuracy_vs_gold",
+        "wrong_archive_rate",
+        "labeling_agreement_rate",
+        "ttft_seconds",
+        "judge_error_rate",
+    ],
+    ids=[
+        "row that takes silver",
+        "default view row",
+        "archive gate row",
+        "gold-only row",
+        "label-free headline",
+        "structural archive gate row",
+    ],
+)
+def test_a_valued_labelled_measure_must_state_its_tiers_under_every_row(metric: str) -> None:
+    """ADR-0026, decision 4: no tier stated means no slice, so it could hide silver, under a
+    label-free row too (regression, PR #89 review: a row needing no labels skipped the rule); a
+    missing value and a label-free measure of an optional-labels row state none and pass."""
+    table = load_metric_table()
+    unstated = _measure(metric, value=0.0, label_status="mixed", label_tiers=frozenset())
+    for gate in (table.check, table.check_for_view):
+        with pytest.raises(LabelTiersUnstatedError, match=f"{metric}: this measure rests on labels"):
+            gate(unstated)
+    assert table.check(Measure.missing(method=metric, reason="gt_missing")).id == metric
+    assert table.check(_measure("audit_resolution_rate", label_status="none")).ground_truth == "optional"
+
+
+# Each row reads only its own label tiers (gold gate design, section 2; #47)
+
+
+@pytest.mark.parametrize(
+    ("metric", "tiers", "expected"),
+    [
+        (
+            "labeling_agreement_rate",
+            {"ground_truth"},
+            "labeling_agreement_rate: computed on gold only; this measure rests on ground_truth",
+        ),
+        ("labeling_verdict_kappa", {"silver"}, "computed on gold only; this measure rests on silver"),
+        (
+            "confidence_calibration_error",
+            {"silver"},
+            "computed on gold, ground_truth only; this measure rests on silver",
+        ),
+        (
+            "reviewer_confidence_ece",
+            {"silver"},
+            "computed on gold, ground_truth only; this measure rests on silver",
+        ),
+        (
+            "ttft_seconds",
+            {"silver"},
+            "ttft_seconds: computed on no label tier (it needs no labels); this measure rests on silver",
+        ),
+        (
+            "judge_error_rate",
+            {"gold"},
+            "judge_error_rate: computed on no label tier (it needs no labels); this measure rests on gold",
+        ),
+    ],
+    ids=[
+        "benchmark off gold",
+        "benchmark on silver",
+        "calibration on silver (ADR-0011)",
+        "reviewer calibration on silver (ADR-0011)",
+        "label-free headline on silver",
+        "structural archive gate row on gold",
+    ],
+)
+def test_a_measure_on_a_tier_its_row_leaves_out_is_refused(
+    metric: str, tiers: set[str], expected: str
+) -> None:
+    """A silver result filed under a calibration row, a non-gold one under a benchmark row, or any
+    tier under a row that needs no labels (regression, PR #89 review: an empty row ``tiers`` let
+    every tier through, view checks included) is refused."""
+    table = load_metric_table()
+    measure = _measure(metric, value=0.0, label_status="mixed", label_tiers=frozenset(tiers))
+    for gate in (table.check, table.check_for_view):
+        with pytest.raises(LabelTierOutsideRowError, match=re.escape(expected)):
+            gate(measure)

@@ -33,7 +33,7 @@ from mailroom_labels.splits import SplitAssignments
 ROOT = Path(__file__).resolve().parents[3]
 CLIENT = ROOT / "config/clients/mailroom-dataset"
 REPORTS = ROOT / "docs/reports/labels"
-REPORT_DATE = "2026-12-04"
+REPORT_DATE = "2026-12-05"
 TIER_OF = {"hub": "ground_truth", "near_gold": "silver", "interim": "silver", "gold": "gold"}
 
 PROFILE = parse_profile(
@@ -128,6 +128,7 @@ def assignments() -> dict[str, str]:
 
 
 def report(docs: list[DocumentLabels] | None = None, **kw: Any) -> dict[str, Any]:
+    kw.setdefault("pooled_exclude_sets", ())  # every set pooled, as the cases below count them
     return field_evidence(corpus() if docs is None else docs, PROFILE, split(assignments()), SCORING, **kw)
 
 
@@ -209,7 +210,7 @@ def test_a_document_missing_from_the_split_is_an_error_not_a_skip() -> None:
     assign = assignments()
     del assign["D05"]
     with pytest.raises(ConfigError) as info:
-        field_evidence(corpus(), PROFILE, split(assign), SCORING)
+        field_evidence(corpus(), PROFILE, split(assign), SCORING, pooled_exclude_sets=())
     assert info.value.problems == ["D05: has no set in split 'example'"]
 
 
@@ -224,7 +225,7 @@ def test_retired_members_are_counted_apart_from_their_set() -> None:
         _by_id=dict(sorted(assignments().items())),
         _retired={"D01": "heldout", "D04": "heldout"},
     )
-    out = field_evidence(corpus(), PROFILE, retiring, SCORING)
+    out = field_evidence(corpus(), PROFILE, retiring, SCORING, pooled_exclude_sets=())
     plain = report()
     assert out["sets"] == ["dev", "heldout", "heldout-retired", "pool"]
     c, p = out["classes"]["letter"], plain["classes"]["letter"]
@@ -254,8 +255,98 @@ def test_a_list_value_is_compared_as_a_multiset() -> None:
         doc("D01", "memo", sender=label(["y", "x"])),
         doc("D02", "memo", sender=label(["x"])),
     ]
-    f = field_evidence(docs, PROFILE, split({"D00": "dev", "D01": "dev", "D02": "pool"}), SCORING)
+    f = field_evidence(
+        docs, PROFILE, split({"D00": "dev", "D01": "dev", "D02": "pool"}), SCORING, pooled_exclude_sets=()
+    )
     assert f["classes"]["letter"]["fields"]["sender"]["dominant_share"] == round(2 / 3, 6)
+
+
+#: Exclusion set the committed evidence rules name (Task 0 of the MAUD/CUAD plan).
+HELDOUT_SETS = ("heldout", "heldout-retired")
+
+
+def heldout_only_report() -> dict[str, Any]:
+    """Five memos whose only sender values sit in held-out (D02) and retired held-out (D03); the
+    dev and pool memos document an absence. Notices never hold a sender."""
+    docs = [
+        doc("D00", "memo", sender=label(None)),
+        doc("D01", "memo", sender=label(None)),
+        doc("D02", "memo", sender=label("P2")),
+        doc("D03", "memo", sender=label("P3")),
+        doc("D04", "notice", sender=label(None)),
+        doc("D05", "notice", sender=label(None)),
+    ]
+    assign = {"D00": "dev", "D01": "pool", "D02": "heldout", "D03": "heldout", "D04": "dev", "D05": "heldout"}
+    splits = SplitAssignments(
+        split_id="example",
+        manifest_hash="0" * 64,
+        sets=("dev", "heldout", "pool"),
+        _by_id=dict(sorted(assign.items())),
+        _retired={"D03": "heldout"},
+    )
+    return field_evidence(docs, PROFILE, splits, SCORING, pooled_exclude_sets=HELDOUT_SETS)
+
+
+def test_heldout_documents_never_enter_the_pooled_counts() -> None:
+    """Regression (MAUD/CUAD plan, Task 0): the evidence rules count only pool, calibration and
+    dev, so a held-out or retired held-out document adds to its per-set columns only, never to
+    the pooled labelled, valued, per-tier or value counts the rules and the derivation read."""
+    r = heldout_only_report()
+    assert r["pooled_exclude_sets"] == ["heldout", "heldout-retired"]
+    zero = {"gold": 0, "ground_truth": 0, "silver": 0}
+    sender = r["classes"]["letter"]["fields"]["sender"]
+    memo = sender["by_subclass"]["memo"]
+    for row in (sender, memo):
+        assert row["valued"] == 0
+        assert row["valued_by_tier"] == zero
+        assert row["valued_by_set"]["heldout"] == 1
+        assert row["valued_by_set"]["heldout-retired"] == 1
+        assert row["valued_by_set_by_tier"]["heldout"] == {**zero, "ground_truth": 1}
+        assert row["dominant_share"] == 1.0  # only the documented absences are pooled
+    assert (sender["labelled"], memo["labelled"]) == (3, 2)
+    assert sender["labelled_by_tier"] == {**zero, "ground_truth": 3}
+    assert sender["labelled_by_set"] == {"dev": 2, "heldout": 2, "heldout-retired": 1, "pool": 1}
+    assert sender["dominant_value"] == "(empty)"
+    assert sender["within_subclass_dominant_share"] == 1.0
+    # documents stay counted per set; only the pooled field counts leave held-out out
+    assert r["classes"]["letter"]["verified_documents"] == 6
+    assert memo["documents_by_set"] == {"dev": 1, "heldout": 1, "heldout-retired": 1, "pool": 1}
+
+
+def test_the_subclass_table_shows_the_pooled_documents_the_bars_are_sized_on() -> None:
+    """The Markdown subclass table shows each subclass's documents over every set and in the
+    pooled sets, which its scaled bars are sized on (owner's ruling of 2026-12-05), so a reader
+    can re-derive a subclass bar. The six notices hold stamp; two of them are held-out."""
+    md = render_evidence_markdown(report(pooled_exclude_sets=("heldout",)))
+    assert "| Field | Subclass | Documents | Pooled documents | Labelled | Valued |" in md
+    (row,) = [line for line in md.splitlines() if line.startswith("| stamp | notice |")]
+    assert row.startswith("| stamp | notice | 6 | 4 | 4 | 4 |")
+    # Control: with every set pooled, both columns are the same.
+    every_set = render_evidence_markdown(report()).splitlines()
+    (row,) = [line for line in every_set if line.startswith("| stamp | notice |")]
+    assert row.startswith("| stamp | notice | 6 | 6 | 6 | 6 |")
+
+
+def test_an_excluded_set_the_split_does_not_have_is_an_error() -> None:
+    """A misspelt excluded set would silently pool held-out again: refuse it."""
+    with pytest.raises(ConfigError) as info:
+        report(pooled_exclude_sets=("held-out",))
+    assert info.value.problems == ["pooled_exclude_sets: 'held-out' is not a set of split 'example'"]
+
+
+def test_the_replication_test_still_reads_heldout() -> None:
+    """The subclass-add replication check (``schema_families.heldout_failing``) reads the
+    held-out set's own columns, which the pooled exclusion keeps: the memos' held-out sender
+    replicates against the notices (share 1 against 0), not ``heldout_too_few``."""
+    from fractions import Fraction
+
+    from mailroom_labels.schema_families import FamilyPolicy, field_meta, heldout_failing
+
+    row = heldout_only_report()["classes"]["letter"]["fields"]["sender"]
+    policy = FamilyPolicy(Fraction(15, 100), Fraction(3, 2), Fraction(3, 10), Fraction(2, 3), 3, 3, 1)
+    meta = field_meta("letter", "sender", row)
+    assert heldout_failing(meta, row["by_subclass"], "memo", ["notice"], "heldout", policy) == []
+    assert heldout_failing(meta, row["by_subclass"], "notice", ["memo"], "heldout", policy) != []
 
 
 def test_the_report_json_is_compact_and_parses_back() -> None:
@@ -275,7 +366,7 @@ def test_the_report_does_not_depend_on_input_order(seed: int) -> None:
     docs = corpus()
     random.Random(seed).shuffle(docs)
     shuffled = dict(random.Random(seed + 1).sample(sorted(assignments().items()), k=len(assignments())))
-    again = field_evidence(docs, PROFILE, split(shuffled), SCORING)
+    again = field_evidence(docs, PROFILE, split(shuffled), SCORING, pooled_exclude_sets=())
     assert _dumps(again) == _dumps(report())
     assert render_evidence_markdown(again) == render_evidence_markdown(report())
 
@@ -285,7 +376,9 @@ def test_no_value_text_reaches_the_report() -> None:
     and must not appear in either output; its token does."""
     sentinel = "SENTINEL-TEXT-7f3a"
     docs = [doc(f"D{i:02d}", "memo", sender=label(sentinel)) for i in range(3)]
-    r = field_evidence(docs, PROFILE, split({d.document_id: "dev" for d in docs}), SCORING)
+    r = field_evidence(
+        docs, PROFILE, split({d.document_id: "dev" for d in docs}), SCORING, pooled_exclude_sets=()
+    )
     assert docs[0].fields["sender"].value == sentinel
     text = _dumps(r) + render_evidence_markdown(r)
     assert sentinel not in text and value_token(sentinel) in text
@@ -363,15 +456,18 @@ def test_the_report_header_names_the_current_set_and_every_input_hash() -> None:
 
 
 def test_the_design_worked_cases_on_the_committed_data() -> None:
-    """Merger effective_date: many labels, few values. A CMS claim field fixed by subclass."""
+    """Merger effective_date: many labels, few values. A CMS claim field fixed by subclass. The
+    pooled counts leave held-out out (2026-12-05): effective_date's 8 held-out values stay in its
+    held-out column only, and the claim fields' pooled 1,100 drop to the 820 outside held-out."""
     c = committed_inputs_report()["classes"]
     eff = c["merger_agreement"]["fields"]["effective_date"]
-    assert (eff["labelled"], eff["valued"], eff["valued_by_set"]["dev"]) == (69, 23, 12)
+    assert (eff["labelled"], eff["valued"], eff["valued_by_set"]["dev"]) == (61, 15, 12)
+    assert eff["valued_by_set"]["heldout"] == 8
     claim_type = c["insurance_claim"]["fields"]["claim_type"]
-    assert (claim_type["valued"], claim_type["within_subclass_dominant_share"]) == (1100, 1.0)
-    assert claim_type["dominant_share"] == 0.545455
+    assert (claim_type["valued"], claim_type["within_subclass_dominant_share"]) == (820, 1.0)
+    assert claim_type["dominant_share"] == 0.545122
     coverage = c["insurance_claim"]["fields"]["coverage_determination"]
-    assert coverage["within_subclass_dominant_share"] == 0.912727
+    assert coverage["within_subclass_dominant_share"] == 0.907317
     assert {cls: (x["verified_documents"], x["unverified_documents"]) for cls, x in c.items()} == {
         "contract": (600, 0),
         "corporate_record": (444, 6),
