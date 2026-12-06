@@ -1,0 +1,692 @@
+"""Issue #48: ``score_run`` scores a whole sealed run from the record into a frozen ``Scorecard``.
+
+Every run here is synthetic and built under ``tmp_path`` through the record package's own
+public writer (``EventLog.create_run``, ``open_writer().append``, ``BlobStore.put``,
+``seal_run``), in the shape the record importer gives a sandbox run, so the legacy stage
+contract (``config/contracts/stages/legacy/v1.yaml``) applies. No model call, no network.
+
+The base run has three documents of one class, scored on three exact-match fields (two
+``id`` fields and a closed ``label`` field, each scoring 0 or 1), each field labelled with
+its own tier. The numbers in ``test_scorecard_reproduces_hand_computed_numbers`` are worked by
+hand in its docstring.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass, field, replace
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+from dojo_testkit import REPOSITORY_ROOT, SOURCE_ROOT
+from mailroom_common.contracts import load_contract
+from mailroom_dojo.field_scoring import PlaceholderSchemaError
+from mailroom_dojo.labels_interface import UnverifiedDocumentError
+from mailroom_dojo.measures import load_metric_table
+from mailroom_dojo.profile import load_scoring_profile
+from mailroom_dojo.runs import (
+    DOCUMENT_BUCKETS,
+    ContractRunRefused,
+    DocumentCounts,
+    EvidenceCheckUnavailable,
+    PinMismatchError,
+    RunDamagedError,
+    RunPins,
+    RunPrunedError,
+    ScoreRunRefused,
+    UnsealedRunError,
+    open_sealed_run,
+    score_run,
+)
+from mailroom_record import BlobStore, EventLog, Run, pack_run, prune_run, seal_run
+
+CONTRACT_PATH = REPOSITORY_ROOT / "config" / "contracts" / "stages" / "legacy" / "v1.yaml"
+VOCABULARIES = {"review_causes": ["low_confidence"]}
+RUN_ID = "synthetic-run-1"
+TS = "2026-12-01T00:00:00Z"
+CLASS = "auto_policy_declaration"
+SNAPSHOT = "synthetic-snapshot-1"
+MANIFEST = "a" * 64
+
+PROFILE_MAPPING: dict[str, Any] = {
+    "profile_format": 1,
+    "client": "synthetic",
+    "version": "1",
+    "classes": [
+        {
+            "key": CLASS,
+            "status": "live",
+            "fields": {
+                "policy_number": "id",
+                "claim_ref": "id",
+                "coverage_tier": {
+                    "type": "label",
+                    "vocabulary": {"tokens": ["basic", "standard", "premium"], "fold": "exact"},
+                },
+            },
+        },
+        {"key": "letter", "status": "live", "fields": {"reference": "id"}},
+    ],
+}
+STATUS = {"gold": "gold", "ground_truth": "hub", "silver": "interim"}
+
+
+# --- labels and schemas: stand-ins with the labels package's attributes -----------------------
+
+
+@dataclass(frozen=True)
+class Label:
+    value: Any
+    tier: str
+    source: str = "synthetic"
+    reviewer: str | None = None
+
+    @property
+    def status(self) -> str:
+        return STATUS[self.tier]
+
+
+@dataclass(frozen=True)
+class Doc:
+    document_id: str
+    content_sha256: str
+    fields: dict[str, Label]
+    doc_class: str = CLASS
+    subclass: str | None = None
+    verified: bool = True
+    unverified_reasons: tuple[str, ...] = ()
+
+    @property
+    def scorable_fields(self) -> frozenset[str]:
+        return frozenset(self.fields) if self.verified else frozenset()
+
+
+@dataclass(frozen=True)
+class Labels:
+    docs: tuple[Doc, ...]
+    snapshot_id: str = SNAPSHOT
+    manifest_hash: str = MANIFEST
+
+    def documents(self) -> tuple[Doc, ...]:
+        return self.docs
+
+
+@dataclass(frozen=True)
+class SchemaField:
+    name: str
+    type: str
+
+
+@dataclass(frozen=True)
+class Schema:
+    id: str
+    hash: str
+    doc_class: str
+    subclass: str | None
+    fields: tuple[SchemaField, ...]
+    selection_status: str = "selected"
+    warnings: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class Schemas:
+    selection_status: str = "selected"
+
+    def effective_schema(self, doc_class: str, subclass: str | None) -> Schema:
+        return Schema(
+            id=f"{doc_class}/core@v1",
+            hash="c" * 64,
+            doc_class=doc_class,
+            subclass=subclass,
+            fields=(
+                SchemaField("policy_number", "id"),
+                SchemaField("claim_ref", "id"),
+                SchemaField("coverage_tier", "label"),
+            ),
+            selection_status=self.selection_status,
+        )
+
+
+# --- runs: built only through the record package's public writer ------------------------------
+
+
+@dataclass
+class DocSpec:
+    """One document of a synthetic run: what the record holds for it."""
+
+    text: str
+    extraction: Any = None  # a dict, or raw bytes for a broken blob
+    doc_type: str = CLASS
+    intake: bool = True
+    item_kind: str | None = "output"  # None: no item event
+    class_confidence: float = 0.9
+
+    @property
+    def doc_id(self) -> str:
+        return hashlib.sha256(self.text.encode()).hexdigest()
+
+
+@dataclass
+class Store:
+    root: Path
+    log: EventLog
+    blobs: BlobStore
+    specs: list[DocSpec] = field(default_factory=list)
+
+
+def build_run(root: Path, specs: list[DocSpec], *, seal: bool = True) -> Store:
+    """Write a full-pipeline imported-sandbox run with these documents, sealed unless told not to."""
+    blobs = BlobStore(root)
+    log = EventLog(root, blobs)
+    log.create_run(
+        Run(
+            run_id=RUN_ID,
+            kind="full_pipeline",
+            backend="synthetic-backend",
+            origin="imported_sandbox",
+            policy_name=None,
+            policy_hash=None,
+            prompt_set=None,
+            prompt_hashes={},
+            agent_models={},
+            code_version=None,
+            label_snapshot_ids=[SNAPSHOT],
+            document_ids=sorted(spec.doc_id for spec in specs),
+            caps={},
+            signed_by=None,
+            created_at=TS,
+            source={},
+        )
+    )
+    with log.open_writer(RUN_ID, "w0") as writer:
+        for spec in specs:
+            if spec.intake:
+                original = blobs.put(spec.text.encode(), "original")
+                writer.append(
+                    doc_id=spec.doc_id,
+                    node="dataset",
+                    kind="handoff",
+                    outputs=[original],
+                    payload={"floor": "draw", "split": "dev"},
+                    ts=TS,
+                )
+            if spec.item_kind is not None:
+                outputs = []
+                if spec.extraction is not None:
+                    body = (
+                        spec.extraction
+                        if isinstance(spec.extraction, bytes)
+                        else json.dumps(spec.extraction).encode()
+                    )
+                    outputs.append(blobs.put(body, "extraction"))
+                writer.append(
+                    doc_id=spec.doc_id,
+                    node="item",
+                    kind=spec.item_kind,
+                    outputs=outputs,
+                    cause="parse_error" if spec.item_kind == "error" else None,
+                    decision={
+                        "doc_type": spec.doc_type,
+                        "stage": "archived",
+                        "review_causes": [],
+                        "classification_confidence": spec.class_confidence,
+                        "extraction_confidence": 0.8,
+                    },
+                    payload={"floor": "item", "ok": spec.item_kind == "output"},
+                    ts=TS,
+                )
+    if seal:
+        seal_run(log, RUN_ID, sealed_at=TS)
+    return Store(root, log, blobs, specs)
+
+
+#: The base run: three documents. Predictions next to labels (tier in brackets):
+#:   A  policy P-1 = P-1 [gold] 1 | claim_ref C-9 vs C-1 [ground_truth] 0 | tier basic = basic [silver] 1
+#:   B  policy P-2 = P-2 [ground_truth] 1 | claim_ref C-2 = C-2 [gold] 1 | tier basic vs premium [silver] 0
+#:   C  policy X vs P-3 [gold] 0 | claim_ref unlabelled | tier standard = standard [silver] 1
+#: (policy is policy_number, tier is coverage_tier.)
+A = DocSpec("synthetic document A", {"policy_number": "P-1", "claim_ref": "C-9", "coverage_tier": "basic"})
+B = DocSpec("synthetic document B", {"policy_number": "P-2", "claim_ref": "C-2", "coverage_tier": "basic"})
+C = DocSpec("synthetic document C", {"policy_number": "X", "coverage_tier": "standard"})
+
+
+def base_labels(*extra: Doc) -> Labels:
+    return Labels(
+        (
+            Doc(
+                "doc-a",
+                A.doc_id,
+                {
+                    "policy_number": Label("P-1", "gold"),
+                    "claim_ref": Label("C-1", "ground_truth"),
+                    "coverage_tier": Label("basic", "silver"),
+                },
+            ),
+            Doc(
+                "doc-b",
+                B.doc_id,
+                {
+                    "policy_number": Label("P-2", "ground_truth"),
+                    "claim_ref": Label("C-2", "gold"),
+                    "coverage_tier": Label("premium", "silver"),
+                },
+            ),
+            Doc(
+                "doc-c",
+                C.doc_id,
+                {
+                    "policy_number": Label("P-3", "gold"),
+                    "coverage_tier": Label("standard", "silver"),
+                },
+            ),
+            *extra,
+        )
+    )
+
+
+def score(store: Store, labels: Labels | None = None, **overrides: Any):
+    """Open the store's run read only and score it with the legacy contract (overridable)."""
+    kwargs: dict[str, Any] = {
+        "pins": RunPins(
+            snapshot_id=SNAPSHOT, manifest_hash=MANIFEST, contract_lineage="legacy", contract_version=1
+        ),
+        "contract": load_contract(CONTRACT_PATH),
+        "vocabularies": VOCABULARIES,
+    }
+    profile = overrides.pop("profile", load_scoring_profile(PROFILE_MAPPING))
+    table = overrides.pop("table", load_metric_table())
+    schemas = overrides.pop("schemas", Schemas())
+    kwargs.update(overrides)
+    run = open_sealed_run(store.log, store.blobs, RUN_ID)
+    return score_run(run, labels or base_labels(), profile, schemas, table, **kwargs)
+
+
+def value(card, metric, slice_, doc_class=None, field_=None):
+    return card.row(metric, slice_, doc_class=doc_class, field_=field_).measure.value
+
+
+# --- (a) hand-computed numbers ------------------------------------------------------------------
+
+
+def test_scorecard_reproduces_hand_computed_numbers(tmp_path):
+    """Closing test (a): the scorecard's numbers are the hand-worked ones, per slice, never pooled.
+
+    Field scores (exact match, 0 or 1), from the table above ``A``:
+      trusted (gold, ground_truth): A {1, 0} -> 0.5;  B {1, 1} -> 1.0;  C {0} -> 0.0
+      silver:                        A {1} -> 1.0;     B {0} -> 0.0;     C {1} -> 1.0
+    Run value = mean of the document values over documents with a field on the slice:
+      extraction_overall_score trusted = (0.5 + 1.0 + 0.0) / 3 = 0.5,     n = 3
+      extraction_overall_score silver  = (1.0 + 0.0 + 1.0) / 3 = 0.6667,  n = 3
+    per_field_scores (per class and field):
+      policy_number trusted = (1 + 1 + 0) / 3 = 0.6667, n = 3;  silver: missing (no silver label)
+      claim_ref     trusted = (0 + 1) / 2     = 0.5,    n = 2;  silver: missing
+      coverage_tier silver  = (1 + 0 + 1) / 3 = 0.6667, n = 3;  trusted: missing
+    A pooled reading would have given (1+0+1 + 1+1+0 + 0+1) / 8 = 0.625: no row holds it.
+    """
+    card = score(build_run(tmp_path, [A, B, C]))
+
+    assert value(card, "extraction_overall_score", "trusted") == 0.5
+    assert value(card, "extraction_overall_score", "silver") == 0.6667
+    assert value(card, "extraction_overall_score", "trusted", CLASS) == 0.5
+    assert value(card, "per_field_scores", "trusted", CLASS, "policy_number") == 0.6667
+    assert value(card, "per_field_scores", "trusted", CLASS, "claim_ref") == 0.5
+    assert value(card, "per_field_scores", "silver", CLASS, "coverage_tier") == 0.6667
+    assert value(card, "per_field_scores", "trusted", CLASS, "coverage_tier") is None
+    assert value(card, "per_field_scores", "silver", CLASS, "policy_number") is None
+    trusted = card.row("extraction_overall_score", "trusted").measure
+    assert (trusted.n, trusted.label_tiers, trusted.label_status) == (3, {"gold", "ground_truth"}, "mixed")
+    silver = card.row("extraction_overall_score", "silver").measure
+    assert (silver.n, silver.label_tiers, silver.label_status) == (3, {"silver"}, "interim")
+    assert card.row("per_field_scores", "trusted", doc_class=CLASS, field_="claim_ref").measure.n == 2
+    assert all(row.measure.value != 0.625 for row in card.rows)
+    # Classification: class labels carry no tier yet, so both slices are missing, with the reason.
+    for metric in ("accuracy", "f1_macro"):
+        for slice_ in ("trusted", "silver"):
+            assert card.row(metric, slice_).measure.reason == "class label tier not published"
+    # The headline reads the trusted slice only.
+    headline = {
+        (m.method, m.subject.doc_class, m.subject.field): m.value for m in card.headline(load_metric_table())
+    }
+    assert headline[("extraction_overall_score", None, None)] == 0.5
+    assert all(m.label_slice != "silver" for m in card.headline(load_metric_table()))
+    assert card.counts.to_dict() == {
+        "documents": 3,
+        **{b: 3 if b == "scored" else 0 for b in DOCUMENT_BUCKETS},
+    }
+    assert card.provenance.contract["checked"] is True and card.contract_failures == ()
+    assert card.provenance.schemas == ((f"{CLASS}/core@v1", "c" * 64),)
+
+
+def test_document_results_carry_no_label_or_extracted_value(tmp_path):
+    """Per-document results keep ids, buckets, classes, scores and tiers, never a label or extracted value."""
+    card = score(build_run(tmp_path, [A, B, C]))
+    text = card.to_json().decode()
+    for planted in ("P-1", "C-9", "C-1", "premium", "synthetic document"):
+        assert planted not in text
+    doc_a = next(doc for doc in card.documents if doc.doc_id == A.doc_id)
+    assert doc_a.fields == (
+        ("claim_ref", 0.0, "ground_truth"),
+        ("coverage_tier", 1.0, "silver"),
+        ("policy_number", 1.0, "gold"),
+    )
+    assert (doc_a.true_class, doc_a.predicted_class, doc_a.outcome) == (CLASS, CLASS, "ok")
+
+
+# --- (b) a broken document ------------------------------------------------------------------------
+
+
+def test_a_broken_document_leaves_every_row_and_is_counted(tmp_path):
+    """Closing test (b): a document missing its intake original (S0.intake_original, an integrity
+    error) is out of every score row and counted in a contract_failures row and the counts. Its
+    labels would change the numbers if it were scored: every field of D is wrong."""
+    broken = DocSpec(
+        "synthetic document D", {"policy_number": "WRONG", "coverage_tier": "premium"}, intake=False
+    )
+    labels = base_labels(
+        Doc(
+            "doc-d",
+            broken.doc_id,
+            {"policy_number": Label("P-4", "gold"), "coverage_tier": Label("basic", "silver")},
+        )
+    )
+    card = score(build_run(tmp_path, [A, B, C, broken]), labels)
+
+    assert value(card, "extraction_overall_score", "trusted") == 0.5
+    assert value(card, "extraction_overall_score", "silver") == 0.6667
+    assert card.row("extraction_overall_score", "trusted").measure.n == 3
+    assert card.counts.buckets["excluded_by_contract"] == 1
+    assert card.counts.buckets["scored"] == 3 and card.counts.documents == 4
+    (row,) = [r for r in card.contract_failures if r.rule_id == "S0.intake_original"]
+    assert (row.effect, row.documents, row.severity, row.rule_class) == ("excluded", 1, "error", "integrity")
+    doc_d = next(doc for doc in card.documents if doc.doc_id == broken.doc_id)
+    assert doc_d.bucket == "excluded_by_contract" and "S0.intake_original" in doc_d.contract_rules
+    assert doc_d.fields == ()
+
+
+# --- (c) silver-only labels -----------------------------------------------------------------------
+
+
+def test_a_silver_only_run_has_no_headline_value_and_a_silver_row(tmp_path):
+    """Closing test (c): with only silver labels the headline has no value (missing, with a reason)
+    and the silver row carries the number: (1 + 0 + 1) / 3 on coverage_tier and policy_number."""
+    silver = Labels(
+        tuple(
+            replace(doc, fields={name: replace(label, tier="silver") for name, label in doc.fields.items()})
+            for doc in base_labels().docs
+        )
+    )
+    card = score(build_run(tmp_path, [A, B, C]), silver)
+
+    headline = [m for m in card.headline(load_metric_table()) if m.method == "extraction_overall_score"]
+    assert headline and all(m.value is None and m.reason for m in headline)
+    assert all(m.value is None for m in card.headline(load_metric_table()))
+    # A {1, 0, 1} -> 0.6667; B {1, 1, 0} -> 0.6667; C {0, 1} -> 0.5; mean = 0.6111
+    assert value(card, "extraction_overall_score", "silver") == 0.6111
+    assert (
+        card.row("extraction_overall_score", "trusted").measure.reason == "no trusted labelled field scored"
+    )
+
+
+# --- refusals ------------------------------------------------------------------------------------
+
+
+def _tamper(store: Store) -> None:
+    segment = store.root / "runs" / RUN_ID / "segments" / "w0.jsonl"
+    data = segment.read_bytes()
+    assert b'"split":"dev"' in data
+    segment.write_bytes(data.replace(b'"split":"dev"', b'"split":"dew"', 1))
+
+
+def _prune(store: Store) -> None:
+    pack_run(store.root, RUN_ID, store.root.parent / "archive.tar.zst")
+    prune_run(store.root, RUN_ID)
+
+
+def _unverified_a() -> Labels:
+    docs = base_labels().docs
+    return Labels((replace(docs[0], verified=False, unverified_reasons=("hash_mismatch",)), *docs[1:]))
+
+
+def _duplicate_content() -> Labels:
+    docs = base_labels().docs
+    return Labels((*docs, replace(docs[0], document_id="doc-a-again")))
+
+
+BROKEN = DocSpec("synthetic document D", {"policy_number": "P-4"}, intake=False)
+
+REFUSALS = [
+    pytest.param({"seal": False}, None, {}, UnsealedRunError, "run_unsealed", id="unsealed"),
+    pytest.param({"mutate": _tamper}, None, {}, RunDamagedError, "run_damaged", id="tampered-byte"),
+    pytest.param({"mutate": _prune}, None, {}, RunPrunedError, "run_pruned", id="pruned"),
+    pytest.param(
+        {},
+        None,
+        {"pins": RunPins(snapshot_id="another-snapshot")},
+        PinMismatchError,
+        "pin_mismatch",
+        id="snapshot-pin",
+    ),
+    pytest.param(
+        {},
+        None,
+        {"pins": RunPins(snapshot_id=SNAPSHOT, manifest_hash="b" * 64)},
+        PinMismatchError,
+        "pin_mismatch",
+        id="manifest-pin",
+    ),
+    pytest.param(
+        {},
+        None,
+        {"pins": RunPins(snapshot_id=SNAPSHOT, contract_lineage="legacy", contract_version=2)},
+        PinMismatchError,
+        "pin_mismatch",
+        id="contract-pin",
+    ),
+    pytest.param(
+        {}, None, {"contract": None}, PinMismatchError, "pin_mismatch", id="contract-pinned-but-absent"
+    ),
+    pytest.param({}, _unverified_a, {}, UnverifiedDocumentError, None, id="unverified-under-refuse"),
+    pytest.param(
+        {}, None, {"schemas": Schemas("placeholder")}, PlaceholderSchemaError, None, id="placeholder-schema"
+    ),
+    pytest.param(
+        {},
+        None,
+        {"check_evidence": True},
+        EvidenceCheckUnavailable,
+        "evidence_check_unavailable",
+        id="check-evidence",
+    ),
+    pytest.param(
+        {"extra": BROKEN},
+        None,
+        {"contract_policy": "refuse"},
+        ContractRunRefused,
+        "contract_failed",
+        id="contract-refuse",
+    ),
+    pytest.param(
+        {},
+        None,
+        {"vocabularies": None},
+        ContractRunRefused,
+        "contract_error",
+        id="contract-vocabulary-missing",
+    ),
+    pytest.param(
+        {}, _duplicate_content, {}, ScoreRunRefused, "duplicate_label_content", id="duplicate-label-content"
+    ),
+]
+
+
+@pytest.mark.parametrize(("build", "labels", "kwargs", "error", "code"), REFUSALS)
+def test_score_run_refuses_by_name(tmp_path, build, labels, kwargs, error, code):
+    """Each refusal of issue #48, item 6, and the record and contract ones, raises its named error."""
+    specs = [A, B, C] + ([build["extra"]] if "extra" in build else [])
+    store = build_run(tmp_path / "store", specs, seal=build.get("seal", True))
+    if "mutate" in build:
+        build["mutate"](store)
+    with pytest.raises(error) as caught:
+        score(store, labels() if labels else None, **kwargs)
+    if code is not None:
+        assert caught.value.code == code
+
+
+# --- the sealed prefix, read only, determinism ---------------------------------------------------
+
+
+def test_events_appended_after_the_seal_do_not_change_the_scorecard(tmp_path):
+    """Only the sealed prefix is scored: a later, all-wrong item event for A changes no byte."""
+    store = build_run(tmp_path, [A, B, C])
+    before = score(store).to_json()
+    wrong = store.blobs.put(
+        json.dumps({"policy_number": "NO", "claim_ref": "NO", "coverage_tier": "premium"}).encode(),
+        "extraction",
+    )
+    with store.log.open_writer(RUN_ID, "late") as writer:
+        writer.append(
+            doc_id=A.doc_id,
+            node="item",
+            kind="output",
+            outputs=[wrong],
+            decision={
+                "doc_type": CLASS,
+                "stage": "archived",
+                "review_causes": [],
+                "classification_confidence": 0.9,
+                "extraction_confidence": 0.8,
+            },
+            payload={"floor": "item", "ok": True},
+            ts=TS,
+        )
+    assert open_sealed_run(store.log, store.blobs, RUN_ID).notes == {"unsealed_events": 1}
+    assert score(store).to_json() == before
+
+
+def _tree(root: Path) -> list[tuple[str, int, str]]:
+    return sorted(
+        (str(path.relative_to(root)), path.stat().st_size, hashlib.sha256(path.read_bytes()).hexdigest())
+        for path in root.rglob("*")
+        if path.is_file()
+    )
+
+
+def test_scoring_writes_nothing_to_the_store(tmp_path):
+    """The Dojo reads the record, never writes it: every file's path, size and sha256 is unchanged."""
+    store = build_run(tmp_path, [A, B, C])
+    before = _tree(tmp_path)
+    score(store)
+    assert _tree(tmp_path) == before
+
+
+def test_label_order_does_not_change_the_scorecard_bytes(tmp_path):
+    """One input, one byte string: reversing the label snapshot's document order changes nothing."""
+    store = build_run(tmp_path, [A, B, C])
+    forward = score(store)
+    backward = score(store, Labels(tuple(reversed(base_labels().docs))))
+    assert forward.to_json() == backward.to_json()
+    assert forward.scorecard_hash == backward.scorecard_hash
+
+
+def _other_table():
+    mapping = yaml.safe_load((SOURCE_ROOT / "measures" / "metrics.yaml").read_text(encoding="utf-8"))
+    mapping["metrics"][0]["description"] += " (changed)"
+    return load_metric_table(mapping)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        pytest.param(
+            lambda: {"profile": load_scoring_profile({**PROFILE_MAPPING, "version": "2"})}, id="profile"
+        ),
+        pytest.param(lambda: {"table": _other_table()}, id="metric-table"),
+        pytest.param(
+            lambda: {
+                "labels": replace(base_labels(), snapshot_id="snapshot-2"),
+                "pins": RunPins("snapshot-2"),
+            },
+            id="snapshot",
+        ),
+    ],
+)
+def test_each_input_is_in_the_inputs_hash(tmp_path, change):
+    """Changing the profile, the metric table or the label snapshot changes ``inputs_hash``."""
+    store = build_run(tmp_path, [A, B, C])
+    base = score(store)
+    overrides = change()
+    other = score(store, overrides.pop("labels", None), **overrides)
+    assert other.inputs_hash != base.inputs_hash
+
+
+# --- buckets ---------------------------------------------------------------------------------------
+
+
+def test_every_document_lands_in_exactly_one_bucket(tmp_path):
+    """Bucket conservation over a run with one document per bucket: the buckets sum to the run's eight
+    documents, and the zero buckets score every requested field 0."""
+    specs = [
+        A,
+        DocSpec("excluded", {"policy_number": "P"}, intake=False),
+        DocSpec("unlabelled", {"policy_number": "P"}),
+        DocSpec("unverified", {"policy_number": "P"}),
+        DocSpec("unreadable", b"[1, 2]"),
+        DocSpec("error", None, item_kind="error"),
+        DocSpec("missing", None, item_kind=None),
+        DocSpec("zeroed", {"policy_number": "P"}, class_confidence=1.5),
+    ]
+    label = {"policy_number": Label("P", "gold")}
+    docs = [base_labels().docs[0]] + [
+        Doc(spec.text, spec.doc_id, label, verified=spec.text != "unverified")
+        for spec in specs[1:]
+        if spec.text != "unlabelled"
+    ]
+    card = score(build_run(tmp_path, specs), Labels(tuple(docs)), unverified="flag")
+    buckets = {doc.doc_id: doc.bucket for doc in card.documents}
+    assert [buckets[spec.doc_id] for spec in specs] == [
+        "scored",
+        "excluded_by_contract",
+        "unlabelled",
+        "flagged_unverified",
+        "excluded_output_unreadable",
+        "scored_zero_output_error",
+        "scored_zero_output_missing",
+        "scored_zero_by_contract",
+    ]
+    assert card.counts.documents == 8 and sum(card.counts.buckets.values()) == 8
+    assert all(card.counts.buckets[b] == 1 for b in DOCUMENT_BUCKETS)
+    for spec in specs[5:]:
+        doc = next(d for d in card.documents if d.doc_id == spec.doc_id)
+        assert doc.fields == (("policy_number", 0.0, "gold"),)
+
+
+@pytest.mark.parametrize(
+    "buckets",
+    [
+        pytest.param({**{b: 0 for b in DOCUMENT_BUCKETS}, "scored": 2}, id="short"),
+        pytest.param({**{b: 0 for b in DOCUMENT_BUCKETS}, "scored": 4}, id="over"),
+        pytest.param({**{b: 0 for b in DOCUMENT_BUCKETS[1:]}, "scored": 3, "lost": 0}, id="unknown-bucket"),
+    ],
+)
+def test_document_counts_refuse_buckets_that_do_not_sum_to_the_run(buckets):
+    """A document counted twice, lost, or put in an unknown bucket refuses the scorecard."""
+    with pytest.raises(ScoreRunRefused) as caught:
+        DocumentCounts(documents=3, buckets=buckets)
+    assert caught.value.code == "document_count_mismatch"
+
+
+def test_class_rows_are_computed_once_the_class_label_tier_is_set(tmp_path, monkeypatch):
+    """The pending class-tier decision is one constant: set to ground_truth, accuracy and f1_macro
+    are computed on the trusted slice. C is predicted as ``letter``: accuracy 2/3; one-vs-rest for
+    the one expected class has precision 1, recall 2/3, so F1 = 0.8."""
+    import mailroom_dojo.runs.score as score_module
+
+    monkeypatch.setattr(score_module, "CLASS_LABEL_TIER", "ground_truth")
+    card = score(build_run(tmp_path, [A, B, replace(C, doc_type="letter")]))
+    assert value(card, "accuracy", "trusted") == 0.6667
+    assert value(card, "f1_macro", "trusted") == 0.8
+    assert value(card, "accuracy", "silver") is None
