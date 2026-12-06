@@ -2,7 +2,7 @@
 title: Work in progress
 type: synthesis
 created: '2026-12-04'
-updated: '2026-12-05'
+updated: '2026-12-06'
 status: draft
 author: llm
 summary: Every open pull request and unmerged branch, what it holds, what it waits on, and which wiki pages change when it merges.
@@ -44,9 +44,7 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| #92 | `claude/project-thread-kv1jgg` (`d75abc2` or later; check its head) | L6 Part A (#91 on #54): a risk-coverage curve and AURC in the Dojo, recorded beside every signal check in `mailroom-dojo fit` (fitted schema v3) and planned Measure rows; the approved field risk routing design and plan (`docs/plans/2026-12-05-field-risk-routing-design.md`) | Its Opus review, then the owner's merge go-ahead; Part B (the offline field risk study) follows on #91 |
-| #97 | `claude/project-thread-dscvyj` (`0b525a6` or later; check its head) | Labels: the resolver's random-input invariant test no longer flakes on a Hub value plus Hub absence cell that a gold or staged label confirms; four pinned examples; test-only, resolver unchanged | The owner's merge go-ahead |
-| #93 | `claude/project-thread-zdwhvx-bars` (check its head) | Evidence bars sized without held-out: evidence rules `2026-12-05.2`, a `withheld` record (`instrument_kind`, ruling 4) and an `officer_title` contract in `contracts.yaml` (`2026-12-05.2`), derivation rules `2026-12-05.1` (a comment), the report, lineages, EDA digest and prompt manifest rewritten by their scripts; see [[syn-core-extraction-schemas]] | Its reviews and the owner's merge go-ahead |
+| #99 | `claude/project-thread-tujkjj` (check its head) | Labels: the schema selection refuses a family with one member (one member always meets the quorum, so a subclass-only field could skip the subclass-add bar); the branch carries the history of #94, closed unmerged as superseded by #29 | Owner review |
 | #89 | `claude/wonderful-ride-uvy58x` (`55abb92`) | Dojo: per-tier metric rows, with headlines read from gold and ground truth (from its title) | Not read beyond its title |
 | #88 | `claude/project-thread-pr4xng` (`10a3d1b`) | Dojo: an offline intake classifier, diagnostics and a sorter cross-check (from its title) | Not read beyond its title |
 | #87 | `cursor/readme-overhaul-f3a6` (`7b96af9`) | `README.md`: what the workspace does today (from its title) | Not read beyond its title |

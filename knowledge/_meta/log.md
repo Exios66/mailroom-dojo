@@ -290,3 +290,9 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   `claude/project-thread-zdwhvx-bars`.
 - [[syn-work-in-progress]]: the #90 row gone (merged); a row for the evidence-bars branch (PR not
   opened yet). No ingest: the generated pages still read `bb8414b`.
+
+## [2026-12-06] lint | #99 opened; #92, #93 and #97 merged
+
+- [[syn-work-in-progress]]: the #92, #93 and #97 rows gone (merged, checked on GitHub); a row
+  for #99 (one-member family guard). #94, the superseded G2 branch's PR, was closed unmerged:
+  G2 reached `main` as #29. No ingest.

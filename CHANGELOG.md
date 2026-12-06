@@ -63,7 +63,7 @@ Every notable change to this workspace, newest first. The format follows
   the family quorum, so a one-member family let a field unique to that subclass enter as a
   family add and skip the subclass-add bar (held-out replication, stability and the owner's
   sign-off). A family's `rulings` that is not a list is now a configuration error.
-  ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
+  ([#99](https://github.com/Exios66/mailroom-dojo/pull/99))
 
 ## [0.0.1] - 2026-12-05
 
