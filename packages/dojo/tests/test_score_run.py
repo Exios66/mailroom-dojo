@@ -166,6 +166,7 @@ class DocSpec:
     intake: bool = True
     item_kind: str | None = "output"  # None: no item event
     class_confidence: float = 0.9
+    error_cause: str | None = "parse_error"  # the cause of an error item event
 
     @property
     def doc_id(self) -> str:
@@ -230,7 +231,7 @@ def build_run(root: Path, specs: list[DocSpec], *, seal: bool = True) -> Store:
                     node="item",
                     kind=spec.item_kind,
                     outputs=outputs,
-                    cause="parse_error" if spec.item_kind == "error" else None,
+                    cause=spec.error_cause if spec.item_kind == "error" else None,
                     decision={
                         "doc_type": spec.doc_type,
                         "stage": "archived",
@@ -643,14 +644,16 @@ def test_each_input_is_in_the_inputs_hash(tmp_path, change):
 
 def test_every_document_lands_in_exactly_one_bucket(tmp_path):
     """Bucket conservation over a run with one document per bucket: the buckets sum to the run's eight
-    documents, and the zero buckets score every requested field 0."""
+    documents, and the zero buckets score every requested field 0. Each failure row says what it did:
+    the output error (an item class confidence of 1.5) zeroed its document and the warning (an error
+    event with no cause) was only reported; the error document still scores as an output error."""
     specs = [
         A,
         DocSpec("excluded", {"policy_number": "P"}, intake=False),
         DocSpec("unlabelled", {"policy_number": "P"}),
         DocSpec("unverified", {"policy_number": "P"}),
         DocSpec("unreadable", b"[1, 2]"),
-        DocSpec("error", None, item_kind="error"),
+        DocSpec("error", None, item_kind="error", error_cause=None),
         DocSpec("missing", None, item_kind=None),
         DocSpec("zeroed", {"policy_number": "P"}, class_confidence=1.5),
     ]
@@ -677,6 +680,10 @@ def test_every_document_lands_in_exactly_one_bucket(tmp_path):
     for spec in specs[5:]:
         doc = next(d for d in card.documents if d.doc_id == spec.doc_id)
         assert doc.fields == (("policy_number", 0.0, "gold"),)
+    effects = {row.rule_id: (row.severity, row.rule_class, row.effect) for row in card.contract_failures}
+    assert effects["S0.intake_original"] == ("error", "integrity", "excluded")
+    assert effects["S5.item_class_confidence_range"] == ("error", "output", "zeroed")
+    assert effects["S5.error_has_cause"] == ("warning", "output", "reported")
 
 
 @pytest.mark.parametrize(
@@ -724,3 +731,49 @@ def test_scorecard_mappings_cannot_be_changed_after_hashing(tmp_path):
     assert body.pop("scorecard_hash") == card.scorecard_hash == hash_obj(body)
     assert body["provenance"]["contract"]["vocabularies"] == dict(card.provenance.contract["vocabularies"])
     assert pickle.loads(pickle.dumps(card)).to_json() == before
+
+
+def _tombstone(store: Store, sha: str) -> None:
+    store.blobs.tombstone(sha, "synthetic lawful deletion")
+
+
+def _delete(store: Store, sha: str) -> None:
+    store.blobs.content_path(sha).unlink()
+
+
+def _corrupt(store: Store, sha: str) -> None:
+    store.blobs.content_path(sha).write_bytes(b'{"policy_number": "P-1", "changed": true}')
+
+
+@pytest.mark.parametrize(
+    ("damage", "after_open"),
+    [
+        pytest.param(_tombstone, False, id="tombstoned"),
+        pytest.param(_delete, True, id="missing"),
+        pytest.param(_corrupt, True, id="corrupt"),
+    ],
+)
+def test_an_extraction_blob_that_cannot_be_read_is_excluded_and_counted(tmp_path, damage, after_open):
+    """Regression guard (#48 review): the record's blob errors become ``BlobUnavailable``, so a
+    tombstoned (a lawful deletion, which verification passes), missing or corrupt extraction blob puts
+    its document in ``excluded_output_unreadable`` instead of failing the run. A missing or corrupt
+    blob fails verification, so those are damaged after the run was opened."""
+    store = build_run(tmp_path, [A, B, C])
+    (event,) = [e for e in store.log.iter_events(RUN_ID, A.doc_id) if e.node == "item"]
+    (ref,) = event.outputs
+    if not after_open:
+        damage(store, ref.sha256)
+    run = open_sealed_run(store.log, store.blobs, RUN_ID)
+    if after_open:
+        damage(store, ref.sha256)
+    kwargs = {
+        "pins": RunPins(SNAPSHOT),
+        "contract": load_contract(CONTRACT_PATH),
+        "vocabularies": VOCABULARIES,
+    }
+    card = score_run(
+        run, base_labels(), load_scoring_profile(PROFILE_MAPPING), Schemas(), load_metric_table(), **kwargs
+    )
+    doc_a = next(doc for doc in card.documents if doc.doc_id == A.doc_id)
+    assert (doc_a.bucket, doc_a.outcome, doc_a.fields) == ("excluded_output_unreadable", "unreadable", ())
+    assert card.counts.buckets["excluded_output_unreadable"] == 1 and card.counts.buckets["scored"] == 2
