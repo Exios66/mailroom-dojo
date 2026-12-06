@@ -1055,3 +1055,32 @@ def test_out_is_refused_where_a_later_run_would_read_it_as_a_retired_list(tmp_pa
     elsewhere = tmp_path / "other"
     elsewhere.mkdir()
     assert cli.main([*argv[:-1], str(elsewhere / "report-retired.ids"), "--settings", str(CONFIG)]) == 0
+
+
+def test_out_through_a_link_named_like_a_retired_list_is_refused(tmp_path, capsys) -> None:
+    """Regression (#88 CodeRabbit, second pass): the --out guard resolved the path before it
+    checked the name, so a link named like a retired list beside --splits passed, and the atomic
+    write replaced the link with a file later runs read as retired ids. A folder link into the
+    splits folder, and the folder of a linked --splits, are refused too."""
+    docs, splits, _ = _write_inputs(tmp_path)
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    linked_to = elsewhere / "model.json"
+    linked_to.write_text("{}\n", encoding="utf-8")
+    link = tmp_path / "report-retired.ids"
+    link.symlink_to(linked_to)
+    argv = ["intake-classifier", "train", "--docs", str(docs), "--splits", str(splits), "--settings", str(CONFIG)]
+    capsys.readouterr()
+    assert cli.main([*argv, "--out", str(link)]) == 2
+    assert "retired list" in capsys.readouterr().err
+    assert link.is_symlink() and linked_to.read_text(encoding="utf-8") == "{}\n"
+    alias = elsewhere / "alias"
+    alias.symlink_to(tmp_path, target_is_directory=True)
+    assert cli.main([*argv, "--out", str(alias / "model-retired.ids")]) == 2
+    assert "retired list" in capsys.readouterr().err
+    assert not (tmp_path / "model-retired.ids").exists()
+    # Through a linked --splits, the lists beside the link are read too, so that folder counts.
+    (elsewhere / "assignments.jsonl").symlink_to(splits)
+    argv[argv.index(str(splits))] = str(elsewhere / "assignments.jsonl")
+    assert cli.main([*argv, "--out", str(elsewhere / "model-retired.ids")]) == 2
+    assert "retired list" in capsys.readouterr().err
