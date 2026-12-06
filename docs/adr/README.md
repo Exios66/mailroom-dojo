@@ -46,6 +46,7 @@ departs from an approved design, or from an accepted record, gets a record of it
 | [0023](0023-review-feedback-drives-bot-rules-and-project-memory.md) | Review feedback is logged, and a regular round refines the bot rules and project memory from it | Proposed | none (governance: `.claude/rules/review-feedback.md`) |
 | [0024](0024-semantic-versioning-and-a-changelog.md) | Releases are semantic versions (`vMAJOR.MINOR.PATCH`) recorded in `CHANGELOG.md`; `scripts/suggest_release.py` counts the changes since the last tag and suggests the next version | Accepted | none (this record is the design); process in [`promotion-flow.md`](../../.claude/rules/promotion-flow.md) |
 | [0025](0025-one-command-surface-for-the-launcher-cli-tui-and-agents.md) | One `mailroom` command, owned by the launcher, over a registry where every command declares its effect class; the CLI, the TUI shell and the MCP gateway share its gates; `--json` envelope for agents; no model flags outside the run spec | Accepted | [launcher operator tools](../plans/2026-12-02-launcher-operator-tools-plan.md) |
+| [0026](0026-label-tier-is-a-key-of-each-result.md) | The label tier is a key of each result (a trusted and a silver slice, never pooled); headlines, default views and the archive gate read gold and ground truth; overridden labels are flagged; evidence checks run on request | Accepted | [gold gate](../plans/2026-12-03-gold-gate-and-subclass-schemas-design.md) |
 
 ## Numbers taken on open branches
 
@@ -56,8 +57,8 @@ Take the next number free across every branch, not only `main` (as of 2026-12-04
 0019 are the specialist prompt records of pull request #32, 0020 is
 proposed by `docs/plans/2026-12-04-mailroom-mcp-gateway-design.md`, 0021 is the promotion
 pipeline (above), 0022 is reserved by `docs/plans/2026-12-04-agent-development-loop-design.md`,
-0023 and 0024 are taken by pull requests #73 and #74, and 0025 is the launcher's command
-surface (above). Check the open pull requests before you take a number.
+0023 and 0024 are taken by pull requests #73 and #74, 0025 is the launcher's command
+surface (above), and 0026 is the label tier as a result key (pull request #89, above). Check the open pull requests before you take a number.
 
 ## Status values
 
