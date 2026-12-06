@@ -241,12 +241,19 @@ def test_refuses_a_fold_whose_training_documents_keep_no_word() -> None:
 
 def test_every_fold_holds_documents_so_the_temperature_is_never_fitted_on_zeros() -> None:
     """Regression: folds drawn at random could all land in one fold, leaving the out-of-fold
-    logits at zero and the temperature at the grid floor (the most overconfident value)."""
-    texts, labels = _corpus(4, seed=1)
+    logits at zero and the temperature at the grid floor (the most overconfident value). Every
+    document gets an out-of-fold score, and the temperature stays above the floor of a grid set
+    here (#88 CodeRabbit, third pass: the committed grid could be retuned below a fixed bar)."""
+    texts, _ = _corpus(4, seed=1)
     labels = ["a", "b", "a", "b"]
+    grid = {"temperature_low": 0.05, "temperature_high": 20.0, "temperature_points": 200}
     for seed in range(12):
-        model = train_classifier(texts, labels, _settings(min_doc_freq=1, steps=50, folds=2, seed=seed))
-        assert model.temperature > 0.051, seed
+        settings = _settings(min_doc_freq=1, steps=50, folds=2, seed=seed, **grid)
+        tokens = [tokenize(text, settings.max_chars, settings.min_word_length) for text in texts]
+        logits = _out_of_fold_logits(tokens, np.array([0, 1, 0, 1]), 2, settings)
+        assert np.abs(logits).sum(axis=1).all(), seed  # no document left at zero
+        model = train_classifier(texts, labels, settings)
+        assert model.temperature > settings.temperatures()[0], seed
 
 
 def test_folds_are_a_balanced_sha256_order_of_the_seed_and_index() -> None:
