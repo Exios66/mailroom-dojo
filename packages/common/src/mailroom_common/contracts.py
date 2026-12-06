@@ -2,7 +2,8 @@
 
 A stage contract is a configuration file (``config/contracts/stages/<lineage>/v<N>.yaml``)
 that says what events a run's documents must carry and what their ``payload``,
-``decision`` and ``outputs`` must hold (design:
+``decision`` and ``outputs`` must hold, and (run-scope rules) what the run header and the
+run's own events must hold (design:
 ``docs/plans/2026-12-04-mailroom-mcp-gateway-design.md``, section 3). This module is
 domain-free: it knows no document class, node or client. Rules name nodes and fields as
 data, and each rule's ``check`` is a kind from :data:`CHECKS`, a small registry, so a new
@@ -11,17 +12,19 @@ kind is one registered function with its test.
 The checker reads events as plain mappings (the JSON form of a record ``Event``: ``run_id``,
 ``doc_id``, ``seq``, ``kind``, ``node``, ``payload``, ``decision``, ``outputs``), so any
 package can call it without importing the record. A report names the rule, the document
-hash, the event's sequence number and a reason token. It never holds a value read from an
-event: no document text, extracted value or model output can reach a report.
+hash (none for a failure of the run itself), the event's sequence number and a reason
+token. It never holds a value read from an event: no document text, extracted value or
+model output can reach a report.
 
 Usage::
 
-    contract = load_contract(Path("config/contracts/stages/legacy/v1.yaml"))
+    contract = load_contract(Path("config/contracts/stages/legacy/v2.yaml"))
     report = check_run(contract, run_header, events,   # dicts, e.g. Event.model_dump(mode="json")
                        vocabularies={"review_causes": review_cause_keys})
     report.ok                     # no rule with severity "error" failed
     report.excluded_documents()   # integrity failures: leave these documents out of headlines
     report.zeroed_documents()     # output failures: score the affected fields 0
+    report.run_errors()           # run-scope error rules that failed on the run itself: refuse it
     report.to_dict()              # JSON-safe, for a report file or a gateway tool
 """
 
@@ -52,6 +55,7 @@ __all__ = [
     "Match",
     "Rule",
     "RuleResult",
+    "RunView",
     "StageContract",
     "ContractReport",
     "check_run",
@@ -60,7 +64,7 @@ __all__ = [
 
 Severity = Literal["error", "warning"]
 RuleClass = Literal["integrity", "output"]
-Scope = Literal["event", "document"]
+Scope = Literal["event", "document", "run"]
 _MISSING: Any = object()
 _WRONG_TYPE: Any = object()  # a step into something that is neither an object nor a list
 
@@ -127,9 +131,13 @@ class StageContract(ConfigModel):
 
 @dataclass(frozen=True)
 class Failure:
-    """One failure: where (document hash, sequence number) and why (a token), never what."""
+    """One failure: where (document hash, sequence number) and why (a token), never what.
 
-    doc_id: str
+    ``doc_id`` is ``None`` when a run-scope rule failed on the run itself (an empty run, a
+    header that lacks a field, an import that skipped torn lines) rather than on a document.
+    """
+
+    doc_id: str | None
     seq: int | None
     reason: str
 
@@ -148,6 +156,8 @@ class RuleResult:
     examples: tuple[Failure, ...]
     failed_documents: frozenset[str] = field(repr=False)
     reasons: Mapping[str, int] = field(default_factory=dict)
+    run_failed: bool = False
+    """True when a failure was on the run itself (``doc_id`` ``None``), not on a document."""
 
 
 @dataclass(frozen=True)
@@ -174,6 +184,14 @@ class ContractReport:
             if r.severity == "error" and r.rule_class == rule_class:
                 out |= r.failed_documents
         return frozenset(out)
+
+    def run_errors(self) -> tuple[str, ...]:
+        """The ids of ``error`` rules that failed on the run itself, not on a document.
+
+        Such a failure has no document to leave out, so a reader refuses the whole run (an
+        empty run is never scored as a run with nothing wrong in it).
+        """
+        return tuple(r.rule_id for r in self.results if r.severity == "error" and r.run_failed)
 
     def excluded_documents(self) -> frozenset[str]:
         """Documents that failed an ``error`` rule of class ``integrity``: the record is broken.
@@ -217,6 +235,7 @@ class ContractReport:
             "documents": self.documents,
             "vocabularies": dict(self.vocabularies),
             "ok": self.ok,
+            "run_errors": list(self.run_errors()),
             "excluded_documents": len(self.excluded_documents()),
             "zeroed_documents": len(self.zeroed_documents()),
             "failure_summary": self.failure_summary(),
@@ -230,6 +249,7 @@ class ContractReport:
                     "checked": r.checked,
                     "failed": r.failed,
                     "reasons": dict(sorted(r.reasons.items())),
+                    "run_failed": r.run_failed,
                     "examples": [{"doc_id": f.doc_id, "seq": f.seq, "reason": f.reason} for f in r.examples],
                 }
                 for r in self.results
@@ -293,13 +313,19 @@ class Check:
 
     An ``event`` check returns the reason tokens for one event (empty when it passes). A
     ``document`` check is called once per document with every matching event's index in
-    that document's events and returns one reason token, or ``None`` when it passes.
+    that document's events and returns one reason token, or ``None`` when it passes. A
+    ``run`` check is called once per run with a :class:`RunView` and returns how many things
+    it checked and its failures, each a ``(doc_id, seq, reason)`` with ``doc_id`` ``None``
+    for a failure of the run itself.
     """
 
     params: type[_Params]
     scope: Scope
     fn: Callable[..., Any]
     uses_vocabulary: bool = False
+    reads_run_events: bool = False
+    """For a ``run`` check: true when it reads the run's own events, so a rule's
+    ``match.kind`` and ``match.node`` filter them. A run check that reads none refuses them."""
     """When true, the rule's params name a vocabulary the caller supplies to check_run,
     and ``fn`` is called with ``members`` (that vocabulary's keys) as a keyword."""
 
@@ -482,6 +508,108 @@ def _required_event(p: _EventParams, matched: list[Mapping[str, Any]]) -> str | 
 CHECKS.register("required_event", Check(_EventParams, "document", _required_event))
 
 
+# --- run-scope checks --------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class RunView:
+    """What a ``run`` check sees: the header, the run's own events and its document ids.
+
+    ``events`` are the run-level events (those whose ``doc_id`` is one of the contract's
+    ``run_doc_ids``) that match the rule's ``match``; ``listed`` are the documents the header
+    names, ``seen`` those that have at least one event.
+    """
+
+    header: Mapping[str, Any]
+    events: tuple[Mapping[str, Any], ...]
+    listed: frozenset[str]
+    seen: frozenset[str]
+
+
+RunFailure = tuple[str | None, int | None, str]
+
+
+def _seq(event: Mapping[str, Any]) -> int | None:
+    seq = event.get("seq")
+    return seq if isinstance(seq, int) and not isinstance(seq, bool) else None
+
+
+class _MinDocsParams(_Params):
+    min: int = Field(ge=1)
+    """Required: the contract names its own floor (tuning is configuration, not a code default)."""
+
+
+def _min_documents(p: _MinDocsParams, view: RunView) -> tuple[int, list[RunFailure]]:
+    """The run holds at least ``min`` documents, listed in its header or seen in its events."""
+    return 1, ([] if len(view.listed | view.seen) >= p.min else [(None, None, "too_few")])
+
+
+CHECKS.register("min_documents", Check(_MinDocsParams, "run", _min_documents))
+
+
+def _documents_listed(p: _Params, view: RunView) -> tuple[int, list[RunFailure]]:
+    """Every document with events is one the run header lists (``document_ids``)."""
+    return len(view.seen), [(d, None, "unlisted") for d in sorted(view.seen - view.listed)]
+
+
+CHECKS.register("documents_listed", Check(_Params, "run", _documents_listed))
+
+
+class _HeaderParams(_Params):
+    path: str = Field(pattern=r"^[a-z_]+(\.[a-z_]+)*$")
+    """A dotted path into the header; no ``[]`` step, so a path always names one value."""
+    placeholders: list[str] = Field(default_factory=list)
+    """Values a writer puts in place of one it did not have (the importer's ``unknown``)."""
+
+
+def _header_field(p: _HeaderParams, view: RunView) -> tuple[int, list[RunFailure]]:
+    """A run-header field is present, not null, not empty and not a placeholder."""
+    reasons = []
+    for v in _resolve(view.header, p.path):
+        if v is _MISSING:
+            reasons.append("missing")
+        elif v is _WRONG_TYPE:
+            reasons.append("wrong_type")
+        elif v is None:
+            reasons.append("null")
+        elif isinstance(v, (str, list, Mapping)) and len(v) == 0:
+            reasons.append("empty")
+        elif isinstance(v, str) and v in p.placeholders:
+            reasons.append("placeholder")
+    return 1, [(None, None, r) for r in dict.fromkeys(reasons)]
+
+
+CHECKS.register("header_field", Check(_HeaderParams, "run", _header_field))
+
+
+class _RunEventEmptyParams(_Params):
+    path: str = Field(pattern=_PATH)
+
+
+def _run_event_empty(p: _RunEventEmptyParams, view: RunView) -> tuple[int, list[RunFailure]]:
+    """No matching run-level event holds a non-empty value at ``path``.
+
+    For a run-level event that records what went wrong, such as the importer's
+    ``skipped_torn_lines``: the run is checked once, and it fails when any such event names
+    something. A missing, null or empty value passes.
+    """
+    failures: list[RunFailure] = []
+    for event in view.events:
+        for v in _resolve(event, p.path):
+            if v is _MISSING or v is None:
+                continue
+            if v is _WRONG_TYPE:
+                failures.append((None, _seq(event), "wrong_type"))
+            elif not (isinstance(v, (str, list, Mapping)) and len(v) == 0):
+                failures.append((None, _seq(event), "not_empty"))
+    return 1, failures
+
+
+CHECKS.register(
+    "run_event_empty", Check(_RunEventEmptyParams, "run", _run_event_empty, reads_run_events=True)
+)
+
+
 # --- loading and checking ----------------------------------------------------------
 
 
@@ -497,6 +625,11 @@ def _bind(contract: StageContract) -> list[tuple[Rule, Check, _Params]]:
         if rule.check not in CHECKS.names():
             raise ContractError("unknown check kind", rule=rule.id, check=rule.check, known=CHECKS.names())
         check = CHECKS.get(rule.check)
+        if check.scope == "run" and not check.reads_run_events and (rule.match.kind or rule.match.node):
+            # it reads no event, so the filter would silently do nothing
+            raise ContractError(
+                "this run check reads no events: match.kind and match.node do not apply", rule=rule.id
+            )
         try:
             params = check.params.model_validate(rule.params)
         except ValidationError as exc:
@@ -577,10 +710,14 @@ def check_run(
     doc_matches: list[dict[str, list[Mapping[str, Any]]]] = [{} for _ in bound]
     # A document the run header lists counts even when none of its events arrived, so a
     # document-scope rule (such as a required intake event) reports it as absent.
-    listed = run.get("document_ids")
-    documents: set[str] = {
-        d for d in (listed if isinstance(listed, list) else []) if isinstance(d, str) and d not in run_docs
+    header_ids = run.get("document_ids")
+    listed: set[str] = {
+        d
+        for d in (header_ids if isinstance(header_ids, list) else [])
+        if isinstance(d, str) and d not in run_docs
     }
+    seen: set[str] = set()
+    run_events: list[Mapping[str, Any]] = []
     active = [rule.match.matches_run(run) for rule, _, _ in bound]
 
     for event in events:
@@ -588,19 +725,20 @@ def check_run(
             raise ContractError("an event is not a mapping", type=type(event).__name__)
         doc_id = str(event.get("doc_id"))
         if doc_id in run_docs:
+            run_events.append(event)  # run-level events: only run-scope rules read them
             continue
-        documents.add(doc_id)
+        seen.add(doc_id)
         for i, (rule, check, params) in enumerate(bound):
-            if not active[i] or not rule.match.matches(event):
+            if check.scope == "run" or not active[i] or not rule.match.matches(event):
                 continue
             if check.scope == "document":
                 doc_matches[i].setdefault(doc_id, []).append(event)
                 continue
             checked[i] += 1
-            seq = event.get("seq")
-            seq_ = seq if isinstance(seq, int) and not isinstance(seq, bool) else None
             for reason in dict.fromkeys(fns[i](params, event)):
-                failures[i].append(Failure(doc_id, seq_, reason))
+                failures[i].append(Failure(doc_id, _seq(event), reason))
+
+    documents = listed | seen
 
     results = []
     for i, (rule, check, params) in enumerate(bound):
@@ -610,7 +748,19 @@ def check_run(
                 reason = fns[i](params, doc_matches[i].get(doc_id, []))
                 if reason is not None:
                     failures[i].append(Failure(doc_id, None, reason))
-        fails = sorted(failures[i], key=lambda f: (f.doc_id, -1 if f.seq is None else f.seq, f.reason))
+        elif check.scope == "run" and active[i]:
+            view = RunView(
+                header=run,
+                events=tuple(e for e in run_events if rule.match.matches(e)),
+                listed=frozenset(listed),
+                seen=frozenset(seen),
+            )
+            checked[i], found = fns[i](params, view)
+            failures[i].extend(Failure(d, s, r) for d, s, r in found)
+        fails = sorted(
+            failures[i],
+            key=lambda f: (f.doc_id is not None, f.doc_id or "", -1 if f.seq is None else f.seq, f.reason),
+        )
         results.append(
             RuleResult(
                 rule_id=rule.id,
@@ -621,8 +771,9 @@ def check_run(
                 checked=checked[i],
                 failed=len(fails),
                 examples=tuple(fails[: contract.max_examples]),
-                failed_documents=frozenset(f.doc_id for f in fails),
+                failed_documents=frozenset(f.doc_id for f in fails if f.doc_id is not None),
                 reasons=dict(Counter(f.reason for f in fails)),
+                run_failed=any(f.doc_id is None for f in fails),
             )
         )
     return ContractReport(

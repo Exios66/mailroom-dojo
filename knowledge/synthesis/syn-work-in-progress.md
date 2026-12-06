@@ -45,6 +45,7 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
 | #99 | `claude/project-thread-tujkjj` (check its head) | Labels: the schema selection refuses a family with one member (one member always meets the quorum, so a subclass-only field could skip the subclass-add bar); the branch carries the history of #94, closed unmerged as superseded by #29 | Owner review |
+| #96 | `claude/project-thread-uvtaj1` (draft; check its head) | Stage contracts: run-scope rules and the `legacy` contract v2 (M1b of #38, tracker #37); an empty run is refused, an unlisted document leaves the headline, header provenance gaps warn. When it merges, [[cfg-contracts]] lists v2 after the next ingest | The owner's review |
 | #89 | `claude/wonderful-ride-uvy58x` (`55abb92`) | Dojo: per-tier metric rows, with headlines read from gold and ground truth (from its title) | Not read beyond its title |
 | #88 | `claude/project-thread-pr4xng` (`10a3d1b`) | Dojo: an offline intake classifier, diagnostics and a sorter cross-check (from its title) | Not read beyond its title |
 | #87 | `cursor/readme-overhaul-f3a6` (`7b96af9`) | `README.md`: what the workspace does today (from its title) | Not read beyond its title |
