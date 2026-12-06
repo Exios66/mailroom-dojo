@@ -58,6 +58,13 @@ Every notable change to this workspace, newest first. The format follows
   candidates and existing gold, held-out never counted and no label value. 901 candidates are
   eligible for the first gold gate rounds, on six provisional fields in `dev`.
   ([#98](https://github.com/Exios66/mailroom-dojo/pull/98))
+- **governance:** `make docs-sync` and the `docs-sync` skill keep the knowledge wiki,
+  `CHANGELOG.md` and facts repeated across the docs in step: one run reports a stale wiki
+  ingest, work-in-progress rows for merged or closed pull requests, merged pull requests the
+  changelog misses, broken version links and every fact in `config/docs-sync/claims.json` that
+  disagrees with its source; `--fix` applies the mechanical repairs, and `cut-release` moves
+  `[Unreleased]` under a new version. The claims and changelog format are held in every build.
+  ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
 
 ### Changed
 
