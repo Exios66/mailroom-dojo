@@ -57,6 +57,11 @@ Every notable change to this workspace, newest first. The format follows
   replication check in schema derivation, and record the owner's rulings that pooled evidence
   counts and evidence bars leave held-out out.
   ([#69](https://github.com/Exios66/mailroom-dojo/pull/69))
+- **dojo:** Each scored result is keyed by its label tier: a trusted slice (gold and ground
+  truth) and a silver slice, never pooled. Headlines, default views and the archive gate show
+  the trusted slice only, calibration never reads silver, and every labelled measure must state
+  its tier; the metric table moves to version 5 and gains nine planned labeling benchmark rows
+  (ADR-0026). ([#89](https://github.com/Exios66/mailroom-dojo/pull/89))
 
 ### Fixed
 
