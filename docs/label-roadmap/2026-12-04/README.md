@@ -31,8 +31,58 @@ schema class. `out_dir` must be outside every git repository: the script refuses
 
 The script writes a second file, `silver_promotion_queue.csv`, one row per promotion candidate. It
 holds document ids and the raw label value of each cell, which is document content. It is a local
-working file: never commit it (`.gitignore` lists it as a backstop). Only
-`silver_gap_catalog.csv` is committed.
+working file that also holds held-out rows: never commit it (`.gitignore` lists it as a
+backstop). It is kept in the project's shared files (`core-labels-rc19/silver_promotion_queue.csv`,
+9,575 rows, sha256 first 12 `2682d9d607b1`). What is committed from it is the copy below, with the
+held-out rows left out.
+
+## The promotion queue, held-out left out
+
+`silver_promotion_queue_without_heldout.csv` is the work list for the label repair and promotion
+campaign (#25): one row per promotion candidate in `pool`, `calibration` or `dev`, 7,474 rows,
+each with its rc.19 label `value`. The owner ruled on 2026-12-05 that this queue is committed
+with its values, so the campaign can judge each candidate from the repository
+(`.claude/rules/label-work.md`). The values are raw label cells: they include people's names
+and, in correspondence, e-mail addresses and phone numbers, as the source dataset carries them.
+`doc_id` and `field` together are unique.
+
+Built with `python3 -I docs/label-roadmap/2026-12-04/promotion_queue_without_heldout.py <silver_promotion_queue.csv>
+config/clients/mailroom-dataset/splits/runbook-v2 config/clients/mailroom-dataset/extraction-schema
+<out.csv>` from the repository root, on `main` at `13ae2229`. The script:
+
+- keeps every column of the queue, the `value` included, row for row (checked: 0 value
+  differences on the 7,474 rows);
+- leaves out the 2,101 rows on held-out documents (2,078 in `heldout`, 23 in
+  `heldout-retired`), reading the split from the committed runbook-v2 files, and stops if the
+  queue's own set column disagrees with them (it agrees on every row), or if a held-out row would
+  reach the output. A held-out row must never feed a promotion (`.claude/rules/label-work.md`),
+  so the campaign works from this file only;
+- renames the queue's `core_role` to `core_role_v1` (the sandbox's core fields v1, PR #603) and
+  adds the field's role in the newest lineage file of its subclass on `main`:
+  `schema_role` (`core`, `family_add`, `subclass_add`, `candidate` or `not_in_schema`),
+  `schema_status` (`confirmed`, `provisional` or `proposed`), `schema_lineage` (the lineage
+  id, for example `contract/affiliate@v3`) and `selection_status` (`selected`, or
+  `placeholder` where `schema-selection.yaml` holds the class's selection until another design
+  replaces it: `contract` and `merger_agreement` today).
+
+| `schema_role` | `schema_status` | Rows |
+|:--|:--|--:|
+| `core` | `provisional` | 2,728 |
+| `core` | `confirmed` | 23 |
+| `family_add` | `provisional` | 540 |
+| `candidate` | `proposed` | 272 |
+| `not_in_schema` | | 3,911 |
+
+By set: 3,458 `dev`, 2,918 `calibration`, 1,098 `pool`. The rows for the core extraction fields
+are the 2,784 with `schema_role` `core` or `family_add` and `selection_status` `selected`
+(2,221 correspondence, 563 corporate_record). Another 507 such rows (344 contract, 163
+merger_agreement) sit on placeholder selections: do not put them forward for promotion until
+those selections are replaced. The 272 `candidate` rows are proposed subclass adds, and
+`not_in_schema` rows are admission candidates at most (#25, section 3).
+Every row is still silver: a candidate becomes gold only through a signed gold gate round
+(ADR-0011), and the promotion rule itself is pending an owner ruling (#25). This file is a dated
+record: it is never rebuilt in place. A queue from a later label cut or lineage version goes in a
+new dated folder, and committing its values needs a new owner ruling (`.claude/rules/label-work.md`).
 
 ## Tiers and the promotion rule
 

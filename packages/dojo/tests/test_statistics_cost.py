@@ -27,6 +27,7 @@ from mailroom_dojo.statistics.cost import (
     doc_cost,
     sweep,
 )
+from mailroom_dojo.statistics.risk_coverage import aurc, optimal_aurc
 
 COSTS = Costs(wrong_archive=20, missed_key_field=2, dollars_per_review=1.5)
 
@@ -271,11 +272,11 @@ def test_folds_beyond_the_rows_cost_nothing_and_change_nothing(monkeypatch):
     assert {fit.basis for fit in expected} == {"fitted"}
     real_signal, calls = cost._signal, []
 
-    def counted(fit_rows, confidence):
+    def counted(fit_rows, confidence, **options):
         calls.append(len(fit_rows))
         if len(calls) > 1000:
             raise AssertionError("a training fit ran for a fold with no rows")
-        return real_signal(fit_rows, confidence)
+        return real_signal(fit_rows, confidence, **options)
 
     monkeypatch.setattr(cost, "_signal", counted)
     assert cross_fit_by_class(rows, COSTS, **{**settings, "folds": 1_000_000}) == expected
@@ -291,6 +292,12 @@ def test_small_class_uses_pooled_cutoff():
         ]
         fit = by_class(cross_fit_by_class(big + small, COSTS, **FIT))["small"]
         assert (fit.basis, fit.cutoff, fit.n) == (basis, cutoff, size)
+        # The AURC is read from the rows the cutoff came from: every class's when pooled.
+        source = big + small if basis == "pooled" else small
+        safe = [not r.archive_wrong and r.missed_key_fields == 0 for r in source]
+        assert (fit.aurc, fit.aurc_optimal) == (aurc([r.score for r in source], safe), optimal_aurc(safe))
+        own = aurc([r.score for r in small], [not r.archive_wrong for r in small])
+        assert (fit.aurc == own) is (basis == "fitted")  # the pool's AURC is not the class's own
 
 
 def test_class_with_no_correct_archive_is_review_all():
@@ -664,3 +671,17 @@ def test_unknown_cost_in_a_sweep_is_refused():
     """A sweep names one of the three costs."""
     with pytest.raises(ValueError, match="review_cost"):
         sweep(sweep_rows(), COSTS, {"review_cost": [1]}, **FIT)
+
+
+@pytest.mark.parametrize("result_type", ["ClassFit", "BandFit"])
+def test_aurc_fields_come_last_so_positional_results_bind_as_before(result_type):
+    """Regression (PR #92 review): the AURC fields were added after every older field, so a
+    positional construction written before them binds each older field (the ceiling fields
+    included) as it did, and leaves both AURC fields at None."""
+    from mailroom_dojo.statistics import band, cost
+
+    kind = getattr(cost, result_type, None) or getattr(band, result_type)
+    older = [field.name for field in dataclasses.fields(kind) if not field.name.startswith("aurc")]
+    built = kind(*range(len(older)))
+    assert [getattr(built, name) for name in older] == list(range(len(older)))
+    assert built.aurc is None and built.aurc_optimal is None

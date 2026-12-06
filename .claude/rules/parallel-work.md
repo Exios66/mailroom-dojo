@@ -46,6 +46,7 @@ expect to merge `origin/main` before you push.
 | Generated wiki pages and `knowledge/_meta/graph/` | Re-ingested from different `main` commits | Never hand-merge: take `origin/main`'s side, then `git fetch origin main && make wiki` |
 | `CLAUDE.md`, `AGENTS.md`, `.claude/rules/` | Governance PRs often run in parallel | Re-read both sides; one fact must read the same in every file that repeats it |
 | `docs/plans/README.md` | Each new design adds a row and an override note | Keep both rows, newest first |
+| `CHANGELOG.md` | Every PR adds a line under `[Unreleased]` (ADR-0024) | Keep both sides' lines, each in its group |
 
 Resolve with `git merge origin/main` on your branch (no rebase, no force-push), re-run the
 gates the merged files need, and say in the PR which files you merged by hand.

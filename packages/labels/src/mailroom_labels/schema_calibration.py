@@ -34,6 +34,7 @@ from mailroom_labels.extraction_schema import (
     DerivedCore,
     check_inputs_agree,
     derive_core,
+    pooled_exclude_sets_of,
 )
 from mailroom_labels.schema_families import (
     POLICY_KEYS,
@@ -100,7 +101,13 @@ def _model(inputs: DerivationInputs, cls: str) -> _Class:
         name: [
             row["by_subclass"],
             *resamples(
-                cls, name, row["by_subclass"], cal.resamples, cal.seed, inputs.report["counted_tiers"]
+                cls,
+                name,
+                row["by_subclass"],
+                cal.resamples,
+                cal.seed,
+                inputs.report["counted_tiers"],
+                pooled_exclude_sets=pooled_exclude_sets_of(inputs),
             ),
         ]
         for name, row in sorted(fields.items())
@@ -134,7 +141,9 @@ def _model(inputs: DerivationInputs, cls: str) -> _Class:
                 view_entries.append(
                     FamilyEntry(
                         meta=meta,
-                        numbers=family_numbers(meta, by_sub, members, others),
+                        numbers=family_numbers(
+                            meta, by_sub, members, others, pooled_exclude_sets=pooled_exclude_sets_of(inputs)
+                        ),
                         evidence_failing=tuple(
                             family_evidence(meta, by_sub, members, inputs.evidence_rules, inputs.contracts)
                         ),

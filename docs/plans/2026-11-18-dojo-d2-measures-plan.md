@@ -1,6 +1,6 @@
 # Plan: Dojo D2, `Measure` and the metric table
 
-**Decision records:** [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md) (amends this plan), [ADR-0012](../adr/0012-the-gold-gate-and-the-labeling-benchmark.md) (amends this plan).
+**Decision records:** [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md) (amends this plan), [ADR-0012](../adr/0012-the-gold-gate-and-the-labeling-benchmark.md) (amends this plan), [ADR-0026](../adr/0026-label-tier-is-a-key-of-each-result.md) (amends this plan: the tier is a key of each result).
 
 > **Amended 2026-12-03.** `2026-12-03-gold-gate-and-subclass-schemas-design.md` (ADR-0011, ADR-0012): every measure carries a label tier, `*_vs_gold` rows are computed per tier, and the labeling benchmark adds `labeling_*` rows. See `docs/plans/README.md` for what is current.
 

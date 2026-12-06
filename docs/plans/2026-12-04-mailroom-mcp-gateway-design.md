@@ -3,7 +3,8 @@
 Date: 2026-12-04. Status: **draft**; the owner settled scope, checker placement, the first lineage and the read-time policy on 2026-12-04 (below). Nothing here is built. Tracking issue:
 #37 (the Mailroom MCP roadmap tracker; phases M1 to M6 are #38 to #43).
 
-**Decision records:** none yet. ADR-0020 (stage contracts are configuration, checked at every
+**Decision records:** [ADR-0026](../adr/0026-label-tier-is-a-key-of-each-result.md) (accepted; its decision 6,
+evidence checks on request, is owner decision 5 below). ADR-0020 (stage contracts are configuration, checked at every
 stage boundary) is proposed in section 3 and written only once the owner accepts that section.
 
 Serves R1 (every decision auditable, less human review), R2 (extraction quality is checked at
@@ -32,7 +33,11 @@ The owner answered section 7's first four questions on 2026-12-04, paraphrased:
    classified by kind so errors can be diagnosed, managed and corrected: each report groups
    its failures by class (`integrity` or `output`), stage and reason token (section 3.3).
 
-Two questions remain open (section 7).
+5. **Evidence checks run on request** (2026-12-05, design consult on #47; [ADR-0026](../adr/0026-label-tier-is-a-key-of-each-result.md), decision 6).
+   The evidence-span rule, which reads blob content, runs in `score_run` only when the caller
+   asks for it; a scorecard built without it says so.
+
+One question remains open (section 7).
 
 ## What this design adds to the review gateway draft
 
@@ -183,7 +188,9 @@ Each rule has an id (`S3.value_type`), a severity, a class and a scope:
   them in `contract_failures`, in line with the Dojo's rule that an error is a zero, never an
   unscored row (PR #53, `field_scoring/applicability.py`).
 - **scope**: `event` (one event alone), `document` (across a document's chain: S4 against S2),
-  or `run` (the run header against its events: every document reached a terminal stage).
+  or `run` (the run header against its events and the run's own events: the run holds a
+  document, every document is listed, the header keeps its provenance; `legacy` v2, #38).
+  Every document reaching a terminal stage stays a `document` rule (`S9.document_terminal`).
 
 ### 3.2 Where contracts are checked
 
@@ -191,7 +198,7 @@ Each rule has an id (`S3.value_type`), a severity, a class and a scope:
 |:--|:--|:--|:--|
 | Write | engine nodes (planned) | before appending the event | the node raises a typed `ContractViolation`; the policy routes it like any node error. Nothing invalid is written |
 | Import | the gateway, the stage contract command (`scripts/check_stage_contracts.py`, M1, issue #38) or the launcher, on a finished import (the record package imports nothing of ours and does not run the checker) | after an import, as a report, never by changing the import | the report names the rules and events; the import is unchanged (the record stores what the source said) |
-| Read | Dojo (section 5) | before scoring a run | for an `integrity` rule, the document is excluded from every headline row and counted in a `contract_failures` row per rule; for an `output` rule, the affected fields score 0 and are counted there too; the excluded count and fraction are printed beside every headline, and above a configured fraction (a policy entry in the threshold registry) the run is refused rather than scored on a small remainder |
+| Read | Dojo (section 5; planned: M2, #39, with `score_run`, #48) | before scoring a run | for an `integrity` rule, the document is excluded from every headline row and counted in a `contract_failures` row per rule; for an `output` rule, the affected fields score 0 and are counted there too; the excluded count and fraction are printed beside every headline, and above a configured fraction (a policy entry in the threshold registry) the run is refused rather than scored on a small remainder; a run-scope `error` on the run itself (`ContractReport.run_errors()`, such as an empty run) refuses the run outright |
 | Read | desk | when a case is opened | the case view shows the failed rules as causes; the reviewer sees why |
 | On demand | gateway `contracts_check_run` | when a caller asks | the full report for the run |
 
@@ -408,11 +415,10 @@ The sandbox side (a `sandbox` command that reaches the gateway) follows M5, as a
 ## 7. Open questions for the owner
 
 Questions 1 to 4 (scope, checker placement, first lineage, read-time policy) were answered on
-2026-12-04 ("Owner decisions (2026-12-04)" above). Still open:
+2026-12-04, and the evidence-check question on 2026-12-05 ("Owner decisions (2026-12-04)" above,
+item 5). Still open:
 
-1. **Evidence checks.** Whether the evidence-span rule (section 2, reads blob content) runs by
-   default in the Dojo, or only on request, given its cost on large runs.
-2. **Archive tools.** Whether `archive_restore_drill` is offered through the gateway at all, or
+1. **Archive tools.** Whether `archive_restore_drill` is offered through the gateway at all, or
    stays a maintainer command.
 
 ## Not verified

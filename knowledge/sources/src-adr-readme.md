@@ -16,13 +16,17 @@ relations:
   type: documents
   confidence: extracted
   because: package named in the doc's title or first paragraph
+- target: planned-launcher
+  type: mentions
+  confidence: inferred
+  because: phrase 'the launcher' appears 3 time(s); no import name
 ---
 
 # Architecture decision records
 
-Repository path: `docs/adr/README.md` (at `bb8414b`).
+Repository path: `docs/adr/README.md` (at `e58e3018`).
 
-First paragraph: Each record (ADR) explains one decision behind this workspace. It states the context, the options weighed, the decision and its consequences. 0001 to 0006 cover the `mailroom_record` package, 0007 the shared leaf packages, 0008 the review desk, 0009 to 0012 the design pivots of 2026-12-03 (source of truth, schema lineages, label tiers and the gold gate), 0013 and 0014 the engine (project 5), 0018 and 0019 the specialist prompts built from the core schemas, and 0021 the development, staging...
+First paragraph: Each record (ADR) explains one decision behind this workspace. It states the context, the options weighed, the decision and its consequences. 0001 to 0006 cover the `mailroom_record` package, 0007 the shared leaf packages, 0008 the review desk, 0009 to 0012 the design pivots of 2026-12-03 (source of truth, schema lineages, label tiers and the gold gate), 0013 and 0014 the engine (project 5), 0018 and 0019 the specialist prompts built from the core schemas, 0021 the development, staging and...
 
 ## Links (evidence in the repository)
 
@@ -44,13 +48,18 @@ First paragraph: Each record (ADR) explains one decision behind this workspace. 
 - [[src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts]] (markdown link)
 - [[src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback]] (markdown link)
 - [[src-adr-0021-development-staging-main-promotion]] (markdown link)
+- [[src-adr-0024-semantic-versioning-and-a-changelog]] (markdown link)
+- [[src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents]] (markdown link)
+- [[src-changelog]] (backticked repo path)
 - [[src-claude-rules-promotion-flow]] (markdown link)
 - [[src-plans-2026-11-18-review-desk-plan]] (markdown link)
 - [[src-plans-2026-11-18-workspace-port-design]] (markdown link)
 - [[src-plans-2026-12-02-engine-plan]] (markdown link)
+- [[src-plans-2026-12-02-launcher-operator-tools-plan]] (markdown link)
 - [[src-plans-2026-12-03-archive-integration-design]] (backticked repo path)
 - [[src-plans-2026-12-03-core-extraction-schema-design]] (markdown link)
 - [[src-plans-2026-12-03-gold-gate-and-subclass-schemas-design]] (markdown link)
+- [[src-plans-2026-12-04-agent-development-loop-design]] (backticked repo path)
 - [[src-plans-2026-12-04-mailroom-mcp-gateway-design]] (backticked repo path)
 - [[src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design]] (backticked repo path)
 - [[src-plans-archive-2026-11-18-record-and-store-plan]] (markdown link)

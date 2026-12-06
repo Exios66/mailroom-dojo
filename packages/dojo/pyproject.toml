@@ -27,7 +27,8 @@ dependencies = [
 ]
 
 [project.scripts]
-# The fit command (threshold method plan, task 5): `mailroom-dojo fit` and `mailroom-dojo fit --check`.
+# The Dojo's command: `mailroom-dojo fit` and `fit --check` (threshold method plan, task 5), and
+# `mailroom-dojo intake-classifier train|diagnose|disagree` (issue #79).
 mailroom-dojo = "mailroom_dojo.cli:main"
 
 [project.optional-dependencies]
