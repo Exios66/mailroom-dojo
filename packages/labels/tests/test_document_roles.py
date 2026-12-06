@@ -51,14 +51,22 @@ def test_no_role_is_standalone_and_an_unlisted_role_has_no_group() -> None:
     ("raw", "problem"),
     [
         pytest.param({**config(), "extra": 1}, "top-level keys", id="extra-key"),
-        pytest.param({"schema": "mailroom-labels/document-roles/v9", "classes": {}}, "schema must be", id="schema"),
-        pytest.param({"schema": DOCUMENT_ROLES_SCHEMA, "classes": []}, "classes must be a mapping", id="classes-list"),
+        pytest.param(
+            {"schema": "mailroom-labels/document-roles/v9", "classes": {}}, "schema must be", id="schema"
+        ),
+        pytest.param(
+            {"schema": DOCUMENT_ROLES_SCHEMA, "classes": []}, "classes must be a mapping", id="classes-list"
+        ),
         pytest.param(config(**{" letter": {"package": ["a"]}}), "must be a name", id="padded-class"),
         pytest.param(config(letter={}), "must map at least one", id="empty-class"),
         pytest.param(config(letter={"enclosure_group": ["a"]}), "unknown group", id="unknown-group"),
         pytest.param(config(letter={"attachment": []}), "non-empty list", id="empty-list"),
         pytest.param(config(letter={"attachment": ["ok", ""]}), "must be a name", id="empty-token"),
-        pytest.param(config(letter={"attachment": ["a"], "package": ["a"]}), "is in attachment and package", id="two-groups"),
+        pytest.param(
+            config(letter={"attachment": ["a"], "package": ["a"]}),
+            "is in attachment and package",
+            id="two-groups",
+        ),
     ],
 )
 def test_a_misconfigured_file_is_refused(raw: dict[str, object], problem: str) -> None:

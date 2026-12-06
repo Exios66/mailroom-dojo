@@ -112,10 +112,19 @@ TEST_ROLES = parse_document_roles(
 def routed(root: Path, rows: list[tuple[str, str | None, str | None]]) -> list[Path]:
     """A hub/v2 snapshot of new letters, each ``(document_id, group_role, matter_id)``."""
     hub_rows = [
-        {**hub_row(doc, fields={}), "source_corpus": "example/generator", "group_role": role, "matter_id": matter}
+        {
+            **hub_row(doc, fields={}),
+            "source_corpus": "example/generator",
+            "group_role": role,
+            "matter_id": matter,
+        }
         for doc, role, matter in rows
     ]
-    return [make_snapshot(root, "hub", hub_rows, snapshot_id="hub-routed", layer_schema=CURRENT_LAYER_SCHEMA["hub"])]
+    return [
+        make_snapshot(
+            root, "hub", hub_rows, snapshot_id="hub-routed", layer_schema=CURRENT_LAYER_SCHEMA["hub"]
+        )
+    ]
 
 
 def _correction(doc: str, subclass: str = "memo", hub_subclass: str = "email") -> dict[str, object]:

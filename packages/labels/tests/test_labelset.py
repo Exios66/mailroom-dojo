@@ -312,13 +312,20 @@ def test_label_set_routes_a_claim_file_by_role_and_refuses_a_package_beside_it(t
     roles = parse_document_roles(
         {
             "schema": "mailroom-labels/document-roles/v1",
-            "classes": {"letter": {"claim_level": ["form"], "attachment": ["enclosure"], "package": ["bundle"]}},
+            "classes": {
+                "letter": {"claim_level": ["form"], "attachment": ["enclosure"], "package": ["bundle"]}
+            },
         }
     )
 
     def routed(sid: str, members: list[tuple[str, str]]) -> Path:
         rows = [
-            {**hub_row(doc, fields={}), "source_corpus": "example/generator", "group_role": role, "matter_id": "M-7"}
+            {
+                **hub_row(doc, fields={}),
+                "source_corpus": "example/generator",
+                "group_role": role,
+                "matter_id": "M-7",
+            }
             for doc, role in members
         ]
         return make_snapshot(tmp_path, "hub", rows, snapshot_id=sid, layer_schema=CURRENT_LAYER_SCHEMA["hub"])
