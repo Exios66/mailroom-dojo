@@ -45,6 +45,8 @@ from mailroom_dojo.runs import (
     score_run,
 )
 from mailroom_record import BlobStore, EventLog, Run, pack_run, prune_run, seal_run
+from mailroom_record.hashing import canonical_json as record_canonical_json
+from mailroom_record.models import event_hash as record_event_hash
 
 CONTRACT_PATH = REPOSITORY_ROOT / "config" / "contracts" / "stages" / "legacy" / "v1.yaml"
 VOCABULARIES = {"review_causes": ["low_confidence"]}
@@ -794,3 +796,100 @@ def test_a_run_value_rounds_once_not_per_document():
     per_doc = {"d0": doc("d0", 0), "d1": doc("d1", 1), "d2": doc("d2", 1)}
     measure = _measure("extraction_overall_score", "trusted", Subject(), per_doc)
     assert (measure.value, measure.n) == (0.0952, 3)
+
+
+# --- the window between verification and the read -------------------------------------------------
+
+
+def _segment(store: Store) -> Path:
+    return store.root / "runs" / RUN_ID / "segments" / "w0.jsonl"
+
+
+def _rewrite_line(store: Store, node: str, change: Any) -> None:
+    """Rewrite A's event of ``node`` with ``change`` applied and its own hash recomputed."""
+    lines = _segment(store).read_bytes().splitlines(keepends=True)
+    for i, line in enumerate(lines):
+        raw = json.loads(line)
+        if raw["doc_id"] == A.doc_id and raw["node"] == node:
+            change(raw)
+            raw["hash"] = record_event_hash(raw)
+            lines[i] = record_canonical_json(raw) + b"\n"
+    _segment(store).write_bytes(b"".join(lines))
+
+
+def _flip_decision_byte(store: Store) -> None:
+    data = _segment(store).read_bytes()
+    _segment(store).write_bytes(data.replace(b'"stage":"archived"', b'"stage":"archivee"', 1))
+
+
+def _break_json(store: Store) -> None:
+    data = _segment(store).read_bytes()
+    _segment(store).write_bytes(b"X" + data[1:])
+
+
+def _invalid_field(store: Store) -> None:
+    _rewrite_line(store, "item", lambda raw: raw.update(attempt=-1))
+
+
+def _relink(store: Store) -> None:
+    _rewrite_line(store, "dataset", lambda raw: raw["payload"].update(split="calibration"))
+
+
+@pytest.mark.parametrize(
+    ("tamper", "kind"),
+    [
+        pytest.param(_flip_decision_byte, "bad_hash", id="byte-flipped"),
+        pytest.param(_break_json, "corrupt_line", id="not-json"),
+        pytest.param(_invalid_field, "invalid_event", id="invalid-event-rehashed"),
+        pytest.param(_relink, "broken_link", id="earlier-event-rehashed"),
+    ],
+)
+def test_a_record_changed_after_verification_is_refused(tmp_path, monkeypatch, tamper, kind):
+    """Regression (#48 review): the reader re-checks what it reads, so segment bytes changed between
+    ``verify_run`` and the read are refused as ``RunDamagedError`` naming the record's problem kind: a
+    flipped byte (its hash no longer matches), a line that is no JSON, an invalid event whose hash was
+    recomputed, and an earlier event rehashed so the next event's ``prev_hash`` no longer links. The old
+    reader scored the changed bytes, or raised the record's own ``CorruptLine`` or ``InvalidEvent``."""
+    import mailroom_dojo.runs.record_reader as reader
+
+    store = build_run(tmp_path, [A, B, C])
+    real_verify = reader.verify_run
+
+    def verify_then_tamper(log, blobs, run_id):
+        report = real_verify(log, blobs, run_id)
+        tamper(store)
+        return report
+
+    monkeypatch.setattr(reader, "verify_run", verify_then_tamper)
+    with pytest.raises(RunDamagedError) as caught:
+        open_sealed_run(store.log, store.blobs, RUN_ID)
+    assert caught.value.kinds == (kind,)
+
+
+def test_the_run_hash_is_of_the_bytes_the_header_was_read_from(tmp_path, monkeypatch):
+    """Regression (#48 review): ``run.json`` is read once, so the header and ``run_hash`` come from the
+    same bytes even when the file changes between two reads (here every read after verification after
+    the first returns another valid header). The old reader read it twice."""
+    import mailroom_dojo.runs.record_reader as reader
+
+    store = build_run(tmp_path, [A, B, C])
+    real_verify, real_read_bytes = reader.verify_run, Path.read_bytes
+    reads: list[Path] = []
+
+    def read_bytes(path: Path) -> bytes:
+        data = real_read_bytes(path)
+        if path.name == "run.json":
+            reads.append(path)
+            if len(reads) > 1:
+                return data.replace(b"synthetic-backend", b"synthetic-backenX")
+        return data
+
+    def verify_then_watch(log, blobs, run_id):
+        report = real_verify(log, blobs, run_id)
+        monkeypatch.setattr(Path, "read_bytes", read_bytes)
+        return report
+
+    monkeypatch.setattr(reader, "verify_run", verify_then_watch)
+    run = open_sealed_run(store.log, store.blobs, RUN_ID)
+    stored = record_canonical_json(run.header.model_dump(mode="json"))
+    assert run.run_hash == hashlib.sha256(stored).hexdigest()
