@@ -28,6 +28,15 @@ Every notable change to this workspace, newest first. The format follows
 
 ### Added
 
+- **governance:** A self-improvement loop for the review bots and the project memory: every
+  handled bot finding, bot silence and agent mistake gets a line in
+  `docs/review-feedback/observations.jsonl`, checked in `make test`; a weekly round reads the
+  digest and refines the bot rules, the reviewer's lessons and the memory (ADR-0023). Adds
+  Bugbot's rule file. ([#73](https://github.com/Exios66/mailroom-dojo/pull/73))
+- **common:** Stage contracts gain run-scope rules (legacy contract v2): an empty run is
+  refused instead of reported clean, a document missing from the run header leaves the
+  headline, and torn import lines and missing provenance in the header are warned about.
+  ([#96](https://github.com/Exios66/mailroom-dojo/pull/96))
 - **dojo:** The threshold fit now reports each routing score's AURC (area under the
   risk-coverage curve) beside its signal check, with a perfect ranking's AURC for scale, so
   routing scores can be compared by how well they order documents for review; the fitted
@@ -46,12 +55,23 @@ Every notable change to this workspace, newest first. The format follows
 
 ### Changed
 
+- **docs:** The README now says what the workspace runs today, which commands exist and which
+  packages are still a scaffold, with a reading map; the knowledge wiki is re-ingested and its
+  work-in-progress, schema, Dojo and overview pages are current with `main`
+  ([#100](https://github.com/Exios66/mailroom-dojo/pull/100)).
 - **governance:** The label rules name the one sanctioned held-out use, the subclass
   replication check in schema derivation, and record the owner's rulings that pooled evidence
   counts and evidence bars leave held-out out.
   ([#69](https://github.com/Exios66/mailroom-dojo/pull/69))
 
 ### Fixed
+
+- **labels:** The resolver's random-input invariant test no longer fails now and then on a
+  cell the Hub labels twice (a `hub` and a `hub:absent` row) where the winning gold or
+  staged label equals the `hub:absent` row: that resolves as the `hub:absent` label (ground
+  truth), as the resolver's documented rule says. Four inputs are pinned as fixed examples.
+  The resolver itself is unchanged.
+  ([#97](https://github.com/Exios66/mailroom-dojo/pull/97))
 
 - **labels:** The evidence bars and family member eligibility are sized on the pool,
   calibration and dev documents only, as the pooled counts already were. The class bars
@@ -61,6 +81,12 @@ Every notable change to this workspace, newest first. The format follows
   gains a `withheld` record for fields kept out of the contracts by an owner ruling
   (`instrument_kind`) and a provisional `officer_title` contract.
   ([#93](https://github.com/Exios66/mailroom-dojo/pull/93))
+
+- **labels:** The schema selection refuses a family with one member. One member always meets
+  the family quorum, so a one-member family let a field unique to that subclass enter as a
+  family add and skip the subclass-add bar (held-out replication, stability and the owner's
+  sign-off). A family's `rulings` that is not a list is now a configuration error.
+  ([#99](https://github.com/Exios66/mailroom-dojo/pull/99))
 
 ## [0.0.1] - 2026-12-05
 

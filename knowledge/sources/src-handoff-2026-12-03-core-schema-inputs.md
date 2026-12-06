@@ -20,7 +20,7 @@ relations:
 
 # Hand-off: core extraction schema inputs (plan steps 0.1 to 2)
 
-Repository path: `docs/handoff/2026-12-03-core-schema-inputs.md` (at `bb8414b`).
+Repository path: `docs/handoff/2026-12-03-core-schema-inputs.md` (at `e58e3018`).
 
 First paragraph: Plan: `docs/plans/2026-12-03-core-extraction-schema-plan.md`, steps 0.1, 0.2, 0.3, 1 and 2, as amended by `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md` (labels carry tiers; near-gold and interim labels are silver). These are the inputs gold gate step G2 (schema lineages) reads. Nothing here builds a schema file, a lineage or an admission.
 
