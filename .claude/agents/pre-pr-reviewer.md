@@ -205,3 +205,6 @@ each one. The orchestrator adds a line when a new one gets through
   item when rendered. Render the changed list (`pandoc -f commonmark -t html`) and check.
 - A doc that states as done what an open PR will do (written "is", true only "once #N
   merges"): check each such claim against the code on the base branch.
+- A config type check after `value or default` (`body.get("x") or []`): a falsy wrong type
+  (YAML `false`, `0`, `""`) becomes the default and passes. Default only on `None`, and
+  test a falsy non-list too.
