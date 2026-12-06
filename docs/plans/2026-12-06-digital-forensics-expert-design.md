@@ -1,26 +1,29 @@
 # The Digital Forensics Expert, a toggled expert: design and plan
 
-**Status:** Draft, for the owner's review. Nothing is built; step D1 is this document and its
-record.
-**Decision record:** [ADR-0028](../adr/0028-the-digital-forensics-expert-is-a-toggled-expert.md) (proposed)
-**Builds on:** [the synthetic claims source design](2026-12-06-synthetic-claims-source-design.md) and [ADR-0027](../adr/0027-synthetic-claims-are-ground-truth-reported-by-source-corpus.md) (steps S1 to S11; S2's `document-roles.yaml`), pull request #106 (`score_run` and its document buckets), [ADR-0026](../adr/0026-label-tier-is-a-key-of-each-result.md), [ADR-0014](../adr/0014-no-patch-layer.md)
+**Status:** Draft, for the owner's review. Nothing is built; step DFE-1 is this document and its
+record. (Steps are numbered DFE-1 to DFE-6: tracker #52 and the engine plan already use D-numbers.)
+**Decision records:** [ADR-0028](../adr/0028-the-digital-forensics-expert-is-a-toggled-expert.md) (proposed)
+**Builds on:** [the synthetic claims source design](2026-12-06-synthetic-claims-source-design.md) and [ADR-0027](../adr/0027-synthetic-claims-are-ground-truth-reported-by-source-corpus.md) (steps S1 to S11; S2's `document-roles.yaml`), pull request #106 (`score_run` and its document buckets), [ADR-0026](../adr/0026-label-tier-is-a-key-of-each-result.md), [ADR-0014](../adr/0014-no-patch-layer.md) (narrowed by ADR-0028, pending the owner), [ADR-0005](../adr/0005-schema-versions-and-read-time-upgrades.md)
 **Trackers:** #21 (schemas, overlay, roles, prompts), #25 (labels: import, splits), #52 (Dojo: measures, scoring scope)
-**Inputs:** `Exios66/ideal-claims-machine`, its stacked pull requests #10 to #17 (none merged), in particular its `docs/handoff/adr-draft-digital-forensics-expert.md` (the source of ADR-0028) and `docs/handoff/mailroom-dojo-requirements.md` (items 9, 10 and 13).
+**Inputs:** `Exios66/ideal-claims-machine`, its stacked pull requests #10 to #16 (none merged; measured on the head `5026189`), in particular its `docs/handoff/adr-draft-digital-forensics-expert.md` (the source of ADR-0028) and `docs/handoff/mailroom-dojo-requirements.md` (items 9, 10 and 13).
 
 ## 1. What the generator writes for the DFE
 
 All labelled by construction (ADR-0027: synthetic ground truth, reported by source corpus):
 
-- **Attachment expectations** (`dfe.jsonl`): for each claim-file document that is not the claim
-  form, its attachment kind (20 kinds), its key facts (verbatim, each with its span, `core` or
+- **Attachment expectations** (`dfe.jsonl`): for each attachment of a claim file (one of its 20
+  attachment kinds; not the claim form, the cover letter or the carrier's claim-level letters),
+  its attachment kind, its key facts (verbatim, each with its span, `core` or
   `supporting`, and the claim field it bears on) and its forensic flags with a disposition.
 - **Archive packages** (`packages.jsonl` there; called *archive packages* here, so as not to
   clash with ADR-0027's packages, `claim_submission` and `claim_file`): per claim file, the
-  claim-level document as parent, its attachments nested, carrier documents beside them, strays
-  and foreign mail detached.
+  claim form as parent, its attachments nested, the cover letter (as the claimant's
+  correspondence) and the carrier's documents (the determination letter, the adjuster's report,
+  a reservation of rights letter) beside it, strays and foreign mail detached.
 - **The `other` bin** (`other_bin.jsonl`): documents of class `other`, subclass `other_kind`
   (`invoice`, `receipt`, `account_statement`, `purchase_order`, `shipping_notice`, `marketing`,
-  `newsletter`, `spam`, `phishing`, `blank_or_illegible`, `personal`, `other`), each with its
+  `newsletter`, `spam`, `phishing`, `blank_or_illegible`, `personal`, and a residual kind the
+  generator writes as `other` today and renames, 2.2), each with its
   expected triage action (`discard_spam`, `archive`, `reclaim`, `review`) and, for a reclaim, the
   class it belongs to; must-not-be-`other` hard positives and boundary pairs for the weak band.
 - **Panning seeds and foreign mail**: `other` documents inside correspondence threads and inside
@@ -45,31 +48,46 @@ All labelled by construction (ADR-0027: synthetic ground truth, reported by sour
 
 - `config/clients/mailroom-dataset/experts/digital_forensics_expert.yaml`, the overlay: the
   `other` class's scoring entry (subclasses from the `other_kind` vocabulary, fields and
-  vocabularies), its specialist, its role assignments (the `attachment` group of each class), and
-  the client `doc_classes` override entry for `other`.
+  vocabularies), its specialist, its role assignments (the `attachment` group of each class but
+  `cover_letter`), the `other` class's role `other_document`, and the client `doc_classes`
+  override entry for `other`.
 
-Neither file is an input the field evidence report pins, so adding them changes no lineage.
+Neither file is an input the field evidence report pins, so adding them changes no lineage. The
+two threshold entries of section 6 are not in the overlay: every number lives in the threshold
+registry, so they change `config/thresholds.yaml` once (2.3).
 
 ### 2.2 Loading
 
 - `mailroom_dojo.profile.load_scoring_profile(path, experts=…)` composes the overlay only when
   the expert is enabled; the default reads the client's `experts.yaml`. With every expert off the
   loaded profile is equal to today's (same hash), and so is the classifier's label set.
-- The overlay is refused if it redefines a shipped class, names the residual token
-  (`unknown_label`) as a class or subclass, or leaves `other` anywhere but last in
-  `match_order` (the classifier matches `\bother\b`, so an earlier `other` would take any
-  document that uses the word).
+- The overlay is refused if it redefines a shipped class, uses the residual token
+  (`unknown_label`, which is `other`) as a subclass or as a value of any of its vocabularies, or
+  leaves `other` anywhere but last in `match_order` (the classifier matches `\bother\b`, so an
+  earlier `other` would take any document that uses the word). The class itself is named `other`
+  on purpose: it is the name the residual token already gives such documents. So that an `other`
+  document of the residual kind is not confused with an unknown subclass folded onto `other`, the
+  generator renames its `other_kind` value `other` to `miscellaneous` (its stack 18, planned).
 - `mailroom_labels.profile` composes the same overlay for the labels profile, so a label set with
   `other` rows passes the quality gate only when the expert is on; with it off those rows are
-  out of scope (2.3), not `unknown_class` errors.
-- `ScoringProfile.scope(doc_class, group_role)` returns `in`, or `out` with a reason such as
-  `expert_off:digital_forensics_expert`. It is the one place that decides scope.
+  out of scope (2.3), not `unknown_class` errors. The labels package imports only `record` and the
+  Dojo imports `labels` (`AGENTS.md`, section 3), so the one reader of `experts.yaml` and the
+  overlay lives in `mailroom_labels`, and the Dojo's `scope()` uses it: both decide scope from
+  the same file through the same code.
+- `ScoringProfile.scope(doc_class, group_role, agent)` returns `in`, or `out` with a reason such
+  as `expert_off:digital_forensics_expert`. The agent argument says whose rows are asked about, so
+  one attachment is in scope for the insurance claims specialist's rows and out of scope for the
+  DFE's while the expert is off. This "out of scope" is the toggle's; it is not the review cause
+  family `out_of_scope` (`review_cause_families.yaml`), which is a document the pipeline cannot
+  handle at all.
 
 ### 2.3 What the toggle changes in a run (with pull request #106)
 
 `score_run` puts every document of a run in exactly one bucket, and the buckets must add up to
-the run's documents. Step D6 adds one bucket, **`out_of_scope_expert_off`**, filled by `scope()`
-before scoring. With the DFE off:
+the run's documents. Step DFE-6 adds one bucket, **`out_of_scope_expert_off`**, filled by
+`scope()` right after the contract gate and before any label is looked up: before
+`expected_values` (which raises for a class the profile does not have) and before the unverified
+check. With the DFE off:
 
 - an `other`-class document goes to that bucket: never scored, never in a denominator;
 - an attachment stays in scope and is scored exactly as ADR-0027 rules (class `insurance_claim`,
@@ -80,31 +98,48 @@ With it on, the `other` documents are scored and the DFE's rows (section 4) are 
 toggle state joins the provenance a scorecard hashes, and is a key of each result beside the
 tier slice and the source corpus (S6); a comparison across toggle states is refused.
 
-### 2.4 Why not an ADR-0014 experiment toggle
+**What changes once, whatever the toggle.** With the expert off, a run counts and scores the
+same documents with the same values; but three things a result records change once while the
+DFE is built, each with a score changelog entry:
 
-G5 to G7 govern a behaviour an experiment wants: it expires into promotion or removal and counts
-against `max_experimental`. The expert's switch is the client's scope, as its class list is, and
-does not expire. It keeps G5's owner and test (each entry names an owner and a reason; a test runs
-both states); the owner may rule otherwise (question 1).
+| Step | Changes | Why |
+|:--|:--|:--|
+| DFE-2 | `config/thresholds.yaml` gains the two `policy.dfe.*` entries | a fit records the registry's hash, so the next fit names a new one |
+| DFE-3 | the metric table's version and hash | the expert's rows are added (as `toggled`, section 4) |
+| DFE-6 | `DOCUMENT_BUCKETS` gains `out_of_scope_expert_off`; the provenance gains the toggle state; `SCORECARD_FORMAT` goes from 1 to 2 | a format 1 scorecard reads as every expert off (ADR-0005), so it compares with a format 2 one made with every expert off |
+
+### 2.4 ADR-0014's G5, narrowed
+
+ADR-0014's G5 asks every toggle for an owner, a test and an expiry (the engine plan's G5: any
+policy or run-spec key that switches behaviour on or off). ADR-0028 narrows it for this switch,
+pending the owner (question 1): the switch is the client's scope, as its class list is, not an
+experiment that ends in promotion or removal, so it has no expiry and does not count against
+`max_experimental`. It keeps the owner (each entry names one and a reason) and the test (both
+states run).
 
 ## 3. Document roles: what the generator emits beyond `document-roles.yaml`
 
 S2 lists, for `insurance_claim`, four claim-level roles, six attachment roles and two package
 roles, and for `correspondence` the Hub's one role. Measured on the generator's current output
-(its pull requests #10 to #17, `scripts/check.sh` sets), it emits more, and each would be an
-`unknown_group_role` error:
+(its pull requests #10 to #16 at `5026189`, the sets its `scripts/check.sh` writes), it emits
+more, and each would be an `unknown_group_role` error:
 
 | Class | Roles emitted that the file does not list | Proposal |
 |:--|:--|:--|
-| `insurance_claim` | `attorney_letter`, `beneficiary_form`, `contents_inventory`, `death_certificate`, `declarations_page`, `demand_letter`, `fire_report`, `incident_report`, `photos`, `physician_report`, `recorded_statement`, `summons_complaint`, `sworn_proof_of_loss`, `travel_itinerary`, `wage_statement` | `attachment` (they value only what they print), in D2 |
-| `insurance_claim` | `claim_note` (a terse claim note, a must-not-be-`other` hard positive) | `claim_level`, in D2 |
-| `correspondence` | the subclass token (`email`, `memo`, `letter`, …, and `dunning_letter`) | the generator changes: a thread member carries the Hub's role `correspondence`, its kind stays in `doc_kind` (the generator's stack 18) |
+| `insurance_claim` | `attorney_letter`, `beneficiary_form`, `contents_inventory`, `death_certificate`, `declarations_page`, `demand_letter`, `fire_report`, `incident_report`, `photos`, `physician_report`, `recorded_statement`, `summons_complaint`, `sworn_proof_of_loss`, `travel_itinerary`, `wage_statement` | `attachment` (they value only what they print), in DFE-2 |
+| `insurance_claim` | `claim_note` (a terse claim note, a must-not-be-`other` hard positive) | `claim_level`, in DFE-2 |
+| `correspondence` | the subclass token (`email`, `memo`, `letter`, …, and `dunning_letter`) | the generator changes: a thread member carries the Hub's role `correspondence`, its kind stays in `doc_kind` (the generator's stack 18, planned) |
 | `other` | `other_document` | listed in the DFE overlay (it exists only when the expert is on) |
 
 The `insurance_claim` additions are client configuration (ADR-0027, ruling 3), not code, and do
 not change what any existing row reads: no committed snapshot carries those roles.
 
-## 4. Measures (step D3)
+`cover_letter` is in the file's `attachment` group, but the generator writes no DFE expectation
+for it (it is not one of the 20 attachment kinds) and files it beside the claim form in the
+archive package. The DFE's triage set is therefore the `attachment` group less `cover_letter`,
+and a cover letter's archive place is "beside the parent" (question 5).
+
+## 4. Measures (step DFE-3)
 
 - A new agent status in the metric table, **`toggled`**: its rows exist and appear in default
   views only when the expert is on, so the live roster (16 agents) and the frozen agent families
@@ -119,17 +154,21 @@ not change what any existing row reads: no committed snapshot carries those role
 
 ## 5. Schemas, prompts, data and splits
 
-- **Schemas (step D4, with S4).** `other` and the attachment triage schema are admitted from the
+- **Schemas (step DFE-4, with S4).** `other` and the attachment triage schema are admitted from the
   generator's evidence by `derive_schemas.py` in S4's schema round, the round that re-versions
   every lineage anyway, so the cascade runs once. S4's rule holds for the DFE too: class-core
   evidence counts `claim_level` documents; attachments are counted in rows of their own.
-- **Prompts (D4, with S7).** Generated per ADR-0018 and ADR-0019 once the lineages exist; the
+- **Prompts (DFE-4, with S7).** Generated per ADR-0018 and ADR-0019 once the lineages exist; the
   generator's templates catalog feeds the attachment kinds' cue lines.
-- **Data (step D5, with S3, S5 and S10).** The generator's corpus enters as S3's synthetic Hub
-  snapshot (`hub/v2`: `source_corpus`, `group_role`, `matter_id`), its archive packages and DFE
-  expectations as a layer beside it, and S10's supplement draw takes `other` and correspondence
-  matters as well as claims. Packages stay a separate revision (ADR-0027).
-- **Splits (D5, with S5).** S5 draws by matter with a fixed seed. The generator's own sets
+- **Data (step DFE-5, with S3, S5 and S10).** The generator's corpus enters as S3's synthetic
+  Hub snapshot (`hub/v2`: `source_corpus`, `group_role`, `matter_id`), its archive packages and
+  DFE expectations as a layer beside it, and S10's supplement draw takes `other` and
+  correspondence matters as well as claims. Packages stay a separate revision (ADR-0027).
+  **No `other`-class row is imported before DFE-2 and DFE-6:** until the overlay exists the
+  labels gate refuses it as `unknown_class`, and until `score_run` has the out-of-scope bucket
+  it cannot place one (it has no expected values for a class the profile lacks). The claims and
+  correspondence of the generator's corpus can be imported before; its `other` matters wait.
+- **Splits (DFE-5, with S5).** S5 draws by matter with a fixed seed. The generator's own sets
   (`icm-v1`) also reserve whole document kinds, layouts and a handwriting hand for its held-out
   set, which a random draw would mix into calibration (question 2).
 
@@ -137,7 +176,8 @@ not change what any existing row reads: no committed snapshot carries those role
 
 Live routing by role, the idle rotation (the DFE pans after `policy.dfe.idle_pan_minutes`, the
 core specialists triage after `policy.dfe.backup_triage_idle_minutes`, both owner-set threshold
-entries that D2 adds to `config/thresholds.yaml`) and archive nesting are contracts here; their code waits for the engine
+entries that DFE-2 adds to `config/thresholds.yaml`) and archive nesting are contracts here;
+their code waits for the engine
 (`docs/plans/2026-12-02-engine-plan.md`: the policy and its entries in E2, the specialists in E6b,
 the archivist in E6d, the queue that knows a worker is idle in E9). Until a record
 version bump is designed, the nesting travels in the event payload.
@@ -146,15 +186,16 @@ version bump is designed, the nesting travels in the event payload.
 
 | Step | What | Tracker | Depends on | State |
 |:--|:--|:--|:--|:--|
-| D1 | ADR-0028 and this design | #21 | S2 (#105) | **This branch** |
-| D2 | `experts.yaml`, the overlay, the two `policy.dfe.*` threshold entries, `load_scoring_profile(experts=)`, `scope()`, the labels profile's composition, the role additions of section 3; tests that the off state is byte-identical and both states run | #21 | D1, S2 | not started |
-| D3 | The `toggled` status, the roster entry, the design rows and their reader; the metric table version, its fixtures and a score changelog entry | #52 | D1 | not started |
-| D4 | `other` and attachment triage schemas, lineages and prompts | #21 | S4, S7 | not started |
-| D5 | The generator's corpus imported (documents, archive packages, DFE expectations); splits | #25 | S3, S5, S10 | not started |
-| D6 | `score_run` applies `scope()` and the `out_of_scope_expert_off` bucket; the toggle state as a result key | #52 | #106, S6, D2 | not started |
+| DFE-1 | ADR-0028 and this design | #21 | S2 (#105) | **This branch** |
+| DFE-2 | `experts.yaml`, the overlay, the shared reader, the two `policy.dfe.*` threshold entries, `load_scoring_profile(experts=)`, `scope()`, the labels profile's composition, the role additions of section 3; tests that with the expert off the loaded profiles and label set are equal to today's and that both states run | #21 | DFE-1, S2 | not started |
+| DFE-3 | The `toggled` status, the roster entry, the design rows and their reader; the metric table version, its fixtures and a score changelog entry | #52 | DFE-1 | not started |
+| DFE-4 | `other` and attachment triage schemas, lineages and prompts | #21 | S4, S7, DFE-2 | not started |
+| DFE-5 | The generator's corpus imported (documents, archive packages, DFE expectations); splits. Its `other` matters only after DFE-2 and DFE-6 | #25 | S3, S5, S10; DFE-2 and DFE-6 for `other` | not started |
+| DFE-6 | `score_run` applies `scope()` and the `out_of_scope_expert_off` bucket; the toggle state as a result key; `SCORECARD_FORMAT` 2 | #52 | #106, S6, DFE-2 | not started |
 
-On the generator's side (`ideal-claims-machine`): its stack 18 aligns its roles with section 3,
-and its handoff's item 6 is brought up to date with the 20 attachment kinds.
+On the generator's side (`ideal-claims-machine`, planned as its stack 18): its correspondence
+carries the role `correspondence`, its `other_kind` value `other` becomes `miscellaneous`, and
+its handoff's item 6 lists the role additions of section 3.
 
 ## 8. Open questions for the owner
 
@@ -165,3 +206,5 @@ and its handoff's item 6 is brought up to date with the 20 attachment kinds.
    design's question 2, asked here for a class with no Hub documents at all)?
 4. The fifteen attachment roles of section 3: one `attachment` group, or do some (a sworn proof of
    loss, a declarations page) speak for the claim and belong in `claim_level`?
+5. The cover letter: outside the DFE's triage (section 3, as the generator writes it), or a
+   triage row of its own with a new attachment kind?

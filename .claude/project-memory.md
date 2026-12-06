@@ -46,6 +46,14 @@ tracker (#25), and feed the results into the core entity extraction schema desig
   repository (outside this workspace) to fill the insurance label gaps, or the MCP gateway
   (tracker #37 and its live-work table; designs in PR #17 and, on `main`,
   `docs/plans/2026-12-04-mailroom-mcp-gateway-design.md`).
+- **The Digital Forensics Expert is a toggle, off by default** (owner, 2026-12-06, project
+  chat; ADR-0028, proposed, and its design, on the PR stacked on #105): with it off, the
+  synthetic claims and correspondence are processed and scored without it, and evaluation covers
+  only the documents of the schemas switched on; `other` enters as a client-declared class;
+  attachments route by document role.
+- **Align with open pull requests, not only `main`** (owner, 2026-12-06, project chat): read the
+  open PRs that touch the same files or steps before designing or building, and build on them
+  (stack, or cite them by number) rather than on `main` alone.
 
 ## Rulings (status as of the date above)
 

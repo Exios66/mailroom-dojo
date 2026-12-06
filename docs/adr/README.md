@@ -7,8 +7,8 @@ weighed, the decision and its consequences. 0001 to 0006 cover the `mailroom_rec
 the engine (project 5), 0018 and 0019 the specialist prompts built from the core schemas, 0021
 the development, staging and main promotion pipeline, 0024 semantic versioning with a
 changelog, 0025 the launcher's one command surface for its CLI, its TUI and agents, 0026 the
-label tier as a key of each result, and 0027 synthetic claims as a second source of ground
-truth.
+label tier as a key of each result, 0027 synthetic claims as a second source of ground
+truth, and 0028 (proposed) the Digital Forensics Expert as a toggled expert.
 0023 is a governance process with no design document: the review-feedback loop.
 
 The decisions come from the master design, `docs/specs/2026-11-18-lean-rewrite-design.md`, and

@@ -43,21 +43,24 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 
 ## Open pull requests
 
-Heads as GitHub listed them on 2026-12-06 at about 05:40 UTC. "Merges cleanly" is
-`git merge-tree` against `main` at `94be7f7`. Rows for #101 and #103 are drawn from their
-titles and bases only.
+Heads as GitHub listed them on 2026-12-06 at about 22:00 UTC. "Merges cleanly" is
+`git merge-tree` against `main` at `94be7f7`. Rows for #101, #103, #106, #107 and #108 are drawn
+from their titles and bases only.
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| #104 (draft) | `claude/zealous-euler-i86qh0` (`88c152a`, then this row's commit) | Synthetic claims source (`ideal-claims-machine`): the design `docs/plans/2026-12-06-synthetic-claims-source-design.md`, ADR-0027 (owner rulings 2026-12-06) and step S1, the Hub layer v2 with `source_corpus`, `group_role` and `matter_id` on the corpus index | Its review is done; the owner's merge go-ahead; merges cleanly at `94be7f7` |
-| #105 (draft, stacked on #104) | `claude/zealous-euler-i86qh0-s2-document-roles` (`225cf28`, then this row's commit) | Step S2: `config/clients/mailroom-dataset/document-roles.yaml`, `mailroom_labels.document_roles`, the `unknown_group_role` and `package_beside_its_documents` checks, `--document-roles`; the design's sections 3.8 to 3.10 (Hub header re-pin R0, the larger corpus S9 and S10, the correspondence swap S11) | #104 merging first, then a retarget to `main`; its own reviews |
-| #NNN (draft, stacked on #105) | `claude/dfe-adr-design` | Digital Forensics Expert, step D1: ADR-0028 (proposed: a toggled expert, off by default, that adds attachment triage, archive packages and the `other` bin to the claim pipeline and never changes ADR-0027's scoring) and the design `docs/plans/2026-12-06-digital-forensics-expert-design.md` (steps D2 to D6 on S2, S4, S5 and #106; the generator's role tokens beyond `document-roles.yaml`) | #104 and #105 merging first, then a retarget to `main`; the owner's ruling on ADR-0028 |
-| #103 (draft) | `claude/intake-balanced-weights-179653222123630` (`ab7a9e4`) | Dojo: class-balanced training weights for the intake subclass model | Its reviews; merges cleanly |
-| #101 | `claude/gold-gate-cells-sampler-packet` (`c438027`) | Dojo: prepare gold gate rounds (cells, audit sample, blind packet) | Its reviews and the owner's merge go-ahead; conflicts with `main` |
-| #86 | `cursor/bundled-signatories-f3a6` (`6e01e29`) | Prompts: read a signature on every record in a bundled filing (`config/prompts/core_v1/corporate_record/`) | Its reviews and the owner's merge go-ahead; merges cleanly |
+| #104 (draft) | `claude/zealous-euler-i86qh0` (`81bdd42`) | Synthetic claims source (`ideal-claims-machine`): the design `docs/plans/2026-12-06-synthetic-claims-source-design.md`, ADR-0027 (owner rulings 2026-12-06) and step S1, the Hub layer v2 with `source_corpus`, `group_role` and `matter_id` on the corpus index | Its review is done; the owner's merge go-ahead; merges cleanly at `94be7f7` |
+| #105 (draft, stacked on #104) | `claude/zealous-euler-i86qh0-s2-document-roles` (`fa3b576`) | Step S2: `config/clients/mailroom-dataset/document-roles.yaml`, `mailroom_labels.document_roles`, the `unknown_group_role` and `package_beside_its_documents` checks, `--document-roles`; the design's sections 3.8 to 3.10 (Hub header re-pin R0, the larger corpus S9 and S10, the correspondence swap S11) | #104 merging first, then a retarget to `main`; its own reviews |
+| #NNN (draft, stacked on #105) | `claude/dfe-adr-design` | Digital Forensics Expert, step DFE-1: ADR-0028 (proposed: a toggled expert, off by default, that adds attachment triage, archive packages and the `other` bin to the claim pipeline and never changes ADR-0027's scoring) and the design `docs/plans/2026-12-06-digital-forensics-expert-design.md` (steps DFE-2 to DFE-6 on S2 to S10 and #106; the generator's role tokens beyond `document-roles.yaml`) | #104 and #105 merging first, then a retarget to `main`; the owner's ruling on ADR-0028 |
+| #108 (draft) | `claude/docs-sync-179653165118483` (`0216cb9`) | Scripts: `make docs-sync` keeps the wiki, changelog and docs in step | Its reviews and the owner's merge go-ahead |
+| #107 (draft) | `claude/governance-fake-tool-python-17965410761901` (`35d35ce`) | Governance: the guard tests' fake tools start on the test's Python | Its reviews and the owner's merge go-ahead |
+| #106 (draft) | `claude/project-thread-sjjltr` (`3ed8ba3`) | Dojo: `score_run` scores a whole sealed run from the record into a hashed scorecard (part of #52; closes #48 on merge) | Its reviews and the owner's merge go-ahead |
+| #103 (draft) | `claude/intake-balanced-weights-179653222123630` (`999d553`) | Dojo: class-balanced training weights for the intake subclass model | Its reviews; merges cleanly |
+| #101 | `claude/gold-gate-cells-sampler-packet` (`c0612e9`) | Dojo: prepare gold gate rounds (cells, audit sample, blind packet) | Its reviews and the owner's merge go-ahead; conflicts with `main` |
+| #86 | `cursor/bundled-signatories-f3a6` (`86ca1a4`) | Prompts: read a signature on every record in a bundled filing (`config/prompts/core_v1/corporate_record/`) | Its reviews and the owner's merge go-ahead; merges cleanly |
 | #82 | `cursor/review-feedback-nits-f3a6` (`9dd545b`, stacked on #73, which merged as `159500e`) | Governance: refuse an exact repeat in the review-feedback log | Conflicts with `main` |
-| #80 | `cursor/release-tag-fetch-f3a6` (`1ac9074`) | CI: skip the release suggestion when the tag fetch fails | Its reviews and the owner's merge go-ahead; merges cleanly |
-| #17 | `claude/review-gateway-mcp-design` (`274f19d`) | A draft design for an MCP review gateway in front of the desk | The owner fleshing it out; marked not for merge yet; the MCP gateway design on `main` (#44) widens it |
+| #80 | `cursor/release-tag-fetch-f3a6` (`a65e185`) | CI: skip the release suggestion when the tag fetch fails | Its reviews and the owner's merge go-ahead; merges cleanly |
+| #17 | `claude/review-gateway-mcp-design` (`b49ded2`) | A draft design for an MCP review gateway in front of the desk | The owner fleshing it out; marked not for merge yet; the MCP gateway design on `main` (#44) widens it |
 
 Merged since the last refresh: #100 (`6ba5e04`), #73 (`159500e`), #99 (`b18f786`), #95
 (`57ed5ab`), #89 (`78f5dc7`), #98 (`80cbf1d`) and #88 (`94be7f7`, the intake classifier); #87
@@ -84,7 +87,7 @@ ADR numbers: 0013 and 0014 (#16), 0018 and 0019 (#32), 0021 (#63), 0023 (#73), 0
 - **#17:** one new source page for the gateway design.
 - **#104 (`claude/zealous-euler-i86qh0`):** source pages for ADR-0027 and the synthetic claims source
   design; [[syn-core-extraction-schemas]] gains the synthetic source and its steps S2 to S8.
-- **`claude/dfe-adr-design` (D1):** source pages for ADR-0028 and the Digital Forensics Expert design.
+- **`claude/dfe-adr-design` (DFE-1):** source pages for ADR-0028 and the Digital Forensics Expert design.
 - **#78 (merged, `463aea1`):** [[syn-core-extraction-schemas]] moved the Task 0 rules,
   reports and lineages to `main` by hand; the source pages for `field-evidence-2026-12-05` and
   `schema-calibration-2026-12-05` wait for the next ingest (`make wiki`).
