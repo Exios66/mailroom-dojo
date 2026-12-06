@@ -6,6 +6,15 @@ confidence means what it says. Every setting comes from ``config/intake-classifi
 (:class:`ClassifierSettings`). It runs on CPU and makes no model call. It is a diagnostic beside
 the sorter (issue #79), never an input to a prompt.
 
+Class weights: ``class_weight`` names, per level (``class`` or ``subclass``), how the training
+rows are weighted in the gradient. ``none`` weights every row alike (the fit is bit for bit the
+unweighted one); ``balanced`` gives each row the weight ``n / (k * n_c)`` of its label ``c``, the
+scikit-learn formula, over the rows of that one fit (``n`` rows, ``k`` labels present, ``n_c``
+rows of ``c``), so each out-of-fold fit takes its weights from its own training rows, never from
+the fold it scores. The trainer picks the value for the level of its labels, and the model file
+records only that value under its level. The temperature fit and every metric stay unweighted:
+the confidence is calibrated on the real label distribution.
+
 Everything is a pure function of its inputs and the settings: the fold assignment is a
 SHA-256 order of ``settings.seed`` and each document's index, so it does not depend on numpy's
 random streams; there is no clock, no environment variable and no file access here. The one
@@ -20,7 +29,7 @@ import math
 import re
 from collections import Counter
 from collections.abc import Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from typing import Any
 
 import numpy as np
@@ -31,6 +40,8 @@ from ..fit import TOKEN
 from ..statistics.bootstrap import wilson_ci
 
 __all__ = [
+    "CLASS_WEIGHTS",
+    "LEVELS",
     "TRAINING_INPUTS",
     "ClassifierSettings",
     "IntakeClassifier",
@@ -46,6 +57,10 @@ TRAINING_INPUTS = ("docs", "settings", "splits")
 #: A published subclass value: capitals and spaces allowed, punctuation and prose refused, at
 #: most 64 characters (``inputs`` checks documents against it; a model's labels are checked too).
 SUBCLASS_VALUE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_ -]{0,63}")
+#: The levels a classifier is trained at: class tokens, or ``class/subclass`` labels.
+LEVELS = ("class", "subclass")
+#: The class weightings ``class_weight`` may name for a level (module docstring).
+CLASS_WEIGHTS = ("none", "balanced")
 
 
 def _finite(value: Any) -> float | None:
@@ -79,6 +94,9 @@ class ClassifierSettings:
     temperature_low: float
     temperature_high: float
     temperature_points: int
+    #: The class weighting per level, ``{level: "none" | "balanced"}``: both levels in the config
+    #: (``inputs.read_settings``), only the level it was trained at in a model.
+    class_weight: dict[str, str]
 
     def __post_init__(self) -> None:
         whole_numbers = (
@@ -113,6 +131,15 @@ class ClassifierSettings:
             raise ValueError("learning_rate must be above zero")
         if not 0 < self.temperature_low < self.temperature_high:
             raise ValueError("the temperature grid needs 0 < temperature_low < temperature_high")
+        weighting = self.class_weight
+        if (
+            not isinstance(weighting, dict)
+            or not weighting
+            or not set(weighting) <= set(LEVELS)
+            or not all(isinstance(value, str) and value in CLASS_WEIGHTS for value in weighting.values())
+        ):
+            raise ValueError("class_weight must map class or subclass to none or balanced")
+        object.__setattr__(self, "class_weight", dict(weighting))  # a copy the caller cannot change
 
     def temperatures(self) -> tuple[float, ...]:
         """The temperatures tried when fitting: ``temperature_points`` log-spaced values from
@@ -187,14 +214,42 @@ def _vocabulary(
     return vocabulary, idf
 
 
+def _level(labels: Sequence[str]) -> str:
+    """The level of labels :func:`_refuse_labels` accepted: ``subclass`` when they hold ``/``."""
+    return "subclass" if any("/" in label for label in labels) else "class"
+
+
+def _row_weights(y: np.ndarray, classes: int, class_weight: str) -> np.ndarray | None:
+    """Each row's weight in one fit, from that fit's own labels ``y``: ``None`` for ``none``
+    (every row alike, the unweighted fit), and ``n / (k * n_c)`` of the row's label for
+    ``balanced`` (``n`` rows, ``k`` labels present among them, ``n_c`` rows of label ``c``)."""
+    if class_weight == "none":
+        return None
+    if class_weight != "balanced":
+        raise ValueError("class_weight must be none or balanced")
+    counts = np.bincount(y, minlength=classes)
+    present = int((counts > 0).sum())
+    result: np.ndarray = len(y) / (present * counts[y].astype(float))
+    return result
+
+
 def _fit(
-    x: np.ndarray, y: np.ndarray, classes: int, settings: ClassifierSettings
+    x: np.ndarray,
+    y: np.ndarray,
+    classes: int,
+    settings: ClassifierSettings,
+    row_weights: np.ndarray | None,
 ) -> tuple[np.ndarray, np.ndarray]:
+    """Softmax regression by gradient descent. With ``row_weights`` each row's error
+    ``softmax - target`` is scaled by its weight before the mean over the ``n`` rows, in the
+    weight and the bias gradient alike; without, every row counts once (the unweighted fit)."""
     weights = np.zeros((x.shape[1], classes))
     bias = np.zeros(classes)
     target = np.eye(classes)[y]
+    scale = None if row_weights is None else row_weights[:, None]
     for _ in range(settings.steps):
-        gradient = (_softmax(x @ weights + bias) - target) / len(x)
+        error = _softmax(x @ weights + bias) - target
+        gradient = (error if scale is None else error * scale) / len(x)
         weights -= settings.learning_rate * (x.T @ gradient + settings.l2 * weights)
         bias -= settings.learning_rate * gradient.sum(axis=0)
     return weights, bias
@@ -211,11 +266,16 @@ def _fold_assignment(documents: int, folds: int, seed: int) -> np.ndarray:
 
 
 def _out_of_fold_logits(
-    tokens: Sequence[Sequence[str]], y: np.ndarray, classes: int, settings: ClassifierSettings
+    tokens: Sequence[Sequence[str]],
+    y: np.ndarray,
+    classes: int,
+    settings: ClassifierSettings,
+    class_weight: str,
 ) -> np.ndarray:
     """Each document's logits from a model fitted without its fold: the fold model's vocabulary,
-    IDF and weights all come from the other folds' documents, so no document shapes the features
-    it is scored with."""
+    IDF, class weights (``class_weight``, from the fold's training rows) and weights all come
+    from the other folds' documents, so no document shapes the features or the fit it is scored
+    with."""
     # Dealt round-robin: every fold holds documents, so no logit is left at zero.
     fold = _fold_assignment(len(tokens), settings.folds, settings.seed)
     out_of_fold = np.zeros((len(tokens), classes))
@@ -226,7 +286,8 @@ def _out_of_fold_logits(
         if not vocabulary:
             raise ValueError("no word reaches the minimum document frequency in a fold's training documents")
         x = _matrix(tokens, vocabulary, idf)
-        weights_k, bias_k = _fit(x[~held], y[~held], classes, settings)
+        row_weights = _row_weights(y[~held], classes, class_weight)
+        weights_k, bias_k = _fit(x[~held], y[~held], classes, settings, row_weights)
         out_of_fold[held] = x[held] @ weights_k + bias_k
     return out_of_fold
 
@@ -435,6 +496,8 @@ class IntakeClassifier:
         if len(set(labels)) != len(labels) or len(labels) < 2:
             raise ValueError("an intake classifier needs two or more distinct labels")
         _refuse_labels(labels)
+        if set(settings.class_weight) != {_level(labels)}:  # only the level the model was trained at
+            raise _malformed("settings.class_weight")
         if len(idf) != len(vocabulary) or len(weights) != len(vocabulary) or len(bias) != len(labels):
             raise ValueError("intake classifier shapes do not fit its vocabulary and labels")
         if any(len(row) != len(labels) for row in weights):
@@ -476,6 +539,10 @@ def train_classifier(
     fitted on out-of-fold logits: each document is scored by a model whose vocabulary, IDF and
     weights were all built without its fold (folds dealt from ``settings.seed``), so neither the
     confidence nor ``out_of_fold_accuracy`` rests on what that model saw.
+
+    The rows are weighted by ``settings.class_weight`` for the level of ``labels`` (module
+    docstring), which the model's settings record alone; a level the setting does not name is a
+    ``ValueError``. The temperature and ``out_of_fold_accuracy`` are unweighted.
     """
     if len(texts) != len(labels):
         raise ValueError("texts and labels must have the same length")
@@ -485,6 +552,10 @@ def train_classifier(
         raise ValueError("training needs two or more distinct labels")
     if len(texts) < settings.folds:
         raise ValueError("training needs at least as many documents as folds")
+    level = _level(names)
+    if level not in settings.class_weight:
+        raise ValueError(f"class_weight sets nothing for the {level} level")
+    class_weight = settings.class_weight[level]
     index = {name: j for j, name in enumerate(names)}
     y = np.array([index[label] for label in labels])
     tokens = [tokenize(text, settings.max_chars, settings.min_word_length) for text in texts]
@@ -493,8 +564,8 @@ def train_classifier(
         raise ValueError("no word reaches the minimum document frequency")
     x = _matrix(tokens, vocabulary, idf)
     with np.errstate(over="ignore", invalid="ignore"):  # a diverging fit is refused below
-        out_of_fold = _out_of_fold_logits(tokens, y, len(names), settings)
-        weights, bias = _fit(x, y, len(names), settings)
+        out_of_fold = _out_of_fold_logits(tokens, y, len(names), settings, class_weight)
+        weights, bias = _fit(x, y, len(names), settings, _row_weights(y, len(names), class_weight))
     if not (np.isfinite(out_of_fold).all() and np.isfinite(weights).all() and np.isfinite(bias).all()):
         raise ValueError("training diverged: the weights are not finite numbers; lower learning_rate")
     with np.errstate(over="ignore", invalid="ignore"):  # a grid with no finite loss is refused
@@ -509,5 +580,5 @@ def train_classifier(
         temperature=temperature,
         out_of_fold_correct=oof_correct,
         training_documents=len(texts),
-        settings=settings,
+        settings=replace(settings, class_weight={level: class_weight}),
     )

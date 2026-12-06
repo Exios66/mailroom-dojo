@@ -337,13 +337,18 @@ class, never dataset text).
 | The fitted temperature never makes the final model's scores on its training documents non-finite (a tiny `temperature_low` the out-of-fold logits tolerate is left out); a grid of only such temperatures is refused | `test_the_temperature_never_overflows_the_final_model_s_scores_on_its_own_training_documents` |
 | Features survive an IDF whose squares overflow; a document with no vocabulary word stays valid | `test_features_survive_an_idf_whose_squares_overflow_and_an_empty_document_stays_valid` |
 | Scores that overflow are refused before the softmax hides them; finite scores whose probabilities round to zero stay valid | `test_predict_refuses_scores_that_overflow_before_softmax_but_keeps_underflowing_probabilities` |
+| `class_weight: none` trains bit for bit as the pre-weighting gradient descent (the trainer re-run with that fit swapped in, on an imbalanced corpus, at both levels) | `test_class_weight_none_trains_bit_for_bit_as_the_unweighted_fit` (2 cases) |
+| `class_weight: balanced` lifts the minority label's bias and raw logit margin, for the level it is set for and never the other; the model records the weighting it used | `test_balanced_class_weight_lifts_the_minority_label_at_the_level_it_is_set_for` (2 cases) |
+| Balanced row weights are `n / (k * n_c)` over the labels present in the fit; a balanced corpus fits as the unweighted one | `test_balanced_row_weights_follow_the_scikit_learn_formula_over_the_labels_present` |
+| Balanced weights of an out-of-fold fit come from its fold's training rows: flipping a held document's label leaves its fold's logits alone | `test_a_document_never_shapes_the_features_of_its_own_out_of_fold_score` (`balanced` case) |
+| The committed config trains a class model unweighted and a subclass model balanced, and each model file records which | `test_command_trains_diagnoses_and_cross_checks_without_printing_document_text`, `test_command_scores_a_subclass_model_per_subclass_and_cross_checks_by_class` |
 | `max_chars`, `vocab_size`, `l2` and `steps` each change the trained model (from a baseline the test sets, not the committed config) | `test_each_training_setting_changes_the_trained_model` (4 cases) |
-| A model file that does not fit is refused, naming the field and never its value (an integer too large for a float in a coefficient or a setting included); the model records its training input hashes; labels that mix levels or lack their level's shape are refused | `test_refuses_a_model_file_that_does_not_fit` (24 cases), `test_training_is_deterministic_and_the_model_file_round_trips` |
+| A model file that does not fit is refused, naming the field and never its value (an integer too large for a float in a coefficient or a setting included); the model records its training input hashes; labels that mix levels or lack their level's shape are refused; so is a `class_weight` missing, not a map, of another value than `none` or `balanced`, or naming another level than the model's | `test_refuses_a_model_file_that_does_not_fit` (29 cases), `test_training_is_deterministic_and_the_model_file_round_trips` |
 | The out-of-fold accuracy carries its Wilson interval and count | `test_out_of_fold_accuracy_carries_its_wilson_interval_and_count`, and the train print in the command test |
 | The settings file, not the code, decides the word length and the temperature grid | `test_min_word_length_from_the_settings_decides_the_vocabulary`, `test_the_temperature_grid_comes_from_the_settings` |
-| The committed config loads; a missing, unknown or bad value is refused (a NaN floor, an integer too large for a float, and a `min_word_length` above `max_chars` or the regex repeat limit included), and invalid YAML by file and line, never the loader's text | `test_the_committed_config_sets_every_setting_and_flags_every_disagreement`, `test_the_config_refuses_a_missing_unknown_or_bad_value` (14 cases, editing parsed keys so they hold whatever the tuned values are) |
+| The committed config loads; a missing, unknown or bad value is refused (a NaN floor, an integer too large for a float, and a `min_word_length` above `max_chars` or the regex repeat limit included, and a `class_weight` that leaves out a level, names an unknown one, holds another value or is not a map), and invalid YAML by file and line, never the loader's text | `test_the_committed_config_sets_every_setting_and_flags_every_disagreement`, `test_the_config_refuses_a_missing_unknown_or_bad_value` (18 cases, editing parsed keys so they hold whatever the tuned values are) |
 | The command trains with the config's settings, takes its floor from the config unless `--min-confidence` overrides it, and hashes the config into each report | `test_command_trains_diagnoses_and_cross_checks_without_printing_document_text` |
-| Training it cannot do is refused, a diverging fit, a grid with no finite loss and labels mixing class and subclass levels by name | `test_refuses_training_it_cannot_do` (6 cases) |
+| Training it cannot do is refused, a diverging fit, a grid with no finite loss, labels mixing class and subclass levels and a `class_weight` that sets nothing for the labels' level by name | `test_refuses_training_it_cannot_do` (7 cases) |
 | Diagnostics count hits, unseen labels (with the seen-label accuracy's support and interval), groups and confusions (capped), with the raw and calibrated Brier scores; an unseen truth is never a hit | `test_diagnostics_count_hits_unseen_labels_groups_and_confusions` |
 | The disagreement check flags by class above a floor and counts catches, false alarms and silent misses, each over its own denominator | `test_disagreement_flags_by_class_with_confidence_floor_and_counts_what_flags_catch` |
 | A subclass model is read by its class mass, not its top subclass; a class tie goes to the higher-ranked label | `test_disagreement_reads_a_subclass_model_by_its_class_mass_not_its_top_subclass` |
@@ -415,6 +420,15 @@ with correct code under a re-tuned committed config and passing after: the fold 
 of 0.01 to 0.02 (now also red when only one fold's logits are filled), and the settings test
 with `l2: 0.5` (still red when the fit ignores `l2`). The config cases edit parsed keys: with the shipped floor moved to
 0.5, only the test that pins the shipped floor goes red.
+
+Class weights (2026-12-06), each mutation turning the named tests red and restored: every
+balanced weight set to one (the minority-lift test at both levels, and the formula test);
+weights computed from all rows rather than the fold's training rows (the out-of-fold test's
+`balanced` case); weights inverted to `n_c / n` (the minority-lift and formula tests); the level
+resolution swapped, so class trains balanced (the minority-lift and bit-for-bit tests at both
+levels, and both command tests); the `none` or `balanced` value check removed (the config and
+model-file `class-weight-unknown-value` cases); the model reader's level check removed (the
+model-file `class-weight-other-level` and `class-weight-both-levels` cases).
 
 ## G3b: label tier slices in the metric table
 

@@ -17,6 +17,16 @@ training:
   temperature_low: 0.05      # the temperature grid: log-spaced from low to high
   temperature_high: 20.0
   temperature_points: 200
+  # How the training rows are weighted in the gradient, per level: `none` weights every row alike;
+  # `balanced` weights each row n / (k * n_c) for its label c over the rows of that fit (n rows,
+  # k labels present, n_c rows of c), so rare labels pull as hard as common ones. The temperature
+  # fit and every metric stay unweighted. Subclass is balanced: in an offline scikit-learn
+  # experiment (lbfgs solver, not this trainer) balanced weights raised dev subclass top-1 from
+  # 0.556 to 0.597. Class stays `none` because the class level was not measured. Both levels are
+  # required; a model file records only the value of the level it was trained at.
+  class_weight:
+    class: none
+    subclass: balanced
 
 check:
   # The disagreement flag fires when the classifier's class mass is at least this. 0 flags every
