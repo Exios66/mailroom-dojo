@@ -330,16 +330,17 @@ class, never dataset text).
 | Training is deterministic and the model file round-trips | `test_training_is_deterministic_and_the_model_file_round_trips` |
 | Confidence is calibrated out of fold, not on what the model saw | `test_temperature_is_fitted_out_of_fold_so_noise_labels_give_low_confidence` |
 | A document never shapes the vocabulary or IDF of its own out-of-fold score, and only documents outside its dealt fold shape it; a fold left with no word is refused | `test_a_document_never_shapes_the_features_of_its_own_out_of_fold_score`, `test_refuses_a_fold_whose_training_documents_keep_no_word` |
-| Every fold holds documents, so no logit is left at zero | `test_every_fold_holds_documents_so_the_temperature_is_never_fitted_on_zeros` |
+| Every fold holds documents, so no logit is left at zero (the test sets its own temperature grid and checks every document's out-of-fold logits) | `test_every_fold_holds_documents_so_the_temperature_is_never_fitted_on_zeros` |
 | Folds are a balanced SHA-256 order of the seed and index, the same on every numpy version | `test_folds_are_a_balanced_sha256_order_of_the_seed_and_index` |
 | Predict scores from the model's own IDF, weights, bias and temperature, raw and calibrated | `test_predict_scores_from_the_model_s_own_idf_weights_bias_and_temperature` |
 | Temperature ties go to the first, lowest grid value; only a genuine tie of the unclipped log loss counts | `test_temperature_ties_go_to_the_first_lowest_grid_value`, `test_temperature_fit_compares_the_true_log_loss_not_a_clipped_one` |
 | Features survive an IDF whose squares overflow; a document with no vocabulary word stays valid | `test_features_survive_an_idf_whose_squares_overflow_and_an_empty_document_stays_valid` |
-| `max_chars`, `vocab_size`, `l2` and `steps` each change the trained model | `test_each_training_setting_changes_the_trained_model` (4 cases) |
-| A model file that does not fit is refused, naming the field and never its value; the model records its training input hashes; labels that mix levels or lack their level's shape are refused | `test_refuses_a_model_file_that_does_not_fit` (22 cases), `test_training_is_deterministic_and_the_model_file_round_trips` |
+| Scores that overflow are refused before the softmax hides them; finite scores whose probabilities round to zero stay valid | `test_predict_refuses_scores_that_overflow_before_softmax_but_keeps_underflowing_probabilities` |
+| `max_chars`, `vocab_size`, `l2` and `steps` each change the trained model (from a baseline the test sets, not the committed config) | `test_each_training_setting_changes_the_trained_model` (4 cases) |
+| A model file that does not fit is refused, naming the field and never its value (an integer too large for a float in a coefficient or a setting included); the model records its training input hashes; labels that mix levels or lack their level's shape are refused | `test_refuses_a_model_file_that_does_not_fit` (24 cases), `test_training_is_deterministic_and_the_model_file_round_trips` |
 | The out-of-fold accuracy carries its Wilson interval and count | `test_out_of_fold_accuracy_carries_its_wilson_interval_and_count`, and the train print in the command test |
 | The settings file, not the code, decides the word length and the temperature grid | `test_min_word_length_from_the_settings_decides_the_vocabulary`, `test_the_temperature_grid_comes_from_the_settings` |
-| The committed config loads; a missing, unknown or bad value is refused, and invalid YAML by file and line, never the loader's text | `test_the_committed_config_sets_every_setting_and_flags_every_disagreement`, `test_the_config_refuses_a_missing_unknown_or_bad_value` (9 cases, editing parsed keys so they hold whatever the tuned values are) |
+| The committed config loads; a missing, unknown or bad value is refused (a NaN floor and an integer too large for a float included), and invalid YAML by file and line, never the loader's text | `test_the_committed_config_sets_every_setting_and_flags_every_disagreement`, `test_the_config_refuses_a_missing_unknown_or_bad_value` (12 cases, editing parsed keys so they hold whatever the tuned values are) |
 | The command trains with the config's settings, takes its floor from the config unless `--min-confidence` overrides it, and hashes the config into each report | `test_command_trains_diagnoses_and_cross_checks_without_printing_document_text` |
 | Training it cannot do is refused, a diverging fit, a grid with no finite loss and labels mixing class and subclass levels by name | `test_refuses_training_it_cannot_do` (6 cases) |
 | Diagnostics count hits, unseen labels (with the seen-label accuracy's support and interval), groups and confusions (capped), with the raw and calibrated Brier scores; an unseen truth is never a hit | `test_diagnostics_count_hits_unseen_labels_groups_and_confusions` |
@@ -351,9 +352,10 @@ class, never dataset text).
 | Published subclass values with capitals and spaces are read, every non-held-out one in the committed assignments included | `test_published_subclass_values_with_capitals_and_spaces_are_read` |
 | Held-out and retired documents never enter; checks never score the training sets | `test_held_out_documents_are_never_selected_or_accepted`, `test_command_refuses_held_out_documents_and_in_sample_sets` |
 | The committed held-out and retired ids are refused whatever `--splits` says, a link to the committed file included, the committed lists read beside the file it resolves to; an unreadable committed file is a refusal | `test_committed_held_out_documents_are_refused_whatever_splits_file_is_given`, `test_a_linked_splits_file_still_refuses_the_committed_retired_list` |
-| The split files' hash and assignments come from one read | `test_a_split_file_swapped_and_restored_between_hash_and_parse_cannot_change_the_training_set` |
+| The split files' hash and assignments come from one read, the committed files' hash and refusal set too | `test_a_split_file_swapped_and_restored_between_hash_and_parse_cannot_change_the_training_set`, `test_the_committed_refusal_set_comes_from_the_bytes_its_hash_names` |
+| The committed files' hash is recorded as `committed_splits` (reports only, not the model's `training_inputs`) and rechecked before anything is written | `test_a_committed_retired_list_changed_during_the_run_is_refused` (2 cases) |
 | Every other input (documents, settings, sorter, model) is hashed and parsed from one read; parse errors name the file given, never the private copy | `test_an_input_replaced_and_restored_around_its_parse_cannot_change_the_report` (4 cases) |
-| `--out` is never written where a later run would read it as a retired list, judged by the name it gives (a link named like a retired list, a folder link, the folder of a linked `--splits`) | `test_out_is_refused_where_a_later_run_would_read_it_as_a_retired_list`, `test_out_through_a_link_named_like_a_retired_list_is_refused` |
+| `--out` is never written where a later run would read it as a retired list, judged by the name it gives (a link named like a retired list, a folder link, the folder of a linked `--splits`), nor over the file an existing retired-list link points to | `test_out_is_refused_where_a_later_run_would_read_it_as_a_retired_list`, `test_out_through_a_link_named_like_a_retired_list_is_refused`, `test_out_is_refused_over_the_file_a_retired_list_link_points_to` (2 cases) |
 | The model and report files are written `0600` whatever the umask, a rewrite too | `test_intake_model_and_report_files_are_private_whatever_the_umask` |
 | The command trains, diagnoses and cross-checks without printing document text, and each report names its label tier | `test_command_trains_diagnoses_and_cross_checks_without_printing_document_text` |
 | `--out` writes the printed report, `--top-k` sets k, `--allow-unpaired` lets a partial sorter run through | `test_command_honours_out_top_k_and_allow_unpaired` |
@@ -401,7 +403,15 @@ folder of a linked `--splits` left out; the committed check skipped for a `--spl
 the committed lists read beside an unresolved link; a non-split input parsed from the given
 file rather than the hashed bytes, or a parse error naming the private copy; the private mode
 set to `0644`, or ignored by the writer; the temperature loss capped at `-log 1e-12`; mixed
-label levels accepted by the trainer. The config cases edit parsed keys: with the shipped floor moved to
+label levels accepted by the trainer. From CodeRabbit's third pass on #88 (2026-12-06), each
+red on the earlier head and under its mutation after: the OverflowError guard removed from the
+number conversion, or the floor converted before its range check; the finiteness check moved
+back after the softmax, or a probability that rounds to zero refused; the resolved comparison of
+`--out` with existing retired lists removed, or done unresolved; the committed files left out of
+the final check, or parsed from a separate live read. Two test-only fixes, each shown failing
+with correct code under a re-tuned committed config and passing after: the fold test with a grid
+of 0.01 to 0.02 (now also red when only one fold's logits are filled), and the settings test
+with `l2: 0.5` (still red when the fit ignores `l2`). The config cases edit parsed keys: with the shipped floor moved to
 0.5, only the test that pins the shipped floor goes red.
 
 ## Running

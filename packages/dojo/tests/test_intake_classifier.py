@@ -243,7 +243,7 @@ def test_every_fold_holds_documents_so_the_temperature_is_never_fitted_on_zeros(
     """Regression: folds drawn at random could all land in one fold, leaving the out-of-fold
     logits at zero and the temperature at the grid floor (the most overconfident value). Every
     document gets an out-of-fold score, and the temperature stays above the floor of a grid set
-    here (#88 CodeRabbit, third pass: the committed grid could be retuned below a fixed bar)."""
+    here (#88 CodeRabbit, third pass: the committed grid could be tuned below a fixed bar)."""
     texts, _ = _corpus(4, seed=1)
     labels = ["a", "b", "a", "b"]
     grid = {"temperature_low": 0.05, "temperature_high": 20.0, "temperature_points": 200}
@@ -397,7 +397,7 @@ def test_predict_refuses_scores_that_overflow_before_softmax_but_keeps_underflow
 def test_each_training_setting_changes_the_trained_model(change) -> None:
     """A setting the code ignored would leave the model the same; each one must move it. The
     baseline sets every changed setting itself (#88 CodeRabbit, third pass): inherited from the
-    committed config, a retuned value could equal its change and the case would fit twice alike."""
+    committed config, a tuned value could equal its change and the case would fit twice alike."""
     texts, labels = _corpus(45, seed=3)
     base = _settings(min_doc_freq=1, steps=50, folds=3, max_chars=8000, vocab_size=5000, l2=0.0001)
     assert all(getattr(base, name) != value for name, value in change.items())
