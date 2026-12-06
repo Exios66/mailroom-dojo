@@ -49,6 +49,13 @@ Every notable change to this workspace, newest first. The format follows
 
 ### Fixed
 
+- **labels:** The resolver's random-input invariant test no longer fails now and then on a
+  cell the Hub labels twice (a `hub` and a `hub:absent` row) where the winning gold or
+  staged label equals the `hub:absent` row: that resolves as the `hub:absent` label (ground
+  truth), as the resolver's documented rule says. Four inputs are pinned as fixed examples.
+  The resolver itself is unchanged.
+  ([#97](https://github.com/Exios66/mailroom-dojo/pull/97))
+
 - **labels:** The evidence bars and family member eligibility are sized on the pool,
   calibration and dev documents only, as the pooled counts already were. The class bars
   drop (contract 25 valued and 10 confirming, corporate_record 20 valued, correspondence

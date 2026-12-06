@@ -61,7 +61,8 @@ refresh): every PR then open merged cleanly; not re-run for the heads above. Mer
 with #84 merged into it), read from `origin/main` fetched at about 16:00 UTC; then #90
 (`6393a42`) and #74 (`6c1112b`), read at about 17:50 UTC; then #69 (`81ad5be`), read at
 about 18:55 UTC, when every open row above was checked against GitHub's open list; then #93
-(`fbabda0`), read at about 19:20 UTC, and #92 (`13ae222`), read at about 19:45 UTC. ADR numbers: 0013 and 0014 (#16), 0018 and 0019 (#32) and 0021 (#63) are
+(`fbabda0`), read at about 19:20 UTC, and #92 (`13ae222`), read at about 19:45 UTC; then #97 (`408949e`), read on 2026-12-06 at about
+00:45 UTC. ADR numbers: 0013 and 0014 (#16), 0018 and 0019 (#32) and 0021 (#63) are
 on `main`, and 0025 since #77; #73 uses 0023 and #74 uses 0024.
 
 ## Branches with no pull request yet
