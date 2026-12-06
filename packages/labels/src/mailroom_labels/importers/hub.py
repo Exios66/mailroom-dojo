@@ -189,6 +189,28 @@ def _name_or_none(value: Any) -> Any:
     return None if value in (None, "") else value
 
 
+#: The row keys the Hub reader requires to be names, and those it allows to be null.
+_NAME_KEYS = ("document_id", "doc_class")
+_OPTIONAL_NAME_KEYS = ("subclass", "split", "filename", *HUB_ROUTING_KEYS)
+
+
+def _is_name(value: object) -> bool:
+    """A non-empty string without surrounding blanks (what the Hub reader calls a name)."""
+    return isinstance(value, str) and value != "" and value.strip() == value
+
+
+def _name_problem(row: Mapping[str, Any]) -> str | None:
+    """Why the Hub reader would refuse ``row``'s names (``document_id`` and ``doc_class`` must
+    be names; the subclass, split, filename and routing keys names or null), or None."""
+    problems = [f"{key} must be a name" for key in _NAME_KEYS if not _is_name(row[key])]
+    problems += [
+        f"{key} must be a name or null"
+        for key in _OPTIONAL_NAME_KEYS
+        if row[key] is not None and not _is_name(row[key])
+    ]
+    return "; ".join(problems) or None
+
+
 class _Tally:
     def __init__(self) -> None:
         self.omitted: dict[str, Counter] = defaultdict(Counter)
@@ -430,9 +452,10 @@ def build_hub(
                 **{key: _name_or_none(raw.get(key)) for key in HUB_ROUTING_KEYS},
                 "fields": fields,
             }
-            problem = json_problem(row)
+            problem = json_problem(row) or _name_problem(row)
             if problem is not None:
-                # The reader would refuse the written line (CorruptLine): refuse the row here.
+                # The reader would refuse the written line (CorruptLine) or the row (a name
+                # that is not one, such as a number or a padded string): refuse the row here.
                 tally.bad_gt_fields.append({"document_id": raw.get("document_id"), "reason": problem})
                 continue
             tally.add(kept)

@@ -6,7 +6,7 @@ to 3.10 (the header revision, the larger corpus and the correspondence swap) wer
 2026-12-06 at the owner's request; the rest is not started.
 **Decision records:** [ADR-0027](../adr/0027-synthetic-claims-are-ground-truth-reported-by-source-corpus.md); builds on [ADR-0009](../adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md), [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md), [ADR-0019](../adr/0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback.md), [ADR-0026](../adr/0026-label-tier-is-a-key-of-each-result.md)
 **Trackers:** #21 (schemas: subclass tokens, evidence, lineages, prompts), #25 (labels: import, pins, splits), #52 (Dojo: results by source corpus)
-**Inputs:** `Exios66/ideal-claims-machine`, its stacked pull requests #1 to #5 (none merged; newest head `0039224`), in particular its `docs/handoff/mailroom-dojo-requirements.md` (seven requests of this workspace, read against `159500e`) and its design `docs/superpowers/specs/2026-12-03-claims-generation-suite-design.md` (sections 7, 10 and 10a).
+**Inputs:** `Exios66/ideal-claims-machine`, its stacked pull requests #1 to #5 (none merged; newest head `ca4a85a`, `0039224` before the 2026-12-06 history scrub), in particular its `docs/handoff/mailroom-dojo-requirements.md` (seven requests of this workspace, read against `159500e`) and its design `docs/superpowers/specs/2026-12-03-claims-generation-suite-design.md` (sections 7, 10 and 10a).
 
 ## 1. What the generator delivers
 
@@ -177,7 +177,9 @@ email's header. The revision this workspace pins does not have them in the text:
   removed the header, so most messages' sender, recipients and date were not in the text a model
   reads.
 - Measured here (both revisions' `default` and `ground_truth` parquet, train and test): the same
-  3,302 `document_id`s; 1,000 rows differ (915 train, 85 test). In `default` only `doc_text`
+  3,302 `document_id`s; 1,000 rows differ (915 train, 85 test): the 977 correspondence
+  documents with no role and the 23 thread members. The 2 bundle and 8 stream rows are not
+  rows of these four shards, so they are not in that count. In `default` only `doc_text`
   changed; in `ground_truth` only `content_sha256`, `normalized_text_sha256` and, inside
   `gt_fields`, `token_estimate` (1,000 rows) and `context_window_band` (4 rows). No label value,
   presence, class, subclass, split, `group_role` or `matter_id` changed.

@@ -112,3 +112,13 @@ def test_roles_are_read_only_and_survive_a_copy(tmp_path: Path) -> None:
     for twin in (pickle.loads(pickle.dumps(roles)), copy.deepcopy(roles)):
         assert twin == roles
         assert twin.group_of("insurance_claim", "claim_file") == "package"
+
+
+def test_a_roles_file_nested_too_deeply_is_a_config_error(tmp_path: Path) -> None:
+    """Regression (#105 review): YAML nested past the parser's depth raised ``RecursionError``
+    out of ``load_document_roles``, so ``verify --document-roles`` printed a traceback instead
+    of the configuration error and exit 2 the other loaders give."""
+    path = tmp_path / "document-roles.yaml"
+    path.write_text("schema: x\nclasses: " + "[" * 20000 + "]" * 20000 + "\n", encoding="utf-8")
+    with pytest.raises(ConfigError, match="nested too deeply"):
+        load_document_roles(path)

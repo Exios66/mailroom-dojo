@@ -142,4 +142,6 @@ def load_document_roles(path: Path | str) -> DocumentRoles:
         raw = load_unique_yaml(text)
     except yaml.YAMLError as exc:
         raise ConfigError(path, [f"not valid YAML: {exc}"]) from exc
+    except RecursionError as exc:  # nested past the parser's depth: a config error, not a traceback
+        raise ConfigError(path, ["not valid YAML: nested too deeply"]) from exc
     return parse_document_roles(raw, path)
