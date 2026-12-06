@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from mailroom_labels.layers import CURRENT_LAYER_SCHEMA, REVIEW_V1_SCHEMA, SNAPSHOT_SCHEMA
+from mailroom_labels.layers import CURRENT_LAYER_SCHEMA, HUB_V1_SCHEMA, REVIEW_V1_SCHEMA, SNAPSHOT_SCHEMA
 from mailroom_labels.profile import ClientProfile, load_profile
 from mailroom_labels.snapshot import MANIFEST_NAME, manifest_hash_of, write_snapshot
 
@@ -24,7 +24,7 @@ OMIT = object()  # review_row_v2(gate=OMIT): the row has no ``gate`` key at all
 #: The layer schema ``make_snapshot`` writes by default. Review rows from ``review_row`` have the
 #: v1 shape (as the committed review snapshot and ``import-review`` do), so a review snapshot is
 #: v1 unless a test asks for v2 (``review_row_v2``) with ``layer_schema=CURRENT_LAYER_SCHEMA[...]``.
-DEFAULT_LAYER_SCHEMA = {**SNAPSHOT_SCHEMA, "review": REVIEW_V1_SCHEMA}
+DEFAULT_LAYER_SCHEMA = {**SNAPSHOT_SCHEMA, "review": REVIEW_V1_SCHEMA, "hub": HUB_V1_SCHEMA}
 
 
 def profile() -> ClientProfile:

@@ -40,6 +40,10 @@ presence codes (``corpus.normalize_rows``: ``expected_fields`` is the parsed ``g
   list; a string that is not a JSON list is kept as it is (the quality gate then reports a
   ``type_mismatch``). No other value is changed.
 
+- The dataset's routing columns ``source_corpus``, ``group_role`` and ``matter_id`` are kept
+  as they are (an empty string as null; ADR-0027), so a scorer can report each source corpus
+  apart and tell an attachment or a package from a document that speaks for its claim.
+
 Every omission, mapping and decoding is counted in the manifest ``source``. The text check
 hashes every ``doc_text`` (UTF-8) and compares it with ``content_sha256``; documents that do
 not verify (or have no text row) are listed in ``source.text_unverified_documents``.
@@ -61,7 +65,7 @@ from mailroom_labels.importers.common import (
     read_source,
     refuse_dropped,
 )
-from mailroom_labels.layers import CURRENT_LAYER_SCHEMA, HUB_PRESENCES
+from mailroom_labels.layers import CURRENT_LAYER_SCHEMA, HUB_PRESENCES, HUB_ROUTING_KEYS
 from mailroom_labels.models import SnapshotManifest
 from mailroom_labels.profile import ClientProfile, load_unique_yaml
 from mailroom_labels.snapshot import MAX_JSON_DEPTH, json_problem, write_snapshot
@@ -423,6 +427,7 @@ def build_hub(
                 "split": _name_or_none(raw.get("split")) or split,
                 "content_sha256": _name_or_none(raw.get("content_sha256")),
                 "filename": _name_or_none(raw.get("filename")),
+                **{key: _name_or_none(raw.get(key)) for key in HUB_ROUTING_KEYS},
                 "fields": fields,
             }
             problem = json_problem(row)
