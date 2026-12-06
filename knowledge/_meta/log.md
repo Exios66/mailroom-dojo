@@ -299,6 +299,12 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   Heads updated (#73, #80, #82, #86, #89); #80 is now based on `main`; rows added for #92, #93
   and #94 from their titles; #69, #74, #90 and #93 moved to the merged line; a #88 merge note added.
 
+## [2026-12-06] lint | #99 opened; #92, #93 and #97 merged
+
+- [[syn-work-in-progress]]: the #92, #93 and #97 rows gone (merged, checked on GitHub); a row
+  for #99 (one-member family guard). #94, the superseded G2 branch's PR, was closed unmerged:
+  G2 reached `main` as #29. No ingest.
+
 ## [2026-12-06] ingest | main after #72, #76 to #78, #84, #90, #69, #93, #92, #97 and #96
 
 - Ref `main` at `e58e301` (`git fetch origin main`, merged into the refresh branch, then `make wiki`).

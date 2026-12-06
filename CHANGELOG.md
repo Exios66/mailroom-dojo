@@ -78,6 +78,12 @@ Every notable change to this workspace, newest first. The format follows
   (`instrument_kind`) and a provisional `officer_title` contract.
   ([#93](https://github.com/Exios66/mailroom-dojo/pull/93))
 
+- **labels:** The schema selection refuses a family with one member. One member always meets
+  the family quorum, so a one-member family let a field unique to that subclass enter as a
+  family add and skip the subclass-add bar (held-out replication, stability and the owner's
+  sign-off). A family's `rulings` that is not a list is now a configuration error.
+  ([#99](https://github.com/Exios66/mailroom-dojo/pull/99))
+
 ## [0.0.1] - 2026-12-05
 
 The first pre-release. It collects the groundwork of the lean Mailroom rewrite from the
