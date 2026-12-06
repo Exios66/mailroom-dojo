@@ -1,0 +1,74 @@
+{
+  "schema": "mailroom.docs-sync-claims/v1",
+  "description": "Facts stated in more than one file. Each claim's source is the one place the fact is decided; every mention must repeat its value. Checked by scripts/docs_sync.py (the claims check, run by tests/test_docs_sync.py in make test and CI); --fix rewrites the mentions. Add a claim when you write a fact into a second file. Patterns are Python regular expressions, multi-line mode, with exactly one group: the value.",
+  "claims": [
+    {
+      "id": "metric-table-version",
+      "what": "The Dojo metric table's version (bumped with every content change; ADR-0026)",
+      "source": {
+        "path": "packages/dojo/src/mailroom_dojo/measures/metrics.yaml",
+        "pattern": "^version: (\\d+)$"
+      },
+      "mentions": [
+        {
+          "path": "packages/dojo/tests/fixtures/measures/table_identity.json",
+          "pattern": "^ *\"version\": (\\d+),$"
+        },
+        {
+          "path": "docs/test-strategy-dojo-core.md",
+          "pattern": "`fixtures/measures/table_identity\\.json` \\(version (\\d+)\\)"
+        }
+      ]
+    },
+    {
+      "id": "minimum-python",
+      "what": "The oldest Python the workspace supports",
+      "source": {
+        "path": "packages/common/pyproject.toml",
+        "pattern": "^requires-python = \">=(\\d+\\.\\d+)\"$"
+      },
+      "mentions": [
+        {
+          "path": "packages/desk/pyproject.toml",
+          "pattern": "^requires-python = \">=(\\d+\\.\\d+)\"$"
+        },
+        {
+          "path": "packages/dictionaries/pyproject.toml",
+          "pattern": "^requires-python = \">=(\\d+\\.\\d+)\"$"
+        },
+        {
+          "path": "packages/dojo/pyproject.toml",
+          "pattern": "^requires-python = \">=(\\d+\\.\\d+)\"$"
+        },
+        {
+          "path": "packages/engine/pyproject.toml",
+          "pattern": "^requires-python = \">=(\\d+\\.\\d+)\"$"
+        },
+        {
+          "path": "packages/labels/pyproject.toml",
+          "pattern": "^requires-python = \">=(\\d+\\.\\d+)\"$"
+        },
+        {
+          "path": "packages/record/pyproject.toml",
+          "pattern": "^requires-python = \">=(\\d+\\.\\d+)\"$"
+        },
+        {
+          "path": "pyproject.toml",
+          "pattern": "^python_version = \"(\\d+\\.\\d+)\"$"
+        },
+        {
+          "path": "CLAUDE.md",
+          "pattern": "Python (\\d+\\.\\d+) or later"
+        },
+        {
+          "path": "README.md",
+          "pattern": "^Python (\\d+\\.\\d+) or later"
+        },
+        {
+          "path": "AGENTS.md",
+          "pattern": "\\(Python (\\d+\\.\\d+) or later"
+        }
+      ]
+    }
+  ]
+}
