@@ -60,10 +60,12 @@ Every notable change to this workspace, newest first. The format follows
   ([#98](https://github.com/Exios66/mailroom-dojo/pull/98))
 - **governance:** `make docs-sync` and the `docs-sync` skill keep the knowledge wiki,
   `CHANGELOG.md` and facts repeated across the docs in step: one run reports a stale wiki
-  ingest, work-in-progress rows for merged or closed pull requests, merged pull requests the
-  changelog misses, broken version links and every fact in `config/docs-sync/claims.json` that
-  disagrees with its source; `--fix` applies the mechanical repairs, and `cut-release` moves
-  `[Unreleased]` under a new version. The claims and changelog format are held in every build.
+  ingest, work-in-progress rows for merged pull requests (with `--github`, also for closed and
+  newly opened ones and moved heads), merged pull requests the changelog misses, broken version
+  links, `#PR` placeholders and every fact in `config/docs-sync/claims.json` that disagrees with
+  its source. `--fix` repairs the claims and the changelog; wiki findings are repaired by hand.
+  `cut-release` moves `[Unreleased]` under a new version. Every build holds the claims and the
+  changelog's section order and version links; placeholders and coverage are checked on demand.
   ([#108](https://github.com/Exios66/mailroom-dojo/pull/108))
 
 ### Changed

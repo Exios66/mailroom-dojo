@@ -49,8 +49,8 @@ this table with GitHub's open list (the docs-sync skill, once its PR merges).
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| #108 (this refresh) | `claude/docs-sync-179653165118483` | `make docs-sync` (`scripts/docs_sync.py`) and the `docs-sync` skill: the wiki, `CHANGELOG.md` and repeated facts checked together; carries this page's refresh and the ingest from `94be7f7` | Its review fixes verified, CircleCI, and the owner's merge go-ahead (#70's live-work row) |
-| #107 | `claude/governance-fake-tool-python-17965410761901` (`35d35ce`) | Governance tests: the session-link guard's fake `grep` and `curl` start on the test's Python, so CircleCI's `lint` job no longer hangs | CircleCI's `lint` job on its head and the owner's merge go-ahead; merges cleanly. Every other open PR's `lint` job fails until it merges and they take `main` |
+| #108 (this refresh; no head: a commit cannot name its own) | `claude/docs-sync-179653165118483` | `make docs-sync` (`scripts/docs_sync.py`) and the `docs-sync` skill: the wiki, `CHANGELOG.md` and repeated facts checked together; carries this page's refresh and the ingest from `94be7f7` | Its review fixes verified, CircleCI, and the owner's merge go-ahead (#70's live-work row) |
+| #107 | `claude/governance-fake-tool-python-17965410761901` (`17428b3`) | Governance tests: the session-link guard's fake `grep` and `curl` start on the test's Python, so CircleCI's `lint` job no longer hangs | CircleCI's `lint` job on its head and the owner's merge go-ahead; merges cleanly. Every other open PR's `lint` job fails until it merges and they take `main` |
 | #106 | `claude/project-thread-sjjltr` (`3ed8ba3`) | Dojo: score a whole sealed run from the record | Its owner thread; merges cleanly |
 | #109 | `claude/dfe-adr-design` (`f12f9ba`, stacked on #105) | Docs: ADR-0028 and the design for the Digital Forensics Expert, a toggled expert | #105 and #104; its reviews and the owner's merge go-ahead |
 | #105 | `claude/zealous-euler-i86qh0-s2-document-roles` (`fa3b576`, stacked on #104) | Labels: route documents by role, keep packages apart (synthetic claims step S2) | #104; merges cleanly |

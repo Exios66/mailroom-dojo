@@ -66,7 +66,10 @@ input or a failed git or GitHub call. Never call a check done on exit 2.
 - **`wiki-wip`.** Edit `knowledge/synthesis/syn-work-in-progress.md` by hand from GitHub's open
   list: drop merged and closed rows (and their lines under "What changes in the wiki when each
   merges", once the ingest carries them), add a row for each open PR, and update each head sha. Only `--github` or `--open-prs` sees
-  GitHub; offline, the check sees only rows for PRs that merged.
+  GitHub; offline, the check sees only rows for PRs that merged. The row of the PR that carries
+  the page's edit names no head, since a commit cannot name its own sha (SCHEMA, "Keeping the
+  wiki current"); the check prints a notice for every open PR whose row names no head instead of
+  comparing it, so read those notices.
 
 After repairs, re-run the same command and quote its last line and exit code in the PR's
 evidence: `docs-sync: 0 drift finding(s), …`, exit 0.
@@ -95,11 +98,14 @@ commits: quote it from an up-to-date `main` after a merge, not from a branch.
 2. `make docs-sync DOCS_SYNC_ARGS="--fix --only changelog-coverage"`, reword the draft lines.
 3. `python3 scripts/docs_sync.py cut-release <X.Y.Z> --summary "<two lines>"`. It refuses a
    version that is not above the newest section, an empty summary, a date that is not a calendar
-   date, an empty `[Unreleased]` and one that still holds a `#PR` placeholder.
+   date, an empty `[Unreleased]` (a fenced example is not a line) and one that still holds a
+   `#PR` placeholder.
 4. `make docs-sync DOCS_SYNC_ARGS="--only changelog-format,changelog-coverage"` exits 0.
-5. After the merge, and with the owner's go-ahead, tag the squash or release commit `vX.Y.Z`
-   and publish its GitHub release from that section (`promotion-flow.md`). Never move a pushed
-   tag.
+5. Tag `vX.Y.Z` only with the owner's go-ahead, and publish its GitHub release from that
+   section (`promotion-flow.md`). Before the cutover, tag the squash commit of the PR from
+   step 1. After it, that PR only cuts the version on `develop`: the release still goes through
+   both promotions, and the tag goes on the recorded `staging`-to-`main` release merge commit.
+   Never move a pushed tag.
 
 ## Limits
 

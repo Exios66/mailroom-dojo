@@ -24,6 +24,7 @@ from docs_sync import (
     check_wiki_ingest,
     check_wiki_wip,
     cut_release,
+    fetch_open_prs,
     load_claims,
     main,
     merged_prs,
@@ -306,6 +307,12 @@ def test_cut_release_moves_unreleased_under_the_version_and_refuses_an_older_one
     )
     with pytest.raises(SyncError, match="no lines"):
         cut_release(tmp_path, policy, "0.2.0", "x", "2026-12-06")  # fmt: skip
+    (tmp_path / "CHANGELOG.md").write_text(  # regression (CodeRabbit on #108): a fenced bullet only
+        FILLED.replace(f"- **ci:** A fix. ([#5]({URL}/pull/5))", "```text\n- **ci:** An example.\n```"),
+        encoding="utf-8",
+    )
+    with pytest.raises(SyncError, match="no lines"):
+        cut_release(tmp_path, policy, "0.2.0", "x", "2026-12-06")
 
 
 # --- the wiki ----------------------------------------------------------------------------
@@ -333,6 +340,38 @@ def test_wip_rows_are_checked_against_main_and_against_the_open_list(repo: Path)
     assert online[1:] == ["#8 is open but has no row", "#9 has a row but is not open (closed unmerged?)"]
     moved = [f.message for f in check_wiki_wip(repo, "main", [OpenPr(7, "fff0000"), OpenPr(9, "def5678")])]
     assert moved[1:] == ["#7's row names abc1234; GitHub's head is fff0000"]
+
+
+def test_an_open_pr_whose_row_names_no_head_is_a_notice_not_a_silent_pass(repo: Path) -> None:
+    """Regression (CodeRabbit on #108): a row with no head for an open PR passed with no word."""
+    (repo / "knowledge/synthesis").mkdir(parents=True)
+    page = WIP.replace("| #4 | `a` |", "| #10 | `a` |")
+    (repo / "knowledge/synthesis/syn-work-in-progress.md").write_text(page, encoding="utf-8")
+    notices: list[str] = []
+    listed = [OpenPr(7, "abc1234"), OpenPr(9, "def5678"), OpenPr(10, "1234567")]
+    assert check_wiki_wip(repo, "main", listed, notices) == []
+    assert notices == ["#10's row names no head, so its head was not compared"]
+
+
+def test_github_lists_every_page_of_open_prs(
+    tmp_path: Path, policy: Policy, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression (CodeRabbit on #108): one page of 100 dropped every later open PR."""
+    first = [{"number": n, "head": {"sha": f"{n:07x}"}} for n in range(1, 101)]
+    (tmp_path / "1.json").write_text(json.dumps(first), encoding="utf-8")
+    last = [{"number": 101, "head": {"sha": "abcdef0"}}]
+    (tmp_path / "2.json").write_text(json.dumps(last), encoding="utf-8")
+    gh = tmp_path / "gh"
+    gh.write_text(
+        '#!/bin/sh\ncase "$*" in\n'
+        f'  *"&page=1") cat "{tmp_path}/1.json" ;;\n'
+        f'  *"&page=2") cat "{tmp_path}/2.json" ;;\n'
+        "  *) echo '[]' ;;\nesac\n",
+        encoding="utf-8",
+    )
+    gh.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
+    assert [p.number for p in fetch_open_prs(policy)] == list(range(1, 102))
 
 
 def test_open_prs_from_a_file_are_read_through_main_and_a_malformed_list_is_an_input_error(
@@ -403,12 +442,21 @@ def test_main_exits_one_on_drift_two_on_a_broken_input_and_zero_in_sync(
         assert exit_info.value.code == 2, usage
 
 
+@pytest.mark.parametrize(
+    ("mentions", "only"),
+    [
+        (["doc.md"], "claims,changelog-format"),  # a later check fails (no CHANGELOG.md)
+        (["doc.md", "gone.md"], "claims"),  # a later mention of the same claim cannot be read
+    ],
+    ids=["later-check", "later-mention"],
+)
 def test_fixes_already_written_are_reported_when_a_later_check_fails(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], mentions: list[str], only: str
 ) -> None:
-    """Regression (pre-PR review): --fix rewrote a mention, then exited 2 without saying so."""
+    """Regression (pre-PR review, then CodeRabbit on #108): --fix rewrote a mention, then exited 2
+    without saying so."""
     (tmp_path / "doc.md").write_text("table version 4\n", encoding="utf-8")
-    claims = write_claims(tmp_path, [{"path": "doc.md", "pattern": "table version (\\d+)"}])
+    claims = write_claims(tmp_path, [{"path": m, "pattern": "table version (\\d+)"} for m in mentions])
     assert claims
     (tmp_path / "config/docs-sync").mkdir(parents=True)
     (tmp_path / "claims.json").rename(tmp_path / CLAIMS)
@@ -416,7 +464,5 @@ def test_fixes_already_written_are_reported_when_a_later_check_fails(
     (tmp_path / "config/release/policy.json").write_text(
         (ROOT / POLICY).read_text(encoding="utf-8"), encoding="utf-8"
     )
-    assert (
-        main(["--root", str(tmp_path), "--fix", "--only", "claims,changelog-format"]) == 2
-    )  # no CHANGELOG.md
+    assert main(["--root", str(tmp_path), "--fix", "--only", only]) == 2
     assert "fixed [claims] table-version: doc.md says 4" in capsys.readouterr().out  # fmt: skip

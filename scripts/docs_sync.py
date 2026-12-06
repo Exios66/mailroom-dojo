@@ -198,8 +198,12 @@ def _read(root: Path, rel: str) -> str:
         raise SyncError(f"cannot read {rel}: {exc}") from exc
 
 
-def check_claims(root: Path, claims: Sequence[Claim], fix: bool) -> list[Finding]:
-    findings: list[Finding] = []
+def check_claims(
+    root: Path, claims: Sequence[Claim], fix: bool, findings: list[Finding] | None = None
+) -> list[Finding]:
+    """Check every claim; append each finding to ``findings`` (a new list by default) as it is
+    made, so a repair already written stays reported when a later mention cannot be read."""
+    findings = findings if findings is not None else []
     for claim in claims:
         source_text = _read(root, claim.source.path)
         found = list(claim.source.pattern.finditer(source_text))
@@ -494,7 +498,7 @@ def cut_release(root: Path, policy: Policy, version: str, summary: str, date: st
         raise SyncError("CHANGELOG.md has no ## [Unreleased] section")
     start, end = span
     body = text[start:end].strip("\n")
-    if not re.search(r"^- ", body, re.M):
+    if not re.search(r"^- ", _masked(text)[start:end], re.M):  # a fenced example is not a line
         raise SyncError("[Unreleased] holds no lines to release")
     if _PLACEHOLDER.search(_masked(text), start, end):
         raise SyncError("[Unreleased] still has a #PR placeholder: fill it before the release")
@@ -571,7 +575,12 @@ def merged_prs(root: Path, main: str) -> dict[int, str]:
     return merged
 
 
-def check_wiki_wip(root: Path, main: str, open_prs: Sequence[OpenPr] | None) -> list[Finding]:
+def check_wiki_wip(
+    root: Path, main: str, open_prs: Sequence[OpenPr] | None, notices: list[str] | None = None
+) -> list[Finding]:
+    """Rows against main, and against GitHub's open list when given. An open PR whose row names
+    no head (allowed only for the PR that carries the page's edit, which cannot name its own
+    commit) is not compared: it goes to ``notices``, so it is never passed silently."""
     rows = wip_rows(_read(root, str(WIP_PAGE)))
     merged = merged_prs(root, main)
     repair = f"update {WIP_PAGE} by hand from GitHub's open list (SCHEMA, 'Keeping the wiki current')"
@@ -585,7 +594,10 @@ def check_wiki_wip(root: Path, main: str, open_prs: Sequence[OpenPr] | None) -> 
         for p in sorted(open_prs, key=lambda p: p.number):
             if p.number not in rows:
                 findings.append(Finding("wiki-wip", f"#{p.number} is open but has no row", repair))
-            elif (sha := rows[p.number]) and not p.head.startswith(sha):
+            elif not (sha := rows[p.number]):
+                if notices is not None:
+                    notices.append(f"#{p.number}'s row names no head, so its head was not compared")
+            elif not p.head.startswith(sha):
                 findings.append(
                     Finding(
                         "wiki-wip", f"#{p.number}'s row names {sha}; GitHub's head is {p.head[:7]}", repair
@@ -616,16 +628,25 @@ def parse_open_prs(raw: object) -> list[OpenPr]:
 
 
 def fetch_open_prs(policy: Policy) -> list[OpenPr]:
+    """Every open pull request, page by page (100 a page) until a short page."""
     repo = policy.repository_url.removeprefix("https://github.com/")
+    listed: list[object] = []
     try:
-        done = subprocess.run(
-            ["gh", "api", f"repos/{repo}/pulls?state=open&per_page=100"],
-            capture_output=True,
-            text=True,
-            check=True,
-            timeout=60,
-        )
-        return parse_open_prs(json.loads(done.stdout))
+        for page in range(1, 101):
+            done = subprocess.run(
+                ["gh", "api", f"repos/{repo}/pulls?state=open&per_page=100&page={page}"],
+                capture_output=True,
+                text=True,
+                check=True,
+                timeout=60,
+            )
+            batch = json.loads(done.stdout)
+            if not isinstance(batch, list):
+                return parse_open_prs(batch)  # refused there, with its message
+            listed += batch
+            if len(batch) < 100:
+                break
+        return parse_open_prs(listed)
     except (OSError, subprocess.SubprocessError, ValueError, RecursionError) as exc:
         raise SyncError(f"could not list the open pull requests with gh: {exc}") from exc
 
@@ -647,7 +668,7 @@ def run_checks(
     policy = load_policy(root / POLICY)
     report = report if report is not None else Report()
     if "claims" in only:
-        report.findings += check_claims(root, load_claims(root / CLAIMS), fix)
+        check_claims(root, load_claims(root / CLAIMS), fix, report.findings)
     if "changelog-coverage" in only:  # before the format check, so its new lines are checked too
         report.findings += check_changelog_coverage(root, policy, fix, report)
     if "changelog-format" in only:
@@ -655,7 +676,7 @@ def run_checks(
     if "wiki-ingest" in only:
         report.findings += check_wiki_ingest(root, main)
     if "wiki-wip" in only:
-        report.findings += check_wiki_wip(root, main, open_prs)
+        report.findings += check_wiki_wip(root, main, open_prs, report.notices)
     return report
 
 
