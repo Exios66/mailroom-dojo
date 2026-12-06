@@ -291,17 +291,17 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
 - [[syn-work-in-progress]]: the #90 row gone (merged); a row for the evidence-bars branch (PR not
   opened yet). No ingest: the generated pages still read `bb8414b`.
 
-## [2026-12-06] ingest | main after #72, #76 to #78, #84, #90, #69, #93, #92 and #97
+## [2026-12-06] ingest | main after #72, #76 to #78, #84, #90, #69, #93, #92, #97 and #96
 
-- Ref `main` at `408949e` (`git fetch origin main`, then `make wiki` on a branch from it).
+- Ref `main` at `e58e301` (`git fetch origin main`, merged into the refresh branch, then `make wiki`).
 - `make wiki`: source pages for ADR-0024 and ADR-0025, `CHANGELOG.md`, the agent development loop
-  design, the field risk routing design and plan, the notebooks READMEs and the `2026-12-05`
+  design, the field risk routing design and plan, the `legacy` stage contract v2 (#96, in [[cfg-contracts]]), the notebooks READMEs and the `2026-12-05`
   field evidence, schema calibration and label EDA reports; a config page for `config/release/`.
 - [[syn-core-extraction-schemas]]: #93's evidence rules `2026-12-05.2`, contracts `2026-12-05.2`
   (46 contracts), derivation rules `2026-12-05.1` and the lineages (v3 and v4) moved to `main`
   (`fbabda0`).
 - [[syn-dojo]]: the threshold fit (#61, #67, #68) and its AURC (#92) named.
 - [[syn-workspace-overview]]: the changelog and release check (#74) and ADR-0025 (#77) named.
-- [[syn-work-in-progress]]: rows for #69, #74, #92, #93 and #97 gone (merged); every open PR's
+- [[syn-work-in-progress]]: rows for #69, #74, #92, #93, #96 and #97 gone (merged); every open PR's
   head from GitHub at about 01:20 UTC on 2026-12-06; `git merge-tree` against `408949e`: #82,
-  #87, #89 and #98 conflict, the rest merge cleanly.
+  #87, #89 and #98 conflicted, the rest merged cleanly.
