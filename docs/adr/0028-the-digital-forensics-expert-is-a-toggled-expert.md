@@ -43,9 +43,9 @@ score the same documents the same way.
      override keeps every shipped class and adds its own, `packages/dictionaries/README.md`),
      chosen only when a document fails the definition of every named class, last in
      `classification.match_order`. The DFE classifies, extracts and triages what lands there.
-     The class takes the name the residual token already gives such documents; no subclass of
-     it, and no value of its vocabularies, may be `other`, so a declared document is never
-     confused with a folded unknown (design, 2.2).
+     The class takes the name the residual token already gives such documents. Its subclasses
+     follow the profile's existing convention: like `correspondence`, it lists `other` as its
+     "anything else" subclass, which an unknown value also folds onto (design, 2.2).
    - **Idle panning and backup triage.** When idle, the DFE pans the bin and reclaims misroutes;
      after a longer idle threshold the core specialists may triage it with the DFE's template
      catalog, scored on rows of their own, while the bin's scores stay the DFE's.
@@ -88,9 +88,8 @@ score the same documents the same way.
   way; the new synthetic claims and correspondence are processed and scored without it. No
   `other`-class document enters a label set or a run before the overlay and the scoring scope
   exist (design, plan), so none can fail a run while the expert is off.
-- The overlay must refuse to redefine a shipped class or to use the residual token as a
-  subclass or a vocabulary value, and the classifier must keep `other` last (its pattern is the
-  word itself). The generator's `other_kind` value `other` is renamed on its side.
+- The overlay must refuse to redefine a shipped class, and the classifier must keep `other`
+  last (its pattern is the word itself).
 - The metric table gains a status for rows that exist only while their expert is on, so the
   live roster and the frozen agent families do not change.
 - Role tokens the generator emits beyond those `document-roles.yaml` lists today are a

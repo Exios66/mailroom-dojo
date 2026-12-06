@@ -22,8 +22,7 @@ All labelled by construction (ADR-0027: synthetic ground truth, reported by sour
   a reservation of rights letter) beside it, strays and foreign mail detached.
 - **The `other` bin** (`other_bin.jsonl`): documents of class `other`, subclass `other_kind`
   (`invoice`, `receipt`, `account_statement`, `purchase_order`, `shipping_notice`, `marketing`,
-  `newsletter`, `spam`, `phishing`, `blank_or_illegible`, `personal`, and a residual kind the
-  generator writes as `other` today and renames, 2.2), each with its
+  `newsletter`, `spam`, `phishing`, `blank_or_illegible`, `personal`, `other`), each with its
   expected triage action (`discard_spam`, `archive`, `reclaim`, `review`) and, for a reclaim, the
   class it belongs to; must-not-be-`other` hard positives and boundary pairs for the weak band.
 - **Panning seeds and foreign mail**: `other` documents inside correspondence threads and inside
@@ -61,13 +60,14 @@ registry, so they change `config/thresholds.yaml` once (2.3).
 - `mailroom_dojo.profile.load_scoring_profile(path, experts=…)` composes the overlay only when
   the expert is enabled; the default reads the client's `experts.yaml`. With every expert off the
   loaded profile is equal to today's (same hash), and so is the classifier's label set.
-- The overlay is refused if it redefines a shipped class, uses the residual token
-  (`unknown_label`, which is `other`) as a subclass or as a value of any of its vocabularies, or
-  leaves `other` anywhere but last in `match_order` (the classifier matches `\bother\b`, so an
-  earlier `other` would take any document that uses the word). The class itself is named `other`
-  on purpose: it is the name the residual token already gives such documents. So that an `other`
-  document of the residual kind is not confused with an unknown subclass folded onto `other`, the
-  generator renames its `other_kind` value `other` to `miscellaneous` (its stack 18, planned).
+- The overlay is refused if it redefines a shipped class or leaves `other` anywhere but last in
+  `match_order` (the classifier matches `\bother\b`, so an earlier `other` would take any
+  document that uses the word). The class is named `other` on purpose: it is the name the
+  residual token (`unknown_label`) already gives such documents. Its subclass list follows the
+  profile's convention: `correspondence` lists `other` among its subclass tokens (and its intent
+  vocabulary lists `other` too), and an unknown value folds onto it, so "anything else" and
+  "unknown" score alike. The `other` class does the same with its `other_kind` value `other`;
+  telling the two apart is not asked of any class today.
 - `mailroom_labels.profile` composes the same overlay for the labels profile, so a label set with
   `other` rows passes the quality gate only when the expert is on; with it off those rows are
   out of scope (2.3), not `unknown_class` errors. The labels package imports only `record` and the
@@ -194,8 +194,8 @@ version bump is designed, the nesting travels in the event payload.
 | DFE-6 | `score_run` applies `scope()` and the `out_of_scope_expert_off` bucket; the toggle state as a result key; `SCORECARD_FORMAT` 2 | #52 | #106, S6, DFE-2 | not started |
 
 On the generator's side (`ideal-claims-machine`, planned as its stack 18): its correspondence
-carries the role `correspondence`, its `other_kind` value `other` becomes `miscellaneous`, and
-its handoff's item 6 lists the role additions of section 3.
+carries the role `correspondence`, and its handoff's item 6 lists the role additions of
+section 3.
 
 ## 8. Open questions for the owner
 
