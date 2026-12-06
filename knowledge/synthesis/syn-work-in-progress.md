@@ -47,7 +47,7 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 |:--|:--|:--|:--|
 | #94 | `claude/project-thread-tujkjj` (`c02c6bf`) | Labels: extraction schema lineages with the gold gate derivation, step G2 (from its title) | Not read beyond its title |
 | #89 | `claude/wonderful-ride-uvy58x` (`41f9dfd`) | Dojo: per-tier metric rows, with headlines read from gold and ground truth (from its title) | Not read beyond its title |
-| #88 | `claude/project-thread-pr4xng` (`0675a6c` as GitHub listed it at about 18:55 UTC, before this row's commit) | The offline intake classifier in the Dojo (`mailroom_dojo.intake_classifier`, `mailroom-dojo intake-classifier train`, `diagnose`, `disagree`; settings in `config/intake-classifier.yaml`): diagnostics and a class-level disagreement check against a sorter run, never a prompt input; a documents or sorter file naming a held-out document is refused; tracked on issue #79 | Its review and the owner's merge go-ahead |
+| #88 | `claude/project-thread-pr4xng` (`1add34a` as GitHub listed it on 2026-12-06 at about 01:25 UTC, before this row's commit) | The offline intake classifier in the Dojo (`mailroom_dojo.intake_classifier`, `mailroom-dojo intake-classifier train`, `diagnose`, `disagree`; settings in `config/intake-classifier.yaml`): diagnostics and a class-level disagreement check against a sorter run, never a prompt input; a documents or sorter file naming a held-out document is refused; tracked on issue #79 | Its review and the owner's merge go-ahead |
 | #87 | `cursor/readme-overhaul-f3a6` (`7b96af9`) | `README.md`: what the workspace does today (from its title) | Not read beyond its title |
 | #86 | `cursor/bundled-signatories-f3a6` (`6e01e29`) | Prompts: read a signature on every record in a bundled filing (from its title) | Not read beyond its title |
 | #82 | `cursor/review-feedback-nits-f3a6` (`9dd545b`, base `claude/project-thread-ct08gq`) | Governance: refuses an exact repeat in the review-feedback log; stacked on #73 (from its title) | #73 |
@@ -62,7 +62,7 @@ with #84 merged into it), read from `origin/main` fetched at about 16:00 UTC; th
 (`6393a42`) and #74 (`6c1112b`), read at about 17:50 UTC; then #69 (`81ad5be`), read at
 about 18:55 UTC, when every open row above was checked against GitHub's open list; then #93
 (`fbabda0`), read at about 19:20 UTC, and #92 (`13ae222`), read at about 19:45 UTC; then #97 (`408949e`), read on 2026-12-06 at about
-00:45 UTC. ADR numbers: 0013 and 0014 (#16), 0018 and 0019 (#32) and 0021 (#63) are
+00:45 UTC, and #96 (`e58e301`), read at about 01:25 UTC. ADR numbers: 0013 and 0014 (#16), 0018 and 0019 (#32) and 0021 (#63) are
 on `main`, and 0025 since #77; #73 uses 0023 and #74 uses 0024.
 
 ## Branches with no pull request yet

@@ -34,6 +34,10 @@ Every notable change to this workspace, newest first. The format follows
   disagrees with a sorter run, as a free second opinion that is never a prompt input; its
   settings live in `config/intake-classifier.yaml`.
   ([#88](https://github.com/Exios66/mailroom-dojo/pull/88))
+- **common:** Stage contracts gain run-scope rules (legacy contract v2): an empty run is
+  refused instead of reported clean, a document missing from the run header leaves the
+  headline, and torn import lines and missing provenance in the header are warned about.
+  ([#96](https://github.com/Exios66/mailroom-dojo/pull/96))
 - **dojo:** The threshold fit now reports each routing score's AURC (area under the
   risk-coverage curve) beside its signal check, with a perfect ranking's AURC for scale, so
   routing scores can be compared by how well they order documents for review; the fitted
