@@ -395,9 +395,12 @@ def test_predict_refuses_scores_that_overflow_before_softmax_but_keeps_underflow
     ids=["max_chars", "vocab_size", "l2", "steps"],
 )
 def test_each_training_setting_changes_the_trained_model(change) -> None:
-    """A setting the code ignored would leave the model the same; each one must move it."""
+    """A setting the code ignored would leave the model the same; each one must move it. The
+    baseline sets every changed setting itself (#88 CodeRabbit, third pass): inherited from the
+    committed config, a retuned value could equal its change and the case would fit twice alike."""
     texts, labels = _corpus(45, seed=3)
-    base = _settings(min_doc_freq=1, steps=50, folds=3)
+    base = _settings(min_doc_freq=1, steps=50, folds=3, max_chars=8000, vocab_size=5000, l2=0.0001)
+    assert all(getattr(base, name) != value for name, value in change.items())
 
     def fitted(settings: ClassifierSettings) -> tuple[object, ...]:
         model = train_classifier(texts, labels, settings)
