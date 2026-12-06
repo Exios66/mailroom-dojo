@@ -28,6 +28,12 @@ Every notable change to this workspace, newest first. The format follows
 
 ### Added
 
+- **dojo:** An offline intake classifier beside the sorter (issue #79): `mailroom-dojo
+  intake-classifier train|diagnose|disagree` trains a small TF-IDF classifier on `pool` and
+  `calibration`, reports its diagnostics on `dev`, and flags documents where its class
+  disagrees with a sorter run, as a free second opinion that is never a prompt input; its
+  settings live in `config/intake-classifier.yaml`.
+  ([#88](https://github.com/Exios66/mailroom-dojo/pull/88))
 - **governance:** A self-improvement loop for the review bots and the project memory: every
   handled bot finding, bot silence and agent mistake gets a line in
   `docs/review-feedback/observations.jsonl`, checked in `make test`; a weekly round reads the
@@ -46,6 +52,12 @@ Every notable change to this workspace, newest first. The format follows
   campaign's work list: 7,474 silver candidates with their values, sources and role in the
   current extraction schemas. Held-out documents are left out; committing the values is an
   owner ruling recorded in the label rules. ([#95](https://github.com/Exios66/mailroom-dojo/pull/95))
+- **labels:** A review list of the rc.19 silver labels cut down to the fields each document
+  type's core extraction schema needs (class core and family fields): 3,291 promotion
+  candidates in review order and a per-field catalog with per-split counts of documents,
+  candidates and existing gold, held-out never counted and no label value. 901 candidates are
+  eligible for the first gold gate rounds, on six provisional fields in `dev`.
+  ([#98](https://github.com/Exios66/mailroom-dojo/pull/98))
 - **dojo:** Gold gate rounds can be prepared: `gate_round.py` builds a round's cell list from
   the rc.19 promotion queue (dev only, held-out documents refused, values named by hash), draws
   the seeded, stratified audit sample from the registry's `gold_gate` policy, and writes the blind
@@ -63,6 +75,11 @@ Every notable change to this workspace, newest first. The format follows
   replication check in schema derivation, and record the owner's rulings that pooled evidence
   counts and evidence bars leave held-out out.
   ([#69](https://github.com/Exios66/mailroom-dojo/pull/69))
+- **dojo:** Each scored result is keyed by its label tier: a trusted slice (gold and ground
+  truth) and a silver slice, never pooled. Headlines, default views and the archive gate show
+  the trusted slice only, calibration never reads silver, and every labelled measure must state
+  its tier; the metric table moves to version 5 and gains nine planned labeling benchmark rows
+  (ADR-0026). ([#89](https://github.com/Exios66/mailroom-dojo/pull/89))
 
 ### Fixed
 

@@ -7,7 +7,13 @@ YAML path, for example ``metrics[3].direction: 'up' is not one of higher, lower,
 
 The table replaces the old registry's tiers, bundles and profiles: the dashboard view
 is a query (:meth:`MetricTable.headline_rows`, :meth:`MetricTable.rows_for_agent`), over
-kept rows unless ``include_not_ported=True``.
+kept rows unless ``include_not_ported=True``. Each row names the label tiers it may be
+computed on (``tiers``; ADR-0011, ADR-0026). A result is keyed by its metric id and its label
+slice (``trusted``: gold and ground truth; ``silver``), and :meth:`MetricTable.check` refuses a
+measure that pools the two, states no tier while needing labels, or rests on a tier its row
+leaves out. A headline, a default view's metric or guard, and an archive-gate row read the
+trusted slice only (:meth:`MetricTable.reads_trusted_only`): :meth:`MetricTable.check_for_view`
+refuses silver there and :meth:`MetricTable.view_measures` picks what those views may show.
 :attr:`MetricTable.content_hash` is the SHA-256 of the table's canonical JSON form
 (sorted keys, no whitespace, defaults filled in), so every scorecard can say which
 table defined its numbers. Mapping key order and YAML comments never change it; row
@@ -20,7 +26,7 @@ import hashlib
 import json
 import math
 import re
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
@@ -29,7 +35,16 @@ from typing import Any
 
 import yaml
 
-from .measure import HEADLINE_TIERS, Measure, MeasureError, SilverInHeadlineError
+from .measure import (
+    HEADLINE_TIERS,
+    LABEL_TIERS,
+    LabelTierOutsideRowError,
+    LabelTiersUnstatedError,
+    Measure,
+    MeasureError,
+    PooledLabelTiersError,
+    SilverInHeadlineError,
+)
 
 __all__ = [
     "AGENT_STATUSES",
@@ -64,7 +79,8 @@ TABLE_FORMAT = 1
 #: ``USD`` and ``int`` is ``count``; ``structure`` marks a row whose value is a structure
 #: (a matrix, a per-class table, an interval), not one number. ``per_1000`` is a count per
 #: 1,000 documents, ``ratio`` a non-negative quotient, ``utility`` a signed per-document
-#: utility (the only unit that may be negative).
+#: utility (any finite number), and ``float[-1,1]`` a signed agreement coefficient such as
+#: Cohen's kappa (gold gate design, section 5): the only two units that may be negative.
 UNITS: tuple[str, ...] = (
     "float[0,1]",
     "count",
@@ -85,6 +101,7 @@ UNITS: tuple[str, ...] = (
     "docs/min",
     "ratio",
     "utility",
+    "float[-1,1]",
 )
 #: Units whose rows are not one number (a label, text or a structure): no ``Measure`` carries them.
 NON_NUMERIC_UNITS: tuple[str, ...] = ("tag", "text", "structure")
@@ -93,14 +110,17 @@ DIRECTIONS: tuple[str, ...] = ("higher", "lower", "none")
 AGGREGATIONS: tuple[str, ...] = ("mean", "sum", "none")
 #: The old ``ALLOWED_GROUND_TRUTH`` without the empty string (written as null here).
 GROUND_TRUTH: tuple[str, ...] = ("required", "optional", "structural", "none")
-#: Existing Dojo modules, then the build chunks of the port design (section 6).
-LAYERS: tuple[str, ...] = ("classification", "field_scoring", "D1", "D3b", "D4", "D5", "D6", "D7")
+#: Existing Dojo modules, then the build chunks of the port design (section 6), then the
+#: build chunks of the gold gate plan (``docs/plans/2026-12-03-gold-gate-and-subclass-schemas-plan.md``:
+#: G7, the labeling benchmark).
+LAYERS: tuple[str, ...] = ("classification", "field_scoring", "D1", "D3b", "D4", "D5", "D6", "D7", "G7")
 _EXISTING_LAYERS = frozenset({"classification", "field_scoring"})
 STATUSES: tuple[str, ...] = ("implemented", "planned", "not_ported")
 #: Where an agent stands. ``live`` is an agent of the running pipeline (llm-mailroom
 #: ``src/config/taxonomy.yaml``, ``agents:``); ``legacy`` and ``retired`` agents keep their
 #: rows for golden parity and history but get no default view; the rest name what the
-#: entry is when it is not a model agent.
+#: entry is when it is not a pipeline model agent (``labeling``: the model labeling run a
+#: gold gate round benchmarks, gold gate design, section 5; no default view).
 AGENT_STATUSES: tuple[str, ...] = (
     "live",
     "legacy",
@@ -109,6 +129,7 @@ AGENT_STATUSES: tuple[str, ...] = (
     "human",
     "comparison",
     "graph_node",
+    "labeling",
 )
 #: The label layers a default view reads its gold from: the labels package's layer kinds
 #: (``mailroom_labels.models.LAYERS``: the dataset ground truth ``hub``, the generated
@@ -173,6 +194,7 @@ READERS: tuple[str, ...] = (
     "set_e_report",
     "log_health_report",
     "gold_generation",
+    "labeling_benchmark",
 )
 
 # Matched with fullmatch: "$" alone also matches before a trailing newline ("accuracy\n").
@@ -211,6 +233,7 @@ _ROW_DEFAULTS: Mapping[str, Any] = MappingProxyType(
         "noise_floor": None,
         "old_source": None,
         "notes": "",
+        "tiers": (),
     }
 )
 _TOP_KEYS = frozenset(
@@ -279,6 +302,7 @@ class MetricRow:
     agents: tuple[str, ...]
     expanded_agents: tuple[str, ...]
     ground_truth: str | None
+    tiers: tuple[str, ...]
     headline: bool
     metric_id: str
     layer: str | None
@@ -354,6 +378,7 @@ class MetricTable:
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "_by_id", MappingProxyType({row.id: row for row in self.rows}))
+        object.__setattr__(self, "_view_rows", _view_row_ids(self.rows, self.default_views))
 
     @property
     def ids(self) -> tuple[str, ...]:
@@ -431,8 +456,8 @@ class MetricTable:
         Raises :class:`UnknownMetricError` for an id outside the table and
         :class:`MeasureError` when the measure breaks the row: the metric is not ported
         or is not a number (a tag, text or structure); the value is outside the unit's
-        range (``float[0,1]`` and ``boolean`` in ``[0, 1]``, ``utility`` any finite number,
-        every other unit non-negative); a
+        range (``float[0,1]`` and ``boolean`` in ``[0, 1]``, ``float[-1,1]`` in ``[-1, 1]``,
+        ``utility`` any finite number, every other unit non-negative); a
         ``count`` value is not a whole number (unless the row's aggregation
         is ``mean``: a mean of counts need not be whole); a ``boolean`` is not 0 or 1;
         the interval leaves the unit's range or does not contain the value; the
@@ -441,10 +466,14 @@ class MetricTable:
         ``label_status="none"``; or the cost basis does not
         match the row (a cost needs a basis; any other metric has ``none``).
 
-        A headline row that needs labels (``ground_truth`` required, or optional or unstated
-        and the measure claims labels) takes a
-        measure with a value only when its ``label_tiers`` are non-empty and hold gold and
-        ground truth only; anything else raises :class:`SilverInHeadlineError` (ADR-0011).
+        Label tiers (ADR-0011, ADR-0026), under every kept row, whatever its ``ground_truth``:
+        a valued measure whose ``label_status`` is not ``none`` states its ``label_tiers``
+        (:class:`LabelTiersUnstatedError`); no measure pools silver with gold or ground truth
+        (:class:`PooledLabelTiersError`, which names both slices); and a measure resting on a
+        tier outside the row's ``tiers`` is refused (:class:`LabelTierOutsideRowError`), so a
+        row that needs no labels (no tiers) takes no labelled measure. A silver-slice measure
+        under a headline id passes here: it is that metric's silver slice. Whether a view may
+        show it is :meth:`check_for_view`'s question.
         """
         row = self.get(measure.method)
         if row.alias_of is not None:
@@ -488,23 +517,74 @@ class MetricTable:
             raise MeasureError(
                 f"{row.id}: not a cost, so cost_basis must be 'none' (got {measure.cost_basis!r})"
             )
-        # Required labels always; optional or unstated (null) ground truth whenever the measure
-        # claims labels (an unstated row already refuses label_status "none" above).
-        needs_labels = row.ground_truth == "required" or (
-            row.ground_truth in ("optional", None) and measure.label_status != "none"
-        )
-        if row.headline and needs_labels and value is not None:
-            if not measure.label_tiers:
-                raise SilverInHeadlineError(
-                    f"{row.id}: a headline needs labels, so its measure states its label tiers "
-                    "(gold and ground_truth only)"
-                )
-            if not measure.label_tiers <= HEADLINE_TIERS:
-                raise SilverInHeadlineError(
-                    f"{row.id}: a headline reads gold and ground truth only; this measure rests on "
-                    f"{', '.join(sorted(measure.label_tiers))}. Report silver in its own row"
-                )
+        self._check_tiers(row, measure)
         return row
+
+    def _check_tiers(self, row: MetricRow, measure: Measure) -> None:
+        """Refuse an unstated, pooled or out-of-row set of label tiers (see :meth:`check`)."""
+        tiers = measure.label_tiers
+        # Every labelled measure states its tier, under every row (ADR-0026, decision 4); a row
+        # that needs labels already refused label_status "none" above.
+        if measure.label_status != "none" and measure.value is not None and not tiers:
+            raise LabelTiersUnstatedError(
+                f"{row.id}: this measure rests on labels (label_status {measure.label_status!r}), "
+                "so it states its label tiers (the trusted slice gold and ground_truth, or silver)"
+            )
+        if measure.label_slice == "pooled":
+            raise PooledLabelTiersError(
+                f"{row.id}: this measure pools {', '.join(sorted(tiers))}; the trusted slice (gold, "
+                "ground_truth) and the silver slice are reported apart, never pooled (ADR-0011)"
+            )
+        if not tiers <= frozenset(row.tiers):
+            computed_on = (
+                f"{', '.join(row.tiers)} only" if row.tiers else "no label tier (it needs no labels)"
+            )
+            raise LabelTierOutsideRowError(
+                f"{row.id}: computed on {computed_on}; this measure rests on {', '.join(sorted(tiers))}"
+            )
+
+    def reads_trusted_only(self, metric: str) -> bool:
+        """Whether a view of ``metric`` shows the trusted slice only (ADR-0026, decision 2).
+
+        True for a row that may need labels (``ground_truth`` not structural or none) and is a
+        kept headline, the metric or guard of a default view, or read by the archive gate. An
+        unknown id raises :class:`UnknownMetricError`.
+        """
+        row = self.get(metric)
+        return row.ground_truth not in _NEEDS_NO_LABELS and metric in self._view_rows  # type: ignore[attr-defined]
+
+    def check_for_view(self, measure: Measure) -> MetricRow:
+        """:meth:`check` a measure a headline, default view or archive gate is about to show.
+
+        Under a row that reads trusted only (:meth:`reads_trusted_only`), a measure on the silver
+        slice raises :class:`SilverInHeadlineError`, with or without a value: it is exactly what
+        :meth:`view_measures` drops, so the two agree on every view row. A trusted-slice measure, a
+        label-free measure of an optional-labels row and a missing measure stating no tier pass
+        (:meth:`check` has already refused unstated, pooled and out-of-row tiers).
+        """
+        row = self.check(measure)
+        if self.reads_trusted_only(row.id) and measure.label_slice == "silver":
+            raise SilverInHeadlineError(
+                f"{row.id}: a headline, default view or archive gate reads gold and ground truth "
+                f"only; this measure rests on {', '.join(sorted(measure.label_tiers))}. Its silver "
+                "slice is reported beside the view under its tier"
+            )
+        return row
+
+    def view_measures(self, measures: Iterable[Measure]) -> tuple[Measure, ...]:
+        """The measures a headline, default view or archive gate may show, in the given order.
+
+        Each measure is first :meth:`check`-ed (a broken one raises). Kept: measures of a kept
+        headline, a default view's metric or guard, or an archive-gate row (label-free ones
+        included), except the silver slice, valued or missing, which those views never show and
+        :meth:`check_for_view` refuses.
+        """
+        out = []
+        for measure in measures:
+            row = self.check(measure)
+            if row.id in self._view_rows and measure.label_slice != "silver":  # type: ignore[attr-defined]
+                out.append(measure)
+        return tuple(out)
 
 
 #: ``ground_truth`` values that need labels, and those that need none. ``null`` is neither:
@@ -514,14 +594,48 @@ _NEEDS_NO_LABELS = frozenset({"structural", "none"})
 #: Units whose values are whole numbers.
 _WHOLE_UNITS = frozenset({"count"})
 #: Units whose values may be negative.
-_SIGNED_UNITS = frozenset({"utility"})
+_SIGNED_UNITS = frozenset({"utility", "float[-1,1]"})
 #: Units bounded by ``[0, 1]``; every other numeric unit is non-negative.
 _UNIT_INTERVAL = frozenset({"float[0,1]", "boolean"})
+#: Units bounded by ``[-1, 1]``.
+_SIGNED_UNIT_INTERVAL = frozenset({"float[-1,1]"})
+#: The reader whose rows read the trusted slice only (ADR-0026, decision 2).
+_TRUSTED_ONLY_READER = "archive_gate"
+
+
+def _view_row_ids(rows: tuple[MetricRow, ...], views: Mapping[str, DefaultView]) -> frozenset[str]:
+    """The ids a headline, default view or archive gate shows: kept headlines, every view's metric
+    and guard, and the archive gate's rows (:meth:`MetricTable.reads_trusted_only` adds "may
+    need labels")."""
+    shown = {metric for view in views.values() for metric in (view.metric, view.guard) if metric}
+    return frozenset(
+        row.id
+        for row in rows
+        if (row.headline and row.status != "not_ported")
+        or row.id in shown
+        or _TRUSTED_ONLY_READER in row.readers
+    )
+
+
+def _check_trusted_only_tiers(
+    row_id: str, ground_truth: str | None, tiers: tuple[str, ...], *, path: str, why: str
+) -> None:
+    """A row that reads trusted only and may need labels names gold and ground_truth among its
+    tiers, else its view could never show a value (ADR-0026). One rule for a headline and an
+    archive-gate row (:func:`_row`) and a default view's metric and guard (:func:`_default_views`)."""
+    if ground_truth not in _NEEDS_NO_LABELS and not set(tiers) >= HEADLINE_TIERS:
+        raise _fail(
+            path,
+            f"{row_id!r} is computed on {', '.join(tiers) or 'no tier'}; {why} reads gold and "
+            "ground truth only (ADR-0026), so its row names gold and ground_truth among its tiers",
+        )
 
 
 def _check_in_unit(row: MetricRow, number: float, what: str) -> None:
     if row.unit in _UNIT_INTERVAL and not 0.0 <= number <= 1.0:
         raise MeasureError(f"{row.id}: {what} {number!r} is outside [0, 1] for unit {row.unit!r}")
+    if row.unit in _SIGNED_UNIT_INTERVAL and not -1.0 <= number <= 1.0:
+        raise MeasureError(f"{row.id}: {what} {number!r} is outside [-1, 1] for unit {row.unit!r}")
     if number < 0 and row.unit not in _SIGNED_UNITS:
         raise MeasureError(f"{row.id}: {what} {number!r} is negative for unit {row.unit!r}")
 
@@ -697,6 +811,11 @@ def _row(raw: Any, index: int, families: Mapping[str, tuple[str, ...]]) -> Metri
     if same_as is not None and alias_of is not None:
         raise _fail(f"{path}.same_as", "an alias already names its target; same_as is for a second row")
     noise_floor = _noise_floor(spec["noise_floor"], f"{path}.noise_floor")
+    ground_truth = _choice(spec["ground_truth"], GROUND_TRUTH, f"{path}.ground_truth", nullable=True)
+    tiers = _row_tiers(spec["tiers"], ground_truth, status != "not_ported", f"{path}.tiers")
+    if status != "not_ported" and (spec["headline"] or _TRUSTED_ONLY_READER in readers):
+        why = "a headline" if spec["headline"] else "the archive gate"
+        _check_trusted_only_tiers(metric, ground_truth, tiers, path=f"{path}.tiers", why=why)
     metric_id = _string(spec["metric_id"], f"{path}.metric_id")
     if metric_id.startswith("registry:") and metric_id != f"registry:{metric}":
         raise _fail(f"{path}.metric_id", f"a registry id names its own row: registry:{metric}")
@@ -712,7 +831,8 @@ def _row(raw: Any, index: int, families: Mapping[str, tuple[str, ...]]) -> Metri
         aggregation=str(_choice(spec["aggregation"], AGGREGATIONS, f"{path}.aggregation")),
         agents=agents,
         expanded_agents=expanded,
-        ground_truth=_choice(spec["ground_truth"], GROUND_TRUTH, f"{path}.ground_truth", nullable=True),
+        ground_truth=ground_truth,
+        tiers=tiers,
         headline=spec["headline"],
         metric_id=metric_id,
         layer=layer,
@@ -733,6 +853,33 @@ def _row(raw: Any, index: int, families: Mapping[str, tuple[str, ...]]) -> Metri
         old_source=None if spec["old_source"] is None else _string(spec["old_source"], f"{path}.old_source"),
         notes=_string(spec["notes"], f"{path}.notes", allow_empty=True),
     )
+
+
+def _row_tiers(raw: Any, ground_truth: str | None, kept: bool, path: str) -> tuple[str, ...]:
+    """The label tiers a row may be computed on (:data:`LABEL_TIERS`, in that order, each once).
+
+    A row that needs no labels (``ground_truth`` structural or none) names none. A kept row that
+    needs labels (required or optional) names at least one; an unstated ground truth (null) may
+    name some. A ``not_ported`` row is not reported, so it may keep or leave out its tiers. (A
+    row that reads trusted only also names gold and ground_truth: :func:`_row` and
+    :func:`_default_views` check that.)
+    """
+    if not isinstance(raw, list | tuple):
+        raise _fail(path, "must be a list of label tiers")
+    for index, tier in enumerate(raw):
+        _choice(tier, LABEL_TIERS, f"{path}[{index}]")
+    if len(set(raw)) != len(raw):
+        raise _fail(path, "lists a tier twice")
+    tiers = tuple(raw)
+    if tiers != tuple(tier for tier in LABEL_TIERS if tier in tiers):
+        raise _fail(path, f"lists its tiers out of order; write them in the order {', '.join(LABEL_TIERS)}")
+    if ground_truth in _NEEDS_NO_LABELS and tiers:
+        raise _fail(path, f"ground_truth {ground_truth} needs no labels, so the row names no label tier")
+    if not kept:
+        return tiers
+    if ground_truth in _NEEDS_LABELS and not tiers:
+        raise _fail(path, "a kept row that needs labels names the label tiers it may be computed on")
+    return tiers
 
 
 def _noise_floor(raw: Any, path: str) -> float | None:
@@ -771,6 +918,7 @@ def _row_canonical(row: MetricRow) -> dict[str, Any]:
         "aggregation": row.aggregation,
         "agents": list(row.agents),
         "ground_truth": row.ground_truth,
+        "tiers": list(row.tiers),
         "headline": row.headline,
         "metric_id": row.metric_id,
         "layer": row.layer,
@@ -1003,9 +1151,19 @@ def _default_views(
             if "guard_confirmed" in spec:
                 raise _fail(f"{path}.guard_confirmed", "there is no guard to confirm")
         else:
-            _view_guarded_metric(guard, agent, by_id, f"{path}.guard")
+            guard_row = _view_guarded_metric(guard, agent, by_id, f"{path}.guard")
             if guard == metric:
                 raise _fail(f"{path}.guard", f"{guard!r} is the default metric itself")
+            _check_trusted_only_tiers(
+                guard_row.id,
+                guard_row.ground_truth,
+                guard_row.tiers,
+                path=f"{path}.guard",
+                why="a default view's guard",
+            )
+        _check_trusted_only_tiers(
+            row.id, row.ground_truth, row.tiers, path=f"{path}.metric", why="a default view"
+        )
         # ground_truth null is unknown (the old registry left it unset): layers or none.
         if row.ground_truth in _NEEDS_LABELS and not layers_raw:
             raise _fail(f"{path}.label_layers", f"{metric!r} needs labels; name the layers they come from")

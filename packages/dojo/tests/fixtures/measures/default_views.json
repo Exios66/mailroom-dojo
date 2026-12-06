@@ -98,6 +98,10 @@
    "status": "live",
    "note": null
   },
+  "labeler": {
+   "status": "labeling",
+   "note": "the model labeling run a gold gate round benchmarks (gold gate design, section 5); not a pipeline agent, so no default view"
+  },
   "local_vs_api": {
    "status": "comparison",
    "note": "a serving comparison; the backend is a column of the run, not an agent"

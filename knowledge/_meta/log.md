@@ -273,6 +273,31 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
 - [[syn-work-in-progress]]: rows for #61, #62, #63, #32, #67 and #68 gone (merged); rows added for
   #72, #73 and #74; heads from GitHub at about 05:00 UTC; every open PR merges cleanly.
 
+## [2026-12-05] lint | work in progress after #71, #72, #76 and #77; G3b opened
+
+- Last ingest `bb8414b`; `origin/main` at `79135bc`, four merges ahead (#71, #72, #76, #77). Not
+  re-ingested here: a trial `make wiki` from `79135bc` rewrote 131 generated files, which belong in
+  a refresh pull request of their own, not in a feature one. `make wiki-check` exit 0.
+- [[syn-work-in-progress]]: rows for #72, #76, #77 and the refresh gone (merged); rows added for
+  #78, #80, #82, #84, #86, #87 and the G3b branch (#47, tracker #52); heads from GitHub at about
+  07:50 UTC (#73's head moved; #84, #82 and #80 are stacked on #78, #73 and #74); `git merge-tree`
+  against `79135bc`: #78 conflicts in the v2 schema files and #74 in `docs/adr/README.md`; the rest
+  merge cleanly, the stacked three into their own bases.
+
+## [2026-12-05] lint | G3b row after the owner's tier decision (ADR-0026)
+
+- [[syn-work-in-progress]]: the G3b row now names PR #89 and describes the reworked model (the
+  tier as a key of each result, no `_vs_silver` rows, views and the archive gate on the trusted
+  slice) and ADR-0026. `make wiki-check` exit 0.
+
+## [2026-12-05] lint | Open pull requests against GitHub, before #89's second push
+
+- [[syn-work-in-progress]]: heads from GitHub at about 09:20 UTC. #78 moved to `420b0cd` and #69
+  to `8266358`; #87 is no longer a draft; #88 (an offline intake classifier in the Dojo) added.
+  `git merge-tree` against `79135bc`: #78, #88 and #69 now merge cleanly; #88 and #89 conflict
+  with each other only in `docs/test-strategy-dojo-core.md` and this page. The ADR-numbers line
+  names 0026 for #89. `make wiki-check` exit 0.
+
 ## [2026-12-05] lint | after #78 (Task 0, with #84) merged
 
 - [[syn-core-extraction-schemas]]: the Task 0 rules, field evidence and calibration reports and
@@ -290,6 +315,14 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   `claude/project-thread-zdwhvx-bars`.
 - [[syn-work-in-progress]]: the #90 row gone (merged); a row for the evidence-bars branch (PR not
   opened yet). No ingest: the generated pages still read `bb8414b`.
+
+## [2026-12-05] lint | open pull requests checked against GitHub (#88 branch)
+
+- Ref `main` at `81ad5be`, then `fbabda0` after #93 merged (`git fetch origin`); generated pages still read `bb8414b`, so no ingest
+  here: the next `make wiki` belongs in its own refresh PR.
+- [[syn-work-in-progress]]: every open row checked against GitHub's open list at about 18:55 UTC.
+  Heads updated (#73, #80, #82, #86, #89); #80 is now based on `main`; rows added for #92, #93
+  and #94 from their titles; #69, #74, #90 and #93 moved to the merged line; a #88 merge note added.
 
 ## [2026-12-06] lint | #99 opened; #92, #93 and #97 merged
 
@@ -312,7 +345,21 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   head from GitHub at about 01:20 UTC on 2026-12-06; `git merge-tree` against `408949e`: #82,
   #87, #89 and #98 conflicted, the rest merged cleanly.
 
-## [2026-12-06] lint | #101 merged with main after #95 merged
+## [2026-12-06] lint | #89 merged with main at `b18f786`
 
-- [[syn-work-in-progress]]: the #95 row gone (merged as `57ed5ab`). The other rows were not
-  re-checked in this merge. `make wiki-check` result is in #101's evidence.
+- [[syn-work-in-progress]]: the #89 row now says its branch has `main` merged in (conflicts
+  resolved) and that its metric table is version 5, after #92's version 4. The other rows were
+  not re-checked in this merge. `make wiki-check` result is in #89's evidence.
+
+## [2026-12-06] lint | #98 retargeted to main after #95 merged
+
+- [[syn-work-in-progress]]: the #95 row gone (merged as `57ed5ab`); the #98 row says its base
+  merged, the PR is retargeted to `main` and `main` is merged into its branch. The other rows
+  were not re-checked in this merge. `make wiki-check` result is in #98's evidence. Then #89
+  merged (`78f5dc7`): its row gone too.
+
+## [2026-12-06] lint | #101 merged with main at `94be7f7`
+
+- [[syn-work-in-progress]]: the #101 row kept; rows for pull requests already on `main` (#88,
+  #89, #95, #98, #99, #100) left out of the conflict. The other open rows were not re-checked
+  in this merge. `make wiki-check` result is in #101's evidence.

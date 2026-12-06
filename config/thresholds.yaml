@@ -108,6 +108,10 @@ policy:
     {value: 30, provisional: true, reason: "set by hand with the desk's case actions; review at the baseline", source: config/review/default.yaml, key: lease.minutes}
   desk.lease.max_minutes:
     {value: 480, provisional: true, reason: "set by hand with the desk's case actions; review at the baseline", source: config/review/default.yaml, key: lease.max_minutes}
+  # The offline intake classifier's cross-check (issue #79): a disagreement with the sorter is
+  # flagged when the classifier's class mass is at least this. Report-only; it routes nothing.
+  intake_cross_check.min_confidence:
+    {value: 0.0, provisional: true, reason: "0 flags every disagreement; the class mass of a subclass model is a ranking threshold, not a calibrated probability; set after the dev check on real sorter answers", source: config/intake-classifier.yaml, key: check.min_confidence}
 
   # Core extraction: the evidence rules (core extraction schema design, section 2, as scaled by
   # the owner's rulings of 2026-12-03). They live in the evidence rules file; ids follow its keys,

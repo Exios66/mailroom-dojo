@@ -3,12 +3,14 @@
 ``Measure`` (``measure.py``) carries a value with its sample size, interval, cost basis,
 label status and method, and refuses the combinations the old scorecard-honesty module
 refused. The metric table (``metrics.yaml``, loaded by ``table.py``) has one row per
-metric: the old registry's ids and meanings, a headline flag, the layer that produces
-each metric, the readers that use it and its status.
+metric: the old registry's ids and meanings, a headline flag, the label tiers it may be
+computed on (each result keyed by its tier slice, ADR-0026), the layer that produces each
+metric, the readers that use it and its status.
 """
 
 from .measure import (
     COST_BASES,
+    LABEL_SLICES,
     LABEL_STATUS_WORDS,
     LABEL_STATUSES,
     LABEL_TIERS,
@@ -16,8 +18,11 @@ from .measure import (
     STATUS_TIER,
     ConfidenceInterval,
     IncomparableMeasuresError,
+    LabelTierOutsideRowError,
+    LabelTiersUnstatedError,
     Measure,
     MeasureError,
+    PooledLabelTiersError,
     Provenance,
     SilverInHeadlineError,
     Subject,
@@ -25,6 +30,7 @@ from .measure import (
     combined_label_status,
     combined_label_tier,
     comparability_problems,
+    label_slice,
 )
 from .table import (
     AGENT_STATUSES,
@@ -47,6 +53,7 @@ __all__ = [
     "COST_BASES",
     "DENOMINATORS",
     "LABEL_LAYERS",
+    "LABEL_SLICES",
     "LABEL_STATUSES",
     "LABEL_STATUS_WORDS",
     "LABEL_TIERS",
@@ -58,11 +65,14 @@ __all__ = [
     "ConfidenceInterval",
     "DefaultView",
     "IncomparableMeasuresError",
+    "LabelTierOutsideRowError",
+    "LabelTiersUnstatedError",
     "Measure",
     "MeasureError",
     "MetricRow",
     "MetricTable",
     "MetricTableError",
+    "PooledLabelTiersError",
     "Provenance",
     "SilverInHeadlineError",
     "Subject",
@@ -71,6 +81,7 @@ __all__ = [
     "combined_label_status",
     "comparability_problems",
     "combined_label_tier",
+    "label_slice",
     "load_metric_table",
     "metric_table_canonical_form",
 ]

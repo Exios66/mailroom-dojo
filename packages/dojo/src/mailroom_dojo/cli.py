@@ -10,6 +10,10 @@
     mailroom-dojo fit --check --rows <rows.jsonl> [--registry ...] [--splits ...]
         [--labels-manifest ...] [--out ...]
 
+``mailroom-dojo intake-classifier train|diagnose|disagree`` trains the offline intake classifier,
+scores it on one split and flags where it disagrees with a sorter run
+(:mod:`mailroom_dojo.intake_classifier.command`; issue #79).
+
 Exit status: 0 done (or the fitted file is current), 1 an input moved or the fitted file was
 edited by hand (``--check``), 2 a bad
 input (the message names it). Paths are relative to the working directory. ``--report`` also
@@ -29,6 +33,7 @@ from mailroom_common.hashing import sha256_file
 
 from . import fit as fitting
 from .fit_report import render_report
+from .intake_classifier import command as intake_command
 
 __all__ = ["main"]
 
@@ -54,6 +59,7 @@ def _parser() -> argparse.ArgumentParser:
     command.add_argument("--out", default=DEFAULT_FITTED, help="the fitted file to write or check")
     command.add_argument("--check", action="store_true", help="name moved inputs; write nothing")
     command.add_argument("--report", help="also write the fit report (markdown) here")
+    intake_command.add_parser(commands, DEFAULT_SPLITS)
     return parser
 
 
@@ -117,6 +123,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Run the command line; returns the exit status."""
     arguments = _parser().parse_args(argv)
     try:
+        if arguments.command == "intake-classifier":
+            return intake_command.run(arguments)
         return _fit(arguments)
     except (ConfigError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
