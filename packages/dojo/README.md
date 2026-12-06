@@ -45,6 +45,7 @@ imports nothing from any engine or from `llm_dojo_scoring`.
 | `cli.py` | the `mailroom-dojo` console script: `mailroom-dojo fit` and `fit --check`, and `mailroom-dojo intake-classifier train`, `diagnose` and `disagree`. |
 | `intake_classifier/` | an offline second opinion beside the sorter (issue #79), never a prompt input: `train_classifier` (TF-IDF over the start of each document, softmax regression, one temperature fitted on out-of-fold logits, each fold model building its own vocabulary and IDF; every setting comes from `config/intake-classifier.yaml`, read by `inputs.read_settings`, with no defaults in code; `IntakeClassifier` with `predict`, `to_dict`, `from_dict`, `content_hash`, its out-of-fold accuracy with a Wilson interval the hash of the split files it was trained under, which the checks require to match, and `training_inputs`, the hashes of the documents, settings and split files it was trained from; a model whose labels mix class and `class/subclass` levels is refused, in training too), `diagnose` (accuracy with its Wilson interval, top-k, ECE and top-label Brier, each raw and calibrated, confusions, per-group and per-label scores, labels never trained, with the seen-label support and interval), `disagreement_report` (the classifier's class against a sorter's, paired by document id; the classifier's class is the class holding most of its probability, so a subclass model's sibling subclasses are summed, and its floor is then a ranking threshold, not a calibrated class-level probability; flags at a confidence floor, by default the config's `check.min_confidence`, registered as `policy.intake_cross_check.min_confidence`, and, with labels, errors caught, false alarms and silent misses) and `inputs` (documents and sorter-answer files; training reads `pool` and `calibration`, the checks `dev` only; a documents or sorter file naming a held-out or retired document is refused, whatever `--splits` file is given: the ids the committed runbook-v2 assignments mark `heldout` or retire are refused too, and a run that cannot read those committed files is refused; so is a class name holding `/` (a sorter answer too, never cut to its class), and an id, class or subclass that is not its shape (the shapes admit a subclass value of up to 64 letters, digits, spaces, `_` and `-`, which appears in reports as written: the published Hub values are such values, so check a report before sharing it); each input file is read once and its SHA-256 recorded in the report's `inputs` (`docs`, `settings`, `model_file` for the model file's bytes, `sorter`, `splits` for `--splits` and the retired lists beside it, and `committed_splits` for the committed assignments and their retired lists; a model's `training_inputs` keep only `docs`, `settings` and `splits`; the report's top-level `model` is the model's `content_hash`, the SHA-256 of its canonical JSON), and what the command parses comes from those bytes, copied to a private temporary folder (`diagnose` hashes `--settings` without parsing it); before writing, it hashes the files again and refuses the run if a recorded hash changed, so a change undone before that final comparison is not seen (and cannot have changed what was parsed); `--out` is refused over an input and where a later run would read it as a retired list (a name matching the retired-list pattern beside either assignments file, judged by the name it gives, links included, or the file an existing retired list there resolves to; checked before the inputs are read and again just before the write); the model and reports are written `0600`, a rewrite too). Every `diagnose` and `disagree` report names its label tier, `"labels_tier": "ground_truth"` (the documents file holds published Hub values, ADR-0011). No model call; the model file holds training vocabulary, so it stays out of git. |
 | `labels_interface/` | structural Protocols (`LabelSource`, `ExpectedDocument`, `PresenceExpectation`) meant to match the labels package's shapes (tested with stand-ins; not yet checked against `mailroom_labels`, where `doc_class` and `content_sha256` may be None), `expected_values(...)` (keeps scorable fields only, with each field's status and tier; refuses or flags unverified documents), and `hub_rows.py`, a reference adapter for Hub rows that is meant to move to `mailroom_labels`. |
+| `gold_gate/` | gold gate rounds, step G6 (cells, audit sample, blind packet): `cells.py` builds the round's cell list (`build_cells`, `build_cell_list` with its counts: `dev` only, a held-out or retired document refused, ids checked as tokens, a candidate named by `candidate_hash` and never by its value, already-gold cells left out), `sampler.py` draws the seeded, stratified audit (`draw_audit`, policy from `policy.gold_gate.*` in the threshold registry, `audit_manifest`), `packet.py` writes the blind review packet (`build_packet`, `write_packet`: no source, tier, rank, verdict or queue, person columns empty, written atomically). The round outcome, signing and the import of filled packets are later steps. |
 
 ## The scoring profile
 
@@ -291,6 +292,61 @@ mailroom-dojo fit --check --rows <rows.jsonl> [--labels-manifest <manifest>]   #
 
 The fitted file is written only by the command, never by hand; none is committed until there are
 real calibration rows. Tests call `mailroom_dojo.cli.main(argv)` directly.
+
+## Gold gate rounds: cells, the audit sample and the blind packet
+
+`scripts/gate_round.py` prepares a gold gate round (gold gate plan, step G6; design section 3,
+"Person review, blind"). It draws from the **`dev` split only** and refuses any other split, and
+it refuses every held-out or retired document (`heldout`, `heldout-retired`) at each step: the
+committed split list is read only to refuse them. Its module docstring has the full commands. A
+refused input exits 2 with a one-line message that names files by name only and points at a
+column, key, line or row and its length, never at an input value: every id is checked as a
+token before any message names it. A CSV row with more or fewer cells than its header, a CSV
+field over the csv module's size limit and a JSON line nested too deeply are refused the same
+way. `cells` and `sample` never overwrite: an `--out` (or the sample manifest) that already
+exists, an input included, is refused.
+
+**Inputs, and what the population leaves out.** `--queue` (the rc.19 promotion queue) and
+`--select` (the core-field review queue) take the formats of
+`docs/label-roadmap/2026-12-04/silver_promotion_queue_without_heldout.csv` (on `main` since
+#95) and of the file PR #98 adds (not on `main` yet). The queue applies the promotion-candidate
+rule that is still pending as tracker #25's ruling 1, so the round's population is a guess until
+that ruling and G4 (the staged rc.19 snapshot) land: Hub cells and rc.19 values the queue did not
+promote are not in it.
+
+1. `cells` builds the cell list (JSON Lines, ids and hashes only). With `--select` it keeps that
+   file's `round_eligible == yes` rows in `review_order`; without it, only rows with
+   `selection_status == selected` and `schema_role` `core` or `family_add`. It leaves out the
+   cells a person already decided (`<labels-dir>/decisions.jsonl` rows with
+   `reviewer.model == human`). With `--select`, a selected key whose document is not on `dev` is
+   left out and counted in the digest (`selected but not on dev, left out: N`) and refuses a labels snapshot that the client profile (`--profile`,
+   default `config/clients/mailroom-dataset/profile.yaml`) does not pin under
+   `legacy_gold_reviews` by snapshot id and manifest hash. `candidate_hash` is for integrity, not
+   secrecy: a short value can be guessed.
+2. `sample --seed N` draws the audit. **Pass the cells the round's model review accepted**: the
+   design draws the audit from the accepted cells. Run on the whole cell list before any model
+   review, it is a direct person audit of silver candidates, a departure the owner decides. Per
+   class it takes `max(ceil(audit_rate x N), audit_min_per_class)` cells, capped at the class's
+   cells (raised to the number of owed strata if that is larger). Strata are (subclass, field)
+   pairs; pairs under `audit_stratum_min_cells` pool per field. Every stratum of at least that
+   size gets one cell first, then the rest goes by largest remainder; so another stratum can end
+   below the floor of its quota, and a small pooled stratum can draw 0. An equal deficit goes to
+   the larger stratum, then to the stratum label in sorted order. Within a stratum, cells are
+   ranked by the sha256 of the canonical JSON (sorted keys, no spaces, UTF-8) of
+   `{"document_id": <id>, "field": <field>, "seed": "<seed as decimal text>"}`, ascending: the
+   design's `{doc_id, field, round_seed}` under the workspace's names. It prints the allocation and writes
+   `<out stem>.manifest.json` beside the audit file: seed, split (`dev`), policy, registry hash,
+   the input and audit cell-list hashes and the allocation (per stratum its `subclass` and `field` apart, since an
+   id may hold `/`; `stratum` is only the display label).
+3. `packet` writes `packet.csv` (the values, for a person to fill in: `decision` is `keep`,
+   `correct` or `unsure`) and `manifest.json` (round, seed, split, counts, allowed decisions and
+   hashes), each through a fsynced temporary file, a rename and a folder fsync, the manifest
+   last, while an exclusive `.packet.lock` claims the directory (a second writer is refused; a
+   lock left by a crash refuses the directory until a person removes it). It refuses an output
+   directory inside a git working tree: the packet holds values, so it goes to the project's
+   shared files, never into git. **Open `packet.csv` with every column as text**: a value
+   starting with `=`, `+`, `-` or `@` would otherwise be read by a spreadsheet as a formula.
+   Values are never altered.
 
 ## Tests
 

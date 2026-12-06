@@ -357,3 +357,9 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   merged, the PR is retargeted to `main` and `main` is merged into its branch. The other rows
   were not re-checked in this merge. `make wiki-check` result is in #98's evidence. Then #89
   merged (`78f5dc7`): its row gone too.
+
+## [2026-12-06] lint | #101 merged with main at `94be7f7`
+
+- [[syn-work-in-progress]]: the #101 row kept; rows for pull requests already on `main` (#88,
+  #89, #95, #98, #99, #100) left out of the conflict. The other open rows were not re-checked
+  in this merge. `make wiki-check` result is in #101's evidence.

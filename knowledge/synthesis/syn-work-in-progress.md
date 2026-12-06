@@ -49,7 +49,7 @@ is `git merge-tree` against `main` at `408949e`; #96 merged after that, as `e58e
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| #88 | `claude/project-thread-pr4xng` (`68322a1`; `main` at `80cbf1d` merged in after, in this row's commit) | Dojo: an offline intake classifier, its diagnostics and a sorter cross-check (step 6 of #79) | Its reviews and the owner's merge go-ahead (given); #100, #73, #99, #95, #89 and #98 merged in |
+| #101 | `claude/gold-gate-cells-sampler-packet` | Dojo G6a with the G6d export (#21): `gate_round.py` builds a round's dev-only cell list from the rc.19 queue, draws the seeded, stratified audit sample from the `gold_gate` policy, and writes the blind review packet outside the repository (`mailroom_dojo/gold_gate/`). `main` at `94be7f7` is merged in | The owner's merge go-ahead. Drawing the audit from the whole cell list before model review is a departure the design leaves to the owner |
 | #87 | `cursor/readme-overhaul-f3a6` (`7b96af9`) | `README.md`: what the workspace does today | Conflicts with `main` in `README.md`; carried by this refresh |
 | #86 | `cursor/bundled-signatories-f3a6` (`6e01e29`) | Prompts: read a signature on every record in a bundled filing (`config/prompts/core_v1/corporate_record/`) | Its reviews and the owner's merge go-ahead; merges cleanly |
 | #82 | `cursor/review-feedback-nits-f3a6` (`9dd545b`, stacked on #73) | Governance: refuse an exact repeat in the review-feedback log | #73; conflicts with `main` |
