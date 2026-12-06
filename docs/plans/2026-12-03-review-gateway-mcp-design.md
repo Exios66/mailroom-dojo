@@ -417,7 +417,7 @@ the gateway is its own project. Still open:
 - The desk actions this relies on: claim, release, resolve, case view and the Python export are
   on `main` (D2 and D3, #18). The `export-labels` command with its held-out split filter (D4) and
   the HTTP API with token identity (D5) are not built. The threshold method design and plan are on
-  `main` (merged through #20, `8a54d80`); the registry (`config/thresholds.yaml`) is built in
-  PR #61, which is not merged yet.
+  `main` (merged through #20, `8a54d80`); the registry (`config/thresholds.yaml`) is on `main`
+  since #61 (`b325bb7`).
 - Which MCP features (elicitation, structured output) each client supports today was not checked
   for this draft.
