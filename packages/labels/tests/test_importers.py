@@ -2040,3 +2040,29 @@ def test_a_decision_line_that_carries_a_gate_block_is_rejected(tmp_path: Path) -
     }
     with pytest.raises(ImportRefused):
         review(tmp_path, [gated], [])
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [("group_role", " police_report"), ("matter_id", "M-1 "), ("source_corpus", 7), ("subclass", " email")],
+    ids=["padded_role", "padded_matter", "number_corpus", "padded_subclass"],
+)
+def test_hub_row_whose_name_the_reader_refuses_refuses_the_import(
+    tmp_path: Path, key: str, value: Any
+) -> None:
+    """A routing key, subclass or other name the Hub reader would refuse (a number, a padded
+    string) is never written: otherwise the import succeeds and the label-set gate fails later
+    on the written row. It is listed in ``unparseable_gt_fields`` and the import refused."""
+    raw_key = "expected_subclass" if key == "subclass" else key
+    bad = {
+        **gt_row("D9", "letter", "email", "train", {"sender": "Zed"}, {"sender": "populated"}),
+        raw_key: value,
+    }
+    data = write_dataset(tmp_path / "data", extra=[bad])
+    with pytest.raises(ImportRefused, match="unparseable_gt_fields 1"):
+        hub_build(tmp_path / "hub-x", data)
+    manifest = hub_build(tmp_path / "hub-x", data, allow_rejected=True)
+    assert manifest.source["unparseable_gt_fields"] == [
+        {"document_id": "D9", "reason": f"{key} must be a name or null"}
+    ]
+    assert "D9" not in hub_rows(tmp_path / "hub-x")

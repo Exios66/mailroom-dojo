@@ -270,7 +270,14 @@ is a `legacy_pin_mismatch` error in `mailroom-labels verify`, never 8 gold label
 as near_gold. `derive_review_snapshot.py` stays for new review snapshots, which are v2 and
 silver until a signed gate round.
 
-A committed snapshot is never rewritten in place: `--check` must report it identical. An intended
+A committed snapshot is never rewritten in place: `--check` must report it identical, with one
+known exception. `labels/hub-ccd040f6` is a `mailroom-labels/hub/v1` snapshot, and `import-hub`
+now writes `mailroom-labels/hub/v2` rows with the three routing keys (ADR-0027), so its
+`import-hub ... --check` line above reports `DIFFERS` (exit 1) against the committed v1 files.
+That snapshot is **frozen** like the review snapshot above: it stays as committed and reads
+through the v1-to-v2 upgrade with the routing keys null, so its labels and scores are
+unchanged; the recipe above records how it was built. A rebuild of that revision is written as
+a new v2 snapshot with a new id, as any intended data change is. An intended
 data change is written as a new snapshot (a new `--out labels/<new-id>` and a new id), after which
 the profile, known warnings and reports are pointed at the new snapshot, `mailroom-labels verify`
 runs on the set and `labels_report.py` refreshes the reports; the golden counts in

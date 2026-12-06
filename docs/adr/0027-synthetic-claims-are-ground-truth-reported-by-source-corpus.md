@@ -57,8 +57,9 @@ nothing in this workspace yet tells an attachment from a document that speaks fo
   ruling of its own), so a police report that lacks a claim number never demotes
   `claim_number` from the core.
 - The six subclass tokens the generator emits (`liability`, `workers_comp`, `life`, `travel`,
-  `health_professional`, `health_institutional`) are registered in the scoring profile and the
-  labels profile. Until then each folds onto the unknown label, so two different new lines score
+  `health_professional`, `health_institutional`) are to be registered in the scoring profile and
+  the labels profile by the pull request that does the design's step S4 (planned; neither
+  profile lists them yet). Until then each folds onto the unknown label, so two different new lines score
   as a subclass match. An edit to `scoring.yaml` changes an input hash the field evidence report
   pins and re-versions every lineage, so the registration lands with the first schema round that
   reads synthetic evidence (design, step S4).
