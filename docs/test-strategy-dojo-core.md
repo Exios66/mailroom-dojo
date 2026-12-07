@@ -543,22 +543,35 @@ public writer, in the importer's shape (`decision["stage"]`, `decision["review_c
 
 | Claim | Test |
 |:---|:---|
-| Each outcome rule gives its outcome, cause and utility, in order | `test_outcome_rules_grade_a_document` (14 rows: crash on an error, no final event or an unmapped route; review with its first cause or `unstated`; unscorable below the field minimum, silver not counted on the trusted slice, and before a wrong class; wrong class, unread class; at the bar correct and worth its score; just below it wrong (capability); contract-zeroed and missing extraction wrong (format)) |
-| Nothing outside the scored buckets or the two slices is graded | `test_grade_document_refuses_an_ungraded_bucket_or_slice` |
-| The bars come from the registry file, never from code | `test_bars_are_read_from_the_registry_and_move_the_verdict` (an edited copy moves a 0.6 document from wrong to correct and its utility to 1.2); `test_bars_refuse_a_missing_or_invalid_registry_entry` (a missing weight, a list, a bar above 1, a zero field minimum) |
+| Each outcome rule gives its outcome, cause and utility, in order | `test_outcome_rules_grade_a_document` (15 rows: crash on an error, no final event, a route-less document or an unmapped route; review with its first cause or `unstated`; unscorable below the field minimum, silver not counted on the trusted slice, and before a class mismatch; a wrong or unread class unscorable while the class label tier is unpublished; at the bar correct and worth its score; just below it wrong (capability); contract-zeroed and missing extraction wrong (format)) |
+| A class mismatch is wrong only on its class label tier's slice (owner ruling 2026-12-06, #48) | `test_a_class_mismatch_rests_on_the_class_label_tier` (7 rows: unpublished tier unscorable on both slices; a gold or ground-truth class tier wrong on trusted with the tier stated beside gold fields; silver wrong on silver; each tier unscorable off its slice); `test_a_published_class_label_tier_turns_the_class_check_on` (the tier read at call time through `score.CLASS_LABEL_TIER`, recorded in the report) |
+| Nothing outside the scored buckets, the two slices or the label tiers is graded | `test_grade_document_refuses_an_ungraded_bucket_or_slice` |
+| The route is the highest-`seq` final event's | `test_read_route_reads_the_highest_seq_final_event` |
+| Review causes outside the closed vocabulary never reach a report | `test_review_causes_outside_the_closed_vocabulary_never_reach_the_report` (a name, a host and free text read as `unlisted`, objects dropped, repeats once); `test_the_legacy_cause_vocabulary_is_the_review_causes_dictionary`; `test_route_selectors_refuse_an_ambiguous_or_mutable_shape` |
+| The bars come from the registry file, never from code | `test_bars_are_read_from_the_registry_and_move_the_verdict` (an edited copy moves a 0.6 document from wrong to correct and its utility to 1.2); `test_bars_refuse_a_missing_or_invalid_registry_entry` (a missing weight, a list, a bar above 1, a zero field minimum); `test_bars_refuse_a_non_finite_number_or_a_malformed_provisional_list` |
 | The exact interval is Clopper-Pearson | `test_exact_interval_is_the_clopper_pearson_beta_quantiles` (property, n up to 400, against `scipy.stats.beta`) |
-| A run is graded per slice, never pooled, with hand-computed numbers | `test_a_run_is_graded_per_slice_with_hand_computed_numbers` (eight documents, one per rule; counts and causes per slice, rates, the Wilson upper bound, utility, a class with no scorable archive missing with its reason; a scrubbed cause object never read) |
-| The headline never shows silver; one input, one report | `test_the_headline_never_shows_silver_and_the_report_is_deterministic` |
-| A scorecard of another run, or read with other selectors, is refused | `test_grade_run_refuses_another_runs_scorecard_or_other_selectors` |
+| A run is graded per slice, never pooled, with hand-computed numbers | `test_a_run_is_graded_per_slice_with_hand_computed_numbers` (eight documents; counts and causes per slice, `review_rate` over all eight, rates, the Wilson upper bound, utility, silver rows `interim`, a class with no scorable archive keeping its every-document rows; a scrubbed cause object never read) |
+| Rates over every document need no archive | `test_rates_over_every_document_need_no_scorable_archive` (all reviewed: 0.0 and -0.25; all crashed: 0.0 and -1.0) |
+| The headline never shows silver, not even a missing row; one input, one report | `test_the_headline_never_shows_silver_and_the_report_is_deterministic` |
+| The report hash names its bars and routes; the report pickles | `test_the_report_hash_covers_the_bars_and_the_routes`; `test_the_report_and_its_bars_pickle_and_stay_read_only` |
+| A scorecard of another run or seal, or read with other selectors, is refused | `test_grade_run_refuses_another_runs_scorecard_or_other_selectors` |
 
-Mutations, each restored (one targeted `-k` run each): the bar compared with `<=` (1 failed);
-unscorable checked after the wrong class (1 failed); the quality bar hard-coded (1 failed); a
-correct archive's utility not scaled by its score (1 failed); silver pooled into the trusted
-slice (2 failed); the one-sided level used for both interval sides (1 failed); the headline
-bypassing `view_measures` (1 failed); the selector check removed (1 failed); the last review cause
-taken (1 failed); the wrong-archive rate over every graded document (1 failed); scrubbed cause
-objects kept (1 failed). The v1 and slice-100 r2 reproductions are not tested here: the stored
-runs are not in this repository (`packages/dojo/docs/score-changelog.md`, D6).
+Mutations, each restored, run against a scratch copy of the source with the whole of
+`test_outcome.py` (33 tried, 33 red on the final commit): the bar compared with `<=`; the quality
+bar hard-coded; a correct archive's utility not scaled by its score; silver pooled into the
+trusted slice; the one-sided level used for both interval sides; the headline bypassing
+`view_measures`; the selector check, the seal check or the archive/review overlap check removed;
+the last review cause taken; the wrong-archive rate over every graded document; scrubbed cause
+objects kept; the vocabulary check removed; the lowest-`seq` final event read; the bars, the
+routes or the class tier dropped from the report hash; silver missing rows stating no tier; the
+Wilson bound at z = 1.645; the provisional list emptied; a NaN weight accepted; an unmapped route
+read as an archive; a route-less document not a crash; the output-error bucket not graded; a class
+mismatch wrong while the tier is unknown; an off-slice class tier judging; the tier frozen
+instead of read at call time; the class tier not stated in the tiers; the every-document rows
+needing a scorable archive; `review_rate` over graded documents only; silver status always
+`mixed`; the bars' weights a `MappingProxyType`; the provisional type check removed. The v1 and
+slice-100 r2 reproductions are not tested here: the stored runs are not in this repository
+(`packages/dojo/docs/score-changelog.md`, D6).
 
 ## Running
 

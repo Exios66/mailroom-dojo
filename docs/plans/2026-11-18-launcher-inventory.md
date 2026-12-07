@@ -268,7 +268,7 @@ Grouped by folder, in path order (`api-evals`, `deploy`, `scripts`, `src/mailroo
 | `deploy_env.py` | 210 | SAND-032: render the deploy env a run YAML implies, and diff it vs a shell. *L2* | LAUNCHER | `packages/launcher/src/mailroom_launcher/backends/modal/env.py` | cuts: runbooks (config), specialist_posture (config) |
 | `evidence.py` | 58 | Run identity checks for append-only experiment evidence (no scoring logic). *run identity checks* | RECORD | record verify | cuts: runner (launcher) |
 | `funding.py` | 60 | SAND-032: turn measured unit costs into funding line items. *unit costs -> funding lines* | HANDS TO DOJO | `packages/dojo/src/mailroom_dojo/projections/` (D7) | - |
-| `gate.py` | 412 | Production slice gate: bars, per-document outcome and pooled rates for one finished run. *archive gate* | HANDS TO DOJO | `packages/dojo/src/mailroom_dojo/outcome/archive_gate.py` (D6); bars -> `config/clients/<client>/bars.yaml` | vendored: Dojo:schemas.doc_classes; cuts: paths (launcher) |
+| `gate.py` | 412 | Production slice gate: bars, per-document outcome and pooled rates for one finished run. *archive gate* | HANDS TO DOJO | `packages/dojo/src/mailroom_dojo/outcome/archive_gate.py` (D6); bars -> `config/clients/<client>/bars.yaml` (2026-12-07: replaced by the threshold registry, `config/thresholds.yaml` entries `measures.outcome.*`; threshold method design, decision 5; #50) | vendored: Dojo:schemas.doc_classes; cuts: paths (launcher) |
 | `gate_audit.py` | 141 | Audit-trail check for the production slice gate: every decision links to its trace and archive. | HANDS TO DOJO | `packages/dojo/src/mailroom_dojo/log_health/audit_trail.py` (D7 log health), rebased on record verify | - |
 | `gate_causes.py` | 258 | Cause buckets for the production slice gate: one primary cause per review, wrong archive and crash. *cause codes* | HANDS TO DOJO | `packages/dojo/src/mailroom_dojo/outcome/causes.py` (D6) | vendored: Dojo:schemas.corporate_record_schema, Dojo:schemas.scored_enums; cuts: cuad_scoring (retire) |
 | `gate_compare.py` | 154 | Step-up verdict on the new documents and offline threshold evidence for the production slice gate. | HANDS TO DOJO | `packages/dojo/src/mailroom_dojo/compare/step_up.py` (D7) | cuts: job (launcher) |
@@ -374,7 +374,7 @@ Grouped by folder, in path order (`api-evals`, `deploy`, `scripts`, `src/mailroo
 | `config/decisions/` | 11 | 1,612 | CONFIG | `config/policies/` decision-slot settings (R10) |
 | `config/runbooks/` | 2 | 1,349 | CONFIG / RETIRE | study runbooks retire; keep the format if the `runbook` command stays |
 | `config/experiments/` | 7 | 1,021 | CONFIG | experiment arms = named policy + config (L8) |
-| `config/production/` (`bars.yaml`, slices) | 4 | 1,006 | CONFIG | `config/clients/<client>/bars.yaml` (read by Dojo D6) |
+| `config/production/` (`bars.yaml`, slices) | 4 | 1,006 | CONFIG | `config/clients/<client>/bars.yaml` (read by Dojo D6) (2026-12-07: replaced by the threshold registry, `config/thresholds.yaml` entries `measures.outcome.*`; threshold method design, decision 5; #50) |
 | `config/autoresearch/` (`levers.yaml` 495, studies `mailroom-v1`, `mailroom-v2`, `mock-smoke`) | 8 | 898 | CONFIG | `config/autoresearch/` (L8); `mock-smoke` is the zero-spend proof study |
 | `config/subagents/` | 5 | 317 | RETIRE | harness roster |
 | `config/profiles/` | 9 | 281 | CONFIG | `config/backends/profiles/` (L2) |

@@ -863,19 +863,39 @@ below is a port from that description, not a checked parity. The rules that deci
   ground truth) and once on silver (ADR-0026); the sandbox graded one pooled label set.
 - **Rule order.** Crash (an error final event, no final event, or a route value the selectors
   do not name), then review, then, for an archive: unscorable (fewer labelled fields on the
-  slice than `measures.outcome.min_labelled_fields`), wrong class, below the quality bar,
+  slice than `measures.outcome.min_labelled_fields`), class mismatch, below the quality bar,
   correct. Unscorable comes before the class check so that every correct or wrong verdict rests
   on the slice's labels; the sandbox's own order between the two was not checked.
+- **A class mismatch waits for the class label tier.** By the owner's ruling of 2026-12-06 on
+  #48, results resting on class labels stay missing until the labels package publishes a tier
+  per class label. So an archived document whose predicted class is not its labelled class is
+  `unscorable` with `classification:tier_unknown` while that tier is unpublished, `unscorable`
+  with `classification:tier_off_slice` on a slice its tier does not belong to, and `wrong`
+  (`classification:wrong_class`, its tiers naming the class label's tier) only on that tier's
+  own slice. Unscorable was chosen over wrong and over grading on the fields alone because it
+  is the one bucket that makes no claim: it adds nothing to `wrong_archive_rate` and nothing
+  below the unscorable weight to `document_utility`, and it cannot make a misclassified
+  archive count as correct. The cost: until the tier is published, a run's wrong-archive rate
+  leaves out its misclassified archives (they are counted under their cause). The tier is read
+  at call time through `score_run`'s seam (`mailroom_dojo.runs.score.CLASS_LABEL_TIER`) and
+  recorded in the report (`class_label_tier`), so publishing it turns the check on with no
+  change here. A class match is not checked against the tier.
 - **A route the selectors do not name is a crash** (`mechanism:unmapped_route`), counted and
   visible, never silently an archive or a review.
 - **Cause codes.** `mechanism:` (crashed, no final event, unmapped route), `review:` (the first
-  recorded review cause token, else `unstated`), `labels:too_few_fields`,
+  recorded review cause, else `unstated`), `labels:too_few_fields`,
+  `classification:tier_unknown`, `classification:tier_off_slice`,
   `classification:wrong_class`, and for a below-bar archive `format:contract`,
   `format:no_extraction` or `capability:below_bar` (the old `classify_extraction_failure`:
   format against capability). The sandbox's cause precedence (`gate_causes.py`
   `primary_cause`, mechanism first, with judge, input and per-field-type causes) is not ported:
   the judge and per-field-type causes need the oversight events and the review cause families,
   the follow-up chunk of #50.
+- **Review causes are a closed vocabulary.** The route selectors carry the vocabulary of cause
+  tokens (`LEGACY_ROUTES`: the 30 keys of the dictionaries package's `review_causes`, version
+  2); a recorded cause string outside it is read as `unlisted` (so `review:unlisted`), never
+  copied, and a non-string is dropped. The decision-point composite
+  `decision_point:<slot>:<cause>` is not a key there, so it reads as `unlisted` too.
 - **Utility.** Each outcome's weight is read from the registry (review -0.25, unscorable 0,
   wrong -1, crash -1, as the inventory records `UtilityWeights`); a correct archive earns its
   weight (1.0) times its document score. That scaling is **inferred**, not read: with weight 1
@@ -889,10 +909,23 @@ below is a port from that description, not a checked parity. The rules that deci
   and the sandbox gate printed, so that number keeps its meaning; whether it should become the
   exact bound is an owner question (a table change with its own version bump).
 - **Denominators.** Graded documents are those in a scored bucket of the scorecard (labelled,
-  verified, readable or zeroed); the rest are counted in `not_graded` by bucket. `review_rate`
-  and `correct_archive_rate` divide by the graded documents, `wrong_archive_rate` by the
-  slice's scorable archives (correct plus wrong). A slice with no scorable archive has its label
-  rows missing with the reason, utility included.
+  verified, readable or zeroed); the rest are counted in `not_graded` by bucket.
+  `review_rate` divides by every document of the run, graded or not, as the metric table's
+  inclusion says ("every document of the pool"); a document with no final event or an unmapped
+  route counts as not reviewed, and a per-class row groups documents by labelled class, so an
+  unlabelled document counts in the run's row only. `correct_archive_rate` and
+  `document_utility` divide by the slice's graded documents and are missing only when none of
+  them has a label on the slice (a run that archived nothing still has them: 0.0, and the mean
+  weight); `wrong_archive_rate` and `wrong_archive_upper95` divide by the slice's scorable
+  archives (correct plus wrong) and are missing when there is none.
+- **Label status.** Each label row states the status the scorecard gave the fields it rests on
+  (their `per_field_scores` rows on the slice, combined), plus the class label's status for a
+  class verdict; a silver row whose labels are all interim says `interim`, not `mixed`.
+- **The bars live in the threshold registry.** The quality bar, the scorable-field minimum and
+  the utility weights are registry entries (`config/thresholds.yaml`, `measures.outcome.*`,
+  provisional), which replace the planned `config/clients/<client>/bars.yaml` (threshold
+  method design, decision 5: every decision number lives in one registry; #50 item 1). The
+  older plans that name `bars.yaml` carry a dated note saying so.
 - **Not reproduced here.** The design's proof (v1: 6, 5, 7, 7 and 5, 5, 8, 7, mean utility
   -0.101 and -0.140; slice-100 r2: 40 of 55 wrong archives, 9 of 95 reviews) needs the stored
   run folders, which are not in this repository, and the label snapshot the sandbox scored
