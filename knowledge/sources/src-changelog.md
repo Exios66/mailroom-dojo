@@ -20,7 +20,7 @@ relations:
 
 # Changelog
 
-Repository path: `CHANGELOG.md` (at `e58e3018`).
+Repository path: `CHANGELOG.md` (at `94be7f7b`).
 
 First paragraph: Every notable change to this workspace, newest first. The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), and releases follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (ADR-0024).
 
@@ -37,7 +37,9 @@ First paragraph: Every notable change to this workspace, newest first. The forma
 - [[src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts]] (mentions ADR-0018)
 - [[src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback]] (mentions ADR-0019)
 - [[src-adr-0021-development-staging-main-promotion]] (mentions ADR-0021)
+- [[src-adr-0023-review-feedback-drives-bot-rules-and-project-memory]] (mentions ADR-0023)
 - [[src-adr-0024-semantic-versioning-and-a-changelog]] (mentions ADR-0024)
 - [[src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents]] (mentions ADR-0025)
+- [[src-adr-0026-label-tier-is-a-key-of-each-result]] (mentions ADR-0026)
 - [[src-agents]] (backticked repo path)
 - [[src-claude]] (backticked repo path)

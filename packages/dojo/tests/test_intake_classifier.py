@@ -33,6 +33,7 @@ from mailroom_dojo.intake_classifier import (
     train_classifier,
 )
 from mailroom_dojo.intake_classifier import command as intake_command
+from mailroom_dojo.intake_classifier import model as intake_model
 from mailroom_dojo.intake_classifier.disagreement import class_vote
 from mailroom_dojo.intake_classifier.inputs import (
     Document,
@@ -43,6 +44,7 @@ from mailroom_dojo.intake_classifier.inputs import (
     select,
 )
 from mailroom_dojo.intake_classifier.model import (
+    _fit,
     _fit_temperature,
     _fold_assignment,
     _out_of_fold_logits,
@@ -113,6 +115,24 @@ def test_training_is_deterministic_and_the_model_file_round_trips() -> None:
     assert reread.predict(probe) == first.predict(probe)
 
 
+def test_settings_and_model_are_hashable_and_their_class_weight_cannot_change() -> None:
+    """Regression (#103 review): ``class_weight`` was a dict inside frozen dataclasses, so the
+    settings and the model were unhashable and the weighting could change in place. A mapping
+    given on construction is stored as sorted ``(level, value)`` pairs, a later change to that
+    mapping does not reach them, and the model file still holds a plain ``{level: value}`` map."""
+    given = {"subclass": "balanced", "class": "none"}
+    settings = replace(FAST, class_weight=given)
+    given["class"] = "balanced"
+    assert settings.class_weight == (("class", "none"), ("subclass", "balanced"))
+    assert settings.class_weight_for("class") == "none" and settings.class_weight_for("document") is None
+    with pytest.raises(TypeError):
+        settings.class_weight["class"] = "balanced"  # type: ignore[index]
+    texts, labels = _corpus(30, seed=6)
+    model = train_classifier(texts, labels, settings)
+    assert hash(settings) == hash(replace(settings)) and hash(model) == hash(replace(model))
+    assert model.to_dict()["settings"]["class_weight"] == {"class": "none"}
+
+
 def test_temperature_is_fitted_out_of_fold_so_noise_labels_give_low_confidence() -> None:
     """Labels unrelated to the text: a temperature fitted on in-sample logits would keep the
     model confident; fitted out of fold it must pull confidence towards a coin flip."""
@@ -130,6 +150,15 @@ def test_temperature_is_fitted_out_of_fold_so_noise_labels_give_low_confidence()
     ("change", "message"),
     [
         (lambda d: d.update(schema="other"), "not an intake classifier"),
+        # A model file from before class weights (schema v1, no class_weight) is refused by its
+        # schema, not as malformed settings.
+        (
+            lambda d: (
+                d.update(schema="mailroom-dojo/intake-classifier/v1"),
+                d["settings"].pop("class_weight"),
+            ),
+            "not an intake classifier",
+        ),
         (lambda d: d.update(bias=d["bias"][:-1]), "shapes"),
         (lambda d: d["weights"][0].pop(), "shapes"),
         (lambda d: d.update(labels=[d["labels"][0]] * len(d["labels"])), "distinct"),
@@ -162,9 +191,16 @@ def test_temperature_is_fitted_out_of_fold_so_noise_labels_give_low_confidence()
         # OverflowError, which the command does not catch, so a traceback replaced exit 2.
         (lambda d: d.update(bias=[10**400] * len(d["bias"])), "bias"),
         (lambda d: d["settings"].update(l2=10**400), "l2"),
+        # A model says how it was trained: the class weighting of its own level, one of two values.
+        (lambda d: d["settings"].pop("class_weight"), "settings"),
+        (lambda d: d["settings"].update(class_weight={"class": "licensor"}), "class_weight"),
+        (lambda d: d["settings"].update(class_weight="balanced"), "class_weight"),
+        (lambda d: d["settings"].update(class_weight={"subclass": "none"}), "class_weight"),
+        (lambda d: d["settings"]["class_weight"].update(subclass="none"), "class_weight"),
     ],
     ids=[
         "schema",
+        "schema-v1",
         "bias",
         "weights-row",
         "duplicate-labels",
@@ -188,6 +224,11 @@ def test_temperature_is_fitted_out_of_fold_so_noise_labels_give_low_confidence()
         "labels-two-separators",
         "bias-huge-int",
         "settings-huge-int",
+        "class-weight-missing",
+        "class-weight-unknown-value",
+        "class-weight-not-a-map",
+        "class-weight-other-level",
+        "class-weight-both-levels",
     ],
 )
 def test_refuses_a_model_file_that_does_not_fit(change, message) -> None:
@@ -223,8 +264,19 @@ def test_refuses_a_model_file_that_does_not_fit(change, message) -> None:
             FAST,
             "mix class and subclass",
         ),
+        # The level of the labels picks the class weighting; a level the setting leaves out is
+        # refused, never trained unweighted by default.
+        (*_corpus(30, seed=6), replace(FAST, class_weight={"subclass": "balanced"}), "class level"),
     ],
-    ids=["one-label", "lengths", "too-few", "diverges", "no-finite-temperature", "mixed-levels"],
+    ids=[
+        "one-label",
+        "lengths",
+        "too-few",
+        "diverges",
+        "no-finite-temperature",
+        "mixed-levels",
+        "class-weight-level-unset",
+    ],
 )
 def test_refuses_training_it_cannot_do(texts, labels, settings, message) -> None:
     with pytest.raises(ValueError, match=message) as refused:
@@ -250,7 +302,7 @@ def test_every_fold_holds_documents_so_the_temperature_is_never_fitted_on_zeros(
     for seed in range(12):
         settings = _settings(min_doc_freq=1, steps=50, folds=2, seed=seed, **grid)
         tokens = [tokenize(text, settings.max_chars, settings.min_word_length) for text in texts]
-        logits = _out_of_fold_logits(tokens, np.array([0, 1, 0, 1]), 2, settings)
+        logits = _out_of_fold_logits(tokens, np.array([0, 1, 0, 1]), 2, settings, "none")
         assert np.abs(logits).sum(axis=1).all(), seed  # no document left at zero
         model = train_classifier(texts, labels, settings)
         assert model.temperature > settings.temperatures()[0], seed
@@ -266,19 +318,22 @@ def test_folds_are_a_balanced_sha256_order_of_the_seed_and_index() -> None:
     assert _fold_assignment(10, 3, seed=1).tolist() != first.tolist()
 
 
-def test_a_document_never_shapes_the_features_of_its_own_out_of_fold_score() -> None:
+@pytest.mark.parametrize("class_weight", ["none", "balanced"])
+def test_a_document_never_shapes_the_features_of_its_own_out_of_fold_score(class_weight) -> None:
     """Regression (#88 review): the vocabulary and IDF were built from every training text, so a
     document's own words entered the features its out-of-fold model scored it with. Built per
     fold, a word only that document holds cannot change its out-of-fold logits, and only the
-    documents outside its fold (as dealt by ``_fold_assignment``) shape its score."""
+    documents outside its fold (as dealt by ``_fold_assignment``) shape its score. Balanced class
+    weights too come from the fold's training rows: a held document's own label never moves its
+    fold's weights, so flipping it leaves the fold's logits alone."""
     texts, labels = _corpus(45, seed=3)
     names = sorted(set(labels))
     y = np.array([names.index(label) for label in labels])
     settings = _settings(min_doc_freq=1, steps=100, folds=3)
     tokens = [tokenize(text, settings.max_chars, settings.min_word_length) for text in texts]
-    before = _out_of_fold_logits(tokens, y, len(names), settings)
+    before = _out_of_fold_logits(tokens, y, len(names), settings, class_weight)
     changed = [*tokens[:-1], [*tokens[-1], "zzyzx", "zzyzx", "qwerty"]]  # words in no other document
-    after = _out_of_fold_logits(changed, y, len(names), settings)
+    after = _out_of_fold_logits(changed, y, len(names), settings, class_weight)
     assert np.allclose(after[-1], before[-1])
     # The folds are the ones _fold_assignment deals: flipping the label of a document in the
     # first document's fold leaves its out-of-fold score alone; any other document moves it.
@@ -286,8 +341,99 @@ def test_a_document_never_shapes_the_features_of_its_own_out_of_fold_score() -> 
     for other in range(1, 10):
         flipped = y.copy()
         flipped[other] = (y[other] + 1) % len(names)
-        unchanged = np.allclose(_out_of_fold_logits(tokens, flipped, len(names), settings)[0], before[0])
+        logits = _out_of_fold_logits(tokens, flipped, len(names), settings, class_weight)
+        unchanged = np.allclose(logits[0], before[0])
         assert unchanged == (fold[other] == fold[0]), other
+
+
+def _imbalanced_corpus(level: str) -> tuple[list[str], list[str], list[str]]:
+    """36 contract and 6 correspondence documents (as ``class/x`` labels at the subclass level),
+    and 10 correspondence probes: a minority label for class weights to lift."""
+    rng = random.Random(8)
+    classes = ["contract"] * 36 + ["correspondence"] * 6
+    texts = [_text(doc_class, rng) for doc_class in classes]
+    labels = classes if level == "class" else [f"{doc_class}/x" for doc_class in classes]
+    return texts, labels, [_text("correspondence", rng) for _ in range(10)]
+
+
+def _unweighted_fit(x, y, classes, settings, row_weights):
+    """The gradient descent as it was before class weights (#88): every row counts once, and
+    ``row_weights`` is ignored."""
+    weights = np.zeros((x.shape[1], classes))
+    bias = np.zeros(classes)
+    target = np.eye(classes)[y]
+    for _ in range(settings.steps):
+        gradient = (intake_model._softmax(x @ weights + bias) - target) / len(x)
+        weights -= settings.learning_rate * (x.T @ gradient + settings.l2 * weights)
+        bias -= settings.learning_rate * gradient.sum(axis=0)
+    return weights, bias
+
+
+@pytest.mark.parametrize("level", ["class", "subclass"])
+def test_class_weight_none_trains_bit_for_bit_as_the_unweighted_fit(monkeypatch, level) -> None:
+    """``none`` keeps today's model: on an imbalanced corpus, where balanced weights would move
+    it, training with ``none`` for the labels' level (and ``balanced`` for the other level) gives
+    the same weights, bias, temperature, out-of-fold count and predictions, exactly, as the
+    trainer running the pre-weighting gradient descent in every fit."""
+    texts, labels, probe = _imbalanced_corpus(level)
+    other = "subclass" if level == "class" else "class"
+    settings = replace(FAST, class_weight={level: "none", other: "balanced"})
+    weighted = train_classifier(texts, labels, settings)
+    monkeypatch.setattr(intake_model, "_fit", _unweighted_fit)
+    unweighted = train_classifier(texts, labels, settings)
+    assert weighted == unweighted and weighted.predict(probe) == unweighted.predict(probe)
+    assert dict(weighted.settings.class_weight) == {level: "none"}
+
+
+@pytest.mark.parametrize("level", ["class", "subclass"])
+def test_balanced_class_weight_lifts_the_minority_label_at_the_level_it_is_set_for(level) -> None:
+    """``balanced`` set for the labels' level gives the minority label (6 of 42 documents) a
+    higher bias and a higher raw logit margin on minority probes than ``none`` does, and each
+    model records the weighting it trained with; the other level's value is never used."""
+    texts, labels, probe = _imbalanced_corpus(level)
+    other = "subclass" if level == "class" else "class"
+    minority = labels[-1]
+
+    def lift(scheme: str) -> tuple[float, float]:
+        flipped = "none" if scheme == "balanced" else "balanced"
+        model = train_classifier(texts, labels, replace(FAST, class_weight={level: scheme, other: flipped}))
+        assert dict(model.settings.class_weight) == {level: scheme}
+        j = model.labels.index(minority)
+        logits = model._logits(probe)
+        margin = float((logits[:, j] - np.delete(logits, j, axis=1).max(axis=1)).mean())
+        return model.bias[j], margin
+
+    (bias_none, margin_none), (bias_balanced, margin_balanced) = lift("none"), lift("balanced")
+    assert bias_balanced > bias_none and margin_balanced > margin_none
+
+
+def test_row_weights_follow_the_scikit_learn_formula_and_weigh_as_repeated_rows() -> None:
+    """``n / (k * n_c)`` over the rows given: six rows, labels 0, 0, 0, 0, 1, 2 of four (label 3
+    absent, so k = 3) weigh 6 / (3 * 4) and 6 / (3 * 1); ``none`` is no weights at all, and a
+    balanced fit of a balanced corpus is the unweighted fit (every weight is exactly 1).
+
+    Row weights scale each row's pull in the weight matrix and the bias alike: integer weights
+    fit as the unweighted fit of each row repeated that many times. The weighted gradient divides
+    by the ``n`` rows given and the repeated one by ``sum(w)`` rows, and ``l2`` enters both
+    unscaled, so the two updates are the same step exactly when ``sum(w) == n``: the weights here
+    sum to the 8 rows."""
+    weights = intake_model._row_weights(np.array([0, 0, 0, 0, 1, 2]), 4, "balanced")
+    assert weights is not None and weights.tolist() == [0.5, 0.5, 0.5, 0.5, 2.0, 2.0]
+    assert intake_model._row_weights(np.array([0, 1]), 2, "none") is None
+    x = np.eye(4)
+    y = np.array([0, 1, 0, 1])
+    balanced = _fit(x, y, 2, FAST, intake_model._row_weights(y, 2, "balanced"))
+    assert all(np.array_equal(a, b) for a, b in zip(balanced, _fit(x, y, 2, FAST, None), strict=True))
+    rng = np.random.default_rng(9)
+    x = rng.random((8, 5))
+    y = np.array([0, 1, 2, 0, 1, 2, 0, 1])
+    counts = np.array([3, 1, 0, 2, 1, 1, 0, 0])
+    assert counts.sum() == len(x) and FAST.l2 > 0
+    weighted = _fit(x, y, 3, FAST, counts.astype(float))
+    repeated = _fit(np.repeat(x, counts, axis=0), np.repeat(y, counts), 3, FAST, None)
+    for fitted, expected in zip(weighted, repeated, strict=True):
+        assert np.allclose(fitted, expected, rtol=1e-9, atol=1e-12)
+    assert not np.allclose(weighted[0], _fit(x, y, 3, FAST, None)[0])  # the weights moved the matrix
 
 
 def test_out_of_fold_accuracy_carries_its_wilson_interval_and_count() -> None:
@@ -487,6 +633,23 @@ def _config_with(tmp_path: Path, name: str, change: Callable[[dict], object]) ->
             _config_edit(lambda d: d["training"].update(max_chars=4294967295, min_word_length=4294967295)),
             "min_word_length",
         ),
+        # The class weighting is set per level, both levels, one of two values each.
+        (_config_edit(lambda d: d["training"]["class_weight"].pop("class")), "class_weight"),
+        (_config_edit(lambda d: d["training"]["class_weight"].update(subclass="inverse")), "class_weight"),
+        (_config_edit(lambda d: d["training"]["class_weight"].update(document="none")), "class_weight"),
+        (_config_edit(lambda d: d["training"].update(class_weight="balanced")), "class_weight"),
+        # Regression (#103 CodeAnt): class_weight became a required key, so the config's shape
+        # changed and its schema id moved to v2; a config of the old shape (v1, no class_weight)
+        # is refused by its schema, not read as a v1 file missing a key.
+        (
+            _config_edit(
+                lambda d: (
+                    d.update(schema="mailroom-dojo/intake-classifier-config/v1"),
+                    d["training"].pop("class_weight"),
+                )
+            ),
+            "schema",
+        ),
     ],
     ids=[
         "schema",
@@ -503,6 +666,11 @@ def _config_with(tmp_path: Path, name: str, change: Callable[[dict], object]) ->
         "setting-huge-int",
         "word-longer-than-read",
         "word-over-pattern-limit",
+        "class-weight-missing-level",
+        "class-weight-unknown-value",
+        "class-weight-unknown-level",
+        "class-weight-not-a-map",
+        "old-v1-shape",
     ],
 )
 def test_the_config_refuses_a_missing_unknown_or_bad_value(tmp_path, edit, message) -> None:
@@ -791,7 +959,8 @@ def test_command_trains_diagnoses_and_cross_checks_without_printing_document_tex
     model = _train(tmp_path, docs, splits)
     trained = IntakeClassifier.from_dict(json.loads(model.read_text()))
     assert trained.training_documents == sum(1 for s in assignments.values() if s in {"pool", "calibration"})
-    assert trained.settings == COMMITTED
+    # The committed config trains a class model unweighted, and the model file says so.
+    assert trained.settings == replace(COMMITTED, class_weight={"class": "none"})
     assert json.loads(model.read_text())["training_inputs"] == {
         "docs": sha256_file(docs),
         "settings": sha256_file(CONFIG),
@@ -843,6 +1012,8 @@ def test_command_scores_a_subclass_model_per_subclass_and_cross_checks_by_class(
     docs, splits, assignments = _write_inputs(tmp_path)
     model = _train(tmp_path, docs, splits, level="subclass")
     capsys.readouterr()
+    # The committed config trains a subclass model with balanced weights, and the file says so.
+    assert json.loads(model.read_text())["settings"]["class_weight"] == {"subclass": "balanced"}
     base = ["--model", str(model), "--docs", str(docs), "--splits", str(splits), "--settings", str(CONFIG)]
     assert cli.main(["intake-classifier", "diagnose", *base]) == 0
     diagnosed = json.loads(capsys.readouterr().out)

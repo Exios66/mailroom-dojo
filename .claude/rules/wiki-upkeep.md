@@ -24,7 +24,8 @@ The full workflows are in `knowledge/_meta/SCHEMA.md`.
   sha in `knowledge/_meta/log.md` with `git rev-parse --short origin/main`, run
   `make wiki-check`, and compare `syn-work-in-progress.md` with the open pull requests and
   their head shas as GitHub lists them (the command is in the SCHEMA), never with local
-  refs alone. Repair what is stale or broken and append a `lint` entry to the log (SCHEMA,
+  refs alone. `make docs-sync DOCS_SYNC_ARGS=--github` runs the ingest and work-in-progress
+  comparisons in one go (the `docs-sync` skill, `.claude/skills/docs-sync/SKILL.md`). Repair what is stale or broken and append a `lint` entry to the log (SCHEMA,
   "Keeping the wiki current").
 - **On events:** a pull request opened, merged or closed, a schema version or rollout step
   finished, or a cited doc moved: update the page the SCHEMA's table names for that event,

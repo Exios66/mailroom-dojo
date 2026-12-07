@@ -237,8 +237,21 @@ def test_the_checks_catch_each_violation(tmp_path):
 #: standard-library module a dependency loads itself is not charged to the Dojo: on Python 3.11,
 #: scipy 1.17's ``scipy.special`` imports ``numpy.testing``, whose ``importlib.metadata`` loads
 #: ``email.utils`` and with it ``socket``. A direct ``import socket`` in Dojo source is still
-#: refused by the source scan above, on every Python.
-DEPENDENCY_IMPORTS = ("dateutil.parser", "jellyfish", "numpy", "scipy.optimize", "scipy.special", "yaml")
+#: refused by the source scan above, on every Python. ``mailroom_record`` (read by
+#: ``mailroom_dojo.runs.record_reader`` alone, issue #48) is in the baseline for the same reason:
+#: its own imports load ``pyarrow`` (which loads ``socket`` and ``ssl``), ``sqlite3`` for its index
+#: and ``zstandard``; none of those is charged to the Dojo, and the source scan still refuses a
+#: direct network import in Dojo source.
+DEPENDENCY_IMPORTS = (
+    "dateutil.parser",
+    "jellyfish",
+    "numpy",
+    "scipy.optimize",
+    "scipy.special",
+    "yaml",
+    "pyarrow",
+    "mailroom_record",
+)
 
 
 def test_importing_every_module_loads_nothing_forbidden():
@@ -296,3 +309,86 @@ def test_declared_dependencies_respect_the_direction():
         "mailroom_common",
     }
     assert runtime <= THIRD_PARTY
+
+
+#: The record's write and maintenance surface. The Dojo reads a run and never writes one (issue
+#: #48): no Dojo module may name any of these, whatever object it reaches them through.
+RECORD_WRITE_NAMES = frozenset(
+    {
+        "open_writer",
+        "create_run",
+        "seal_run",
+        "tombstone",
+        "import_sandbox_run",
+        "pack_run",
+        "prune_run",
+        "unpack_run",
+        "Index",
+        "LogWriter",
+        "put",
+        "write_exclusive",
+        "_shared_maintenance_lock",
+        "_maintenance",
+    }
+)
+#: The one Dojo module allowed to import mailroom_record.
+RECORD_READER = "mailroom_dojo/runs/record_reader.py"
+
+
+def record_write_problems(path: Path) -> list[str]:
+    """Every reference to a record write API in one source file, and any import of mailroom_record
+    outside the record reader."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    problems: list[str] = []
+    reader = path == SOURCE_ROOT.parent / RECORD_READER
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and node.id in RECORD_WRITE_NAMES:
+            problems.append(f"names {node.id} (line {node.lineno})")
+        elif isinstance(node, ast.Attribute) and node.attr in RECORD_WRITE_NAMES:
+            problems.append(f"names .{node.attr} (line {node.lineno})")
+        elif isinstance(node, ast.alias) and node.name.split(".")[-1] in RECORD_WRITE_NAMES:
+            problems.append(f"imports {node.name}")
+        modules: list[str] = []
+        if isinstance(node, ast.Import):
+            modules = [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+            modules = [node.module]
+        if not reader and any(module.split(".")[0] == "mailroom_record" for module in modules):
+            problems.append(f"imports mailroom_record outside {RECORD_READER} (line {node.lineno})")
+    return problems
+
+
+@pytest.mark.parametrize("path", SOURCE_FILES, ids=_relative)
+def test_no_module_names_a_record_write_api(path):
+    """The Dojo reads the record, never writes it: no write API is named, and only the record reader
+    imports mailroom_record."""
+    assert record_write_problems(path) == []
+
+
+def test_the_record_write_check_catches_each_reference(tmp_path):
+    """Positive control: a planted module that reaches the write surface every way is caught."""
+    bad = tmp_path / "bad.py"
+    bad.write_text(
+        "from mailroom_record import Index, seal_run\n"
+        "import mailroom_record.log\n"
+        "from mailroom_record.blobs import write_exclusive\n"
+        "from mailroom_record.log import _shared_maintenance_lock\n"
+        "def f(log, blobs, pack):\n"
+        "    log.open_writer('r', 'w').append()\n"
+        "    blobs.put(b'x', 'original')\n"
+        "    pack._maintenance(log.root, 1.0)\n"
+        "    return create_run\n"
+    )
+    joined = "\n".join(record_write_problems(bad))
+    for expected in (
+        "imports Index",
+        "imports seal_run",
+        "names .open_writer",
+        "names .put",
+        "names create_run",
+        "imports write_exclusive",
+        "imports _shared_maintenance_lock",
+        "names ._maintenance",
+        "imports mailroom_record outside",
+    ):
+        assert expected in joined, expected

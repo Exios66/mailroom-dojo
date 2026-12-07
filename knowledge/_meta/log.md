@@ -365,3 +365,16 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
 - [[syn-work-in-progress]]: rows for #88 and #87 gone (#88 merged as `94be7f7`, #87 closed
   unmerged); rows for #101 and #103 added; every open PR's head from GitHub at about 05:40 UTC;
   `git merge-tree` against `94be7f7`: #82 and #101 conflict, the rest merge cleanly.
+
+## [2026-12-06] ingest | main after #100, #73, #99, #95, #89, #98 and #88
+
+- Ref `main` at `94be7f7` (`git fetch origin main`, then `make wiki`, re-run after the hand
+  edits below so the graph exports carry them; a further `make wiki` left `git status --short`
+  empty).
+- `make wiki`: source pages for ADR-0024, the `2026-12-05` field evidence, schema calibration and
+  label EDA reports and the notebooks READMEs (#78, #90, #74); [[pkg-dojo]] lists the
+  `intake_classifier` subpackage (#88).
+- [[syn-work-in-progress]]: rows for #88 (merged) and #87 (closed unmerged) gone; rows for #101,
+  #103 to #108 added; #17, #80 and #86 heads updated, from GitHub at about 08:00 UTC;
+  `git merge-tree` against `94be7f7`: #82 conflicts, the rest merge cleanly. Found by
+  `make docs-sync DOCS_SYNC_ARGS=--github` (12 findings before, on the branch that adds it).

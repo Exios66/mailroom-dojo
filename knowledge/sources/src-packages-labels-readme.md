@@ -2,7 +2,7 @@
 title: mailroom-labels
 type: source
 created: '2026-11-18'
-updated: '2026-12-05'
+updated: '2026-12-06'
 status: draft
 author: llm
 generated: true
@@ -20,7 +20,7 @@ relations:
 
 # mailroom-labels
 
-Repository path: `packages/labels/README.md` (at `e58e3018`).
+Repository path: `packages/labels/README.md` (at `94be7f7b`).
 
 First paragraph: `mailroom_labels`: every label the benchmark scores against, as versioned, hash-checked snapshots that load with no network; the precedence that turns label layers into one effective label per document field; the data-quality gate; and the coverage report. Plan: `docs/plans/2026-11-18-labels-plan.md`. Requirements served: R4, R6, R8, R9.
 
