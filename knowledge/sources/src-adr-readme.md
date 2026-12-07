@@ -2,7 +2,7 @@
 title: Architecture decision records
 type: source
 created: '2026-11-18'
-updated: '2026-12-06'
+updated: '2026-12-07'
 status: draft
 author: llm
 generated: true
@@ -24,7 +24,7 @@ relations:
 
 # Architecture decision records
 
-Repository path: `docs/adr/README.md` (at `94be7f7b`).
+Repository path: `docs/adr/README.md` (at `47e5f17e`).
 
 First paragraph: Each record (ADR) explains one decision behind this workspace. It states the context, the options weighed, the decision and its consequences. 0001 to 0006 cover the `mailroom_record` package, 0007 the shared leaf packages, 0008 the review desk, 0009 to 0012 the design pivots of 2026-12-03 (source of truth, schema lineages, label tiers and the gold gate), 0013 and 0014 the engine (project 5), 0018 and 0019 the specialist prompts built from the core schemas, 0021 the development, staging and...
 
@@ -52,6 +52,8 @@ First paragraph: Each record (ADR) explains one decision behind this workspace. 
 - [[src-adr-0024-semantic-versioning-and-a-changelog]] (markdown link)
 - [[src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents]] (markdown link)
 - [[src-adr-0026-label-tier-is-a-key-of-each-result]] (markdown link)
+- [[src-adr-0027-synthetic-claims-are-ground-truth-reported-by-source-corpus]] (markdown link, mentions ADR-0027)
+- [[src-adr-0028-the-digital-forensics-expert-is-a-toggled-expert]] (markdown link)
 - [[src-changelog]] (backticked repo path)
 - [[src-claude-rules-promotion-flow]] (markdown link)
 - [[src-claude-rules-review-feedback]] (backticked repo path)
@@ -65,6 +67,8 @@ First paragraph: Each record (ADR) explains one decision behind this workspace. 
 - [[src-plans-2026-12-04-agent-development-loop-design]] (backticked repo path)
 - [[src-plans-2026-12-04-mailroom-mcp-gateway-design]] (backticked repo path)
 - [[src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design]] (backticked repo path)
+- [[src-plans-2026-12-06-digital-forensics-expert-design]] (markdown link)
+- [[src-plans-2026-12-06-synthetic-claims-source-design]] (markdown link)
 - [[src-plans-archive-2026-11-18-record-and-store-plan]] (markdown link)
 - [[src-plans-readme]] (backticked repo path)
 - [[src-specs-2026-11-18-lean-rewrite-design]] (backticked repo path, markdown link)

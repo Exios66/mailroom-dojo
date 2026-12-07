@@ -478,8 +478,8 @@ The owner sets, in the service settings:
 - a **read-only `GITHUB_TOKEN`** in the CircleCI project, so the PR check can read PRs
   without rate limits (with the token set, an unreadable PR fails the job; without it, the
   job only warns);
-- the ADR-0021 cutover: `develop` and `staging` created from `main`, `develop` made the
-  default branch, the `hotfix` label, rebase merging off, and a ruleset on `main`,
+- the rest of the ADR-0021 cutover (`develop` and `staging` exist since 2026-12-07, both at
+  `47e5f17`): `develop` made the default branch, the `hotfix` label, rebase merging off, and a ruleset on `main`,
   `staging` and `develop` (pull request required, no force push or deletion, and the CI
   contexts required once they report: `lint`, `no-session-links`, `promotion-path` and the
   `test` matrix; unverified: CircleCI may report one `test` context per Python version, so

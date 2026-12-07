@@ -2,7 +2,7 @@
 title: Core extraction schemas
 type: synthesis
 created: '2026-12-04'
-updated: '2026-12-06'
+updated: '2026-12-07'
 status: draft
 author: llm
 summary: The core and subclass extraction schemas per document class, where each version lives, and the rollout steps still ahead.
@@ -105,7 +105,7 @@ tiers, #53, `abc20b2`), and the MAUD and CUAD build plan (#35, `2b94334`; no tas
 `main` (#61, `b325bb7`), and tasks 2 to 6, the fit on the `calibration` set (#67, `fcb8a0e`); the
 core specialist prompts generated from the v1 cores and field contracts are on `main` (#32,
 `7b5cdef`, ADR-0018 and ADR-0019, `config/prompts/`). The judge band per class and
-subclass (#68, `bb8414b`, registry schema `mailroom.thresholds/v2`) is on `main` too.
+subclass (#68, `bb8414b`, registry schema `mailroom.thresholds/v2`) is on `main` too. Released in v0.1.0 (merge commit `47e5f17`, 2026-12-07): synthetic claims step S1, the Hub layer v2 with `source_corpus`, `group_role` and `matter_id` on the corpus index (#104, `36e9a49`, ADR-0027), step S2, the per-client `document-roles.yaml` and its quality checks (#105, `9ce9d14`), and DFE-1, ADR-0028 and the Digital Forensics Expert design (#109, `14391aa`).
 
 The evidence rules count only `pool`, `calibration` and `dev` since #78 (`463aea1`, the MAUD
 and CUAD plan's Task 0), and the evidence bars are sized on those sets too since #93 (`fbabda0`,

@@ -15,7 +15,7 @@ repo_path: .claude/rules/code-mode.md
 
 # Code mode
 
-Repository path: `.claude/rules/code-mode.md` (at `94be7f7b`).
+Repository path: `.claude/rules/code-mode.md` (at `47e5f17e`).
 
 First paragraph: When a job touches many similar items, write **one script** that loops over them and prints a short digest, instead of many tool calls that each paste raw output into the conversation. Every tool result stays in context for the rest of the session, so twenty `Read`, `Grep` or `Bash` round trips cost far more than one script that returns twenty lines. This applies to the orchestrator and to every subagent; put "use code mode" in briefs for bulk work (not in the `pre-pr-reviewer`'s brief...
 

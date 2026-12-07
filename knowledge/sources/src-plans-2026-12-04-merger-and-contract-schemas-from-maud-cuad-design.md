@@ -15,7 +15,7 @@ repo_path: docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-desi
 
 # Merger and contract schemas built from MAUD and CUAD: design
 
-Repository path: `docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md` (at `94be7f7b`).
+Repository path: `docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md` (at `47e5f17e`).
 
 Status line: approved by the owner (2026-12-04)**, after a builder check
 
