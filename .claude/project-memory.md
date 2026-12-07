@@ -5,7 +5,7 @@ off the code: the owner's standing preferences, rulings and their status, gotcha
 to find the open work. Read it at the start of any task here, alongside the knowledge wiki. It is a memory, not a source of truth: the docs, ADRs, issues and code it
 points to win, so check a line against its source before you act on it.
 
-Last updated: 2026-12-06, at `origin/main` 94be7f7.
+Last updated: 2026-12-06, at `origin/main` 94be7f7 (S2 branch, after its review).
 
 ## Goal
 
@@ -64,11 +64,21 @@ tracker (#25), and feed the results into the core entity extraction schema desig
 | Label tier as a key of each result (owner, 2026-12-05, design consult on #47): a trusted (gold, ground truth) and a silver slice per metric, never pooled; no `_vs_silver` twin rows; headlines, default views and the archive gate read the trusted slice; calibration never on silver; every labelled measure states its tier; label ranking unchanged, overridden values to be flagged in the label data with a silver agreement report (follow-up); evidence-span checks in `score_run` only on request | Decided; on `main` since #89 (`78f5dc7`); the overridden flag is a follow-up | `docs/adr/0026-label-tier-is-a-key-of-each-result.md` |
 | A dedicated changelog under semantic versioning, an automatic release suggestion from a count of changes since the last release, and v0.0.1 as the first pre-release (owner, 2026-12-05) | Settled; ADR-0024 | `CHANGELOG.md`, `config/release/policy.json`, `scripts/suggest_release.py` |
 | Review tiers for agent work (D1 to D5, owner, 2026-12-05): a Sonnet first pass on every code PR and on docs or rule PRs over about 500 lines; `adversarial-reviewer` is the one required Opus review on every PR, fed the first pass's PASS or FAIL per checklist item with its probe (Opus spot-checks one PASS item per PR); raw agent telemetry in the project's private files, recomputable aggregates in the repository; two weeks of measuring before any alarm band; ADR-0022 for D1 and D2 | Decided; not built (rollout A1 to A6 on #70); today's rules still apply until A2 lands | PR #72, `docs/plans/2026-12-04-agent-development-loop-design.md` section 12 |
-| Synthetic claims from `ideal-claims-machine` (owner, 2026-12-06, three rulings asked in the work thread): their labels are ground truth from a dataset of their own; they may feed calibration and schema evidence, always reported by source corpus; packages are their own revision and attachments route as `insurance_claim` by `group_role`, with no role meaning a standalone document (no claim is assumed to carry attachments) | Decided; ADR-0027; step S1 built on `claude/zealous-euler-i86qh0`, S2 to S8 not started | `docs/adr/0027-synthetic-claims-are-ground-truth-reported-by-source-corpus.md`, `docs/plans/2026-12-06-synthetic-claims-source-design.md` |
+| Synthetic claims from `ideal-claims-machine` (owner, 2026-12-06, three rulings asked in the work thread): their labels are ground truth from a dataset of their own; they may feed calibration and schema evidence, always reported by source corpus; packages are their own revision and attachments route as `insurance_claim` by `group_role`, with no role meaning a standalone document (no claim is assumed to carry attachments) | Decided; ADR-0027; step S1 in draft #104 (`claude/zealous-euler-i86qh0`), S2 built on `claude/zealous-euler-i86qh0-s2-document-roles` (stacked on #104); R0 (the header re-pin) and S9 to S11 designed; S3 to S8 not started | `docs/adr/0027-synthetic-claims-are-ground-truth-reported-by-source-corpus.md`, `docs/plans/2026-12-06-synthetic-claims-source-design.md` |
 | Field risk routing (owner, 2026-12-05): the design is approved with the staged, reviewer-minutes-first approach, and every field of the effective condensed schema counts as a key field | Settled; Part A is PR #92, Part B (the offline study) follows; any paid run needs the owner's approval | #91 on #54, `docs/plans/2026-12-05-field-risk-routing-design.md` |
 
 ## Gotchas
 
+- **The pinned Hub text lacks the email headers.** `profile.yaml` pins `ccd040f6`; the Hub
+  branch `correspondence-headers-v9.3` (`cb1e8c98`, untagged) puts the header back on the 1,000
+  emails and changes nothing else but their hashes and token estimates (measured 2026-12-06).
+  Until R0 re-pins it, every correspondence score reads text without sender, recipients or date
+  (synthetic claims design, section 3.8).
+- **The Hub already publishes `source_corpus`, `group_role` and `matter_id`.** 23 emails carry
+  `group_role: correspondence`; the next Hub import through the v2 importer carries them, and
+  `document-roles.yaml` must list every role the Hub uses or the gate fails. Only `verify` and
+  `coverage` (with `--document-roles`) read that file so far; the evidence report, derivation,
+  the EDA and `labels_report.py` load without it and fail on any role until R0, step 0, wires it in.
 - **Any edit to `config/clients/mailroom-dataset/scoring.yaml` re-versions every schema
   lineage.** The field evidence report pins that file's sha256 and every lineage pins the
   report's, so `derive_schemas.py --check` goes stale on all 62 with no field changed (seen

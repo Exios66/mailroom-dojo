@@ -12,7 +12,7 @@ PyPI, where no such package of ours is published.
 ```bash
 .venv/bin/pip install -e packages/record -e "packages/labels[dev]"
 .venv/bin/python -m pytest packages/labels/tests -q
-mailroom-labels verify [--strict] --profile config/clients/<client>/profile.yaml labels/<snapshot>...
+mailroom-labels verify [--strict] [--document-roles config/clients/<client>/document-roles.yaml] --profile config/clients/<client>/profile.yaml labels/<snapshot>...
 mailroom-labels coverage --profile ... --json-out c.json --md-out c.md labels/<snapshot>...
 mailroom-labels import-hub|import-interim|import-near-gold|import-review --out labels/<snapshot> ... [--check]
 mailroom-labels import-subclass-corrections --out labels/<snapshot> --source-file ... --source-path ... \
@@ -37,10 +37,11 @@ profile errors exit 2. The importers read parquet, so they need the `import` ext
 | `errors.py` | Typed errors: `ManifestMissing`, `ManifestMismatch` (with `kind`), `UnknownSnapshotSchema`, `CorruptLine` (file and line), `DuplicateSnapshot`, `ProfileError`, `ConfigError` (label sets and other client config files, every problem listed) |
 | `profile.py` | `ClientProfile` and `load_profile`: classes, fields, Dojo field types, vocabularies, precedence, tiers (`tier_of`) |
 | `snapshot.py` | `write_snapshot`, `build_manifest`, `load_snapshot` (verifies before reading), `load_snapshot_set`, `snapshot_refs`, `label_snapshot_ids`; `LabelSnapshot.rows()` streams the raw native rows |
+| `document_roles.py` | `load_document_roles`, `DocumentRoles`: what each `group_role` token of a class means (claim-level, attachment or package; no role reads as claim-level), from the client's `document-roles.yaml` (ADR-0027) |
 | `labelset.py` | `load_label_set`, `LabelSet`, `QualityGateFailed`: the set-level surface a scorer uses; `load_label_set_names` and `label_set_directories` read the client's named sets (`label-sets.yaml`) |
 | `layers.py` | Readers for the five native snapshot kinds (`hub`, `interim`, `near_gold`, `review`, `staged`), read-time upgrades (review v1 to v2, hub v1 to v2) and the gate-only gold rule |
 | `resolve.py` | `resolve`: the precedence, staleness and scorability rules; a reviewed subclass correction that fits the index (`layers.corrected_subclasses`) is the document's subclass, and a label made for it is not stale |
-| `quality.py` | `check`, `check_dirs`, `verify`: typed findings for every data-quality check |
+| `quality.py` | `check`, `check_dirs`, `verify`: typed findings for every data-quality check, with the client's document roles when given (`unknown_group_role`, `package_beside_its_documents`) |
 | `findings.py` | Finding kinds and their severities |
 | `coverage.py` | Scorable documents and fields per class, by status, rank and tier; JSON and Markdown |
 | `evidence.py` | `field_evidence`, `evidence_from_files`, `render_evidence_markdown`: per profile field, labelled and valued documents per set and tier, dominant and within-subclass shares (pooled counts leave out the sets named by `pooled_exclude_sets`, which count only per set), scope from the scoring profile (verified documents of a named label set only) |

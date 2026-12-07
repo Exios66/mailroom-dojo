@@ -35,6 +35,13 @@ Every notable change to this workspace, newest first. The format follows
   the new lines' subclasses, splits by matter).
   ([#104](https://github.com/Exios66/mailroom-dojo/pull/104))
 - **dojo:** `score_run` scores a whole sealed run from the record into a frozen, hashed scorecard: the run is verified and read up to its last seal only, the stage contract leaves broken documents out (counted per rule) and refuses a run that fails a run-scope rule, every document lands in one counted bucket, and trusted and silver rows are never pooled (#48, [#106](https://github.com/Exios66/mailroom-dojo/pull/106)).
+- **labels:** Documents route by their role in a claim file: the client's
+  `document-roles.yaml` says which roles speak for the claim, which are attachments and which
+  are packages, and `verify --document-roles` fails a role the file does not list (never read
+  as claim-level) and a package beside the documents it repeats. A document with no role reads
+  as before. The design adds the email-header re-pin of the Hub, the larger synthetic corpus
+  and the correspondence swap.
+  ([#105](https://github.com/Exios66/mailroom-dojo/pull/105))
 - **dojo:** An offline intake classifier beside the sorter (issue #79): `mailroom-dojo
   intake-classifier train|diagnose|disagree` trains a small TF-IDF classifier on `pool` and
   `calibration`, reports its diagnostics on `dev`, and flags documents where its class

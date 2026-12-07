@@ -114,8 +114,8 @@ def test_a_file_changed_after_the_gate_raises_the_documented_error(
 
     dirs = standard_set(tmp_path)
 
-    def gate_then_tamper(directories, prof):
-        result = real_check_dirs(directories, prof)
+    def gate_then_tamper(directories, prof, *rest):
+        result = real_check_dirs(directories, prof, *rest)
         target = tmp_path / "near_gold-test" / "rows.jsonl"
         target.write_bytes(target.read_bytes().replace(b"near_gold", b"near_g0ld", 1))
         return result
@@ -165,8 +165,8 @@ def test_a_manifest_replaced_after_the_gate_raises_the_documented_error(
     dirs = standard_set(tmp_path)
     target = tmp_path / "near_gold-test"
 
-    def gate_then_replace_manifest(directories, prof):
-        result = real_check_dirs(directories, prof)
+    def gate_then_replace_manifest(directories, prof, *rest):
+        result = real_check_dirs(directories, prof, *rest)
         rehash_manifest(target, lambda m: m["source"].update(note="swapped after the gate"))
         return result
 
@@ -300,3 +300,40 @@ def test_frozenset_fields_dump_in_sorted_order_whatever_the_hash_seed(tmp_path: 
     doc_line, profile_line = dumps.pop().splitlines()
     assert json.loads(doc_line)["scorable_fields"] == [f"field_{i:02d}" for i in range(24)]
     assert json.loads(profile_line)["scorable_statuses"] == ["gold", "hub", "interim", "near_gold", "staged"]
+
+
+def test_label_set_routes_a_claim_file_by_role_and_refuses_a_package_beside_it(tmp_path: Path) -> None:
+    """With the client's roles, a claim file of a form and its attachment loads as one matter;
+    the same set with the matter's package in it fails the gate (packages are their own
+    revision, ADR-0027)."""
+    from mailroom_labels.document_roles import parse_document_roles
+    from mailroom_labels.layers import CURRENT_LAYER_SCHEMA
+
+    roles = parse_document_roles(
+        {
+            "schema": "mailroom-labels/document-roles/v1",
+            "classes": {
+                "letter": {"claim_level": ["form"], "attachment": ["enclosure"], "package": ["bundle"]}
+            },
+        }
+    )
+
+    def routed(sid: str, members: list[tuple[str, str]]) -> Path:
+        rows = [
+            {
+                **hub_row(doc, fields={}),
+                "source_corpus": "example/generator",
+                "group_role": role,
+                "matter_id": "M-7",
+            }
+            for doc, role in members
+        ]
+        return make_snapshot(tmp_path, "hub", rows, snapshot_id=sid, layer_schema=CURRENT_LAYER_SCHEMA["hub"])
+
+    claim_file = routed("hub-claim", [("D7", "form"), ("D8", "enclosure")])
+    loaded = load_label_set([*standard_set(tmp_path), claim_file], profile(), roles=roles)
+    assert loaded.document("D7") is not None and loaded.document("D8") is not None
+    package = routed("hub-package", [("D9", "bundle")])
+    with pytest.raises(QualityGateFailed) as caught:
+        load_label_set([*standard_set(tmp_path), claim_file, package], profile(), roles=roles)
+    assert [f.kind for f in caught.value.report.findings] == ["package_beside_its_documents"]
