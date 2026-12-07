@@ -6,7 +6,7 @@ each design and plan names its records on a **Decision records** line under its 
 record names its design on a **Design** line (`docs/adr/README.md`, "Links between records and
 designs"). Documents that no longer guide any work are in `archive/` (below).
 
-Last updated: 2026-12-06.
+Last updated: 2026-12-07.
 
 ## Current designs (newest first)
 
@@ -65,6 +65,7 @@ overrides one:
 | `2026-12-03-threshold-method-plan.md` | `common`, `dojo` | [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md), [ADR-0012](../adr/0012-the-gold-gate-and-the-labeling-benchmark.md) |
 | `2026-12-02-engine-plan.md` | `engine` (E1 scaffold built in PR #16; E0 to E10) | [ADR-0013](../adr/0013-the-policy-file-is-the-graph.md), [ADR-0014](../adr/0014-no-patch-layer.md) |
 | `2026-12-02-launcher-operator-tools-plan.md` | `launcher` (planned, project 6) | [ADR-0025](../adr/0025-one-command-surface-for-the-launcher-cli-tui-and-agents.md) |
+| `2026-12-07-first-production-release-plan.md` | none (the release: `staging` to `main` as `v0.1.0`, then the rest of the cutover) | [ADR-0021](../adr/0021-development-staging-main-promotion.md), [ADR-0024](../adr/0024-semantic-versioning-and-a-changelog.md) |
 | `2026-11-18-workspace-port-inventory.md` | reference inventory for the engine and launcher chunks (the workspace port design wins where they differ) | none |
 | `2026-11-18-launcher-inventory.md` | reference inventory for the launcher chunks (the workspace port design wins where they differ) | none |
 | `2026-11-18-dojo-scoring-port-inventory.md` | reference inventory for the Dojo scoring core plan, which names it its technical reference | none |
