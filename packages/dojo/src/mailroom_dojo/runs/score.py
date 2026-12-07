@@ -58,8 +58,9 @@ from ..classification.labels import ClassLabelSet
 from ..classification.metrics import accuracy, macro_prf
 from ..field_scoring import ScoringSchema, score_extraction
 from ..labels_interface import ExpectedDocument, LabelSource, expected_values
-from ..measures import Measure, MetricTable, Subject, combined_label_status, label_slice
+from ..measures import ConfidenceInterval, Measure, MetricTable, Subject, combined_label_status, label_slice
 from ..profile import ScoringProfile
+from ..statistics import wilson_ci
 from ..values.summation import compensated_sum
 from .contracts_gate import ContractPolicy, check_contract_policy, gate_run
 from .errors import EvidenceCheckUnavailable, PinMismatchError, ScoreRunRefused
@@ -257,10 +258,22 @@ def _classification_rows(
                     label_status=_CLASS_STATUS[class_tier],
                     method=metric,
                     label_tiers=frozenset({class_tier}),
+                    ci=_wilson(value, len(pairs)) if metric == "accuracy" else None,
                 )
             table.check(measure)
             rows.append(ScoreRow(metric=metric, slice=slice_, measure=measure, backend=backend))
     return rows
+
+
+def _wilson(rate: float, n: int) -> ConfidenceInterval | None:
+    """The 95% Wilson interval of a rate over ``n`` documents (bounds rounded outward, 4 places).
+
+    Accuracy is a rate, so it carries one; ``f1_macro`` is not a proportion and carries none.
+    """
+    interval = wilson_ci(rate, n)
+    if interval is None:
+        return None
+    return ConfidenceInterval(low=interval.lo, high=interval.hi, level=0.95, method="wilson")
 
 
 def _class_reader(profile: ScoringProfile) -> Callable[[str], str | None]:
@@ -441,6 +454,7 @@ def score_run(
         evidence_checked=False,
         unverified_policy=unverified,
         dojo_version=_dojo_version(),
+        outcome_selectors=selectors.to_dict(),
     )
     return Scorecard(
         provenance=provenance,

@@ -14,7 +14,9 @@ separate passes over the files, so bytes changed in between would be read unveri
 reader closes that window for what it scores by checking what it reads, from the same bytes:
 
 - ``run.json`` is read once; the header is parsed from those bytes and ``run_hash`` is their
-  sha256 (a header that no longer parses, or names another run, is ``corrupt_run_header``);
+  sha256 (a header that no longer parses, or names another run, is ``corrupt_run_header``), and
+  the closed rule is applied to that header again (a ``service_period`` run is never closed, so
+  it is refused as unsealed);
 - the sealed documents' events are read as stored lines (``EventLog.iter_stored``), and each
   line's hash is recomputed (``mailroom_record.models.event_hash``) and compared with its
   stored ``hash`` (``bad_hash``) before it is validated (``invalid_event``); each document's
@@ -25,8 +27,10 @@ reader closes that window for what it scores by checking what it reads, from the
 
 Each refusal is a :class:`~.errors.RunDamagedError` naming the record's own problem kind, so
 together with the seal's head hash the prefix scored is the prefix the seal commits. What
-stays open: the seal files are read once after verification and not re-checked against their
-own hash here, and a blob is checked against its hash by ``BlobStore.get`` when it is read.
+stays open: the seal files are read once after verification and not re-checked here, so a seal
+file replaced in that window by another well-formed seal is trusted (its heads and its hash);
+closing that needs ``verify_run`` to return the seal it verified, a change to the record's API.
+A blob is checked against its hash by ``BlobStore.get`` when it is read.
 
 Read only: this module calls ``verify_run``, ``EventLog.iter_stored``, ``EventLog.run_dir``,
 ``Event.from_stored``, ``Run.from_stored``, ``event_hash``, ``list_seals`` and
@@ -141,6 +145,13 @@ def open_sealed_run(log: EventLog, blobs: BlobStore, run_id: str) -> StoredSeale
     notes = dict(sorted(Counter(problem.kind for problem in report.problems if not problem.fails).items()))
     run_bytes = (Path(log.run_dir(run_id)) / "run.json").read_bytes()
     header = _parse_header(run_id, run_bytes)
+    if header.kind == "service_period":
+        # verify's ``closed`` came from its own read of the header; the rule is applied again to the
+        # header scored, so a run.json rewritten as a service period run is not scored as closed.
+        raise UnsealedRunError(
+            f"run {run_id!r} is not closed (its header names a service period run); "
+            "only a sealed run is scored"
+        )
     seals = list_seals(log, run_id)
     # The seal verify checked last: a seal written after verification is not read.
     verified = [seal for seal in seals if seal.n == report.seals_checked - 1]

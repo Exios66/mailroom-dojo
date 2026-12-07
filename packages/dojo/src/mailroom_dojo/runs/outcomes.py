@@ -68,6 +68,27 @@ class OutcomeSelectors:
     class_key: str
     run_doc_ids: tuple[str, ...]
 
+    def __post_init__(self) -> None:
+        """Refuse a sequence that is not a tuple of strings, so a selector value stays immutable."""
+        for name in ("final_nodes", "final_kinds", "error_kinds", "run_doc_ids"):
+            value = getattr(self, name)
+            if not isinstance(value, tuple) or not all(isinstance(item, str) for item in value):
+                raise TypeError(f"OutcomeSelectors.{name} must be a tuple of strings")
+        for name in ("extraction_role", "class_key"):
+            if not isinstance(getattr(self, name), str):
+                raise TypeError(f"OutcomeSelectors.{name} must be a string")
+
+    def to_dict(self) -> dict[str, Any]:
+        """A plain dict for the scorecard's provenance."""
+        return {
+            "final_nodes": list(self.final_nodes),
+            "final_kinds": list(self.final_kinds),
+            "error_kinds": list(self.error_kinds),
+            "extraction_role": self.extraction_role,
+            "class_key": self.class_key,
+            "run_doc_ids": list(self.run_doc_ids),
+        }
+
 
 #: The record importer's shape for a sandbox run (``mailroom_record.importer.sandbox_run``).
 LEGACY_SELECTORS = OutcomeSelectors(

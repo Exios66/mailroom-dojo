@@ -479,16 +479,24 @@ importer's shape, and scores it with the legacy stage contract v2. No model call
 | Every refusal is named | `test_score_run_refuses_by_name`: unsealed, tampered byte, pruned, snapshot, manifest and contract pins, contract pinned but absent, unverified under `refuse`, placeholder schema, `check_evidence`, contract `refuse`, vocabulary missing, duplicate label content hash |
 | Only the sealed prefix is scored | `test_events_appended_after_the_seal_do_not_change_the_scorecard`: an all-wrong item event after the seal changes no byte; the reader notes one unsealed event |
 | The Dojo writes nothing to the record | `test_scoring_writes_nothing_to_the_store` (every file's path, size and sha256 unchanged) and `test_boundaries.py::test_no_module_names_a_record_write_api` (no write API named; only `runs/record_reader.py` imports `mailroom_record`), with a planted positive control |
-| One input, one byte string; every input is hashed | `test_label_order_does_not_change_the_scorecard_bytes`; `test_each_input_is_in_the_inputs_hash` (profile, metric table, snapshot) |
+| One input, one byte string; every input is hashed | `test_label_order_does_not_change_the_scorecard_bytes`; `test_each_input_is_in_the_inputs_hash` (profile, metric table, snapshot, outcome selectors) |
 | A failed run-scope error rule refuses the run under either policy (#96) | `test_a_failed_run_scope_error_rule_refuses_the_run_under_either_policy` (an empty run fails `S0.run_has_documents`; mutation: the `run_errors` refusal skipped, both cases red) |
 | Every document is in exactly one bucket | `test_every_document_lands_in_exactly_one_bucket` (eight documents, one per bucket; zero buckets score 0); `test_document_counts_refuse_buckets_that_do_not_sum_to_the_run` |
 | The class-tier decision is one constant | `test_class_rows_are_computed_once_the_class_label_tier_is_set`: accuracy 0.6667, F1 0.8 on the trusted slice |
+| Accuracy carries its interval | `test_the_accuracy_row_carries_its_wilson_interval`: 2/3 over n 3, 95% Wilson [0.2076, 0.9386] |
+| A header rewritten after verification cannot reopen the run | `test_a_run_turned_into_a_service_period_after_verification_is_refused` (`UnsealedRunError`) |
+| The outcome selectors stay immutable | `test_outcome_selectors_refuse_a_mutable_sequence`: a list in any of the four sequences is a `TypeError` |
 
 Mutations, each restored (one targeted test per row, `-n 0`): slices pooled; the prefix ignores
 the seal; integrity failures not excluded; the headline shows silver; the snapshot pin skipped;
 an unsealed run accepted; damage accepted; the profile left out of `inputs_hash`; the bucket sum
 unchecked; an unreadable output scored; class pairs read the true class; the reader writes a file
 to the store; the reader names `.put`. Each turned its test red (1 failed).
+
+Mutations after the #106 review fixes, each restored (`-k` on the named test): the status-less field
+falls back to `mixed`; the reader's header closed re-check removed; the provenance records
+`LEGACY_SELECTORS` instead of the selectors passed; accuracy drops its interval (each 1 failed); the
+selectors accept a list (4 failed).
 
 ## Running
 

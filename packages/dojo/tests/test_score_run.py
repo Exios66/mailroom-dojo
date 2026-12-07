@@ -32,6 +32,7 @@ from mailroom_dojo.measures import load_metric_table
 from mailroom_dojo.profile import load_scoring_profile
 from mailroom_dojo.runs import (
     DOCUMENT_BUCKETS,
+    LEGACY_SELECTORS,
     ContractRunRefused,
     DocumentCounts,
     EvidenceCheckUnavailable,
@@ -624,6 +625,10 @@ def _other_table():
         ),
         pytest.param(lambda: {"table": _other_table()}, id="metric-table"),
         pytest.param(
+            lambda: {"selectors": replace(LEGACY_SELECTORS, run_doc_ids=("_run", "_batch"))},
+            id="outcome-selectors",
+        ),
+        pytest.param(
             lambda: {
                 "labels": replace(base_labels(), snapshot_id="snapshot-2"),
                 "pins": RunPins("snapshot-2"),
@@ -633,7 +638,9 @@ def _other_table():
     ],
 )
 def test_each_input_is_in_the_inputs_hash(tmp_path, change):
-    """Changing the profile, the metric table or the label snapshot changes ``inputs_hash``."""
+    """Changing the profile, the metric table, the label snapshot or the outcome selectors changes
+    ``inputs_hash``. Regression (#106 review): the selectors decide which events, blobs and class
+    decisions are scored, but were left out of the provenance, so two rules shared one hash."""
     store = build_run(tmp_path, [A, B, C])
     base = score(store)
     overrides = change()
@@ -715,6 +722,24 @@ def test_class_rows_are_computed_once_the_class_label_tier_is_set(tmp_path, monk
     assert value(card, "accuracy", "trusted") == 0.6667
     assert value(card, "f1_macro", "trusted") == 0.8
     assert value(card, "accuracy", "silver") is None
+
+
+def test_the_accuracy_row_carries_its_wilson_interval(tmp_path, monkeypatch):
+    """Regression (#106 review): a reported rate carries its sample size and its interval
+    (``.codeant/review.json``, scoring-changes-are-listed). Accuracy 2/3 over n=3 has the 95% Wilson
+    interval [0.2076, 0.9386], bounds rounded outward (``statistics.wilson_ci``)."""
+    import mailroom_dojo.runs.score as score_module
+
+    monkeypatch.setattr(score_module, "CLASS_LABEL_TIER", "ground_truth")
+    card = score(build_run(tmp_path, [A, B, replace(C, doc_type="letter")]))
+    measure = card.row("accuracy", "trusted").measure
+    assert measure.n == 3 and measure.ci is not None
+    assert (measure.ci.low, measure.ci.high, measure.ci.level, measure.ci.method) == (
+        0.2076,
+        0.9386,
+        0.95,
+        "wilson",
+    )
 
 
 def test_scorecard_mappings_cannot_be_changed_after_hashing(tmp_path):
@@ -894,6 +919,40 @@ def test_the_run_hash_is_of_the_bytes_the_header_was_read_from(tmp_path, monkeyp
     run = open_sealed_run(store.log, store.blobs, RUN_ID)
     stored = record_canonical_json(run.header.model_dump(mode="json"))
     assert run.run_hash == hashlib.sha256(stored).hexdigest()
+
+
+def test_a_run_turned_into_a_service_period_after_verification_is_refused(tmp_path, monkeypatch):
+    """Regression (#106 review): ``closed`` comes from the header verification read, so a ``run.json``
+    rewritten after it as a ``service_period`` run (never closed) with the same run id was scored.
+    The reader now applies the closed rule to the header it parsed from the bytes it hashes."""
+    import mailroom_dojo.runs.record_reader as reader
+
+    store = build_run(tmp_path, [A, B, C])
+    real_verify = reader.verify_run
+    run_json = store.root / "runs" / RUN_ID / "run.json"
+
+    def verify_then_reopen(log, blobs, run_id):
+        report = real_verify(log, blobs, run_id)
+        raw = json.loads(run_json.read_bytes())
+        raw["kind"] = "service_period"
+        run_json.write_bytes(record_canonical_json(raw))
+        return report
+
+    monkeypatch.setattr(reader, "verify_run", verify_then_reopen)
+    with pytest.raises(UnsealedRunError):
+        open_sealed_run(store.log, store.blobs, RUN_ID)
+
+
+@pytest.mark.parametrize(
+    "field_",
+    ["final_nodes", "final_kinds", "error_kinds", "run_doc_ids"],
+)
+def test_outcome_selectors_refuse_a_mutable_sequence(field_):
+    """Regression (#106 review): ``OutcomeSelectors`` is frozen, but a list passed as one of its
+    sequences stayed mutable, so a module-level selector value could change after it was hashed.
+    Each sequence must be a tuple of strings."""
+    with pytest.raises(TypeError):
+        replace(LEGACY_SELECTORS, **{field_: list(getattr(LEGACY_SELECTORS, field_))})
 
 
 def test_contract_policy_tuple_matches_the_policy_type():

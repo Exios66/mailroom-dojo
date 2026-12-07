@@ -224,9 +224,11 @@ class ScorecardProvenance:
     evidence_checked: bool
     unverified_policy: str
     dojo_version: str
+    outcome_selectors: Mapping[str, Any]
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "contract", _freeze(self.contract))
+        object.__setattr__(self, "outcome_selectors", _freeze(self.outcome_selectors))
 
     def to_dict(self) -> dict[str, Any]:
         """A plain dict for JSON output."""
@@ -243,6 +245,7 @@ class ScorecardProvenance:
             "evidence_checked": self.evidence_checked,
             "unverified_policy": self.unverified_policy,
             "dojo_version": self.dojo_version,
+            "outcome_selectors": _thaw(self.outcome_selectors),
         }
 
 
