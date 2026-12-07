@@ -357,3 +357,39 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   merged, the PR is retargeted to `main` and `main` is merged into its branch. The other rows
   were not re-checked in this merge. `make wiki-check` result is in #98's evidence. Then #89
   merged (`78f5dc7`): its row gone too.
+
+## [2026-12-06] lint | open pull requests refreshed from GitHub at `94be7f7`
+
+- Regular check: the last ingest is at `e58e301`; `origin/main` is at `94be7f7` (#100, #73,
+  #99, #95, #89, #98 and #88 merged since), so the next ingest is due; not run in this branch.
+- [[syn-work-in-progress]]: rows for #88 and #87 gone (#88 merged as `94be7f7`, #87 closed
+  unmerged); rows for #101 and #103 added; every open PR's head from GitHub at about 05:40 UTC;
+  `git merge-tree` against `94be7f7`: #82 and #101 conflict, the rest merge cleanly.
+
+## [2026-12-06] ingest | main after #100, #73, #99, #95, #89, #98 and #88
+
+- Ref `main` at `94be7f7` (`git fetch origin main`, then `make wiki`, re-run after the hand
+  edits below so the graph exports carry them; a further `make wiki` left `git status --short`
+  empty).
+- `make wiki`: source pages for ADR-0024, the `2026-12-05` field evidence, schema calibration and
+  label EDA reports and the notebooks READMEs (#78, #90, #74); [[pkg-dojo]] lists the
+  `intake_classifier` subpackage (#88).
+- [[syn-work-in-progress]]: rows for #88 (merged) and #87 (closed unmerged) gone; rows for #101,
+  #103 to #108 added; #17, #80 and #86 heads updated, from GitHub at about 08:00 UTC;
+  `git merge-tree` against `94be7f7`: #82 conflicts, the rest merge cleanly. Found by
+  `make docs-sync DOCS_SYNC_ARGS=--github` (12 findings before, on the branch that adds it).
+
+## [2026-12-07] lint | open pull requests and the new `staging` branch
+
+- [[syn-work-in-progress]]: `staging` cut from `main` at `94be7f7`; nine pull requests
+  squash-merged into it (#107, #86, #103, #106 with #110, #108, #104, #105, #109, and #111
+  carrying #80), so their rows moved to a new section, "On `staging`, not on `main` yet"; open
+  rows left for #101, #82, #80 and #17, heads from GitHub. The generated pages still describe
+  `main` at `94be7f7`; the next ingest is due once `staging` reaches `main`.
+
+## [2026-12-07] lint | #113 opened; the v0.1.0 cut
+
+- [[syn-work-in-progress]]: row added for #113 (draft, base `main`), #112 added to the
+  "On `staging`" list; heads from GitHub at about 05:45 UTC. Found by
+  `make docs-sync DOCS_SYNC_ARGS=--github` (2 findings: #112's changelog line, #113's row).
+  The generated pages still describe `main` at `94be7f7`.

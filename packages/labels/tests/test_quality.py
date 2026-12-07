@@ -26,6 +26,7 @@ from labels_testkit import (
     staged_row,
     standard_set,
 )
+from mailroom_labels.document_roles import parse_document_roles
 from mailroom_labels.findings import SEVERITY
 from mailroom_labels.layers import CURRENT_LAYER_SCHEMA, corpus_index, read_layers
 from mailroom_labels.quality import check, check_dirs, value_matches_type, verify
@@ -97,6 +98,34 @@ def truth_flag(root: Path) -> list[Path]:
 
 
 Case = tuple[str, Callable[[Path], list[Path]], set[tuple]]
+
+#: The document roles every case is checked with: a role of each group for the ``letter`` class.
+#: The clean set has no roles (standalone documents), so these find nothing there.
+TEST_ROLES = parse_document_roles(
+    {
+        "schema": "mailroom-labels/document-roles/v1",
+        "classes": {"letter": {"claim_level": ["form"], "attachment": ["enclosure"], "package": ["bundle"]}},
+    }
+)
+
+
+def routed(root: Path, rows: list[tuple[str, ...]]) -> list[Path]:
+    """A hub/v2 snapshot of new letters, each ``(document_id, group_role, matter_id)``, with
+    an optional fourth item for the source corpus (``example/generator`` when left out)."""
+    hub_rows = [
+        {
+            **hub_row(row[0], fields={}),
+            "source_corpus": row[3] if len(row) > 3 else "example/generator",
+            "group_role": row[1],
+            "matter_id": row[2],
+        }
+        for row in rows
+    ]
+    return [
+        make_snapshot(
+            root, "hub", hub_rows, snapshot_id="hub-routed", layer_schema=CURRENT_LAYER_SCHEMA["hub"]
+        )
+    ]
 
 
 def _correction(doc: str, subclass: str = "memo", hub_subclass: str = "email") -> dict[str, object]:
@@ -328,6 +357,16 @@ CASES: list[Case] = [
         ],
         {("duplicate_label", "D4", "recipient")},
     ),
+    (
+        "unknown_group_role",
+        lambda r: routed(r, [("D7", "mystery", "M-7"), ("D8", "form", "M-7")]),
+        {("unknown_group_role", "D7", None)},
+    ),
+    (
+        "package_beside_its_documents",
+        lambda r: routed(r, [("D7", "bundle", "M-7"), ("D8", "enclosure", "M-7"), ("D9", "bundle", "M-9")]),
+        {("package_beside_its_documents", "D7", None)},
+    ),
 ]
 
 
@@ -370,7 +409,17 @@ EXPECTED_SEVERITY = {
     "unknown_field": "error",
     "type_mismatch": "error",
     "vocabulary_violation": "error",
+    "unknown_group_role": "error",
+    "package_beside_its_documents": "error",
 }
+
+
+def test_a_matter_belongs_to_its_source_corpus(tmp_path: Path) -> None:
+    """Two corpora may reuse a matter id: a package beside a document of another corpus with the
+    same id is not beside its own documents (review of S2)."""
+    rows = [("D7", "bundle", "M-7", "example/generator"), ("D8", "form", "M-7", "example/hub")]
+    report, _ = check_dirs([*standard_set(tmp_path), *routed(tmp_path, rows)], profile(), TEST_ROLES)
+    assert report.findings == ()
 
 
 def test_severity_table_matches_the_gate_contract() -> None:
@@ -381,7 +430,7 @@ def test_severity_table_matches_the_gate_contract() -> None:
 def test_failure_state_is_reported_and_neighbours_still_load(tmp_path: Path, name, build, expected) -> None:
     prof = profile()
     base = standard_set(tmp_path)
-    report, loaded = check_dirs([*base, *build(tmp_path)], prof)
+    report, loaded = check_dirs([*base, *build(tmp_path)], prof, TEST_ROLES)
     assert {(f.kind, f.doc, f.field) for f in report.findings} == expected
     assert all(f.severity == EXPECTED_SEVERITY[f.kind] for f in report.findings)
     assert all(f.detail or f.location for f in report.findings)

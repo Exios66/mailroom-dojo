@@ -6,12 +6,14 @@ each design and plan names its records on a **Decision records** line under its 
 record names its design on a **Design** line (`docs/adr/README.md`, "Links between records and
 designs"). Documents that no longer guide any work are in `archive/` (below).
 
-Last updated: 2026-12-05.
+Last updated: 2026-12-07.
 
 ## Current designs (newest first)
 
 | Design | Status | Decides | Records |
 |:--|:--|:--|:--|
+| `2026-12-06-synthetic-claims-source-design.md` | **Draft**, for the owner's review; rulings taken 2026-12-06 (ADR-0027); step S1 (Hub layer v2) built with it, S2 to S8 not started; trackers #21, #25, #52 | How the `ideal-claims-machine` synthetic claims enter as a second source of insurance ground truth: provenance on the corpus index, document roles (attachments, packages; no role means standalone), the new lines' subclasses, splits by matter, results by source corpus | [ADR-0027](../adr/0027-synthetic-claims-are-ground-truth-reported-by-source-corpus.md) |
+| `2026-12-06-digital-forensics-expert-design.md` | **Draft**, for the owner's review; step DFE-1 (this design and ADR-0028), DFE-2 to DFE-6 not started; trackers #21, #25, #52 | The Digital Forensics Expert as a toggled expert, off by default: attachment triage by document role, archive packages, the `other` bin, idle panning; the overlay and `scope()`, the `out_of_scope_expert_off` bucket in `score_run`, the generator's role tokens beyond `document-roles.yaml` | [ADR-0028](../adr/0028-the-digital-forensics-expert-is-a-toggled-expert.md) |
 | `2026-12-05-field-risk-routing-design.md` | **Approved** 2026-12-05; plan `2026-12-05-field-risk-routing-plan.md` (Parts A and B detailed, Part C after the study); Part A (AURC in the Dojo) built on its branch, issue #91; Part B not started | A per-field risk score from signals a run already records (after arXiv 2606.24420), offered to the existing fits as a second score `field_risk`; routing-quality measures (AURC) in the Dojo; a desk view ordered by field risk to cut reviewer minutes; a paid agreement call only if the evidence asks | none yet |
 | `2026-12-04-agent-development-loop-design.md` | **Draft**; owner decisions D1 to D5 taken 2026-12-05; nothing built; tracker #70 | The plan, build and review loop for the agents that develop this repository (not the production pipeline): hand-off cards, a finding taxonomy, a Sonnet first pass under the required Opus review, reviewer lessons ledgers, telemetry and a process graph; rollout A1 to A6 | none yet (ADR-0022 proposed in its section 12) |
 | `2026-12-04-judge-band-per-class-design.md` | Proposed 2026-12-04, not yet approved; built on its branch with the fit (#67); the as-built notes are in `2026-12-03-threshold-method-plan.md` | A two-sided judge band per class and subclass, pooled only within a class, the judge's quality bar and false-alarm rate; extends the threshold method design for `fitted.route.judge_band` | [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md); no record of its own yet |
@@ -63,6 +65,7 @@ overrides one:
 | `2026-12-03-threshold-method-plan.md` | `common`, `dojo` | [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md), [ADR-0012](../adr/0012-the-gold-gate-and-the-labeling-benchmark.md) |
 | `2026-12-02-engine-plan.md` | `engine` (E1 scaffold built in PR #16; E0 to E10) | [ADR-0013](../adr/0013-the-policy-file-is-the-graph.md), [ADR-0014](../adr/0014-no-patch-layer.md) |
 | `2026-12-02-launcher-operator-tools-plan.md` | `launcher` (planned, project 6) | [ADR-0025](../adr/0025-one-command-surface-for-the-launcher-cli-tui-and-agents.md) |
+| `2026-12-07-first-production-release-plan.md` | none (the release: `staging` to `main` as `v0.1.0`, then the rest of the cutover) | [ADR-0021](../adr/0021-development-staging-main-promotion.md), [ADR-0024](../adr/0024-semantic-versioning-and-a-changelog.md) |
 | `2026-11-18-workspace-port-inventory.md` | reference inventory for the engine and launcher chunks (the workspace port design wins where they differ) | none |
 | `2026-11-18-launcher-inventory.md` | reference inventory for the launcher chunks (the workspace port design wins where they differ) | none |
 | `2026-11-18-dojo-scoring-port-inventory.md` | reference inventory for the Dojo scoring core plan, which names it its technical reference | none |

@@ -24,7 +24,10 @@ replication bar, and its plan, the owner's answers); tracker #21 (the bars rulin
 - **Gold comes only from a signed gold gate round** (ADR-0011, ADR-0012), with one pinned
   exception: the 8 pre-gate human desk decisions in the review snapshot the client profile
   pins under `legacy_gold_reviews` read as gold with `basis: legacy_human` (gold gate
-  design, section 2; `labels/README.md`). Ground truth is the published Hub value.
+  design, section 2; `labels/README.md`). Ground truth is the published Hub value, and the
+  published value of a synthetic dataset imported as a `hub` snapshot of its own (ADR-0027,
+  owner ruling 2026-12-06): synthetic labels may feed fits and evidence, but every score,
+  count and fit input is reported by source corpus, never pooled into a headline.
   Everything else is silver (ADR-0011): rc.19, interim, near-gold, model-only reviews and a
   person's review outside a gate. An owner review cell outside a round falls under that last
   item, and so (inferred, not stated in the ADR) do agreeing model labels.

@@ -15,7 +15,7 @@ repo_path: docs/notebooks/README.md
 
 # Notebooks
 
-Repository path: `docs/notebooks/README.md` (at `e58e3018`).
+Repository path: `docs/notebooks/README.md` (at `94be7f7b`).
 
 First paragraph: Jupyter notebooks that explore the committed data of this workspace. Each lives in its own folder with a README. The analysis code they run lives in a tested package module, never in the notebook: a notebook only loads, calls and renders.
 

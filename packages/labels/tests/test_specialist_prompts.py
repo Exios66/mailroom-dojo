@@ -466,3 +466,26 @@ def test_list_field_prompt_does_not_ask_for_null_where_its_field_says_empty_list
     for prompt in with_lists:
         null_rule = next(line for line in prompt.text.splitlines() if line.startswith("- Answer null"))
         assert "empty list" in null_rule, prompt.file
+
+
+def test_a_bundled_filing_reads_every_record_s_signature_and_nothing_else_beyond_the_first(
+    built: PromptSet,
+) -> None:
+    """Regression (PR #76, PR #86 review): the corporate role said a bundled filing is read from
+    its first record, so a signature on a later record was left out. Every other value still
+    comes from the first record (the jurisdiction and date contracts say so), only an execution
+    signature on a later record counts, and only the Secretary of State's certifying signature
+    and a notary acknowledgment are excluded, so an officer's own certificate keeps its signer."""
+    corporate = [p for p in built.prompts if p.file.startswith("corporate_record/")]
+    assert corporate
+    for prompt in corporate:
+        role = prompt.text.splitlines()[0]
+        assert "is read from its first record, except that a signature" in role, prompt.file
+        assert "execution block of any record in the bundle" in role, prompt.file
+        # The phrases above still match if the exclusion is flipped to "is an execution
+        # signature". The whole clause has to stay an exclusion (PR #86 review).
+        assert (
+            "a Secretary of State's certifying signature or a notary acknowledgment "
+            "is not an execution signature"
+        ) in role, prompt.file
+        assert "not a certifying signature" not in role, prompt.file

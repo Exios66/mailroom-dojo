@@ -26,8 +26,40 @@ Every notable change to this workspace, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-07
+
+The first release to reach main through staging (ADR-0021). It adds whole-run scoring from
+the record, the label tier as a key of each result, the offline intake classifier, AURC in
+the threshold fit, the rc.19 silver review lists, the first synthetic claims routing steps,
+run-scope stage contracts, and the docs-sync and review-feedback tooling.
+
 ### Added
 
+- **docs:** The plan for this first production release: cut v0.1.0 on `staging`, promote
+  `staging` to `main` gated on the merged result, tag the merge commit, then finish the
+  ADR-0021 cutover; it lists the owner settings that block it, among them `main`'s
+  linear-history rule, which would refuse the promotion's merge commit.
+  ([#114](https://github.com/Exios66/mailroom-dojo/pull/114))
+- **labels:** The Hub snapshot keeps each document's source corpus, its role in a claim file
+  and its matter (`hub/v2`; a v1 snapshot reads with all three empty), the first step for the
+  synthetic insurance claims of `ideal-claims-machine`, which ADR-0027 makes ground truth
+  reported by source corpus; the design plans the rest (attachments by role, packages apart,
+  the new lines' subclasses, splits by matter).
+  ([#104](https://github.com/Exios66/mailroom-dojo/pull/104))
+- **dojo:** `score_run` scores a whole sealed run from the record into a frozen, hashed scorecard: the run is verified and read up to its last seal only, the stage contract leaves broken documents out (counted per rule) and refuses a run that fails a run-scope rule, every document lands in one counted bucket, and trusted and silver rows are never pooled (#48, [#106](https://github.com/Exios66/mailroom-dojo/pull/106)).
+- **labels:** Documents route by their role in a claim file: the client's
+  `document-roles.yaml` says which roles speak for the claim, which are attachments and which
+  are packages, and `verify --document-roles` fails a role the file does not list (never read
+  as claim-level) and a package beside the documents it repeats. A document with no role reads
+  as before. The design adds the email-header re-pin of the Hub, the larger synthetic corpus
+  and the correspondence swap.
+  ([#105](https://github.com/Exios66/mailroom-dojo/pull/105))
+- **docs:** ADR-0028 (proposed) and its design: a Digital Forensics Expert that triages claim
+  attachments by role, builds archive packages and owns a client-declared `other` class. It is
+  a toggle, off by default: with it off a run counts and scores the same documents with the
+  same values, and `other` documents are counted apart as out of scope. It adds to ADR-0027's
+  scoring and never changes it.
+  ([#109](https://github.com/Exios66/mailroom-dojo/pull/109))
 - **dojo:** An offline intake classifier beside the sorter (issue #79): `mailroom-dojo
   intake-classifier train|diagnose|disagree` trains a small TF-IDF classifier on `pool` and
   `calibration`, reports its diagnostics on `dev`, and flags documents where its class
@@ -58,9 +90,28 @@ Every notable change to this workspace, newest first. The format follows
   candidates and existing gold, held-out never counted and no label value. 901 candidates are
   eligible for the first gold gate rounds, on six provisional fields in `dev`.
   ([#98](https://github.com/Exios66/mailroom-dojo/pull/98))
+- **governance:** `make docs-sync` and the `docs-sync` skill keep the knowledge wiki,
+  `CHANGELOG.md` and facts repeated across the docs in step: one run reports a stale wiki
+  ingest, work-in-progress rows for merged pull requests (with `--github`, also for closed and
+  newly opened ones and moved heads), merged pull requests the changelog misses, broken version
+  links, `#PR` placeholders and every fact in `config/docs-sync/claims.json` that disagrees with
+  its source. `--fix` repairs the claims and the changelog; wiki findings are repaired by hand.
+  `cut-release` moves `[Unreleased]` under a new version. Every build holds the claims and the
+  changelog's section order and version links; placeholders and coverage are checked on demand.
+  ([#108](https://github.com/Exios66/mailroom-dojo/pull/108))
 
 ### Changed
 
+- **docs:** The knowledge wiki's work-in-progress page lists the pull requests that are on
+  `staging` but not on `main` yet, and the changelog gains the missing line for #111.
+  ([#112](https://github.com/Exios66/mailroom-dojo/pull/112))
+- **dojo:** The intake classifier's subclass model now trains with class-balanced weights,
+  set per level in `config/intake-classifier.yaml` (`class_weight`: subclass `balanced`, class
+  `none`, which trains exactly as before), so rare subclasses pull as hard as common ones; each
+  model file records its weighting; the model file schema is now `mailroom-dojo/intake-classifier/v2`,
+  so a model file from before this change is refused by its schema and must be retrained;
+  the config's schema is now `mailroom-dojo/intake-classifier-config/v2`, since `class_weight`
+  is a required key. ([#103](https://github.com/Exios66/mailroom-dojo/pull/103))
 - **docs:** The README now says what the workspace runs today, which commands exist and which
   packages are still a scaffold, with a reading map; the knowledge wiki is re-ingested and its
   work-in-progress, schema, Dojo and overview pages are current with `main`
@@ -76,6 +127,18 @@ Every notable change to this workspace, newest first. The format follows
   (ADR-0026). ([#89](https://github.com/Exios66/mailroom-dojo/pull/89))
 
 ### Fixed
+
+- **prompts:** The corporate-records prompts read an execution signature on every record in a
+  bundled filing, not only the first record; every other value still comes from the first
+  record, and a Secretary of State's certifying signature or a notary acknowledgment does not
+  count as one. ([#86](https://github.com/Exios66/mailroom-dojo/pull/86))
+- **ci:** The release-suggest job skips its suggestion when fetching the version tags fails,
+  instead of counting from whatever stale tags the checkout holds, which could suggest a release
+  from the wrong baseline (carries #80). ([#111](https://github.com/Exios66/mailroom-dojo/pull/111))
+- **governance:** The guard tests' fake `grep` and `curl` now start on the test's own Python
+  instead of the `python3` found on `PATH`. On CircleCI that `python3` is a pyenv shim that runs
+  `grep` itself, so the fake `grep` called itself without end and the `lint` job timed out on
+  every pull request. ([#107](https://github.com/Exios66/mailroom-dojo/pull/107))
 
 - **labels:** The resolver's random-input invariant test no longer fails now and then on a
   cell the Hub labels twice (a `hub` and a `hub:absent` row) where the winning gold or
@@ -250,5 +313,6 @@ specialist prompts, and the rules, CI and wiki that hold the work together.
 - **labels:** The evidence counts pool only the pool, calibration and dev splits; held-out
   documents no longer leak into them. ([#78](https://github.com/Exios66/mailroom-dojo/pull/78))
 
-[Unreleased]: https://github.com/Exios66/mailroom-dojo/compare/v0.0.1...HEAD
+[Unreleased]: https://github.com/Exios66/mailroom-dojo/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Exios66/mailroom-dojo/releases/tag/v0.1.0
 [0.0.1]: https://github.com/Exios66/mailroom-dojo/releases/tag/v0.0.1
