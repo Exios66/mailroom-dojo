@@ -2,7 +2,7 @@
 title: Project memory
 type: source
 created: '2026-12-05'
-updated: '2026-12-05'
+updated: '2026-12-06'
 status: draft
 author: llm
 generated: true
@@ -15,7 +15,7 @@ repo_path: .claude/project-memory.md
 
 # Project memory
 
-Repository path: `.claude/project-memory.md` (at `e58e3018`).
+Repository path: `.claude/project-memory.md` (at `94be7f7b`).
 
 First paragraph: A running catalog of what agents working in this repository need to know and cannot read off the code: the owner's standing preferences, rulings and their status, gotchas, and where to find the open work. Read it at the start of any task here, alongside the knowledge wiki. It is a memory, not a source of truth: the docs, ADRs, issues and code it points to win, so check a line against its source before you act on it.
 
@@ -28,6 +28,7 @@ First paragraph: A running catalog of what agents working in this repository nee
 - [[src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback]] (mentions ADR-0019)
 - [[src-adr-0021-development-staging-main-promotion]] (mentions ADR-0021)
 - [[src-adr-0024-semantic-versioning-and-a-changelog]] (mentions ADR-0024)
+- [[src-adr-0026-label-tier-is-a-key-of-each-result]] (backticked repo path)
 - [[src-adr-readme]] (backticked repo path)
 - [[src-agents]] (backticked repo path)
 - [[src-changelog]] (backticked repo path)

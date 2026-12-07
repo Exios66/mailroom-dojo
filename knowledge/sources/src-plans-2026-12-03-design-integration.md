@@ -20,7 +20,7 @@ relations:
 
 # Design integration: the engine go, the core extraction schema and the threshold method
 
-Repository path: `docs/plans/2026-12-03-design-integration.md` (at `e58e3018`).
+Repository path: `docs/plans/2026-12-03-design-integration.md` (at `94be7f7b`).
 
 Status line: every call of section 7 is decided by the owner (Q2, Q3, Q9 and Q10 on
 

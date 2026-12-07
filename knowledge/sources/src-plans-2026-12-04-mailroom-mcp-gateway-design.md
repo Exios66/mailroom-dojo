@@ -44,7 +44,7 @@ relations:
 
 # Mailroom MCP gateway: pipeline, scoring and archive integration, and stage contracts
 
-Repository path: `docs/plans/2026-12-04-mailroom-mcp-gateway-design.md` (at `e58e3018`).
+Repository path: `docs/plans/2026-12-04-mailroom-mcp-gateway-design.md` (at `94be7f7b`).
 
 Status line: draft**; the owner settled scope, checker placement, the first lineage and the read-time policy on 2026-12-04 (below)
 
@@ -67,6 +67,7 @@ First paragraph: Date: 2026-12-04. Status: **draft**; the owner settled scope, c
 - [[src-adr-0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring]] (mentions ADR-0009)
 - [[src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass]] (mentions ADR-0010)
 - [[src-adr-0011-label-tiers-gold-ground-truth-silver]] (mentions ADR-0011)
+- [[src-adr-0026-label-tier-is-a-key-of-each-result]] (markdown link, mentions ADR-0026)
 - [[src-agents]] (backticked repo path)
 - [[src-claude-rules-label-work]] (backticked repo path)
 - [[src-labels-readme]] (backticked repo path)
