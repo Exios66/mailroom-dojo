@@ -1,8 +1,8 @@
 {
   "stats": {
     "nodes": 207,
-    "edges": 1918,
-    "communities": 7,
+    "edges": 1917,
+    "communities": 6,
     "dangling": 0,
     "relations_total": 191,
     "relations_inferred_or_ambiguous": 35
@@ -14,7 +14,7 @@
       "subtype": null,
       "title": "config/clients/mailroom-dataset",
       "status": "draft",
-      "community": 0
+      "community": 1
     },
     {
       "id": "cfg-contracts",
@@ -22,7 +22,7 @@
       "subtype": null,
       "title": "config/contracts",
       "status": "draft",
-      "community": 5
+      "community": 4
     },
     {
       "id": "cfg-docs-sync",
@@ -30,7 +30,7 @@
       "subtype": null,
       "title": "config/docs-sync",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "cfg-prompts",
@@ -38,7 +38,7 @@
       "subtype": null,
       "title": "config/prompts",
       "status": "draft",
-      "community": 0
+      "community": 1
     },
     {
       "id": "cfg-release",
@@ -46,7 +46,7 @@
       "subtype": null,
       "title": "config/release",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "cfg-review",
@@ -54,7 +54,7 @@
       "subtype": null,
       "title": "config/review",
       "status": "draft",
-      "community": 3
+      "community": 0
     },
     {
       "id": "labels-gold-review-2026-11-18-r2",
@@ -62,7 +62,7 @@
       "subtype": null,
       "title": "labels/gold-review-2026-11-18-r2",
       "status": "draft",
-      "community": 4
+      "community": 1
     },
     {
       "id": "labels-hub-ccd040f6",
@@ -70,7 +70,7 @@
       "subtype": null,
       "title": "labels/hub-ccd040f6",
       "status": "draft",
-      "community": 4
+      "community": 1
     },
     {
       "id": "labels-interim-2026-11-01",
@@ -78,7 +78,7 @@
       "subtype": null,
       "title": "labels/interim-2026-11-01",
       "status": "draft",
-      "community": 4
+      "community": 1
     },
     {
       "id": "labels-near-gold-2026-11-17",
@@ -86,7 +86,7 @@
       "subtype": null,
       "title": "labels/near-gold-2026-11-17",
       "status": "draft",
-      "community": 4
+      "community": 1
     },
     {
       "id": "labels-near-gold-2026-11-30-r4",
@@ -94,7 +94,7 @@
       "subtype": null,
       "title": "labels/near-gold-2026-11-30-r4",
       "status": "draft",
-      "community": 4
+      "community": 1
     },
     {
       "id": "labels-subclass-corrections-df4dfd1",
@@ -102,7 +102,7 @@
       "subtype": null,
       "title": "labels/subclass-corrections-df4dfd1",
       "status": "draft",
-      "community": 4
+      "community": 1
     },
     {
       "id": "pkg-common",
@@ -110,7 +110,7 @@
       "subtype": null,
       "title": "mailroom_common (packages/common)",
       "status": "draft",
-      "community": 0
+      "community": 4
     },
     {
       "id": "pkg-desk",
@@ -118,7 +118,7 @@
       "subtype": null,
       "title": "mailroom_desk (packages/desk)",
       "status": "draft",
-      "community": 3
+      "community": 0
     },
     {
       "id": "pkg-dictionaries",
@@ -126,7 +126,7 @@
       "subtype": null,
       "title": "mailroom_dictionaries (packages/dictionaries)",
       "status": "draft",
-      "community": 5
+      "community": 4
     },
     {
       "id": "pkg-dojo",
@@ -134,7 +134,7 @@
       "subtype": null,
       "title": "mailroom_dojo (packages/dojo)",
       "status": "draft",
-      "community": 0
+      "community": 1
     },
     {
       "id": "pkg-engine",
@@ -150,7 +150,7 @@
       "subtype": null,
       "title": "mailroom_labels (packages/labels)",
       "status": "draft",
-      "community": 0
+      "community": 1
     },
     {
       "id": "pkg-record",
@@ -158,7 +158,7 @@
       "subtype": null,
       "title": "mailroom_record (packages/record)",
       "status": "draft",
-      "community": 3
+      "community": 0
     },
     {
       "id": "planned-launcher",
@@ -254,7 +254,7 @@
       "subtype": null,
       "title": "ADR-0001: The event log is the only source of truth",
       "status": "draft",
-      "community": 3
+      "community": 0
     },
     {
       "id": "src-adr-0002-per-document-hash-chains-and-chained-seals",
@@ -262,7 +262,7 @@
       "subtype": null,
       "title": "ADR-0002: One hash chain per document, committed by chained seals",
       "status": "draft",
-      "community": 3
+      "community": 0
     },
     {
       "id": "src-adr-0003-content-addressed-blobs-with-tombstones",
@@ -270,7 +270,7 @@
       "subtype": null,
       "title": "ADR-0003: Content-addressed blobs with tombstones",
       "status": "draft",
-      "community": 3
+      "community": 0
     },
     {
       "id": "src-adr-0004-storage-formats",
@@ -278,7 +278,7 @@
       "subtype": null,
       "title": "ADR-0004: JSONL segments, Parquet at seal, SQLite index, DuckDB for analysis",
       "status": "draft",
-      "community": 3
+      "community": 0
     },
     {
       "id": "src-adr-0005-schema-versions-and-read-time-upgrades",
@@ -286,7 +286,7 @@
       "subtype": null,
       "title": "ADR-0005: Schema versions and read-time upgrades",
       "status": "draft",
-      "community": 3
+      "community": 0
     },
     {
       "id": "src-adr-0006-importing-sandbox-runs",
@@ -294,7 +294,7 @@
       "subtype": null,
       "title": "ADR-0006: Importing sandbox run folders",
       "status": "draft",
-      "community": 3
+      "community": 0
     },
     {
       "id": "src-adr-0007-shared-leaf-packages",
@@ -302,7 +302,7 @@
       "subtype": null,
       "title": "ADR-0007: Shared leaf packages: `common` and `dictionaries`",
       "status": "draft",
-      "community": 5
+      "community": 4
     },
     {
       "id": "src-adr-0008-review-desk-is-event-sourced-on-the-record",
@@ -310,7 +310,7 @@
       "subtype": null,
       "title": "ADR-0008: The review desk is event-sourced on the run record",
       "status": "draft",
-      "community": 3
+      "community": 0
     },
     {
       "id": "src-adr-0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring",
@@ -318,7 +318,7 @@
       "subtype": null,
       "title": "ADR-0009: This workspace is the source of truth for extraction schemas and scoring alignment",
       "status": "draft",
-      "community": 4
+      "community": 1
     },
     {
       "id": "src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass",
@@ -326,7 +326,7 @@
       "subtype": null,
       "title": "ADR-0010: A core schema per class and a derived schema per subclass, each in its own lineage",
       "status": "draft",
-      "community": 4
+      "community": 1
     },
     {
       "id": "src-adr-0011-label-tiers-gold-ground-truth-silver",
@@ -334,7 +334,7 @@
       "subtype": null,
       "title": "ADR-0011: Labels carry a tier: gold, ground truth or silver; rc.19 is a staged layer above the Hub",
       "status": "draft",
-      "community": 4
+      "community": 1
     },
     {
       "id": "src-adr-0012-the-gold-gate-and-the-labeling-benchmark",
@@ -342,7 +342,7 @@
       "subtype": null,
       "title": "ADR-0012: The gold gate: model review, a person on every disagreement, a stratified blind audit, and a published benchmark",
       "status": "draft",
-      "community": 4
+      "community": 1
     },
     {
       "id": "src-adr-0013-the-policy-file-is-the-graph",
@@ -366,7 +366,7 @@
       "subtype": null,
       "title": "ADR-0018: Specialist prompts are generated from the core schemas and the field contracts",
       "status": "draft",
-      "community": 4
+      "community": 1
     },
     {
       "id": "src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback",
@@ -374,7 +374,7 @@
       "subtype": null,
       "title": "ADR-0019: One specialist prompt per subclass, with the class core prompt as the fallback",
       "status": "draft",
-      "community": 4
+      "community": 1
     },
     {
       "id": "src-adr-0021-development-staging-main-promotion",
@@ -382,7 +382,7 @@
       "subtype": null,
       "title": "ADR-0021: Changes land on develop, are promoted to staging, then to main",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-adr-0023-review-feedback-drives-bot-rules-and-project-memory",
@@ -390,7 +390,7 @@
       "subtype": null,
       "title": "ADR-0023: Review feedback is logged, and a regular round refines the bot rules and project memory from it",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-adr-0024-semantic-versioning-and-a-changelog",
@@ -398,7 +398,7 @@
       "subtype": null,
       "title": "ADR-0024: Releases are semantic versions with a changelog, suggested by a change count",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents",
@@ -414,7 +414,7 @@
       "subtype": null,
       "title": "ADR-0026: The label tier is a key of each result; views and gates read gold and ground truth",
       "status": "draft",
-      "community": 4
+      "community": 1
     },
     {
       "id": "src-adr-0027-synthetic-claims-are-ground-truth-reported-by-source-corpus",
@@ -422,7 +422,7 @@
       "subtype": null,
       "title": "ADR-0027: Synthetic claims are ground truth, reported by source corpus; claim files are read by document role",
       "status": "draft",
-      "community": 4
+      "community": 1
     },
     {
       "id": "src-adr-0028-the-digital-forensics-expert-is-a-toggled-expert",
@@ -430,7 +430,7 @@
       "subtype": null,
       "title": "ADR-0028: The Digital Forensics Expert is a toggled expert that adds to the claim pipeline and owns the `other` bin",
       "status": "draft",
-      "community": 4
+      "community": 1
     },
     {
       "id": "src-adr-readme",
@@ -438,7 +438,7 @@
       "subtype": null,
       "title": "Architecture decision records",
       "status": "draft",
-      "community": 3
+      "community": 0
     },
     {
       "id": "src-agents",
@@ -446,7 +446,7 @@
       "subtype": null,
       "title": "AGENTS.md: mailroom-dojo manual",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-changelog",
@@ -454,7 +454,7 @@
       "subtype": null,
       "title": "Changelog",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-claude",
@@ -462,7 +462,7 @@
       "subtype": null,
       "title": "CLAUDE.md: mailroom-dojo",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-claude-agents-adversarial-reviewer",
@@ -470,7 +470,7 @@
       "subtype": null,
       "title": ".claude/agents/adversarial-reviewer.md",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-claude-agents-implementer",
@@ -478,7 +478,7 @@
       "subtype": null,
       "title": ".claude/agents/implementer.md",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-claude-agents-pre-pr-reviewer",
@@ -486,7 +486,7 @@
       "subtype": null,
       "title": ".claude/agents/pre-pr-reviewer.md",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-claude-agents-runner",
@@ -494,7 +494,7 @@
       "subtype": null,
       "title": ".claude/agents/runner.md",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-claude-agents-scoped-worker",
@@ -502,7 +502,7 @@
       "subtype": null,
       "title": ".claude/agents/scoped-worker.md",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-claude-project-memory",
@@ -510,7 +510,7 @@
       "subtype": null,
       "title": "Project memory",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-claude-rules-code-mode",
@@ -518,7 +518,7 @@
       "subtype": null,
       "title": "Code mode",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-claude-rules-evidence-contract",
@@ -526,7 +526,7 @@
       "subtype": null,
       "title": "Evidence contract",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-claude-rules-file-organization",
@@ -534,7 +534,7 @@
       "subtype": null,
       "title": "File organization: a tree anyone can find their way through",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-claude-rules-label-work",
@@ -542,7 +542,7 @@
       "subtype": null,
       "title": "Label work: tiers, the gold gate, splits and trackers",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-claude-rules-orchestration",
@@ -550,7 +550,7 @@
       "subtype": null,
       "title": "Subagent orchestration",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-claude-rules-parallel-work",
@@ -558,7 +558,7 @@
       "subtype": null,
       "title": "Working beside other agents",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-claude-rules-pr-flow",
@@ -566,7 +566,7 @@
       "subtype": null,
       "title": "Pull request flow",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-claude-rules-promotion-flow",
@@ -574,7 +574,7 @@
       "subtype": null,
       "title": "Promotion flow: develop, then staging, then main",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-claude-rules-review-feedback",
@@ -582,7 +582,7 @@
       "subtype": null,
       "title": "Review feedback: the self-improvement loop",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-claude-rules-roadmap-trackers",
@@ -590,7 +590,7 @@
       "subtype": null,
       "title": "Roadmap trackers: read them first, claim live work, record what shipped",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-claude-rules-test-suite-upkeep",
@@ -598,7 +598,7 @@
       "subtype": null,
       "title": "Test suite upkeep: effective, fast, no bloat",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-claude-rules-wiki-upkeep",
@@ -606,7 +606,7 @@
       "subtype": null,
       "title": "Knowledge wiki: the resource reference, kept current",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-claude-skills-docs-sync-skill",
@@ -614,7 +614,7 @@
       "subtype": null,
       "title": "docs-sync: the wiki, the changelog and the docs, in step",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-config-prompts-readme",
@@ -622,7 +622,7 @@
       "subtype": null,
       "title": "Prompt sets",
       "status": "draft",
-      "community": 4
+      "community": 1
     },
     {
       "id": "src-cursor-bugbot",
@@ -630,7 +630,7 @@
       "subtype": null,
       "title": "Bugbot rules for mailroom-dojo",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-file-organization-log",
@@ -638,7 +638,7 @@
       "subtype": null,
       "title": "File organization log",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-github-contributing",
@@ -646,7 +646,7 @@
       "subtype": null,
       "title": "Contributing",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-github-pull-request-template",
@@ -654,7 +654,7 @@
       "subtype": null,
       "title": ".github/pull_request_template.md",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-github-pull-request-template-docs",
@@ -670,7 +670,7 @@
       "subtype": null,
       "title": ".github/PULL_REQUEST_TEMPLATE/promotion.md",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-github-pull-request-template-stage-gate",
@@ -678,7 +678,7 @@
       "subtype": null,
       "title": ".github/PULL_REQUEST_TEMPLATE/stage-gate.md",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-glossary",
@@ -686,7 +686,7 @@
       "subtype": null,
       "title": "Glossary",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "src-gold-gate-2026-12-04-round-1-readme",
@@ -694,7 +694,7 @@
       "subtype": null,
       "title": "Gold gate round one: review packet (draft), 2026-12-04",
       "status": "draft",
-      "community": 4
+      "community": 1
     },
     {
       "id": "src-gold-gate-2026-12-04-round-1-reviewer-prompt",
@@ -702,7 +702,7 @@
       "subtype": null,
       "title": "Gold review: check one candidate value",
       "status": "draft",
-      "community": 4
+      "community": 1
     },
     {
       "id": "src-handoff-2026-11-18-dojo-scoring-core",
@@ -710,7 +710,7 @@
       "subtype": null,
       "title": "Handoff: Dojo scoring core (project 3, chunk 1)",
       "status": "draft",
-      "community": 0
+      "community": 1
     },
     {
       "id": "src-handoff-2026-11-18-labels",
@@ -718,7 +718,7 @@
       "subtype": null,
       "title": "Handoff: project 2 (labels package and EDA move)",
       "status": "draft",
-      "community": 4
+      "community": 1
     },
     {
       "id": "src-handoff-2026-11-18-review-desk-d0-d1",
@@ -726,7 +726,7 @@
       "subtype": null,
       "title": "Handoff: human review desk, state after D0 and D1",
       "status": "draft",
-      "community": 3
+      "community": 4
     },
     {
       "id": "src-handoff-2026-11-18-shared-libs-and-dictionaries",
@@ -734,7 +734,7 @@
       "subtype": null,
       "title": "Handoff: shared libraries, tooling and dictionaries",
       "status": "draft",
-      "community": 5
+      "community": 4
     },
     {
       "id": "src-handoff-2026-12-03-core-schema-inputs",
@@ -742,7 +742,7 @@
       "subtype": null,
       "title": "Hand-off: core extraction schema inputs (plan steps 0.1 to 2)",
       "status": "draft",
-      "community": 0
+      "community": 1
     },
     {
       "id": "src-handoff-2026-12-04-field-contracts",
@@ -750,7 +750,7 @@
       "subtype": null,
       "title": "Hand-off: field contracts (gold gate plan step G5, part one)",
       "status": "draft",
-      "community": 4
+      "community": 1
     },
     {
       "id": "src-handoff-2026-12-04-schema-lineages",
@@ -766,7 +766,7 @@
       "subtype": null,
       "title": "Hand-off: specialist prompts from the core schemas, and draft contracts for contract and merger fields",
       "status": "draft",
-      "community": 4
+      "community": 1
     },
     {
       "id": "src-label-roadmap-2026-12-04-readme",
@@ -782,7 +782,7 @@
       "subtype": null,
       "title": "Core-field silver review list, 2026-12-05",
       "status": "draft",
-      "community": 4
+      "community": 1
     },
     {
       "id": "src-labels-readme",
@@ -790,7 +790,7 @@
       "subtype": null,
       "title": "labels",
       "status": "draft",
-      "community": 4
+      "community": 1
     },
     {
       "id": "src-notebooks-label-eda-readme",
@@ -798,7 +798,7 @@
       "subtype": null,
       "title": "Label EDA and label review notebook",
       "status": "draft",
-      "community": 0
+      "community": 1
     },
     {
       "id": "src-notebooks-readme",
@@ -806,7 +806,7 @@
       "subtype": null,
       "title": "Notebooks",
       "status": "draft",
-      "community": 0
+      "community": 1
     },
     {
       "id": "src-packages-common-readme",
@@ -814,7 +814,7 @@
       "subtype": null,
       "title": "mailroom_common",
       "status": "draft",
-      "community": 5
+      "community": 4
     },
     {
       "id": "src-packages-desk-readme",
@@ -822,7 +822,7 @@
       "subtype": null,
       "title": "mailroom-desk",
       "status": "draft",
-      "community": 3
+      "community": 0
     },
     {
       "id": "src-packages-dictionaries-readme",
@@ -830,7 +830,7 @@
       "subtype": null,
       "title": "mailroom-dictionaries",
       "status": "draft",
-      "community": 5
+      "community": 4
     },
     {
       "id": "src-packages-dojo-docs-golden-parity",
@@ -838,7 +838,7 @@
       "subtype": null,
       "title": "Golden parity with the old Dojo",
       "status": "draft",
-      "community": 0
+      "community": 1
     },
     {
       "id": "src-packages-dojo-docs-score-changelog",
@@ -846,7 +846,7 @@
       "subtype": null,
       "title": "Score changelog",
       "status": "draft",
-      "community": 0
+      "community": 1
     },
     {
       "id": "src-packages-dojo-readme",
@@ -854,7 +854,7 @@
       "subtype": null,
       "title": "mailroom-dojo",
       "status": "draft",
-      "community": 0
+      "community": 1
     },
     {
       "id": "src-packages-engine-readme",
@@ -870,7 +870,7 @@
       "subtype": null,
       "title": "mailroom-labels",
       "status": "draft",
-      "community": 4
+      "community": 1
     },
     {
       "id": "src-packages-record-readme",
@@ -878,7 +878,7 @@
       "subtype": null,
       "title": "mailroom-record",
       "status": "draft",
-      "community": 3
+      "community": 0
     },
     {
       "id": "src-plans-2026-11-18-dojo-d2-measures-plan",
@@ -886,7 +886,7 @@
       "subtype": null,
       "title": "Plan: Dojo D2, `Measure` and the metric table",
       "status": "draft",
-      "community": 0
+      "community": 1
     },
     {
       "id": "src-plans-2026-11-18-dojo-scoring-core-plan",
@@ -902,7 +902,7 @@
       "subtype": null,
       "title": "Dojo port inventory: field scoring, classification, goldens",
       "status": "draft",
-      "community": 0
+      "community": 1
     },
     {
       "id": "src-plans-2026-11-18-labels-plan",
@@ -926,7 +926,7 @@
       "subtype": null,
       "title": "Project 7: the human review desk",
       "status": "draft",
-      "community": 3
+      "community": 0
     },
     {
       "id": "src-plans-2026-11-18-workspace-port-design",
@@ -966,7 +966,7 @@
       "subtype": null,
       "title": "Archive integration: the replicated record and the client archive hand-off",
       "status": "draft",
-      "community": 3
+      "community": 0
     },
     {
       "id": "src-plans-2026-12-03-core-extraction-schema-design",
@@ -974,7 +974,7 @@
       "subtype": null,
       "title": "Core extraction schema and field admission: design",
       "status": "draft",
-      "community": 0
+      "community": 1
     },
     {
       "id": "src-plans-2026-12-03-core-extraction-schema-plan",
@@ -998,7 +998,7 @@
       "subtype": null,
       "title": "Subclass schemas, gold and silver labels, the gold gate and the labeling benchmark: design",
       "status": "draft",
-      "community": 4
+      "community": 1
     },
     {
       "id": "src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan",
@@ -1006,7 +1006,7 @@
       "subtype": null,
       "title": "Plan: subclass schema lineages, label tiers, the gold gate and the labeling benchmark",
       "status": "draft",
-      "community": 4
+      "community": 1
     },
     {
       "id": "src-plans-2026-12-03-threshold-method-design",
@@ -1014,7 +1014,7 @@
       "subtype": null,
       "title": "Threshold method: design",
       "status": "draft",
-      "community": 0
+      "community": 1
     },
     {
       "id": "src-plans-2026-12-03-threshold-method-plan",
@@ -1022,7 +1022,7 @@
       "subtype": null,
       "title": "Threshold Method Implementation Plan",
       "status": "draft",
-      "community": 0
+      "community": 1
     },
     {
       "id": "src-plans-2026-12-04-agent-development-loop-design",
@@ -1030,7 +1030,7 @@
       "subtype": null,
       "title": "The agent development loop: plan, build, review, learn",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-plans-2026-12-04-judge-band-per-class-design",
@@ -1038,7 +1038,7 @@
       "subtype": null,
       "title": "Judge band per class and subclass: design",
       "status": "draft",
-      "community": 0
+      "community": 1
     },
     {
       "id": "src-plans-2026-12-04-mailroom-mcp-gateway-design",
@@ -1054,7 +1054,7 @@
       "subtype": null,
       "title": "Merger and contract schemas built from MAUD and CUAD: design",
       "status": "draft",
-      "community": 4
+      "community": 1
     },
     {
       "id": "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan",
@@ -1062,7 +1062,7 @@
       "subtype": null,
       "title": "Plan: merger and contract schemas built from MAUD and CUAD",
       "status": "draft",
-      "community": 4
+      "community": 1
     },
     {
       "id": "src-plans-2026-12-04-predecessor-lessons-design",
@@ -1070,7 +1070,7 @@
       "subtype": null,
       "title": "Lessons from the predecessor pipeline: design",
       "status": "draft",
-      "community": 3
+      "community": 0
     },
     {
       "id": "src-plans-2026-12-05-field-risk-routing-design",
@@ -1078,7 +1078,7 @@
       "subtype": null,
       "title": "Field risk score for routing and review: design",
       "status": "draft",
-      "community": 3
+      "community": 1
     },
     {
       "id": "src-plans-2026-12-05-field-risk-routing-plan",
@@ -1086,7 +1086,7 @@
       "subtype": null,
       "title": "Field risk score for routing and review: implementation plan",
       "status": "draft",
-      "community": 3
+      "community": 1
     },
     {
       "id": "src-plans-2026-12-06-digital-forensics-expert-design",
@@ -1094,7 +1094,7 @@
       "subtype": null,
       "title": "The Digital Forensics Expert, a toggled expert: design and plan",
       "status": "draft",
-      "community": 4
+      "community": 1
     },
     {
       "id": "src-plans-2026-12-06-synthetic-claims-source-design",
@@ -1102,7 +1102,7 @@
       "subtype": null,
       "title": "Synthetic claims as a second source of insurance ground truth: design and plan",
       "status": "draft",
-      "community": 4
+      "community": 1
     },
     {
       "id": "src-plans-2026-12-07-first-production-release-plan",
@@ -1110,7 +1110,7 @@
       "subtype": null,
       "title": "First production release (v0.1.0) Implementation Plan",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-plans-archive-2026-11-18-record-and-store-plan",
@@ -1118,7 +1118,7 @@
       "subtype": null,
       "title": "Record and Store Implementation Plan (project 1 of 6)",
       "status": "draft",
-      "community": 3
+      "community": 0
     },
     {
       "id": "src-plans-readme",
@@ -1126,7 +1126,7 @@
       "subtype": null,
       "title": "Designs and plans: what is current",
       "status": "draft",
-      "community": 3
+      "community": 0
     },
     {
       "id": "src-readme",
@@ -1134,7 +1134,7 @@
       "subtype": null,
       "title": "mailroom-dojo",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-reports-labels-coverage-2026-11-18",
@@ -1150,7 +1150,7 @@
       "subtype": null,
       "title": "Label data quality: 2026-11-18",
       "status": "draft",
-      "community": 4
+      "community": 1
     },
     {
       "id": "src-reports-labels-field-evidence-2026-12-03",
@@ -1158,7 +1158,7 @@
       "subtype": null,
       "title": "Field evidence: mailroom-dataset",
       "status": "draft",
-      "community": 2
+      "community": 1
     },
     {
       "id": "src-reports-labels-field-evidence-2026-12-04",
@@ -1166,7 +1166,7 @@
       "subtype": null,
       "title": "Field evidence: mailroom-dataset",
       "status": "draft",
-      "community": 2
+      "community": 1
     },
     {
       "id": "src-reports-labels-field-evidence-2026-12-05",
@@ -1174,7 +1174,7 @@
       "subtype": null,
       "title": "Field evidence: mailroom-dataset",
       "status": "draft",
-      "community": 6
+      "community": 5
     },
     {
       "id": "src-reports-labels-label-eda-2026-12-05",
@@ -1182,7 +1182,7 @@
       "subtype": null,
       "title": "Label EDA digest: 2026-12-05",
       "status": "draft",
-      "community": 0
+      "community": 1
     },
     {
       "id": "src-reports-labels-schema-calibration-2026-12-04",
@@ -1190,7 +1190,7 @@
       "subtype": null,
       "title": "Schema calibration, 2026-12-04",
       "status": "draft",
-      "community": 2
+      "community": 1
     },
     {
       "id": "src-reports-labels-schema-calibration-2026-12-05",
@@ -1198,7 +1198,7 @@
       "subtype": null,
       "title": "Schema calibration, 2026-12-05",
       "status": "draft",
-      "community": 0
+      "community": 1
     },
     {
       "id": "src-review-feedback-readme",
@@ -1206,7 +1206,7 @@
       "subtype": null,
       "title": "Review feedback",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-review-feedback-rounds",
@@ -1214,7 +1214,7 @@
       "subtype": null,
       "title": "Review-feedback rounds",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-specs-2026-11-18-lean-rewrite-design",
@@ -1230,7 +1230,7 @@
       "subtype": null,
       "title": "Test strategy: `mailroom_desk` (project 7)",
       "status": "draft",
-      "community": 3
+      "community": 0
     },
     {
       "id": "src-test-strategy-dojo-core",
@@ -1238,7 +1238,7 @@
       "subtype": null,
       "title": "Test strategy: `mailroom_dojo` scoring core",
       "status": "draft",
-      "community": 0
+      "community": 1
     },
     {
       "id": "src-test-strategy-engine",
@@ -1262,7 +1262,7 @@
       "subtype": null,
       "title": "Test strategy: `mailroom_record` (project 1)",
       "status": "draft",
-      "community": 3
+      "community": 0
     },
     {
       "id": "src-test-suite-log",
@@ -1270,7 +1270,7 @@
       "subtype": null,
       "title": "Test suite log",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-tools-governance-readme",
@@ -1278,7 +1278,7 @@
       "subtype": null,
       "title": "tools/governance",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "src-tools-wiki-readme",
@@ -1294,7 +1294,7 @@
       "subtype": null,
       "title": "Core extraction schemas",
       "status": "draft",
-      "community": 2
+      "community": 1
     },
     {
       "id": "syn-dojo",
@@ -1302,7 +1302,7 @@
       "subtype": null,
       "title": "The Dojo, where every run is scored",
       "status": "draft",
-      "community": 0
+      "community": 1
     },
     {
       "id": "syn-package-architecture",
@@ -1310,7 +1310,7 @@
       "subtype": null,
       "title": "Package architecture and the one-way dependency rule",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "syn-requirements-map",
@@ -1326,7 +1326,7 @@
       "subtype": null,
       "title": "The human review desk",
       "status": "draft",
-      "community": 3
+      "community": 0
     },
     {
       "id": "syn-run-record",
@@ -1334,7 +1334,7 @@
       "subtype": null,
       "title": "The run record and its guarantees",
       "status": "draft",
-      "community": 3
+      "community": 0
     },
     {
       "id": "syn-work-in-progress",
@@ -1342,7 +1342,7 @@
       "subtype": null,
       "title": "Work in progress",
       "status": "draft",
-      "community": 3
+      "community": 1
     },
     {
       "id": "syn-workspace-overview",
@@ -1350,7 +1350,7 @@
       "subtype": null,
       "title": "Overview: the mailroom-dojo workspace",
       "status": "draft",
-      "community": 1
+      "community": 2
     },
     {
       "id": "task-desk-d0",
@@ -1358,7 +1358,7 @@
       "subtype": null,
       "title": "Desk D0: This plan, ADR-0008, test strategy, README layout line",
       "status": "draft",
-      "community": 3
+      "community": 0
     },
     {
       "id": "task-desk-d1",
@@ -1366,7 +1366,7 @@
       "subtype": null,
       "title": "Desk D1: Package skeleton; models; review policy and reviewer registry...",
       "status": "draft",
-      "community": 3
+      "community": 0
     },
     {
       "id": "task-desk-d2",
@@ -1374,7 +1374,7 @@
       "subtype": null,
       "title": "Desk D2: assign, claim, release, lease expiry, escalate, defer, reopen...",
       "status": "draft",
-      "community": 3
+      "community": 0
     },
     {
       "id": "task-desk-d3",
@@ -1382,7 +1382,7 @@
       "subtype": null,
       "title": "Desk D3: Case view (version chain by blob role, capped text, no server...",
       "status": "draft",
-      "community": 3
+      "community": 0
     },
     {
       "id": "task-desk-d4",
@@ -1390,7 +1390,7 @@
       "subtype": null,
       "title": "Desk D4: `human_review` node, `Disposition`, entry-point registration, a...",
       "status": "draft",
-      "community": 3
+      "community": 0
     },
     {
       "id": "task-desk-d5",
@@ -1398,7 +1398,7 @@
       "subtype": null,
       "title": "Desk D5: HTTP API with old-shape compatibility routes and token identity...",
       "status": "draft",
-      "community": 3
+      "community": 0
     },
     {
       "id": "task-desk-d6",
@@ -1406,7 +1406,7 @@
       "subtype": null,
       "title": "Desk D6: Web desk UI (rebuild of the sandbox desk on case data, evidence...",
       "status": "draft",
-      "community": 3
+      "community": 0
     },
     {
       "id": "task-desk-d7",
@@ -1414,7 +1414,7 @@
       "subtype": null,
       "title": "Desk D7: Terminal TUI (Textual) and Compose wiring example",
       "status": "draft",
-      "community": 3
+      "community": 0
     },
     {
       "id": "term-backend",
@@ -1422,7 +1422,7 @@
       "subtype": null,
       "title": "Backend",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-blob",
@@ -1430,7 +1430,7 @@
       "subtype": null,
       "title": "Blob",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-client-profile",
@@ -1438,7 +1438,7 @@
       "subtype": null,
       "title": "Client profile",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-closed-label",
@@ -1446,7 +1446,7 @@
       "subtype": null,
       "title": "Closed label",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-decision-slot",
@@ -1454,7 +1454,7 @@
       "subtype": null,
       "title": "Decision slot",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-dojo",
@@ -1462,7 +1462,7 @@
       "subtype": null,
       "title": "Dojo",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-draw",
@@ -1470,7 +1470,7 @@
       "subtype": null,
       "title": "Draw",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-event",
@@ -1478,7 +1478,7 @@
       "subtype": null,
       "title": "Event",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-field-type",
@@ -1486,7 +1486,7 @@
       "subtype": null,
       "title": "Field type",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-gold",
@@ -1494,7 +1494,7 @@
       "subtype": null,
       "title": "Gold",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-hand-off",
@@ -1502,7 +1502,7 @@
       "subtype": null,
       "title": "Hand-off",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-hash-chain",
@@ -1510,7 +1510,7 @@
       "subtype": null,
       "title": "Hash chain",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-hub",
@@ -1518,7 +1518,7 @@
       "subtype": null,
       "title": "Hub",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-interim",
@@ -1526,7 +1526,7 @@
       "subtype": null,
       "title": "Interim",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-label-slice",
@@ -1534,7 +1534,7 @@
       "subtype": null,
       "title": "Label slice",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-label-snapshot",
@@ -1542,7 +1542,7 @@
       "subtype": null,
       "title": "Label snapshot",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-label-status",
@@ -1550,7 +1550,7 @@
       "subtype": null,
       "title": "Label status",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-near-gold",
@@ -1558,7 +1558,7 @@
       "subtype": null,
       "title": "Near-gold",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-prompt-set",
@@ -1566,7 +1566,7 @@
       "subtype": null,
       "title": "Prompt set",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-review-bin",
@@ -1574,7 +1574,7 @@
       "subtype": null,
       "title": "Review bin",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-review-rate",
@@ -1582,7 +1582,7 @@
       "subtype": null,
       "title": "Review rate",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-routing-policy",
@@ -1590,7 +1590,7 @@
       "subtype": null,
       "title": "Routing policy",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-run-record",
@@ -1598,7 +1598,7 @@
       "subtype": null,
       "title": "Run record",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-scorable-field",
@@ -1606,7 +1606,7 @@
       "subtype": null,
       "title": "Scorable field",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-seal",
@@ -1614,7 +1614,7 @@
       "subtype": null,
       "title": "Seal",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-sorter",
@@ -1622,7 +1622,7 @@
       "subtype": null,
       "title": "Sorter",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-specialist",
@@ -1630,7 +1630,7 @@
       "subtype": null,
       "title": "Specialist",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-stage-gate",
@@ -1638,7 +1638,7 @@
       "subtype": null,
       "title": "Stage gate",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-tombstone",
@@ -1646,7 +1646,7 @@
       "subtype": null,
       "title": "Tombstone",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-utility",
@@ -1654,7 +1654,7 @@
       "subtype": null,
       "title": "Utility",
       "status": "draft",
-      "community": 2
+      "community": 3
     },
     {
       "id": "term-wrong-archive",
@@ -1662,7 +1662,7 @@
       "subtype": null,
       "title": "Wrong archive",
       "status": "draft",
-      "community": 2
+      "community": 3
     }
   ],
   "edges": [
@@ -12981,7 +12981,7 @@
       "target": "pkg-dojo",
       "relation_type": "wikilink",
       "confidence": "extracted",
-      "weight": 2
+      "weight": 1
     },
     {
       "source": "syn-dojo",
@@ -13881,13 +13881,6 @@
       "relation_type": "wikilink",
       "confidence": "extracted",
       "weight": 2
-    },
-    {
-      "source": "syn-work-in-progress",
-      "target": "pkg-dojo",
-      "relation_type": "wikilink",
-      "confidence": "extracted",
-      "weight": 1
     },
     {
       "source": "syn-work-in-progress",
@@ -15308,7 +15301,7 @@
     {
       "id": "pkg-dojo",
       "type": "entity",
-      "degree": 62
+      "degree": 61
     },
     {
       "id": "pkg-labels",
@@ -15675,21 +15668,19 @@
   "communities": [
     {
       "community": 0,
-      "size": 55,
+      "size": 63,
       "label": "Lean Mailroom Rewrite Design",
       "by_type": {
-        "entity": 7,
-        "concept": 10,
-        "source": 36,
-        "synthesis": 2
+        "entity": 5,
+        "concept": 18,
+        "source": 37,
+        "synthesis": 3
       },
       "members": [
-        "cfg-clients-mailroom-dataset",
-        "cfg-prompts",
-        "pkg-common",
-        "pkg-dojo",
+        "cfg-review",
+        "pkg-desk",
         "pkg-engine",
-        "pkg-labels",
+        "pkg-record",
         "planned-launcher",
         "req-r1",
         "req-r10",
@@ -15701,53 +15692,136 @@
         "req-r7",
         "req-r8",
         "req-r9",
+        "src-adr-0001-event-log-is-the-only-truth",
+        "src-adr-0002-per-document-hash-chains-and-chained-seals",
+        "src-adr-0003-content-addressed-blobs-with-tombstones",
+        "src-adr-0004-storage-formats",
+        "src-adr-0005-schema-versions-and-read-time-upgrades",
+        "src-adr-0006-importing-sandbox-runs",
+        "src-adr-0008-review-desk-is-event-sourced-on-the-record",
         "src-adr-0013-the-policy-file-is-the-graph",
         "src-adr-0014-no-patch-layer",
         "src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents",
+        "src-adr-readme",
         "src-github-pull-request-template-docs",
+        "src-packages-desk-readme",
+        "src-packages-engine-readme",
+        "src-packages-record-readme",
+        "src-plans-2026-11-18-dojo-scoring-core-plan",
+        "src-plans-2026-11-18-labels-plan",
+        "src-plans-2026-11-18-launcher-inventory",
+        "src-plans-2026-11-18-review-desk-plan",
+        "src-plans-2026-11-18-workspace-port-design",
+        "src-plans-2026-11-18-workspace-port-inventory",
+        "src-plans-2026-12-02-engine-plan",
+        "src-plans-2026-12-02-launcher-operator-tools-plan",
+        "src-plans-2026-12-03-archive-integration-design",
+        "src-plans-2026-12-03-core-extraction-schema-plan",
+        "src-plans-2026-12-03-design-integration",
+        "src-plans-2026-12-04-mailroom-mcp-gateway-design",
+        "src-plans-2026-12-04-predecessor-lessons-design",
+        "src-plans-archive-2026-11-18-record-and-store-plan",
+        "src-plans-readme",
+        "src-reports-labels-coverage-2026-11-18",
+        "src-specs-2026-11-18-lean-rewrite-design",
+        "src-test-strategy-desk",
+        "src-test-strategy-engine",
+        "src-test-strategy-labels",
+        "src-test-strategy-record",
+        "src-tools-wiki-readme",
+        "syn-requirements-map",
+        "syn-review-desk",
+        "syn-run-record",
+        "task-desk-d0",
+        "task-desk-d1",
+        "task-desk-d2",
+        "task-desk-d3",
+        "task-desk-d4",
+        "task-desk-d5",
+        "task-desk-d6",
+        "task-desk-d7"
+      ]
+    },
+    {
+      "community": 1,
+      "size": 61,
+      "label": "mailroom_dojo (packages/dojo)",
+      "by_type": {
+        "entity": 10,
+        "source": 48,
+        "synthesis": 3
+      },
+      "members": [
+        "cfg-clients-mailroom-dataset",
+        "cfg-prompts",
+        "labels-gold-review-2026-11-18-r2",
+        "labels-hub-ccd040f6",
+        "labels-interim-2026-11-01",
+        "labels-near-gold-2026-11-17",
+        "labels-near-gold-2026-11-30-r4",
+        "labels-subclass-corrections-df4dfd1",
+        "pkg-dojo",
+        "pkg-labels",
+        "src-adr-0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring",
+        "src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass",
+        "src-adr-0011-label-tiers-gold-ground-truth-silver",
+        "src-adr-0012-the-gold-gate-and-the-labeling-benchmark",
+        "src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts",
+        "src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback",
+        "src-adr-0026-label-tier-is-a-key-of-each-result",
+        "src-adr-0027-synthetic-claims-are-ground-truth-reported-by-source-corpus",
+        "src-adr-0028-the-digital-forensics-expert-is-a-toggled-expert",
+        "src-config-prompts-readme",
+        "src-gold-gate-2026-12-04-round-1-readme",
+        "src-gold-gate-2026-12-04-round-1-reviewer-prompt",
         "src-handoff-2026-11-18-dojo-scoring-core",
+        "src-handoff-2026-11-18-labels",
         "src-handoff-2026-12-03-core-schema-inputs",
+        "src-handoff-2026-12-04-field-contracts",
+        "src-handoff-2026-12-04-schema-lineages",
+        "src-handoff-2026-12-04-specialist-prompts",
+        "src-label-roadmap-2026-12-04-readme",
+        "src-label-roadmap-2026-12-05-readme",
+        "src-labels-readme",
         "src-notebooks-label-eda-readme",
         "src-notebooks-readme",
         "src-packages-dojo-docs-golden-parity",
         "src-packages-dojo-docs-score-changelog",
         "src-packages-dojo-readme",
-        "src-packages-engine-readme",
+        "src-packages-labels-readme",
         "src-plans-2026-11-18-dojo-d2-measures-plan",
-        "src-plans-2026-11-18-dojo-scoring-core-plan",
         "src-plans-2026-11-18-dojo-scoring-port-inventory",
-        "src-plans-2026-11-18-labels-plan",
-        "src-plans-2026-11-18-launcher-inventory",
-        "src-plans-2026-11-18-workspace-port-design",
-        "src-plans-2026-11-18-workspace-port-inventory",
-        "src-plans-2026-12-02-engine-plan",
-        "src-plans-2026-12-02-launcher-operator-tools-plan",
         "src-plans-2026-12-03-core-extraction-schema-design",
-        "src-plans-2026-12-03-core-extraction-schema-plan",
-        "src-plans-2026-12-03-design-integration",
+        "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
+        "src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan",
         "src-plans-2026-12-03-threshold-method-design",
         "src-plans-2026-12-03-threshold-method-plan",
         "src-plans-2026-12-04-judge-band-per-class-design",
-        "src-plans-2026-12-04-mailroom-mcp-gateway-design",
-        "src-reports-labels-coverage-2026-11-18",
+        "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design",
+        "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan",
+        "src-plans-2026-12-05-field-risk-routing-design",
+        "src-plans-2026-12-05-field-risk-routing-plan",
+        "src-plans-2026-12-06-digital-forensics-expert-design",
+        "src-plans-2026-12-06-synthetic-claims-source-design",
+        "src-reports-labels-data-quality-2026-11-18",
+        "src-reports-labels-field-evidence-2026-12-03",
+        "src-reports-labels-field-evidence-2026-12-04",
         "src-reports-labels-label-eda-2026-12-05",
+        "src-reports-labels-schema-calibration-2026-12-04",
         "src-reports-labels-schema-calibration-2026-12-05",
-        "src-specs-2026-11-18-lean-rewrite-design",
         "src-test-strategy-dojo-core",
-        "src-test-strategy-engine",
-        "src-test-strategy-labels",
-        "src-tools-wiki-readme",
+        "syn-core-extraction-schemas",
         "syn-dojo",
-        "syn-requirements-map"
+        "syn-work-in-progress"
       ]
     },
     {
-      "community": 1,
-      "size": 44,
+      "community": 2,
+      "size": 42,
       "label": "AGENTS.md: mailroom-dojo manual",
       "by_type": {
         "entity": 2,
-        "source": 40,
+        "source": 38,
         "synthesis": 2
       },
       "members": [
@@ -15784,8 +15858,6 @@
         "src-github-pull-request-template",
         "src-github-pull-request-template-promotion",
         "src-github-pull-request-template-stage-gate",
-        "src-handoff-2026-12-04-schema-lineages",
-        "src-label-roadmap-2026-12-04-readme",
         "src-plans-2026-12-04-agent-development-loop-design",
         "src-plans-2026-12-07-first-production-release-plan",
         "src-readme",
@@ -15798,20 +15870,15 @@
       ]
     },
     {
-      "community": 2,
-      "size": 36,
+      "community": 3,
+      "size": 32,
       "label": "Glossary",
       "by_type": {
-        "source": 4,
-        "synthesis": 1,
+        "source": 1,
         "concept": 31
       },
       "members": [
         "src-glossary",
-        "src-reports-labels-field-evidence-2026-12-03",
-        "src-reports-labels-field-evidence-2026-12-04",
-        "src-reports-labels-schema-calibration-2026-12-04",
-        "syn-core-extraction-schemas",
         "term-backend",
         "term-blob",
         "term-client-profile",
@@ -15846,113 +15913,26 @@
       ]
     },
     {
-      "community": 3,
-      "size": 34,
-      "label": "Designs and plans: what is current",
+      "community": 4,
+      "size": 8,
+      "label": "mailroom_common (packages/common)",
       "by_type": {
         "entity": 3,
-        "source": 20,
-        "synthesis": 3,
-        "concept": 8
-      },
-      "members": [
-        "cfg-review",
-        "pkg-desk",
-        "pkg-record",
-        "src-adr-0001-event-log-is-the-only-truth",
-        "src-adr-0002-per-document-hash-chains-and-chained-seals",
-        "src-adr-0003-content-addressed-blobs-with-tombstones",
-        "src-adr-0004-storage-formats",
-        "src-adr-0005-schema-versions-and-read-time-upgrades",
-        "src-adr-0006-importing-sandbox-runs",
-        "src-adr-0008-review-desk-is-event-sourced-on-the-record",
-        "src-adr-readme",
-        "src-handoff-2026-11-18-review-desk-d0-d1",
-        "src-packages-desk-readme",
-        "src-packages-record-readme",
-        "src-plans-2026-11-18-review-desk-plan",
-        "src-plans-2026-12-03-archive-integration-design",
-        "src-plans-2026-12-04-predecessor-lessons-design",
-        "src-plans-2026-12-05-field-risk-routing-design",
-        "src-plans-2026-12-05-field-risk-routing-plan",
-        "src-plans-archive-2026-11-18-record-and-store-plan",
-        "src-plans-readme",
-        "src-test-strategy-desk",
-        "src-test-strategy-record",
-        "syn-review-desk",
-        "syn-run-record",
-        "syn-work-in-progress",
-        "task-desk-d0",
-        "task-desk-d1",
-        "task-desk-d2",
-        "task-desk-d3",
-        "task-desk-d4",
-        "task-desk-d5",
-        "task-desk-d6",
-        "task-desk-d7"
-      ]
-    },
-    {
-      "community": 4,
-      "size": 31,
-      "label": "ADR-0011: Labels carry a tier: gold, gr…",
-      "by_type": {
-        "entity": 6,
-        "source": 25
-      },
-      "members": [
-        "labels-gold-review-2026-11-18-r2",
-        "labels-hub-ccd040f6",
-        "labels-interim-2026-11-01",
-        "labels-near-gold-2026-11-17",
-        "labels-near-gold-2026-11-30-r4",
-        "labels-subclass-corrections-df4dfd1",
-        "src-adr-0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring",
-        "src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass",
-        "src-adr-0011-label-tiers-gold-ground-truth-silver",
-        "src-adr-0012-the-gold-gate-and-the-labeling-benchmark",
-        "src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts",
-        "src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback",
-        "src-adr-0026-label-tier-is-a-key-of-each-result",
-        "src-adr-0027-synthetic-claims-are-ground-truth-reported-by-source-corpus",
-        "src-adr-0028-the-digital-forensics-expert-is-a-toggled-expert",
-        "src-config-prompts-readme",
-        "src-gold-gate-2026-12-04-round-1-readme",
-        "src-gold-gate-2026-12-04-round-1-reviewer-prompt",
-        "src-handoff-2026-11-18-labels",
-        "src-handoff-2026-12-04-field-contracts",
-        "src-handoff-2026-12-04-specialist-prompts",
-        "src-label-roadmap-2026-12-05-readme",
-        "src-labels-readme",
-        "src-packages-labels-readme",
-        "src-plans-2026-12-03-gold-gate-and-subclass-schemas-design",
-        "src-plans-2026-12-03-gold-gate-and-subclass-schemas-plan",
-        "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design",
-        "src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan",
-        "src-plans-2026-12-06-digital-forensics-expert-design",
-        "src-plans-2026-12-06-synthetic-claims-source-design",
-        "src-reports-labels-data-quality-2026-11-18"
-      ]
-    },
-    {
-      "community": 5,
-      "size": 6,
-      "label": "mailroom_dictionaries (packages/diction…",
-      "by_type": {
-        "entity": 2,
-        "source": 4
+        "source": 5
       },
       "members": [
         "cfg-contracts",
+        "pkg-common",
         "pkg-dictionaries",
         "src-adr-0007-shared-leaf-packages",
+        "src-handoff-2026-11-18-review-desk-d0-d1",
         "src-handoff-2026-11-18-shared-libs-and-dictionaries",
         "src-packages-common-readme",
         "src-packages-dictionaries-readme"
       ]
     },
     {
-      "community": 6,
+      "community": 5,
       "size": 1,
       "label": "Field evidence: mailroom-dataset",
       "by_type": {
