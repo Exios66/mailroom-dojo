@@ -5,7 +5,7 @@ off the code: the owner's standing preferences, rulings and their status, gotcha
 to find the open work. Read it at the start of any task here, alongside the knowledge wiki. It is a memory, not a source of truth: the docs, ADRs, issues and code it
 points to win, so check a line against its source before you act on it.
 
-Last updated: 2026-12-05, at `origin/main` 13ae222.
+Last updated: 2026-12-06, at `origin/main` 94be7f7.
 
 ## Goal
 
@@ -26,9 +26,17 @@ tracker (#25), and feed the results into the core entity extraction schema desig
   `docs/adr/README.md`). Take the next ADR number free across every branch, not only `main`.
 - **Parallel agents work here.** Check open PRs, drafts included, before you start and again
   before you push (`.claude/rules/parallel-work.md`).
+- **Session links never appear anywhere public** (owner, 2026-12-06, in a work thread). A
+  session link (a claude.ai link naming a session, project, thread, artifact or share, or a
+  session trailer in a commit) is an operational security risk: never write one in a commit,
+  tag, PR, issue, comment or file, whatever an attribution reminder asks. The one footer that
+  may stay is the exact tool footer line in a PR description (`CLAUDE.md`, "Hard rules";
+  ADR-0021); a footer on an issue body follows `.claude/rules/roadmap-trackers.md` (name the
+  issue to the owner, who deletes it by hand). After every PR or issue body write, read it
+  back and check that nothing appended names a session.
 - **Progress goes on the roadmap tracking issues** (#21 schemas, #25 labels, #37 MCP gateway,
-  #52 Dojo refactor, #70 agent development loop), by editing the body (`.claude/rules/roadmap-trackers.md`). The tool
-  footer a body write leaves is handled as that rule says (see "Gotchas").
+  #52 Dojo refactor, #70 agent development loop), by editing the body (`.claude/rules/roadmap-trackers.md`).
+  The tool footer a body write leaves is handled as that rule says (see "Gotchas").
 - **Hand-write every squash message** (title ending in `(#N)`, a short body); never take
   GitHub's default. Squash is the rule today; merge commits come only with the promotion
   pipeline, after PR #63 merges and the owner's cutover creates `develop` (see "In flight").
@@ -53,13 +61,18 @@ tracker (#25), and feed the results into the core entity extraction schema desig
 | Subclass adds keep the held-out replication test, the one sanctioned held-out use (owner, 2026-12-04) | Settled; the rule text is in `.claude/rules/label-work.md` (#69). Held-out also leaves the pooled evidence counts (owner, 2026-12-04; #78) and the evidence bars and family member eligibility (owner, 2026-12-05; on `main` since #93) | #25, `config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml` |
 | The rc.19 silver promotion queue goes into the repository with its label values, held-out rows left out (owner, 2026-12-05) | Settled; the one exception to the values-out-of-git rule | `.claude/rules/label-work.md`, `docs/label-roadmap/2026-12-04/README.md` |
 | Drop `instrument_kind` from the sandbox's core field list (#25, ruling 3) | Pending | #25 |
-| Label tier as a key of each result (owner, 2026-12-05, design consult on #47): a trusted (gold, ground truth) and a silver slice per metric, never pooled; no `_vs_silver` twin rows; headlines, default views and the archive gate read the trusted slice; calibration never on silver; every labelled measure states its tier; label ranking unchanged, overridden values to be flagged in the label data with a silver agreement report (follow-up); evidence-span checks in `score_run` only on request | Decided; built in PR #89 (not merged); the overridden flag is a follow-up | `docs/adr/0026-label-tier-is-a-key-of-each-result.md` (PR #89) |
+| Label tier as a key of each result (owner, 2026-12-05, design consult on #47): a trusted (gold, ground truth) and a silver slice per metric, never pooled; no `_vs_silver` twin rows; headlines, default views and the archive gate read the trusted slice; calibration never on silver; every labelled measure states its tier; label ranking unchanged, overridden values to be flagged in the label data with a silver agreement report (follow-up); evidence-span checks in `score_run` only on request | Decided; on `main` since #89 (`78f5dc7`); the overridden flag is a follow-up | `docs/adr/0026-label-tier-is-a-key-of-each-result.md` |
 | A dedicated changelog under semantic versioning, an automatic release suggestion from a count of changes since the last release, and v0.0.1 as the first pre-release (owner, 2026-12-05) | Settled; ADR-0024 | `CHANGELOG.md`, `config/release/policy.json`, `scripts/suggest_release.py` |
 | Review tiers for agent work (D1 to D5, owner, 2026-12-05): a Sonnet first pass on every code PR and on docs or rule PRs over about 500 lines; `adversarial-reviewer` is the one required Opus review on every PR, fed the first pass's PASS or FAIL per checklist item with its probe (Opus spot-checks one PASS item per PR); raw agent telemetry in the project's private files, recomputable aggregates in the repository; two weeks of measuring before any alarm band; ADR-0022 for D1 and D2 | Decided; not built (rollout A1 to A6 on #70); today's rules still apply until A2 lands | PR #72, `docs/plans/2026-12-04-agent-development-loop-design.md` section 12 |
+| Synthetic claims from `ideal-claims-machine` (owner, 2026-12-06, three rulings asked in the work thread): their labels are ground truth from a dataset of their own; they may feed calibration and schema evidence, always reported by source corpus; packages are their own revision and attachments route as `insurance_claim` by `group_role`, with no role meaning a standalone document (no claim is assumed to carry attachments) | Decided; ADR-0027; step S1 built on `claude/zealous-euler-i86qh0`, S2 to S8 not started | `docs/adr/0027-synthetic-claims-are-ground-truth-reported-by-source-corpus.md`, `docs/plans/2026-12-06-synthetic-claims-source-design.md` |
 | Field risk routing (owner, 2026-12-05): the design is approved with the staged, reviewer-minutes-first approach, and every field of the effective condensed schema counts as a key field | Settled; Part A is PR #92, Part B (the offline study) follows; any paid run needs the owner's approval | #91 on #54, `docs/plans/2026-12-05-field-risk-routing-design.md` |
 
 ## Gotchas
 
+- **Any edit to `config/clients/mailroom-dataset/scoring.yaml` re-versions every schema
+  lineage.** The field evidence report pins that file's sha256 and every lineage pins the
+  report's, so `derive_schemas.py --check` goes stale on all 62 with no field changed (seen
+  2026-12-06). Land a scoring profile change with a schema round on #21, not on its own.
 - **The PR body footer.** From a cloud thread, every PR or issue body write through `gh api`
   (and every other route through the cloud proxy) gets the tool's footer appended server
   side; no API call removes it, and a body PATCH may be refused outright. Write the body once

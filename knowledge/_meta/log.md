@@ -358,6 +358,14 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   were not re-checked in this merge. `make wiki-check` result is in #98's evidence. Then #89
   merged (`78f5dc7`): its row gone too.
 
+## [2026-12-06] lint | open pull requests refreshed from GitHub at `94be7f7`
+
+- Regular check: the last ingest is at `e58e301`; `origin/main` is at `94be7f7` (#100, #73,
+  #99, #95, #89, #98 and #88 merged since), so the next ingest is due; not run in this branch.
+- [[syn-work-in-progress]]: rows for #88 and #87 gone (#88 merged as `94be7f7`, #87 closed
+  unmerged); rows for #101 and #103 added; every open PR's head from GitHub at about 05:40 UTC;
+  `git merge-tree` against `94be7f7`: #82 and #101 conflict, the rest merge cleanly.
+
 ## [2026-12-06] ingest | main after #100, #73, #99, #95, #89, #98 and #88
 
 - Ref `main` at `94be7f7` (`git fetch origin main`, then `make wiki`, re-run after the hand

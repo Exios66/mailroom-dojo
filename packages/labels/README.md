@@ -38,7 +38,7 @@ profile errors exit 2. The importers read parquet, so they need the `import` ext
 | `profile.py` | `ClientProfile` and `load_profile`: classes, fields, Dojo field types, vocabularies, precedence, tiers (`tier_of`) |
 | `snapshot.py` | `write_snapshot`, `build_manifest`, `load_snapshot` (verifies before reading), `load_snapshot_set`, `snapshot_refs`, `label_snapshot_ids`; `LabelSnapshot.rows()` streams the raw native rows |
 | `labelset.py` | `load_label_set`, `LabelSet`, `QualityGateFailed`: the set-level surface a scorer uses; `load_label_set_names` and `label_set_directories` read the client's named sets (`label-sets.yaml`) |
-| `layers.py` | Readers for the five native snapshot kinds (`hub`, `interim`, `near_gold`, `review`, `staged`), read-time upgrades (review v1 to v2) and the gate-only gold rule |
+| `layers.py` | Readers for the five native snapshot kinds (`hub`, `interim`, `near_gold`, `review`, `staged`), read-time upgrades (review v1 to v2, hub v1 to v2) and the gate-only gold rule |
 | `resolve.py` | `resolve`: the precedence, staleness and scorability rules; a reviewed subclass correction that fits the index (`layers.corrected_subclasses`) is the document's subclass, and a label made for it is not stale |
 | `quality.py` | `check`, `check_dirs`, `verify`: typed findings for every data-quality check |
 | `findings.py` | Finding kinds and their severities |
@@ -89,7 +89,7 @@ notes name the reviewing role instead of a person's initials (`--check` compares
 
 | Layer | Native shape (`layer_schema`) | Ranks it emits | Status word |
 | --- | --- | --- | --- |
-| `hub` | `mailroom-labels/hub/v1`: one row per dataset document, with `fields.<f>.{value, presence}` | `hub` (populated), `hub:absent` (documented absence or `not_applicable`) | `hub` |
+| `hub` | `mailroom-labels/hub/v2`: one row per dataset document, with `fields.<f>.{value, presence}` and the dataset's routing columns `source_corpus`, `group_role` and `matter_id` (ADR-0027; a v1 row reads with all three null) | `hub` (populated), `hub:absent` (documented absence or `not_applicable`) | `hub` |
 | `interim` | `mailroom-interim-labels/v1` (sandbox interim overlay) | `interim:correction`, `interim:gap_fill`, `interim:derived`, `interim:disputed` (never truth) | `interim` |
 | `near_gold` | `mailroom-interim-labels/v1` (sandbox near-gold overlay, `basis: near_gold:<how>`) | `near_gold` | `near_gold` |
 | `review` | `mailroom-labels/review/v2` (current; v1 is read through an upgrade): one decision per line | `review:gold` (only a decision whose `gate` names a round and its signer, taken as written until G6 checks it against a signed round file, or a v1 human decision), `review:near_gold` (any other) | `gold`, `near_gold` |
@@ -270,7 +270,14 @@ is a `legacy_pin_mismatch` error in `mailroom-labels verify`, never 8 gold label
 as near_gold. `derive_review_snapshot.py` stays for new review snapshots, which are v2 and
 silver until a signed gate round.
 
-A committed snapshot is never rewritten in place: `--check` must report it identical. An intended
+A committed snapshot is never rewritten in place: `--check` must report it identical, with one
+known exception. `labels/hub-ccd040f6` is a `mailroom-labels/hub/v1` snapshot, and `import-hub`
+now writes `mailroom-labels/hub/v2` rows with the three routing keys (ADR-0027), so its
+`import-hub ... --check` line above reports `DIFFERS` (exit 1) against the committed v1 files.
+That snapshot is **frozen** like the review snapshot above: it stays as committed and reads
+through the v1-to-v2 upgrade with the routing keys null, so its labels and scores are
+unchanged; the recipe above records how it was built. A rebuild of that revision is written as
+a new v2 snapshot with a new id, as any intended data change is. An intended
 data change is written as a new snapshot (a new `--out labels/<new-id>` and a new id), after which
 the profile, known warnings and reports are pointed at the new snapshot, `mailroom-labels verify`
 runs on the set and `labels_report.py` refreshes the reports; the golden counts in

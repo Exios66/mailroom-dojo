@@ -24,6 +24,7 @@ from mailroom_labels import layers
 from mailroom_labels.errors import UnknownSnapshotSchema
 from mailroom_labels.layers import (
     CURRENT_LAYER_SCHEMA,
+    HUB_ROUTING_KEYS,
     REVIEW_V1_SCHEMA,
     UPGRADES,
     corpus_index,
@@ -249,7 +250,7 @@ def test_corrupt_line_is_a_finding_with_location(tmp_path: Path) -> None:
 
 def test_unknown_layer_schema_is_refused(tmp_path: Path) -> None:
     d = make_snapshot(tmp_path, "hub", [hub_row("D1")])
-    rehash_manifest(d, lambda m: m.update(layer_schema="mailroom-labels/hub/v2"))
+    rehash_manifest(d, lambda m: m.update(layer_schema="mailroom-labels/hub/v9"))
     with pytest.raises(UnknownSnapshotSchema):
         read_layer(load_snapshot(d))
 
@@ -275,6 +276,60 @@ def test_old_layer_schema_is_upgraded_at_read_time(tmp_path: Path, monkeypatch: 
     assert [r.document_id for r in out.records] == ["D1"]
     assert [f.kind for f in out.findings] == ["malformed_record"]  # an upgrade failure is reported
     assert (d / "rows.jsonl").read_bytes() == before
+
+
+ROUTING = {"source_corpus": "example/generator", "group_role": "police_report", "matter_id": "M-1"}
+
+
+def test_hub_v2_routing_keys_reach_the_corpus_entry(tmp_path: Path) -> None:
+    """ADR-0027: a v2 Hub row's source corpus, role in its claim file and matter are kept on the
+    corpus entry, so results can be reported per source corpus and attachments told apart."""
+    row = {**hub_row("D1", fields={"sender": "Ann"}), **ROUTING}
+    out = read(tmp_path, "hub", [row], layer_schema=CURRENT_LAYER_SCHEMA["hub"])
+    assert out.findings == []
+    entry = corpus_index(out.corpus)["D1"]
+    assert {key: getattr(entry, key) for key in HUB_ROUTING_KEYS} == ROUTING
+    assert [r.document_id for r in out.records] == ["D1"]
+
+
+def test_hub_v1_snapshot_reads_as_v2_with_no_routing(tmp_path: Path) -> None:
+    """The committed Hub snapshot is v1: it upgrades at read time, every routing key null (a
+    standalone document), and its bytes are not rewritten."""
+    d = make_snapshot(tmp_path, "hub", [hub_row("D1", fields={"sender": "Ann"})])
+    before = (d / "rows.jsonl").read_bytes()
+    out = read_layer(load_snapshot(d))
+    entry = corpus_index(out.corpus)["D1"]
+    assert out.findings == []
+    assert {key: getattr(entry, key) for key in HUB_ROUTING_KEYS} == dict.fromkeys(HUB_ROUTING_KEYS)
+    assert (d / "rows.jsonl").read_bytes() == before
+
+
+@pytest.mark.parametrize(
+    ("schema", "change"),
+    [
+        pytest.param("v1", {"group_role": "police_report"}, id="v1-row-claiming-a-routing-key"),
+        pytest.param("v2", {"group_role": ""}, id="v2-empty-role"),
+        pytest.param("v2", {"matter_id": " M-1"}, id="v2-padded-matter"),
+        # a number is refused by the corpus entry model itself, not by the reader's own check
+        pytest.param("v2", {"source_corpus": 7}, id="v2-number-corpus"),
+        pytest.param("v2", {"drop": "matter_id"}, id="v2-missing-key"),
+    ],
+)
+def test_hub_routing_keys_are_checked(tmp_path: Path, schema: str, change: dict) -> None:
+    """A routing key a row's version lacks, or one that is not a name or null, makes the row
+    malformed: it yields no corpus entry and no label, never a guessed role."""
+    row = hub_row("D1", fields={"sender": "Ann"})
+    if schema == "v2":
+        row.update(ROUTING)
+    change = dict(change)  # never mutate the shared parameter
+    drop = change.pop("drop", None)
+    row.update(change)
+    if drop:
+        del row[drop]
+    layer_schema = CURRENT_LAYER_SCHEMA["hub"] if schema == "v2" else None
+    out = read(tmp_path, "hub", [row], layer_schema=layer_schema)
+    assert [f.kind for f in out.findings] == ["malformed_record"]
+    assert out.corpus == [] and out.records == []
 
 
 def test_hash_matches_prefix_rule() -> None:
