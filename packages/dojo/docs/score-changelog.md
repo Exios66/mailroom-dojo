@@ -850,3 +850,50 @@ later change would have to list again (the module docs of `mailroom_dojo.runs.sc
   document's final outcome is part of `ScorecardProvenance` (`outcome_selectors`), so two
   scorecards read with different selectors never share an `inputs_hash`; the sequences are
   recorded sorted and without repeats, so equivalent selectors share one.
+
+## New (document outcomes and the archive gate's rates, D6, #50)
+
+`grade_run` is new output; no earlier score moves. It ports the sandbox archive gate's outcomes
+(`job/gate.py` at `93f298c`) and its utility weights (`autoresearch/scoring.py`
+`UtilityWeights`) from the descriptions in `docs/plans/2026-11-18-launcher-inventory.md`
+(sections 2.6 and 2.7): the old code is not in this repository and was not run, so every rule
+below is a port from that description, not a checked parity. The rules that decide its numbers:
+
+- **Per slice, never pooled.** Each document is graded once on the trusted slice (gold and
+  ground truth) and once on silver (ADR-0026); the sandbox graded one pooled label set.
+- **Rule order.** Crash (an error final event, no final event, or a route value the selectors
+  do not name), then review, then, for an archive: unscorable (fewer labelled fields on the
+  slice than `measures.outcome.min_labelled_fields`), wrong class, below the quality bar,
+  correct. Unscorable comes before the class check so that every correct or wrong verdict rests
+  on the slice's labels; the sandbox's own order between the two was not checked.
+- **A route the selectors do not name is a crash** (`mechanism:unmapped_route`), counted and
+  visible, never silently an archive or a review.
+- **Cause codes.** `mechanism:` (crashed, no final event, unmapped route), `review:` (the first
+  recorded review cause token, else `unstated`), `labels:too_few_fields`,
+  `classification:wrong_class`, and for a below-bar archive `format:contract`,
+  `format:no_extraction` or `capability:below_bar` (the old `classify_extraction_failure`:
+  format against capability). The sandbox's cause precedence (`gate_causes.py`
+  `primary_cause`, mechanism first, with judge, input and per-field-type causes) is not ported:
+  the judge and per-field-type causes need the oversight events and the review cause families,
+  the follow-up chunk of #50.
+- **Utility.** Each outcome's weight is read from the registry (review -0.25, unscorable 0,
+  wrong -1, crash -1, as the inventory records `UtilityWeights`); a correct archive earns its
+  weight (1.0) times its document score. That scaling is **inferred**, not read: with weight 1
+  per correct archive, v1's counts (6, 5, 7, 7 and 5, 5, 8, 7, 25 documents each) give mean
+  utilities of -0.090 and -0.130, not the recorded -0.101 and -0.140; scaling by the score fits
+  both when the correct archives' mean scores are about 0.954 and 0.950 (both above the 0.90
+  bar), which no stored number here confirms. `judge_error -1` waits for the judge's events.
+- **Bounds.** `wrong_archive_rate`, `correct_archive_rate` and `review_rate` carry an exact
+  two-sided 95% Clopper-Pearson interval (from `clopper_pearson_upper`, rounded outward), as
+  #50 asks. `wrong_archive_upper95` stays the Wilson 95% upper bound the metric table defines
+  and the sandbox gate printed, so that number keeps its meaning; whether it should become the
+  exact bound is an owner question (a table change with its own version bump).
+- **Denominators.** Graded documents are those in a scored bucket of the scorecard (labelled,
+  verified, readable or zeroed); the rest are counted in `not_graded` by bucket. `review_rate`
+  and `correct_archive_rate` divide by the graded documents, `wrong_archive_rate` by the
+  slice's scorable archives (correct plus wrong). A slice with no scorable archive has its label
+  rows missing with the reason, utility included.
+- **Not reproduced here.** The design's proof (v1: 6, 5, 7, 7 and 5, 5, 8, 7, mean utility
+  -0.101 and -0.140; slice-100 r2: 40 of 55 wrong archives, 9 of 95 reviews) needs the stored
+  run folders, which are not in this repository, and the label snapshot the sandbox scored
+  them against. It is the follow-up chunk of #50; every difference it finds goes here.

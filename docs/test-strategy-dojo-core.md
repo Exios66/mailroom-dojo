@@ -535,6 +535,31 @@ selectors accept a list (4 failed). After the pre-PR review: the selectors' prov
 re-checked (1 failed). On the previous commit the new interval, seal, surrogate and equivalence
 tests fail (5 failed).
 
+## Document outcomes and the archive gate's rates (D6, issue #50)
+
+`test_outcome.py` grades synthetic runs written under `tmp_path` through the record package's
+public writer, in the importer's shape (`decision["stage"]`, `decision["review_causes"]`), after
+`score_run`. No model call, no network.
+
+| Claim | Test |
+|:---|:---|
+| Each outcome rule gives its outcome, cause and utility, in order | `test_outcome_rules_grade_a_document` (14 rows: crash on an error, no final event or an unmapped route; review with its first cause or `unstated`; unscorable below the field minimum, silver not counted on the trusted slice, and before a wrong class; wrong class, unread class; at the bar correct and worth its score; just below it wrong (capability); contract-zeroed and missing extraction wrong (format)) |
+| Nothing outside the scored buckets or the two slices is graded | `test_grade_document_refuses_an_ungraded_bucket_or_slice` |
+| The bars come from the registry file, never from code | `test_bars_are_read_from_the_registry_and_move_the_verdict` (an edited copy moves a 0.6 document from wrong to correct and its utility to 1.2); `test_bars_refuse_a_missing_or_invalid_registry_entry` (a missing weight, a list, a bar above 1, a zero field minimum) |
+| The exact interval is Clopper-Pearson | `test_exact_interval_is_the_clopper_pearson_beta_quantiles` (property, n up to 400, against `scipy.stats.beta`) |
+| A run is graded per slice, never pooled, with hand-computed numbers | `test_a_run_is_graded_per_slice_with_hand_computed_numbers` (eight documents, one per rule; counts and causes per slice, rates, the Wilson upper bound, utility, a class with no scorable archive missing with its reason; a scrubbed cause object never read) |
+| The headline never shows silver; one input, one report | `test_the_headline_never_shows_silver_and_the_report_is_deterministic` |
+| A scorecard of another run, or read with other selectors, is refused | `test_grade_run_refuses_another_runs_scorecard_or_other_selectors` |
+
+Mutations, each restored (one targeted `-k` run each): the bar compared with `<=` (1 failed);
+unscorable checked after the wrong class (1 failed); the quality bar hard-coded (1 failed); a
+correct archive's utility not scaled by its score (1 failed); silver pooled into the trusted
+slice (2 failed); the one-sided level used for both interval sides (1 failed); the headline
+bypassing `view_measures` (1 failed); the selector check removed (1 failed); the last review cause
+taken (1 failed); the wrong-archive rate over every graded document (1 failed); scrubbed cause
+objects kept (1 failed). The v1 and slice-100 r2 reproductions are not tested here: the stored
+runs are not in this repository (`packages/dojo/docs/score-changelog.md`, D6).
+
 ## Running
 
 ```bash
