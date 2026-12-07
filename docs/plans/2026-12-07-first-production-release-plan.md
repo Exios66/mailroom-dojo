@@ -70,7 +70,7 @@
 - Consumes: D1.
 - Produces: `staging` head whose `CHANGELOG.md` newest section is `## [0.1.0] - <date>` and whose `[Unreleased]` section is empty; that head's sha (`S`) for Task 2.
 
-- [ ] **Step 1: Branch from `origin/staging`** (not `main`: `staging` holds the 21 lines being versioned). `git fetch origin staging && git switch -c claude/release-v0-1-0 origin/staging`.
+- [ ] **Step 1: Base the branch on `origin/staging`** (not `main`: `staging` holds the 21 lines being versioned). Either branch from it, or merge `origin/staging` into the working branch, as the branch carrying this plan did.
 - [ ] **Step 2: Show the gap.** Run `python3 scripts/suggest_release.py --check-changelog`. Expected: `CHANGELOG.md misses 1 merged pull request(s)` naming #112.
 - [ ] **Step 3: Add the #112 line** under `### Changed`, rewritten for a reader who did not see the PR (the tool's draft line is a starting point, not the text).
 - [ ] **Step 4: Move every `[Unreleased]` line** under `## [0.1.0] - <date>` with a two-line summary in the shape of `[0.0.1]`'s. Leave `## [Unreleased]` empty. Bottom links: `[Unreleased]: …/compare/v0.1.0...HEAD`, `[0.1.0]: …/releases/tag/v0.1.0`, `[0.0.1]` unchanged.

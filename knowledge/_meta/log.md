@@ -386,3 +386,10 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   carrying #80), so their rows moved to a new section, "On `staging`, not on `main` yet"; open
   rows left for #101, #82, #80 and #17, heads from GitHub. The generated pages still describe
   `main` at `94be7f7`; the next ingest is due once `staging` reaches `main`.
+
+## [2026-12-07] lint | #113 opened; the v0.1.0 cut
+
+- [[syn-work-in-progress]]: row added for #113 (draft, base `main`), #112 added to the
+  "On `staging`" list; heads from GitHub at about 05:45 UTC. Found by
+  `make docs-sync DOCS_SYNC_ARGS=--github` (2 findings: #112's changelog line, #113's row).
+  The generated pages still describe `main` at `94be7f7`.

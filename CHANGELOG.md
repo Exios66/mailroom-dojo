@@ -26,8 +26,20 @@ Every notable change to this workspace, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-07
+
+The first release to reach main through staging (ADR-0021). It adds whole-run scoring from
+the record, the label tier as a key of each result, the offline intake classifier, AURC in
+the threshold fit, the rc.19 silver review lists, the first synthetic claims routing steps,
+run-scope stage contracts, and the docs-sync and review-feedback tooling.
+
 ### Added
 
+- **docs:** The plan for this first production release: cut v0.1.0 on `staging`, promote
+  `staging` to `main` gated on the merged result, tag the merge commit, then finish the
+  ADR-0021 cutover; it lists the owner settings that block it, among them `main`'s
+  linear-history rule, which would refuse the promotion's merge commit.
+  ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
 - **labels:** The Hub snapshot keeps each document's source corpus, its role in a claim file
   and its matter (`hub/v2`; a v1 snapshot reads with all three empty), the first step for the
   synthetic insurance claims of `ideal-claims-machine`, which ADR-0027 makes ground truth
@@ -90,6 +102,9 @@ Every notable change to this workspace, newest first. The format follows
 
 ### Changed
 
+- **docs:** The knowledge wiki's work-in-progress page lists the pull requests that are on
+  `staging` but not on `main` yet, and the changelog gains the missing line for #111.
+  ([#112](https://github.com/Exios66/mailroom-dojo/pull/112))
 - **dojo:** The intake classifier's subclass model now trains with class-balanced weights,
   set per level in `config/intake-classifier.yaml` (`class_weight`: subclass `balanced`, class
   `none`, which trains exactly as before), so rare subclasses pull as hard as common ones; each
@@ -298,5 +313,6 @@ specialist prompts, and the rules, CI and wiki that hold the work together.
 - **labels:** The evidence counts pool only the pool, calibration and dev splits; held-out
   documents no longer leak into them. ([#78](https://github.com/Exios66/mailroom-dojo/pull/78))
 
-[Unreleased]: https://github.com/Exios66/mailroom-dojo/compare/v0.0.1...HEAD
+[Unreleased]: https://github.com/Exios66/mailroom-dojo/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Exios66/mailroom-dojo/releases/tag/v0.1.0
 [0.0.1]: https://github.com/Exios66/mailroom-dojo/releases/tag/v0.0.1
