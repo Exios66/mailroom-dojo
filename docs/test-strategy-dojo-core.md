@@ -485,7 +485,9 @@ importer's shape, and scores it with the legacy stage contract v2. No model call
 | The class-tier decision is one constant | `test_class_rows_are_computed_once_the_class_label_tier_is_set`: accuracy 0.6667, F1 0.8 on the trusted slice |
 | Accuracy carries its interval | `test_the_accuracy_row_carries_its_wilson_interval`: 2/3 over n 3, 95% Wilson [0.2076, 0.9386] |
 | A header rewritten after verification cannot reopen the run | `test_a_run_turned_into_a_service_period_after_verification_is_refused` (`UnsealedRunError`) |
-| The outcome selectors stay immutable | `test_outcome_selectors_refuse_a_mutable_sequence`: a list in any of the four sequences is a `TypeError` |
+| The outcome selectors stay immutable and hashable | `test_outcome_selectors_refuse_mutable_or_non_text_values`: a list in any of the four sequences, a non-string item, a lone surrogate, a list or None scalar is a `TypeError`; `test_equivalent_outcome_selectors_share_one_inputs_hash` (reordered and repeated entries) |
+| A seal changed after verification is refused | `test_a_seal_changed_after_verification_is_refused`: a head edited with the stale hash (`seal_mismatch`), not JSON (`seal_corrupt`), removed (`seal_missing`) |
+| The accuracy interval contains the exact one | `test_the_accuracy_interval_contains_the_exact_one`: 2/6 gives [0.0967, 0.7001] around the exact [0.096769, 0.700012] |
 
 Mutations, each restored (one targeted test per row, `-n 0`): slices pooled; the prefix ignores
 the seal; integrity failures not excluded; the headline shows silver; the snapshot pin skipped;
@@ -496,7 +498,10 @@ to the store; the reader names `.put`. Each turned its test red (1 failed).
 Mutations after the #106 review fixes, each restored (`-k` on the named test): the status-less field
 falls back to `mixed`; the reader's header closed re-check removed; the provenance records
 `LEGACY_SELECTORS` instead of the selectors passed; accuracy drops its interval (each 1 failed); the
-selectors accept a list (4 failed).
+selectors accept a list (4 failed). After the pre-PR review: the selectors' provenance not frozen
+(1 failed); the item check and the scalar check each removed (2 failed); the seal's own hash not
+re-checked (1 failed). On the previous commit the new interval, seal, surrogate and equivalence
+tests fail (5 failed).
 
 ## Running
 

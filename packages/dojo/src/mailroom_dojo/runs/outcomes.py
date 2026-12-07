@@ -72,22 +72,37 @@ class OutcomeSelectors:
         """Refuse a sequence that is not a tuple of strings, so a selector value stays immutable."""
         for name in ("final_nodes", "final_kinds", "error_kinds", "run_doc_ids"):
             value = getattr(self, name)
-            if not isinstance(value, tuple) or not all(isinstance(item, str) for item in value):
+            if not isinstance(value, tuple) or not all(_is_text(item) for item in value):
                 raise TypeError(f"OutcomeSelectors.{name} must be a tuple of strings")
         for name in ("extraction_role", "class_key"):
-            if not isinstance(getattr(self, name), str):
+            if not _is_text(getattr(self, name)):
                 raise TypeError(f"OutcomeSelectors.{name} must be a string")
 
     def to_dict(self) -> dict[str, Any]:
-        """A plain dict for the scorecard's provenance."""
+        """A plain dict for the scorecard's provenance.
+
+        The four sequences are read only as sets, so they are recorded sorted and without repeats:
+        selectors that score the same give the same provenance.
+        """
         return {
-            "final_nodes": list(self.final_nodes),
-            "final_kinds": list(self.final_kinds),
-            "error_kinds": list(self.error_kinds),
+            "final_nodes": sorted(set(self.final_nodes)),
+            "final_kinds": sorted(set(self.final_kinds)),
+            "error_kinds": sorted(set(self.error_kinds)),
             "extraction_role": self.extraction_role,
             "class_key": self.class_key,
-            "run_doc_ids": list(self.run_doc_ids),
+            "run_doc_ids": sorted(set(self.run_doc_ids)),
         }
+
+
+def _is_text(value: object) -> bool:
+    """A string that encodes as UTF-8 (a lone surrogate cannot be hashed into the provenance)."""
+    if not isinstance(value, str):
+        return False
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
 
 
 #: The record importer's shape for a sandbox run (``mailroom_record.importer.sandbox_run``).

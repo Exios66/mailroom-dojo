@@ -20,9 +20,10 @@ path; documents are sorted by doc id and rows by metric, slice and subject, so o
 one byte string.
 
 Every part is immutable, so the body cannot drift from ``scorecard_hash`` after it is built: the
-bucket counts and the contract provenance (nested mappings included) are stored as read-only
-mappings and lists as tuples (``_freeze``); assigning to one raises ``TypeError``. ``to_dict``
-turns them back into plain dicts and lists, so the JSON bytes are the same.
+bucket counts, the contract provenance and the outcome selectors (nested mappings included) are
+stored as read-only mappings and lists as tuples (``_freeze``); assigning to one raises
+``TypeError``. ``to_dict`` turns them back into plain dicts and lists, so the JSON bytes are the
+same.
 """
 
 from __future__ import annotations

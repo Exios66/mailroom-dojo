@@ -818,11 +818,13 @@ later change would have to list again (the module docs of `mailroom_dojo.runs.sc
   mean of its scored fields on that slice; a run or class value is the mean of those document
   values over the documents with at least one field on the slice. Document means stay
   unrounded and only the run or class value is rounded to four places, so rounding per
-  document can no longer move a run's value. Trusted (gold and ground truth) and silver rows
+  document cannot move a run's value. Trusted (gold and ground truth) and silver rows
   are never pooled (ADR-0026).
 - **Classification rows stay missing** until the labels package publishes a tier per class
   label (owner ruling, 2026-12-06, #48). Once computed, `accuracy` carries its 95% Wilson
-  interval beside `n`; `f1_macro` is not a proportion and carries none.
+  interval beside `n`, from the unrounded share of hits; `f1_macro` is not a proportion and
+  carries none.
 - **The outcome selectors are an input.** Which events, blob role and decision key hold a
   document's final outcome is part of `ScorecardProvenance` (`outcome_selectors`), so two
-  scorecards read with different selectors never share an `inputs_hash`.
+  scorecards read with different selectors never share an `inputs_hash`; the sequences are
+  recorded sorted and without repeats, so equivalent selectors share one.
