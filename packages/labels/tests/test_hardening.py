@@ -280,8 +280,8 @@ def test_a_manifest_replaced_after_the_gate_fails_load_label_set(
     dirs = standard_set(tmp_path)
     real_check_dirs = labelset_module.check_dirs
 
-    def gate_then_replace_manifest(directories, prof):
-        result = real_check_dirs(directories, prof)
+    def gate_then_replace_manifest(directories, prof, *rest):
+        result = real_check_dirs(directories, prof, *rest)
         rehash_manifest(tmp_path / "near_gold-test", lambda m: m["source"].update(note="replaced"))
         return result
 

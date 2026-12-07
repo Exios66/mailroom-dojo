@@ -188,7 +188,10 @@ each one. The orchestrator adds a line when a new one gets through
 - A text scan over Markdown or source that treats every line and token alike: lines in a
   code fence, a name inside a backticked file name or path, a `mailto:` link, or a path
   claimed by a shorter prefix (`config/clients` for `config/clients/<name>/...`) become
-  false matches. Probe each scan with one input of each kind.
+  false matches. Probe each scan with one input of each kind, in every search the function
+  makes: a fix applied to one search often leaves the next one on the raw text.
+- A GitHub list read with one `per_page=100` call and no page loop: the 101st item and later
+  are dropped without a word. Read every page.
 - A shell pipeline under `set -o pipefail` that ends in `grep -q`: the writer can die of
   SIGPIPE and turn a match into a failure that reads as "no match". Capture the text
   first, or use `grep` without `-q` and discard its output.

@@ -129,6 +129,7 @@ allowed to import all of the others.
 | `make no-patch-layer` | No runtime monkeypatching and no hotfix or patch modules in any package's `src/` (ADR-0014); in CI, the `test` job runs the same scan through `tests/test_no_patch_layer.py` |
 | `make layout` | This README's layout map against the real folders |
 | `make release-check` | The changes since the last release tag, the suggested next version once a threshold in `config/release/policy.json` is met, and any squash-merged PR `CHANGELOG.md` misses; merge commits (promotions, back-merges) are not counted or checked, since the squash commits they carry are (ADR-0024) |
+| `make docs-sync` | The wiki's last ingest and work-in-progress rows against `main`, `CHANGELOG.md`'s coverage, sections and links, and every fact in `config/docs-sync/claims.json` against its source; `DOCS_SYNC_ARGS=--fix` applies the mechanical fixes, `--github` also checks the open PRs. The procedure is the `docs-sync` skill (`.claude/skills/docs-sync/SKILL.md`) |
 | `make session-links` | No session links in tracked files or in commit messages since `origin/main` |
 | `make hooks` | Install the pre-commit and commit-msg hooks (ruff, codespell, file hygiene, no session links) |
 | `make wiki` | Regenerate the knowledge wiki from `origin/main` as fetched (`git fetch origin main` first; `WIKI_REF=` for another ref), lint it and rebuild its graph |
@@ -176,11 +177,12 @@ mailroom-dojo/
 │       (each package: pyproject.toml, README.md, src/<module>/, tests/, scripts/)
 ├── config/                    tuning, versioned and hashed into each run (from project 2 on)
 │   ├── clients/<client>/      one client's classes, schemas, scoring profile and label sets
-│   │   └── mailroom-dataset/  profile.yaml, scoring.yaml, label-sets.yaml, label-eda.yaml, known-warnings.yaml, hub-revisions.yaml, overlay-import.yaml, profile-extensions.yaml
+│   │   └── mailroom-dataset/  profile.yaml, scoring.yaml, label-sets.yaml, label-eda.yaml, known-warnings.yaml, hub-revisions.yaml, overlay-import.yaml, profile-extensions.yaml, document-roles.yaml
 │   │       ├── extraction-schema/  evidence rules, field contracts, selection, derivation rules, subclass names, the admission log
 │   │       │   └── <class>/        core.vN.yaml, families/<family>.vN.yaml, <subclass>.vN.yaml, written by derive_schemas.py
 │   │       └── splits/        one folder per split (runbook-v2/ holds the assignments)
 │   ├── intake-classifier.yaml the offline intake classifier's settings and the cross-check's floor (issue #79)
+│   ├── docs-sync/             claims.json: facts more than one file states, each with its source (scripts/docs_sync.py)
 │   ├── contracts/stages/<lineage>/  what each pipeline stage must hand on (legacy/ for runs imported from the old stack)
 │   ├── release/               policy.json: when a release is suggested and which commit types bump what (ADR-0024)
 │   ├── review/                review-desk rules (default.yaml) and the reviewer roster (reviewers.yaml)
@@ -205,8 +207,8 @@ mailroom-dojo/
 │   ├── notebooks/             Jupyter notebooks over the committed data, committed without outputs (label-eda/)
 │   └── reports/               gate reports, written by scripts
 │       └── labels/            data-quality, coverage, field evidence, label EDA digest and cross-check reports
-├── scripts/                   workspace checks: boundaries, no patch layer, this map, session links, dictionaries, stage contracts, promotion path, release suggestion, the review-feedback log
-├── tests/                     workspace tests, including those checks, the wiki generator and the review-feedback log
+├── scripts/                   workspace checks: boundaries, no patch layer, this map, session links, dictionaries, stage contracts, promotion path, release suggestion, the review-feedback log, docs sync
+├── tests/                     workspace tests, including those checks, the wiki generator, the review-feedback log and docs sync
 ├── knowledge/                 the wiki and its graph (rules: knowledge/_meta/SCHEMA.md)
 │   ├── sources/               one generated page per committed Markdown document
 │   ├── entities/              generated pages for packages, config areas and snapshots

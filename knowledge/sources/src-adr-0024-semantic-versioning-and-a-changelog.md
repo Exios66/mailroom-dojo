@@ -15,7 +15,7 @@ repo_path: docs/adr/0024-semantic-versioning-and-a-changelog.md
 
 # ADR-0024: Releases are semantic versions with a changelog, suggested by a change count
 
-Repository path: `docs/adr/0024-semantic-versioning-and-a-changelog.md` (at `e58e3018`).
+Repository path: `docs/adr/0024-semantic-versioning-and-a-changelog.md` (at `94be7f7b`).
 
 Status line: Accepted
 

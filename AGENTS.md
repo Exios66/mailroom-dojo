@@ -419,6 +419,8 @@ account. `.circleci/config.yml` is on `main` (since #2). Its `checks` workflow r
 - `release-suggest`: `python3 scripts/suggest_release.py --check-changelog`, a notice that
   never fails the build: it prints the changes since the last release tag, the suggested
   next version once a threshold is met, and any merged PR the changelog misses (ADR-0024).
+  If `git fetch --tags` fails, the job skips the count and exits 0, so a checkout with
+  stale tags cannot suggest a release from the wrong baseline.
 - `promotion-path`: `scripts/check_promotion_path.py --from-circleci` fails a PR into
   `main` that does not come from `staging` (or carry the owner's `hotfix` label), and a PR
   into `staging` that does not come from `develop` or `main` (ADR-0021). It passes
@@ -571,6 +573,7 @@ folder (`.claude/`, `.github/`, `.circleci/`, `tools/governance/`).
 | `.claude/rules/parallel-work.md` | Working beside other agents: who owns a step, open-PR and file-overlap checks, and the files that conflict most. |
 | `.claude/rules/promotion-flow.md` | The develop, staging and main pipeline (ADR-0021): base branches, promotion and release steps, hotfixes, the exempt footer line. |
 | `.claude/rules/review-feedback.md` | The self-improvement loop: log bot findings, bot silences and agent mistakes; a regular round refines the bot rules, reviewer lessons and project memory (ADR-0023). |
+| `.claude/skills/docs-sync/SKILL.md` | When and how to run `scripts/docs_sync.py`: the wiki, `CHANGELOG.md` and repeated facts in step, version bumps and cutting a release. |
 | `.claude/agents/implementer.md` | Opus subagent for heavy lifting. |
 | `.claude/agents/scoped-worker.md` | Sonnet subagent (effort high) for tightly scoped tasks. |
 | `.claude/agents/runner.md` | Haiku subagent for fetches, commands and mechanical edits. |
