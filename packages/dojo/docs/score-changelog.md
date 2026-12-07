@@ -854,8 +854,8 @@ later change would have to list again (the module docs of `mailroom_dojo.runs.sc
 ## Intended differences (D5 run layer, #49)
 
 `score_run_layer` is new output: no run had a run layer from the new Dojo before it, so no
-earlier score moves. Four of its rules differ from the `inclusion` and `description` text the
-metric table (`measures/metrics.yaml`) carries from the old registry. The table text is left as
+earlier score moves. The rules below differ from, or add to, the `inclusion` and `description`
+text the metric table (`measures/metrics.yaml`) carries from the old registry. The table text is left as
 it is in this change (the D5 metric table update owns it); the code follows the rules below. The
 reason is the same for each: a missing value is never silent and never a made-up number
 (`Measure`, rule 3; the design's "every number carries its sample size, its cost basis and the
@@ -885,6 +885,19 @@ one reason token, not a zero and not a partial sum.
   `ok`, `no_extraction` or `unreadable`, and as a failure when it ended in an error or has no
   final event; documents on `run_doc_ids` (`_run`) are not documents. With no document it is
   missing (`no_document`).
+- **Latency figures need a latency on every call.** The table says `e2e_p50` and `e2e_p95` are
+  "None when no request has e2e", so the old figures were over the requests that had one. The
+  run layer reports `e2e_latency_seconds` (mean), `e2e_p50`, `e2e_p95` and `tokens_per_second`
+  only when every call in the scope reports its latency (`tokens_per_second` also needs
+  `tokens_out`); otherwise each is missing (`not_reported_by_backend`). `tokens_per_second` is
+  the mean over calls of each call's `tokens_out` over its latency in seconds, where the table
+  describes `completion_tokens / e2e latency`; a call whose latency is 0, or so small that its
+  seconds round to 0, has no rate (`zero_latency`), not the table's "None when e2e ≤ 0" for the
+  figure alone.
+- **A value too large for a float is missing, never inf.** A call's rate, or a sum or mean of
+  finite values over the calls, that does not fit a float makes the figure missing:
+  `price_out_of_range` for a cost figure, `value_out_of_range` for any other. Call and token
+  counts are summed as exact integers and turned into a float once.
 - **One reason per figure.** When the calls of a figure miss values for different reasons, the
   figure names one, the first present in `MISSING_REASON_PRIORITY` (`card.py`), never a joined
   list, so a reason is always one token a report can count.

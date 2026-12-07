@@ -544,7 +544,7 @@ price sheets are synthetic. No model call, no network.
 
 | Claim | Test |
 |:---|:---|
-| The figures reproduce hand-computed numbers: tokens, latency mean and percentiles, tokens per second, error and success rates, the token-priced cost with tiers and cached tokens, per run, per (agent, model) and per class | `test_hand_computed_tokens_latency_completion_and_cost` (worked in the test's comment) |
+| The figures reproduce hand-computed numbers: tokens, latency mean and percentiles, tokens per second, error rate and the token-priced cost with tiers and cached tokens, per run and per (agent, model); the success rate and cost per document per run; the cost per document per class (the class scope holds nothing else) | `test_hand_computed_tokens_latency_completion_and_cost` (worked in the test's comment) |
 | Every launch path goes through one reader; a field a backend does not report is missing with `not_reported_by_backend` (or `no_price_for_model`), never zero or a partial sum | `test_each_launch_path_reports_its_fields_or_says_they_are_missing` (OpenRouter-, Modal/vLLM-, Compose- and local-like runs) |
 | A new backend label needs no code change | `test_a_new_backend_label_scores_with_no_code_change` |
 | A run with no model call has no zero cost | `test_a_run_with_no_model_call_reports_every_call_figure_missing` |
@@ -553,13 +553,41 @@ price sheets are synthetic. No model call, no network.
 | A broken price sheet is refused, naming its path; a call the sheet cannot price gets a reason, never 0; the committed sheet loads and lists no unchecked price | `test_the_price_sheet_loader_refuses_a_broken_sheet`, `test_a_call_the_sheet_cannot_price_gets_a_reason_not_a_price`, `test_the_committed_price_sheet_loads_and_lists_no_unchecked_price` |
 | The price sheet and the selectors are in the card hash | `test_the_price_sheet_and_selectors_are_in_the_card_hash` |
 | Per-agent figures add up to the run's | `test_agent_groups_add_up_to_the_run` (hypothesis) |
+| Every input that changes only the provenance (an unused model's rate, the class map, the outcome selectors) changes the card hash | `test_every_input_that_leaves_the_rows_alone_still_changes_the_card_hash` |
+| The card hash and row order follow neither the hash seed nor the input order (None sorts before "") | `test_the_card_hash_does_not_depend_on_the_hash_seed`, `test_rows_tied_but_for_none_against_empty_sort_the_same_whatever_their_input_order` |
+| A blank agent or model is read as none named, and a blank model has no price; a class map value that is not a non-blank string is refused, naming the document | `test_a_blank_agent_or_model_scores_as_none_named`, `test_a_class_map_value_that_is_not_a_class_name_is_refused` |
+| A price too large for a float is missing (`price_out_of_range`), never inf; cached tokens fall back to the input rate | `test_a_price_too_large_for_a_float_is_missing_with_a_reason_not_inf`, `test_cached_tokens_fall_back_to_the_input_rate_when_a_tier_has_none` |
+| A zero latency, or one so small its seconds round to 0, gives no rate (`zero_latency`); a rate, sum or mean too large for a float is missing (`value_out_of_range`, or `price_out_of_range` for cost), never a crash | `test_a_zero_latency_gives_no_tokens_per_second`, `test_a_tiny_positive_latency_gives_a_missing_rate_not_a_crash`, `test_an_aggregate_too_large_for_a_float_is_missing_not_a_crash` |
+| Token counts are summed exactly and rounded once, even near int64 max | `test_token_counts_sum_exactly_before_one_conversion_to_float` |
+| Run-level calls count in the run's cost per document, never a class's | `test_run_level_calls_count_in_the_run_cost_but_in_no_class` |
+| A figure missing for several reasons names one token by fixed priority; a scope with no document says `no_document` | `test_a_figure_missing_for_several_reasons_names_one_by_fixed_priority`, `test_a_run_with_no_document_says_so_in_one_token` |
+| The card cannot be changed after hashing, and pickles | `test_a_run_layer_card_cannot_be_changed_after_hashing_and_pickles` |
 
 Mutations, each restored (the whole file run per mutation): the tier boundary `>=` made `>`; cached
 tokens priced at the input rate; equal tier thresholds accepted; an unreported field read as 0; an
 unpriced call costed at 0; a branch that drops calls for unknown backend labels; a length finish
 counted as completed; an error outcome counted as success; the price sheet left out of the
 provenance; one agent group dropped; the prompt hash not read from the header; a cached count above
-the prompt count priced. Each turned at least one test red. `test_no_global_state.py` allows the
+the prompt count priced. Each turned at least one test red.
+
+After the first pre-PR review, each restored (the whole file per mutation): the price sheet's
+content hash, the class map hash and the outcome selectors each left out of the provenance; the
+`zero_latency` reason replaced; cached tokens priced at 0 when a tier has no cached rate;
+run-level calls counted in a class's cost; an unknown root key and a non-mapping `models`
+accepted; groups and row sort keys reading None as ""; a blank agent kept; the price overflow
+check removed; the model key text check removed; the 2**53 count cap removed; reasons joined
+into one string; the priority reversed; a prose reason. Each turned at least one test red. Since
+the second review the reader turns a blank model into None too, so None and "" no longer meet
+among the groups and the group-sort mutation changes no output (it survives as an equivalent
+mutant); the row sort-key mutation is still caught.
+
+After the second pre-PR review, each restored: the seconds-equal-0 check removed; the aggregate
+finiteness check removed (a per-call rate check was dropped as an equivalent mutant: an inf
+rate makes the mean inf, which the aggregate check reports the same way); every out-of-range
+aggregate named `price_out_of_range`; counts turned into floats before the sum; a blank model
+kept; a blank model id accepted in the price sheet; the class map check removed; the provenance
+not frozen; the price sheet provenance stored as a mapping proxy (does not pickle). Each turned
+at least one test red. `test_no_global_state.py` allows the
 frozen `CallSelectors` at module level, as it allows `OutcomeSelectors`.
 
 ## Running
