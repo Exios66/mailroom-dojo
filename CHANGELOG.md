@@ -61,6 +61,13 @@ Every notable change to this workspace, newest first. The format follows
 
 ### Changed
 
+- **dojo:** The intake classifier's subclass model now trains with class-balanced weights,
+  set per level in `config/intake-classifier.yaml` (`class_weight`: subclass `balanced`, class
+  `none`, which trains exactly as before), so rare subclasses pull as hard as common ones; each
+  model file records its weighting; the model file schema is now `mailroom-dojo/intake-classifier/v2`,
+  so a model file from before this change is refused by its schema and must be retrained;
+  the config's schema is now `mailroom-dojo/intake-classifier-config/v2`, since `class_weight`
+  is a required key. ([#103](https://github.com/Exios66/mailroom-dojo/pull/103))
 - **docs:** The README now says what the workspace runs today, which commands exist and which
   packages are still a scaffold, with a reading map; the knowledge wiki is re-ingested and its
   work-in-progress, schema, Dojo and overview pages are current with `main`
@@ -76,6 +83,11 @@ Every notable change to this workspace, newest first. The format follows
   (ADR-0026). ([#89](https://github.com/Exios66/mailroom-dojo/pull/89))
 
 ### Fixed
+
+- **prompts:** The corporate-records prompts read an execution signature on every record in a
+  bundled filing, not only the first record; every other value still comes from the first
+  record, and a Secretary of State's certifying signature or a notary acknowledgment does not
+  count as one. ([#86](https://github.com/Exios66/mailroom-dojo/pull/86))
 
 - **governance:** The guard tests' fake `grep` and `curl` now start on the test's own Python
   instead of the `python3` found on `PATH`. On CircleCI that `python3` is a pyenv shim that runs

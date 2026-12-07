@@ -792,3 +792,25 @@ label tier is a key of each result, not a separate row.
   `labeling_distance`, `labeling_over_correction_rate`, `labeling_verdict_kappa`; no existing
   direction changes); `default_views.json` (the roster gains `labeler`; no view changes).
   `old_metric_registry.json` is unchanged.
+
+## New (offline intake classifier and sorter cross-check, #88 and #103)
+
+Not a score change: no measure, scorer, cutoff, band or reported rate of a run moves.
+`mailroom-dojo intake-classifier train`, `diagnose` and `disagree`
+(`mailroom_dojo.intake_classifier`, issue #79) are new, so they are not a difference from the
+old Dojo either. They write their own model file and reports, which no run, fit or metric
+table row reads; the classifier is never a prompt input. What can move the numbers they report:
+
+- `diagnose` reports the classifier's own accuracy (with its Wilson interval and sample size),
+  top-k, ECE and top-label Brier on `dev` ground-truth rows; `disagree` flags documents where the
+  classifier's class differs from a sorter's at `policy.intake_cross_check.min_confidence`. Both
+  move when the documents, the splits, the settings in `config/intake-classifier.yaml` or the
+  classifier code change; each report records the SHA-256 of every input.
+- **Class-balanced training (#103).** `training.class_weight` weighs each training row
+  `n / (k * n_c)` for its label (`balanced`) or alike (`none`), per level. The committed config
+  balances `subclass` and leaves `class` unweighted, so a class model trains bit for bit as
+  before, while a subclass model's predictions, and every number `diagnose` and `disagree`
+  report from it, change. The weights touch the gradient only: the temperature fit and every
+  reported metric stay unweighted. A model file records its level's weighting, and its schema
+  moves to `mailroom-dojo/intake-classifier/v2`, so a v1 file is refused; the config's schema
+  moves to `mailroom-dojo/intake-classifier-config/v2`, since `class_weight` is required.

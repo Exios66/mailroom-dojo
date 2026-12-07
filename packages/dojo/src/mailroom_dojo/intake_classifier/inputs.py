@@ -14,8 +14,8 @@ assignments fits). A subclass value of that shape reaches the reports as written
 * Split assignments: ``--splits``, the committed runbook-v2 file by default, read by
   :func:`mailroom_dojo.fit.read_splits`; the command hashes and parses one read of its bytes,
   as it does for every other input.
-* Settings: ``config/intake-classifier.yaml`` (:func:`read_settings`): the training settings and
-  the cross-check's default confidence floor.
+* Settings: ``config/intake-classifier.yaml`` (:func:`read_settings`): the training settings,
+  ``class_weight`` for both levels among them, and the cross-check's default confidence floor.
 
 Training reads ``pool`` and ``calibration`` (``pool`` alone holds two of the five classes).
 Diagnostics and the disagreement check read ``dev`` only, so they never score the sets the
@@ -41,7 +41,7 @@ from mailroom_common.jsonl import iter_jsonl
 from mailroom_common.yamlio import load_yaml
 
 from .. import fit as fitting
-from .model import SUBCLASS_VALUE, ClassifierSettings
+from .model import LEVELS, SUBCLASS_VALUE, ClassifierSettings
 
 __all__ = [
     "EVALUATION_SETS",
@@ -194,14 +194,14 @@ def refuse_held_out_ids(
         raise ConfigError(f"{source} names {count} held-out documents; held-out is never read here")
 
 
-_SETTINGS_SCHEMA = "mailroom-dojo/intake-classifier-config/v1"
+_SETTINGS_SCHEMA = "mailroom-dojo/intake-classifier-config/v2"
 
 
 def read_settings(path: str | Path) -> tuple[ClassifierSettings, float]:
     """The training settings and the cross-check's default ``min_confidence`` from the config
     file. Every training setting is required and an unknown key is refused, so the file, not the
-    code, decides every value. A file that is not valid YAML is refused with the file and line
-    only: the loader's own text can quote the bad value."""
+    code, decides every value; ``class_weight`` must set both levels. A file that is not valid
+    YAML is refused with the file and line only: the loader's own text can quote the bad value."""
     where: dict[str, object] = {"path": str(path)}
     try:
         data = load_yaml(path)
@@ -224,6 +224,9 @@ def read_settings(path: str | Path) -> tuple[ClassifierSettings, float]:
         settings = ClassifierSettings(**training)
     except ValueError as error:
         raise ConfigError(f"training: {error}", **where) from error
+    # The file decides the weighting of each level.
+    if {level for level, _ in settings.class_weight} != set(LEVELS):
+        raise ConfigError(f"training: class_weight must set exactly: {', '.join(LEVELS)}", **where)
     if not isinstance(check, dict) or set(check) != {"min_confidence"}:
         raise ConfigError("check must set exactly: min_confidence", **where)
     floor = check["min_confidence"]
