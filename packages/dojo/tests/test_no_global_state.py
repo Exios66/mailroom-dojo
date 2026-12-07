@@ -49,6 +49,9 @@ IMMUTABLE_FACTORIES = {
     "_FixedPivotParserInfo",
     "datetime.datetime",
     "_simple_section",
+    # A frozen dataclass of tuples and strings (mailroom_dojo.runs.outcomes.LEGACY_SELECTORS); its
+    # __post_init__ refuses a list or any non-string item, so a module-level value stays immutable.
+    "OutcomeSelectors",
 }
 
 
