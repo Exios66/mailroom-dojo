@@ -2,7 +2,7 @@
 title: Work in progress
 type: synthesis
 created: '2026-12-04'
-updated: '2026-12-06'
+updated: '2026-12-07'
 status: draft
 author: llm
 summary: Every open pull request and unmerged branch, what it holds, what it waits on, and which wiki pages change when it merges.
@@ -43,33 +43,34 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 
 ## Open pull requests
 
-Heads as GitHub listed them on 2026-12-06 at about 23:05 UTC (none is a draft any more). "Merges cleanly" is
-`git merge-tree` against `main` at `94be7f7`. `make docs-sync DOCS_SYNC_ARGS=--github` compares
-this table with GitHub's open list (the docs-sync skill, once its PR merges).
+Heads as GitHub listed them on 2026-12-07 at about 03:30 UTC. The `staging` branch exists since
+2026-12-07 (cut from `main` at `94be7f7` on the owner's go-ahead); "Merges cleanly" is
+`git merge-tree` against `staging`. `make docs-sync DOCS_SYNC_ARGS=--github` compares this table
+with GitHub's open list.
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| #108 (this refresh; no head: a commit cannot name its own) | `claude/docs-sync-179653165118483` | `make docs-sync` (`scripts/docs_sync.py`) and the `docs-sync` skill: the wiki, `CHANGELOG.md` and repeated facts checked together; carries this page's refresh and the ingest from `94be7f7` | Its review fixes verified, CircleCI, and the owner's merge go-ahead (#70's live-work row) |
-| #107 | `claude/governance-fake-tool-python-17965410761901` (`17428b3`) | Governance tests: the session-link guard's fake `grep` and `curl` start on the test's Python, so CircleCI's `lint` job no longer hangs | CircleCI's `lint` job on its head and the owner's merge go-ahead; merges cleanly. Every other open PR's `lint` job fails until it merges and they take `main` |
-| #106 | `claude/project-thread-sjjltr` (`3ed8ba3`) | Dojo: score a whole sealed run from the record | Its owner thread; merges cleanly |
-| #109 | `claude/dfe-adr-design` (`f12f9ba`, stacked on #105) | Docs: ADR-0028 and the design for the Digital Forensics Expert, a toggled expert | #105 and #104; its reviews and the owner's merge go-ahead |
-| #105 | `claude/zealous-euler-i86qh0-s2-document-roles` (`fa3b576`, stacked on #104) | Labels: route documents by role, keep packages apart (synthetic claims step S2) | #104; merges cleanly |
-| #104 | `claude/zealous-euler-i86qh0` (`81bdd42`) | Labels: a synthetic claims source, step S1 (routing keys on the Hub corpus index) | Its reviews and the owner's merge go-ahead; merges cleanly |
-| #103 | `claude/intake-balanced-weights-179653222123630` (`999d553`) | Dojo: class-balanced training weights for the intake subclass model (after #88) | Its reviews and the owner's merge go-ahead; merges cleanly |
-| #101 | `claude/gold-gate-cells-sampler-packet` (`c0612e9`) | Dojo: prepare gold gate rounds (cells, the audit sample, the blind packet) | The owner's three sampler decisions and merge go-ahead; merges cleanly |
-| #86 | `cursor/bundled-signatories-f3a6` (`86ca1a4`) | Prompts: read a signature on every record in a bundled filing (`config/prompts/core_v1/corporate_record/`) | Its reviews and the owner's merge go-ahead; merges cleanly |
-| #82 | `cursor/review-feedback-nits-f3a6` (`9dd545b`) | Governance: refuse an exact repeat in the review-feedback log (its base #73 merged; now based on `main`) | Conflicts with `main` in 7 files (`Makefile`, `.claude/rules/pr-flow.md`, `.claude/rules/review-feedback.md`, `.cursor/BUGBOT.md` among them) |
-| #80 | `cursor/release-tag-fetch-f3a6` (`a65e185`) | CI: skip the release suggestion when the tag fetch fails | Its reviews and the owner's merge go-ahead; merges cleanly |
-| #17 | `claude/review-gateway-mcp-design` (`b49ded2`) | A draft design for an MCP review gateway in front of the desk | The owner fleshing it out; marked not for merge yet; the MCP gateway design on `main` (#44) widens it |
+| #101 | `claude/gold-gate-cells-sampler-packet` (`c0612e9`) | Dojo: prepare gold gate rounds (cells, the audit sample, the blind packet) | The owner's three sampler decisions and merge go-ahead |
+| #82 | `cursor/review-feedback-nits-f3a6` (`9dd545b`) | Governance: refuse an exact repeat in the review-feedback log | Its own description recommends closing it: `main` already holds the newer text; conflicts in 7 files |
+| #80 | `cursor/release-tag-fetch-f3a6` (`a65e185`) | CI: skip the release suggestion when the tag fetch fails | Carried into `staging` by #111 (GitHub would not retarget #80); close once the owner agrees |
+| #17 | `claude/review-gateway-mcp-design` (`b49ded2`) | A draft design for an MCP review gateway in front of the desk | The owner settling its section 10; marked not for merge yet |
 
-Merged since the last refresh (from `origin/main` at `e58e301` to `94be7f7`): #100 (`6ba5e04`,
+## On `staging`, not on `main` yet
+
+Squash-merged into `staging` on 2026-12-07, each with `staging` merged into its branch first;
+`make check` on `staging` at `3cbc0d0` exit 0 (6897 passed, 18 skipped). They reach `main` with the
+next `staging` to `main` promotion, which needs the owner's go-ahead:
+#107 (`0b1626f`), #86 (`36e10a5`), #103 (`1e60f9c`), #106 with #110 (`b9cc8ce`), #108 (`586d11b`),
+#104 (`36e9a49`), #105 (`9ce9d14`), #109 (`14391aa`) and #111, carrying #80 (`3cbc0d0`).
+
+Merged into `main` before that (from `e58e301` to `94be7f7`): #100 (`6ba5e04`,
 the README and wiki refresh, which carried #87's README), #73 (`159500e`, the review-feedback
 loop), #99 (`b18f786`, the one-member family guard), #95 (`57ed5ab`, the rc.19 silver promotion
 queue), #89 (`78f5dc7`), #98 (`80cbf1d`, the core-field review list) and #88 (`94be7f7`, the
 offline intake classifier). Earlier: #96, #74, #69, #93, #92, #97, #71, #72, #76, #77, #78 (with
 #84) and #90. Closed unmerged: #87 (its README carried by #100) and #94. ADR numbers: 0013 and
 0014 (#16), 0018 and 0019 (#32), 0021 (#63), 0023 (#73), 0024 (#74), 0025 (#77) and 0026 (#89)
-are on `main`.
+are on `main`; 0027 (#104) and 0028 (#109) are on `staging`.
 
 ## Branches with no pull request yet
 

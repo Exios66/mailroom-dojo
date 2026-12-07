@@ -378,3 +378,11 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   #103 to #108 added; #17, #80 and #86 heads updated, from GitHub at about 08:00 UTC;
   `git merge-tree` against `94be7f7`: #82 conflicts, the rest merge cleanly. Found by
   `make docs-sync DOCS_SYNC_ARGS=--github` (12 findings before, on the branch that adds it).
+
+## [2026-12-07] lint | open pull requests and the new `staging` branch
+
+- [[syn-work-in-progress]]: `staging` cut from `main` at `94be7f7`; nine pull requests
+  squash-merged into it (#107, #86, #103, #106 with #110, #108, #104, #105, #109, and #111
+  carrying #80), so their rows moved to a new section, "On `staging`, not on `main` yet"; open
+  rows left for #101, #82, #80 and #17, heads from GitHub. The generated pages still describe
+  `main` at `94be7f7`; the next ingest is due once `staging` reaches `main`.

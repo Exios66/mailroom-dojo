@@ -117,7 +117,9 @@ Every notable change to this workspace, newest first. The format follows
   bundled filing, not only the first record; every other value still comes from the first
   record, and a Secretary of State's certifying signature or a notary acknowledgment does not
   count as one. ([#86](https://github.com/Exios66/mailroom-dojo/pull/86))
-
+- **ci:** The release-suggest job skips its suggestion when fetching the version tags fails,
+  instead of counting from whatever stale tags the checkout holds, which could suggest a release
+  from the wrong baseline (carries #80). ([#111](https://github.com/Exios66/mailroom-dojo/pull/111))
 - **governance:** The guard tests' fake `grep` and `curl` now start on the test's own Python
   instead of the `python3` found on `PATH`. On CircleCI that `python3` is a pyenv shim that runs
   `grep` itself, so the fake `grep` called itself without end and the `lint` job timed out on
