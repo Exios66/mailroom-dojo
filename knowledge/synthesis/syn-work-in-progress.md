@@ -43,13 +43,15 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 
 ## Open pull requests
 
-Heads as GitHub listed them on 2026-12-07 at about 03:30 UTC. The `staging` branch exists since
+Heads as GitHub listed them on 2026-12-07 at about 05:45 UTC. The `staging` branch exists since
 2026-12-07 (cut from `main` at `94be7f7` on the owner's go-ahead); "Merges cleanly" is
 `git merge-tree` against `staging`. `make docs-sync DOCS_SYNC_ARGS=--github` compares this table
 with GitHub's open list.
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
+| #114 | `claude/vigilant-pascal-0ls6pq` (draft, base `staging`; this page's own edit, so no head) | Release: cut v0.1.0 in the changelog on `staging`, and the plan for the first production release (`docs/plans/2026-12-07-first-production-release-plan.md`) | The owner's merge go-ahead; then the plan's Tasks 2 to 5 (`main`'s linear-history rule blocks the promotion's merge commit until the owner turns it off) |
+| #113 | `claude/project-thread-vw00az` (`dcff062`, draft, base `main`) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07) | Its owner thread. It targets `main`: merged there before the v0.1.0 promotion, `main` would no longer be an ancestor of `staging` |
 | #101 | `claude/gold-gate-cells-sampler-packet` (`c0612e9`) | Dojo: prepare gold gate rounds (cells, the audit sample, the blind packet) | The owner's three sampler decisions and merge go-ahead |
 | #82 | `cursor/review-feedback-nits-f3a6` (`9dd545b`) | Governance: refuse an exact repeat in the review-feedback log | Its own description recommends closing it: `main` already holds the newer text; conflicts in 7 files |
 | #80 | `cursor/release-tag-fetch-f3a6` (`a65e185`) | CI: skip the release suggestion when the tag fetch fails | Carried into `staging` by #111 (GitHub would not retarget #80); close once the owner agrees |
@@ -61,7 +63,8 @@ Squash-merged into `staging` on 2026-12-07, each with `staging` merged into its 
 `make check` on `staging` at `3cbc0d0` exit 0 (6897 passed, 18 skipped). They reach `main` with the
 next `staging` to `main` promotion, which needs the owner's go-ahead:
 #107 (`0b1626f`), #86 (`36e10a5`), #103 (`1e60f9c`), #106 with #110 (`b9cc8ce`), #108 (`586d11b`),
-#104 (`36e9a49`), #105 (`9ce9d14`), #109 (`14391aa`) and #111, carrying #80 (`3cbc0d0`).
+#104 (`36e9a49`), #105 (`9ce9d14`), #109 (`14391aa`), #111, carrying #80 (`3cbc0d0`), and #112
+(`e69dd93`, the earlier refresh of this page).
 
 Merged into `main` before that (from `e58e301` to `94be7f7`): #100 (`6ba5e04`,
 the README and wiki refresh, which carried #87's README), #73 (`159500e`, the review-feedback
