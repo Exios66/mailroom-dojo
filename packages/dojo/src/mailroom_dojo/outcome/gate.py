@@ -15,7 +15,9 @@ labelled class:
   with no labelled class counts in the run's row only;
 - per slice, over that slice's graded documents: ``correct_archive_rate`` (correct over graded
   documents) and ``document_utility`` (the mean utility of graded documents), missing only when
-  no graded document has a label on the slice; ``wrong_archive_rate`` (wrong over scorable
+  no graded document has a label on the slice. Their ``n`` counts every graded document of the
+  slice, whatever its labels there: one with no label on the slice (a review, a crash, an
+  unscorable archive) is in the denominator with its outcome; ``wrong_archive_rate`` (wrong over scorable
   archives, correct plus wrong) and ``wrong_archive_upper95`` (its Wilson 95% upper bound, as
   the sandbox gate names it and the metric table defines it), missing when the slice has no
   scorable archive. Missing rows give the reason; a missing silver row states the silver tier,
@@ -23,14 +25,25 @@ labelled class:
 
 Each label row states the tiers of the documents it rests on and the label status the scorecard
 gave their fields (``per_field_scores`` on the slice, combined with
-:func:`~mailroom_dojo.measures.combined_label_status`). Rates carry an exact two-sided 95%
-Clopper-Pearson interval (from ``clopper_pearson_upper``, bounds rounded outward to four
-places); values are rounded to four places once. A headline or the archive gate reads the
-trusted slice only (:meth:`OutcomeReport.headline`). While the class label tier is unpublished,
-a class mismatch is a wrong archive whose verdict states only its field tiers;
-:meth:`OutcomeReport.wrong_class_unpublished_tier` (and the body's
-``wrong_class_unpublished_tier``, per slice) counts those verdicts, so a reader sees how much of a
-wrong-archive rate rests on a class label of unpublished tier. The pass rule of the gate (per-class
+:func:`~mailroom_dojo.measures.combined_label_status`), plus the class label's status for a
+class-mismatch verdict: ``CLASS_LABEL_STATUS`` of its tier once published, ``mixed`` while it is
+unpublished (a label of unknown status, so the row never reads as cleanly gold or hub).
+
+Every :class:`OutcomeRow` also states its class-label basis, which the measure cannot carry
+(``review_rate`` is a structural row with no tiers): ``class_label`` is ``unread`` when nothing in
+the row rests on a class label (the run's ``review_rate``, and a run row with no class-mismatch
+verdict), else the class label tier, or ``unpublished`` while ``CLASS_LABEL_TIER`` is None. Every
+per-class row reads the class label (it groups documents by it). ``wrong_class_unpublished_tier``
+counts the documents of the row whose wrong verdict rests on a class label of unpublished tier.
+
+Rates carry an exact two-sided 95% Clopper-Pearson interval (from ``clopper_pearson_upper``,
+bounds rounded outward to four places); values are rounded to four places once. A headline or the
+archive gate reads the trusted slice only (:meth:`OutcomeReport.headline`): its measures keep the
+``mixed`` status of a row resting on a class label of unpublished tier, and the row's
+``class_label`` and count say why. :meth:`OutcomeReport.wrong_class_unpublished_tier` (and the
+body's ``wrong_class_unpublished_tier``, per slice) counts those verdicts for the whole slice, so
+a reader sees how much of a wrong-archive rate rests on a class label of unpublished tier. The
+pass rule of the gate (per-class
 targets) waits for the owner's targets (threshold registry ``targets``), so no verdict is given
 here. The report holds tokens, ids, counts and numbers only.
 """
@@ -49,7 +62,7 @@ from ..runs import score as run_score
 from ..runs.errors import ScoreRunRefused
 from ..runs.outcomes import LEGACY_SELECTORS, OutcomeSelectors
 from ..runs.record_reader import Event, SealedRun
-from ..runs.scorecard import Scorecard, _FrozenMapping
+from ..runs.scorecard import FrozenMapping, Scorecard
 from ..statistics import clopper_pearson_upper, round_down, round_up, wilson_bounds
 from ..values.summation import compensated_sum
 from .bars import OUTCOMES, OutcomeBars
@@ -64,7 +77,17 @@ OUTCOME_FORMAT = 1
 _EVERY_DOCUMENT_METRICS = ("correct_archive_rate", "document_utility")
 _ARCHIVE_METRICS = ("wrong_archive_rate", "wrong_archive_upper95")
 #: The label status a class label of each tier gives a verdict (as ``score_run`` states it).
-_CLASS_STATUS = run_score._CLASS_STATUS
+_CLASS_STATUS = run_score.CLASS_LABEL_STATUS
+#: The label status a class label of unpublished tier gives a verdict: unknown, so ``mixed``.
+_UNPUBLISHED_CLASS_STATUS = "mixed"
+#: An :class:`OutcomeRow`'s ``class_label`` when nothing in it rests on a class label, and when
+#: the class label it rests on has no published tier.
+CLASS_LABEL_UNREAD, CLASS_LABEL_UNPUBLISHED = "unread", "unpublished"
+_CLASS_LABEL_WORDS = (
+    CLASS_LABEL_UNREAD,
+    CLASS_LABEL_UNPUBLISHED,
+    *(t for ts in SLICE_TIERS.values() for t in sorted(ts)),
+)
 
 #: (doc_id, slice) -> the label statuses of the labels that document's verdict reads on the slice.
 _Statuses = Mapping[tuple[str, str], frozenset[str]]
@@ -86,15 +109,33 @@ def exact_interval(hits: int, n: int, level: float = 0.95) -> tuple[float, float
 
 @dataclass(frozen=True)
 class OutcomeRow:
-    """One outcome measure on one slice: ``trusted``, ``silver`` or ``none`` (label-free)."""
+    """One outcome measure on one slice: ``trusted``, ``silver`` or ``none`` (label-free).
+
+    ``class_label`` and ``wrong_class_unpublished_tier`` state the row's class-label basis (see
+    the module doc): ``unread``, ``unpublished`` or the class label's tier, and how many of its
+    documents' wrong verdicts rest on a class label of unpublished tier.
+    """
 
     metric: str
     slice: str
     measure: Measure
+    class_label: str = CLASS_LABEL_UNREAD
+    wrong_class_unpublished_tier: int = 0
 
     def __post_init__(self) -> None:
         if self.slice not in ("trusted", "silver", "none"):
             raise ValueError(f"slice must be trusted, silver or none, not {self.slice!r}")
+        if self.class_label not in _CLASS_LABEL_WORDS:
+            raise ValueError(
+                f"class_label must be one of {', '.join(_CLASS_LABEL_WORDS)}, not {self.class_label!r}"
+            )
+        count = self.wrong_class_unpublished_tier
+        if isinstance(count, bool) or not isinstance(count, int) or count < 0:
+            raise ValueError(f"wrong_class_unpublished_tier must be a count, not {count!r}")
+        if count and self.class_label != CLASS_LABEL_UNPUBLISHED:
+            raise ValueError(
+                "a row with wrong verdicts on an unpublished class tier states class_label unpublished"
+            )
         if self.metric != self.measure.method:
             raise ValueError(f"row {self.metric!r} holds a measure of {self.measure.method!r}")
         if self.measure.value is not None and self.measure.label_slice != self.slice:
@@ -102,7 +143,13 @@ class OutcomeRow:
 
     def to_dict(self) -> dict[str, Any]:
         """A plain dict for JSON output."""
-        return {"metric": self.metric, "slice": self.slice, **self.measure.to_dict()}
+        return {
+            "metric": self.metric,
+            "slice": self.slice,
+            "class_label": self.class_label,
+            "wrong_class_unpublished_tier": self.wrong_class_unpublished_tier,
+            **self.measure.to_dict(),
+        }
 
 
 def _row_key(row: OutcomeRow) -> tuple[str, str, str]:
@@ -127,7 +174,7 @@ class OutcomeReport:
         object.__setattr__(
             self, "documents", tuple(sorted(self.documents, key=lambda d: (d.doc_id, d.slice)))
         )
-        object.__setattr__(self, "not_graded", _FrozenMapping(dict(sorted(self.not_graded.items()))))
+        object.__setattr__(self, "not_graded", FrozenMapping(dict(sorted(self.not_graded.items()))))
         object.__setattr__(self, "rows", tuple(sorted(self.rows, key=_row_key)))
         object.__setattr__(self, "report_hash", hash_obj(self._body()))
 
@@ -247,9 +294,13 @@ def _basis(docs: Sequence[DocumentOutcome], statuses: _Statuses) -> tuple[frozen
     return tiers, combined_label_status(seen) if seen else "mixed"
 
 
+_Based = tuple[Measure, Sequence[DocumentOutcome]]
+
+
 def _slice_measures(
     docs: Sequence[DocumentOutcome], slice_: str, subject: Subject, statuses: _Statuses
-) -> list[Measure]:
+) -> list[_Based]:
+    """The slice's label measures, each with the documents it rests on."""
     measures: list[Measure] = []
     tiers, status = _basis(docs, statuses)
     if not tiers:
@@ -270,25 +321,40 @@ def _slice_measures(
                 label_tiers=tiers,
             )
         )
+    based: list[_Based] = [(measure, docs) for measure in measures]
     scorable = [doc for doc in docs if doc.scorable_archive]
     if not scorable:
         reason = f"no scorable archive on the {slice_} slice"
-        return measures + [_missing(metric, slice_, subject, reason) for metric in _ARCHIVE_METRICS]
+        return based + [(_missing(metric, slice_, subject, reason), ()) for metric in _ARCHIVE_METRICS]
     tiers, status = _basis(scorable, statuses)
     wrong = sum(1 for doc in scorable if doc.outcome == "wrong")
     upper = round_up(wilson_bounds(wrong / len(scorable), len(scorable))[1], 4)
-    return measures + [
-        _rate("wrong_archive_rate", wrong, len(scorable), subject, tiers, status),
-        Measure(
-            value=upper,
-            n=len(scorable),
-            cost_basis="none",
-            label_status=status,
-            method="wrong_archive_upper95",
-            subject=subject,
-            label_tiers=tiers,
-        ),
+    return based + [
+        (measure, scorable)
+        for measure in (
+            _rate("wrong_archive_rate", wrong, len(scorable), subject, tiers, status),
+            Measure(
+                value=upper,
+                n=len(scorable),
+                cost_basis="none",
+                label_status=status,
+                method="wrong_archive_upper95",
+                subject=subject,
+                label_tiers=tiers,
+            ),
+        )
     ]
+
+
+def _class_basis(
+    based: Sequence[DocumentOutcome], per_class: bool, class_tier: str | None
+) -> tuple[str, int]:
+    """A row's ``class_label`` and ``wrong_class_unpublished_tier`` (see the module doc)."""
+    flagged = sum(1 for doc in based if doc.class_tier_unpublished)
+    reads = per_class or any(doc.cause == "classification:wrong_class" for doc in based)
+    if not reads:
+        return CLASS_LABEL_UNREAD, flagged
+    return (CLASS_LABEL_UNPUBLISHED if class_tier is None else class_tier), flagged
 
 
 def _rows(
@@ -296,6 +362,7 @@ def _rows(
     routed: Sequence[tuple[str, str]],
     statuses: _Statuses,
     table: MetricTable,
+    class_tier: str | None,
 ) -> list[OutcomeRow]:
     """The rows for the run and each labelled class. ``routed`` holds ``(labelled class or "",
     route)`` for every document of the run, graded or not."""
@@ -314,15 +381,22 @@ def _rows(
                 method="review_rate", reason="no run document", label_status="none", subject=subject
             )
         )
-        measures: list[tuple[str, Measure]] = [("none", review)]
+        measures: list[tuple[str, _Based]] = [("none", (review, ()))]
         for slice_ in SLICE_TIERS:
             on_slice = [doc for doc in mine if doc.slice == slice_]
-            measures += [
-                (slice_, measure) for measure in _slice_measures(on_slice, slice_, subject, statuses)
-            ]
-        for slice_, measure in measures:
+            measures += [(slice_, item) for item in _slice_measures(on_slice, slice_, subject, statuses)]
+        for slice_, (measure, based) in measures:
             table.check(measure)
-            rows.append(OutcomeRow(metric=measure.method, slice=slice_, measure=measure))
+            class_label, flagged = _class_basis(based, doc_class is not None, class_tier)
+            rows.append(
+                OutcomeRow(
+                    metric=measure.method,
+                    slice=slice_,
+                    measure=measure,
+                    class_label=class_label,
+                    wrong_class_unpublished_tier=flagged,
+                )
+            )
     return rows
 
 
@@ -374,8 +448,8 @@ def grade_run(
                 for name, _, tier in result.fields
                 if tier in tiers
             }
-            if doc.cause == "classification:wrong_class" and class_tier is not None:
-                found.add(_CLASS_STATUS[class_tier])  # the verdict rests on the class label too
+            if doc.cause == "classification:wrong_class":  # the verdict rests on the class label too
+                found.add(_UNPUBLISHED_CLASS_STATUS if class_tier is None else _CLASS_STATUS[class_tier])
             statuses[(result.doc_id, slice_)] = frozenset(found)
     return OutcomeReport(
         run_hash=run.run_hash,
@@ -385,5 +459,5 @@ def grade_run(
         class_label_tier=class_tier,
         documents=tuple(graded),
         not_graded=dict(not_graded),
-        rows=tuple(_rows(graded, routed, statuses, table)),
+        rows=tuple(_rows(graded, routed, statuses, table, class_tier)),
     )

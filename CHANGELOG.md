@@ -28,7 +28,7 @@ Every notable change to this workspace, newest first. The format follows
 
 ### Added
 
-- **dojo:** Document outcomes and the archive gate's rates (D6, first part): every scored document of a run is graded correct, review, unscorable, wrong or crash, per label tier slice, with a cause code and a utility (a class mismatch on an archive counts as a wrong archive, flagged and counted per slice while the class label tier is unpublished); the review, correct-archive and wrong-archive rates carry exact binomial intervals, and the quality bar and utility weights are provisional entries of the threshold registry, never code ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
+- **dojo:** Document outcomes and the archive gate's rates (D6, first part): every scored document of a run is graded correct, review, unscorable, wrong or crash, per label tier slice, with a cause code and a utility (a class mismatch on an archive counts as a wrong archive; while the class label tier is unpublished it is flagged, counted per slice and per row, and its rows say `mixed` rather than a clean gold status); the review, correct-archive and wrong-archive rates carry exact binomial intervals, and the quality bar and utility weights are provisional entries of the threshold registry, never code ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
 
 ### Changed
 

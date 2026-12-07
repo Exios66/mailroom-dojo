@@ -18,7 +18,7 @@ from typing import Any
 from mailroom_common.errors import ConfigError
 from mailroom_common.thresholds import Registry
 
-from ..runs.scorecard import _FrozenMapping
+from ..runs.scorecard import FrozenMapping
 
 __all__ = ["OUTCOMES", "REGISTRY_IDS", "OutcomeBars"]
 
@@ -68,7 +68,7 @@ class OutcomeBars:
         if set(self.utility) != set(OUTCOMES):
             raise ValueError(f"utility must name exactly the outcomes {', '.join(OUTCOMES)}")
         weights = {name: _finite(self.utility[name], f"utility.{name}") for name in OUTCOMES}
-        object.__setattr__(self, "utility", _FrozenMapping(weights))
+        object.__setattr__(self, "utility", FrozenMapping(weights))
         provisional = self.provisional
         if not isinstance(provisional, tuple) or not all(isinstance(item, str) for item in provisional):
             raise TypeError(f"provisional must be a tuple of registry ids (strings), got {provisional!r}")

@@ -33,11 +33,12 @@ from scipy.stats import beta
 from dojo_testkit import REPOSITORY_ROOT
 from mailroom_common.errors import ConfigError
 from mailroom_common.thresholds import load_registry
-from mailroom_dojo.measures import SilverInHeadlineError, load_metric_table
+from mailroom_dojo.measures import Measure, SilverInHeadlineError, load_metric_table
 from mailroom_dojo.outcome import (
     LEGACY_ROUTES,
     OUTCOMES,
     OutcomeBars,
+    OutcomeRow,
     Route,
     exact_interval,
     grade_document,
@@ -60,9 +61,9 @@ REGISTRY = REPOSITORY_ROOT / "config" / "thresholds.yaml"
 RUN_ID = "synthetic-outcome-run"
 TS = "2026-12-01T00:00:00Z"
 SNAPSHOT = "synthetic-snapshot"
-POLICY, LETTER = "auto_policy_declaration", "letter"
+POLICY, LETTER, MEMO = "auto_policy_declaration", "letter", "memo"
 STATUS = {"gold": "gold", "ground_truth": "hub", "silver": "interim"}
-FIELDS = {POLICY: ("a", "b", "c"), LETTER: ("ref",)}
+FIELDS = {POLICY: ("a", "b", "c"), LETTER: ("ref",), MEMO: ("m",)}
 PROFILE = {
     "profile_format": 1,
     "client": "synthetic",
@@ -70,6 +71,7 @@ PROFILE = {
     "classes": [
         {"key": POLICY, "status": "live", "fields": {"a": "id", "b": "id", "c": "id"}},
         {"key": LETTER, "status": "live", "fields": {"ref": "id"}},
+        {"key": MEMO, "status": "live", "fields": {"m": "id"}},
     ],
 }
 BARS = OutcomeBars(
@@ -511,11 +513,12 @@ class Schemas:
 
 @dataclass(frozen=True)
 class Spec:
-    """One synthetic document: its record events and its labels (``None``: unlabelled)."""
+    """One synthetic document: its record events and its labels (``None``: unlabelled). ``kind``
+    ``"none"`` writes no event at all; a ``predicted`` that is not a dict is an unreadable output."""
 
     name: str
     stage: str
-    predicted: dict[str, str] | None
+    predicted: Any
     labels: dict[str, Label] | None
     doc_type: str = POLICY
     label_class: str = POLICY
@@ -607,6 +610,8 @@ def build(root: Path, specs=SPECS):
     )
     with log.open_writer(RUN_ID, "w0") as writer:
         for spec in specs:
+            if spec.kind == "none":
+                continue
             outputs = (
                 []
                 if spec.predicted is None
@@ -647,26 +652,45 @@ def value(report, metric, slice_, doc_class=None):
     return report.row(metric, slice_, doc_class).measure.value
 
 
+#: Two documents only the whole-run test adds (#50 second review, R5 and R6):
+#:   D9  no event at all (labelled policy, a and b gold) -> crash mechanism:no_final_event, -1 on
+#:       both slices; in review_rate's denominator as not reviewed
+#:   D10 a memo routed to review whose output is unreadable -> not graded
+#:       (excluded_output_unreadable); the only memo, so the memo rows come from it alone
+EXTRA = (
+    Spec("doc nine", "archived", None, {"a": gold("A9"), "b": gold("B9")}, kind="none"),
+    Spec("doc ten", "review", ["not", "a", "dict"], {"m": gold("M10")}, doc_type=MEMO, label_class=MEMO),
+)
+
+
 def test_a_run_is_graded_per_slice_with_hand_computed_numbers(tmp_path):
-    """The run above, per slice and never pooled (ADR-0026), with the class label tier unpublished
-    (owner ruling 2026-12-07: D5's class mismatch is still a wrong archive). Eight run documents,
-    seven graded (D7 is unlabelled):
-    trusted: correct 1 (D1), review 1 (D3), unscorable 1 (D6), wrong 2 (D2, D5), crash 2 (D4, D8)
-    silver:  correct 1 (D6), review 1, unscorable 3 (D1, D2, D5), wrong 0, crash 2
-    review_rate (no labels, every run document) = 1/8 = 0.125; letter (D4) alone: 0/1 = 0.0
+    """The run above plus EXTRA, per slice and never pooled (ADR-0026), with the class label tier
+    unpublished (owner ruling 2026-12-07: D5's class mismatch is still a wrong archive). Ten run
+    documents, eight graded (D7 is unlabelled, D10's output unreadable):
+    trusted: correct 1 (D1), review 1 (D3), unscorable 1 (D6), wrong 2 (D2, D5), crash 3 (D4, D8, D9)
+    silver:  correct 1 (D6), review 1, unscorable 3 (D1, D2, D5), wrong 0, crash 3
+    review_rate (no labels, every run document) = 2/10 = 0.2 (D3, D10; D9 is not reviewed);
+             letter (D4) alone: 0/1 = 0.0; memo (D10, graded nowhere) alone: 1/1 = 1.0
     trusted: wrong_archive_rate 2/3 = 0.6667 over 3 scorable archives (Wilson upper 0.9386),
-             correct_archive_rate 1/7, utility (1 - 1 - 0.25 - 1 - 1 + 0 - 1) / 7 = -0.4643;
-             one wrong verdict (D5) rests on an unpublished class label tier, and the rows state
-             the field tiers only (gold, ground truth), no class label tier
+             correct_archive_rate 1/8 = 0.125, utility (1 - 1 - 0.25 - 1 - 1 + 0 - 1 - 1) / 8
+             = -0.53125, -0.5312 at four places; one wrong verdict (D5) rests on an unpublished
+             class label tier: the rows state the field tiers only (gold, ground truth), status
+             mixed, class_label unpublished with a count of 1
+    silver:  wrong_archive_rate 0/1 = 0.0, correct_archive_rate 1/8 = 0.125,
+             utility (0 + 0 - 0.25 - 1 + 0 + 1 - 1 - 1) / 8 = -0.28125, -0.2812, every silver label
+             interim
     silver:  wrong_archive_rate 0/1 = 0.0, correct_archive_rate 1/7,
              utility (0 + 0 - 0.25 - 1 + 0 + 1 - 1) / 7 = -0.1786, every silver label interim
     letter:  no scorable archive, so its wrong-archive rows are missing; on trusted its one graded
              document (a crash) gives correct_archive_rate 0.0 and utility -1.0; it has no silver label.
+    memo:    its review_rate row exists though no memo was graded; its label rows are missing.
+    Every per-class row reads the class label (class_label unpublished); the run's review_rate
+    reads none (unread).
     """
-    _, _, _, report = graded_run(tmp_path)
-    assert report.counts("trusted") == {"correct": 1, "review": 1, "unscorable": 1, "wrong": 2, "crash": 2}
-    assert report.counts("silver") == {"correct": 1, "review": 1, "unscorable": 3, "wrong": 0, "crash": 2}
-    assert report.not_graded == {"unlabelled": 1}
+    _, _, _, report = graded_run(tmp_path, SPECS + EXTRA)
+    assert report.counts("trusted") == {"correct": 1, "review": 1, "unscorable": 1, "wrong": 2, "crash": 3}
+    assert report.counts("silver") == {"correct": 1, "review": 1, "unscorable": 3, "wrong": 0, "crash": 3}
+    assert report.not_graded == {"excluded_output_unreadable": 1, "unlabelled": 1}
     assert report.wrong_class_unpublished_tier("trusted") == 1
     assert report.wrong_class_unpublished_tier("silver") == 0
     assert report.to_dict()["wrong_class_unpublished_tier"] == {"silver": 0, "trusted": 1}
@@ -675,19 +699,28 @@ def test_a_run_is_graded_per_slice_with_hand_computed_numbers(tmp_path):
         "classification:wrong_class": 1,
         "labels:too_few_fields": 1,
         "mechanism:crashed": 1,
+        "mechanism:no_final_event": 1,
         "mechanism:unmapped_route": 1,
         "review:sorter_low_confidence": 1,
     }
-    review = report.row("review_rate", "none").measure
-    assert (review.value, review.n) == (0.125, 8)
-    letter_review = report.row("review_rate", "none", LETTER).measure
-    assert (letter_review.value, letter_review.n) == (0.0, 1)
+    review = report.row("review_rate", "none")
+    assert (review.measure.value, review.measure.n, review.class_label) == (0.2, 10, "unread")
+    letter_review = report.row("review_rate", "none", LETTER)
+    assert (letter_review.measure.value, letter_review.measure.n) == (0.0, 1)
+    memo_review = report.row("review_rate", "none", MEMO).measure
+    assert (memo_review.value, memo_review.n) == (1.0, 1)
+    assert value(report, "correct_archive_rate", "trusted", MEMO) is None
+    per_class = [row for row in report.rows if row.measure.subject.doc_class is not None]
+    assert per_class and {row.class_label for row in per_class} == {"unpublished"}
     assert value(report, "wrong_archive_rate", "trusted") == 0.6667
-    assert value(report, "correct_archive_rate", "trusted") == 0.1429
-    assert value(report, "document_utility", "trusted") == -0.4643
+    assert value(report, "correct_archive_rate", "trusted") == 0.125
+    assert value(report, "document_utility", "trusted") == -0.5312
     assert value(report, "wrong_archive_rate", "silver") == 0.0
-    assert value(report, "correct_archive_rate", "silver") == 0.1429
-    assert value(report, "document_utility", "silver") == -0.1786
+    assert value(report, "correct_archive_rate", "silver") == 0.125
+    assert value(report, "document_utility", "silver") == -0.2812
+    for metric in ("wrong_archive_rate", "correct_archive_rate", "document_utility"):
+        row = report.row(metric, "trusted")
+        assert (row.class_label, row.wrong_class_unpublished_tier) == ("unpublished", 1), metric
     trusted = report.row("wrong_archive_rate", "trusted").measure
     assert (trusted.n, trusted.label_tiers, trusted.label_status) == (3, {"gold", "ground_truth"}, "mixed")
     low, high = exact_interval(2, 3)
@@ -717,6 +750,9 @@ def test_a_published_class_label_tier_turns_the_class_check_on(tmp_path, monkeyp
     assert report.counts("trusted") == {"correct": 1, "review": 1, "unscorable": 1, "wrong": 2, "crash": 2}
     assert report.causes("trusted")["classification:wrong_class"] == 1
     assert report.wrong_class_unpublished_tier("trusted") == 0
+    assert report.row("wrong_archive_rate", "trusted").class_label == "ground_truth"
+    assert report.row("review_rate", "none", LETTER).class_label == "ground_truth"
+    assert report.row("review_rate", "none").class_label == "unread"
     assert value(report, "wrong_archive_rate", "trusted") == 0.6667
     assert value(report, "document_utility", "trusted") == -0.4643
     assert report.counts("silver") == {"correct": 1, "review": 1, "unscorable": 3, "wrong": 0, "crash": 2}
@@ -757,6 +793,104 @@ def test_a_wrong_class_on_an_unpublished_tier_is_wrong_on_both_slices_and_flagge
     assert all(doc["class_tier_unpublished"] is True for doc in body["documents"])
     unflagged = [replace(doc, class_tier_unpublished=False) for doc in report.documents]
     assert [doc.to_dict() for doc in unflagged] != body["documents"]
+
+
+GOOD = Spec("good", "archived", {"a": "A", "b": "B"}, {"a": gold("A"), "b": gold("B")})
+MISFILED = Spec(
+    "misfiled", "archived", {"a": "A", "b": "B"}, {"a": gold("A"), "b": gold("B")}, doc_type=LETTER
+)
+
+
+@pytest.mark.parametrize(
+    ("class_tier", "status", "tiers", "class_label", "flagged"),
+    [
+        (None, "mixed", {"gold"}, "unpublished", 1),
+        ("ground_truth", "mixed", {"gold", "ground_truth"}, "ground_truth", 0),
+        ("gold", "gold", {"gold"}, "gold", 0),
+    ],
+    ids=["unpublished class tier", "ground-truth class tier", "gold class tier"],
+)
+def test_a_wrong_class_row_states_the_class_label_it_rests_on(
+    tmp_path, monkeypatch, class_tier, status, tiers, class_label, flagged
+):
+    """#50 second review, findings 1a and 3: a trusted wrong-archive rate that counts a class
+    mismatch (one right archive, one misfiled with gold fields) never reads as cleanly gold. While
+    the class tier is unpublished, the row keeps the verdict (owner ruling 2026-12-07) at status
+    mixed, states the field tiers only and says class_label unpublished with a count of 1; the
+    headline shows that measure, status mixed. Once published, the class label's status joins the
+    field statuses (hub with gold: mixed) and its tier joins the tiers."""
+    monkeypatch.setattr(score_module, "CLASS_LABEL_TIER", class_tier)
+    _, _, table, report = graded_run(tmp_path, (GOOD, MISFILED))
+    row = report.row("wrong_archive_rate", "trusted")
+    assert row.measure.value == 0.5
+    assert (row.measure.label_status, row.measure.label_tiers) == (status, tiers)
+    assert (row.class_label, row.wrong_class_unpublished_tier) == (class_label, flagged)
+    assert row.to_dict()["class_label"] == class_label
+    shown = [
+        m for m in report.headline(table) if m.method == "wrong_archive_rate" and m.subject.doc_class is None
+    ]
+    assert [(m.value, m.label_status, m.label_tiers) for m in shown] == [(0.5, status, tiers)]
+
+
+def test_a_published_silver_class_tier_is_off_slice_on_trusted(tmp_path, monkeypatch):
+    """#50 second review, finding 1b: with a silver class tier, a misfiled document with gold and
+    silver fields is unscorable (classification:tier_off_slice) on trusted and wrong on silver
+    (its rows: silver only, status mixed), never a pooled-tier error; the headline shows no silver."""
+    monkeypatch.setattr(score_module, "CLASS_LABEL_TIER", "silver")
+    misfiled = Spec(
+        "misfiled mixed",
+        "archived",
+        {"a": "A", "b": "B", "c": "C"},
+        {"a": gold("A"), "b": gold("B"), "c": Label("C", "silver")},
+        doc_type=LETTER,
+    )
+    run, labels = build(tmp_path, (misfiled,))
+    table = load_metric_table()
+    card = score_run(
+        run, labels, load_scoring_profile(PROFILE), Schemas(), table, pins=RunPins(snapshot_id=SNAPSHOT)
+    )
+    report = grade_run(run, card, replace(BARS, min_labelled_fields=1), table)
+    assert report.causes("trusted") == {"classification:tier_off_slice": 1}
+    assert report.causes("silver") == {"classification:wrong_class": 1}
+    assert value(report, "wrong_archive_rate", "trusted") is None
+    silver = report.row("wrong_archive_rate", "silver")
+    assert (silver.measure.value, silver.measure.label_tiers, silver.measure.label_status) == (
+        1.0,
+        {"silver"},
+        "mixed",
+    )
+    assert silver.class_label == "silver"
+    assert all(m.label_slice != "silver" for m in report.headline(table))
+
+
+def test_wrong_archive_rows_state_the_tiers_of_scorable_archives_only(tmp_path):
+    """#50 second review, finding 8 (R3): the wrong-archive rows rest on the scorable archives
+    (one gold archive), not on every graded document (a review with ground-truth labels too), so
+    their tiers are gold alone while the every-document rows state gold and ground truth."""
+    reviewed = Spec(
+        "reviewed hub",
+        "review",
+        {"a": "A"},
+        {"a": Label("A", "ground_truth"), "b": Label("B", "ground_truth")},
+    )
+    _, _, _, report = graded_run(tmp_path, (GOOD, reviewed))
+    wrong = report.row("wrong_archive_rate", "trusted").measure
+    assert (wrong.n, wrong.label_tiers) == (1, {"gold"})
+    every = report.row("correct_archive_rate", "trusted").measure
+    assert (every.n, every.label_tiers) == (2, {"gold", "ground_truth"})
+
+
+def test_outcome_row_refuses_an_unknown_slice_or_class_basis():
+    """#50 second review, finding 8 (R2): a row is on trusted, silver or none, its class label basis
+    is a known word, and a count of unpublished-tier verdicts needs class_label unpublished."""
+    measure = Measure.missing(method="review_rate", reason="no run document", label_status="none")
+    with pytest.raises(ValueError, match="slice"):
+        OutcomeRow(metric="review_rate", slice="pooled", measure=measure)
+    with pytest.raises(ValueError, match="class_label"):
+        OutcomeRow(metric="review_rate", slice="none", measure=measure, class_label="hub")
+    with pytest.raises(ValueError, match="unpublished"):
+        OutcomeRow(metric="review_rate", slice="none", measure=measure, wrong_class_unpublished_tier=1)
+    assert OutcomeRow(metric="review_rate", slice="none", measure=measure).class_label == "unread"
 
 
 def _same_specs(name, stage, kind="output"):
@@ -839,3 +973,30 @@ def test_grade_run_refuses_another_runs_scorecard_or_other_selectors(tmp_path):
         grade_run(run, resealed, BARS, table)
     with pytest.raises(ScoreRunRefused, match="selectors"):
         grade_run(run, card, BARS, table, selectors=replace(LEGACY_SELECTORS, class_key="other"))
+
+
+def test_outcome_imports_no_private_name_from_another_subpackage():
+    """#50 second review, finding 9: the outcome package reads the scorecard's read-only mapping
+    and the class label status map through their public names (``FrozenMapping``,
+    ``CLASS_LABEL_STATUS``), never a private ``_`` name of another subpackage; the earlier private
+    names stay aliases of the public ones."""
+    import ast
+
+    from mailroom_dojo.runs import scorecard as scorecard_module
+
+    outcome_dir = REPOSITORY_ROOT / "packages" / "dojo" / "src" / "mailroom_dojo" / "outcome"
+    private = []
+    for path in sorted(outcome_dir.glob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text())):
+            if isinstance(node, ast.ImportFrom) and node.level >= 2:
+                private += [(path.name, alias.name) for alias in node.names if alias.name.startswith("_")]
+            if (
+                isinstance(node, ast.Attribute)
+                and isinstance(node.value, ast.Name)
+                and node.value.id == "run_score"
+                and node.attr.startswith("_")
+            ):
+                private.append((path.name, node.attr))
+    assert private == []
+    assert scorecard_module._FrozenMapping is scorecard_module.FrozenMapping
+    assert score_module._CLASS_STATUS is score_module.CLASS_LABEL_STATUS

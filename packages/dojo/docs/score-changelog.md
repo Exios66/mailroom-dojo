@@ -926,11 +926,23 @@ below is a port from that description, not a checked parity. The rules that deci
   unlabelled document counts in the run's row only. `correct_archive_rate` and
   `document_utility` divide by the slice's graded documents and are missing only when none of
   them has a label on the slice (a run that archived nothing still has them: 0.0, and the mean
-  weight); `wrong_archive_rate` and `wrong_archive_upper95` divide by the slice's scorable
+  weight); their `n` counts every graded document of the slice whatever its labels there (a
+  review, a crash or an unscorable archive with no label on the slice is in it); `wrong_archive_rate` and `wrong_archive_upper95` divide by the slice's scorable
   archives (correct plus wrong) and are missing when there is none.
 - **Label status.** Each label row states the status the scorecard gave the fields it rests on
   (their `per_field_scores` rows on the slice, combined), plus the class label's status for a
-  class verdict; a silver row whose labels are all interim says `interim`, not `mixed`.
+  class verdict (`CLASS_LABEL_STATUS` of its tier, public in `mailroom_dojo.runs.score`; `mixed`,
+  a label of unknown status, while the tier is unpublished, so a row counting a class mismatch
+  never reads as cleanly `gold` or `hub`); a silver row whose labels are all interim says
+  `interim`, not `mixed`.
+- **Class-label basis of each row** (2026-12-07, #50 second review). The measure cannot carry it
+  (`review_rate` is a structural row with no tiers, so a labelled status there is refused), so
+  each `OutcomeRow` states it: `class_label` is `unread` when nothing in the row rests on a class
+  label (the run's `review_rate`, and a run row with no class-mismatch verdict), else the class
+  label's tier, or `unpublished` while `CLASS_LABEL_TIER` is None; every per-class row reads the
+  class label, since it groups documents by it, `review_rate` included. `wrong_class_unpublished_tier`
+  counts the row's wrong verdicts that rest on a class label of unpublished tier. A headline
+  shows the measures only, so it shows such a rate at status `mixed`; the row's fields say why.
 - **The bars live in the threshold registry.** The quality bar, the scorable-field minimum and
   the utility weights are registry entries (`config/thresholds.yaml`, `measures.outcome.*`,
   provisional), which replace the planned `config/clients/<client>/bars.yaml` (threshold
