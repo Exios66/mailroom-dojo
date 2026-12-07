@@ -84,6 +84,11 @@ Every notable change to this workspace, newest first. The format follows
 
 ### Fixed
 
+- **prompts:** The corporate-records prompts read an execution signature on every record in a
+  bundled filing, not only the first record; every other value still comes from the first
+  record, and a Secretary of State's certifying signature or a notary acknowledgment does not
+  count as one. ([#86](https://github.com/Exios66/mailroom-dojo/pull/86))
+
 - **governance:** The guard tests' fake `grep` and `curl` now start on the test's own Python
   instead of the `python3` found on `PATH`. On CircleCI that `python3` is a pyenv shim that runs
   `grep` itself, so the fake `grep` called itself without end and the `lint` job timed out on
