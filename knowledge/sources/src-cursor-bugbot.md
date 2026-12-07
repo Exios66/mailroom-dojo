@@ -15,7 +15,7 @@ repo_path: .cursor/BUGBOT.md
 
 # Bugbot rules for mailroom-dojo
 
-Repository path: `.cursor/BUGBOT.md` (at `94be7f7b`).
+Repository path: `.cursor/BUGBOT.md` (at `47e5f17e`).
 
 First paragraph: Cursor Bugbot reads this file on every review. Its findings are claims the author verifies, not orders (`.claude/rules/pr-flow.md`, step 5). Each finding handled on a PR is logged in `docs/review-feedback/observations.jsonl`, and this file is refined from that log on the regular review-feedback round (`.claude/rules/review-feedback.md`, ADR-0023). Change it only through such a round, or with a cited reason in the PR.
 

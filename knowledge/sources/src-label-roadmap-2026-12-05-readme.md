@@ -15,7 +15,7 @@ repo_path: docs/label-roadmap/2026-12-05/README.md
 
 # Core-field silver review list, 2026-12-05
 
-Repository path: `docs/label-roadmap/2026-12-05/README.md` (at `94be7f7b`).
+Repository path: `docs/label-roadmap/2026-12-05/README.md` (at `47e5f17e`).
 
 First paragraph: The silver catalog and promotion queue of `docs/label-roadmap/2026-12-04/`, cut down to the fields that each document type's core extraction schema needs. The cut makes the review smaller: these are the silver labels to check first, and the valid ones to put forward for gold. Both files hold ids, counts and provenance tokens only. **Neither holds a label value**: to see a candidate's value, look up its `doc_id` and `field` in `../2026-12-04/silver_promotion_queue_without_heldout.csv`.
 

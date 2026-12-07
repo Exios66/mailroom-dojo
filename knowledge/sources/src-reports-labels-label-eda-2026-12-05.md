@@ -15,7 +15,7 @@ repo_path: docs/reports/labels/label-eda-2026-12-05.md
 
 # Label EDA digest: 2026-12-05
 
-Repository path: `docs/reports/labels/label-eda-2026-12-05.md` (at `94be7f7b`).
+Repository path: `docs/reports/labels/label-eda-2026-12-05.md` (at `47e5f17e`).
 
 First paragraph: Written by `packages/labels/scripts/label_eda_report.py`; never edit by hand. Counts, shares, field names, ids and hashes only. Every count leaves out the documents of the excluded sets.
 

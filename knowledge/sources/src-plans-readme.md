@@ -2,7 +2,7 @@
 title: 'Designs and plans: what is current'
 type: source
 created: '2026-12-04'
-updated: '2026-12-06'
+updated: '2026-12-07'
 status: draft
 author: llm
 generated: true
@@ -20,7 +20,7 @@ relations:
 
 # Designs and plans: what is current
 
-Repository path: `docs/plans/README.md` (at `94be7f7b`).
+Repository path: `docs/plans/README.md` (at `47e5f17e`).
 
 First paragraph: Read this before any design or plan in this folder. A document amended by a later one carries a note at its top; where the two differ, the later one wins. Decision records are in `docs/adr/`; each design and plan names its records on a **Decision records** line under its title, and each record names its design on a **Design** line (`docs/adr/README.md`, "Links between records and designs"). Documents that no longer guide any work are in `archive/` (below).
 
@@ -50,8 +50,12 @@ First paragraph: Read this before any design or plan in this folder. A document 
 - [[src-adr-0014-no-patch-layer]] (markdown link, mentions ADR-0014)
 - [[src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts]] (markdown link, mentions ADR-0018)
 - [[src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback]] (markdown link, mentions ADR-0019)
+- [[src-adr-0021-development-staging-main-promotion]] (markdown link, mentions ADR-0021)
+- [[src-adr-0024-semantic-versioning-and-a-changelog]] (markdown link, mentions ADR-0024)
 - [[src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents]] (markdown link, mentions ADR-0025)
 - [[src-adr-0026-label-tier-is-a-key-of-each-result]] (markdown link, mentions ADR-0026)
+- [[src-adr-0027-synthetic-claims-are-ground-truth-reported-by-source-corpus]] (markdown link, mentions ADR-0027)
+- [[src-adr-0028-the-digital-forensics-expert-is-a-toggled-expert]] (markdown link, mentions ADR-0028)
 - [[src-adr-readme]] (backticked repo path)
 - [[src-packages-record-readme]] (backticked repo path)
 - [[src-plans-2026-11-18-dojo-d2-measures-plan]] (backticked repo path)
@@ -80,6 +84,9 @@ First paragraph: Read this before any design or plan in this folder. A document 
 - [[src-plans-2026-12-04-predecessor-lessons-design]] (backticked repo path)
 - [[src-plans-2026-12-05-field-risk-routing-design]] (backticked repo path)
 - [[src-plans-2026-12-05-field-risk-routing-plan]] (backticked repo path)
+- [[src-plans-2026-12-06-digital-forensics-expert-design]] (backticked repo path)
+- [[src-plans-2026-12-06-synthetic-claims-source-design]] (backticked repo path)
+- [[src-plans-2026-12-07-first-production-release-plan]] (backticked repo path)
 - [[src-plans-archive-2026-11-18-record-and-store-plan]] (backticked repo path)
 - [[src-specs-2026-11-18-lean-rewrite-design]] (backticked repo path)
 - [[src-test-strategy-record]] (backticked repo path)
