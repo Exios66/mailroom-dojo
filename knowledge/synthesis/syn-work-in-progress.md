@@ -63,7 +63,7 @@ Squash-merged into `staging` on 2026-12-07, each with `staging` merged into its 
 next `staging` to `main` promotion, which needs the owner's go-ahead:
 #107 (`0b1626f`), #86 (`36e10a5`), #103 (`1e60f9c`), #106 with #110 (`b9cc8ce`), #108 (`586d11b`),
 #104 (`36e9a49`), #105 (`9ce9d14`), #109 (`14391aa`), #111, carrying #80 (`3cbc0d0`), and #112
-(`e69dd93`, this page's last refresh).
+(`e69dd93`, the earlier refresh of this page).
 
 Merged into `main` before that (from `e58e301` to `94be7f7`): #100 (`6ba5e04`,
 the README and wiki refresh, which carried #87's README), #73 (`159500e`, the review-feedback
