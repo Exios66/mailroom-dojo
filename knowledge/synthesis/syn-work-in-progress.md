@@ -50,6 +50,7 @@ with GitHub's open list.
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
+| #114 | `claude/vigilant-pascal-0ls6pq` (draft, base `staging`; this page's own edit, so no head) | Release: cut v0.1.0 in the changelog on `staging`, and the plan for the first production release (`docs/plans/2026-12-07-first-production-release-plan.md`) | The owner's merge go-ahead; then the plan's Tasks 2 to 5 (`main`'s linear-history rule blocks the promotion's merge commit until the owner turns it off) |
 | #113 | `claude/project-thread-vw00az` (`dcff062`, draft, base `main`) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07) | Its owner thread. It targets `main`: merged there before the v0.1.0 promotion, `main` would no longer be an ancestor of `staging` |
 | #101 | `claude/gold-gate-cells-sampler-packet` (`c0612e9`) | Dojo: prepare gold gate rounds (cells, the audit sample, the blind packet) | The owner's three sampler decisions and merge go-ahead |
 | #82 | `cursor/review-feedback-nits-f3a6` (`9dd545b`) | Governance: refuse an exact repeat in the review-feedback log | Its own description recommends closing it: `main` already holds the newer text; conflicts in 7 files |

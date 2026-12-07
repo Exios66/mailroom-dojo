@@ -39,7 +39,7 @@ run-scope stage contracts, and the docs-sync and review-feedback tooling.
   `staging` to `main` gated on the merged result, tag the merge commit, then finish the
   ADR-0021 cutover; it lists the owner settings that block it, among them `main`'s
   linear-history rule, which would refuse the promotion's merge commit.
-  ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
+  ([#114](https://github.com/Exios66/mailroom-dojo/pull/114))
 - **labels:** The Hub snapshot keeps each document's source corpus, its role in a claim file
   and its matter (`hub/v2`; a v1 snapshot reads with all three empty), the first step for the
   synthetic insurance claims of `ideal-claims-machine`, which ADR-0027 makes ground truth
