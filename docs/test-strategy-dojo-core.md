@@ -535,6 +535,33 @@ selectors accept a list (4 failed). After the pre-PR review: the selectors' prov
 re-checked (1 failed). On the previous commit the new interval, seal, surrogate and equivalence
 tests fail (5 failed).
 
+## The run layer: completion, tokens, latency and cost per launch path (issue #49, D5, first chunk)
+
+`test_run_layer.py` writes each synthetic run under `tmp_path` through the record package's
+public writer and reads it back with `open_sealed_run`, so the run layer reads what a sealed
+record holds; the property test uses an in-memory `SealedRun` built from `Event.build`. The
+price sheets are synthetic. No model call, no network.
+
+| Claim | Test |
+|:---|:---|
+| The figures reproduce hand-computed numbers: tokens, latency mean and percentiles, tokens per second, error and success rates, the token-priced cost with tiers and cached tokens, per run, per (agent, model) and per class | `test_hand_computed_tokens_latency_completion_and_cost` (worked in the test's comment) |
+| Every launch path goes through one reader; a field a backend does not report is missing with `not_reported_by_backend` (or `no_price_for_model`), never zero or a partial sum | `test_each_launch_path_reports_its_fields_or_says_they_are_missing` (OpenRouter-, Modal/vLLM-, Compose- and local-like runs) |
+| A new backend label needs no code change | `test_a_new_backend_label_scores_with_no_code_change` |
+| A run with no model call has no zero cost | `test_a_run_with_no_model_call_reports_every_call_figure_missing` |
+| The reader keeps the record's fields and reads the prompt hash from the header | `test_the_reader_keeps_record_fields_as_written` |
+| Normal finish reasons count as completed; length and overflow keep their class; another backend's tokens are a selector value | `test_completion_classes_keep_error_signals`, `test_a_backend_with_other_finish_tokens_is_a_selector_value` |
+| A broken price sheet is refused, naming its path; a call the sheet cannot price gets a reason, never 0; the committed sheet loads and lists no unchecked price | `test_the_price_sheet_loader_refuses_a_broken_sheet`, `test_a_call_the_sheet_cannot_price_gets_a_reason_not_a_price`, `test_the_committed_price_sheet_loads_and_lists_no_unchecked_price` |
+| The price sheet and the selectors are in the card hash | `test_the_price_sheet_and_selectors_are_in_the_card_hash` |
+| Per-agent figures add up to the run's | `test_agent_groups_add_up_to_the_run` (hypothesis) |
+
+Mutations, each restored (the whole file run per mutation): the tier boundary `>=` made `>`; cached
+tokens priced at the input rate; equal tier thresholds accepted; an unreported field read as 0; an
+unpriced call costed at 0; a branch that drops calls for unknown backend labels; a length finish
+counted as completed; an error outcome counted as success; the price sheet left out of the
+provenance; one agent group dropped; the prompt hash not read from the header; a cached count above
+the prompt count priced. Each turned at least one test red. `test_no_global_state.py` allows the
+frozen `CallSelectors` at module level, as it allows `OutcomeSelectors`.
+
 ## Running
 
 ```bash

@@ -26,6 +26,16 @@ Every notable change to this workspace, newest first. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **dojo:** The run layer's first chunk (issue #49, D5): `score_run_layer` reads every model
+  call of a sealed run through one reader, whatever the backend, and reports call counts,
+  tokens, latency (mean and percentiles), tokens per second, completion classes (length finish
+  and context overflow kept apart), success rate, and token-priced cost per run, agent, model
+  and class from a versioned price sheet in `config/prices/`; a field a backend does not report
+  is missing with a reason, never zero, and a new backend label needs no code change.
+  ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
+
 ## [0.1.0] - 2026-12-07
 
 The first release to reach main through staging (ADR-0021). It adds whole-run scoring from
