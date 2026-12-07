@@ -87,17 +87,13 @@ are on `main`; 0027 (#104) and 0028 (#109) reached `main` in v0.1.0.
 
 ## What changes in the wiki when each merges
 
-The ingest from `main` at `94be7f7` carried every merged item this section listed (#73, #74,
-#78, #88, #90 and #93): their source pages are written, and [[pkg-dojo]] lists the
-`intake_classifier` subpackage. `config/intake-classifier.yaml` is a single file, so it gets no
-config page of its own (the generator makes one per config folder).
+The ingest from `main` at `47e5f17` (v0.1.0) carried every item this section listed before the
+release: source pages for ADR-0027, ADR-0028, the two 2026-12-06 designs, the release plan and
+the docs-sync skill, and the config page for `config/docs-sync/` (`cfg-docs-sync`).
+`config/intake-classifier.yaml` is a single file, so it gets no config page of its own (the
+generator makes one per config folder).
 
 - **#17:** one new source page for the gateway design.
-- **#107:** none (a test-only change in `tools/governance/tests/`).
-- **#108:** the next ingest adds a config page for `config/docs-sync/` (`cfg-docs-sync`) and a
-  source page for the skill (`.claude/skills/docs-sync/SKILL.md`), and refreshes the pages of
-  the docs it touches (`CLAUDE.md`, `AGENTS.md`, `README.md`, `CHANGELOG.md`, `pr-flow.md`,
-  `wiki-upkeep.md`).
 - **The others:** their new docs and package changes appear at the next ingest; no synthesis
   page names them yet.
 

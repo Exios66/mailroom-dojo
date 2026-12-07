@@ -37,10 +37,14 @@ python3 scripts/check_promotion_path.py --pipeline-active --base <base> --head <
 ```
 
 Never push to `develop`, `staging` or `main` directly, and never delete or force-push them.
-GitHub's "Automatically delete head branches" setting deletes a promotion PR's source branch
-when it merges (seen 2026-12-07: `develop` with #115, `staging` with #116). Until the owner turns
-it off, run `git ls-remote origin refs/heads/develop refs/heads/staging` right after every
-promotion merge, and recreate a deleted branch at its last head before anything else lands.
+The one exception: GitHub's "Automatically delete head branches" setting deletes a promotion
+PR's source branch when it merges (seen 2026-12-07: `develop` with #115, `staging` with #116).
+Until the owner turns it off, the orchestrator that merged the promotion runs
+`git ls-remote origin refs/heads/develop refs/heads/staging` right after the merge and
+recreates a deleted branch by pushing a commit that branch already held, at once, before
+anything else lands: its last head, or the promotion's merge commit, which contains it (on
+2026-12-07 both were recreated at the release merge commit `47e5f17`, so all three branches
+started level). Nothing else may be pushed to these branches directly.
 
 ## Gate the merged result, not only the source
 
@@ -99,8 +103,10 @@ Who: the orchestrator of a thread the owner asked to cut a release candidate.
    above), run the whole local gate and quote each exit code with both shas: `make check`,
    the governance tests, `make wiki-check`, and
    `CIRCLE_PULL_REQUEST=<the PR's URL> bash .circleci/check_no_session_links.sh`.
-4. Read the combined diff once (`git diff origin/staging...origin/develop --stat`, then the
-   files the stat flags), looking for what the single PRs could not show: two changes that
+4. Read the combined diff once. First check `git rev-list --count origin/develop..origin/staging`:
+   if it is not `0` (a hotfix back-merge reached `staging` first), read the two-dot
+   `git diff origin/staging origin/develop --stat` too, so changes only on `staging` are not
+   left out. Then read `git diff origin/staging...origin/develop --stat` and the files it flags, looking for what the single PRs could not show: two changes that
    contradict each other, a doc that one PR updated and another made false, a count or
    version stated twice. A defect found here is fixed by a normal PR into `develop`, and
    the promotion PR then picks it up; never commit on `develop` or `staging` directly.

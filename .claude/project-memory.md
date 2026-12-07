@@ -122,11 +122,7 @@ how to read and claim them. Check GitHub's open PRs too (`.claude/rules/parallel
 
 The **promotion pipeline (ADR-0021, on `main` since #63) is live since 2026-12-07**: `develop`
 exists, feature PRs target it, and `develop` is promoted to `staging` and `staging` to `main` by
-merge commit. The first release through it is v0.1.0 (`47e5f17`, tagged). Still the owner's
-(ADR-0021 actions 3 to 6): making `develop` the default branch (first retarget ruleset
-`28712359` from `~DEFAULT_BRANCH` to `main`, `staging` and `develop` by name, or `main` loses
-its protection), rebase merging off, the default merge messages, the `hotfix` label, the
-auto-delete setting above, and CircleCI reporting.
+merge commit. The first release through it is v0.1.0 (`47e5f17`, tagged). ADR-0021 owner actions still open: 1 (CircleCI reports on commits, with a read-only `GITHUB_TOKEN`), 3 (`develop` the default branch), 4 (protect `main`, `staging` and `develop`: today ruleset `28712359` covers only `~DEFAULT_BRANCH`, so retarget it to the three branches by name before step 3), 5 (rebase merging off, default merge messages, the `hotfix` label) and 6 (CircleCI "Only build pull requests"); action 2 (create `develop` and `staging`) is done. Also outside ADR-0021: turn off "Automatically delete head branches" (the gotcha above).
 
 ## Updating this file
 

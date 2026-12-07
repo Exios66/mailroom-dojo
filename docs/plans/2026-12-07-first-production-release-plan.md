@@ -32,7 +32,7 @@ v0.1.0 was released on 2026-12-07 by a different route from Tasks 1 to 5 as firs
 
 | Step | What happened | Evidence |
 |:--|:--|:--|
-| Task 1 | #114 cut v0.1.0. It was opened into `staging`, retargeted to `develop` and squash-merged there as `feb613b` | squash `feb613b`; one pre-PR review (11 findings, all fixed); CodeAnt raised one finding, valid and deferred (fixed in Task 2, step 3 above) |
+| Task 1 | #114 cut v0.1.0. It was opened into `staging`, retargeted to `develop` and squash-merged there as `feb613b` | squash `feb613b`; one pre-PR review (11 findings, all fixed); CodeAnt raised one finding, valid and deferred (fixed in Task 2, step 3 below) |
 | Task 2 | The whole gate ran on `feb613b`, the tree both promotions carried. A fresh read of the combined diff found nothing blocking | `make check` exit 0, `6897 passed, 18 skipped`; `make typecheck`, the governance tests (236), `make wiki-check` (31), the guard and `make release-check`, all exit 0 |
 | `develop` to `staging` | #115, merge commit `e1f0d6a` | merged tree `5b4c429` equals the gated tree |
 | Tasks 3 and 4 | #116, `staging` into `main`, merge commit `47e5f17` (O1 done by the owner first). The owner pushed the `v0.1.0` tag on `47e5f17`, because this session's proxy refused the tag push (HTTP 403) | `main`'s tree equals `5b4c429`; the guard on `47e5f17` exit 0 |
@@ -40,7 +40,7 @@ v0.1.0 was released on 2026-12-07 by a different route from Tasks 1 to 5 as firs
 
 What the plan did not foresee: the repository setting "Automatically delete head branches" deleted `develop` when #115 merged and `staging` when #116 merged. Both were recreated at `47e5f17`, so all three branches now start level. Until the owner turns that setting off, check both branches right after every promotion merge (`.claude/rules/promotion-flow.md`).
 
-Still open: a GitHub release for `v0.1.0` (marked pre-release), O3, O4, and the auto-delete setting.
+Still open: a GitHub release for `v0.1.0` (marked pre-release); ADR-0021 owner actions still open: 1 (CircleCI reports on commits, with a read-only `GITHUB_TOKEN`), 3 (`develop` the default branch), 4 (protect `main`, `staging` and `develop`: today ruleset `28712359` covers only `~DEFAULT_BRANCH`, so retarget it to the three branches by name before step 3), 5 (rebase merging off, default merge messages, the `hotfix` label) and 6 (CircleCI "Only build pull requests"); action 2 (create `develop` and `staging`) is done. Also outside ADR-0021: turn off "Automatically delete head branches".
 
 ## Departure from the pre-cutover release path
 
