@@ -70,10 +70,15 @@ jobs:
       - run:
           name: Suggest the next release and list changelog gaps (a notice; never fails)
           # ADR-0024. Standard library only, so no install. Tags are fetched because the count
-          # starts at the newest version tag. A missing changelog line from another thread
-          # must not turn this build red, so the strict check runs only at release time.
+          # starts at the newest version tag. If that fetch fails, skip the count: a checkout
+          # whose tags are stale would suggest a release from the wrong baseline. A missing
+          # changelog line from another thread must not turn this build red, so the strict
+          # check runs only at release time.
           command: |
-            git fetch --tags --quiet origin || echo "WARNING: could not fetch tags; the count below may start from an older release and overstate the changes"
+            if ! git fetch --tags --quiet origin; then
+              echo "WARNING: could not fetch tags; release suggestion skipped"
+              exit 0
+            fi
             python3 scripts/suggest_release.py --check-changelog || echo "notice only: see the lines above"
 
   promotion-path:
