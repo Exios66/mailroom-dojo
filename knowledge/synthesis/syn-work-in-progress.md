@@ -51,6 +51,7 @@ with GitHub's open list.
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
+| PR opening | `claude/dojo-d6-outcomes` (base `develop`; head set when the PR opens) | Dojo D6, first part (#50, tracker #52): document outcomes, cause codes and utility per label slice, and the archive gate's review, correct-archive and wrong-archive rates with exact intervals; bars and utility weights as provisional threshold registry entries | The pre-PR review's fixes, then its own review and merge go-ahead |
 | #117 | `claude/vigilant-pascal-0ls6pq` (base `develop`; this page's own edit, so no head) | The v0.1.0 release records: wiki ingest at `47e5f17`, this page, the project memory, the release plan's outcome, and the documentation gaps the release's combined review found | The one review and the owner's merge go-ahead |
 | #113 | `claude/project-thread-vw00az` (`dcff062`, draft, base `main`) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07) | Its owner thread; retarget to `develop` (feature PRs no longer merge into `main`) |
 | #101 | `claude/gold-gate-cells-sampler-packet` (`c0612e9`) | Dojo: prepare gold gate rounds (cells, the audit sample, the blind packet) | The owner's three sampler decisions and merge go-ahead |
