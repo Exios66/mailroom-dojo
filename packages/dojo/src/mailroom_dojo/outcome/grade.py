@@ -16,8 +16,14 @@ outcome"; the order is this module's, see the score changelog):
 
    - **unscorable** when fewer than ``min_labelled_fields`` are labelled on the slice
      (``labels:too_few_fields``): the labels cannot judge it, so no verdict rests on them;
-   - **wrong** when the predicted class is not the labelled class
-     (``classification:wrong_class``);
+   - when the predicted class is not the labelled class, the verdict rests on the class label,
+     so on its tier (``class_tier``; owner ruling of 2026-12-06 on #48: results resting on class
+     labels stay missing until that tier is published). While it is unpublished (None) the
+     document is **unscorable** (``classification:tier_unknown``); when it is published but not
+     one of this slice's tiers it is **unscorable** there (``classification:tier_off_slice``);
+     on its own slice it is **wrong** (``classification:wrong_class``) and its ``tiers`` name the
+     class label's tier with the field tiers. Unscorable, not wrong, so neither a wrong-archive
+     count nor a wrong archive's utility rests on a label whose tier is not this slice's;
    - **wrong** when the document score (the mean of its field scores on the slice) is below the
      quality bar. The cause separates format from capability (the old
      ``classify_extraction_failure``): ``format:contract`` when the stage contract zeroed the
@@ -26,7 +32,10 @@ outcome"; the order is this module's, see the score changelog):
    - **correct** otherwise: a score at the bar is correct.
 
 The utility is the outcome's registry weight; a correct archive earns that weight times its
-document score. Labels are read only through the scorecard's field tiers, never a label value.
+document score. No label value is read: the field labels only through the scorecard's field
+scores and tiers, and the class label only as the scorecard's labelled class compared with the
+predicted one, judged at ``class_tier``. A class match is not checked against the tier: the
+document is then graded on its field labels alone.
 """
 
 from __future__ import annotations
@@ -98,17 +107,30 @@ class DocumentOutcome:
         }
 
 
-def grade_document(result: DocumentResult, route: Route, bars: OutcomeBars, slice_: str) -> DocumentOutcome:
-    """The outcome of one scored document on ``slice_`` (see the module doc for the rules)."""
+def grade_document(
+    result: DocumentResult,
+    route: Route,
+    bars: OutcomeBars,
+    slice_: str,
+    *,
+    class_tier: str | None = None,
+) -> DocumentOutcome:
+    """The outcome of one scored document on ``slice_`` (see the module doc for the rules).
+
+    ``class_tier`` is the tier of the class label (None: not published, the default);
+    :func:`~.gate.grade_run` passes the one ``score_run`` reads.
+    """
     if result.bucket not in GRADED_BUCKETS:
         raise ValueError(f"{result.doc_id}: bucket {result.bucket!r} is not graded")
     if slice_ not in SLICE_TIERS:
         raise ValueError(f"slice must be one of {', '.join(SLICE_TIERS)}, not {slice_!r}")
+    if class_tier is not None and not any(class_tier in tiers for tiers in SLICE_TIERS.values()):
+        raise ValueError(f"class_tier must be None or a label tier, not {class_tier!r}")
     on_slice = [(score, tier) for _, score, tier in result.fields if tier in SLICE_TIERS[slice_]]
     tiers = frozenset(tier for _, tier in on_slice)
     score = compensated_sum([value for value, _ in on_slice]) / len(on_slice) if on_slice else None
 
-    def done(outcome: str, cause: str | None) -> DocumentOutcome:
+    def done(outcome: str, cause: str | None, extra_tier: str | None = None) -> DocumentOutcome:
         weight = bars.utility[outcome]
         utility = weight * score if outcome == "correct" and score is not None else weight
         return DocumentOutcome(
@@ -120,7 +142,7 @@ def grade_document(result: DocumentResult, route: Route, bars: OutcomeBars, slic
             utility=utility,
             score=score,
             fields=len(on_slice),
-            tiers=tiers,
+            tiers=tiers if extra_tier is None else tiers | {extra_tier},
         )
 
     if result.outcome == "error":
@@ -134,7 +156,11 @@ def grade_document(result: DocumentResult, route: Route, bars: OutcomeBars, slic
     if len(on_slice) < bars.min_labelled_fields:
         return done("unscorable", "labels:too_few_fields")
     if result.predicted_class != result.true_class:
-        return done("wrong", "classification:wrong_class")
+        if class_tier is None:
+            return done("unscorable", "classification:tier_unknown")
+        if class_tier not in SLICE_TIERS[slice_]:
+            return done("unscorable", "classification:tier_off_slice")
+        return done("wrong", "classification:wrong_class", class_tier)
     assert score is not None  # at least min_labelled_fields >= 1 fields are on the slice
     if score < bars.quality_bar:
         return done("wrong", _FORMAT_CAUSES.get(result.bucket, "capability:below_bar"))

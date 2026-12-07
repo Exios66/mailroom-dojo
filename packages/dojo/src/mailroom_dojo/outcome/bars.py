@@ -18,6 +18,8 @@ from typing import Any
 from mailroom_common.errors import ConfigError
 from mailroom_common.thresholds import Registry
 
+from ..runs.scorecard import _FrozenMapping
+
 __all__ = ["OUTCOMES", "REGISTRY_IDS", "OutcomeBars"]
 
 #: Every document outcome, in report order (master design, "Document outcome").
@@ -46,7 +48,7 @@ class OutcomeBars:
     ``quality_bar`` lies in ``[0, 1]``; ``min_labelled_fields`` is a whole number of at least 1;
     ``utility`` names every outcome of :data:`OUTCOMES` with a finite number (a correct archive
     earns its weight times its document score); ``provisional`` lists the registry ids marked
-    provisional.
+    provisional (a tuple of strings, else ``TypeError``). ``utility`` is read only and pickles.
     """
 
     quality_bar: float
@@ -66,8 +68,11 @@ class OutcomeBars:
         if set(self.utility) != set(OUTCOMES):
             raise ValueError(f"utility must name exactly the outcomes {', '.join(OUTCOMES)}")
         weights = {name: _finite(self.utility[name], f"utility.{name}") for name in OUTCOMES}
-        object.__setattr__(self, "utility", MappingProxyType(weights))
-        object.__setattr__(self, "provisional", tuple(sorted(self.provisional)))
+        object.__setattr__(self, "utility", _FrozenMapping(weights))
+        provisional = self.provisional
+        if not isinstance(provisional, tuple) or not all(isinstance(item, str) for item in provisional):
+            raise TypeError(f"provisional must be a tuple of registry ids (strings), got {provisional!r}")
+        object.__setattr__(self, "provisional", tuple(sorted(provisional)))
 
     @classmethod
     def from_registry(cls, registry: Registry) -> OutcomeBars:

@@ -3,24 +3,32 @@
 :func:`grade_run` reads a sealed run and the :class:`~mailroom_dojo.runs.Scorecard`
 ``score_run`` gave it (the same run and seal, read with the same outcome selectors, else
 :class:`~mailroom_dojo.runs.ScoreRunRefused`). Every document in a scored bucket is graded on
-both slices (:func:`~.grade.grade_document`); the others are counted under their bucket in
-``not_graded``. Rows, each a :class:`~mailroom_dojo.measures.Measure` checked against the metric
-table, for the run and per labelled class:
+both slices (:func:`~.grade.grade_document`), with the class label tier ``score_run`` reads
+(``mailroom_dojo.runs.score.CLASS_LABEL_TIER``, read at call time and recorded in the report);
+the others are counted under their bucket in ``not_graded``. Rows, each a
+:class:`~mailroom_dojo.measures.Measure` checked against the metric table, for the run and per
+labelled class:
 
-- ``review_rate``: reviews over graded documents, on no labels (slice ``none``): the route is
-  the run's, the same on both slices;
-- per slice, over that slice's outcomes: ``correct_archive_rate`` (correct over graded
-  documents), ``wrong_archive_rate`` (wrong over scorable archives, correct plus wrong),
-  ``wrong_archive_upper95`` (its Wilson 95% upper bound, as the sandbox gate names it and the
-  metric table defines it) and ``document_utility`` (the mean utility of graded documents).
-  Each rests on the tiers of the slice's scorable archives; a slice with no scorable archive has
-  these rows missing, with the reason.
+- ``review_rate``: documents routed to review over every document of the run (graded or not;
+  a document with no final event or an unmapped route counts as not reviewed), on no labels
+  (slice ``none``). A per-class row groups documents by their labelled class, so a document
+  with no labelled class counts in the run's row only;
+- per slice, over that slice's graded documents: ``correct_archive_rate`` (correct over graded
+  documents) and ``document_utility`` (the mean utility of graded documents), missing only when
+  no graded document has a label on the slice; ``wrong_archive_rate`` (wrong over scorable
+  archives, correct plus wrong) and ``wrong_archive_upper95`` (its Wilson 95% upper bound, as
+  the sandbox gate names it and the metric table defines it), missing when the slice has no
+  scorable archive. Missing rows give the reason; a missing silver row states the silver tier,
+  so no view shows it as a headline.
 
-Rates carry an exact two-sided 95% Clopper-Pearson interval (from ``clopper_pearson_upper``,
-bounds rounded outward to four places); values are rounded to four places once. A headline or
-the archive gate reads the trusted slice only (:meth:`OutcomeReport.headline`). The pass rule of
-the gate (per-class targets) waits for the owner's targets (threshold registry ``targets``),
-so no verdict is given here. The report holds tokens, ids, counts and numbers only.
+Each label row states the tiers of the documents it rests on and the label status the scorecard
+gave their fields (``per_field_scores`` on the slice, combined with
+:func:`~mailroom_dojo.measures.combined_label_status`). Rates carry an exact two-sided 95%
+Clopper-Pearson interval (from ``clopper_pearson_upper``, bounds rounded outward to four
+places); values are rounded to four places once. A headline or the archive gate reads the
+trusted slice only (:meth:`OutcomeReport.headline`). The pass rule of the gate (per-class
+targets) waits for the owner's targets (threshold registry ``targets``), so no verdict is given
+here. The report holds tokens, ids, counts and numbers only.
 """
 
 from __future__ import annotations
@@ -28,16 +36,16 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from types import MappingProxyType
 from typing import Any
 
 from mailroom_common.hashing import hash_obj
 
-from ..measures import ConfidenceInterval, Measure, MetricTable, Subject
+from ..measures import ConfidenceInterval, Measure, MetricTable, Subject, combined_label_status
+from ..runs import score as run_score
 from ..runs.errors import ScoreRunRefused
 from ..runs.outcomes import LEGACY_SELECTORS, OutcomeSelectors
 from ..runs.record_reader import Event, SealedRun
-from ..runs.scorecard import Scorecard
+from ..runs.scorecard import Scorecard, _FrozenMapping
 from ..statistics import clopper_pearson_upper, round_down, round_up, wilson_bounds
 from ..values.summation import compensated_sum
 from .bars import OUTCOMES, OutcomeBars
@@ -49,10 +57,13 @@ __all__ = ["OUTCOME_FORMAT", "OutcomeReport", "OutcomeRow", "exact_interval", "g
 #: The report body's format; bumped when its keys change meaning.
 OUTCOME_FORMAT = 1
 
-_LABEL_METRICS = ("correct_archive_rate", "wrong_archive_rate", "wrong_archive_upper95", "document_utility")
-_STATUS_OF_TIERS: Mapping[frozenset[str], str] = MappingProxyType(
-    {frozenset({"gold"}): "gold", frozenset({"ground_truth"}): "hub"}
-)
+_EVERY_DOCUMENT_METRICS = ("correct_archive_rate", "document_utility")
+_ARCHIVE_METRICS = ("wrong_archive_rate", "wrong_archive_upper95")
+#: The label status a class label of each tier gives a verdict (as ``score_run`` states it).
+_CLASS_STATUS = run_score._CLASS_STATUS
+
+#: (doc_id, slice) -> the label statuses of the labels that document's verdict reads on the slice.
+_Statuses = Mapping[tuple[str, str], frozenset[str]]
 
 
 def exact_interval(hits: int, n: int, level: float = 0.95) -> tuple[float, float]:
@@ -102,6 +113,7 @@ class OutcomeReport:
     scorecard_hash: str
     bars: OutcomeBars
     routes: RouteSelectors
+    class_label_tier: str | None
     documents: tuple[DocumentOutcome, ...]
     not_graded: Mapping[str, int]
     rows: tuple[OutcomeRow, ...]
@@ -111,7 +123,7 @@ class OutcomeReport:
         object.__setattr__(
             self, "documents", tuple(sorted(self.documents, key=lambda d: (d.doc_id, d.slice)))
         )
-        object.__setattr__(self, "not_graded", MappingProxyType(dict(sorted(self.not_graded.items()))))
+        object.__setattr__(self, "not_graded", _FrozenMapping(dict(sorted(self.not_graded.items()))))
         object.__setattr__(self, "rows", tuple(sorted(self.rows, key=_row_key)))
         object.__setattr__(self, "report_hash", hash_obj(self._body()))
 
@@ -152,6 +164,7 @@ class OutcomeReport:
             "scorecard_hash": self.scorecard_hash,
             "bars": self.bars.to_dict(),
             "routes": self.routes.to_dict(),
+            "class_label_tier": self.class_label_tier,
             "not_graded": dict(self.not_graded),
             "documents": [doc.to_dict() for doc in self.documents],
             "rows": [row.to_dict() for row in self.rows],
@@ -203,24 +216,50 @@ def _rate(metric: str, hits: int, n: int, subject: Subject, tiers: frozenset[str
     )
 
 
-def _slice_measures(docs: Sequence[DocumentOutcome], slice_: str, subject: Subject) -> list[Measure]:
+def _missing(metric: str, slice_: str, subject: Subject, reason: str) -> Measure:
+    # A missing silver row states its tier, so no view can show it as a headline (as score_run).
+    stated = ("silver",) if slice_ == "silver" else ()
+    return Measure.missing(method=metric, reason=reason, n=0, subject=subject, label_tiers=stated)
+
+
+def _basis(docs: Sequence[DocumentOutcome], statuses: _Statuses) -> tuple[frozenset[str], str]:
+    """The tiers ``docs`` rest on and the combined label status of those labels."""
+    tiers = frozenset(tier for doc in docs for tier in doc.tiers)
+    seen = [status for doc in docs for status in statuses.get((doc.doc_id, doc.slice), ())]
+    return tiers, combined_label_status(seen) if seen else "mixed"
+
+
+def _slice_measures(
+    docs: Sequence[DocumentOutcome], slice_: str, subject: Subject, statuses: _Statuses
+) -> list[Measure]:
+    measures: list[Measure] = []
+    tiers, status = _basis(docs, statuses)
+    if not tiers:
+        reason = f"no graded document with a {slice_} label" if docs else "no graded document"
+        measures += [_missing(metric, slice_, subject, reason) for metric in _EVERY_DOCUMENT_METRICS]
+    else:
+        correct = sum(1 for doc in docs if doc.outcome == "correct")
+        utility = compensated_sum([doc.utility for doc in docs]) / len(docs)
+        measures.append(_rate("correct_archive_rate", correct, len(docs), subject, tiers, status))
+        measures.append(
+            Measure(
+                value=round(utility, 4),
+                n=len(docs),
+                cost_basis="none",
+                label_status=status,
+                method="document_utility",
+                subject=subject,
+                label_tiers=tiers,
+            )
+        )
     scorable = [doc for doc in docs if doc.scorable_archive]
     if not scorable:
         reason = f"no scorable archive on the {slice_} slice"
-        # A missing silver row states its tier, so no view can show it as a headline (as score_run).
-        stated = ("silver",) if slice_ == "silver" else ()
-        return [
-            Measure.missing(method=metric, reason=reason, n=0, subject=subject, label_tiers=stated)
-            for metric in _LABEL_METRICS
-        ]
-    tiers = frozenset(tier for doc in scorable for tier in doc.tiers)
-    status = _STATUS_OF_TIERS.get(tiers, "mixed")
+        return measures + [_missing(metric, slice_, subject, reason) for metric in _ARCHIVE_METRICS]
+    tiers, status = _basis(scorable, statuses)
     wrong = sum(1 for doc in scorable if doc.outcome == "wrong")
-    correct = sum(1 for doc in docs if doc.outcome == "correct")
     upper = round_up(wilson_bounds(wrong / len(scorable), len(scorable))[1], 4)
-    utility = compensated_sum([doc.utility for doc in docs]) / len(docs)
-    return [
-        _rate("correct_archive_rate", correct, len(docs), subject, tiers, status),
+    return measures + [
         _rate("wrong_archive_rate", wrong, len(scorable), subject, tiers, status),
         Measure(
             value=upper,
@@ -231,41 +270,52 @@ def _slice_measures(docs: Sequence[DocumentOutcome], slice_: str, subject: Subje
             subject=subject,
             label_tiers=tiers,
         ),
-        Measure(
-            value=round(utility, 4),
-            n=len(docs),
-            cost_basis="none",
-            label_status=status,
-            method="document_utility",
-            subject=subject,
-            label_tiers=tiers,
-        ),
     ]
 
 
-def _rows(graded: Sequence[DocumentOutcome], table: MetricTable) -> list[OutcomeRow]:
+def _rows(
+    graded: Sequence[DocumentOutcome],
+    routed: Sequence[tuple[str, str]],
+    statuses: _Statuses,
+    table: MetricTable,
+) -> list[OutcomeRow]:
+    """The rows for the run and each labelled class. ``routed`` holds ``(labelled class or "",
+    route)`` for every document of the run, graded or not."""
     rows: list[OutcomeRow] = []
+    classes = {doc_class for doc_class, _ in routed} | {doc.doc_class for doc in graded}
     subjects: list[tuple[Subject, str | None]] = [(Subject(), None)]
-    subjects += [(Subject(doc_class=name), name) for name in sorted({doc.doc_class for doc in graded} - {""})]
+    subjects += [(Subject(doc_class=name), name) for name in sorted(classes - {""})]
     for subject, doc_class in subjects:
         mine = [doc for doc in graded if doc_class is None or doc.doc_class == doc_class]
-        trusted = [doc for doc in mine if doc.slice == "trusted"]  # one per graded document
-        reviews = sum(1 for doc in trusted if doc.outcome == "review")
+        routes = [route for name, route in routed if doc_class is None or name == doc_class]
+        reviews = sum(1 for route in routes if route == "review")
         review = (
-            _rate("review_rate", reviews, len(trusted), subject, frozenset(), "none")
-            if trusted
+            _rate("review_rate", reviews, len(routes), subject, frozenset(), "none")
+            if routes
             else Measure.missing(
-                method="review_rate", reason="no graded document", label_status="none", subject=subject
+                method="review_rate", reason="no run document", label_status="none", subject=subject
             )
         )
         measures: list[tuple[str, Measure]] = [("none", review)]
         for slice_ in SLICE_TIERS:
             on_slice = [doc for doc in mine if doc.slice == slice_]
-            measures += [(slice_, measure) for measure in _slice_measures(on_slice, slice_, subject)]
+            measures += [
+                (slice_, measure) for measure in _slice_measures(on_slice, slice_, subject, statuses)
+            ]
         for slice_, measure in measures:
             table.check(measure)
             rows.append(OutcomeRow(metric=measure.method, slice=slice_, measure=measure))
     return rows
+
+
+def _field_statuses(card: Scorecard) -> dict[tuple[str, str, str], str]:
+    """(slice, class, field) -> the label status of the scorecard's ``per_field_scores`` row."""
+    found: dict[tuple[str, str, str], str] = {}
+    for row in card.rows:
+        subject = row.measure.subject
+        if row.metric == "per_field_scores" and row.measure.value is not None and subject.field:
+            found[(row.slice, subject.doc_class or "", subject.field)] = row.measure.label_status
+    return found
 
 
 def grade_run(
@@ -283,23 +333,39 @@ def grade_run(
     ``card`` is not this run's scorecard read with ``selectors``.
     """
     _check_card(run, card, selectors)
+    class_tier = run_score.CLASS_LABEL_TIER  # read at call time: publishing the tier needs no change here
     by_doc: dict[str, list[Event]] = {}
     for event in run.events():
         by_doc.setdefault(event.doc_id, []).append(event)
+    field_status = _field_statuses(card)
     graded: list[DocumentOutcome] = []
+    routed: list[tuple[str, str]] = []
+    statuses: dict[tuple[str, str], frozenset[str]] = {}
     not_graded: Counter[str] = Counter()
     for result in card.documents:
+        route = read_route(by_doc.get(result.doc_id, ()), selectors, routes)
+        routed.append((result.true_class or "", route.route))
         if result.bucket not in GRADED_BUCKETS:
             not_graded[result.bucket] += 1
             continue
-        route = read_route(by_doc.get(result.doc_id, ()), selectors, routes)
-        graded.extend(grade_document(result, route, bars, slice_) for slice_ in SLICE_TIERS)
+        for slice_, tiers in SLICE_TIERS.items():
+            doc = grade_document(result, route, bars, slice_, class_tier=class_tier)
+            graded.append(doc)
+            found = {
+                field_status.get((slice_, doc.doc_class, name), "mixed")
+                for name, _, tier in result.fields
+                if tier in tiers
+            }
+            if doc.cause == "classification:wrong_class" and class_tier is not None:
+                found.add(_CLASS_STATUS[class_tier])  # the verdict rests on the class label too
+            statuses[(result.doc_id, slice_)] = frozenset(found)
     return OutcomeReport(
         run_hash=run.run_hash,
         scorecard_hash=card.scorecard_hash,
         bars=bars,
         routes=routes,
+        class_label_tier=class_tier,
         documents=tuple(graded),
         not_graded=dict(not_graded),
-        rows=tuple(_rows(graded, table)),
+        rows=tuple(_rows(graded, routed, statuses, table)),
     )

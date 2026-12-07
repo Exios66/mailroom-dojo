@@ -2,22 +2,26 @@
 
 The record is domain-free (R4): route values are data. :class:`RouteSelectors` names, as data,
 the decision key that holds the route, which of its values mean "archived" and which "review",
-and the key that holds the review causes, so another lineage is a new selector value, never a
-branch in code. :data:`LEGACY_ROUTES` matches the record importer's shape for a sandbox run
+the key that holds the review causes, and the closed vocabulary of cause tokens a report may
+carry, so another lineage is a new selector value, never a branch in code.
+:data:`LEGACY_ROUTES` matches the record importer's shape for a sandbox run
 (``mailroom_record.importer.sandbox_run``): the item event's ``decision`` holds ``stage``
-(``archived``, ``review`` or ``error``) and ``review_causes`` (a list of tokens).
+(``archived``, ``review`` or ``error``) and ``review_causes`` (a list of tokens), and its
+vocabulary is the keys of the dictionaries package's ``review_causes`` data (a test checks that
+the two agree; the Dojo does not import that package).
 
 :func:`read_route` reads the same final event as :func:`~mailroom_dojo.runs.read_outcome` (the
 highest-``seq`` event whose node and kind the outcome selectors name). Its route is ``archive``,
 ``review``, ``unmapped`` (a value the selectors do not name, or not a string) or ``none`` (no
-final event). Review causes keep only short tokens, in record order without repeats; the
-importer stores free text as a ``{"sha256", "chars"}`` object, which is dropped, so no free text
-is ever read.
+final event). Review causes are kept in record order without repeats: a string the vocabulary
+names is kept as it is, any other string becomes :data:`UNLISTED_CAUSE`, and anything else (the
+importer stores free text as a ``{"sha256", "chars"}`` object) is dropped. So a cause string
+outside the vocabulary (a name, a host, free text) is never copied into a report; what the
+vocabulary itself holds is the selectors' responsibility.
 """
 
 from __future__ import annotations
 
-import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
@@ -25,12 +29,13 @@ from typing import Any
 from ..runs.outcomes import OutcomeSelectors
 from ..runs.record_reader import Event
 
-__all__ = ["LEGACY_ROUTES", "ROUTES", "Route", "RouteSelectors", "read_route"]
+__all__ = ["LEGACY_ROUTES", "ROUTES", "UNLISTED_CAUSE", "Route", "RouteSelectors", "read_route"]
 
 #: Every route :func:`read_route` returns.
 ROUTES: tuple[str, ...] = ("archive", "review", "unmapped", "none")
 
-_TOKEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}")
+#: The fixed token a review cause outside the selectors' vocabulary is read as.
+UNLISTED_CAUSE = "unlisted"
 
 
 @dataclass(frozen=True)
@@ -41,12 +46,17 @@ class RouteSelectors:
     archive_values: tuple[str, ...]
     review_values: tuple[str, ...]
     causes_key: str
+    cause_vocabulary: tuple[str, ...]
 
     def __post_init__(self) -> None:
-        for name in ("archive_values", "review_values"):
+        for name in ("archive_values", "review_values", "cause_vocabulary"):
             value = getattr(self, name)
             if not isinstance(value, tuple) or not value or not all(isinstance(item, str) for item in value):
                 raise TypeError(f"RouteSelectors.{name} must be a non-empty tuple of strings")
+        if UNLISTED_CAUSE in self.cause_vocabulary:
+            raise ValueError(
+                f"{UNLISTED_CAUSE!r} is the token for a cause outside the vocabulary, not a cause"
+            )
         for name in ("route_key", "causes_key"):
             if not isinstance(getattr(self, name), str) or not getattr(self, name):
                 raise TypeError(f"RouteSelectors.{name} must be a non-empty string")
@@ -61,12 +71,49 @@ class RouteSelectors:
             "archive_values": sorted(set(self.archive_values)),
             "review_values": sorted(set(self.review_values)),
             "causes_key": self.causes_key,
+            "cause_vocabulary": sorted(set(self.cause_vocabulary)),
         }
 
 
-#: The record importer's shape for a sandbox run.
+#: The record importer's shape for a sandbox run; the vocabulary is the ``review_causes`` keys of
+#: ``mailroom_dictionaries`` (data/review_causes.yaml, version 2).
 LEGACY_ROUTES = RouteSelectors(
-    route_key="stage", archive_values=("archived",), review_values=("review",), causes_key="review_causes"
+    route_key="stage",
+    archive_values=("archived",),
+    review_values=("review",),
+    causes_key="review_causes",
+    cause_vocabulary=(
+        "class_miss",
+        "subclass_miss",
+        "extraction_miss",
+        "judge_miss",
+        "judge_partial",
+        "schema_invalid",
+        "guardrail",
+        "parse_error",
+        "reporting_incomplete",
+        "needs_judge_review",
+        "hollow_extraction",
+        "sorter_low_confidence",
+        "reviewer_unavailable",
+        "reviewer_no_text",
+        "reviewer_ineligible_label",
+        "reviewer_disagreement",
+        "reviewer_low_confidence",
+        "transient_exhausted",
+        "boss_conflict",
+        "arbiter_escalated",
+        "classification_arbiter_escalated",
+        "unknown_class",
+        "empty_document",
+        "unsupported_extraction",
+        "low_extraction_confidence",
+        "judge_incomplete",
+        "judge_error",
+        "retries_exhausted",
+        "chunk_failed",
+        "out_of_vocabulary",
+    ),
 )
 
 
@@ -78,13 +125,13 @@ class Route:
     causes: tuple[str, ...] = ()
 
 
-def _causes(raw: Any) -> tuple[str, ...]:
+def _causes(raw: Any, vocabulary: frozenset[str]) -> tuple[str, ...]:
     if not isinstance(raw, list):
         return ()
-    kept: list[str] = []
+    kept: dict[str, None] = {}  # insertion-ordered, so repeats are dropped in linear time
     for item in raw:
-        if isinstance(item, str) and _TOKEN.fullmatch(item) and item not in kept:
-            kept.append(item)
+        if isinstance(item, str):
+            kept.setdefault(item if item in vocabulary else UNLISTED_CAUSE, None)
     return tuple(kept)
 
 
@@ -98,7 +145,7 @@ def read_route(events: Iterable[Event], outcome: OutcomeSelectors, routes: Route
     final = max(finals, key=lambda event: event.seq)
     decision = final.decision if isinstance(final.decision, dict) else {}
     value = decision.get(routes.route_key)
-    causes = _causes(decision.get(routes.causes_key))
+    causes = _causes(decision.get(routes.causes_key), frozenset(routes.cause_vocabulary))
     if isinstance(value, str) and value in routes.archive_values:
         return Route("archive", causes)
     if isinstance(value, str) and value in routes.review_values:

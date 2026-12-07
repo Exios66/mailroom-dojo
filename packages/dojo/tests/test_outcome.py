@@ -19,11 +19,13 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import pickle
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 from hypothesis import given
 from hypothesis import strategies as st
 from scipy.stats import beta
@@ -33,12 +35,14 @@ from mailroom_common.errors import ConfigError
 from mailroom_common.thresholds import load_registry
 from mailroom_dojo.measures import SilverInHeadlineError, load_metric_table
 from mailroom_dojo.outcome import (
+    LEGACY_ROUTES,
     OUTCOMES,
     OutcomeBars,
     Route,
     exact_interval,
     grade_document,
     grade_run,
+    read_route,
 )
 from mailroom_dojo.profile import load_scoring_profile
 from mailroom_dojo.runs import (
@@ -49,6 +53,7 @@ from mailroom_dojo.runs import (
     open_sealed_run,
     score_run,
 )
+from mailroom_dojo.runs import score as score_module
 from mailroom_record import BlobStore, EventLog, Run, seal_run
 
 REGISTRY = REPOSITORY_ROOT / "config" / "thresholds.yaml"
@@ -102,6 +107,14 @@ RULES = [
         -1.0,
     ),
     (
+        "a route-less document is a crash even if its outcome reads",
+        result(GOLD2),
+        Route("none"),
+        "crash",
+        "mechanism:no_final_event",
+        -1.0,
+    ),
+    (
         "an unmapped route is a crash",
         result(GOLD2),
         Route("unmapped"),
@@ -143,20 +156,20 @@ RULES = [
         0.0,
     ),
     (
-        "a wrong class is a wrong archive",
+        "a wrong class waits for the class label tier (unscorable)",
         result(GOLD2, predicted=LETTER),
         ARCHIVE,
-        "wrong",
-        "classification:wrong_class",
-        -1.0,
+        "unscorable",
+        "classification:tier_unknown",
+        0.0,
     ),
     (
-        "an unread class is a wrong archive",
+        "an unread class waits for the class label tier (unscorable)",
         result(GOLD2, predicted=None),
         ARCHIVE,
-        "wrong",
-        "classification:wrong_class",
-        -1.0,
+        "unscorable",
+        "classification:tier_unknown",
+        0.0,
     ),
     (
         "a score at the bar is correct and earns its score",
@@ -207,12 +220,112 @@ def test_outcome_rules_grade_a_document(doc, route, outcome, cause, utility):
     assert graded.utility == pytest.approx(utility)
 
 
+MIXED4 = [("a", 1.0, "gold"), ("b", 1.0, "gold"), ("c", 1.0, "silver"), ("d", 1.0, "silver")]
+
+
+@pytest.mark.parametrize(
+    ("class_tier", "slice_", "outcome", "cause", "tiers"),
+    [
+        (None, "trusted", "unscorable", "classification:tier_unknown", {"gold"}),
+        (None, "silver", "unscorable", "classification:tier_unknown", {"silver"}),
+        ("ground_truth", "trusted", "wrong", "classification:wrong_class", {"gold"}),
+        ("gold", "trusted", "wrong", "classification:wrong_class", {"gold"}),
+        ("silver", "trusted", "unscorable", "classification:tier_off_slice", {"gold"}),
+        ("silver", "silver", "wrong", "classification:wrong_class", {"silver"}),
+        ("ground_truth", "silver", "unscorable", "classification:tier_off_slice", {"silver"}),
+    ],
+    ids=[
+        "unpublished tier, trusted",
+        "unpublished tier, silver",
+        "ground-truth class label judges trusted",
+        "gold class label judges trusted",
+        "silver class label never judges trusted",
+        "silver class label judges silver",
+        "trusted class label never judges silver",
+    ],
+)
+def test_a_class_mismatch_rests_on_the_class_label_tier(class_tier, slice_, outcome, cause, tiers):
+    """Regression (#50 review, finding 1; owner ruling 2026-12-06 on #48): a class mismatch is a
+    wrong archive only on the slice of the class label's tier, and that tier is stated beside the
+    field tiers (gold fields, a ground-truth class label: both); while the
+    tier is unpublished, or on another slice, it is unscorable, never wrong."""
+    graded = grade_document(result(MIXED4, predicted=LETTER), ARCHIVE, BARS, slice_, class_tier=class_tier)
+    assert (graded.outcome, graded.cause) == (outcome, cause)
+    assert graded.tiers == tiers | ({class_tier} if outcome == "wrong" else set())
+
+
 def test_grade_document_refuses_an_ungraded_bucket_or_slice():
-    """Only scored buckets and the two slices are graded; anything else is refused, never guessed."""
+    """Only scored buckets, the two slices and a label tier for the class label are graded;
+    anything else is refused, never guessed."""
     with pytest.raises(ValueError, match="not graded"):
         grade_document(result(GOLD2, bucket="unlabelled"), ARCHIVE, BARS, "trusted")
     with pytest.raises(ValueError, match="slice"):
         grade_document(result(GOLD2), ARCHIVE, BARS, "pooled")
+    with pytest.raises(ValueError, match="class_tier"):
+        grade_document(result(GOLD2), ARCHIVE, BARS, "trusted", class_tier="interim")
+
+
+# --- the route ---------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class FinalEvent:
+    """The four event attributes read_route reads (a stand-in for a record event)."""
+
+    seq: int
+    decision: Any
+    node: str = "item"
+    kind: str = "output"
+
+
+def test_read_route_reads_the_highest_seq_final_event():
+    """The route is the last final event's (highest seq, in any order), as read_outcome reads it;
+    a non-final event never decides it."""
+    events = [
+        FinalEvent(3, {"stage": "archived"}),
+        FinalEvent(1, {"stage": "review", "review_causes": ["judge_partial"]}),
+        FinalEvent(9, {"stage": "review"}, node="other"),
+    ]
+    assert read_route(events, LEGACY_SELECTORS, LEGACY_ROUTES) == Route("archive")
+    assert read_route(events[1:], LEGACY_SELECTORS, LEGACY_ROUTES) == Route("review", ("judge_partial",))
+    assert read_route(events[2:], LEGACY_SELECTORS, LEGACY_ROUTES) == Route("none")
+
+
+def test_review_causes_outside_the_closed_vocabulary_never_reach_the_report():
+    """Regression (#50 review, finding 4): a cause string the selectors' vocabulary does not name
+    (a name, a host, free text) is read as the fixed token ``unlisted``, never copied; objects are
+    dropped and repeats kept once, in record order."""
+    causes = ["Jane Doe", "acme-corp.example.com", {"sha256": "0" * 64, "chars": 3}, "judge_partial"]
+    causes += ["judge_partial", "someone", "parse_error"]
+    route = read_route(
+        [FinalEvent(1, {"stage": "review", "review_causes": causes})], LEGACY_SELECTORS, LEGACY_ROUTES
+    )
+    assert route == Route("review", ("unlisted", "judge_partial", "parse_error"))
+    assert grade_document(result(GOLD2), route, BARS, "trusted").cause == "review:unlisted"
+
+
+def test_the_legacy_cause_vocabulary_is_the_review_causes_dictionary():
+    """LEGACY_ROUTES names exactly the review cause keys of the dictionaries package's data
+    (read as a file: the Dojo does not import that package)."""
+    path = REPOSITORY_ROOT / "packages/dictionaries/src/mailroom_dictionaries/data/review_causes.yaml"
+    keys = {entry["key"] for entry in yaml.safe_load(path.read_text(encoding="utf-8"))["entries"]}
+    assert set(LEGACY_ROUTES.cause_vocabulary) == keys
+
+
+@pytest.mark.parametrize(
+    ("change", "error"),
+    [
+        ({"review_values": ("archived",)}, ValueError),
+        ({"cause_vocabulary": ["judge_partial"]}, TypeError),
+        ({"cause_vocabulary": ("unlisted",)}, ValueError),
+    ],
+    ids=["a value meaning both archive and review", "a vocabulary list", "the fixed token as a cause"],
+)
+def test_route_selectors_refuse_an_ambiguous_or_mutable_shape(change, error):
+    """A route value cannot mean both archive and review, the vocabulary is an immutable tuple,
+    and the fixed token for an unlisted cause cannot be listed as a cause."""
+    with pytest.raises(error):
+        replace(LEGACY_ROUTES, **change)
 
 
 # --- the bars come from the registry ----------------------------------------------------------
@@ -272,6 +385,36 @@ def test_bars_refuse_a_missing_or_invalid_registry_entry(tmp_path, old, new, mes
     """A bar the registry lacks or holds out of range is a ConfigError naming it, never a default."""
     with pytest.raises(ConfigError, match=message):
         OutcomeBars.from_registry(load_registry(_registry_copy(tmp_path, (old, new))))
+
+
+@pytest.mark.parametrize(
+    ("change", "error"),
+    [
+        ({"utility": {**BARS.utility, "review": math.nan}}, ValueError),
+        ({"utility": {**BARS.utility, "wrong": math.inf}}, ValueError),
+        ({"quality_bar": math.nan}, ValueError),
+        ({"provisional": "measures.outcome.quality_bar"}, TypeError),
+        ({"provisional": ("measures.outcome.quality_bar", 3)}, TypeError),
+    ],
+    ids=[
+        "a NaN weight",
+        "an infinite weight",
+        "a NaN bar",
+        "provisional as one string",
+        "a provisional non-string",
+    ],
+)
+def test_bars_refuse_a_non_finite_number_or_a_malformed_provisional_list(change, error):
+    """A NaN or infinite bar or weight would grade silently (every comparison false); a provisional
+    list given as one string would be split into its letters. Both are refused (#50 review)."""
+    fields = {
+        "quality_bar": BARS.quality_bar,
+        "min_labelled_fields": BARS.min_labelled_fields,
+        "utility": dict(BARS.utility),
+        **change,
+    }
+    with pytest.raises(error):
+        OutcomeBars(**fields)
 
 
 # --- the exact interval -----------------------------------------------------------------------
@@ -380,11 +523,12 @@ def gold(value):
 #:      -> correct, utility 1.0                            | unscorable 0
 #:   D2 archived, a right, b wrong (0.5)                   | no silver field
 #:      -> wrong capability:below_bar, -1                  | unscorable 0
-#:   D3 review, causes a scrubbed text object (dropped), then low_confidence twice
-#:      -> review:low_confidence, -0.25 on both slices
+#:   D3 review, causes a scrubbed text object (dropped), then sorter_low_confidence twice
+#:      -> review:sorter_low_confidence, -0.25 on both slices
 #:   D4 an error item (labelled letter, ref gold)  -> crash mechanism:crashed, -1 on both
 #:   D5 archived as letter, labelled policy (a gold, b ground truth, both right)
-#:      -> wrong classification:wrong_class, -1            | unscorable 0
+#:      -> unscorable classification:tier_unknown, 0       | unscorable 0
+#:      (class label tier unpublished; with a ground-truth class tier: wrong wrong_class, -1)
 #:   D6 archived, a, b, c silver, all right                | -> correct 1.0
 #:      -> unscorable 0
 #:   D7 unlabelled -> not graded
@@ -403,7 +547,7 @@ SPECS = (
         "review",
         {"a": "A3", "b": "B3"},
         {"a": gold("A3"), "b": gold("B3")},
-        causes=({"sha256": "0" * 64, "chars": 12}, "low_confidence", "low_confidence"),
+        causes=({"sha256": "0" * 64, "chars": 12}, "sorter_low_confidence", "sorter_low_confidence"),
     ),
     Spec("doc four", "error", None, {"ref": gold("R4")}, label_class=LETTER, kind="error"),
     Spec(
@@ -490,48 +634,99 @@ def value(report, metric, slice_, doc_class=None):
 
 
 def test_a_run_is_graded_per_slice_with_hand_computed_numbers(tmp_path):
-    """The run above, per slice and never pooled (ADR-0026). Seven graded documents:
-    trusted: correct 1 (D1), review 1 (D3), unscorable 1 (D6), wrong 2 (D2, D5), crash 2 (D4, D8)
+    """The run above, per slice and never pooled (ADR-0026), with the class label tier unpublished.
+    Eight run documents, seven graded (D7 is unlabelled):
+    trusted: correct 1 (D1), review 1 (D3), unscorable 2 (D5, D6), wrong 1 (D2), crash 2 (D4, D8)
     silver:  correct 1 (D6), review 1, unscorable 3 (D1, D2, D5), wrong 0, crash 2
-    review_rate (no labels) = 1/7 = 0.1429; letter alone: 0/1 = 0.0
-    trusted: wrong_archive_rate 2/3 = 0.6667 over 3 scorable archives, correct_archive_rate 1/7,
-             utility (1 - 1 - 0.25 - 1 - 1 + 0 - 1) / 7 = -0.4643
+    review_rate (no labels, every run document) = 1/8 = 0.125; letter (D4) alone: 0/1 = 0.0
+    trusted: wrong_archive_rate 1/2 = 0.5 over 2 scorable archives, correct_archive_rate 1/7,
+             utility (1 - 1 - 0.25 - 1 + 0 + 0 - 1) / 7 = -0.3214
     silver:  wrong_archive_rate 0/1 = 0.0, correct_archive_rate 1/7,
-             utility (0 + 0 - 0.25 - 1 + 0 + 1 - 1) / 7 = -0.1786
-    letter: no scorable archive on either slice, so its label rows are missing.
+             utility (0 + 0 - 0.25 - 1 + 0 + 1 - 1) / 7 = -0.1786, every silver label interim
+    letter:  no scorable archive, so its wrong-archive rows are missing; on trusted its one graded
+             document (a crash) gives correct_archive_rate 0.0 and utility -1.0; it has no silver label.
     """
     _, _, _, report = graded_run(tmp_path)
-    assert report.counts("trusted") == {"correct": 1, "review": 1, "unscorable": 1, "wrong": 2, "crash": 2}
+    assert report.counts("trusted") == {"correct": 1, "review": 1, "unscorable": 2, "wrong": 1, "crash": 2}
     assert report.counts("silver") == {"correct": 1, "review": 1, "unscorable": 3, "wrong": 0, "crash": 2}
     assert report.not_graded == {"unlabelled": 1}
     assert report.causes("trusted") == {
         "capability:below_bar": 1,
-        "classification:wrong_class": 1,
+        "classification:tier_unknown": 1,
         "labels:too_few_fields": 1,
         "mechanism:crashed": 1,
         "mechanism:unmapped_route": 1,
-        "review:low_confidence": 1,
+        "review:sorter_low_confidence": 1,
     }
-    assert value(report, "review_rate", "none") == 0.1429
-    assert value(report, "review_rate", "none", LETTER) == 0.0
-    assert value(report, "wrong_archive_rate", "trusted") == 0.6667
+    review = report.row("review_rate", "none").measure
+    assert (review.value, review.n) == (0.125, 8)
+    letter_review = report.row("review_rate", "none", LETTER).measure
+    assert (letter_review.value, letter_review.n) == (0.0, 1)
+    assert value(report, "wrong_archive_rate", "trusted") == 0.5
     assert value(report, "correct_archive_rate", "trusted") == 0.1429
-    assert value(report, "document_utility", "trusted") == -0.4643
+    assert value(report, "document_utility", "trusted") == -0.3214
     assert value(report, "wrong_archive_rate", "silver") == 0.0
+    assert value(report, "correct_archive_rate", "silver") == 0.1429
     assert value(report, "document_utility", "silver") == -0.1786
-    assert value(report, "wrong_archive_rate", "trusted", POLICY) == 0.6667
     trusted = report.row("wrong_archive_rate", "trusted").measure
-    assert (trusted.n, trusted.label_tiers, trusted.label_status) == (3, {"gold", "ground_truth"}, "mixed")
-    low, high = exact_interval(2, 3)
+    assert (trusted.n, trusted.label_tiers, trusted.label_status) == (2, {"gold", "ground_truth"}, "mixed")
+    low, high = exact_interval(1, 2)
     assert trusted.ci.method == "clopper_pearson" and trusted.ci.low <= low and trusted.ci.high >= high
-    p, n, z = 2 / 3, 3, 1.96
+    p, n, z = 1 / 2, 2, 1.96
     wilson_high = (p + z * z / (2 * n) + z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))) / (
         1 + z * z / n
     )
     assert value(report, "wrong_archive_upper95", "trusted") == pytest.approx(wilson_high, abs=1e-4)
-    assert report.row("wrong_archive_rate", "silver").measure.label_tiers == {"silver"}
-    letter = report.row("document_utility", "trusted", LETTER).measure
-    assert letter.value is None and "no scorable archive" in letter.reason
+    for metric in ("wrong_archive_rate", "correct_archive_rate", "document_utility"):
+        silver = report.row(metric, "silver").measure
+        assert (silver.label_tiers, silver.label_status) == ({"silver"}, "interim"), metric
+    assert value(report, "correct_archive_rate", "trusted", LETTER) == 0.0
+    assert value(report, "document_utility", "trusted", LETTER) == -1.0
+    for metric, slice_ in (("wrong_archive_rate", "trusted"), ("document_utility", "silver")):
+        letter = report.row(metric, slice_, LETTER).measure
+        assert letter.value is None and letter.reason, (metric, slice_)
+
+
+def test_a_published_class_label_tier_turns_the_class_check_on(tmp_path, monkeypatch):
+    """The class tier is read through score_run's seam at call time: once it is ground truth, D5's
+    class mismatch is a trusted wrong archive (2 of 3 scorable archives, utility -0.4643) with no
+    code change, the report records the tier, and the silver slice is unchanged."""
+    monkeypatch.setattr(score_module, "CLASS_LABEL_TIER", "ground_truth")
+    _, _, _, report = graded_run(tmp_path)
+    assert report.counts("trusted") == {"correct": 1, "review": 1, "unscorable": 1, "wrong": 2, "crash": 2}
+    assert report.causes("trusted")["classification:wrong_class"] == 1
+    assert value(report, "wrong_archive_rate", "trusted") == 0.6667
+    assert value(report, "document_utility", "trusted") == -0.4643
+    assert report.counts("silver") == {"correct": 1, "review": 1, "unscorable": 3, "wrong": 0, "crash": 2}
+    assert report.to_dict()["class_label_tier"] == "ground_truth"
+
+
+def _same_specs(name, stage, kind="output"):
+    labels = {"a": gold("A"), "b": gold("B")}
+    predicted = None if kind == "error" else {"a": "A", "b": "B"}
+    return tuple(Spec(f"{name} {i}", stage, predicted, labels, kind=kind) for i in range(4))
+
+
+@pytest.mark.parametrize(
+    ("specs", "outcome", "review_rate", "utility"),
+    [
+        (_same_specs("reviewed", "review"), "review", 1.0, -0.25),
+        (_same_specs("crashed", "error", "error"), "crash", 0.0, -1.0),
+    ],
+    ids=["every document reviewed", "every document crashed"],
+)
+def test_rates_over_every_document_need_no_scorable_archive(tmp_path, specs, outcome, review_rate, utility):
+    """Regression (#50 review, finding 2): correct_archive_rate and document_utility divide by every
+    graded document, so a run that archived nothing still has them (0.0 and the outcome's weight);
+    only the wrong-archive rows, over scorable archives, are missing."""
+    _, _, _, report = graded_run(tmp_path, specs)
+    assert report.counts("trusted")[outcome] == 4
+    assert value(report, "review_rate", "none") == review_rate
+    assert value(report, "correct_archive_rate", "trusted") == 0.0
+    assert value(report, "document_utility", "trusted") == utility
+    assert report.row("document_utility", "trusted").measure.label_tiers == {"gold"}
+    for metric in ("wrong_archive_rate", "wrong_archive_upper95"):
+        assert value(report, metric, "trusted") is None
 
 
 def test_the_headline_never_shows_silver_and_the_report_is_deterministic(tmp_path):
@@ -544,6 +739,34 @@ def test_the_headline_never_shows_silver_and_the_report_is_deterministic(tmp_pat
     with pytest.raises(SilverInHeadlineError):
         table.check_for_view(report.row("wrong_archive_rate", "silver").measure)
     assert grade_run(run, card, BARS, table).report_hash == report.report_hash
+    silver_rows = [row.measure for row in report.rows if row.slice == "silver"]
+    assert any(measure.value is None for measure in silver_rows)  # the letter class has no silver label
+    assert all(measure.label_tiers == {"silver"} for measure in silver_rows)
+    assert not any(shown_measure is measure for shown_measure in shown for measure in silver_rows)
+
+
+def test_the_report_hash_covers_the_bars_and_the_routes(tmp_path):
+    """Two gradings that differ only in a bar's provenance or in a route value no document uses
+    give the same outcomes but different report hashes: the hash names what the numbers rest on."""
+    run, card, table, report = graded_run(tmp_path)
+    flagged = replace(BARS, provisional=("measures.outcome.quality_bar",))
+    widened = replace(LEGACY_ROUTES, archive_values=("archived", "filed"))
+    for other in (grade_run(run, card, flagged, table), grade_run(run, card, BARS, table, routes=widened)):
+        assert other.documents == report.documents
+        assert other.report_hash != report.report_hash
+
+
+def test_the_report_and_its_bars_pickle_and_stay_read_only(tmp_path):
+    """Regression (#50 review, finding 7): the report and its bars round-trip through pickle (a
+    MappingProxyType field did not) and their mappings stay read-only."""
+    _, _, _, report = graded_run(tmp_path)
+    back = pickle.loads(pickle.dumps(report))
+    assert back.to_dict() == report.to_dict() and back.report_hash == report.report_hash
+    assert pickle.loads(pickle.dumps(BARS)) == BARS
+    with pytest.raises(TypeError):
+        report.bars.utility["wrong"] = 0.0  # type: ignore[index]
+    with pytest.raises(TypeError):
+        report.not_graded["unlabelled"] = 0  # type: ignore[index]
 
 
 def test_grade_run_refuses_another_runs_scorecard_or_other_selectors(tmp_path):
@@ -553,5 +776,8 @@ def test_grade_run_refuses_another_runs_scorecard_or_other_selectors(tmp_path):
     with pytest.raises(ScoreRunRefused) as caught:
         grade_run(other, card, BARS, table)
     assert caught.value.code == "scorecard_run_mismatch"
+    resealed = replace(card, provenance=replace(card.provenance, seal_hash="0" * 64))
+    with pytest.raises(ScoreRunRefused, match="seal"):
+        grade_run(run, resealed, BARS, table)
     with pytest.raises(ScoreRunRefused, match="selectors"):
         grade_run(run, card, BARS, table, selectors=replace(LEGACY_SELECTORS, class_key="other"))
