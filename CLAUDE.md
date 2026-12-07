@@ -95,6 +95,7 @@ make install                               # .venv with every package (dependenc
 make test                                  # every package's suite and the workspace tests (make test-fast: -n auto, stop at first failure)
 make check                                 # lint, typecheck, spell, boundaries, no-patch-layer, layout, prompts, session-links, test: CI's order
 make release-check                         # changes since the last release tag, the suggested next version, CHANGELOG.md gaps (ADR-0024)
+make docs-sync                             # wiki, changelog and repeated facts in step (skill: .claude/skills/docs-sync/)
 PYTHONDONTWRITEBYTECODE=1 python -m pytest tools/governance/tests -q --import-mode=importlib -p no:cacheprovider   # guard and hook tests (not in make check)
 bash .circleci/check_no_session_links.sh   # the full session-link guard (fetches origin/main when on a branch)
 ```
@@ -232,6 +233,11 @@ or added more than about 150 lines, never more than two. The `adversarial-review
 used only when the owner asks, or for a record schema, security or governance-guard
 change, where it replaces the pre-PR review. When and how:
 `.claude/rules/orchestration.md`.
+
+Project skills (`.claude/skills/`): `docs-sync` keeps the wiki, `CHANGELOG.md` and facts
+repeated across the docs in step, and cuts a release from the changelog (`make docs-sync`).
+Run it at the start of a task that will open a PR, before a PR's final gate, after a merge
+and whenever you bump a version.
 
 ## Cross-repo rules
 

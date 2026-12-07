@@ -2,7 +2,7 @@
 title: Routing policy
 type: concept
 created: '2026-11-18'
-updated: '2026-12-04'
+updated: '2026-12-06'
 status: draft
 author: llm
 generated: true
