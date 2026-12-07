@@ -37,6 +37,10 @@ python3 scripts/check_promotion_path.py --pipeline-active --base <base> --head <
 ```
 
 Never push to `develop`, `staging` or `main` directly, and never delete or force-push them.
+GitHub's "Automatically delete head branches" setting deletes a promotion PR's source branch
+when it merges (seen 2026-12-07: `develop` with #115, `staging` with #116). Until the owner turns
+it off, run `git ls-remote origin refs/heads/develop refs/heads/staging` right after every
+promotion merge, and recreate a deleted branch at its last head before anything else lands.
 
 ## Gate the merged result, not only the source
 

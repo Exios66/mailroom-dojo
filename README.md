@@ -52,6 +52,17 @@ What you can actually do with the tree on `main`:
   only) and writes `config/thresholds-fitted.yaml` with the hash of every input. That
   fitted file is not in the tree until a fit is run. `mailroom-dojo fit --check` names a
   stale input and does not refit.
+- **Score a whole run.** `mailroom_dojo.runs.score_run` reads one sealed run from the record,
+  verifies it first, applies the stage-contract gate, scores each document on its effective
+  schema and returns a frozen scorecard whose rows are keyed by label slice (trusted: gold and
+  ground truth; silver), never pooled. It is a Python API; there is no command for it yet.
+- **Sort the intake offline.** `mailroom-dojo intake-classifier train|diagnose|disagree` trains
+  the offline intake classifier (training reads `pool` and `calibration`, the checks `dev`
+  only), scores it on one split and flags where it disagrees with a sorter run. It is a second
+  opinion beside the sorter, never a prompt input, and makes no model call.
+- **Check document roles.** `mailroom-labels verify --document-roles` and `coverage
+  --document-roles` read a client's `document-roles.yaml`: what each `group_role` token means
+  (claim-level, attachment or package; ADR-0027).
 - **Review a case in Python.** `mailroom_desk` folds review events on the record into a
   queue: enqueue, claim, resolve, and a case view. The human-review node and the desk CLI
   are not built yet.
@@ -104,7 +115,7 @@ Each package README has its own install line and, for most packages, a test comm
 | `record` | `mailroom_record` | The run record, blob store, verify, replay, pack | [`packages/record/README.md`](packages/record/README.md) |
 | `labels` | `mailroom_labels` | Snapshots, precedence, the quality gate, schema lineages, prompt generation | [`packages/labels/README.md`](packages/labels/README.md) |
 | `desk` | `mailroom_desk` | The review queue as a fold over record events. API only, so far | [`packages/desk/README.md`](packages/desk/README.md) |
-| `dojo` | `mailroom_dojo` | Field scoring, classification metrics, the threshold fit and the judge band | [`packages/dojo/README.md`](packages/dojo/README.md) |
+| `dojo` | `mailroom_dojo` | Field scoring, classification metrics, the threshold fit and the judge band, whole-run scoring from the record (`score_run`), and the offline intake classifier | [`packages/dojo/README.md`](packages/dojo/README.md) |
 | `engine` | `mailroom_engine` | Installed and boundary-tested. Step E1, the scaffold: no compiler and no public names yet | [`packages/engine/README.md`](packages/engine/README.md) |
 
 `launcher` is project 6 and has no folder yet. When it arrives it is the only package

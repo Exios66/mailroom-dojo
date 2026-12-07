@@ -26,6 +26,22 @@
 | `staging` is unprotected; rebase merging is on; GitHub's default messages are a `MERGE_MESSAGE` title with a `PR_TITLE` body for merge commits and a `COMMIT_MESSAGES` body for squashes (the branch's commit messages concatenated, the risk ADR-0021 action 5 addresses); there is no `hotfix` label | `branches/staging` `protected: false`; repo settings; `labels/hotfix` 404. ADR-0021 owner actions 4 and 5 |
 | Open PRs: #113 (draft into `main`: if it merges there first, `main` stops being an ancestor of `staging`), #101 (waits on three owner sampler decisions), #82 (its own description recommends closing), #80 (carried into `staging` by #111), #17 (not for merge) | open-PR list; `knowledge/synthesis/syn-work-in-progress.md` |
 
+## Outcome (2026-12-07)
+
+v0.1.0 was released on 2026-12-07 by a different route from Tasks 1 to 5 as first written. At the owner's direction, `develop` was created **before** the release, from `staging`'s head `e69dd93`, not from `main` after it (D2).
+
+| Step | What happened | Evidence |
+|:--|:--|:--|
+| Task 1 | #114 cut v0.1.0. It was opened into `staging`, retargeted to `develop` and squash-merged there as `feb613b` | squash `feb613b`; one pre-PR review (11 findings, all fixed); CodeAnt raised one finding, valid and deferred (fixed in Task 2, step 3 above) |
+| Task 2 | The whole gate ran on `feb613b`, the tree both promotions carried. A fresh read of the combined diff found nothing blocking | `make check` exit 0, `6897 passed, 18 skipped`; `make typecheck`, the governance tests (236), `make wiki-check` (31), the guard and `make release-check`, all exit 0 |
+| `develop` to `staging` | #115, merge commit `e1f0d6a` | merged tree `5b4c429` equals the gated tree |
+| Tasks 3 and 4 | #116, `staging` into `main`, merge commit `47e5f17` (O1 done by the owner first). The owner pushed the `v0.1.0` tag on `47e5f17`, because this session's proxy refused the tag push (HTTP 403) | `main`'s tree equals `5b4c429`; the guard on `47e5f17` exit 0 |
+| Task 5 | The records PR into `develop`: the wiki ingest at `47e5f17`, the work-in-progress page, the project memory, the documentation gaps the combined review found, this section | its own PR |
+
+What the plan did not foresee: the repository setting "Automatically delete head branches" deleted `develop` when #115 merged and `staging` when #116 merged. Both were recreated at `47e5f17`, so all three branches now start level. Until the owner turns that setting off, check both branches right after every promotion merge (`.claude/rules/promotion-flow.md`).
+
+Still open: a GitHub release for `v0.1.0` (marked pre-release), O3, O4, and the auto-delete setting.
+
 ## Departure from the pre-cutover release path
 
 ADR-0024 (decision 5), `promotion-flow.md` ("Releasing before the cutover") and the `docs-sync` skill ("Cutting a release", steps 1 and 5) say that until `develop` exists a release is cut by a normal PR into `main`, and the tag goes on its squash commit. That path assumes the unreleased work is on `main`. Here it is not: every unreleased change is on `staging`, which `main` does not have, so a cut on `main` would version an `[Unreleased]` section that holds none of it. This plan therefore uses the post-cutover shape for this one release: the version is cut by a PR into `staging` (Task 1), `staging` is promoted to `main` by a merge commit (Tasks 3 and 4), and the tag goes on that merge commit, as `promotion-flow.md` ("Promoting staging to main", step 6) says. The owner approved this by approving Task 1. Once `develop` exists (Task 5), the documented post-cutover path applies and no further departure is needed.
@@ -91,7 +107,7 @@ ADR-0024 (decision 5), `promotion-flow.md` ("Releasing before the cutover") and 
 
 - [ ] **Step 1: Freeze and record the heads.** Ask the owner for O2 in the decision message. Close #80 and #82 without a comment (D3). Then `git fetch origin +refs/heads/staging:refs/remotes/origin/staging +refs/heads/main:refs/remotes/origin/main` and record `S=$(git rev-parse origin/staging)` and `T=$(git rev-parse origin/main)`.
 - [ ] **Step 2: Run the whole gate on `S` in a detached worktree**, in one script that prints the command, exit code and last line of each (code mode): `make install`, `make check`, `PYTHONDONTWRITEBYTECODE=1 python -m pytest tools/governance/tests -q --import-mode=importlib -p no:cacheprovider`, `make wiki-check`, `bash .circleci/check_no_session_links.sh`, `make release-check`. Expected: every exit 0. `make check`'s last line is near the `3cbc0d0` run (6897 passed, 18 skipped); name every skip.
-- [ ] **Step 3: Read the combined diff once.** Run `git diff origin/main...origin/staging --stat`, then the files it flags. Look for what single PRs could not show: two changes that contradict each other, a count or version stated twice, a doc one PR made false. Likely spots: `README.md` ("What is running today" omits `score_run` from #106), `knowledge/synthesis/syn-work-in-progress.md`, `docs/adr/README.md` (ADR-0027 and ADR-0028). A defect goes in a fix PR into `staging`, and that fix restarts Task 2.
+- [ ] **Step 3: Read the combined diff once.** First check that `git rev-list --count origin/staging..origin/main` prints `0`; if it does not, read the two-dot `git diff origin/main origin/staging --stat` too, so changes only on `main` are not left out. Then run `git diff origin/main...origin/staging --stat` and read the files it flags. Look for what single PRs could not show: two changes that contradict each other, a count or version stated twice, a doc one PR made false. Likely spots: `README.md` ("What is running today" omits `score_run` from #106), `knowledge/synthesis/syn-work-in-progress.md`, `docs/adr/README.md` (ADR-0027 and ADR-0028). A defect goes in a fix PR into `staging`, and that fix restarts Task 2.
 - [ ] **Step 4: Stage gates.** List any stage gate the PRs in `git log origin/main..origin/staging` carry (from each PR body). Expected: none. No PR here runs a model or changes a fitted threshold. If one does, it is run by its gate script on stored runs, never by hand.
 
 ### Task 3: Open the promotion PR `staging` → `main`

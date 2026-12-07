@@ -43,28 +43,29 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 
 ## Open pull requests
 
-Heads as GitHub listed them on 2026-12-07 at about 05:45 UTC. The `staging` branch exists since
-2026-12-07 (cut from `main` at `94be7f7` on the owner's go-ahead); "Merges cleanly" is
-`git merge-tree` against `staging`. `make docs-sync DOCS_SYNC_ARGS=--github` compares this table
+Heads as GitHub listed them on 2026-12-07 at about 08:30 UTC. Since 2026-12-07 the ADR-0021
+pipeline is live: `develop`, `staging` and `main` all start at the v0.1.0 release commit
+`47e5f17`, and feature pull requests target `develop`. The pull requests below still target
+`main` and need retargeting to `develop` (or a decision) before they can merge. `make docs-sync DOCS_SYNC_ARGS=--github` compares this table
 with GitHub's open list.
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| #114 | `claude/vigilant-pascal-0ls6pq` (draft, base `staging`; this page's own edit, so no head) | Release: cut v0.1.0 in the changelog on `staging`, and the plan for the first production release (`docs/plans/2026-12-07-first-production-release-plan.md`) | The owner's merge go-ahead; then the plan's Tasks 2 to 5 (`main`'s linear-history rule blocks the promotion's merge commit until the owner turns it off) |
-| #113 | `claude/project-thread-vw00az` (`dcff062`, draft, base `main`) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07) | Its owner thread. It targets `main`: merged there before the v0.1.0 promotion, `main` would no longer be an ancestor of `staging` |
+| #117 | `claude/vigilant-pascal-0ls6pq` (base `develop`; this page's own edit, so no head) | The v0.1.0 release records: wiki ingest at `47e5f17`, this page, the project memory, the release plan's outcome, and the documentation gaps the release's combined review found | The one review and the owner's merge go-ahead |
+| #113 | `claude/project-thread-vw00az` (`dcff062`, draft, base `main`) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07) | Its owner thread; retarget to `develop` (feature PRs no longer merge into `main`) |
 | #101 | `claude/gold-gate-cells-sampler-packet` (`c0612e9`) | Dojo: prepare gold gate rounds (cells, the audit sample, the blind packet) | The owner's three sampler decisions and merge go-ahead |
 | #82 | `cursor/review-feedback-nits-f3a6` (`9dd545b`) | Governance: refuse an exact repeat in the review-feedback log | Its own description recommends closing it: `main` already holds the newer text; conflicts in 7 files |
-| #80 | `cursor/release-tag-fetch-f3a6` (`a65e185`) | CI: skip the release suggestion when the tag fetch fails | Carried into `staging` by #111 (GitHub would not retarget #80); close once the owner agrees |
+| #80 | `cursor/release-tag-fetch-f3a6` (`a65e185`) | CI: skip the release suggestion when the tag fetch fails | Carried by #111, released in v0.1.0; close once the owner agrees |
 | #17 | `claude/review-gateway-mcp-design` (`b49ded2`) | A draft design for an MCP review gateway in front of the desk | The owner settling its section 10; marked not for merge yet |
 
-## On `staging`, not on `main` yet
+## Released in v0.1.0 (2026-12-07)
 
-Squash-merged into `staging` on 2026-12-07, each with `staging` merged into its branch first;
-`make check` on `staging` at `3cbc0d0` exit 0 (6897 passed, 18 skipped). They reach `main` with the
-next `staging` to `main` promotion, which needs the owner's go-ahead:
-#107 (`0b1626f`), #86 (`36e10a5`), #103 (`1e60f9c`), #106 with #110 (`b9cc8ce`), #108 (`586d11b`),
-#104 (`36e9a49`), #105 (`9ce9d14`), #109 (`14391aa`), #111, carrying #80 (`3cbc0d0`), and #112
-(`e69dd93`, the earlier refresh of this page).
+On `main` since the release merge commit `47e5f17` (#116, `staging` into `main`), tagged
+`v0.1.0`: #107 (`0b1626f`), #86 (`36e10a5`), #103 (`1e60f9c`), #106 with #110 (`b9cc8ce`),
+#108 (`586d11b`), #104 (`36e9a49`), #105 (`9ce9d14`), #109 (`14391aa`), #111, carrying #80
+(`3cbc0d0`), #112 (`e69dd93`), and #114 (`feb613b`, the v0.1.0 cut and the release plan, on
+`develop`), promoted to `staging` by #115 (`e1f0d6a`). `make check` on the released tree
+(`feb613b`) exit 0 (6897 passed, 18 skipped).
 
 Merged into `main` before that (from `e58e301` to `94be7f7`): #100 (`6ba5e04`,
 the README and wiki refresh, which carried #87's README), #73 (`159500e`, the review-feedback
@@ -73,7 +74,7 @@ queue), #89 (`78f5dc7`), #98 (`80cbf1d`, the core-field review list) and #88 (`9
 offline intake classifier). Earlier: #96, #74, #69, #93, #92, #97, #71, #72, #76, #77, #78 (with
 #84) and #90. Closed unmerged: #87 (its README carried by #100) and #94. ADR numbers: 0013 and
 0014 (#16), 0018 and 0019 (#32), 0021 (#63), 0023 (#73), 0024 (#74), 0025 (#77) and 0026 (#89)
-are on `main`; 0027 (#104) and 0028 (#109) are on `staging`.
+are on `main`; 0027 (#104) and 0028 (#109) reached `main` in v0.1.0.
 
 ## Branches with no pull request yet
 

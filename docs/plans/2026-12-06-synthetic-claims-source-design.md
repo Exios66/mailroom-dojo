@@ -1,7 +1,7 @@
 # Synthetic claims as a second source of insurance ground truth: design and plan
 
 **Status:** Draft, for the owner's review. The three rulings it rests on were taken on 2026-12-06
-(ADR-0027); step S1 is built with this document and S2 on the branch stacked on it; sections 3.8
+(ADR-0027); step S1 (#104) and S2 (#105) are on `main` since v0.1.0; sections 3.8
 to 3.10 (the header revision, the larger corpus and the correspondence swap) were added on
 2026-12-06 at the owner's request; the rest is not started.
 **Decision records:** [ADR-0027](../adr/0027-synthetic-claims-are-ground-truth-reported-by-source-corpus.md); builds on [ADR-0009](../adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md), [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md), [ADR-0019](../adr/0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback.md), [ADR-0026](../adr/0026-label-tier-is-a-key-of-each-result.md)
@@ -256,9 +256,9 @@ counted in a bucket of their own, as `heldout-retired` documents are.
 
 | Step | What | Tracker | Depends on | State |
 |:--|:--|:--|:--|:--|
-| S1 | Hub layer v2: `source_corpus`, `group_role`, `matter_id` on the corpus index; v1 upgrades with nulls | #21 (this claim) | none | **Built on this branch** |
+| S1 | Hub layer v2: `source_corpus`, `group_role`, `matter_id` on the corpus index; v1 upgrades with nulls | #21 (this claim) | none | **Built** (#104, on `main` since v0.1.0) |
 | R0 | Re-pin the Hub at the header revision `cb1e8c98`: every label-set reader takes the roles file; new Hub snapshot, pins, profile; overlay labels on the 1,000 emails by question 5; lineages re-derived | #25 (snapshot), #21 (round) | question 5 | not started |
-| S2 | `document-roles.yaml` per client; `unknown_group_role` and `package_beside_its_documents` quality checks; `--document-roles` on `verify` and `coverage` | #25 | S1 | **Built on the stacked branch** (evidence and the Dojo read the groups in S4 and S6) |
+| S2 | `document-roles.yaml` per client; `unknown_group_role` and `package_beside_its_documents` quality checks; `--document-roles` on `verify` and `coverage` | #25 | S1 | **Built** (#105, on `main` since v0.1.0; evidence and the Dojo read the groups in S4 and S6) |
 | S3 | Labels profile for the synthetic source (subclasses), a pins file, `import-hub` for the synthetic repository, documents and packages as separate snapshots | #25 | S2; a released dataset revision | not started |
 | S4 | Schema round: six subclass tokens in `scoring.yaml` (with the regression test), core evidence on claim-level roles, per-source evidence columns, lineages re-derived; liability's family | #21 | S3, S5 | not started |
 | S5 | Synthetic split assignments by matter | #25 | S3 | not started |
