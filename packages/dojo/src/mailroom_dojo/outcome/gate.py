@@ -207,9 +207,10 @@ def _slice_measures(docs: Sequence[DocumentOutcome], slice_: str, subject: Subje
     scorable = [doc for doc in docs if doc.scorable_archive]
     if not scorable:
         reason = f"no scorable archive on the {slice_} slice"
-        tiers = ("silver",) if slice_ == "silver" else ()
+        # A missing silver row states its tier, so no view can show it as a headline (as score_run).
+        stated = ("silver",) if slice_ == "silver" else ()
         return [
-            Measure.missing(method=metric, reason=reason, n=0, subject=subject, label_tiers=tiers)
+            Measure.missing(method=metric, reason=reason, n=0, subject=subject, label_tiers=stated)
             for metric in _LABEL_METRICS
         ]
     tiers = frozenset(tier for doc in scorable for tier in doc.tiers)
