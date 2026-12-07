@@ -15,6 +15,7 @@ from hypothesis import strategies as st
 from mailroom_dojo.field_scoring.scalar_scorers import score_date_field
 from mailroom_dojo.normalization import dates, money, text
 from mailroom_dojo.normalization.dates import DateParts, parse_date, parse_date_parts
+from mailroom_dojo.normalization.text import phrase_support, tokenize
 
 MONTHS = [
     "January",
@@ -301,3 +302,41 @@ def test_huge_inputs_finish_quickly():
         pytest.fail("the huge inputs did not finish within 60 seconds")
     assert result.returncode == 0, result.stderr
     assert float(result.stdout) < 20.0
+
+
+@pytest.mark.parametrize(
+    ("value", "text", "low", "high"),
+    [
+        ("Acme Mutual Insurance Company", "claim filed with acme mutual insurance company today", 1.0, 1.0),
+        ("Acme Mutual Insurance Co.", "ACME MUTUAL INSURANCE CO, the insurer", 1.0, 1.0),
+        # one word of a long name swapped for a word found elsewhere: the 70% token rule accepts this
+        ("Acme Mutual Fire Company", "acme mutual insurance company; the fire department", 0.0, 0.93),
+        # every word present but scattered through the document
+        ("Acme Mutual Insurance", "acme said that mutual aid and insurance rose", 0.0, 0.93),
+        # a middle initial the document leaves out still scores high
+        ("John Q. Smith", "From: John Smith", 0.9, 0.95),
+        ("", "anything", 0.0, 0.0),
+        ("Acme", "", 0.0, 0.0),
+    ],
+    ids=[
+        "exact",
+        "punctuation-and-case",
+        "one-word-swapped",
+        "scattered",
+        "initial-dropped",
+        "empty-value",
+        "empty-text",
+    ],
+)
+def test_phrase_support_needs_the_words_together_and_in_order(value, text, low, high):
+    """phrase_support is 1 only for a contiguous phrase, and well below the audit's 0.94 cut-off for a swapped
+    word or scattered words, which token coverage cannot tell apart from a real mention."""
+    assert low <= phrase_support(value, text) <= high
+
+
+@given(st.text(max_size=40), st.text(max_size=200))
+def test_phrase_support_is_bounded_and_exact_on_its_own_text(value, text):
+    """Always in [0, 1]; a value is a full phrase of any text that contains it."""
+    assert 0.0 <= phrase_support(value, text) <= 1.0
+    if tokenize(value):
+        assert phrase_support(value, f"before {value} after") == 1.0

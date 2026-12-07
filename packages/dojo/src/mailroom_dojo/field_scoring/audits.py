@@ -3,9 +3,13 @@
 A predicted value is *true* when it matches the ground truth (its similarity reaches
 the profile's ``thresholds.list_match_threshold``) or when it is grounded in the
 source document: at least ``profile.audit.token_coverage`` of its content tokens
-occur in the document text. A predicted date is grounded when the document states a
-date that agrees with every component the prediction states, written numerically
-(day or month first), as month-day-year or as a day-of-month phrase. A year-first
+occur in the document text. A value of a type in ``profile.audit.phrase_types`` is
+grounded instead when the document holds it as a phrase (its words together and in
+order, :func:`~mailroom_dojo.normalization.text.phrase_support` at least
+``profile.audit.phrase_cutoff``), so one swapped word in a long name is not grounded.
+A predicted date is grounded when the document states a date that agrees with every
+component the prediction states, written numerically (day or month first), as
+month-day-year or as a day-of-month phrase. A year-first
 ISO date (2014-08-18) or a year-month (August 2014) in the text grounds nothing, as
 in the old Dojo.
 
@@ -21,7 +25,7 @@ from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING, Any
 
 from ..normalization.dates import MONTH_NAMES, DateParts, parse_date_parts
-from ..normalization.text import containment_tokens
+from ..normalization.text import containment_tokens, phrase_support
 from ..values.summation import compensated_sum
 from .entity_lists import as_list, element_scorer, element_similarity
 from .scalar_scorers import date_match_similarity
@@ -77,6 +81,13 @@ def _covered(item_tokens: set[str], document_tokens: set[str], token_coverage: f
     )
 
 
+def _phrase_grounded(profile: ScoringProfile, type_name: str, item: str, doc_text: str) -> bool | None:
+    """The phrase rule's verdict for an item of ``type_name``, or None when the type keeps token coverage."""
+    if type_name not in profile.audit.phrase_types:
+        return None
+    return phrase_support(item, doc_text) >= profile.audit.phrase_cutoff
+
+
 def verify_list_items(items: Iterable[object] | None, doc_text: object, token_coverage: float) -> list[bool]:
     """Return, for each item, whether at least ``token_coverage`` of its content tokens occur in ``doc_text``.
 
@@ -101,7 +112,8 @@ def audit_list_field(
     """Audit every predicted item of one list field.
 
     An item is true when it matches any expected item or is grounded in
-    ``doc_text`` (at ``token_coverage``, default ``profile.audit.token_coverage``).
+    ``doc_text`` (at ``token_coverage``, default ``profile.audit.token_coverage``; an
+    ``element_type`` in ``profile.audit.phrase_types`` uses the phrase rule instead).
     ``verified_precision`` and ``hallucination_rate`` are rounded to four places.
     An empty prediction gives the empty audit with ``doc_verification`` False.
     """
@@ -124,7 +136,10 @@ def audit_list_field(
             >= match_threshold
             for expected in expected_texts
         )
-        grounded = _covered(containment_tokens(item), document_tokens, coverage)
+        phrase = _phrase_grounded(profile, element_type, item, str(doc_text or "")) if doc_text else None
+        grounded = (
+            phrase if phrase is not None else _covered(containment_tokens(item), document_tokens, coverage)
+        )
         matched_gt += hit
         verified += grounded
         true_items += hit or grounded
@@ -221,10 +236,15 @@ def audit_scalar_field(
         if field_type == "date":
             grounded = date_grounded_in_document(parse_date_parts(predicted_text), doc_text)
         else:
-            grounded = _covered(
-                verification_tokens(predicted_text, field_type),
-                containment_tokens(doc_text),
-                profile.audit.token_coverage,
+            phrase = _phrase_grounded(profile, field_type, predicted_text, doc_text)
+            grounded = (
+                phrase
+                if phrase is not None
+                else _covered(
+                    verification_tokens(predicted_text, field_type),
+                    containment_tokens(doc_text),
+                    profile.audit.token_coverage,
+                )
             )
     true = bool(matched) or bool(grounded)
     return {

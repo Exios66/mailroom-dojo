@@ -72,7 +72,14 @@ thresholds:
 
 audit:
   enabled: true
+  # token_coverage applies to every type not listed under phrase_types.
   token_coverage: 0.7
+  # Owner ruling 2026-12-07: a name must appear as a phrase (its words together, in order), not as
+  # 70% of its words anywhere. Cut-off fitted on calibration ground truth (2,587 name pairs, 880 true, with
+  # synthetic near-miss and cross-document negatives) at 98% precision; on dev ground truth it keeps
+  # 90.6% of true names (70% rule: 93.4%) and accepts 1.2% of one-word-swapped names (70% rule: 19.1%).
+  phrase_types: [name]
+  phrase_cutoff: 0.94
 
 presence:
   route_by_reasoning: true

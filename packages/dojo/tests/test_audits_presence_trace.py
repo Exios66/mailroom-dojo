@@ -134,6 +134,31 @@ def test_audit_coverage_comes_from_the_profile_or_the_argument(mailroom_profile)
     assert verify_list_items(["", "the of"], "the of Acme", 0.0) == [False, False]
 
 
+def test_names_are_grounded_by_the_phrase_rule_and_other_types_by_token_coverage(mailroom_profile):
+    """Owner ruling 2026-12-07: under the mailroom profile a name (scalar or list item) is grounded only when
+    the document holds it as a phrase; a long name with one word swapped, which 70% token coverage accepts,
+    is not. Other types keep token coverage, and a profile without phrase_types keeps the old audit."""
+    text = "Claim filed with Acme Mutual Insurance Company; the fire department attended."
+    swapped, real = "Acme Mutual Fire Company", "Acme Mutual Insurance Company"
+    token_only = _mailroom_with(audit={"phrase_types": []})
+    assert mailroom_profile.audit.phrase_types == {"name"}
+    for profile, grounded in ((mailroom_profile, 0), (token_only, 1)):
+        assert audit_list_field(profile, "name", [swapped], [], text)["verified_in_doc"] == grounded
+        assert audit_scalar_field(profile, "name", swapped, None, text)["verified_in_doc"] == grounded
+    assert audit_list_field(mailroom_profile, "name", [real], [], text)["verified_in_doc"] == 1
+    assert audit_scalar_field(mailroom_profile, "name", real, None, text)["verified_in_doc"] == 1
+    # free text keeps the token rule: the same words, not a phrase of the document, are still grounded
+    assert audit_scalar_field(mailroom_profile, "free_text", swapped, None, text)["verified_in_doc"] == 1
+
+
+def test_the_phrase_cutoff_comes_from_the_profile(mailroom_profile):
+    """A dropped middle initial scores about 0.91: under the 0.94 cut-off, over a looser one."""
+    text = "From: John Smith"
+    assert audit_scalar_field(mailroom_profile, "name", "John Q. Smith", None, text)["verified_in_doc"] == 0
+    loose = _mailroom_with(audit={"phrase_cutoff": 0.9})
+    assert audit_scalar_field(loose, "name", "John Q. Smith", None, text)["verified_in_doc"] == 1
+
+
 def test_audit_support_votes_per_field_and_fails_on_a_malformed_counted_audit():
     """Fields with predictions vote once; an empty audit set is None; a counted audit missing a rate
     raises."""

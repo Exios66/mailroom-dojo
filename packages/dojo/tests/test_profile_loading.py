@@ -1300,3 +1300,34 @@ def test_a_replaced_profile_gets_the_hash_of_its_own_rules(mailroom_profile):
     # Python 3.11 and 3.12 refuse an init=False field with ValueError, 3.13 with TypeError.
     with pytest.raises((TypeError, ValueError)):
         dataclasses.replace(mailroom_profile, content_hash="0" * 64)
+
+
+def test_the_audit_phrase_rule_is_hashed_only_when_used(mailroom_profile):
+    """The phrase rule's keys enter the content hash only when phrase_types is set, so a profile that does
+    not use the rule keeps the hash it had before the rule existed; changing the cut-off changes the hash."""
+    unused = mailroom_profile_mapping()
+    unused["audit"] = {"enabled": True, "token_coverage": 0.7}
+    explicit_off = mailroom_profile_mapping()
+    explicit_off["audit"] = {"enabled": True, "token_coverage": 0.7, "phrase_types": [], "phrase_cutoff": 0.5}
+    off, off_too = load_scoring_profile(unused), load_scoring_profile(explicit_off)
+    assert profile_canonical_form(off)["audit"] == {"enabled": True, "token_coverage": 0.7}
+    assert off.content_hash == off_too.content_hash != mailroom_profile.content_hash
+    stricter = mailroom_profile_mapping()
+    stricter["audit"]["phrase_cutoff"] = 0.99
+    assert load_scoring_profile(stricter).content_hash != mailroom_profile.content_hash
+
+
+@pytest.mark.parametrize(
+    ("audit", "path", "words"),
+    [
+        ({"phrase_cutoff": 1.5}, "audit.phrase_cutoff", ""),
+        ({"phrase_types": "name"}, "audit.phrase_types", "must be a list"),
+        ({"phrase_types": ["Name"]}, "audit.phrase_types[0]", "snake_case"),
+    ],
+    ids=["cutoff-above-one", "types-not-a-list", "type-not-an-identifier"],
+)
+def test_a_malformed_audit_phrase_rule_is_refused(audit, path, words):
+    """The phrase cut-off is a number in [0, 1] and the types are a list of type names."""
+    mapping = mailroom_profile_mapping()
+    mapping["audit"].update(audit)
+    _expect_error(mapping, path, words)

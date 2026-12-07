@@ -729,6 +729,16 @@ def _simple_section(
     return read
 
 
+def _canonical_audit(audit: AuditSettings) -> dict[str, Any]:
+    """The audit section as hashed. The phrase keys appear only when ``phrase_types`` is set, so a profile
+    that does not use the phrase rule keeps the hash it had before the rule existed."""
+    out: dict[str, Any] = {"enabled": audit.enabled, "token_coverage": audit.token_coverage}
+    if audit.phrase_types:
+        out["phrase_types"] = sorted(audit.phrase_types)
+        out["phrase_cutoff"] = audit.phrase_cutoff
+    return out
+
+
 def _optional(reader: Callable[[Any, str], Any]) -> Callable[[Any, str], Any]:
     """A reader that also accepts null."""
 
@@ -739,7 +749,15 @@ def _optional(reader: Callable[[Any, str], Any]) -> Callable[[Any, str], Any]:
     return read
 
 
-_AUDIT = _simple_section(AuditSettings, {"enabled": _boolean, "token_coverage": _unit_interval})
+_AUDIT = _simple_section(
+    AuditSettings,
+    {
+        "enabled": _boolean,
+        "token_coverage": _unit_interval,
+        "phrase_types": _list_of(_identifier),
+        "phrase_cutoff": _unit_interval,
+    },
+)
 _PRESENCE = _simple_section(
     PresenceSettings, {"route_by_reasoning": _boolean, "embedding_threshold": _unit_interval}
 )
@@ -1085,7 +1103,7 @@ def _canonical_parts(parts: dict[str, Any]) -> dict[str, Any]:
             },
             "list_match_threshold": thresholds.list_match_threshold,
         },
-        "audit": {"enabled": parts["audit"].enabled, "token_coverage": parts["audit"].token_coverage},
+        "audit": _canonical_audit(parts["audit"]),
         "presence": {
             "route_by_reasoning": parts["presence"].route_by_reasoning,
             "embedding_threshold": parts["presence"].embedding_threshold,

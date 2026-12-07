@@ -16,10 +16,12 @@ import jellyfish
 __all__ = [
     "CONTAINMENT_STOPWORDS",
     "CORPORATE_SUFFIXES",
+    "PHRASE_MAX_TOKENS",
     "compact_label",
     "containment_tokens",
     "jaro_winkler",
     "normalize_text",
+    "phrase_support",
     "sequence_ratio",
     "token_f1",
     "token_set_ratio",
@@ -206,3 +208,45 @@ def jaro_winkler(first: str, second: str) -> float:
         return float(jellyfish.jaro_winkler_similarity(first, second))
     except UnicodeEncodeError:
         return sequence_ratio(first, second)
+
+
+#: The longest value :func:`phrase_support` scores by near match; a longer one must be an exact phrase.
+PHRASE_MAX_TOKENS = 32
+
+
+def phrase_support(value: object, text: object) -> float:
+    """Return how well ``text`` contains ``value`` as a phrase, in ``[0, 1]``.
+
+    1.0 when the value's tokens (:func:`tokenize`) occur in ``text`` as one contiguous run. Otherwise the
+    best difflib ratio between the value and a run of ``text``'s tokens one shorter than, as long as, or
+    one longer than the value, over runs that hold one of the value's content tokens. 0.0 when either
+    side has no tokens, and for a value longer than :data:`PHRASE_MAX_TOKENS` tokens that is not an exact
+    phrase (a bound on the work, far above any name). Unlike token coverage, the words must sit
+    together and in order, so a name with one word swapped for a word found elsewhere in the
+    document scores well below 1.
+    """
+    value_tokens, text_tokens = tokenize(value), tokenize(text)
+    if not value_tokens or not text_tokens:
+        return 0.0
+    phrase = " ".join(value_tokens)
+    if f" {phrase} " in f" {' '.join(text_tokens)} ":
+        return 1.0
+    if len(value_tokens) > PHRASE_MAX_TOKENS:
+        return 0.0
+    anchors = {token for token in value_tokens if token not in CONTAINMENT_STOPWORDS} or set(value_tokens)
+    size = len(value_tokens)
+    matcher = SequenceMatcher(None, autojunk=False)
+    matcher.set_seq2(phrase)
+    best, seen = 0.0, set()
+    for index, token in enumerate(text_tokens):
+        if token not in anchors:
+            continue
+        for start in range(max(0, index - size), index + 1):
+            for length in (size - 1, size, size + 1):
+                end = start + length
+                if length < 1 or end <= index or end > len(text_tokens) or (start, end) in seen:
+                    continue
+                seen.add((start, end))
+                matcher.set_seq1(" ".join(text_tokens[start:end]))
+                best = max(best, matcher.ratio())
+    return best

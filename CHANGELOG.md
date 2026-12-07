@@ -61,6 +61,13 @@ Every notable change to this workspace, newest first. The format follows
 
 ### Changed
 
+- **dojo:** The factuality audit grounds a name only when the document holds it as a phrase (its
+  words together and in order, `phrase_support` at least 0.94), not when 70% of its words appear
+  anywhere; other types keep token coverage. On mailroom-dataset dev ground truth this cuts the
+  share of one-word-swapped names accepted from 19.1% to 1.2% while keeping 90.6% of true names
+  (93.4% before). Hallucination rates on name fields change from the next run. Owner ruling
+  2026-12-07; the cut-off is set in `config/clients/mailroom-dataset/scoring.yaml`.
+  (PR link to follow)
 - **docs:** The README now says what the workspace runs today, which commands exist and which
   packages are still a scaffold, with a reading map; the knowledge wiki is re-ingested and its
   work-in-progress, schema, Dojo and overview pages are current with `main`
