@@ -15,7 +15,7 @@ repo_path: docs/adr/0023-review-feedback-drives-bot-rules-and-project-memory.md
 
 # ADR-0023: Review feedback is logged, and a regular round refines the bot rules and project memory from it
 
-Repository path: `docs/adr/0023-review-feedback-drives-bot-rules-and-project-memory.md` (at `94be7f7b`).
+Repository path: `docs/adr/0023-review-feedback-drives-bot-rules-and-project-memory.md` (at `47e5f17e`).
 
 Status line: Proposed (accepted when the owner merges it)
 
