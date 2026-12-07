@@ -14,9 +14,11 @@ count has none subtracted; a tier with no ``cached_input`` rate prices cached to
 estimate, never compared with a billed or metered figure.
 
 :meth:`PriceSheet.price` never returns 0 for a call it cannot price: it returns a reason
-instead (:data:`PRICE_REASONS`), so the cost layer reports the cost missing, never zero.
+instead (:data:`PRICE_REASONS`), so the cost layer reports the cost missing, never zero; a price
+too large for a float is ``price_out_of_range``, never inf.
 
-Format (unknown keys are refused, naming the path)::
+Format (unknown keys, keys that are not UTF-8 strings and whole numbers above 2**53 are refused,
+naming the path)::
 
     schema: mailroom.token-prices/v1
     version: 1                # bumped on every change
@@ -54,8 +56,14 @@ __all__ = [
 PRICE_SHEET_SCHEMA = "mailroom.token-prices/v1"
 
 #: Why a call has no price: a token count the backend did not report, a model the sheet does not
-#: list (or no model recorded), or a cached count above the prompt count (a broken report).
-PRICE_REASONS: tuple[str, ...] = ("not_reported_by_backend", "no_price_for_model", "cached_above_input")
+#: list (or no model recorded), a cached count above the prompt count (a broken report), or a
+#: price too large for a float (a finite rate times a huge count, never reported as inf).
+PRICE_REASONS: tuple[str, ...] = (
+    "not_reported_by_backend",
+    "no_price_for_model",
+    "cached_above_input",
+    "price_out_of_range",
+)
 
 _SHEET_KEYS = frozenset({"schema", "version", "currency", "per_tokens", "models"})
 _TIER_KEYS = frozenset({"from_tokens_in", "input", "output", "cached_input"})
@@ -102,8 +110,14 @@ class PriceSheet:
             return None, "cached_above_input"
         tier = self.tier(model, tokens_in)
         cached_rate = tier.input if tier.cached_input is None else tier.cached_input
-        total = (tokens_in - cached) * tier.input + cached * cached_rate + tokens_out * tier.output
-        return total / self.per_tokens, None
+        try:
+            total = (tokens_in - cached) * tier.input + cached * cached_rate + tokens_out * tier.output
+            price = total / self.per_tokens
+        except OverflowError:  # a token count too large to become a float
+            return None, "price_out_of_range"
+        if not math.isfinite(price):
+            return None, "price_out_of_range"
+        return price, None
 
     def provenance(self) -> dict[str, Any]:
         """What a card records about the sheet it priced with."""
@@ -115,19 +129,37 @@ def _fail(path: str, message: str) -> ConfigError:
 
 
 def _rate(value: Any, path: str) -> float:
-    if (
-        isinstance(value, bool)
-        or not isinstance(value, (int, float))
-        or not math.isfinite(value)
-        or value < 0
-    ):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise _fail(path, f"must be a finite number >= 0, got {value!r}")
-    return float(value)
+    try:
+        rate = float(value)
+    except OverflowError:  # an integer too large for a float
+        raise _fail(path, "must be a finite number >= 0, got an integer too large for a float") from None
+    if not math.isfinite(rate) or rate < 0:
+        raise _fail(path, f"must be a finite number >= 0, got {value!r}")
+    return rate
+
+
+def _text_keys(mapping: dict[Any, Any], path: str) -> None:
+    """Refuse a key that is not a string, or a string that does not encode as UTF-8 (a lone surrogate)."""
+    for key in mapping:
+        if not isinstance(key, str):
+            raise _fail(path, f"every key must be a string, got {key!r}")
+        try:
+            key.encode("utf-8")
+        except UnicodeEncodeError:
+            raise _fail(path, f"key {key!r} does not encode as UTF-8") from None
+
+
+#: The largest whole number a sheet may hold (``version``, ``per_tokens``, ``from_tokens_in``):
+#: every one up to it is exact as a float, and none is too long to hash.
+_COUNT_MAX = 2**53
 
 
 def _count(value: Any, path: str, *, minimum: int) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
-        raise _fail(path, f"must be a whole number >= {minimum}, got {value!r}")
+    if isinstance(value, bool) or not isinstance(value, int) or not minimum <= value <= _COUNT_MAX:
+        shown = repr(value) if not isinstance(value, int) or value.bit_length() < 64 else "a larger number"
+        raise _fail(path, f"must be a whole number from {minimum} to 2**53, got {shown}")
     return value
 
 
@@ -143,6 +175,7 @@ def _tiers(model: str, spec: Any) -> tuple[PriceTier, ...]:
         where = f"{path}.tiers[{index}]"
         if not isinstance(item, dict):
             raise _fail(where, "must be a mapping")
+        _text_keys(item, where)
         unknown = sorted(set(item) - _TIER_KEYS)
         missing = sorted({"from_tokens_in", "input", "output"} - set(item))
         if unknown or missing:
@@ -166,6 +199,7 @@ def parse_price_sheet(raw: Any) -> PriceSheet:
     """Validate a parsed price sheet (see the module doc); ``ConfigError`` names the bad path."""
     if not isinstance(raw, dict):
         raise _fail("<root>", "must be a mapping")
+    _text_keys(raw, "<root>")
     unknown = sorted(set(raw) - _SHEET_KEYS)
     missing = sorted(_SHEET_KEYS - set(raw))
     if unknown or missing:
@@ -178,6 +212,7 @@ def parse_price_sheet(raw: Any) -> PriceSheet:
     models = raw["models"]
     if not isinstance(models, dict):
         raise _fail("models", "must be a mapping of model id to tiers")
+    _text_keys(models, "models")
     return PriceSheet(
         version=_count(raw["version"], "version", minimum=1),
         currency=raw["currency"],

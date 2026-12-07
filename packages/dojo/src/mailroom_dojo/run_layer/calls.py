@@ -7,7 +7,8 @@ prefix into a :class:`ModelCall`, field for field from the record's own event sc
 hash is the run header's ``prompt_hashes`` entry for the call's prompt id (None when the header
 names none). There is one reader, not one per provider: the backend is the run header's
 ``backend`` label, a column of every row, never a branch here. A field the backend did not
-report is None in the record and stays None here; nothing is filled in.
+report is None in the record and stays None here; nothing is filled in. The one exception: a
+blank agent (empty or whitespace, which the record accepts) is read as None, no agent named.
 
 A call's **completion class** comes from its ``cause`` token through :class:`CallSelectors`,
 which are data (like ``OutcomeSelectors``): no cause, or a token in ``normal_causes``, is
@@ -116,7 +117,7 @@ def read_calls(run: SealedRun, selectors: CallSelectors = DEFAULT_CALL_SELECTORS
         ModelCall(
             doc_id=event.doc_id,
             seq=event.seq,
-            agent=event.agent,
+            agent=event.agent if event.agent is not None and event.agent.strip() else None,
             model=event.model,
             prompt_id=event.prompt_id,
             prompt_hash=None if event.prompt_id is None else prompt_hashes.get(event.prompt_id),

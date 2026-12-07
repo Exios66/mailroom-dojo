@@ -10,6 +10,9 @@ no real price: the price sheets here are synthetic.
 from __future__ import annotations
 
 import hashlib
+import os
+import subprocess
+import sys
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
@@ -24,6 +27,7 @@ from mailroom_dojo.measures import load_metric_table
 from mailroom_dojo.run_layer import (
     DEFAULT_CALL_SELECTORS,
     CallSelectors,
+    RunLayerCard,
     completion_class,
     load_price_sheet,
     parse_price_sheet,
@@ -31,6 +35,7 @@ from mailroom_dojo.run_layer import (
     score_run_layer,
 )
 from mailroom_dojo.runs import open_sealed_run
+from mailroom_dojo.runs.outcomes import LEGACY_SELECTORS
 from mailroom_record import GENESIS, BlobStore, Event, EventLog, Run, seal_run
 
 TS = "2026-12-01T00:00:00Z"
@@ -324,6 +329,14 @@ def _sheet(**change: Any) -> dict[str, Any]:
         (_sheet(currency="EUR"), "currency"),
         (_sheet(schema="mailroom.token-prices/v0"), "schema"),
         (_sheet(per_tokens=0), "per_tokens"),
+        (_sheet(discount=1), r"<root>: unknown keys \['discount'\]"),
+        (_sheet(models=[MODEL]), "models: must be a mapping"),
+        (_sheet(tiers=[{"from_tokens_in": 0, "input": 10**400, "output": 1}]), r"tiers\[0\]\.input"),
+        (_sheet(models={1: SHEET["models"][MODEL], "a": SHEET["models"][MODEL]}), "models: .*1"),
+        (_sheet(models={"\ud800": SHEET["models"][MODEL]}), "models: .*UTF-8"),
+        ({**SHEET, 1: 1, "extra": 1}, "<root>: .*1"),
+        (_sheet(version=10**5000), "version: must be a whole number"),
+        (_sheet(tiers=[{"from_tokens_in": 0, "input": 1, "output": 1, 7: 1, "z": 1}]), r"tiers\[0\]: .*7"),
     ],
     ids=[
         "first-tier",
@@ -335,6 +348,14 @@ def _sheet(**change: Any) -> dict[str, Any]:
         "currency",
         "schema",
         "per-tokens",
+        "unknown-root-key",
+        "models-not-mapping",
+        "rate-too-big-for-float",
+        "model-key-not-text",
+        "model-key-not-utf8",
+        "root-key-not-text",
+        "count-too-big-to-hash",
+        "tier-key-not-text",
     ],
 )
 def test_the_price_sheet_loader_refuses_a_broken_sheet(sheet, path):
@@ -358,6 +379,18 @@ def test_a_call_the_sheet_cannot_price_gets_a_reason_not_a_price(model, tokens, 
     assert PRICES.price(model, *tokens) == (None, reason)
 
 
+def test_a_price_too_large_for_a_float_is_missing_with_a_reason_not_inf():
+    """A finite rate times a large token count can overflow: the call is unpriced, never inf."""
+    huge = parse_price_sheet(_sheet(tiers=[{"from_tokens_in": 0, "input": 1e300, "output": 1e300}]))
+    assert huge.price(MODEL, 10**18, 10**18, None) == (None, "price_out_of_range")
+    assert huge.price(MODEL, 10**400, 1, None) == (None, "price_out_of_range")
+
+
+def test_cached_tokens_fall_back_to_the_input_rate_when_a_tier_has_none():
+    """Tier 2 lists no cached_input: its cached tokens cost the input rate, never 0."""
+    assert PRICES.price(MODEL, 2000, 0, 1000) == (pytest.approx(2000 * 2.0 / 1e6), None)
+
+
 def test_the_committed_price_sheet_loads_and_lists_no_unchecked_price():
     """The committed sheet parses; with no model listed every cost is missing, never zero."""
     sheet = load_price_sheet(REPOSITORY_ROOT / "config" / "prices" / "token-prices.v1.yaml")
@@ -374,6 +407,35 @@ def test_the_price_sheet_and_selectors_are_in_the_card_hash(tmp_path):
     assert score_run_layer(run, TABLE, cheaper).card_hash != base.card_hash
     other = replace(DEFAULT_CALL_SELECTORS, normal_causes=("stop",))
     assert score_run_layer(run, TABLE, PRICES, call_selectors=other).card_hash != base.card_hash
+
+
+def test_every_input_that_leaves_the_rows_alone_still_changes_the_card_hash(tmp_path):
+    """Regression (D5 review): a rate of a model no call uses (same version), the class map
+    (empty against none) and the outcome selectors each change only the provenance, and each is
+    in the card hash."""
+    run = build_run(tmp_path, "openrouter-like", CALLS)
+    base = score_run_layer(run, TABLE, PRICES)
+
+    def rows(card):
+        return [row.to_dict() for row in card.rows]
+
+    unused = _sheet()
+    unused["models"] = {
+        **SHEET["models"],
+        "synthetic/unused": {"tiers": [{"from_tokens_in": 0, "input": 9, "output": 9}]},
+    }
+    sheet = parse_price_sheet(unused)
+    repriced = score_run_layer(run, TABLE, sheet)
+    assert rows(repriced) == rows(base) and sheet.version == PRICES.version
+    assert repriced.provenance.to_dict()["price_sheet"]["content_hash"] == sheet.content_hash
+    assert repriced.card_hash != base.card_hash
+
+    classes = score_run_layer(run, TABLE, PRICES, doc_classes={})
+    assert rows(classes) == rows(base) and classes.card_hash != base.card_hash
+
+    selectors = replace(LEGACY_SELECTORS, class_key="synthetic_key")
+    outcomes = score_run_layer(run, TABLE, PRICES, outcome_selectors=selectors)
+    assert rows(outcomes) == rows(base) and outcomes.card_hash != base.card_hash
 
 
 # --- property: groups add up to the run ---------------------------------------------------
@@ -405,10 +467,8 @@ _call = st.tuples(
 )
 
 
-@given(st.lists(_call, min_size=1, max_size=12))
-def test_agent_groups_add_up_to_the_run(calls):
-    """For any reported, priced calls, the per-agent costs, tokens and call counts sum to the run's."""
-    header = Run(
+def memory_header(document_ids: list[str]) -> Run:
+    return Run(
         run_id=RUN_ID,
         kind="specialist_only",
         backend="memory",
@@ -420,24 +480,28 @@ def test_agent_groups_add_up_to_the_run(calls):
         agent_models={},
         code_version=None,
         label_snapshot_ids=[],
-        document_ids=[A],
+        document_ids=document_ids,
         caps={},
         signed_by=None,
         created_at=TS,
         source={},
     )
+
+
+def memory_events(specs: list[tuple[Any, ...]]) -> tuple[Event, ...]:
+    """Chained model_call events from ``(doc, agent, model, tokens_in, tokens_out, latency, cause)``."""
     events, previous = [], GENESIS
-    for seq, (agent, tokens_in, tokens_out, latency, cause) in enumerate(calls):
+    for seq, (doc, agent, model, tokens_in, tokens_out, latency, cause) in enumerate(specs):
         event = Event.build(
             run_id=RUN_ID,
-            doc_id=A,
+            doc_id=doc,
             seq=seq,
             ts=TS,
-            node=agent,
+            node="node",
             agent=agent,
             attempt=0,
             kind="model_call",
-            model=MODEL,
+            model=model,
             prompt_id=None,
             tokens_in=tokens_in,
             tokens_out=tokens_out,
@@ -453,10 +517,108 @@ def test_agent_groups_add_up_to_the_run(calls):
         )
         events.append(event)
         previous = event.hash
-    card = score_run_layer(MemoryRun(header, tuple(events)), TABLE, PRICES)
+    return tuple(events)
+
+
+def memory_card(specs: list[tuple[Any, ...]], document_ids: list[str] | None = None, **kwargs: Any):
+    run = MemoryRun(memory_header([A] if document_ids is None else document_ids), memory_events(specs))
+    return score_run_layer(run, TABLE, PRICES, **kwargs)
+
+
+@given(st.lists(_call, min_size=1, max_size=12))
+def test_agent_groups_add_up_to_the_run(calls):
+    """For any reported, priced calls, the per-agent costs, tokens and call counts sum to the run's."""
+    card = memory_card([(A, agent, MODEL, ti, to, latency, cause) for agent, ti, to, latency, cause in calls])
     for metric in ("estimated_cost_usd", "prompt_tokens", "completion_tokens", "llm_call_count"):
         parts = [
             row.measure.value for row in card.rows if row.metric == metric and row.scope == "agent_model"
         ]
         assert sum(parts) == pytest.approx(card.row(metric).measure.value, rel=1e-9, abs=1e-12)
     assert 0.0 <= card.row("error_rate").measure.value <= 1.0
+
+
+# --- regressions from the D5 pre-PR review ----------------------------------------------------
+
+_SEED_SCRIPT = f"""
+import sys
+sys.path.insert(0, {str(Path(__file__).parent)!r})
+from test_run_layer import A, MODEL, memory_card
+calls = [(A, "x", None, 1, 1, 1.0, None), (A, "x", "", 3, 3, 3.0, None), (A, "y", MODEL, 1, 1, 1.0, None)]
+card = memory_card(calls)
+print(card.card_hash)
+"""
+
+
+def test_the_card_hash_does_not_depend_on_the_hash_seed(tmp_path):
+    """Regression (D5 review): a None model and an empty model sorted as equal, so the group
+    order, and the card hash, followed set order, which varies with PYTHONHASHSEED."""
+    script = tmp_path / "seed_probe.py"
+    script.write_text(_SEED_SCRIPT, encoding="utf-8")
+    hashes = set()
+    for seed in ("0", "1"):
+        env = {**os.environ, "PYTHONHASHSEED": seed, "PYTHONDONTWRITEBYTECODE": "1"}
+        done = subprocess.run(
+            [sys.executable, str(script)], cwd=tmp_path, env=env, capture_output=True, text=True, check=True
+        )
+        hashes.add(done.stdout.strip())
+    assert len(hashes) == 1, hashes
+
+
+def test_rows_tied_but_for_none_against_empty_sort_the_same_whatever_their_input_order():
+    """The row order separates None from "" (None first), so the card body never follows input order."""
+    card = memory_card([(A, "x", None, 1, 1, 1.0, None), (A, "x", "", 3, 3, 3.0, None)])
+    flipped = RunLayerCard(card.provenance, card.documents, tuple(reversed(card.rows)), card.completion)
+    assert flipped.card_hash == card.card_hash
+    models = [row.model for row in card.rows if row.metric == "llm_call_count" and row.scope == "agent_model"]
+    assert models == [None, ""]
+    assert [row.model for row in card.completion[1:]] == [None, ""]
+
+
+@pytest.mark.parametrize("blank", ["", " "], ids=["empty", "space"])
+def test_a_blank_agent_scores_as_no_agent(blank):
+    """Regression (D5 review): the record accepts a blank agent, which made scoring raise; it is
+    read as no agent and grouped with the calls that name none."""
+    card = memory_card([(A, blank, MODEL, 10, 10, 1.0, None), (A, None, MODEL, 10, 10, 1.0, None)])
+    row = card.row("llm_call_count", "agent_model", agent=None, model=MODEL)
+    assert row.measure.value == 2
+
+
+def test_a_zero_latency_gives_no_tokens_per_second():
+    """A call timed at 0 ms has no rate: the figure is missing with ``zero_latency``."""
+    card = memory_card([(A, "x", MODEL, 10, 10, 0.0, None)])
+    assert (card.row("tokens_per_second").measure.value, card.row("tokens_per_second").measure.reason) == (
+        None,
+        "zero_latency",
+    )
+
+
+def test_run_level_calls_count_in_the_run_cost_but_in_no_class():
+    """A call on the run's own doc id (``_run``) is in the run's cost per document, never a class's."""
+    card = memory_card(
+        [(A, "x", MODEL, 100, 0, 1.0, None), ("_run", "planner", MODEL, 300, 0, 1.0, None)],
+        doc_classes={A: "letter"},
+    )
+    assert card.documents == 1
+    assert card.row("cost_per_document").measure.value == pytest.approx(400 / 1e6)
+    assert card.row("cost_per_document", "class", doc_class="letter").measure.value == pytest.approx(
+        100 / 1e6
+    )
+
+
+def test_a_figure_missing_for_several_reasons_names_one_by_fixed_priority():
+    """Regression (D5 review): reasons were joined into one string; the reason is one token, the
+    first of ``MISSING_REASON_PRIORITY`` among the calls' reasons."""
+    from mailroom_dojo.run_layer import MISSING_REASON_PRIORITY
+
+    card = memory_card([(A, "x", "synthetic/unpriced", 1, 1, 1.0, None), (A, "x", MODEL, None, 1, 1.0, None)])
+    assert card.row("estimated_cost_usd").measure.reason == "not_reported_by_backend"
+    assert MISSING_REASON_PRIORITY.index("not_reported_by_backend") < MISSING_REASON_PRIORITY.index(
+        "no_price_for_model"
+    )
+
+
+def test_a_run_with_no_document_says_so_in_one_token():
+    """Regression (D5 review): the reasons were prose; a run with no document gives ``no_document``."""
+    card = memory_card([], document_ids=[])
+    assert card.row("success_rate").measure.reason == "no_document"
+    assert card.row("cost_per_document").measure.reason == "no_document"

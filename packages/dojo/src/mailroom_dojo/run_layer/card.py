@@ -9,9 +9,12 @@ through this one code path; the run header's ``backend`` label is a column of ea
 **Rows** (:class:`RunLayerRow`), each a ``Measure`` checked by ``MetricTable.check``, in three
 scopes:
 
-- ``run``: every call of the run, plus ``success_rate`` and ``cost_per_document``;
-- ``agent_model``: the calls of one (agent, model) pair;
-- ``class``: ``cost_per_document`` over the documents of one class, when the caller passes
+- ``run``: the per-call metrics below over every call of the run, plus ``success_rate`` and
+  ``cost_per_document`` (both run-only);
+- ``agent_model``: the per-call metrics over the calls of one (agent, model) pair; a blank agent
+  is read as no agent (:func:`~.calls.read_calls`);
+- ``class``: ``cost_per_document`` only, over the documents of one class and their calls
+  (run-level calls, on ``run_doc_ids``, belong to no class), when the caller passes
   ``doc_classes`` (a doc id to class map, for example a scorecard's labelled classes; the run
   layer reads no labels itself).
 
@@ -27,18 +30,23 @@ is every call's price (run-level calls included) over the run's documents.
 **Missing, never zero.** A figure needs its input on every call it covers: when a backend did
 not report a field on any one call, the figure is ``Measure.missing`` with the reason
 ``not_reported_by_backend`` (or the price sheet's reason: ``no_price_for_model``,
-``cached_above_input``), never a partial sum or a zero. A latency of 0 gives no tokens per second
-(``zero_latency``). A run with no model call (an imported sandbox run records none) has every
-call figure missing with ``no_model_call_recorded``.
+``cached_above_input``, ``price_out_of_range``), never a partial sum or a zero. A latency of 0
+gives no tokens per second (``zero_latency``). When the calls miss values for different reasons,
+the figure names one, by the fixed order of :data:`MISSING_REASON_PRIORITY`. A run with no
+model call (an imported sandbox run records none) has every call figure missing with
+``no_model_call_recorded``; a scope with no document has ``success_rate`` and
+``cost_per_document`` missing with ``no_document``.
 
-**Completion** (:class:`CompletionRow`): per scope, how many calls fell in each completion
-class (``completed``, ``length_finish``, ``context_overflow``, ``other_error``).
+**Completion** (:class:`CompletionRow`): for the run and for each (agent, model) pair (no class
+rows), how many calls fell in each completion class (``completed``, ``length_finish``,
+``context_overflow``, ``other_error``).
 
 A serving row of the metric table targets the ``SERVING`` family (the old ``local_vs_api``
 suite), so a serving measure names an agent in its subject only when its row targets that
 agent; the row's ``agent`` and ``model`` columns always carry the group. The card holds no
 document text, no extracted value and no decision text. :attr:`RunLayerCard.card_hash` is the
-hash of its canonical JSON body (no timestamp, no path; rows sorted).
+hash of its canonical JSON body (no timestamp, no path; rows and groups sorted with None
+before every string, so the hash never follows set order or the hash seed).
 """
 
 from __future__ import annotations
@@ -58,6 +66,7 @@ from .calls import COMPLETION_CLASSES, DEFAULT_CALL_SELECTORS, CallSelectors, Mo
 from .prices import PriceSheet
 
 __all__ = [
+    "MISSING_REASON_PRIORITY",
     "RUN_LAYER_FORMAT",
     "SCOPES",
     "CompletionRow",
@@ -74,10 +83,34 @@ SCOPES: tuple[str, ...] = ("run", "agent_model", "class")
 _NOT_REPORTED = "not_reported_by_backend"
 _NO_CALL = "no_model_call_recorded"
 _PRICED = "token_price_estimate"
+_NO_DOCUMENT = "no_document"
 _FINISHED = frozenset({"ok", "no_extraction", "unreadable"})
+
+#: When the calls a figure covers miss their values for different reasons, the figure names one:
+#: the first of these present (a field the backend did not report, before a model the sheet does
+#: not price, before a broken cached count, before a price too large for a float, before a zero
+#: latency). A reason not listed here comes after them, in sorted order.
+MISSING_REASON_PRIORITY: tuple[str, ...] = (
+    _NOT_REPORTED,
+    "no_price_for_model",
+    "cached_above_input",
+    "price_out_of_range",
+    "zero_latency",
+)
 
 #: One value per call, or None with the reason it has none.
 _Item = tuple[float | None, str | None]
+
+
+def _order(value: str | None) -> tuple[int, str]:
+    """A sort key that puts None before every string, "" included, so no two groups tie."""
+    return (0, "") if value is None else (1, value)
+
+
+def _first_reason(reasons: set[str]) -> str:
+    """The one reason a figure names (see :data:`MISSING_REASON_PRIORITY`)."""
+    rank = {reason: index for index, reason in enumerate(MISSING_REASON_PRIORITY)}
+    return min(reasons, key=lambda reason: (rank.get(reason, len(rank)), reason))
 
 
 @dataclass(frozen=True)
@@ -92,10 +125,16 @@ class RunLayerRow:
     measure: Measure
 
     @property
-    def sort_key(self) -> tuple[str, int, str, str, str]:
-        """Metric, scope, agent, model, class."""
-        doc_class = self.measure.subject.doc_class or ""
-        return (self.metric, SCOPES.index(self.scope), self.agent or "", self.model or "", doc_class)
+    def sort_key(self) -> tuple[str, int, tuple[int, str], tuple[int, str], tuple[int, str]]:
+        """Metric, scope, agent, model, class; None sorts before every string, "" included."""
+        doc_class = self.measure.subject.doc_class
+        return (
+            self.metric,
+            SCOPES.index(self.scope),
+            _order(self.agent),
+            _order(self.model),
+            _order(doc_class),
+        )
 
     def to_dict(self) -> dict[str, Any]:
         """A plain dict for JSON output."""
@@ -227,11 +266,11 @@ def _figure(metric: str, items: list[_Item], how: str, subject: Subject, cost_ba
         return Measure.missing(
             method=metric, reason=_NO_CALL, label_status="none", cost_basis=cost_basis, subject=subject
         )
-    reasons = sorted({reason for value, reason in items if value is None and reason is not None})
+    reasons = {reason for value, reason in items if value is None and reason is not None}
     if reasons:
         return Measure.missing(
             method=metric,
-            reason=", ".join(reasons),
+            reason=_first_reason(reasons),
             n=len(items),
             label_status="none",
             cost_basis=cost_basis,
@@ -317,7 +356,7 @@ def _per_document(
     if documents == 0:
         return Measure.missing(
             method="cost_per_document",
-            reason="no document in scope",
+            reason=_NO_DOCUMENT,
             label_status="none",
             cost_basis=_PRICED,
             subject=subject,
@@ -387,7 +426,7 @@ def score_run_layer(
         success: list[_Item] = [(float(state in _FINISHED), None) for state in states]
         measure = _figure("success_rate", success, "mean", Subject(), "none")
     else:
-        measure = Measure.missing(method="success_rate", reason="no document in the run", label_status="none")
+        measure = Measure.missing(method="success_rate", reason=_NO_DOCUMENT, label_status="none")
     rows.append(RunLayerRow("success_rate", "run", backend, None, None, measure))
     rows.append(
         RunLayerRow(
@@ -402,7 +441,7 @@ def score_run_layer(
     completion = [_completion("run", None, None, calls)]
 
     groups = sorted(
-        {(call.agent, call.model) for call in calls}, key=lambda pair: (pair[0] or "", pair[1] or "")
+        {(call.agent, call.model) for call in calls}, key=lambda pair: (_order(pair[0]), _order(pair[1]))
     )
     for agent, model in groups:
         members = [call for call in calls if (call.agent, call.model) == (agent, model)]

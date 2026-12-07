@@ -2,10 +2,11 @@
 
 One reader for every launch path: :func:`read_calls` (``calls.py``) reads the model calls of a
 sealed run from the record's event fields, and :func:`score_run_layer` (``card.py``) turns them
-into a frozen :class:`RunLayerCard` of ``Measure`` rows per run, per (agent, model) and per
-class. Prices come from a versioned price sheet in ``config/prices/`` (``prices.py``), never
-from code; a figure a backend did not report is missing with a reason, never zero. The backend
-is the run header's label, a column of each row: a new backend needs no change here.
+into a frozen :class:`RunLayerCard` of ``Measure`` rows per run and per (agent, model), plus
+the cost per document of each class when the caller passes the classes. Prices come from a
+versioned price sheet in ``config/prices/`` (``prices.py``), never from code; a figure a
+backend did not report is missing with a reason, never zero. The backend is the run header's
+label, a column of each row: a new backend needs no change here.
 
 Usage::
 
@@ -23,6 +24,7 @@ from .calls import (
     read_calls,
 )
 from .card import (
+    MISSING_REASON_PRIORITY,
     RUN_LAYER_FORMAT,
     SCOPES,
     CompletionRow,
@@ -43,6 +45,7 @@ from .prices import (
 __all__ = [
     "COMPLETION_CLASSES",
     "DEFAULT_CALL_SELECTORS",
+    "MISSING_REASON_PRIORITY",
     "PRICE_REASONS",
     "PRICE_SHEET_SCHEMA",
     "RUN_LAYER_FORMAT",
