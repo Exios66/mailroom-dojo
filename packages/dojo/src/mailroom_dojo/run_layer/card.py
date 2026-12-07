@@ -33,11 +33,11 @@ not report a field on any one call, the figure is ``Measure.missing`` with the r
 ``not_reported_by_backend`` (or the price sheet's reason: ``no_price_for_model``,
 ``cached_above_input``, ``price_out_of_range``), never a partial sum or a zero. A latency of 0
 (or one so small its seconds round to 0) gives no tokens per second (``zero_latency``). A value
-too large for a float (a call's rate, or a sum or mean over the calls whose parts are each
-finite) is missing too, never inf: ``price_out_of_range`` for a cost figure,
-``value_out_of_range`` for any other. Counts (calls and tokens) are summed as exact integers and
-turned into a float once. When the calls miss values for different reasons,
-the figure names one, by the fixed order of :data:`MISSING_REASON_PRIORITY`. A run with no
+too large for a float (a sum or mean over the calls, a call's rate among them) is missing too,
+never inf: ``price_out_of_range`` for a cost figure, ``value_out_of_range`` for any other.
+Counts (calls and tokens) are summed as exact integers and turned into a float once. When the
+calls miss values for different reasons, the figure names one, by the fixed order of
+:data:`MISSING_REASON_PRIORITY`. A run with no
 model call (an imported sandbox run records none) has every call figure missing with
 ``no_model_call_recorded``; a scope with no document has ``success_rate`` and
 ``cost_per_document`` missing with ``no_document``.
@@ -95,15 +95,14 @@ _FINISHED = frozenset({"ok", "no_extraction", "unreadable"})
 #: When the calls a figure covers miss their values for different reasons, the figure names one:
 #: the first of these present (a field the backend did not report, before a model the sheet does
 #: not price, before a broken cached count, before a price too large for a float, before a zero
-#: latency, before a rate too large for a float). A reason not listed here comes after them, in
-#: sorted order.
+#: latency). A reason not listed here comes after them, in sorted order. ``value_out_of_range``
+#: is not a call's reason: a figure whose aggregate is not finite names it alone (:func:`_figure`).
 MISSING_REASON_PRIORITY: tuple[str, ...] = (
     _NOT_REPORTED,
     "no_price_for_model",
     "cached_above_input",
     "price_out_of_range",
     "zero_latency",
-    "value_out_of_range",
 )
 _OUT_OF_RANGE = "value_out_of_range"
 
@@ -318,17 +317,15 @@ def _total_tokens(call: ModelCall) -> _Item:
 
 
 def _tokens_per_second(call: ModelCall) -> _Item:
-    """``tokens_out`` over the latency in seconds; a latency whose seconds round to 0 has no rate,
-    and a rate too large for a float is out of range (the record accepts any finite latency >= 0)."""
+    """``tokens_out`` over the latency in seconds; a latency whose seconds round to 0 has no rate
+    (the record accepts any finite latency >= 0). A rate too large for a float is inf here, and
+    the mean over the calls then is not finite, so :func:`_figure` reports it out of range."""
     if call.tokens_out is None or call.latency_ms is None:
         return None, _NOT_REPORTED
     seconds = call.latency_ms / 1000.0
     if seconds == 0:
         return None, "zero_latency"
-    rate = call.tokens_out / seconds
-    if not math.isfinite(rate):
-        return None, _OUT_OF_RANGE
-    return rate, None
+    return call.tokens_out / seconds, None
 
 
 def _seconds(call: ModelCall) -> _Item:
