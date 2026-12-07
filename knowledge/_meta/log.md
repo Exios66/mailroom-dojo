@@ -393,3 +393,15 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   "On `staging`" list; heads from GitHub at about 05:45 UTC. Found by
   `make docs-sync DOCS_SYNC_ARGS=--github` (2 findings: #112's changelog line, #113's row).
   The generated pages still describe `main` at `94be7f7`.
+
+## [2026-12-07] ingest | main at the v0.1.0 release commit
+
+- Ref `main` at `47e5f17` (`release: 2026-12-07 (#116)`, tagged `v0.1.0`); `git fetch origin
+  main`, then `make wiki`; a second `make wiki` left `git status --short` empty.
+- `make wiki`: source pages for ADR-0027, ADR-0028, the synthetic claims and Digital Forensics
+  Expert designs, the release plan and the docs-sync skill; the config page for `docs-sync`.
+- [[syn-work-in-progress]]: the "On `staging`" section became "Released in v0.1.0"; #114's row
+  gone (merged as `feb613b`); a row for this records PR (no head); the open rows now say that
+  feature work targets `develop`.
+- [[syn-dojo]]: the Dojo imports the record package since #106 (found by the release's combined
+  review).

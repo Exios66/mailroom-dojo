@@ -26,6 +26,13 @@ Every notable change to this workspace, newest first. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **docs:** The records of the v0.1.0 release: the release plan's outcome, a README that lists
+  whole-run scoring, the offline intake classifier and document roles, status lines that match
+  what is on `main`, and a promotion step that checks GitHub did not delete `develop` or
+  `staging` on merge. ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
+
 ## [0.1.0] - 2026-12-07
 
 The first release to reach main through staging (ADR-0021). It adds whole-run scoring from
