@@ -486,7 +486,7 @@ importer's shape, and scores it with the legacy stage contract v2. No model call
 | Accuracy carries its interval | `test_the_accuracy_row_carries_its_wilson_interval`: 2/3 over n 3, 95% Wilson [0.2076, 0.9386] |
 | A header rewritten after verification cannot reopen the run | `test_a_run_turned_into_a_service_period_after_verification_is_refused` (`UnsealedRunError`) |
 | The outcome selectors stay immutable and hashable | `test_outcome_selectors_refuse_mutable_or_non_text_values`: a list in any of the four sequences, a non-string item, a lone surrogate, a list or None scalar is a `TypeError`; `test_equivalent_outcome_selectors_share_one_inputs_hash` (reordered and repeated entries) |
-| A seal changed after verification is refused | `test_a_seal_changed_after_verification_is_refused`: a head edited with the stale hash (`seal_mismatch`), not JSON (`seal_corrupt`), removed (`seal_missing`) |
+| A seal changed after verification, without its hash recomputed, is refused (a replacement whose hash is recomputed is not detected: that needs `verify_run` to return the seal it verified) | `test_a_seal_changed_after_verification_is_refused`: a head edited with the stale hash (`seal_mismatch`), not JSON or unreadable (`seal_corrupt`), removed (`seal_missing`) |
 | The accuracy interval contains the exact one | `test_the_accuracy_interval_contains_the_exact_one`: 2/6 gives [0.0967, 0.7001] around the exact [0.096769, 0.700012] |
 
 Mutations, each restored (one targeted test per row, `-n 0`): slices pooled; the prefix ignores

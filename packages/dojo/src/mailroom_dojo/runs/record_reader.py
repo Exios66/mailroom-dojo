@@ -28,11 +28,11 @@ reader closes that window for what it scores by checking what it reads, from the
 Each refusal is a :class:`~.errors.RunDamagedError` naming the record's own problem kind, so
 together with the seal's head hash the prefix scored is the prefix the seal commits. The seal
 verify checked last is read once, from its own file: it must hash to its stored hash
-(``seal_mismatch``) and parse as seal ``n`` of this run (``seal_corrupt``; a missing file is
-``seal_missing``). What stays open: a seal file replaced in that window by another seal whose
-hash is recomputed is trusted; closing that needs ``verify_run`` to return the seal it
-verified, a change to the record's API. A blob is checked against its hash by
-``BlobStore.get`` when it is read.
+(``seal_mismatch``) and parse as seal ``n`` of this run (``seal_corrupt``, also when the file
+cannot be read; a missing file is ``seal_missing``). What stays open: a seal file replaced in
+that window by another seal whose hash is recomputed is trusted; closing that needs
+``verify_run`` to return the seal it verified, a change to the record's API. A blob is checked
+against its hash by ``BlobStore.get`` when it is read.
 
 Read only: this module calls ``verify_run``, ``EventLog.iter_stored``, ``EventLog.run_dir``,
 ``Event.from_stored``, ``Run.from_stored``, ``Seal.from_stored``, ``event_hash``, ``seal_hash`` and
@@ -173,6 +173,8 @@ def _read_seal(log: EventLog, run_id: str, n: int) -> dict[str, Any]:
         data = path.read_bytes()
     except FileNotFoundError:
         raise RunDamagedError(run_id, ["seal_missing"]) from None
+    except OSError:  # a folder, no permission: the file verify read is not readable now
+        raise RunDamagedError(run_id, ["seal_corrupt"]) from None
     try:
         raw = json.loads(data)
     except (ValueError, RecursionError):

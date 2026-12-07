@@ -813,7 +813,7 @@ later change would have to list again (the module docs of `mailroom_dojo.runs.sc
 - **Missing output scores 0, an unreadable output is left out.** A final error event, no final
   event or no extraction scores every requested field 0 (`scored_zero_output_error`,
   `scored_zero_output_missing`). An extraction blob that is gone, corrupt or not a JSON object is
-  left out of the rows and counted (`output_unreadable`), unless the contract zeroed it.
+  left out of the rows and counted (`excluded_output_unreadable`), unless the contract zeroed it.
 - **Aggregation: mean of document means, rounded once.** A document's value on a slice is the
   mean of its scored fields on that slice; a run or class value is the mean of those document
   values over the documents with at least one field on the slice. Document means stay

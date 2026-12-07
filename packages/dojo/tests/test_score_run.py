@@ -961,12 +961,20 @@ def _remove_seal(store: Store) -> None:
     _seal_file(store, 0).unlink()
 
 
+def _unreadable_seal(store: Store) -> None:
+    """Replace the seal file with a folder, so reading it fails with an OSError that is not
+    FileNotFoundError (IsADirectoryError, as a permission error would)."""
+    _seal_file(store, 0).unlink()
+    _seal_file(store, 0).mkdir()
+
+
 @pytest.mark.parametrize(
     ("tamper", "kind"),
     [
         pytest.param(_edit_seal_head, "seal_mismatch", id="head-edited-stale-hash"),
         pytest.param(_corrupt_seal, "seal_corrupt", id="not-json"),
         pytest.param(_remove_seal, "seal_missing", id="removed"),
+        pytest.param(_unreadable_seal, "seal_corrupt", id="unreadable"),
     ],
 )
 def test_a_seal_changed_after_verification_is_refused(tmp_path, monkeypatch, tamper, kind):
