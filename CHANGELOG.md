@@ -30,6 +30,13 @@ Every notable change to this workspace, newest first. The format follows
 
 - **dojo:** Document outcomes and the archive gate's rates (D6, first part): every scored document of a run is graded correct, review, unscorable, wrong or crash, per label tier slice, with a cause code and a utility; the review, correct-archive and wrong-archive rates carry exact binomial intervals, and the quality bar and utility weights are provisional entries of the threshold registry, never code ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
 
+### Changed
+
+- **docs:** The records of the v0.1.0 release: the release plan's outcome, a README that lists
+  whole-run scoring, the offline intake classifier and document roles, status lines that match
+  what is on `main`, and two promotion steps: check that GitHub did not delete `develop` or
+  `staging` on merge, and read changes only on the target when the combined diff is reviewed. ([#117](https://github.com/Exios66/mailroom-dojo/pull/117))
+
 ## [0.1.0] - 2026-12-07
 
 The first release to reach main through staging (ADR-0021). It adds whole-run scoring from
