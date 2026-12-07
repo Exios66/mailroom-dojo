@@ -2,7 +2,7 @@
 title: Glossary
 type: source
 created: '2026-11-18'
-updated: '2026-12-04'
+updated: '2026-12-06'
 status: draft
 author: llm
 generated: true
@@ -69,6 +69,10 @@ relations:
   confidence: extracted
   because: term heading in docs/glossary.md
 - target: term-interim
+  type: defines
+  confidence: extracted
+  because: term heading in docs/glossary.md
+- target: term-label-slice
   type: defines
   confidence: extracted
   because: term heading in docs/glossary.md
@@ -140,7 +144,7 @@ relations:
 
 # Glossary
 
-Repository path: `docs/glossary.md` (at `e58e3018`).
+Repository path: `docs/glossary.md` (at `94be7f7b`).
 
 First paragraph: Terms used across the Mailroom workspace. Each entry names the source it is taken from.
 

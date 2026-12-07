@@ -115,10 +115,12 @@ Read your own diff top to bottom before handing it to a reviewer:
 - `CHANGELOG.md` has this PR's line under `## [Unreleased]`, in the right group, written
   for a reader who did not see the PR (ADR-0024); a hotfix writes it under its own patch
   section instead (`.claude/rules/promotion-flow.md`, "Hotfixes"). The PR link needs the PR's number: add it
-  in a commit right after the PR opens, before the final gate run whose output goes into
+  (`make docs-sync DOCS_SYNC_ARGS="--fix --pr <N> --only changelog-format"` fills a `#PR`
+  placeholder) in a commit right after the PR opens, before the final gate run whose output goes into
   the PR's evidence (evidence comes from the final commit).
 - The knowledge wiki page this change affects is updated, or none is
-  (`.claude/rules/wiki-upkeep.md`).
+  (`.claude/rules/wiki-upkeep.md`). `make docs-sync` shows what is out of step (the
+  `docs-sync` skill).
 - No session links or tool footers anywhere (step 0).
 
 ## 3. One fresh-context review (required)

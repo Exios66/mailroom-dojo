@@ -792,3 +792,61 @@ label tier is a key of each result, not a separate row.
   `labeling_distance`, `labeling_over_correction_rate`, `labeling_verdict_kappa`; no existing
   direction changes); `default_views.json` (the roster gains `labeler`; no view changes).
   `old_metric_registry.json` is unchanged.
+
+## New (offline intake classifier and sorter cross-check, #88 and #103)
+
+Not a score change: no measure, scorer, cutoff, band or reported rate of a run moves.
+`mailroom-dojo intake-classifier train`, `diagnose` and `disagree`
+(`mailroom_dojo.intake_classifier`, issue #79) are new, so they are not a difference from the
+old Dojo either. They write their own model file and reports, which no run, fit or metric
+table row reads; the classifier is never a prompt input. What can move the numbers they report:
+
+- `diagnose` reports the classifier's own accuracy (with its Wilson interval and sample size),
+  top-k, ECE and top-label Brier on `dev` ground-truth rows; `disagree` flags documents where the
+  classifier's class differs from a sorter's at `policy.intake_cross_check.min_confidence`. Both
+  move when the documents, the splits, the settings in `config/intake-classifier.yaml` or the
+  classifier code change; each report records the SHA-256 of every input.
+- **Class-balanced training (#103).** `training.class_weight` weighs each training row
+  `n / (k * n_c)` for its label (`balanced`) or alike (`none`), per level. The committed config
+  balances `subclass` and leaves `class` unweighted, so a class model trains bit for bit as
+  before, while a subclass model's predictions, and every number `diagnose` and `disagree`
+  report from it, change. The weights touch the gradient only: the temperature fit and every
+  reported metric stay unweighted. A model file records its level's weighting, and its schema
+  moves to `mailroom-dojo/intake-classifier/v2`, so a v1 file is refused; the config's schema
+  moves to `mailroom-dojo/intake-classifier-config/v2`, since `class_weight` is required.
+
+## New (`score_run`: a whole sealed run from the record, #48, #106)
+
+`score_run` is new output: no run was scored by the new Dojo before it, so no earlier score
+moves. These are the rules that decide its numbers, listed here because each one is a choice a
+later change would have to list again (the module docs of `mailroom_dojo.runs.score` and
+`contracts_gate` hold the full rules).
+
+- **Only the sealed prefix is scored.** Events written after the run's last seal are committed
+  by no seal and never reach a row, so appending to a sealed run does not change its score. An
+  unsealed, `service_period`, pruned or damaged run is refused, not scored.
+- **The stage contract decides three effects** (`contract_policy="exclude"`, the default): a
+  document that fails an integrity error rule leaves every score row and is counted as
+  `excluded_by_contract`; a document that fails an output error rule is scored 0 on every
+  requested field (`scored_zero_by_contract`), whatever its output blob holds; a warning is
+  only reported. Under `refuse` any error rule refuses the run, and a failed run-scope error
+  rule (#96) refuses it under either policy. Every failed rule has a counted
+  `contract_failures` row with its `effect`.
+- **Missing output scores 0, an unreadable output is left out.** A final error event, no final
+  event or no extraction scores every requested field 0 (`scored_zero_output_error`,
+  `scored_zero_output_missing`). An extraction blob that is gone, corrupt or not a JSON object is
+  left out of the rows and counted (`excluded_output_unreadable`), unless the contract zeroed it.
+- **Aggregation: mean of document means, rounded once.** A document's value on a slice is the
+  mean of its scored fields on that slice; a run or class value is the mean of those document
+  values over the documents with at least one field on the slice. Document means stay
+  unrounded and only the run or class value is rounded to four places, so rounding per
+  document cannot move a run's value. Trusted (gold and ground truth) and silver rows
+  are never pooled (ADR-0026).
+- **Classification rows stay missing** until the labels package publishes a tier per class
+  label (owner ruling, 2026-12-06, #48). Once computed, `accuracy` carries its 95% Wilson
+  interval beside `n`, from the unrounded share of hits; `f1_macro` is not a proportion and
+  carries none.
+- **The outcome selectors are an input.** Which events, blob role and decision key hold a
+  document's final outcome is part of `ScorecardProvenance` (`outcome_selectors`), so two
+  scorecards read with different selectors never share an `inputs_hash`; the sequences are
+  recorded sorted and without repeats, so equivalent selectors share one.

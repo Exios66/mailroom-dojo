@@ -2,7 +2,7 @@
 title: .github/pull_request_template.md
 type: source
 created: '2026-11-18'
-updated: '2026-12-05'
+updated: '2026-12-06'
 status: draft
 author: llm
 generated: true
@@ -15,7 +15,7 @@ repo_path: .github/pull_request_template.md
 
 # .github/pull_request_template.md
 
-Repository path: `.github/pull_request_template.md` (at `e58e3018`).
+Repository path: `.github/pull_request_template.md` (at `94be7f7b`).
 
 First paragraph: - **What:** - **Why:** - **Decision needed:** none
 

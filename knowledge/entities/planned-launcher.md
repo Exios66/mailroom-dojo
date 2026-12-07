@@ -14,4 +14,4 @@ lifecycle: planned
 
 # mailroom_launcher (the launcher, planned)
 
-**status: planned.** Named in the docs as `mailroom_launcher` / `packages/launcher`; no `packages/launcher/` exists on `origin/main` at `e58e3018`.
+**status: planned.** Named in the docs as `mailroom_launcher` / `packages/launcher`; no `packages/launcher/` exists on `origin/main` at `94be7f7b`.

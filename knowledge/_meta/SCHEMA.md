@@ -164,7 +164,7 @@ branch, otherwise in a small `docs(wiki)` pull request soon after):
 
 | Event | Update |
 |:---|:---|
-| A pull request opens, changes scope or is closed unmerged | Its row in [[syn-work-in-progress]] (branch, head sha, what it holds, what it waits on) |
+| A pull request opens, changes scope or is closed unmerged | Its row in [[syn-work-in-progress]] (branch, head sha, what it holds, what it waits on; the row of the pull request that carries the page's own edit names no head, since a commit cannot name its own sha, and `make docs-sync` prints a notice for it) |
 | A pull request merges into `main` | Ingest (workflow 1), the synthesis pages its row names, move the row out of [[syn-work-in-progress]], a log entry |
 | A schema version, contract or schema rollout step is finished | [[syn-core-extraction-schemas]]: the path and the branch, the step kept under "ahead" while its PR is open; once it merges, the merged commit and the step moved to "done", and the tracking issue #21 (a dated round-log entry with the evidence and the pinned link to the new version; `.claude/rules/roadmap-trackers.md`), which sandbox maintainers read |
 | A label-repair step or gold gate round ships | The tracking issue #25 (a dated log entry with the evidence, the roadmap ticked, the live-work row removed; `.claude/rules/roadmap-trackers.md`); [[syn-work-in-progress]] as for any merged PR |

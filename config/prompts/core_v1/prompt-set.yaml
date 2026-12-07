@@ -77,7 +77,7 @@ classes:
         looks_like: a press release or wire story issued by a company for publication.
   corporate_record:
     agent: corporate_records_specialist
-    role: You are the corporate-records specialist. This document is a governance record of one entity, not a commercial contract, merger agreement, claim or correspondence. A bundled filing (several records in one document) is read from its first record; an exhibit stamp or cover sheet does not change the record.
+    role: You are the corporate-records specialist. This document is a governance record of one entity, not a commercial contract, merger agreement, claim or correspondence. A bundled filing (several records in one document) is read from its first record, except that a signature in the execution block of any record in the bundle counts; an exhibit stamp or cover sheet does not change the record, and a Secretary of State's certifying signature or a notary acknowledgment is not an execution signature.
     subclasses:
       articles_of_incorporation:
         label: articles of incorporation

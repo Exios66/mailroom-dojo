@@ -2,7 +2,7 @@
 title: mailroom-dojo
 type: source
 created: '2026-11-18'
-updated: '2026-12-05'
+updated: '2026-12-06'
 status: draft
 author: llm
 generated: true
@@ -15,20 +15,21 @@ repo_path: README.md
 
 # mailroom-dojo
 
-Repository path: `README.md` (at `e58e3018`).
+Repository path: `README.md` (at `94be7f7b`).
 
-First paragraph: The workspace for the lean Mailroom rewrite: installable packages built around one append-only, hash-chained run record. Every package lives under `packages/`: `packages/record/` (`mailroom_record`: the run record and its blob store), `packages/labels/` (`mailroom_labels`: label snapshots, precedence, the quality gate and coverage), `packages/desk/` (`mailroom_desk`: the human review desk), and the shared libraries `packages/common/` and `packages/dictionaries/`.
+First paragraph: Mailroom is the ingress for a client's documents. A document arrives, a sorter names its class, a specialist for that class extracts the fields that class's schema asks for, and anything the policy will not archive goes to a person. This repository is the lean rewrite of that system: installable packages, one append-only run record, and the tuning (classes, schemas, prompts, thresholds, labels) in files rather than in code.
 
 ## Links (evidence in the repository)
 
+- [[cfg-prompts]] (backticked repo path)
 - [[cfg-release]] (backticked repo path)
-- [[pkg-common]] (backticked repo path, names the package)
-- [[pkg-desk]] (backticked repo path, names the package)
-- [[pkg-dictionaries]] (backticked repo path, names the package)
+- [[pkg-common]] (names the package)
+- [[pkg-desk]] (names the package)
+- [[pkg-dictionaries]] (names the package)
 - [[pkg-dojo]] (names the package)
 - [[pkg-engine]] (names the package)
-- [[pkg-labels]] (backticked repo path, names the package)
-- [[pkg-record]] (backticked repo path, names the package)
+- [[pkg-labels]] (names the package)
+- [[pkg-record]] (names the package)
 - [[planned-launcher]] (names the planned package)
 - [[req-r1]] (requirement reference)
 - [[req-r10]] (requirement reference)
@@ -42,10 +43,15 @@ First paragraph: The workspace for the lean Mailroom rewrite: installable packag
 - [[req-r9]] (requirement reference)
 - [[src-adr-0014-no-patch-layer]] (mentions ADR-0014)
 - [[src-adr-0024-semantic-versioning-and-a-changelog]] (mentions ADR-0024)
+- [[src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents]] (markdown link, mentions ADR-0025)
 - [[src-agents]] (backticked repo path)
 - [[src-changelog]] (backticked repo path)
 - [[src-claude-rules-file-organization]] (backticked repo path)
-- [[src-claude-rules-wiki-upkeep]] (backticked repo path)
+- [[src-claude-rules-label-work]] (backticked repo path)
+- [[src-config-prompts-readme]] (backticked repo path)
+- [[src-github-contributing]] (backticked repo path)
+- [[src-glossary]] (backticked repo path)
+- [[src-labels-readme]] (backticked repo path)
 - [[src-packages-common-readme]] (backticked repo path, markdown link)
 - [[src-packages-desk-readme]] (backticked repo path, markdown link)
 - [[src-packages-dictionaries-readme]] (backticked repo path, markdown link)
