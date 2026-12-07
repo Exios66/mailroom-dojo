@@ -8,7 +8,7 @@ hash is the run header's ``prompt_hashes`` entry for the call's prompt id (None 
 names none). There is one reader, not one per provider: the backend is the run header's
 ``backend`` label, a column of every row, never a branch here. A field the backend did not
 report is None in the record and stays None here; nothing is filled in. The one exception: a
-blank agent (empty or whitespace, which the record accepts) is read as None, no agent named.
+blank agent or model (empty or whitespace, which the record accepts) is read as None, none named.
 
 A call's **completion class** comes from its ``cause`` token through :class:`CallSelectors`,
 which are data (like ``OutcomeSelectors``): no cause, or a token in ``normal_causes``, is
@@ -110,6 +110,11 @@ class ModelCall:
     completion: str
 
 
+def _named(value: str | None) -> str | None:
+    """The record's agent or model name, or None when it is blank (empty or whitespace)."""
+    return value if value is not None and value.strip() else None
+
+
 def read_calls(run: SealedRun, selectors: CallSelectors = DEFAULT_CALL_SELECTORS) -> tuple[ModelCall, ...]:
     """Every model call of the sealed prefix, in the prefix's order (doc id, then ``seq``)."""
     prompt_hashes = run.header.prompt_hashes
@@ -117,8 +122,8 @@ def read_calls(run: SealedRun, selectors: CallSelectors = DEFAULT_CALL_SELECTORS
         ModelCall(
             doc_id=event.doc_id,
             seq=event.seq,
-            agent=event.agent if event.agent is not None and event.agent.strip() else None,
-            model=event.model,
+            agent=_named(event.agent),
+            model=_named(event.model),
             prompt_id=event.prompt_id,
             prompt_hash=None if event.prompt_id is None else prompt_hashes.get(event.prompt_id),
             attempt=event.attempt,

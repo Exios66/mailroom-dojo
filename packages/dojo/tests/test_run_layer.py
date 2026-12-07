@@ -337,6 +337,8 @@ def _sheet(**change: Any) -> dict[str, Any]:
         ({**SHEET, 1: 1, "extra": 1}, "<root>: .*1"),
         (_sheet(version=10**5000), "version: must be a whole number"),
         (_sheet(tiers=[{"from_tokens_in": 0, "input": 1, "output": 1, 7: 1, "z": 1}]), r"tiers\[0\]: .*7"),
+        (_sheet(models={"": SHEET["models"][MODEL]}), "models: .*blank"),
+        (_sheet(models={" ": SHEET["models"][MODEL]}), "models: .*blank"),
     ],
     ids=[
         "first-tier",
@@ -356,6 +358,8 @@ def _sheet(**change: Any) -> dict[str, Any]:
         "root-key-not-text",
         "count-too-big-to-hash",
         "tier-key-not-text",
+        "model-key-empty",
+        "model-key-space",
     ],
 )
 def test_the_price_sheet_loader_refuses_a_broken_sheet(sheet, path):
@@ -565,22 +569,38 @@ def test_the_card_hash_does_not_depend_on_the_hash_seed(tmp_path):
 
 
 def test_rows_tied_but_for_none_against_empty_sort_the_same_whatever_their_input_order():
-    """The row order separates None from "" (None first), so the card body never follows input order."""
-    card = memory_card([(A, "x", None, 1, 1, 1.0, None), (A, "x", "", 3, 3, 3.0, None)])
-    flipped = RunLayerCard(card.provenance, card.documents, tuple(reversed(card.rows)), card.completion)
-    assert flipped.card_hash == card.card_hash
-    models = [row.model for row in card.rows if row.metric == "llm_call_count" and row.scope == "agent_model"]
+    """The row order separates None from "" (None first), so the card body never follows input
+    order. The reader turns a blank model into None, so the "" rows are built here directly."""
+    card = memory_card([(A, "x", None, 1, 1, 1.0, None)])
+    rows = card.rows + tuple(replace(row, model="") for row in card.rows if row.scope == "agent_model")
+    ordered = RunLayerCard(card.provenance, card.documents, rows, card.completion)
+    flipped = RunLayerCard(card.provenance, card.documents, tuple(reversed(rows)), card.completion)
+    assert flipped.card_hash == ordered.card_hash
+    models = [row.model for row in ordered.rows if row.metric == "llm_call_count" and row.scope == "agent_model"]
     assert models == [None, ""]
-    assert [row.model for row in card.completion[1:]] == [None, ""]
 
 
 @pytest.mark.parametrize("blank", ["", " "], ids=["empty", "space"])
-def test_a_blank_agent_scores_as_no_agent(blank):
-    """Regression (D5 review): the record accepts a blank agent, which made scoring raise; it is
-    read as no agent and grouped with the calls that name none."""
+def test_a_blank_agent_or_model_scores_as_none_named(blank):
+    """Regression (D5 reviews): the record accepts a blank agent, which made scoring raise, and a
+    blank model, which made a group of its own beside the calls that name none. Each is read as
+    None and grouped with the calls that name none; a blank model has no price."""
     card = memory_card([(A, blank, MODEL, 10, 10, 1.0, None), (A, None, MODEL, 10, 10, 1.0, None)])
     row = card.row("llm_call_count", "agent_model", agent=None, model=MODEL)
     assert row.measure.value == 2
+    card = memory_card([(A, "x", blank, 10, 10, 1.0, None), (A, "x", None, 10, 10, 1.0, None)])
+    groups = [(row.agent, row.model) for row in card.rows if row.metric == "llm_call_count" and row.scope != "run"]
+    assert groups == [("x", None)]
+    assert card.row("llm_call_count", "agent_model", agent="x", model=None).measure.value == 2
+    assert card.row("estimated_cost_usd").measure.reason == "no_price_for_model"
+
+
+@pytest.mark.parametrize("value", ["", " ", None, 7], ids=["empty", "space", "none", "not-text"])
+def test_a_class_map_value_that_is_not_a_class_name_is_refused(value):
+    """Regression (D5 second review): a blank class made ``Measure`` raise, and None beside a
+    class name made the sort raise ``TypeError``; each is refused, naming the document."""
+    with pytest.raises(ValueError, match=f"doc_classes.*{B}"):
+        memory_card([(A, "x", MODEL, 1, 1, 1.0, None)], document_ids=[A, B], doc_classes={A: "letter", B: value})
 
 
 def test_a_zero_latency_gives_no_tokens_per_second():

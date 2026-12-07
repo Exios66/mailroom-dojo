@@ -12,11 +12,12 @@ scopes:
 - ``run``: the per-call metrics below over every call of the run, plus ``success_rate`` and
   ``cost_per_document`` (both run-only);
 - ``agent_model``: the per-call metrics over the calls of one (agent, model) pair; a blank agent
-  is read as no agent (:func:`~.calls.read_calls`);
+  or model is read as none named (:func:`~.calls.read_calls`);
 - ``class``: ``cost_per_document`` only, over the documents of one class and their calls
   (run-level calls, on ``run_doc_ids``, belong to no class), when the caller passes
   ``doc_classes`` (a doc id to class map, for example a scorecard's labelled classes; the run
-  layer reads no labels itself).
+  layer reads no labels itself). Every class in the map must be a non-blank string
+  (``ValueError`` naming the document otherwise).
 
 Per-call metrics: ``llm_call_count``; ``prompt_tokens``, ``completion_tokens`` and
 ``total_tokens`` (sums); ``e2e_latency_seconds`` (mean), ``e2e_p50`` and ``e2e_p95`` (linear
@@ -428,6 +429,9 @@ def score_run_layer(
     outcome_selectors: OutcomeSelectors = LEGACY_SELECTORS,
 ) -> RunLayerCard:
     """The run layer of one sealed run (see the module doc for the rows and the missing rule)."""
+    for doc, doc_class in (doc_classes or {}).items():
+        if not isinstance(doc_class, str) or not doc_class.strip():
+            raise ValueError(f"doc_classes[{doc!r}]: a class must be a non-blank string, got {doc_class!r}")
     header = run.header
     backend = header.backend
     calls = list(read_calls(run, call_selectors))

@@ -17,8 +17,8 @@ estimate, never compared with a billed or metered figure.
 instead (:data:`PRICE_REASONS`), so the cost layer reports the cost missing, never zero; a price
 too large for a float is ``price_out_of_range``, never inf.
 
-Format (unknown keys, keys that are not UTF-8 strings and whole numbers above 2**53 are refused,
-naming the path)::
+Format (unknown keys, keys that are not UTF-8 strings, blank model ids and whole numbers above
+2**53 are refused, naming the path)::
 
     schema: mailroom.token-prices/v1
     version: 1                # bumped on every change
@@ -213,6 +213,9 @@ def parse_price_sheet(raw: Any) -> PriceSheet:
     if not isinstance(models, dict):
         raise _fail("models", "must be a mapping of model id to tiers")
     _text_keys(models, "models")
+    if any(not model.strip() for model in models):
+        # The run layer reads a blank recorded model as no model, so a blank id could price nothing.
+        raise _fail("models", "a model id must not be blank")
     return PriceSheet(
         version=_count(raw["version"], "version", minimum=1),
         currency=raw["currency"],
