@@ -20,9 +20,10 @@ path; documents are sorted by doc id and rows by metric, slice and subject, so o
 one byte string.
 
 Every part is immutable, so the body cannot drift from ``scorecard_hash`` after it is built: the
-bucket counts and the contract provenance (nested mappings included) are stored as read-only
-mappings and lists as tuples (``_freeze``); assigning to one raises ``TypeError``. ``to_dict``
-turns them back into plain dicts and lists, so the JSON bytes are the same.
+bucket counts, the contract provenance and the outcome selectors (nested mappings included) are
+stored as read-only mappings and lists as tuples (``_freeze``); assigning to one raises
+``TypeError``. ``to_dict`` turns them back into plain dicts and lists, so the JSON bytes are the
+same.
 """
 
 from __future__ import annotations
@@ -224,9 +225,11 @@ class ScorecardProvenance:
     evidence_checked: bool
     unverified_policy: str
     dojo_version: str
+    outcome_selectors: Mapping[str, Any]
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "contract", _freeze(self.contract))
+        object.__setattr__(self, "outcome_selectors", _freeze(self.outcome_selectors))
 
     def to_dict(self) -> dict[str, Any]:
         """A plain dict for JSON output."""
@@ -243,6 +246,7 @@ class ScorecardProvenance:
             "evidence_checked": self.evidence_checked,
             "unverified_policy": self.unverified_policy,
             "dojo_version": self.dojo_version,
+            "outcome_selectors": _thaw(self.outcome_selectors),
         }
 
 

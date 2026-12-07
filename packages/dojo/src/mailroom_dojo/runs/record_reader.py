@@ -14,7 +14,9 @@ separate passes over the files, so bytes changed in between would be read unveri
 reader closes that window for what it scores by checking what it reads, from the same bytes:
 
 - ``run.json`` is read once; the header is parsed from those bytes and ``run_hash`` is their
-  sha256 (a header that no longer parses, or names another run, is ``corrupt_run_header``);
+  sha256 (a header that no longer parses, or names another run, is ``corrupt_run_header``), and
+  the closed rule is applied to that header again (a ``service_period`` run is never closed, so
+  it is refused as unsealed);
 - the sealed documents' events are read as stored lines (``EventLog.iter_stored``), and each
   line's hash is recomputed (``mailroom_record.models.event_hash``) and compared with its
   stored ``hash`` (``bad_hash``) before it is validated (``invalid_event``); each document's
@@ -24,12 +26,16 @@ reader closes that window for what it scores by checking what it reads, from the
 - a line that is no JSON object is ``corrupt_line``.
 
 Each refusal is a :class:`~.errors.RunDamagedError` naming the record's own problem kind, so
-together with the seal's head hash the prefix scored is the prefix the seal commits. What
-stays open: the seal files are read once after verification and not re-checked against their
-own hash here, and a blob is checked against its hash by ``BlobStore.get`` when it is read.
+together with the seal's head hash the prefix scored is the prefix the seal commits. The seal
+verify checked last is read once, from its own file: it must hash to its stored hash
+(``seal_mismatch``) and parse as seal ``n`` of this run (``seal_corrupt``, also when the file
+cannot be read; a missing file is ``seal_missing``). What stays open: a seal file replaced in
+that window by another seal whose hash is recomputed is trusted; closing that needs
+``verify_run`` to return the seal it verified, a change to the record's API. A blob is checked
+against its hash by ``BlobStore.get`` when it is read.
 
 Read only: this module calls ``verify_run``, ``EventLog.iter_stored``, ``EventLog.run_dir``,
-``Event.from_stored``, ``Run.from_stored``, ``event_hash``, ``list_seals`` and
+``Event.from_stored``, ``Run.from_stored``, ``Seal.from_stored``, ``event_hash``, ``seal_hash`` and
 ``BlobStore.get``. It never touches the index (its SQLite file is written on open), a writer,
 ``seal_run``, ``create_run``, the maintenance lock or any pack, prune or import path;
 ``packages/dojo/tests/test_boundaries.py`` checks the Dojo source names none of them.
@@ -43,13 +49,12 @@ from collections import Counter
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 
 from mailroom_record import GENESIS, BlobRef, BlobStore, Event, EventLog, Run, verify_run
 from mailroom_record.blobs import BlobCorrupt, BlobMissing, BlobTombstoned
 from mailroom_record.log import CorruptLine
-from mailroom_record.models import event_hash
-from mailroom_record.seal import list_seals
+from mailroom_record.models import Seal, event_hash, seal_hash
 
 from .errors import RunDamagedError, RunPrunedError, UnsealedRunError
 
@@ -141,12 +146,15 @@ def open_sealed_run(log: EventLog, blobs: BlobStore, run_id: str) -> StoredSeale
     notes = dict(sorted(Counter(problem.kind for problem in report.problems if not problem.fails).items()))
     run_bytes = (Path(log.run_dir(run_id)) / "run.json").read_bytes()
     header = _parse_header(run_id, run_bytes)
-    seals = list_seals(log, run_id)
+    if header.kind == "service_period":
+        # verify's ``closed`` came from its own read of the header; the rule is applied again to the
+        # header scored, so a run.json rewritten as a service period run is not scored as closed.
+        raise UnsealedRunError(
+            f"run {run_id!r} is not closed (its header names a service period run); "
+            "only a sealed run is scored"
+        )
     # The seal verify checked last: a seal written after verification is not read.
-    verified = [seal for seal in seals if seal.n == report.seals_checked - 1]
-    if not verified:
-        raise RunDamagedError(run_id, ["seal_missing"])
-    seal = verified[0]
+    seal = _verified_seal(log, run_id, report.seals_checked - 1)
     return StoredSealedRun(
         header=header,
         run_hash=hashlib.sha256(run_bytes).hexdigest(),
@@ -156,6 +164,46 @@ def open_sealed_run(log: EventLog, blobs: BlobStore, run_id: str) -> StoredSeale
         notes=notes,
         blobs=blobs,
     )
+
+
+def _read_seal(log: EventLog, run_id: str, n: int) -> dict[str, Any]:
+    """Seal ``n``'s stored dict, read once; refused unless it hashes to its own stored hash."""
+    path = Path(log.run_dir(run_id)) / "seals" / f"{n}.json"
+    try:
+        data = path.read_bytes()
+    except FileNotFoundError:
+        raise RunDamagedError(run_id, ["seal_missing"]) from None
+    except OSError:  # a folder, no permission: the file verify read is not readable now
+        raise RunDamagedError(run_id, ["seal_corrupt"]) from None
+    try:
+        raw = json.loads(data)
+    except (ValueError, RecursionError):
+        raise RunDamagedError(run_id, ["seal_corrupt"]) from None
+    if not isinstance(raw, dict):
+        raise RunDamagedError(run_id, ["seal_corrupt"])
+    try:
+        true_hash = seal_hash(raw)
+    except (ValueError, TypeError, RecursionError):
+        true_hash = None
+    if true_hash is None or raw.get("hash") != true_hash:
+        raise RunDamagedError(run_id, ["seal_mismatch"])
+    return raw
+
+
+def _verified_seal(log: EventLog, run_id: str, n: int) -> Seal:
+    """Seal ``n`` from the bytes read here, re-checked (see the module doc): it must hash to its
+    stored hash and be seal ``n`` of this run. Only its heads decide what is scored, so the earlier
+    seals are not read again."""
+    if n < 0:
+        raise RunDamagedError(run_id, ["seal_missing"])
+    raw = _read_seal(log, run_id, n)
+    try:
+        seal = Seal.from_stored(raw)
+    except (ValueError, TypeError, RecursionError):
+        raise RunDamagedError(run_id, ["seal_corrupt"]) from None
+    if seal.n != n or seal.run_id != run_id:
+        raise RunDamagedError(run_id, ["seal_corrupt"])
+    return seal
 
 
 def _parse_header(run_id: str, data: bytes) -> Run:

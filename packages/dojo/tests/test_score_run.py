@@ -32,6 +32,7 @@ from mailroom_dojo.measures import load_metric_table
 from mailroom_dojo.profile import load_scoring_profile
 from mailroom_dojo.runs import (
     DOCUMENT_BUCKETS,
+    LEGACY_SELECTORS,
     ContractRunRefused,
     DocumentCounts,
     EvidenceCheckUnavailable,
@@ -624,6 +625,10 @@ def _other_table():
         ),
         pytest.param(lambda: {"table": _other_table()}, id="metric-table"),
         pytest.param(
+            lambda: {"selectors": replace(LEGACY_SELECTORS, run_doc_ids=("_run", "_batch"))},
+            id="outcome-selectors",
+        ),
+        pytest.param(
             lambda: {
                 "labels": replace(base_labels(), snapshot_id="snapshot-2"),
                 "pins": RunPins("snapshot-2"),
@@ -633,7 +638,9 @@ def _other_table():
     ],
 )
 def test_each_input_is_in_the_inputs_hash(tmp_path, change):
-    """Changing the profile, the metric table or the label snapshot changes ``inputs_hash``."""
+    """Changing the profile, the metric table, the label snapshot or the outcome selectors changes
+    ``inputs_hash``. Regression (#106 review): the selectors decide which events, blobs and class
+    decisions are scored, but were left out of the provenance, so two rules shared one hash."""
     store = build_run(tmp_path, [A, B, C])
     base = score(store)
     overrides = change()
@@ -717,10 +724,44 @@ def test_class_rows_are_computed_once_the_class_label_tier_is_set(tmp_path, monk
     assert value(card, "accuracy", "silver") is None
 
 
+def test_the_accuracy_row_carries_its_wilson_interval(tmp_path, monkeypatch):
+    """Regression (#106 review): a reported rate carries its sample size and its interval
+    (``.codeant/review.json``, scoring-changes-are-listed). Accuracy 2/3 over n=3 has the 95% Wilson
+    interval [0.2076, 0.9386], bounds rounded outward (``statistics.wilson_ci``)."""
+    import mailroom_dojo.runs.score as score_module
+
+    monkeypatch.setattr(score_module, "CLASS_LABEL_TIER", "ground_truth")
+    card = score(build_run(tmp_path, [A, B, replace(C, doc_type="letter")]))
+    measure = card.row("accuracy", "trusted").measure
+    assert measure.n == 3 and measure.ci is not None
+    assert (measure.ci.low, measure.ci.high, measure.ci.level, measure.ci.method) == (
+        0.2076,
+        0.9386,
+        0.95,
+        "wilson",
+    )
+
+
+def test_the_accuracy_interval_contains_the_exact_one(tmp_path, monkeypatch):
+    """Regression (#106 pre-PR review): the interval was taken from accuracy's value after rounding to
+    4 places, so at 2/6 the reported upper bound 0.7 sat below the exact 0.700012. It now comes from
+    the unrounded share of hits, rounded outward: [0.0967, 0.7001] contains [0.096769, 0.700012]."""
+    import mailroom_dojo.runs.score as score_module
+
+    monkeypatch.setattr(score_module, "CLASS_LABEL_TIER", "ground_truth")
+    wrong = [replace(spec, text=f"{spec.text} {i}", doc_type="letter") for i, spec in enumerate([C, C, C, C])]
+    labels = Labels((*base_labels().docs[:2], *(Doc(w.text, w.doc_id, {}, doc_class=CLASS) for w in wrong)))
+    card = score(build_run(tmp_path, [A, B, *wrong]), labels)
+    measure = card.row("accuracy", "trusted").measure
+    assert measure.n == 6 and measure.ci is not None
+    assert (measure.ci.low, measure.ci.high) == (0.0967, 0.7001)
+
+
 def test_scorecard_mappings_cannot_be_changed_after_hashing(tmp_path):
-    """Regression (#48 review): the bucket counts and the contract provenance, nested vocabularies
-    included, were plain dicts, so a caller could change them and ``to_json()`` would no longer match
-    ``scorecard_hash``. Each assignment now raises ``TypeError``; the bytes and the hash stay as built."""
+    """Regression (#48 review; outcome selectors since the #106 pre-PR review): the bucket counts, the
+    contract provenance, nested vocabularies included, and the outcome selectors were plain dicts, so a
+    caller could change them and ``to_json()`` would no longer match ``scorecard_hash``. Each
+    assignment now raises ``TypeError``; the bytes and the hash stay as built."""
     card = score(build_run(tmp_path, [A, B, C]))
     before = card.to_json()
     with pytest.raises(TypeError):
@@ -729,6 +770,9 @@ def test_scorecard_mappings_cannot_be_changed_after_hashing(tmp_path):
         card.provenance.contract["policy"] = "tampered"  # type: ignore[index]
     with pytest.raises(TypeError):
         card.provenance.contract["vocabularies"]["review_causes"] = "tampered"  # type: ignore[index]
+    with pytest.raises(TypeError):
+        card.provenance.outcome_selectors["class_key"] = "tampered"  # type: ignore[index]
+    assert isinstance(card.provenance.outcome_selectors["final_nodes"], tuple)
     assert card.to_json() == before
     body = json.loads(before)
     assert body.pop("scorecard_hash") == card.scorecard_hash == hash_obj(body)
@@ -894,6 +938,118 @@ def test_the_run_hash_is_of_the_bytes_the_header_was_read_from(tmp_path, monkeyp
     run = open_sealed_run(store.log, store.blobs, RUN_ID)
     stored = record_canonical_json(run.header.model_dump(mode="json"))
     assert run.run_hash == hashlib.sha256(stored).hexdigest()
+
+
+def _seal_file(store: Store, n: int) -> Path:
+    return store.root / "runs" / RUN_ID / "seals" / f"{n}.json"
+
+
+def _edit_seal_head(store: Store) -> None:
+    """Point one sealed head at the document's seq-0 hash, keeping the seal's stale stored hash."""
+    raw = json.loads(_seal_file(store, 0).read_bytes())
+    lines = [json.loads(line) for line in _segment(store).read_bytes().splitlines()]
+    first = next(line for line in lines if line["doc_id"] == A.doc_id and line["seq"] == 0)
+    raw["doc_heads"][A.doc_id] = first["hash"]
+    _seal_file(store, 0).write_bytes(record_canonical_json(raw))
+
+
+def _corrupt_seal(store: Store) -> None:
+    _seal_file(store, 0).write_bytes(b"{not json")
+
+
+def _remove_seal(store: Store) -> None:
+    _seal_file(store, 0).unlink()
+
+
+def _unreadable_seal(store: Store) -> None:
+    """Replace the seal file with a folder, so reading it fails with an OSError that is not
+    FileNotFoundError (IsADirectoryError, as a permission error would)."""
+    _seal_file(store, 0).unlink()
+    _seal_file(store, 0).mkdir()
+
+
+@pytest.mark.parametrize(
+    ("tamper", "kind"),
+    [
+        pytest.param(_edit_seal_head, "seal_mismatch", id="head-edited-stale-hash"),
+        pytest.param(_corrupt_seal, "seal_corrupt", id="not-json"),
+        pytest.param(_remove_seal, "seal_missing", id="removed"),
+        pytest.param(_unreadable_seal, "seal_corrupt", id="unreadable"),
+    ],
+)
+def test_a_seal_changed_after_verification_is_refused(tmp_path, monkeypatch, tamper, kind):
+    """Regression (#106 review, CodeAnt nitpick 2, and its pre-PR review): the verified seal was read
+    again through ``list_seals``, which checks no hash, so a sealed head edited after verification
+    shortened the scored prefix while the stale seal hash was recorded as provenance, and a corrupted
+    seal file escaped as the record's raw ``SealCorrupt``. The reader now re-checks the seal it reads
+    against its own hash and names each problem as a ``RunDamagedError``."""
+    import mailroom_dojo.runs.record_reader as reader
+
+    store = build_run(tmp_path, [A, B, C])
+    real_verify = reader.verify_run
+
+    def verify_then_tamper(log, blobs, run_id):
+        report = real_verify(log, blobs, run_id)
+        tamper(store)
+        return report
+
+    monkeypatch.setattr(reader, "verify_run", verify_then_tamper)
+    with pytest.raises(RunDamagedError) as caught:
+        open_sealed_run(store.log, store.blobs, RUN_ID)
+    assert caught.value.kinds == (kind,)
+
+
+def test_a_run_turned_into_a_service_period_after_verification_is_refused(tmp_path, monkeypatch):
+    """Regression (#106 review): ``closed`` comes from the header verification read, so a ``run.json``
+    rewritten after it as a ``service_period`` run (never closed) with the same run id was scored.
+    The reader now applies the closed rule to the header it parsed from the bytes it hashes."""
+    import mailroom_dojo.runs.record_reader as reader
+
+    store = build_run(tmp_path, [A, B, C])
+    real_verify = reader.verify_run
+    run_json = store.root / "runs" / RUN_ID / "run.json"
+
+    def verify_then_reopen(log, blobs, run_id):
+        report = real_verify(log, blobs, run_id)
+        raw = json.loads(run_json.read_bytes())
+        raw["kind"] = "service_period"
+        run_json.write_bytes(record_canonical_json(raw))
+        return report
+
+    monkeypatch.setattr(reader, "verify_run", verify_then_reopen)
+    with pytest.raises(UnsealedRunError):
+        open_sealed_run(store.log, store.blobs, RUN_ID)
+
+
+_SEQUENCES = ["final_nodes", "final_kinds", "error_kinds", "run_doc_ids"]
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        *[pytest.param({f: list(getattr(LEGACY_SELECTORS, f))}, id=f"{f}-list") for f in _SEQUENCES],
+        pytest.param({"final_nodes": ("item", 1)}, id="non-string-item"),
+        pytest.param({"run_doc_ids": ("_run", "\ud800")}, id="lone-surrogate-item"),
+        pytest.param({"class_key": ["doc_type"]}, id="class-key-list"),
+        pytest.param({"extraction_role": None}, id="extraction-role-none"),
+    ],
+)
+def test_outcome_selectors_refuse_mutable_or_non_text_values(change):
+    """Regression (#106 review and its pre-PR review): ``OutcomeSelectors`` is frozen, but a list
+    passed as one of its sequences stayed mutable, so a module-level selector value could change
+    after it was hashed; a non-string item, a non-string scalar, or a string that cannot be encoded
+    (it would fail the provenance hash with a raw error) was let through too. Each is a TypeError."""
+    with pytest.raises(TypeError):
+        replace(LEGACY_SELECTORS, **change)
+
+
+def test_equivalent_outcome_selectors_share_one_inputs_hash(tmp_path):
+    """Regression (#106 pre-PR review): the selector sequences are read only as sets, so reordered or
+    repeated entries score the same and must give the same ``inputs_hash``."""
+    store = build_run(tmp_path, [A, B, C])
+    base = score(store)
+    shuffled = replace(LEGACY_SELECTORS, final_kinds=("error", "output", "error"))
+    assert score(store, selectors=shuffled).inputs_hash == base.inputs_hash
 
 
 def test_contract_policy_tuple_matches_the_policy_type():

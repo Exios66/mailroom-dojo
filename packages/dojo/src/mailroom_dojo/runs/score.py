@@ -38,7 +38,13 @@ Issue #48. The flow, in order:
    class key of the profile, or ``unknown_class`` for a decision value that names none:
    ``read_outcome``). Once the labels package publishes it, the tier is read from each label
    through the label source, not set by editing a constant; :data:`CLASS_LABEL_TIER` is only
-   the interim switch until then.
+   the interim switch until then (while it is None it decides nothing, so it is not hashed).
+   Once computed, ``accuracy`` carries its 95% Wilson interval, from the unrounded share of
+   hits; ``f1_macro`` carries none.
+6. **Provenance.** The outcome selectors (``selectors``) are recorded in the scorecard's
+   provenance beside the run, seal, snapshot, schemas, profile, metric table and contract, so
+   they are part of ``inputs_hash``; their sequences are recorded sorted and without repeats,
+   since they are only ever read as sets.
 
 Flagged-unverified documents are counted and never scored, so they reach no row. The
 scorecard holds no label value, extracted value or document text.
@@ -58,8 +64,9 @@ from ..classification.labels import ClassLabelSet
 from ..classification.metrics import accuracy, macro_prf
 from ..field_scoring import ScoringSchema, score_extraction
 from ..labels_interface import ExpectedDocument, LabelSource, expected_values
-from ..measures import Measure, MetricTable, Subject, combined_label_status, label_slice
+from ..measures import ConfidenceInterval, Measure, MetricTable, Subject, combined_label_status, label_slice
 from ..profile import ScoringProfile
+from ..statistics import wilson_ci
 from ..values.summation import compensated_sum
 from .contracts_gate import ContractPolicy, check_contract_policy, gate_run
 from .errors import EvidenceCheckUnavailable, PinMismatchError, ScoreRunRefused
@@ -257,10 +264,31 @@ def _classification_rows(
                     label_status=_CLASS_STATUS[class_tier],
                     method=metric,
                     label_tiers=frozenset({class_tier}),
+                    ci=_wilson(expected, predicted, label_set) if metric == "accuracy" else None,
                 )
             table.check(measure)
             rows.append(ScoreRow(metric=metric, slice=slice_, measure=measure, backend=backend))
     return rows
+
+
+def _wilson(expected: list[str], predicted: list[str], label_set: ClassLabelSet) -> ConfidenceInterval | None:
+    """The 95% Wilson interval of accuracy over the documents (bounds rounded outward, 4 places).
+
+    Taken from the unrounded share of hits (counted as ``accuracy`` counts them), never from the
+    rounded value, so the reported interval always contains the exact one. Accuracy is a rate, so
+    it carries one; ``f1_macro`` is not a proportion and carries none.
+    """
+    if not expected:
+        return None
+    hits = sum(
+        1
+        for true, pred in zip(expected, predicted, strict=True)
+        if label_set.normalize(pred) == label_set.normalize(true)
+    )
+    interval = wilson_ci(hits / len(expected), len(expected))
+    if interval is None:
+        return None
+    return ConfidenceInterval(low=interval.lo, high=interval.hi, level=0.95, method="wilson")
 
 
 def _class_reader(profile: ScoringProfile) -> Callable[[str], str | None]:
@@ -441,6 +469,7 @@ def score_run(
         evidence_checked=False,
         unverified_policy=unverified,
         dojo_version=_dojo_version(),
+        outcome_selectors=selectors.to_dict(),
     )
     return Scorecard(
         provenance=provenance,
