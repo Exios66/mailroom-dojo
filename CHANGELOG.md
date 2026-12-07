@@ -42,6 +42,12 @@ Every notable change to this workspace, newest first. The format follows
   as before. The design adds the email-header re-pin of the Hub, the larger synthetic corpus
   and the correspondence swap.
   ([#105](https://github.com/Exios66/mailroom-dojo/pull/105))
+- **docs:** ADR-0028 (proposed) and its design: a Digital Forensics Expert that triages claim
+  attachments by role, builds archive packages and owns a client-declared `other` class. It is
+  a toggle, off by default: with it off a run counts and scores the same documents with the
+  same values, and `other` documents are counted apart as out of scope. It adds to ADR-0027's
+  scoring and never changes it.
+  ([#109](https://github.com/Exios66/mailroom-dojo/pull/109))
 - **dojo:** An offline intake classifier beside the sorter (issue #79): `mailroom-dojo
   intake-classifier train|diagnose|disagree` trains a small TF-IDF classifier on `pool` and
   `calibration`, reports its diagnostics on `dev`, and flags documents where its class
