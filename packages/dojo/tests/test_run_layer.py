@@ -622,3 +622,45 @@ def test_a_run_with_no_document_says_so_in_one_token():
     card = memory_card([], document_ids=[])
     assert card.row("success_rate").measure.reason == "no_document"
     assert card.row("cost_per_document").measure.reason == "no_document"
+
+
+# --- regressions from the second D5 pre-PR review: the card stays whole at the float limits ------
+
+
+@pytest.mark.parametrize(
+    ("latency_ms", "reason"),
+    [(5e-324, "zero_latency"), (1e-310, "value_out_of_range")],
+    ids=["seconds-round-to-zero", "rate-overflows"],
+)
+def test_a_tiny_positive_latency_gives_a_missing_rate_not_a_crash(latency_ms, reason):
+    """Regression (D5 second review): the record accepts any finite latency >= 0; one this small
+    made the seconds 0 (ZeroDivisionError) or the rate inf (MeasureError), and the whole card
+    failed. The rate is missing with a reason; the other figures stay."""
+    card = memory_card([(A, "x", MODEL, 10, 10, latency_ms, None)])
+    measure = card.row("tokens_per_second").measure
+    assert (measure.value, measure.reason) == (None, reason)
+    assert card.row("e2e_latency_seconds").measure.value is not None
+
+
+def test_an_aggregate_too_large_for_a_float_is_missing_not_a_crash():
+    """Regression (D5 second review): each call's price (and latency) is finite, but their sum
+    overflowed to inf and ``Measure`` refused it, failing the whole card. A cost figure is missing
+    with ``price_out_of_range``, any other with ``value_out_of_range``."""
+    big = parse_price_sheet(_sheet(tiers=[{"from_tokens_in": 0, "input": 1e300, "output": 0}], per_tokens=1))
+    run = MemoryRun(memory_header([A]), memory_events([(A, "x", MODEL, 10**8, 0, 1.0, None)] * 2))
+    card = score_run_layer(run, TABLE, big)
+    for metric in ("estimated_cost_usd", "cost_per_document"):
+        assert (card.row(metric).measure.value, card.row(metric).measure.reason) == (None, "price_out_of_range")
+    slow = memory_card([(A, "x", MODEL, 1, 1, 1.7e308, None)] * 1100)
+    latency = slow.row("e2e_latency_seconds").measure
+    assert (latency.value, latency.reason) == (None, "value_out_of_range")
+    assert slow.row("e2e_p95").measure.value == pytest.approx(1.7e305)
+
+
+def test_token_counts_sum_exactly_before_one_conversion_to_float():
+    """Regression (D5 second review): each count became a float before the sum, so counts near
+    int64 max rounded once per call; the sum is exact and rounds once."""
+    big = 2**63 - 1
+    card = memory_card([(A, "x", MODEL, big, 1, 1.0, None), (A, "x", MODEL, 1025, 1, 1.0, None)])
+    assert card.row("prompt_tokens").measure.value == float(big + 1025)
+    assert card.row("total_tokens").measure.value == float(big + 1 + 1025 + 1)

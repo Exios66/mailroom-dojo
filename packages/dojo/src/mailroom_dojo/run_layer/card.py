@@ -31,7 +31,11 @@ is every call's price (run-level calls included) over the run's documents.
 not report a field on any one call, the figure is ``Measure.missing`` with the reason
 ``not_reported_by_backend`` (or the price sheet's reason: ``no_price_for_model``,
 ``cached_above_input``, ``price_out_of_range``), never a partial sum or a zero. A latency of 0
-gives no tokens per second (``zero_latency``). When the calls miss values for different reasons,
+(or one so small its seconds round to 0) gives no tokens per second (``zero_latency``). A value
+too large for a float (a call's rate, or a sum or mean over the calls whose parts are each
+finite) is missing too, never inf: ``price_out_of_range`` for a cost figure,
+``value_out_of_range`` for any other. Counts (calls and tokens) are summed as exact integers and
+turned into a float once. When the calls miss values for different reasons,
 the figure names one, by the fixed order of :data:`MISSING_REASON_PRIORITY`. A run with no
 model call (an imported sandbox run records none) has every call figure missing with
 ``no_model_call_recorded``; a scope with no document has ``success_rate`` and
@@ -51,6 +55,7 @@ before every string, so the hash never follows set order or the hash seed).
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
@@ -89,17 +94,20 @@ _FINISHED = frozenset({"ok", "no_extraction", "unreadable"})
 #: When the calls a figure covers miss their values for different reasons, the figure names one:
 #: the first of these present (a field the backend did not report, before a model the sheet does
 #: not price, before a broken cached count, before a price too large for a float, before a zero
-#: latency). A reason not listed here comes after them, in sorted order.
+#: latency, before a rate too large for a float). A reason not listed here comes after them, in
+#: sorted order.
 MISSING_REASON_PRIORITY: tuple[str, ...] = (
     _NOT_REPORTED,
     "no_price_for_model",
     "cached_above_input",
     "price_out_of_range",
     "zero_latency",
+    "value_out_of_range",
 )
+_OUT_OF_RANGE = "value_out_of_range"
 
-#: One value per call, or None with the reason it has none.
-_Item = tuple[float | None, str | None]
+#: One value per call (an exact int for a count), or None with the reason it has none.
+_Item = tuple[float | int | None, str | None]
 
 
 def _order(value: str | None) -> tuple[int, str]:
@@ -249,13 +257,14 @@ def _quantile(values: list[float], q: float) -> float:
     return ordered[low] + (ordered[high] - ordered[low]) * (position - low)
 
 
-_AGGREGATES: Mapping[str, Callable[[list[float]], float]] = MappingProxyType(
+_AGGREGATES: Mapping[str, Callable[[list[Any]], float]] = MappingProxyType(
     {
-        "sum": lambda values: compensated_sum(values),
-        "count": lambda values: float(sum(int(value) for value in values)),
-        "mean": lambda values: compensated_sum(values) / len(values),
-        "p50": lambda values: _quantile(values, 0.50),
-        "p95": lambda values: _quantile(values, 0.95),
+        "sum": lambda values: compensated_sum(float(value) for value in values),
+        # Counts are ints: summed exactly, then turned into a float once.
+        "count": lambda values: float(sum(values)),
+        "mean": lambda values: compensated_sum(float(value) for value in values) / len(values),
+        "p50": lambda values: _quantile([float(value) for value in values], 0.50),
+        "p95": lambda values: _quantile([float(value) for value in values], 0.95),
     }
 )
 
@@ -276,9 +285,19 @@ def _figure(metric: str, items: list[_Item], how: str, subject: Subject, cost_ba
             cost_basis=cost_basis,
             subject=subject,
         )
-    values = [float(value) for value, _ in items if value is not None]
+    values = [value for value, _ in items if value is not None]
+    total = _AGGREGATES[how](values)
+    if not math.isfinite(total):  # finite parts whose sum (or mean) is too large for a float
+        return Measure.missing(
+            method=metric,
+            reason="price_out_of_range" if cost_basis == _PRICED else _OUT_OF_RANGE,
+            n=len(items),
+            label_status="none",
+            cost_basis=cost_basis,
+            subject=subject,
+        )
     return Measure(
-        value=_AGGREGATES[how](values),
+        value=total,
         n=len(values),
         cost_basis=cost_basis,
         label_status="none",
@@ -294,15 +313,21 @@ def _reported(value: float | None) -> _Item:
 def _total_tokens(call: ModelCall) -> _Item:
     if call.tokens_in is None or call.tokens_out is None:
         return None, _NOT_REPORTED
-    return float(call.tokens_in + call.tokens_out), None
+    return call.tokens_in + call.tokens_out, None
 
 
 def _tokens_per_second(call: ModelCall) -> _Item:
+    """``tokens_out`` over the latency in seconds; a latency whose seconds round to 0 has no rate,
+    and a rate too large for a float is out of range (the record accepts any finite latency >= 0)."""
     if call.tokens_out is None or call.latency_ms is None:
         return None, _NOT_REPORTED
-    if call.latency_ms == 0:
+    seconds = call.latency_ms / 1000.0
+    if seconds == 0:
         return None, "zero_latency"
-    return call.tokens_out / (call.latency_ms / 1000.0), None
+    rate = call.tokens_out / seconds
+    if not math.isfinite(rate):
+        return None, _OUT_OF_RANGE
+    return rate, None
 
 
 def _seconds(call: ModelCall) -> _Item:
@@ -311,7 +336,7 @@ def _seconds(call: ModelCall) -> _Item:
 
 #: Each per-call metric: how one call gives its item, and how the items aggregate.
 _PER_CALL: tuple[tuple[str, Callable[[ModelCall], _Item], str], ...] = (
-    ("llm_call_count", lambda call: (1.0, None), "count"),
+    ("llm_call_count", lambda call: (1, None), "count"),
     ("prompt_tokens", lambda call: _reported(call.tokens_in), "count"),
     ("completion_tokens", lambda call: _reported(call.tokens_out), "count"),
     ("total_tokens", _total_tokens, "count"),
