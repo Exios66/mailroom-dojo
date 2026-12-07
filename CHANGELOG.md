@@ -29,11 +29,13 @@ Every notable change to this workspace, newest first. The format follows
 ### Added
 
 - **dojo:** The run layer's first chunk (issue #49, D5): `score_run_layer` reads every model
-  call of a sealed run through one reader, whatever the backend, and reports call counts,
-  tokens, latency (mean and percentiles), tokens per second, completion classes (length finish
-  and context overflow kept apart), success rate, and token-priced cost per run, agent, model
-  and class from a versioned price sheet in `config/prices/`; a field a backend does not report
-  is missing with a reason, never zero, and a new backend label needs no code change.
+  call of a sealed run through one reader, whatever the backend, and reports, for the run and
+  for each (agent, model) pair, call counts, tokens, latency (mean and percentiles), tokens per
+  second, error rate, completion classes (length finish and context overflow kept apart) and
+  token-priced cost from a versioned price sheet in `config/prices/`; for the run only, the
+  share of documents finished and the cost per document, which it also gives per class when the
+  caller passes the classes. A field a backend does not report is missing with one reason,
+  never zero or a partial sum, and a new backend label needs no code change.
   ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
 
 ### Changed

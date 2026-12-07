@@ -850,3 +850,41 @@ later change would have to list again (the module docs of `mailroom_dojo.runs.sc
   document's final outcome is part of `ScorecardProvenance` (`outcome_selectors`), so two
   scorecards read with different selectors never share an `inputs_hash`; the sequences are
   recorded sorted and without repeats, so equivalent selectors share one.
+
+## Intended differences (D5 run layer, #49)
+
+`score_run_layer` is new output: no run had a run layer from the new Dojo before it, so no
+earlier score moves. Four of its rules differ from the `inclusion` and `description` text the
+metric table (`measures/metrics.yaml`) carries from the old registry. The table text is left as
+it is in this change (the D5 metric table update owns it); the code follows the rules below. The
+reason is the same for each: a missing value is never silent and never a made-up number
+(`Measure`, rule 3; the design's "every number carries its sample size, its cost basis and the
+status of the labels behind it"), so a figure whose inputs are not all known is missing with
+one reason token, not a zero and not a partial sum.
+
+- **`estimated_cost_usd` is missing, not 0, when usage is missing.** The table says "0 when
+  usage is missing" (old `cost.estimate_cost`). The run layer sums each call's price only when
+  every call it covers is priced; otherwise the figure is missing with the reason
+  (`not_reported_by_backend`, `no_price_for_model`, `cached_above_input` or
+  `price_out_of_range`). A zero would read as a free run. `cost_per_document` follows the
+  same rule.
+- **`prompt_tokens` and `completion_tokens` are never partial sums.** The table says "None when
+  no observation recorded" them, so the old sum was over the calls that did. The run layer
+  reports the sum only when every call in the scope reports the count; if any one call lacks
+  it, the figure is missing (`not_reported_by_backend`). A partial sum would understate the run
+  and could not be compared across backends that report different shares of calls.
+  `total_tokens` needs both counts on every call.
+- **`error_rate` is the share of model calls not `completed`.** The table describes "serving
+  requests recorded as failed". The run layer counts a call as an error when its completion
+  class (`calls.py`, from the call's `cause` through `CallSelectors`) is `length_finish`,
+  `context_overflow` or `other_error`, so a length cut counts as an error, not a success; with
+  no call the figure is missing (`no_model_call_recorded`), not 0.0.
+- **`success_rate` is the share of the run's documents the run finished.** The table describes
+  "runs completing without abort/stage failure" and says the old package never computed it. The
+  run layer computes it per run only: a document counts as a success when its final outcome is
+  `ok`, `no_extraction` or `unreadable`, and as a failure when it ended in an error or has no
+  final event; documents on `run_doc_ids` (`_run`) are not documents. With no document it is
+  missing (`no_document`).
+- **One reason per figure.** When the calls of a figure miss values for different reasons, the
+  figure names one, the first present in `MISSING_REASON_PRIORITY` (`card.py`), never a joined
+  list, so a reason is always one token a report can count.
