@@ -3,8 +3,8 @@
 What happened to each document, not only how well its fields were extracted. From a sealed run
 and the :class:`~mailroom_dojo.runs.Scorecard` ``score_run`` gave it, :func:`grade_run` grades
 every scored document as correct, review, unscorable, wrong or crash at the quality bar, with a
-cause code and a utility (a class mismatch waits for the class label tier, unscorable until it
-is published), once per label slice (trusted: gold and ground truth; silver; never
+cause code and a utility (a class mismatch is a wrong archive, flagged while the class label
+tier is unpublished), once per label slice (trusted: gold and ground truth; silver; never
 pooled, ADR-0026), and reports the review, correct-archive and wrong-archive rates with exact
 binomial intervals, the wrong-archive Wilson upper bound and the mean utility, for the run and
 per class.

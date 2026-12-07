@@ -26,7 +26,11 @@ gave their fields (``per_field_scores`` on the slice, combined with
 :func:`~mailroom_dojo.measures.combined_label_status`). Rates carry an exact two-sided 95%
 Clopper-Pearson interval (from ``clopper_pearson_upper``, bounds rounded outward to four
 places); values are rounded to four places once. A headline or the archive gate reads the
-trusted slice only (:meth:`OutcomeReport.headline`). The pass rule of the gate (per-class
+trusted slice only (:meth:`OutcomeReport.headline`). While the class label tier is unpublished,
+a class mismatch is a wrong archive whose verdict states only its field tiers;
+:meth:`OutcomeReport.wrong_class_unpublished_tier` (and the body's
+``wrong_class_unpublished_tier``, per slice) counts those verdicts, so a reader sees how much of a
+wrong-archive rate rests on a class label of unpublished tier. The pass rule of the gate (per-class
 targets) waits for the owner's targets (threshold registry ``targets``), so no verdict is given
 here. The report holds tokens, ids, counts and numbers only.
 """
@@ -136,6 +140,17 @@ class OutcomeReport:
         )
         return {name: found[name] for name in OUTCOMES}
 
+    def wrong_class_unpublished_tier(self, slice_: str, doc_class: str | None = None) -> int:
+        """How many wrong verdicts on ``slice_`` (of ``doc_class``, or all) rest on a class label
+        whose tier is unpublished (``DocumentOutcome.class_tier_unpublished``)."""
+        return sum(
+            1
+            for doc in self.documents
+            if doc.slice == slice_
+            and doc.class_tier_unpublished
+            and (doc_class is None or doc.doc_class == doc_class)
+        )
+
     def causes(self, slice_: str) -> dict[str, int]:
         """How many graded documents had each cause on ``slice_`` (a correct one has none)."""
         found = Counter(doc.cause for doc in self.documents if doc.slice == slice_ and doc.cause is not None)
@@ -166,6 +181,9 @@ class OutcomeReport:
             "routes": self.routes.to_dict(),
             "class_label_tier": self.class_label_tier,
             "not_graded": dict(self.not_graded),
+            "wrong_class_unpublished_tier": {
+                slice_: self.wrong_class_unpublished_tier(slice_) for slice_ in sorted(SLICE_TIERS)
+            },
             "documents": [doc.to_dict() for doc in self.documents],
             "rows": [row.to_dict() for row in self.rows],
         }

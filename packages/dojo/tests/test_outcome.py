@@ -156,20 +156,20 @@ RULES = [
         0.0,
     ),
     (
-        "a wrong class waits for the class label tier (unscorable)",
+        "a wrong class is a wrong archive while the class label tier is unpublished",
         result(GOLD2, predicted=LETTER),
         ARCHIVE,
-        "unscorable",
-        "classification:tier_unknown",
-        0.0,
+        "wrong",
+        "classification:wrong_class",
+        -1.0,
     ),
     (
-        "an unread class waits for the class label tier (unscorable)",
+        "an unread class is a wrong archive too",
         result(GOLD2, predicted=None),
         ARCHIVE,
-        "unscorable",
-        "classification:tier_unknown",
-        0.0,
+        "wrong",
+        "classification:wrong_class",
+        -1.0,
     ),
     (
         "a score at the bar is correct and earns its score",
@@ -226,8 +226,8 @@ MIXED4 = [("a", 1.0, "gold"), ("b", 1.0, "gold"), ("c", 1.0, "silver"), ("d", 1.
 @pytest.mark.parametrize(
     ("class_tier", "slice_", "outcome", "cause", "tiers"),
     [
-        (None, "trusted", "unscorable", "classification:tier_unknown", {"gold"}),
-        (None, "silver", "unscorable", "classification:tier_unknown", {"silver"}),
+        (None, "trusted", "wrong", "classification:wrong_class", {"gold"}),
+        (None, "silver", "wrong", "classification:wrong_class", {"silver"}),
         ("ground_truth", "trusted", "wrong", "classification:wrong_class", {"gold"}),
         ("gold", "trusted", "wrong", "classification:wrong_class", {"gold"}),
         ("silver", "trusted", "unscorable", "classification:tier_off_slice", {"gold"}),
@@ -245,13 +245,26 @@ MIXED4 = [("a", 1.0, "gold"), ("b", 1.0, "gold"), ("c", 1.0, "silver"), ("d", 1.
     ],
 )
 def test_a_class_mismatch_rests_on_the_class_label_tier(class_tier, slice_, outcome, cause, tiers):
-    """Regression (#50 review, finding 1; owner ruling 2026-12-06 on #48): a class mismatch is a
-    wrong archive only on the slice of the class label's tier, and that tier is stated beside the
-    field tiers (gold fields, a ground-truth class label: both); while the
-    tier is unpublished, or on another slice, it is unscorable, never wrong."""
+    """Owner rulings of 2026-12-07 (outcomes count a class mismatch as wrong) and 2026-12-06 on
+    #48 (#50 review, finding 1): while the class label tier is unpublished, a class mismatch is a
+    wrong archive on both slices, its tiers are the slice's field tiers alone and it is flagged
+    ``class_tier_unpublished``; once published, it is wrong only on the slice of the class
+    label's tier, with that tier stated beside the field tiers (gold fields, a ground-truth class
+    label: both), and unscorable on the other slice, never wrong there."""
     graded = grade_document(result(MIXED4, predicted=LETTER), ARCHIVE, BARS, slice_, class_tier=class_tier)
     assert (graded.outcome, graded.cause) == (outcome, cause)
-    assert graded.tiers == tiers | ({class_tier} if outcome == "wrong" else set())
+    stated = {class_tier} if outcome == "wrong" and class_tier is not None else set()
+    assert graded.tiers == tiers | stated
+    assert graded.class_tier_unpublished is (class_tier is None)
+    assert graded.to_dict()["class_tier_unpublished"] is (class_tier is None)
+
+
+def test_a_class_match_or_a_below_bar_archive_is_never_flagged_for_the_class_tier():
+    """Only a verdict that rests on the class label is flagged ``class_tier_unpublished``: a
+    class match, or a below-bar archive of the right class, is graded on its fields alone."""
+    for doc in (result(GOLD2), result([("a", 0.0, "gold"), ("b", 0.0, "gold")])):
+        graded = grade_document(doc, ARCHIVE, BARS, "trusted")
+        assert graded.outcome in ("correct", "wrong") and not graded.class_tier_unpublished
 
 
 def test_grade_document_refuses_an_ungraded_bucket_or_slice():
@@ -527,8 +540,9 @@ def gold(value):
 #:      -> review:sorter_low_confidence, -0.25 on both slices
 #:   D4 an error item (labelled letter, ref gold)  -> crash mechanism:crashed, -1 on both
 #:   D5 archived as letter, labelled policy (a gold, b ground truth, both right)
-#:      -> unscorable classification:tier_unknown, 0       | unscorable 0
-#:      (class label tier unpublished; with a ground-truth class tier: wrong wrong_class, -1)
+#:      -> wrong classification:wrong_class, -1            | unscorable 0 (no silver field)
+#:      (class label tier unpublished: flagged class_tier_unpublished, tiers the field tiers;
+#:      with a ground-truth class tier: the same verdict, ground truth stated, not flagged)
 #:   D6 archived, a, b, c silver, all right                | -> correct 1.0
 #:      -> unscorable 0
 #:   D7 unlabelled -> not graded
@@ -634,25 +648,31 @@ def value(report, metric, slice_, doc_class=None):
 
 
 def test_a_run_is_graded_per_slice_with_hand_computed_numbers(tmp_path):
-    """The run above, per slice and never pooled (ADR-0026), with the class label tier unpublished.
-    Eight run documents, seven graded (D7 is unlabelled):
-    trusted: correct 1 (D1), review 1 (D3), unscorable 2 (D5, D6), wrong 1 (D2), crash 2 (D4, D8)
+    """The run above, per slice and never pooled (ADR-0026), with the class label tier unpublished
+    (owner ruling 2026-12-07: D5's class mismatch is still a wrong archive). Eight run documents,
+    seven graded (D7 is unlabelled):
+    trusted: correct 1 (D1), review 1 (D3), unscorable 1 (D6), wrong 2 (D2, D5), crash 2 (D4, D8)
     silver:  correct 1 (D6), review 1, unscorable 3 (D1, D2, D5), wrong 0, crash 2
     review_rate (no labels, every run document) = 1/8 = 0.125; letter (D4) alone: 0/1 = 0.0
-    trusted: wrong_archive_rate 1/2 = 0.5 over 2 scorable archives, correct_archive_rate 1/7,
-             utility (1 - 1 - 0.25 - 1 + 0 + 0 - 1) / 7 = -0.3214
+    trusted: wrong_archive_rate 2/3 = 0.6667 over 3 scorable archives (Wilson upper 0.9386),
+             correct_archive_rate 1/7, utility (1 - 1 - 0.25 - 1 - 1 + 0 - 1) / 7 = -0.4643;
+             one wrong verdict (D5) rests on an unpublished class label tier, and the rows state
+             the field tiers only (gold, ground truth), no class label tier
     silver:  wrong_archive_rate 0/1 = 0.0, correct_archive_rate 1/7,
              utility (0 + 0 - 0.25 - 1 + 0 + 1 - 1) / 7 = -0.1786, every silver label interim
     letter:  no scorable archive, so its wrong-archive rows are missing; on trusted its one graded
              document (a crash) gives correct_archive_rate 0.0 and utility -1.0; it has no silver label.
     """
     _, _, _, report = graded_run(tmp_path)
-    assert report.counts("trusted") == {"correct": 1, "review": 1, "unscorable": 2, "wrong": 1, "crash": 2}
+    assert report.counts("trusted") == {"correct": 1, "review": 1, "unscorable": 1, "wrong": 2, "crash": 2}
     assert report.counts("silver") == {"correct": 1, "review": 1, "unscorable": 3, "wrong": 0, "crash": 2}
     assert report.not_graded == {"unlabelled": 1}
+    assert report.wrong_class_unpublished_tier("trusted") == 1
+    assert report.wrong_class_unpublished_tier("silver") == 0
+    assert report.to_dict()["wrong_class_unpublished_tier"] == {"silver": 0, "trusted": 1}
     assert report.causes("trusted") == {
         "capability:below_bar": 1,
-        "classification:tier_unknown": 1,
+        "classification:wrong_class": 1,
         "labels:too_few_fields": 1,
         "mechanism:crashed": 1,
         "mechanism:unmapped_route": 1,
@@ -662,17 +682,17 @@ def test_a_run_is_graded_per_slice_with_hand_computed_numbers(tmp_path):
     assert (review.value, review.n) == (0.125, 8)
     letter_review = report.row("review_rate", "none", LETTER).measure
     assert (letter_review.value, letter_review.n) == (0.0, 1)
-    assert value(report, "wrong_archive_rate", "trusted") == 0.5
+    assert value(report, "wrong_archive_rate", "trusted") == 0.6667
     assert value(report, "correct_archive_rate", "trusted") == 0.1429
-    assert value(report, "document_utility", "trusted") == -0.3214
+    assert value(report, "document_utility", "trusted") == -0.4643
     assert value(report, "wrong_archive_rate", "silver") == 0.0
     assert value(report, "correct_archive_rate", "silver") == 0.1429
     assert value(report, "document_utility", "silver") == -0.1786
     trusted = report.row("wrong_archive_rate", "trusted").measure
-    assert (trusted.n, trusted.label_tiers, trusted.label_status) == (2, {"gold", "ground_truth"}, "mixed")
-    low, high = exact_interval(1, 2)
+    assert (trusted.n, trusted.label_tiers, trusted.label_status) == (3, {"gold", "ground_truth"}, "mixed")
+    low, high = exact_interval(2, 3)
     assert trusted.ci.method == "clopper_pearson" and trusted.ci.low <= low and trusted.ci.high >= high
-    p, n, z = 1 / 2, 2, 1.96
+    p, n, z = 2 / 3, 3, 1.96
     wilson_high = (p + z * z / (2 * n) + z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))) / (
         1 + z * z / n
     )
@@ -689,16 +709,54 @@ def test_a_run_is_graded_per_slice_with_hand_computed_numbers(tmp_path):
 
 def test_a_published_class_label_tier_turns_the_class_check_on(tmp_path, monkeypatch):
     """The class tier is read through score_run's seam at call time: once it is ground truth, D5's
-    class mismatch is a trusted wrong archive (2 of 3 scorable archives, utility -0.4643) with no
-    code change, the report records the tier, and the silver slice is unchanged."""
+    class mismatch stays a trusted wrong archive (2 of 3 scorable archives, utility -0.4643) with
+    no code change, no longer flagged as resting on an unpublished tier; the report records the
+    tier, and the silver slice is unchanged."""
     monkeypatch.setattr(score_module, "CLASS_LABEL_TIER", "ground_truth")
     _, _, _, report = graded_run(tmp_path)
     assert report.counts("trusted") == {"correct": 1, "review": 1, "unscorable": 1, "wrong": 2, "crash": 2}
     assert report.causes("trusted")["classification:wrong_class"] == 1
+    assert report.wrong_class_unpublished_tier("trusted") == 0
     assert value(report, "wrong_archive_rate", "trusted") == 0.6667
     assert value(report, "document_utility", "trusted") == -0.4643
     assert report.counts("silver") == {"correct": 1, "review": 1, "unscorable": 3, "wrong": 0, "crash": 2}
     assert report.to_dict()["class_label_tier"] == "ground_truth"
+
+
+def test_a_wrong_class_on_an_unpublished_tier_is_wrong_on_both_slices_and_flagged(tmp_path):
+    """Owner ruling 2026-12-07: a document archived as a letter but labelled a policy, with one gold
+    and one silver field (field minimum 1 here), is a wrong archive on the trusted and on the silver
+    slice while the class label tier is unpublished: wrong_archive_rate 1/1 = 1.0 and utility -1.0
+    on each. Each verdict is flagged, the report counts one per slice, and each slice's rows state
+    only its field tiers (gold; silver), never a class label tier. The flag is in the report's
+    hashed body."""
+    misfiled = (
+        Spec(
+            "misfiled",
+            "archived",
+            {"a": "A", "c": "C"},
+            {"a": gold("A"), "c": Label("C", "silver")},
+            doc_type=LETTER,
+        ),
+    )
+    run, labels = build(tmp_path, misfiled)
+    table = load_metric_table()
+    card = score_run(
+        run, labels, load_scoring_profile(PROFILE), Schemas(), table, pins=RunPins(snapshot_id=SNAPSHOT)
+    )
+    report = grade_run(run, card, replace(BARS, min_labelled_fields=1), table)
+    for slice_, tiers in (("trusted", {"gold"}), ("silver", {"silver"})):
+        assert report.counts(slice_)["wrong"] == 1, slice_
+        assert report.causes(slice_) == {"classification:wrong_class": 1}, slice_
+        assert report.wrong_class_unpublished_tier(slice_) == 1, slice_
+        assert value(report, "wrong_archive_rate", slice_) == 1.0, slice_
+        assert value(report, "document_utility", slice_) == -1.0, slice_
+        assert report.row("wrong_archive_rate", slice_).measure.label_tiers == tiers, slice_
+    assert all(doc.class_tier_unpublished for doc in report.documents)
+    body = report.to_dict()
+    assert all(doc["class_tier_unpublished"] is True for doc in body["documents"])
+    unflagged = [replace(doc, class_tier_unpublished=False) for doc in report.documents]
+    assert [doc.to_dict() for doc in unflagged] != body["documents"]
 
 
 def _same_specs(name, stage, kind="output"):

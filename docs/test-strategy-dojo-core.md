@@ -543,8 +543,8 @@ public writer, in the importer's shape (`decision["stage"]`, `decision["review_c
 
 | Claim | Test |
 |:---|:---|
-| Each outcome rule gives its outcome, cause and utility, in order | `test_outcome_rules_grade_a_document` (15 rows: crash on an error, no final event, a route-less document or an unmapped route; review with its first cause or `unstated`; unscorable below the field minimum, silver not counted on the trusted slice, and before a class mismatch; a wrong or unread class unscorable while the class label tier is unpublished; at the bar correct and worth its score; just below it wrong (capability); contract-zeroed and missing extraction wrong (format)) |
-| A class mismatch is wrong only on its class label tier's slice (owner ruling 2026-12-06, #48) | `test_a_class_mismatch_rests_on_the_class_label_tier` (7 rows: unpublished tier unscorable on both slices; a gold or ground-truth class tier wrong on trusted with the tier stated beside gold fields; silver wrong on silver; each tier unscorable off its slice); `test_a_published_class_label_tier_turns_the_class_check_on` (the tier read at call time through `score.CLASS_LABEL_TIER`, recorded in the report) |
+| Each outcome rule gives its outcome, cause and utility, in order | `test_outcome_rules_grade_a_document` (15 rows: crash on an error, no final event, a route-less document or an unmapped route; review with its first cause or `unstated`; unscorable below the field minimum, silver not counted on the trusted slice, and before a class mismatch; a wrong or unread class a wrong archive (`classification:wrong_class`) while the class label tier is unpublished; at the bar correct and worth its score; just below it wrong (capability); contract-zeroed and missing extraction wrong (format)) |
+| A class mismatch is a wrong archive (owner ruling 2026-12-07), flagged while the class label tier is unpublished and wrong only on its tier's slice once published (owner ruling 2026-12-06, #48) | `test_a_class_mismatch_rests_on_the_class_label_tier` (7 rows: unpublished tier wrong on both slices, stating the field tiers only and flagged `class_tier_unpublished`; a gold or ground-truth class tier wrong on trusted with the tier stated beside gold fields; silver wrong on silver; each tier unscorable off its slice; none flagged once published); `test_a_class_match_or_a_below_bar_archive_is_never_flagged_for_the_class_tier`; `test_a_wrong_class_on_an_unpublished_tier_is_wrong_on_both_slices_and_flagged` (a whole run: wrong on trusted and silver, rows stating gold and silver only, `wrong_class_unpublished_tier` 1 per slice, the flag in the hashed body); `test_a_published_class_label_tier_turns_the_class_check_on` (the tier read at call time through `score.CLASS_LABEL_TIER`, recorded in the report, the flag gone) |
 | Nothing outside the scored buckets, the two slices or the label tiers is graded | `test_grade_document_refuses_an_ungraded_bucket_or_slice` |
 | The route is the highest-`seq` final event's | `test_read_route_reads_the_highest_seq_final_event` |
 | Review causes outside the closed vocabulary never reach a report | `test_review_causes_outside_the_closed_vocabulary_never_reach_the_report` (a name, a host and free text read as `unlisted`, objects dropped, repeats once); `test_the_legacy_cause_vocabulary_is_the_review_causes_dictionary`; `test_route_selectors_refuse_an_ambiguous_or_mutable_shape` |
@@ -565,11 +565,16 @@ the last review cause taken; the wrong-archive rate over every graded document; 
 objects kept; the vocabulary check removed; the lowest-`seq` final event read; the bars, the
 routes or the class tier dropped from the report hash; silver missing rows stating no tier; the
 Wilson bound at z = 1.645; the provisional list emptied; a NaN weight accepted; an unmapped route
-read as an archive; a route-less document not a crash; the output-error bucket not graded; a class
-mismatch wrong while the tier is unknown; an off-slice class tier judging; the tier frozen
+read as an archive; a route-less document not a crash; the output-error bucket not graded; an
+off-slice class tier judging; the tier frozen
 instead of read at call time; the class tier not stated in the tiers; the every-document rows
 needing a scorable archive; `review_rate` over graded documents only; silver status always
-`mixed`; the bars' weights a `MappingProxyType`; the provisional type check removed. The v1 and
+`mixed`; the bars' weights a `MappingProxyType`; the provisional type check removed. After the
+owner's ruling of 2026-12-07 (a class mismatch is a wrong archive) the class mutations were re-run
+on the change's commit: the class check skipped (12 red), the `class_tier_unpublished` flag dropped
+from the document's dict and so from the report hash (8 red), the flag never set (4 red), and the
+off-slice branch counting wrong (2 red); the earlier "a class mismatch wrong while the tier is
+unknown" mutation now describes the ruled behaviour and was retired. The v1 and
 slice-100 r2 reproductions are not tested here: the stored runs are not in this repository
 (`packages/dojo/docs/score-changelog.md`, D6).
 

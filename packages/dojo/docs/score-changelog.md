@@ -866,25 +866,35 @@ below is a port from that description, not a checked parity. The rules that deci
   slice than `measures.outcome.min_labelled_fields`), class mismatch, below the quality bar,
   correct. Unscorable comes before the class check so that every correct or wrong verdict rests
   on the slice's labels; the sandbox's own order between the two was not checked.
-- **A class mismatch waits for the class label tier.** By the owner's ruling of 2026-12-06 on
-  #48, results resting on class labels stay missing until the labels package publishes a tier
-  per class label. So an archived document whose predicted class is not its labelled class is
-  `unscorable` with `classification:tier_unknown` while that tier is unpublished, `unscorable`
-  with `classification:tier_off_slice` on a slice its tier does not belong to, and `wrong`
-  (`classification:wrong_class`, its tiers naming the class label's tier) only on that tier's
-  own slice. Unscorable was chosen over wrong and over grading on the fields alone because it
-  is the one bucket that makes no claim: it adds nothing to `wrong_archive_rate` and nothing
-  below the unscorable weight to `document_utility`, and it cannot make a misclassified
-  archive count as correct. The cost: until the tier is published, a run's wrong-archive rate
-  leaves out its misclassified archives (they are counted under their cause). The tier is read
-  at call time through `score_run`'s seam (`mailroom_dojo.runs.score.CLASS_LABEL_TIER`) and
-  recorded in the report (`class_label_tier`), so publishing it turns the check on with no
-  change here. A class match is not checked against the tier.
+- **A class mismatch is a wrong archive** (owner ruling, 2026-12-07). An archived document
+  whose predicted class is not its labelled class (an unread class included) is `wrong` with
+  `classification:wrong_class`, so it counts in `wrong_archive_rate`, its Wilson upper bound,
+  `document_utility` (the wrong weight) and the counts, whether or not the class label tier is
+  published. The ruling narrows the 2026-12-06 ruling on #48 (results resting on class labels
+  stay missing until that tier is published) for the outcomes and the archive gate only;
+  `score_run`'s `accuracy` and `f1_macro` rows stay missing. So that no trusted row claims a tier
+  it lacks, while the tier is unpublished the verdict's tiers are the slice's field tiers alone,
+  the document is flagged `class_tier_unpublished` (in its dict and the report hash), and the
+  report counts the flagged wrong verdicts per slice (`wrong_class_unpublished_tier`, a body key
+  beside `not_graded`, and the method of that name, per class too; the rows themselves are
+  unchanged, so the metric table's check is unchanged). Once the tier is published (read at call
+  time through `score_run`'s seam, `mailroom_dojo.runs.score.CLASS_LABEL_TIER`, and recorded in
+  the report as `class_label_tier`) the mismatch is `wrong` on that tier's own slice, its tiers
+  naming the class label's tier, and `unscorable` with `classification:tier_off_slice` on the
+  other slice. A class match is not checked against the tier.
+
+  *Superseded rule, dated note (2026-12-07):* from the first D6 commit until this ruling, a class
+  mismatch was `unscorable` with `classification:tier_unknown` while the tier was unpublished,
+  chosen as the bucket that makes no claim; its cost was that a run's wrong-archive rate left out
+  its misclassified archives. The owner ruled that the wrong-archive rate must track them, so
+  that cause token is gone. On the synthetic whole-run fixture of `test_outcome.py` the trusted
+  wrong-archive rate moves from 1/2 (0.5) to 2/3 (0.6667), its Wilson upper bound to 0.9386 and
+  the mean utility from -0.3214 to -0.4643. No released score moves: D6 was not on `main`.
 - **A route the selectors do not name is a crash** (`mechanism:unmapped_route`), counted and
   visible, never silently an archive or a review.
 - **Cause codes.** `mechanism:` (crashed, no final event, unmapped route), `review:` (the first
   recorded review cause, else `unstated`), `labels:too_few_fields`,
-  `classification:tier_unknown`, `classification:tier_off_slice`,
+  `classification:tier_off_slice`,
   `classification:wrong_class`, and for a below-bar archive `format:contract`,
   `format:no_extraction` or `capability:below_bar` (the old `classify_extraction_failure`:
   format against capability). The sandbox's cause precedence (`gate_causes.py`
