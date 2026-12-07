@@ -87,11 +87,11 @@ def profile_for(settings_text: str) -> ScoringProfile:
     """The mailroom profile with a case's old settings applied (cached per distinct settings).
 
     The audit's phrase rule (owner ruling 2026-12-07) is a deliberate departure from the old Dojo, which
-    grounded every type by token coverage; it is taken out here so the corpus keeps pinning the old
+    grounded every field by token coverage; it is taken out here so the corpus keeps pinning the old
     behaviour. ``test_audits_presence_trace.py`` guards the phrase rule itself.
     """
     mapping = mailroom_profile_mapping()
-    for key in ("phrase_types", "phrase_cutoff"):
+    for key in ("phrase_fields", "phrase_cutoff"):
         mapping.get("audit", {}).pop(key, None)
     for name, value in json.loads(settings_text).items():
         section, key = SETTING_PATHS[name]

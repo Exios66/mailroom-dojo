@@ -25,6 +25,7 @@ from mailroom_dojo.field_scoring.category_presence import (
     disaggregate_clause_spans,
     score_category_presence,
 )
+from mailroom_dojo.field_scoring.extraction import score_extraction
 from mailroom_dojo.field_scoring.trace_capture import (
     TRACE_KEYS,
     capture_trace,
@@ -134,29 +135,83 @@ def test_audit_coverage_comes_from_the_profile_or_the_argument(mailroom_profile)
     assert verify_list_items(["", "the of"], "the of Acme", 0.0) == [False, False]
 
 
-def test_names_are_grounded_by_the_phrase_rule_and_other_types_by_token_coverage(mailroom_profile):
-    """Owner ruling 2026-12-07: under the mailroom profile a name (scalar or list item) is grounded only when
-    the document holds it as a phrase; a long name with one word swapped, which 70% token coverage accepts,
-    is not. Other types keep token coverage, and a profile without phrase_types keeps the old audit."""
+def test_entity_names_are_grounded_by_the_phrase_rule_and_other_fields_by_token_coverage(mailroom_profile):
+    """Owner ruling 2026-12-07: under the mailroom profile an entity-name field (scalar or list item) is
+    grounded only when the document holds the value as a phrase; a long name with one word swapped, which
+    70% token coverage accepts, is not. A name-typed field outside phrase_fields (keywords) and a profile
+    without phrase_fields keep the old audit."""
     text = "Claim filed with Acme Mutual Insurance Company; the fire department attended."
     swapped, real = "Acme Mutual Fire Company", "Acme Mutual Insurance Company"
-    token_only = _mailroom_with(audit={"phrase_types": []})
-    assert mailroom_profile.audit.phrase_types == {"name"}
+    token_only = _mailroom_with(audit={"phrase_fields": []})
+    assert "insurer" in mailroom_profile.audit.phrase_fields
+    assert "keywords" not in mailroom_profile.audit.phrase_fields
     for profile, grounded in ((mailroom_profile, 0), (token_only, 1)):
-        assert audit_list_field(profile, "name", [swapped], [], text)["verified_in_doc"] == grounded
-        assert audit_scalar_field(profile, "name", swapped, None, text)["verified_in_doc"] == grounded
-    assert audit_list_field(mailroom_profile, "name", [real], [], text)["verified_in_doc"] == 1
-    assert audit_scalar_field(mailroom_profile, "name", real, None, text)["verified_in_doc"] == 1
-    # free text keeps the token rule: the same words, not a phrase of the document, are still grounded
-    assert audit_scalar_field(mailroom_profile, "free_text", swapped, None, text)["verified_in_doc"] == 1
+        assert (
+            audit_list_field(profile, "name", [swapped], [], text, field_name="parties")["verified_in_doc"]
+            == grounded
+        )
+        assert (
+            audit_scalar_field(profile, "name", swapped, None, text, field_name="insurer")["verified_in_doc"]
+            == grounded
+        )
+    assert (
+        audit_list_field(mailroom_profile, "name", [real], [], text, field_name="parties")["verified_in_doc"]
+        == 1
+    )
+    assert (
+        audit_scalar_field(mailroom_profile, "name", real, None, text, field_name="insurer")[
+            "verified_in_doc"
+        ]
+        == 1
+    )
+    # same type, field not listed: the token rule still grounds the swapped words
+    assert (
+        audit_list_field(mailroom_profile, "name", [swapped], [], text, field_name="keywords")[
+            "verified_in_doc"
+        ]
+        == 1
+    )
+    assert audit_scalar_field(mailroom_profile, "name", swapped, None, text)["verified_in_doc"] == 1
+
+
+def test_score_extraction_passes_each_field_name_to_the_audit(mailroom_profile):
+    """Through score_extraction, an insurance claim's insurer with one word swapped is a hallucination."""
+    text = "Claim filed with Acme Mutual Insurance Company; the fire department attended."
+    result = score_extraction(
+        mailroom_profile,
+        "insurance_claim",
+        {"insurer": "Acme Mutual Fire Company"},
+        {"insurer": ""},
+        doc_text=text,
+    )
+    assert result.audit_support["hallucination_rate"] == 1.0
+    token_only = _mailroom_with(audit={"phrase_fields": []})
+    result = score_extraction(
+        token_only, "insurance_claim", {"insurer": "Acme Mutual Fire Company"}, {"insurer": ""}, doc_text=text
+    )
+    assert result.audit_support["hallucination_rate"] == 0.0
 
 
 def test_the_phrase_cutoff_comes_from_the_profile(mailroom_profile):
     """A dropped middle initial scores about 0.91: under the 0.94 cut-off, over a looser one."""
     text = "From: John Smith"
-    assert audit_scalar_field(mailroom_profile, "name", "John Q. Smith", None, text)["verified_in_doc"] == 0
+    audit = audit_scalar_field(mailroom_profile, "name", "John Q. Smith", None, text, field_name="sender")
+    assert audit["verified_in_doc"] == 0
     loose = _mailroom_with(audit={"phrase_cutoff": 0.9})
-    assert audit_scalar_field(loose, "name", "John Q. Smith", None, text)["verified_in_doc"] == 1
+    assert (
+        audit_scalar_field(loose, "name", "John Q. Smith", None, text, field_name="sender")["verified_in_doc"]
+        == 1
+    )
+
+
+def test_the_phrase_rule_never_grounds_in_a_document_without_tokens():
+    """Like token coverage, a document (or value) with no tokens grounds nothing, even at cut-off 0."""
+    zero = _mailroom_with(audit={"phrase_cutoff": 0.0})
+    assert (
+        audit_scalar_field(zero, "name", "Acme", None, "--- ...", field_name="insurer")["verified_in_doc"]
+        == 0
+    )
+    assert audit_list_field(zero, "name", ["..."], [], "Acme", field_name="parties")["verified_in_doc"] == 0
 
 
 def test_audit_support_votes_per_field_and_fails_on_a_malformed_counted_audit():

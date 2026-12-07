@@ -15,7 +15,7 @@ from hypothesis import strategies as st
 from mailroom_dojo.field_scoring.scalar_scorers import score_date_field
 from mailroom_dojo.normalization import dates, money, text
 from mailroom_dojo.normalization.dates import DateParts, parse_date, parse_date_parts
-from mailroom_dojo.normalization.text import phrase_support, tokenize
+from mailroom_dojo.normalization.text import PHRASE_MAX_TOKENS, phrase_support, tokenize
 
 MONTHS = [
     "January",
@@ -340,3 +340,30 @@ def test_phrase_support_is_bounded_and_exact_on_its_own_text(value, text):
     assert 0.0 <= phrase_support(value, text) <= 1.0
     if tokenize(value):
         assert phrase_support(value, f"before {value} after") == 1.0
+
+
+def test_a_value_over_the_token_bound_must_be_an_exact_phrase():
+    """Over PHRASE_MAX_TOKENS tokens only an exact phrase scores; a one-word change scores 0."""
+    words = [f"w{i}" for i in range(PHRASE_MAX_TOKENS + 1)]
+    text = " ".join(words)
+    assert phrase_support(text, f"x {text} y") == 1.0
+    assert phrase_support(" ".join([*words[:-1], "other"]), text) == 0.0
+    shorter = words[:PHRASE_MAX_TOKENS]
+    assert phrase_support(" ".join([*shorter[:-1], "other"]), " ".join(shorter)) > 0.9
+
+
+def test_phrase_support_stays_cheap_on_a_long_document_of_common_words():
+    """Regression (pre-PR review): the first version compared every run around every anchor, so a 32-token
+    value of common words took about two minutes of CPU on a 60,000-token document. The candidate bound
+    keeps it far under a second; the margin allows for slow machines."""
+    import random
+    import time
+
+    rng = random.Random(1)
+    vocabulary = [f"w{i}" for i in range(3000)]
+    weights = [1 / (i + 1) for i in range(3000)]
+    document = " ".join(rng.choices(vocabulary, weights, k=60_000))
+    started = time.process_time()
+    for size in (4, 12, 32):
+        phrase_support(" ".join(vocabulary[3 : 3 + size]), document)
+    assert time.process_time() - started < 5.0

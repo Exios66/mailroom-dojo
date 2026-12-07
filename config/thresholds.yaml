@@ -59,7 +59,8 @@ measures:
     key: audit.token_coverage
   scoring.audit.phrase_cutoff:
     value: 0.94
-    reason: "owner ruling 2026-12-07 (span-first exact rule): fitted on mailroom-dataset calibration ground truth, name pairs with synthetic near-miss and cross-document negatives, lowest cut-off at 98% precision (0.9398); no held-out read"
+    provisional: true
+    reason: "owner ruling 2026-12-07 chose the phrase rule; value from a one-off fit on calibration ground truth at 98% precision (docs/label-roadmap/2026-12-07/), not the threshold method; provisional until the owner confirms the value"
     source: config/clients/mailroom-dataset/scoring.yaml
     key: audit.phrase_cutoff
   scoring.presence.embedding_threshold:

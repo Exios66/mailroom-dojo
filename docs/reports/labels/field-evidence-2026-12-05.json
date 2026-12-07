@@ -16352,7 +16352,7 @@
   "pooled_exclude_sets": ["heldout", "heldout-retired"],
   "profile": {"name": "profile.yaml", "sha256": "5d1f895089c6c436f46126deb8d512b4ec47b4a0ee848598478b0a7b6689bd51"},
   "report": "mailroom-labels/field-evidence/v1",
-  "scoring_profile": {"name": "scoring.yaml", "sha256": "b025a76769372a274b4b95947391207ffac606aa9800d90289874fa8fc5ab171"},
+  "scoring_profile": {"name": "scoring.yaml", "sha256": "413c3763b881b6a7b4cb73bcd924742f142cbb82c4a74e0241f05c17284ce59d"},
   "sets": ["calibration", "dev", "heldout", "heldout-retired", "pool"],
   "split": {"manifest_hash": "4c48481a551f728e1dbe1ad60e401ac1c96a4f3184e73abc342d045dafa80f13", "split_id": "runbook-v2"},
   "subclass_names": {"name": "subclass-names.yaml", "sha256": "421bf3a4ceda9d7c54a564688c63afd42acda42a6b98d3f800a404c2b4a0a8cc"}

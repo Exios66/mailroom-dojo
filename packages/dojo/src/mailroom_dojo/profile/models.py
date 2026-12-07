@@ -267,20 +267,23 @@ class AuditSettings:
     """The factuality audit: whether predicted items are checked against the document text, and what counts
     as grounded.
 
-    A value of a type in ``phrase_types`` (``name`` covers name scalars and name list items) is grounded
-    when its :func:`~mailroom_dojo.normalization.text.phrase_support` in the text reaches ``phrase_cutoff``:
-    its words must sit together, in order. Every other type keeps ``token_coverage`` of its content
-    tokens found anywhere in the text. With no ``phrase_types`` (the default) the audit is the old one.
+    A value of a field named in ``phrase_fields`` (a scalar, or each item of a list) is grounded when its
+    :func:`~mailroom_dojo.normalization.text.phrase_support` in the text reaches ``phrase_cutoff``: its
+    words must sit together, in order. Every other field keeps ``token_coverage`` of its content tokens
+    found anywhere in the text (dates keep their own rule). With no ``phrase_fields`` (the default) the
+    audit is the old one.
     """
 
     enabled: bool = True
     token_coverage: float = 0.7
-    phrase_types: frozenset[str] = frozenset()
+    phrase_fields: frozenset[str] = frozenset()
     phrase_cutoff: float = 1.0
 
     def __post_init__(self) -> None:
-        """Freeze the type set."""
-        object.__setattr__(self, "phrase_types", frozenset(self.phrase_types))
+        """Freeze the field set; a bare string is refused rather than split into characters."""
+        if isinstance(self.phrase_fields, str):
+            raise TypeError("phrase_fields must be a collection of field names, not a string")
+        object.__setattr__(self, "phrase_fields", frozenset(self.phrase_fields))
 
 
 @dataclass(frozen=True)

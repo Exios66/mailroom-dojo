@@ -510,6 +510,7 @@ def score_extraction(
                     rescue=rescue,
                     registry=registry,
                     unknown_type_as=unknown_type_as,
+                    field_name=key,
                 )
                 continue
             expected_value = expected.get(key)
@@ -522,6 +523,7 @@ def score_extraction(
                 rescue=rescue,
                 registry=registry,
                 unknown_type_as=unknown_type_as,
+                field_name=key,
             )
             if field_type == "label" and class_key and not audit["true_items"]:
                 folded_predicted = profile.canonical_label(class_key, key, predicted_value) or predicted_value
@@ -536,6 +538,7 @@ def score_extraction(
                         rescue=rescue,
                         registry=registry,
                         unknown_type_as=unknown_type_as,
+                        field_name=key,
                     )
                     if folded["true_items"]:
                         audit = folded

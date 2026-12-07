@@ -3,7 +3,7 @@
 A predicted value is *true* when it matches the ground truth (its similarity reaches
 the profile's ``thresholds.list_match_threshold``) or when it is grounded in the
 source document: at least ``profile.audit.token_coverage`` of its content tokens
-occur in the document text. A value of a type in ``profile.audit.phrase_types`` is
+occur in the document text. A value of a field named in ``profile.audit.phrase_fields`` is
 grounded instead when the document holds it as a phrase (its words together and in
 order, :func:`~mailroom_dojo.normalization.text.phrase_support` at least
 ``profile.audit.phrase_cutoff``), so one swapped word in a long name is not grounded.
@@ -25,7 +25,7 @@ from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING, Any
 
 from ..normalization.dates import MONTH_NAMES, DateParts, parse_date_parts
-from ..normalization.text import containment_tokens, phrase_support
+from ..normalization.text import containment_tokens, phrase_support, tokenize
 from ..values.summation import compensated_sum
 from .entity_lists import as_list, element_scorer, element_similarity
 from .scalar_scorers import date_match_similarity
@@ -81,10 +81,17 @@ def _covered(item_tokens: set[str], document_tokens: set[str], token_coverage: f
     )
 
 
-def _phrase_grounded(profile: ScoringProfile, type_name: str, item: str, doc_text: str) -> bool | None:
-    """The phrase rule's verdict for an item of ``type_name``, or None when the type keeps token coverage."""
-    if type_name not in profile.audit.phrase_types:
+def _phrase_grounded(
+    profile: ScoringProfile, field_name: str | None, item: str, doc_text: str
+) -> bool | None:
+    """The phrase rule's verdict for an item of ``field_name``, or None when the field keeps token coverage.
+
+    An item or a document with no tokens is never grounded, whatever the cut-off (as with token coverage).
+    """
+    if field_name is None or field_name not in profile.audit.phrase_fields:
         return None
+    if not tokenize(item) or not tokenize(doc_text):
+        return False
     return phrase_support(item, doc_text) >= profile.audit.phrase_cutoff
 
 
@@ -108,12 +115,13 @@ def audit_list_field(
     rescue: EmbeddingRescue | None = None,
     registry: FieldScorerRegistry | None = None,
     unknown_type_as: str | None = None,
+    field_name: str | None = None,
 ) -> dict[str, Any]:
     """Audit every predicted item of one list field.
 
     An item is true when it matches any expected item or is grounded in
-    ``doc_text`` (at ``token_coverage``, default ``profile.audit.token_coverage``; an
-    ``element_type`` in ``profile.audit.phrase_types`` uses the phrase rule instead).
+    ``doc_text`` (at ``token_coverage``, default ``profile.audit.token_coverage``; a
+    ``field_name`` in ``profile.audit.phrase_fields`` uses the phrase rule instead).
     ``verified_precision`` and ``hallucination_rate`` are rounded to four places.
     An empty prediction gives the empty audit with ``doc_verification`` False.
     """
@@ -136,7 +144,7 @@ def audit_list_field(
             >= match_threshold
             for expected in expected_texts
         )
-        phrase = _phrase_grounded(profile, element_type, item, str(doc_text or "")) if doc_text else None
+        phrase = _phrase_grounded(profile, field_name, item, str(doc_text or "")) if doc_text else None
         grounded = (
             phrase if phrase is not None else _covered(containment_tokens(item), document_tokens, coverage)
         )
@@ -216,11 +224,13 @@ def audit_scalar_field(
     rescue: EmbeddingRescue | None = None,
     registry: FieldScorerRegistry | None = None,
     unknown_type_as: str | None = None,
+    field_name: str | None = None,
 ) -> dict[str, Any]:
     """Audit one scalar predicted value.
 
     The value is true when it matches ``expected`` (which must not be None or
-    ``""``) or is grounded in ``doc_text``. A blank prediction is not audited (the
+    ``""``) or is grounded in ``doc_text`` (a non-date ``field_name`` in
+    ``profile.audit.phrase_fields`` by the phrase rule). A blank prediction is not audited (the
     empty audit, with ``doc_verification`` telling whether a document was given).
     """
     registry = registry if registry is not None else FieldScorerRegistry.for_profile(profile)
@@ -236,7 +246,7 @@ def audit_scalar_field(
         if field_type == "date":
             grounded = date_grounded_in_document(parse_date_parts(predicted_text), doc_text)
         else:
-            phrase = _phrase_grounded(profile, field_type, predicted_text, doc_text)
+            phrase = _phrase_grounded(profile, field_name, predicted_text, doc_text)
             grounded = (
                 phrase
                 if phrase is not None

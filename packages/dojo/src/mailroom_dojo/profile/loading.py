@@ -730,11 +730,11 @@ def _simple_section(
 
 
 def _canonical_audit(audit: AuditSettings) -> dict[str, Any]:
-    """The audit section as hashed. The phrase keys appear only when ``phrase_types`` is set, so a profile
+    """The audit section as hashed. The phrase keys appear only when ``phrase_fields`` is set, so a profile
     that does not use the phrase rule keeps the hash it had before the rule existed."""
     out: dict[str, Any] = {"enabled": audit.enabled, "token_coverage": audit.token_coverage}
-    if audit.phrase_types:
-        out["phrase_types"] = sorted(audit.phrase_types)
+    if audit.phrase_fields:
+        out["phrase_fields"] = sorted(audit.phrase_fields)
         out["phrase_cutoff"] = audit.phrase_cutoff
     return out
 
@@ -754,7 +754,7 @@ _AUDIT = _simple_section(
     {
         "enabled": _boolean,
         "token_coverage": _unit_interval,
-        "phrase_types": _list_of(_identifier),
+        "phrase_fields": _list_of(_identifier),
         "phrase_cutoff": _unit_interval,
     },
 )
@@ -862,6 +862,7 @@ def load_scoring_profile(source: str | os.PathLike[str] | Mapping[str, Any]) -> 
     aliases = root.take("class_aliases", lambda raw, path: _class_aliases(raw, path, class_keys), {})
     root.finish(_TOP_LEVEL_KEYS)
     _check_inventory_alias_targets(classes)
+    _check_phrase_fields(audit, classes)
 
     full_match_order = tuple(match_order) + tuple(key for key in class_keys if key not in match_order)
     _check_classifier_labels(classes, full_match_order)
@@ -958,6 +959,22 @@ def _class_aliases(value: Any, path: str, class_keys: list[str]) -> dict[str, st
         if target not in class_keys:
             raise ProfileError(_join(path, alias), f"target {target!r} is not a class")
     return aliases
+
+
+def _check_phrase_fields(audit: AuditSettings, classes: tuple[ClassSpec, ...]) -> None:
+    """Raise when ``audit.phrase_fields`` names a field no class declares (a typo would silently leave
+    the field on token coverage) or a date field (dates keep their own grounding rule)."""
+    types: dict[str, set[str]] = {}
+    for spec in classes:
+        for field_spec in spec.fields:
+            types.setdefault(field_spec.name, set()).add(field_spec.field_type)
+    for index, name in enumerate(sorted(audit.phrase_fields)):
+        if name not in types:
+            raise ProfileError(f"audit.phrase_fields[{index}]", f"no class declares a field {name!r}")
+        if types[name] & {"date", "entity_list:date"}:
+            raise ProfileError(
+                f"audit.phrase_fields[{index}]", f"{name!r} is a date field; dates keep their own rule"
+            )
 
 
 def _check_inventory_alias_targets(classes: tuple[ClassSpec, ...]) -> None:

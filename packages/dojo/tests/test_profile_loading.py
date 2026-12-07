@@ -19,6 +19,7 @@ from hypothesis import strategies as st
 
 from dojo_testkit import MAILROOM_PROFILE_PATH, mailroom_profile_mapping, minimal_profile_mapping
 from mailroom_dojo.profile import (
+    AuditSettings,
     ClassSpec,
     FieldSpec,
     FrozenMapping,
@@ -1303,12 +1304,17 @@ def test_a_replaced_profile_gets_the_hash_of_its_own_rules(mailroom_profile):
 
 
 def test_the_audit_phrase_rule_is_hashed_only_when_used(mailroom_profile):
-    """The phrase rule's keys enter the content hash only when phrase_types is set, so a profile that does
+    """The phrase rule's keys enter the content hash only when phrase_fields is set, so a profile that does
     not use the rule keeps the hash it had before the rule existed; changing the cut-off changes the hash."""
     unused = mailroom_profile_mapping()
     unused["audit"] = {"enabled": True, "token_coverage": 0.7}
     explicit_off = mailroom_profile_mapping()
-    explicit_off["audit"] = {"enabled": True, "token_coverage": 0.7, "phrase_types": [], "phrase_cutoff": 0.5}
+    explicit_off["audit"] = {
+        "enabled": True,
+        "token_coverage": 0.7,
+        "phrase_fields": [],
+        "phrase_cutoff": 0.5,
+    }
     off, off_too = load_scoring_profile(unused), load_scoring_profile(explicit_off)
     assert profile_canonical_form(off)["audit"] == {"enabled": True, "token_coverage": 0.7}
     assert off.content_hash == off_too.content_hash != mailroom_profile.content_hash
@@ -1321,13 +1327,22 @@ def test_the_audit_phrase_rule_is_hashed_only_when_used(mailroom_profile):
     ("audit", "path", "words"),
     [
         ({"phrase_cutoff": 1.5}, "audit.phrase_cutoff", ""),
-        ({"phrase_types": "name"}, "audit.phrase_types", "must be a list"),
-        ({"phrase_types": ["Name"]}, "audit.phrase_types[0]", "snake_case"),
+        ({"phrase_fields": "insurer"}, "audit.phrase_fields", "must be a list"),
+        ({"phrase_fields": ["Insurer"]}, "audit.phrase_fields[0]", "snake_case"),
+        ({"phrase_fields": ["insurerr"]}, "audit.phrase_fields[0]", "no class declares"),
+        ({"phrase_fields": ["agreement_date"]}, "audit.phrase_fields[0]", "date field"),
     ],
-    ids=["cutoff-above-one", "types-not-a-list", "type-not-an-identifier"],
+    ids=["cutoff-above-one", "fields-not-a-list", "field-not-an-identifier", "unknown-field", "date-field"],
 )
 def test_a_malformed_audit_phrase_rule_is_refused(audit, path, words):
-    """The phrase cut-off is a number in [0, 1] and the types are a list of type names."""
+    """The phrase cut-off is a number in [0, 1]; the fields are declared, non-date field names, so a typo
+    cannot silently leave a field on token coverage."""
     mapping = mailroom_profile_mapping()
     mapping["audit"].update(audit)
     _expect_error(mapping, path, words)
+
+
+def test_audit_settings_refuse_a_bare_string_of_fields():
+    """A direct caller passing one string gets an error, not a set of its characters."""
+    with pytest.raises(TypeError, match="not a string"):
+        AuditSettings(phrase_fields="insurer")

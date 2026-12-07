@@ -7,6 +7,7 @@ belongs in the score changelog, not in a client profile.
 
 from __future__ import annotations
 
+import heapq
 import re
 from collections import Counter
 from difflib import SequenceMatcher
@@ -16,6 +17,7 @@ import jellyfish
 __all__ = [
     "CONTAINMENT_STOPWORDS",
     "CORPORATE_SUFFIXES",
+    "PHRASE_CANDIDATES",
     "PHRASE_MAX_TOKENS",
     "compact_label",
     "containment_tokens",
@@ -213,17 +215,24 @@ def jaro_winkler(first: str, second: str) -> float:
 #: The longest value :func:`phrase_support` scores by near match; a longer one must be an exact phrase.
 PHRASE_MAX_TOKENS = 32
 
+#: How many runs of the document :func:`phrase_support` compares character by character: the runs
+#: sharing the most tokens with the value. Bounds the work on long documents and common words.
+PHRASE_CANDIDATES = 64
+
 
 def phrase_support(value: object, text: object) -> float:
     """Return how well ``text`` contains ``value`` as a phrase, in ``[0, 1]``.
 
     1.0 when the value's tokens (:func:`tokenize`) occur in ``text`` as one contiguous run. Otherwise the
     best difflib ratio between the value and a run of ``text``'s tokens one shorter than, as long as, or
-    one longer than the value, over runs that hold one of the value's content tokens. 0.0 when either
-    side has no tokens, and for a value longer than :data:`PHRASE_MAX_TOKENS` tokens that is not an exact
-    phrase (a bound on the work, far above any name). Unlike token coverage, the words must sit
-    together and in order, so a name with one word swapped for a word found elsewhere in the
-    document scores well below 1.
+    one longer than the value, over the :data:`PHRASE_CANDIDATES` runs that share the most tokens with
+    the value (ties go to the earlier run), counting only runs that share at least half of them. Unlike
+    token coverage, the words must sit together and in order, so a name with one word swapped for a
+    word found elsewhere in the document scores well below 1.
+
+    0.0 when either side has no tokens, when no run shares half the value's tokens, and for a value of
+    more than :data:`PHRASE_MAX_TOKENS` tokens that is not an exact phrase. The work is one pass over the
+    document's tokens per run length plus at most :data:`PHRASE_CANDIDATES` ratios.
     """
     value_tokens, text_tokens = tokenize(value), tokenize(text)
     if not value_tokens or not text_tokens:
@@ -231,22 +240,38 @@ def phrase_support(value: object, text: object) -> float:
     phrase = " ".join(value_tokens)
     if f" {phrase} " in f" {' '.join(text_tokens)} ":
         return 1.0
-    if len(value_tokens) > PHRASE_MAX_TOKENS:
-        return 0.0
-    anchors = {token for token in value_tokens if token not in CONTAINMENT_STOPWORDS} or set(value_tokens)
     size = len(value_tokens)
+    if size > PHRASE_MAX_TOKENS:
+        return 0.0
+    wanted = Counter(value_tokens)
+    slot = {token: number for number, token in enumerate(wanted)}
+    limit = [wanted[token] for token in wanted]
+    ids = [slot.get(token, -1) for token in text_tokens]
+    needed = (size + 1) // 2
+    candidates: list[tuple[int, int, int]] = []
+    for length in {max(1, size - 1), size, size + 1}:
+        if length > len(ids):
+            continue
+        held = [0] * len(limit)
+        shared = 0
+        for end, number in enumerate(ids):
+            if number >= 0:
+                held[number] += 1
+                shared += held[number] <= limit[number]
+            start = end - length + 1
+            if start > 0 and ids[start - 1] >= 0:
+                gone = ids[start - 1]
+                shared -= held[gone] <= limit[gone]
+                held[gone] -= 1
+            if start >= 0 and shared >= needed:
+                candidates.append((shared, -start, length))
+    if not candidates:
+        return 0.0
     matcher = SequenceMatcher(None, autojunk=False)
     matcher.set_seq2(phrase)
-    best, seen = 0.0, set()
-    for index, token in enumerate(text_tokens):
-        if token not in anchors:
-            continue
-        for start in range(max(0, index - size), index + 1):
-            for length in (size - 1, size, size + 1):
-                end = start + length
-                if length < 1 or end <= index or end > len(text_tokens) or (start, end) in seen:
-                    continue
-                seen.add((start, end))
-                matcher.set_seq1(" ".join(text_tokens[start:end]))
-                best = max(best, matcher.ratio())
+    best = 0.0
+    for _, negative_start, length in heapq.nlargest(PHRASE_CANDIDATES, candidates):
+        start = -negative_start
+        matcher.set_seq1(" ".join(text_tokens[start : start + length]))
+        best = max(best, matcher.ratio())
     return best

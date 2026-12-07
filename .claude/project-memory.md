@@ -5,7 +5,7 @@ off the code: the owner's standing preferences, rulings and their status, gotcha
 to find the open work. Read it at the start of any task here, alongside the knowledge wiki. It is a memory, not a source of truth: the docs, ADRs, issues and code it
 points to win, so check a line against its source before you act on it.
 
-Last updated: 2026-12-05, at `origin/main` 13ae222.
+Last updated: 2026-12-07, at `origin/main` 94be7f7.
 
 ## Goal
 
@@ -57,6 +57,7 @@ tracker (#25), and feed the results into the core entity extraction schema desig
 | A dedicated changelog under semantic versioning, an automatic release suggestion from a count of changes since the last release, and v0.0.1 as the first pre-release (owner, 2026-12-05) | Settled; ADR-0024 | `CHANGELOG.md`, `config/release/policy.json`, `scripts/suggest_release.py` |
 | Review tiers for agent work (D1 to D5, owner, 2026-12-05): a Sonnet first pass on every code PR and on docs or rule PRs over about 500 lines; `adversarial-reviewer` is the one required Opus review on every PR, fed the first pass's PASS or FAIL per checklist item with its probe (Opus spot-checks one PASS item per PR); raw agent telemetry in the project's private files, recomputable aggregates in the repository; two weeks of measuring before any alarm band; ADR-0022 for D1 and D2 | Decided; not built (rollout A1 to A6 on #70); today's rules still apply until A2 lands | PR #72, `docs/plans/2026-12-04-agent-development-loop-design.md` section 12 |
 | Field risk routing (owner, 2026-12-05): the design is approved with the staged, reviewer-minutes-first approach, and every field of the effective condensed schema counts as a key field | Settled; Part A is PR #92, Part B (the offline study) follows; any paid run needs the owner's approval | #91 on #54, `docs/plans/2026-12-05-field-risk-routing-design.md` |
+| Grounding in the Dojo audit (owner, 2026-12-07, decision card): the span-first exact rule replaces "70% of tokens anywhere": a value with a cited span must appear in that span; others need an exact or close phrase match. Fine-tuning a grounding model may train on pool and dev silver spans; calibration fits cut-offs on gold and ground truth only; held-out stays out | Document-level half built for the seven entity-name fields (`audit.phrase_fields`, cut-off 0.94, provisional); the span half waits until predictions carry evidence spans; the fine-tuned model is measured outside the repository | `config/clients/mailroom-dataset/scoring.yaml`, `docs/label-roadmap/2026-12-07/`, #52 |
 
 ## Gotchas
 

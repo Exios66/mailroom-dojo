@@ -792,3 +792,28 @@ label tier is a key of each result, not a separate row.
   `labeling_distance`, `labeling_over_correction_rate`, `labeling_verdict_kappa`; no existing
   direction changes); `default_views.json` (the roster gains `labeler`; no view changes).
   `old_metric_registry.json` is unchanged.
+
+## Intended difference: entity names are grounded as phrases (owner ruling 2026-12-07)
+
+- **The factuality audit grounds an entity name only as a phrase.** The old Dojo grounded every
+  predicted value whose content tokens were at least `audit.token_coverage` (0.7) present
+  anywhere in the document, so a long name with one word swapped for a word found elsewhere
+  was grounded. A field named in the profile's new `audit.phrase_fields` is now grounded only
+  when `phrase_support` (`normalization/text.py`: its words together and in order, or the best
+  difflib ratio over the document runs that share the most tokens with it) reaches
+  `audit.phrase_cutoff`. Every other field keeps token coverage, and dates keep their own rule.
+- The mailroom profile lists the seven entity-name fields (`entity_name`, `insured_party`,
+  `insurer`, `parties`, `recipient`, `sender`, `signatories`) at 0.94, fitted on calibration
+  ground truth by `docs/label-roadmap/2026-12-07/`. Other `name`-typed fields (`keywords`,
+  `status`, `governing_law`, undeclared keys under `unmapped_fields: heuristic`) do not move.
+- What moves: `verified_in_doc`, `true_items`, `verified_precision`, `hallucinated` and
+  `hallucination_rate` of those seven fields' audits, and so `audit_support`, when a prediction
+  neither matches the label nor appears as a phrase. Field scores do not move.
+- Parity: the differential extraction corpus pins the old Dojo, so
+  `tests/test_differential_extraction_parity.py` takes `phrase_fields` and `phrase_cutoff` out of
+  its profile variant; with them in, `score_extraction` cases move. No golden case moves.
+- A profile without `phrase_fields` hashes as before (the keys enter the canonical form only
+  when set).
+- Scoring profile `version` `2026-12-03` to `2026-12-07`; content hash
+  `afe8350d668d6289e1ac180d4b6482be5b430188e76c51811daec4d8da913199` before,
+  `c8378779dcc291479a7315169662c20ee1a1d9eec7805983c9b6ca6bde16ca47` after.
