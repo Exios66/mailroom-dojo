@@ -10,7 +10,9 @@ no real price: the price sheets here are synthetic.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
+import pickle
 import subprocess
 import sys
 from dataclasses import dataclass, replace
@@ -23,6 +25,7 @@ from hypothesis import strategies as st
 
 from dojo_testkit import REPOSITORY_ROOT
 from mailroom_common.errors import ConfigError
+from mailroom_common.hashing import hash_obj
 from mailroom_dojo.measures import load_metric_table
 from mailroom_dojo.run_layer import (
     DEFAULT_CALL_SELECTORS,
@@ -576,7 +579,9 @@ def test_rows_tied_but_for_none_against_empty_sort_the_same_whatever_their_input
     ordered = RunLayerCard(card.provenance, card.documents, rows, card.completion)
     flipped = RunLayerCard(card.provenance, card.documents, tuple(reversed(rows)), card.completion)
     assert flipped.card_hash == ordered.card_hash
-    models = [row.model for row in ordered.rows if row.metric == "llm_call_count" and row.scope == "agent_model"]
+    models = [
+        row.model for row in ordered.rows if row.metric == "llm_call_count" and row.scope == "agent_model"
+    ]
     assert models == [None, ""]
 
 
@@ -589,7 +594,9 @@ def test_a_blank_agent_or_model_scores_as_none_named(blank):
     row = card.row("llm_call_count", "agent_model", agent=None, model=MODEL)
     assert row.measure.value == 2
     card = memory_card([(A, "x", blank, 10, 10, 1.0, None), (A, "x", None, 10, 10, 1.0, None)])
-    groups = [(row.agent, row.model) for row in card.rows if row.metric == "llm_call_count" and row.scope != "run"]
+    groups = [
+        (row.agent, row.model) for row in card.rows if row.metric == "llm_call_count" and row.scope != "run"
+    ]
     assert groups == [("x", None)]
     assert card.row("llm_call_count", "agent_model", agent="x", model=None).measure.value == 2
     assert card.row("estimated_cost_usd").measure.reason == "no_price_for_model"
@@ -600,7 +607,9 @@ def test_a_class_map_value_that_is_not_a_class_name_is_refused(value):
     """Regression (D5 second review): a blank class made ``Measure`` raise, and None beside a
     class name made the sort raise ``TypeError``; each is refused, naming the document."""
     with pytest.raises(ValueError, match=f"doc_classes.*{B}"):
-        memory_card([(A, "x", MODEL, 1, 1, 1.0, None)], document_ids=[A, B], doc_classes={A: "letter", B: value})
+        memory_card(
+            [(A, "x", MODEL, 1, 1, 1.0, None)], document_ids=[A, B], doc_classes={A: "letter", B: value}
+        )
 
 
 def test_a_zero_latency_gives_no_tokens_per_second():
@@ -627,14 +636,10 @@ def test_run_level_calls_count_in_the_run_cost_but_in_no_class():
 
 def test_a_figure_missing_for_several_reasons_names_one_by_fixed_priority():
     """Regression (D5 review): reasons were joined into one string; the reason is one token, the
-    first of ``MISSING_REASON_PRIORITY`` among the calls' reasons."""
-    from mailroom_dojo.run_layer import MISSING_REASON_PRIORITY
-
+    first of ``MISSING_REASON_PRIORITY`` among the calls' reasons (an unreported count before an
+    unpriced model)."""
     card = memory_card([(A, "x", "synthetic/unpriced", 1, 1, 1.0, None), (A, "x", MODEL, None, 1, 1.0, None)])
     assert card.row("estimated_cost_usd").measure.reason == "not_reported_by_backend"
-    assert MISSING_REASON_PRIORITY.index("not_reported_by_backend") < MISSING_REASON_PRIORITY.index(
-        "no_price_for_model"
-    )
 
 
 def test_a_run_with_no_document_says_so_in_one_token():
@@ -670,7 +675,10 @@ def test_an_aggregate_too_large_for_a_float_is_missing_not_a_crash():
     run = MemoryRun(memory_header([A]), memory_events([(A, "x", MODEL, 10**8, 0, 1.0, None)] * 2))
     card = score_run_layer(run, TABLE, big)
     for metric in ("estimated_cost_usd", "cost_per_document"):
-        assert (card.row(metric).measure.value, card.row(metric).measure.reason) == (None, "price_out_of_range")
+        assert (card.row(metric).measure.value, card.row(metric).measure.reason) == (
+            None,
+            "price_out_of_range",
+        )
     slow = memory_card([(A, "x", MODEL, 1, 1, 1.7e308, None)] * 1100)
     latency = slow.row("e2e_latency_seconds").measure
     assert (latency.value, latency.reason) == (None, "value_out_of_range")
@@ -684,3 +692,28 @@ def test_token_counts_sum_exactly_before_one_conversion_to_float():
     card = memory_card([(A, "x", MODEL, big, 1, 1.0, None), (A, "x", MODEL, 1025, 1, 1.0, None)])
     assert card.row("prompt_tokens").measure.value == float(big + 1025)
     assert card.row("total_tokens").measure.value == float(big + 1 + 1025 + 1)
+
+
+def test_a_run_layer_card_cannot_be_changed_after_hashing_and_pickles(tmp_path):
+    """Regression (D5 second review, as ``test_score_run.py`` does for the scorecard): the card,
+    its provenance, rows and measures refuse assignment, so ``to_json()`` always matches
+    ``card_hash``; a pickled card reads back with the same bytes."""
+    card = card_for(tmp_path, doc_classes={A: "letter", B: "invoice"})
+    before = card.to_json()
+    for target, name in (
+        (card, "rows"),
+        (card.provenance, "price_sheet"),
+        (card.provenance, "doc_classes_hash"),
+        (card.provenance.call_selectors, "call_kinds"),
+        (card.rows[0], "metric"),
+        (card.rows[0].measure, "value"),
+        (card.completion[0], "counts"),
+    ):
+        with pytest.raises(AttributeError):
+            setattr(target, name, "tampered")
+    assert isinstance(card.provenance.price_sheet, tuple)
+    assert card.to_json() == before
+    body = json.loads(before)
+    assert body.pop("card_hash") == card.card_hash == hash_obj(body)
+    copy = pickle.loads(pickle.dumps(card))
+    assert (copy.to_json(), copy.card_hash) == (before, card.card_hash)
