@@ -49,6 +49,9 @@ is `git merge-tree` against `main` at `408949e`; #96 merged after that, as `e58e
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
+| #106 | `claude/project-thread-sjjltr` (draft; `main` at `94be7f7` merged in) | Dojo: `score_run`, a whole sealed run scored from the record into a scorecard (#48 on tracker #52) | The full gate on its final commit, then the owner's go-ahead |
+| (stacked on #106) | `claude/project-thread-6apu0j`, based on #106's head `3ed8ba3` | Dojo: the fixes for #106's CodeAnt review threads (header and seal re-checks, selectors in provenance, the accuracy interval, the score changelog) | Merges into #106's branch, then #106 lands with it |
+| #88 | `claude/project-thread-pr4xng` (`68322a1`; `main` at `80cbf1d` merged in after, in this row's commit) | Dojo: an offline intake classifier, its diagnostics and a sorter cross-check (step 6 of #79) | Its reviews and the owner's merge go-ahead (given); #100, #73, #99, #95, #89 and #98 merged in |
 | #103 | `claude/intake-balanced-weights-179653222123630` (`4000376`) | Dojo: class-balanced training weights for the intake subclass model, a per-level `class_weight` setting (follow-up on #79); model file schema v2, config schema v2 | The owner's merge go-ahead; shares `CHANGELOG.md`, the Dojo test strategy and README and this page with #101 |
 | #87 | `cursor/readme-overhaul-f3a6` (`7b96af9`) | `README.md`: what the workspace does today | Conflicts with `main` in `README.md`; carried by this refresh |
 | #86 | `cursor/bundled-signatories-f3a6` (`6e01e29`) | Prompts: read a signature on every record in a bundled filing (`config/prompts/core_v1/corporate_record/`) | Its reviews and the owner's merge go-ahead; merges cleanly |

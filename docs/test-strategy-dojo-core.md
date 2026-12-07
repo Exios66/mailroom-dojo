@@ -497,6 +497,44 @@ Mutations after the final pre-PR review of PR #89, each restored (the first thre
 | `check_for_view` refuses only a valued, labelled measure outside the trusted slice | 1 failed |
 | `label_slice` without its "no tier is `none`" branch | 1 failed |
 
+## `score_run`: a whole sealed run from the record (issue #48)
+
+`test_score_run.py` builds every run under `tmp_path` through the record package's public
+writer (`EventLog.create_run`, `open_writer().append`, `BlobStore.put`, `seal_run`), in the
+importer's shape, and scores it with the legacy stage contract v2. No model call, no network.
+
+| Claim | Test |
+|:---|:---|
+| The scorecard reproduces hand-computed numbers, per slice, never pooled | `test_scorecard_reproduces_hand_computed_numbers`: three documents, exact-match fields with one tier each; trusted 0.5 (n 3), silver 0.6667 (n 3), per-field rows, missing slices with reasons, no row holds the pooled 0.625; class rows missing ("class label tier not published") |
+| A broken document leaves every row and is counted | `test_a_broken_document_leaves_every_row_and_is_counted`: a document without its intake original fails `S0.intake_original` (integrity error); numbers equal the three-document run's; one `contract_failures` row and one `excluded_by_contract` |
+| Silver-only labels give no headline value | `test_a_silver_only_run_has_no_headline_value_and_a_silver_row`: the headline is missing with a reason; the silver row is 0.6111 |
+| Every refusal is named | `test_score_run_refuses_by_name`: unsealed, tampered byte, pruned, snapshot, manifest and contract pins, contract pinned but absent, unverified under `refuse`, placeholder schema, `check_evidence`, contract `refuse`, vocabulary missing, duplicate label content hash |
+| Only the sealed prefix is scored | `test_events_appended_after_the_seal_do_not_change_the_scorecard`: an all-wrong item event after the seal changes no byte; the reader notes one unsealed event |
+| The Dojo writes nothing to the record | `test_scoring_writes_nothing_to_the_store` (every file's path, size and sha256 unchanged) and `test_boundaries.py::test_no_module_names_a_record_write_api` (no write API named; only `runs/record_reader.py` imports `mailroom_record`), with a planted positive control |
+| One input, one byte string; every input is hashed | `test_label_order_does_not_change_the_scorecard_bytes`; `test_each_input_is_in_the_inputs_hash` (profile, metric table, snapshot, outcome selectors) |
+| A failed run-scope error rule refuses the run under either policy (#96) | `test_a_failed_run_scope_error_rule_refuses_the_run_under_either_policy` (an empty run fails `S0.run_has_documents`; mutation: the `run_errors` refusal skipped, both cases red) |
+| Every document is in exactly one bucket | `test_every_document_lands_in_exactly_one_bucket` (eight documents, one per bucket; zero buckets score 0); `test_document_counts_refuse_buckets_that_do_not_sum_to_the_run` |
+| The class-tier decision is one constant | `test_class_rows_are_computed_once_the_class_label_tier_is_set`: accuracy 0.6667, F1 0.8 on the trusted slice |
+| Accuracy carries its interval | `test_the_accuracy_row_carries_its_wilson_interval`: 2/3 over n 3, 95% Wilson [0.2076, 0.9386] |
+| A header rewritten after verification cannot reopen the run | `test_a_run_turned_into_a_service_period_after_verification_is_refused` (`UnsealedRunError`) |
+| The outcome selectors stay immutable and hashable | `test_outcome_selectors_refuse_mutable_or_non_text_values`: a list in any of the four sequences, a non-string item, a lone surrogate, a list or None scalar is a `TypeError`; `test_equivalent_outcome_selectors_share_one_inputs_hash` (reordered and repeated entries) |
+| A seal changed after verification, without its hash recomputed, is refused (a replacement whose hash is recomputed is not detected: that needs `verify_run` to return the seal it verified) | `test_a_seal_changed_after_verification_is_refused`: a head edited with the stale hash (`seal_mismatch`), not JSON or unreadable (`seal_corrupt`), removed (`seal_missing`) |
+| The accuracy interval contains the exact one | `test_the_accuracy_interval_contains_the_exact_one`: 2/6 gives [0.0967, 0.7001] around the exact [0.096769, 0.700012] |
+
+Mutations, each restored (one targeted test per row, `-n 0`): slices pooled; the prefix ignores
+the seal; integrity failures not excluded; the headline shows silver; the snapshot pin skipped;
+an unsealed run accepted; damage accepted; the profile left out of `inputs_hash`; the bucket sum
+unchecked; an unreadable output scored; class pairs read the true class; the reader writes a file
+to the store; the reader names `.put`. Each turned its test red (1 failed).
+
+Mutations after the #106 review fixes, each restored (`-k` on the named test): the status-less field
+falls back to `mixed`; the reader's header closed re-check removed; the provenance records
+`LEGACY_SELECTORS` instead of the selectors passed; accuracy drops its interval (each 1 failed); the
+selectors accept a list (4 failed). After the pre-PR review: the selectors' provenance not frozen
+(1 failed); the item check and the scalar check each removed (2 failed); the seal's own hash not
+re-checked (1 failed). On the previous commit the new interval, seal, surrogate and equivalence
+tests fail (5 failed).
+
 ## Running
 
 ```bash
