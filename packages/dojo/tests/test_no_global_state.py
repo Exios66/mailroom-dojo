@@ -52,6 +52,11 @@ IMMUTABLE_FACTORIES = {
     # A frozen dataclass of tuples and strings (mailroom_dojo.runs.outcomes.LEGACY_SELECTORS); its
     # __post_init__ refuses a list or any non-string item, so a module-level value stays immutable.
     "OutcomeSelectors",
+    # The same for mailroom_dojo.run_layer.calls.DEFAULT_CALL_SELECTORS: frozen, tuples of strings only.
+    "CallSelectors",
+    # The same for mailroom_dojo.outcome.routes.LEGACY_ROUTES: its __post_init__ refuses a value set
+    # that is not a tuple of strings.
+    "RouteSelectors",
 }
 
 

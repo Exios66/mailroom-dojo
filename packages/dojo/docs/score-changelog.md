@@ -887,3 +887,172 @@ later change would have to list again (the module docs of `mailroom_dojo.runs.sc
   document's final outcome is part of `ScorecardProvenance` (`outcome_selectors`), so two
   scorecards read with different selectors never share an `inputs_hash`; the sequences are
   recorded sorted and without repeats, so equivalent selectors share one.
+
+## Intended differences (D5 run layer, #49)
+
+`score_run_layer` is new output: no run had a run layer from the new Dojo before it, so no
+earlier score moves. The rules below differ from, or add to, the `inclusion` and `description`
+text the metric table (`measures/metrics.yaml`) carries from the old registry. The table text is left as
+it is in this change (the D5 metric table update owns it); the code follows the rules below. The
+reason is the same for each: a missing value is never silent and never a made-up number
+(`Measure`, rule 3; the design's "every number carries its sample size, its cost basis and the
+status of the labels behind it"), so a figure whose inputs are not all known is missing with
+one reason token, not a zero and not a partial sum.
+
+- **`estimated_cost_usd` is missing, not 0, when usage is missing.** The table says "0 when
+  usage is missing" (old `cost.estimate_cost`). The run layer sums each call's price only when
+  every call it covers is priced; otherwise the figure is missing with the reason
+  (`not_reported_by_backend`, `no_price_for_model`, `cached_above_input` or
+  `price_out_of_range`). A zero would read as a free run. `cost_per_document` follows the
+  same rule.
+- **`prompt_tokens` and `completion_tokens` are never partial sums.** The table says "None when
+  no observation recorded" them, so the old sum was over the calls that did. The run layer
+  reports the sum only when every call in the scope reports the count; if any one call lacks
+  it, the figure is missing (`not_reported_by_backend`). A partial sum would understate the run
+  and could not be compared across backends that report different shares of calls.
+  `total_tokens` needs both counts on every call.
+- **`error_rate` is the share of model calls not `completed`.** The table describes "serving
+  requests recorded as failed". The run layer counts a call as an error when its completion
+  class (`calls.py`, from the call's `cause` through `CallSelectors`) is `length_finish`,
+  `context_overflow` or `other_error`, so a length cut counts as an error, not a success; with
+  no call the figure is missing (`no_model_call_recorded`), not 0.0. A call that finished by
+  asking for a tool (`tool_calls`, `tool_use`, `function_call`) is `completed`; a filtered,
+  refused or failed call (`content_filter`, `refusal`, `error`) is `other_error` (the mapping
+  is in `calls.py`'s module doc).
+- **`success_rate` is the share of the run's documents the run finished.** The table describes
+  "runs completing without abort/stage failure" and says the old package never computed it. The
+  run layer computes it per run only: a document counts as a success when its final outcome is
+  `ok`, `no_extraction` or `unreadable`, and as a failure when it ended in an error or has no
+  final event; documents on `run_doc_ids` (`_run`) are not documents. With no document it is
+  missing (`no_document`).
+- **The two rates carry an exact interval.** The old figures were bare proportions. The run
+  layer attaches to `success_rate` (finished documents of n) and to every `error_rate` row (calls
+  not completed of n, per run and per (agent, model)) a two-sided 95% exact Clopper-Pearson
+  interval (`statistics.clopper_pearson_interval`, method `clopper_pearson_exact`), its bounds
+  rounded outward to 4 decimals so it contains the exact interval and the value. A proportion
+  with its n but no interval cannot say how far a small run's rate may be from the true one.
+  No other run-layer figure carries an interval in this chunk.
+- **Latency figures need a latency on every call.** The table says `e2e_p50` and `e2e_p95` are
+  "None when no request has e2e", so the old figures were over the requests that had one. The
+  run layer reports `e2e_latency_seconds` (mean), `e2e_p50`, `e2e_p95` and `tokens_per_second`
+  only when every call in the scope reports its latency (`tokens_per_second` also needs
+  `tokens_out`); otherwise each is missing (`not_reported_by_backend`). `tokens_per_second` is
+  the mean over calls of each call's `tokens_out` over its latency in seconds, where the table
+  describes `completion_tokens / e2e latency`; a call whose latency is 0, or so small that its
+  seconds round to 0, has no rate (`zero_latency`), not the table's "None when e2e ≤ 0" for the
+  figure alone.
+- **A value too large for a float is missing, never inf.** A call's rate, or a sum or mean of
+  finite values over the calls, that does not fit a float makes the figure missing:
+  `price_out_of_range` for a cost figure, `value_out_of_range` for any other. Call and token
+  counts are summed as exact integers and turned into a float once.
+- **One reason per figure.** When the calls of a figure miss values for different reasons, the
+  figure names one, the first present in `MISSING_REASON_PRIORITY` (`card.py`), never a joined
+  list, so a reason is always one token a report can count.
+
+## New (document outcomes and the archive gate's rates, D6, #50)
+
+`grade_run` is new output; no earlier score moves. It ports the sandbox archive gate's outcomes
+(`job/gate.py` at `93f298c`) and its utility weights (`autoresearch/scoring.py`
+`UtilityWeights`) from the descriptions in `docs/plans/2026-11-18-launcher-inventory.md`
+(sections 2.6 and 2.7): the old code is not in this repository and was not run, so every rule
+below is a port from that description, not a checked parity. The rules that decide its numbers:
+
+- **Per slice, never pooled.** Each document is graded once on the trusted slice (gold and
+  ground truth) and once on silver (ADR-0026); the sandbox graded one pooled label set.
+- **Rule order.** Crash (an error final event, no final event, or a route value the selectors
+  do not name), then review, then, for an archive: unscorable (fewer labelled fields on the
+  slice than `measures.outcome.min_labelled_fields`), class mismatch, below the quality bar,
+  correct. Unscorable comes before the class check so that every correct or wrong verdict rests
+  on the slice's labels; the sandbox's own order between the two was not checked.
+- **A class mismatch is a wrong archive** (owner ruling, 2026-12-07). An archived document
+  whose predicted class is not its labelled class (an unread class included) is `wrong` with
+  `classification:wrong_class`, so it counts in `wrong_archive_rate`, its Wilson upper bound,
+  `document_utility` (the wrong weight) and the counts, whether or not the class label tier is
+  published. The ruling narrows the 2026-12-06 ruling on #48 (results resting on class labels
+  stay missing until that tier is published) for the outcomes and the archive gate only;
+  `score_run`'s `accuracy` and `f1_macro` rows stay missing. So that no trusted row claims a tier
+  it lacks, while the tier is unpublished the verdict's tiers are the slice's field tiers alone,
+  the document is flagged `class_tier_unpublished` (in its dict and the report hash), and the
+  report counts the flagged wrong verdicts per slice (`wrong_class_unpublished_tier`, a body key
+  beside `not_graded`, and the method of that name, per class too; the rows themselves are
+  unchanged, so the metric table's check is unchanged). Once the tier is published (read at call
+  time through `score_run`'s seam, `mailroom_dojo.runs.score.CLASS_LABEL_TIER`, and recorded in
+  the report as `class_label_tier`) the mismatch is `wrong` on that tier's own slice, its tiers
+  naming the class label's tier, and `unscorable` with `classification:tier_off_slice` on the
+  other slice. A class match is not checked against the tier.
+
+  *Superseded rule, dated note (2026-12-07):* from the first D6 commit until this ruling, a class
+  mismatch was `unscorable` with `classification:tier_unknown` while the tier was unpublished,
+  chosen as the bucket that makes no claim; its cost was that a run's wrong-archive rate left out
+  its misclassified archives. The owner ruled that the wrong-archive rate must track them, so
+  that cause token is gone. On the synthetic whole-run fixture of `test_outcome.py` the trusted
+  wrong-archive rate moves from 1/2 (0.5) to 2/3 (0.6667), its Wilson upper bound to 0.9386 and
+  the mean utility from -0.3214 to -0.4643. No released score moves: D6 was not on `main`.
+- **A route the selectors do not name is a crash** (`mechanism:unmapped_route`), counted and
+  visible, never silently an archive or a review.
+- **Cause codes.** `mechanism:` (crashed, no final event, unmapped route), `review:` (the first
+  recorded review cause, else `unstated`), `labels:too_few_fields`,
+  `classification:tier_off_slice`,
+  `classification:wrong_class`, and for a below-bar archive `format:contract`,
+  `format:no_extraction` or `capability:below_bar` (the old `classify_extraction_failure`:
+  format against capability). The sandbox's cause precedence (`gate_causes.py`
+  `primary_cause`, mechanism first, with judge, input and per-field-type causes) is not ported:
+  the judge and per-field-type causes need the oversight events and the review cause families,
+  the follow-up chunk of #50.
+- **Review causes are a closed vocabulary.** The route selectors carry the vocabulary of cause
+  tokens (`LEGACY_ROUTES`: the 30 keys of the dictionaries package's `review_causes`, version
+  2); a recorded cause string outside it is read as `unlisted` (so `review:unlisted`), never
+  copied, and a non-string is dropped. The decision-point composite
+  `decision_point:<slot>:<cause>` is not a key there, so it reads as `unlisted` too.
+- **Utility.** Each outcome's weight is read from the registry (review -0.25, unscorable 0,
+  wrong -1, crash -1, as the inventory records `UtilityWeights`); a correct archive earns its
+  weight (1.0) times its document score. That scaling is **inferred**, not read: with weight 1
+  per correct archive, v1's counts (6, 5, 7, 7 and 5, 5, 8, 7, 25 documents each) give mean
+  utilities of -0.090 and -0.130, not the recorded -0.101 and -0.140; scaling by the score fits
+  both when the correct archives' mean scores are about 0.954 and 0.950 (both above the 0.90
+  bar), which no stored number here confirms. `judge_error -1` waits for the judge's events.
+- **Bounds.** `wrong_archive_rate`, `correct_archive_rate` and `review_rate` carry an exact
+  two-sided 95% Clopper-Pearson interval (from `clopper_pearson_upper`, rounded outward), as
+  #50 asks. `wrong_archive_upper95` stays the Wilson 95% upper bound the metric table defines
+  and the sandbox gate printed, so that number keeps its meaning; whether it should become the
+  exact bound is an owner question (a table change with its own version bump).
+- **Denominators.** Graded documents are those in a scored bucket of the scorecard (labelled,
+  verified, readable or zeroed); the rest are counted in `not_graded` by bucket.
+  `review_rate` divides by every document of the run, graded or not, as the metric table's
+  inclusion says ("every document of the pool"); a document with no final event or an unmapped
+  route counts as not reviewed, and a per-class row groups documents by labelled class, so an
+  unlabelled document counts in the run's row only. `correct_archive_rate` and
+  `document_utility` divide by the slice's graded documents and are missing only when none of
+  them has a label on the slice (a run that archived nothing still has them: 0.0, and the mean
+  weight); their `n` counts every graded document of the slice whatever its labels there (a
+  review, a crash or an unscorable archive with no label on the slice is in it); `wrong_archive_rate` and `wrong_archive_upper95` divide by the slice's scorable
+  archives (correct plus wrong) and are missing when there is none.
+- **Label status.** Each label row states the status the scorecard gave the fields it rests on
+  (their `per_field_scores` rows on the slice, combined), plus the class label's status for a
+  class verdict (`CLASS_LABEL_STATUS` of its tier, public in `mailroom_dojo.runs.score`; `mixed`,
+  a label of unknown status, while the tier is unpublished, so a row counting a class mismatch
+  never reads as cleanly `gold` or `hub`); a silver row whose labels are all interim says
+  `interim`, not `mixed`.
+  A missing row keeps the fail-closed `unverified` only when the slice has no labelled graded
+  document; when the slice has labels and only the scorable archives are missing, the two
+  wrong-archive rows state those labels' status and tiers (2026-12-08, #118 bot review). Known
+  limit, deferred: a document's status comes from its class's combined `per_field_scores` rows,
+  so a row can read `mixed` where its own documents are uniform (never cleaner than they are);
+  a per-document status needs the scorecard to carry each field's label status.
+- **Class-label basis of each row** (2026-12-07, #50 second review). The measure cannot carry it
+  (`review_rate` is a structural row with no tiers, so a labelled status there is refused), so
+  each `OutcomeRow` states it: `class_label` is `unread` when nothing in the row rests on a class
+  label (the run's `review_rate`, and a run row with no class-mismatch verdict), else the class
+  label's tier, or `unpublished` while `CLASS_LABEL_TIER` is None; every per-class row reads the
+  class label, since it groups documents by it, `review_rate` included. `wrong_class_unpublished_tier`
+  counts the row's wrong verdicts that rest on a class label of unpublished tier. A headline
+  shows the measures only, so it shows such a rate at status `mixed`; the row's fields say why.
+- **The bars live in the threshold registry.** The quality bar, the scorable-field minimum and
+  the utility weights are registry entries (`config/thresholds.yaml`, `measures.outcome.*`,
+  provisional), which replace the planned `config/clients/<client>/bars.yaml` (threshold
+  method design, decision 5: every decision number lives in one registry; #50 item 1). The
+  older plans that name `bars.yaml` carry a dated note saying so.
+- **Not reproduced here.** The design's proof (v1: 6, 5, 7, 7 and 5, 5, 8, 7, mean utility
+  -0.101 and -0.140; slice-100 r2: 40 of 55 wrong archives, 9 of 95 reviews) needs the stored
+  run folders, which are not in this repository, and the label snapshot the sandbox scored
+  them against. It is the follow-up chunk of #50; every difference it finds goes here.
