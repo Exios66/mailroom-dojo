@@ -85,7 +85,9 @@ def test_the_profile_loader_refuses_a_broken_profile(change, path):
 
 
 def test_a_profile_folder_is_checked_whole(tmp_path):
-    """A profile named unlike its file and a default with no profile are refused."""
+    """A profile named unlike its file and a default with no profile are refused, and so is a
+    default that is not a profile name (regression, D5 part 2a second review: a list or mapping
+    there escaped as a raw ``TypeError``)."""
 
     def write(name: str, data: Any) -> None:
         (tmp_path / name).write_text(yaml.safe_dump(data), encoding="utf-8")
@@ -100,6 +102,10 @@ def test_a_profile_folder_is_checked_whole(tmp_path):
     write("default.yaml", {"schema": "mailroom.backend-default/v1", "default": "openrouter"})
     with pytest.raises(ConfigError, match="names no profile"):
         load_backend_profiles(tmp_path)
+    for default in (["a"], {"a": 1}):
+        write("default.yaml", {"schema": "mailroom.backend-default/v1", "default": default})
+        with pytest.raises(ConfigError, match=r"default\.yaml\.default: must be a profile name"):
+            load_backend_profiles(tmp_path)
 
 
 def test_a_profile_keeps_what_the_launcher_will_read_and_the_folder_finds_it_by_label(tmp_path):

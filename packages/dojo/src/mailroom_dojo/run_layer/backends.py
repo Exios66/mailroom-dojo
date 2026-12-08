@@ -263,10 +263,18 @@ def load_backend_profiles(folder: str | Path) -> BackendProfiles:
     """
     root = Path(folder)
     pointer = load_yaml(root / "default.yaml")
-    if not isinstance(pointer, dict) or set(pointer) != {"schema", "default"}:
+    if not isinstance(pointer, dict):
+        raise _fail("default.yaml", "must hold exactly schema and default")
+    problem = unreadable(pointer)
+    if problem is not None:
+        raise _fail(f"default.yaml.{problem[0]}" if problem[0] else "default.yaml", problem[1])
+    if set(pointer) != {"schema", "default"}:
         raise _fail("default.yaml", "must hold exactly schema and default")
     if pointer["schema"] != BACKEND_DEFAULT_SCHEMA:
         raise _fail("default.yaml.schema", f"must be {BACKEND_DEFAULT_SCHEMA!r}")
+    default = pointer["default"]
+    if not isinstance(default, str) or not default.strip():
+        raise _fail("default.yaml.default", f"must be a profile name, got {type(default).__name__}")
     profiles: dict[str, BackendProfile] = {}
     for path in sorted(root.glob("*.yaml")):
         if path.name == "default.yaml":
@@ -275,6 +283,6 @@ def load_backend_profiles(folder: str | Path) -> BackendProfiles:
         if profile.name != path.stem:
             raise _fail(f"{path.name}.name", f"must equal the file name {path.stem!r}, got {profile.name!r}")
         profiles[profile.name] = profile
-    if pointer["default"] not in profiles:
-        raise _fail("default.yaml.default", f"names no profile here: {pointer['default']!r}")
-    return BackendProfiles(profiles=MappingProxyType(profiles), default=pointer["default"])
+    if default not in profiles:
+        raise _fail("default.yaml.default", f"names no profile here: {default!r}")
+    return BackendProfiles(profiles=MappingProxyType(profiles), default=default)
