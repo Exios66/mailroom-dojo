@@ -84,6 +84,14 @@ def test_check_prints_the_hash_and_fails_on_an_expired_toggle(
     assert "G5: toggle old expired on 2020-02-01" in capsys.readouterr().err
 
 
+def test_graph_to_an_unwritable_out_path_exits_2(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Regression (E2 review): ``--out`` into a missing folder raised a traceback."""
+    out = tmp_path / "missing" / "graph.mmd"
+    assert main(["graph", "--policy", "legacy", "--root", str(WORKSPACE_ROOT), "--out", str(out)]) == 2
+    assert "cannot write" in capsys.readouterr().err
+    assert not out.parent.exists()
+
+
 @pytest.mark.parametrize("name", ["../legacy", "legacy.yaml", "/etc/passwd", "Legacy"])
 def test_a_path_or_a_bad_name_is_refused(name: str, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["graph", "--policy", name, "--root", str(WORKSPACE_ROOT)]) == 2

@@ -9,9 +9,11 @@ toggle registry (G5 to G7) on today's date and prints the policy's hash::
     mailroom-engine graph --policy legacy [--root .] [--out graph.mmd]
     mailroom-engine check --policy legacy [--root .]
 
-Exit status: 0 done, 1 the policy does not compile or the toggle registry fails a guardrail
-(every problem is printed), 2 a bad argument or an unreadable file. ``--root`` is the workspace
-root (default: the working directory). A policy name is lower-case letters, digits and ``-``;
+Exit status: 0 done; 1 the policy does not compile (its name differs from its file's stem
+included) or the toggle registry fails a guardrail, with every problem printed; 2 a bad
+argument, a refusal at load (a policy, threshold registry or toggle registry that cannot be
+read or that its schema refuses) or an ``--out`` that cannot be written. ``--root`` is the
+workspace root (default: the working directory). A policy name is lower-case letters, digits and ``-``;
 anything else, a path included, is refused.
 """
 
@@ -83,7 +85,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "graph":
         text = to_mermaid(compiled)
         if args.out:
-            Path(args.out).write_text(text, encoding="utf-8")
+            try:
+                Path(args.out).write_text(text, encoding="utf-8")
+            except OSError as exc:
+                print(f"mailroom-engine: cannot write --out: {exc.strerror or exc}", file=sys.stderr)
+                return 2
         else:
             sys.stdout.write(text)
         return 0
