@@ -39,9 +39,14 @@ def test_the_scale_and_credits_are_the_designs():
     assert MATCHING_RIGHT_PERIOD_CREDITS == (1.0, 0.667, 0.333, 0.0)
 
 
-def test_the_credits_are_the_registered_ones():
-    """The credit list is a registered scoring number (config/thresholds.yaml), equal to the code's."""
-    assert tuple(load_registry(REGISTRY).value(CREDITS_ENTRY)) == MATCHING_RIGHT_PERIOD_CREDITS  # type: ignore[arg-type]
+def test_the_bundled_scorer_gives_the_registered_credits():
+    """The credit list is a registered scoring number (config/thresholds.yaml): the constant and the
+    bundled scorer's credit at every step distance both equal the registry entry (PR #123 review:
+    the scorer holds a copy, since a bundled plug-in is built at import and reads no config)."""
+    registered = tuple(load_registry(REGISTRY).value(CREDITS_ENTRY))  # type: ignore[arg-type]
+    assert registered == MATCHING_RIGHT_PERIOD_CREDITS
+    shortest = MATCHING_RIGHT_PERIOD_SCALE[0]
+    assert tuple(score(term, shortest) for term in MATCHING_RIGHT_PERIOD_SCALE) == registered
 
 
 @pytest.mark.parametrize("term", MATCHING_RIGHT_PERIOD_EXACT_TERMS)
