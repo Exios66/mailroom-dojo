@@ -7,9 +7,10 @@ condition over the typed fields of the handoff that reached the edge. The langua
     a number or count field against a registry id (``config/thresholds.yaml``). A numeric
     literal is never accepted (guardrail G11, design integration notes, section 2.1).
 ``{field: F, op: ==|!=, value: V}``
-    a token field against a string, or a flag field against ``true`` or ``false``.
+    a token field against a lower-case snake_case token, or a flag field against ``true`` or
+    ``false``.
 ``{field: F, op: in|not_in, values: [V, ...]}``
-    a token field against a non-empty list of distinct strings.
+    a token field against a non-empty list of distinct lower-case snake_case tokens.
 ``{field: F, op: is_null|not_null}``
     whether a nullable field is absent (``None``). Absent and zero are different values
     (HF-006).
@@ -246,8 +247,8 @@ def parse_condition(data: Any, where: str = "", depth: int = 0) -> Condition:
     if op in EQUALITY_OPS:
         _keys(data, {"field", "op", "value"}, where)
         value = data["value"]
-        if not isinstance(value, (str, bool)):
-            raise _fail("bad_value", where, "'value' is a string token or true or false")
+        if not isinstance(value, bool) and not (isinstance(value, str) and _TOKEN.fullmatch(value)):
+            raise _fail("bad_value", where, "'value' is a lower-case snake_case token or true or false")
         return Matches(field, op, value)
     if op in MEMBER_OPS:
         _keys(data, {"field", "op", "values"}, where)
@@ -255,10 +256,12 @@ def parse_condition(data: Any, where: str = "", depth: int = 0) -> Condition:
         if (
             not isinstance(values, (list, tuple))
             or not values
-            or not all(isinstance(item, str) for item in values)
+            or not all(isinstance(item, str) and _TOKEN.fullmatch(item) for item in values)
             or len(set(values)) != len(values)
         ):
-            raise _fail("bad_value", where, "'values' is a non-empty list of distinct string tokens")
+            raise _fail(
+                "bad_value", where, "'values' is a non-empty list of distinct lower-case snake_case tokens"
+            )
         return Member(field, op, tuple(values))
     _keys(data, {"field", "op"}, where)
     return IsNull(field, op)
