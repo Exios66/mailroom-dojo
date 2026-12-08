@@ -45,7 +45,8 @@ slug or limit, a model added to or removed from the priced set, a changed skip r
 model not priced, and each roster model whose status the catalogs no longer bear out (a priced
 model that left the catalog, a skip reason that changed, a missing model that came back).
 ``--roster`` needs ``--all``: the roster is checked against whole catalogs. Exit status: 0 clean
-or written, 1 drift found or a named model not priced, 2 bad input.
+or written, 1 drift found or a named model not priced, 2 bad input (a catalog nested too deeply or
+too large to read included).
 """
 
 from __future__ import annotations
@@ -440,6 +441,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             problems = drift(current, sheet, digest, args.all) + problems
     except (InputError, ConfigError, OSError, ValueError, KeyError, TypeError, AttributeError) as error:
         print(f"build_price_sheet: {error}", file=sys.stderr)
+        return 2
+    except (RecursionError, MemoryError) as error:  # a hostile catalog: bad input, never "drift"
+        print(f"build_price_sheet: an input is nested too deeply or too large ({type(error).__name__})",
+              file=sys.stderr)  # fmt: skip
         return 2
     priced = ", ".join(f"{endpoint} {count}" for endpoint, count in digest["priced"].items())
     print(f"priced: {priced}; skipped {len(digest['skipped'])}; "

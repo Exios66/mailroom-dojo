@@ -480,3 +480,18 @@ def test_check_raises_each_drift_alarm(tmp_path, capsys, change, alarm):
     capsys.readouterr()
     assert script().main(checked) == 1
     assert alarm in capsys.readouterr().out.splitlines()
+
+
+def test_a_catalog_nested_too_deeply_is_bad_input(tmp_path, capsys):
+    """Regression (D5 part 2a, second review): a catalog nested deeper than the parser's recursion
+    limit raised ``RecursionError`` out of the script (exit 1, which reads as drift). It is bad
+    input now: exit 2 with a one-line message naming the error type, nothing written."""
+    args = setup(tmp_path, ["synthetic/flat"])
+    deep = '{"data": ' + "[" * 100_000 + "]" * 100_000 + "}"
+    (tmp_path / "catalog.json").write_text(deep, encoding="utf-8")
+    capsys.readouterr()
+    for extra in ([], ["--check"]):
+        assert script().main([*args, *extra]) == 2
+        err = capsys.readouterr().err
+        assert "build_price_sheet: an input is nested too deeply or too large (RecursionError)" in err
+    assert not list((tmp_path / "prices").iterdir())
