@@ -208,8 +208,11 @@ def test_the_committed_backends_and_newest_sheet_agree():
     assert {openrouter.default_model, "deepseek/deepseek-v4-flash"} <= set(sheet.models)
     assert dict(sheet.skipped) and not set(dict(sheet.skipped)) & set(sheet.models)
     assert set(sheet.info) == set(sheet.models) and all(found.source for found in sheet.info.values())
-    assert sheet.price(openrouter.default_model, 1000, 100, None)[0] == pytest.approx(
-        (1000 * 0.085 + 100 * 0.125) / 1_000_000
+    assert openrouter.default_model is not None
+    rates = sheet.tier(openrouter.default_model, 1000)  # the sheet's own rates, never a literal
+    assert sheet.price(openrouter.default_model, 1000, 100, None) == (
+        pytest.approx((1000 * rates.input + 100 * rates.output) / sheet.per_tokens),
+        None,
     )
     assert load_price_sheet(config / "prices" / "token-prices.v1.yaml").version == 1
     assert {info.endpoint for info in sheet.info.values()} == {"chat", "decisions"}
