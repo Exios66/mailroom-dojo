@@ -33,9 +33,11 @@ BUILTIN_SCALAR_TYPES: tuple[str, ...] = (
 #: ``vocabulary``, no other field may have one, and scoring folds both sides onto it first.
 CLOSED_TYPES: tuple[str, ...] = ("label", "matching_right_period_ordinal")
 
-#: Plug-in types whose scorer can refuse a label (``UnscorableExpected``): a field of one of these
-#: types is a scalar, never an ``entity_list`` element, since one unreadable item (a ratio collar)
-#: would leave a whole list unscored. A test holds this equal to the bundled plug-ins that refuse.
+#: Bundled plug-in types whose scorer can refuse a label (``UnscorableExpected``): the loader refuses
+#: a profile field typed ``entity_list:<one of these>``, since one unreadable item (a ratio collar)
+#: would leave a whole list unscored. A code-supplied plug-in that refuses is not listed here and
+#: can still be a list element; that list is then unscorable as a whole. A test holds this equal
+#: to the bundled plug-ins that refuse.
 SCALAR_ONLY_TYPES: tuple[str, ...] = ("ratio",)
 
 #: The list type name; ``entity_list:<scalar type>`` names the element type.
