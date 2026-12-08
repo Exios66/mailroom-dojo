@@ -60,6 +60,7 @@ from mailroom_common.yamlio import load_yaml
 from mailroom_dojo.run_layer import (
     PRICE_SHEET_SCHEMA_V2,
     load_evaluated_models,
+    newest_price_sheet,
     parse_backend_profile,
     parse_price_sheet,
 )
@@ -78,7 +79,6 @@ CATALOG_SOURCES = {
         "openrouter decisions catalog",
     ),
 }
-SHEET_NAME = re.compile(r"token-prices\.v(\d+)\.yaml")
 #: A model id written into the sheet: a plain token, never free text from the catalog.
 SAFE_ID = re.compile(r"~?[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}")
 
@@ -287,14 +287,6 @@ def _one_line(item: Mapping[str, Any]) -> str:
     return text[1:-1]
 
 
-def newest_sheet(prices_dir: Path) -> tuple[int, Path | None]:
-    """The highest ``token-prices.v<N>.yaml`` version in ``prices_dir`` (0 and None when none)."""
-    found = [
-        (int(m.group(1)), path) for path in prices_dir.iterdir() if (m := SHEET_NAME.fullmatch(path.name))
-    ]
-    return max(found) if found else (0, None)
-
-
 def drift(
     current: Mapping[str, Any], fresh: Mapping[str, Any], digest: Mapping[str, Any], every: bool
 ) -> list[str]:
@@ -370,7 +362,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         named = named_models(args.backend)
         if not named and not args.all:
             raise InputError("the profile names no model; use --all")
-        number, newest = newest_sheet(args.prices_dir)
+        number, newest = newest_price_sheet(args.prices_dir)
         sheet, digest = build_sheet(catalogs, named, every=args.all, version=number + 1, checked=args.checked)
         text = render(sheet, digest, names)
         problems = roster_drift(args.roster, sheet) if args.roster is not None else []

@@ -13,7 +13,12 @@ import yaml
 
 from dojo_testkit import REPOSITORY_ROOT
 from mailroom_common.errors import ConfigError
-from mailroom_dojo.run_layer import load_backend_profiles, load_price_sheet, parse_backend_profile
+from mailroom_dojo.run_layer import (
+    load_backend_profiles,
+    load_price_sheet,
+    newest_price_sheet,
+    parse_backend_profile,
+)
 
 
 def profile_raw(name: str) -> dict[str, Any]:
@@ -164,16 +169,20 @@ def test_the_profile_loader_refuses_a_broken_deployment_default(change, path):
 
 
 def test_the_committed_backends_and_newest_sheet_agree():
-    """OpenRouter is the default and may call any priced model, not only the sandbox's 16; the v2
-    sheet prices both catalogs with each price's source, the sandbox's 16 included; each role's
-    default model is priced on the endpoint the profile routes it to, billed as that endpoint bills."""
+    """OpenRouter is the default and may call any priced model, not only the sandbox's 16; its
+    profile is priced with the newest sheet in ``config/prices/`` (a new sheet the profile does not
+    name is caught here); that sheet prices both catalogs with each price's source, the sandbox's
+    16 included; each role's default model is priced on the endpoint the profile routes it to,
+    billed as that endpoint bills."""
     config = REPOSITORY_ROOT / "config"
     backends = load_backend_profiles(config / "backends")
     assert backends.default == "openrouter"
     assert set(backends.profiles) == {"openrouter", "modal-vllm", "compose", "local"}
     openrouter = backends.profiles["openrouter"]
-    sheet = load_price_sheet(config / "prices" / "token-prices.v2.yaml")
-    assert (sheet.version, sheet.schema, sheet.checked) == (2, "mailroom.token-prices/v2", "2026-12-07")
+    number, newest = newest_price_sheet(config / "prices")
+    assert newest is not None and openrouter.price_sheet == newest.relative_to(REPOSITORY_ROOT).as_posix()
+    sheet = load_price_sheet(newest)
+    assert (sheet.version, sheet.schema) == (number, "mailroom.token-prices/v2")
     assert openrouter.api_models is None and len(openrouter.sandbox_considered) == 16
     assert set(openrouter.sandbox_considered) < set(sheet.models) and len(sheet.models) > 400
     assert {openrouter.default_model, "deepseek/deepseek-v4-flash"} <= set(sheet.models)

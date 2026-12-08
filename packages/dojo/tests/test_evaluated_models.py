@@ -17,6 +17,7 @@ from mailroom_dojo.run_layer import (
     load_backend_profiles,
     load_evaluated_models,
     load_price_sheet,
+    newest_price_sheet,
     parse_evaluated_models,
     parse_price_sheet,
 )
@@ -76,7 +77,9 @@ def test_every_committed_roster_model_is_priced_skipped_or_flagged():
     """Coverage: each evaluated or configured model has the status the newest sheet bears out, the
     roster holds chat and decision models, and each role default of the OpenRouter profile is in it."""
     evaluated = load_evaluated_models(CONFIG / "prices" / "evaluated-models.yaml")
-    prices = load_price_sheet(CONFIG / "prices" / "token-prices.v2.yaml")
+    _, newest = newest_price_sheet(CONFIG / "prices")
+    assert newest is not None
+    prices = load_price_sheet(newest)
     assert evaluated.uncovered(prices) == []
     assert {model.endpoint for model in evaluated.models.values()} == {"chat", "decisions"}
     openrouter = load_backend_profiles(CONFIG / "backends").profiles["openrouter"]

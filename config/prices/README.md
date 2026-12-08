@@ -81,4 +81,6 @@ reports cost (the spend gate reads this sheet):
    `token-prices.v<N+1>.yaml` and never overwrites), point `config/backends/openrouter.yaml`'s
    `price_sheet` at it, update each roster status the check named (a model that left becomes
    `not_in_catalog` with its last price from the previous sheet as `last_known`), and update the
-   counts in this README. Run the dojo suite; the committed-config tests read the newest sheet.
+   counts in this README. Run the dojo suite: the committed-config tests find the newest sheet
+   (`mailroom_dojo.run_layer.newest_price_sheet`), check the roster against it and fail until the
+   OpenRouter profile's `price_sheet` names it.

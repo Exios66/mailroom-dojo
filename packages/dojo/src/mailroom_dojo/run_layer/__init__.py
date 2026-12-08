@@ -64,6 +64,7 @@ from .prices import (
     PriceSheet,
     PriceTier,
     load_price_sheet,
+    newest_price_sheet,
     parse_price_sheet,
 )
 
@@ -104,6 +105,7 @@ __all__ = [
     "completion_class",
     "load_backend_profiles",
     "load_price_sheet",
+    "newest_price_sheet",
     "parse_backend_profile",
     "parse_price_sheet",
     "read_calls",

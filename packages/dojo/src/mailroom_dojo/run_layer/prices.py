@@ -86,6 +86,7 @@ __all__ = [
     "PriceSheet",
     "PriceTier",
     "load_price_sheet",
+    "newest_price_sheet",
     "parse_price_sheet",
 ]
 
@@ -459,3 +460,18 @@ def parse_price_sheet(raw: Any) -> PriceSheet:
 def load_price_sheet(path: str | Path) -> PriceSheet:
     """Read and validate the price sheet at ``path`` (strict YAML)."""
     return parse_price_sheet(load_yaml(path))
+
+
+_SHEET_NAME = re.compile(r"token-prices\.v(\d+)\.yaml")
+
+
+def newest_price_sheet(folder: str | Path) -> tuple[int, Path | None]:
+    """The highest ``token-prices.v<N>.yaml`` version in ``folder`` and its path (0 and None when
+    there is none). The price sheet script writes the next version after it and ``--check`` compares
+    against it; the committed-config tests read it and check the OpenRouter profile names it."""
+    found = [
+        (int(match.group(1)), path)
+        for path in Path(folder).iterdir()
+        if (match := _SHEET_NAME.fullmatch(path.name))
+    ]
+    return max(found) if found else (0, None)
