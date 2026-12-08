@@ -246,11 +246,56 @@ def test_pr_fills_only_this_branchs_placeholders_and_the_links_are_rebuilt(
     assert f"Mine. ([#12]({URL}/pull/12))" in text and f"A fix. ([#PR]({URL}/pull/PR))" in text
     assert text.endswith(LINKS)
     assert "already on main" in found[2].message  # fmt: skip
-    # Regression (CodeRabbit on #108): rewording main's placeholder line made it look added.
-    (repo / "CHANGELOG.md").write_text(CHANGELOG.replace("A fix.", "A better fix."), encoding="utf-8")
-    reworded = check_changelog_format(repo, policy, fix=True, pr=12, main="main")
-    assert f"A better fix. ([#PR]({URL}/pull/PR))" in (repo / "CHANGELOG.md").read_text(encoding="utf-8")
-    assert any("already on main" in f.message and not f.fixed for f in reworded)
+
+
+_OTHER = f"- **x:** Other. ([#5]({URL}/pull/5))\n"
+_FIX = f"- **ci:** A fix. ([#PR]({URL}/pull/PR))\n"
+_MINE = f"- **docs:** Mine. ([#PR]({URL}/pull/PR))\n"
+_TWO_GROUPS = CHANGELOG.replace("### Fixed\n\n", f"### Added\n\n{_OTHER}\n### Fixed\n\n")
+
+
+@pytest.mark.parametrize(
+    ("branch", "numbered", "message"),
+    [
+        pytest.param(_TWO_GROUPS.replace("A fix.", "A better fix."), [], "already on main", id="reworded"),
+        pytest.param(
+            _TWO_GROUPS.replace(_FIX, "").replace(_OTHER, _OTHER + _FIX), [], "already on main", id="moved"
+        ),
+        pytest.param(
+            _TWO_GROUPS.replace(_FIX, _MINE).replace(_OTHER, _OTHER + _FIX),
+            ["Mine."],
+            "already on main",
+            id="moved-beside-mine",
+        ),
+        pytest.param(
+            _TWO_GROUPS.replace(_FIX, _MINE + _FIX.replace("A fix.", "A better fix.")),
+            [],
+            "could not tell which this branch added",
+            id="reworded-beside-mine",
+        ),
+        pytest.param(
+            _TWO_GROUPS.replace(_OTHER, _MINE + _OTHER.replace("Other.", "Other, reworded.")),
+            ["Mine."],
+            "already on main",
+            id="numbered-line-reworded-beside-mine",
+        ),
+    ],
+)
+def test_a_placeholder_line_from_main_is_never_given_this_prs_number(
+    repo: Path, policy: Policy, branch: str, numbered: list[str], message: str
+) -> None:
+    """Regression (CodeRabbit and the pre-PR review, after #108): a line main left with #PR that
+    the branch reworded or moved looked added, so --pr N gave it this PR's number. The last case
+    is the positive control: rewording a numbered line still fills the branch's own line."""
+    commit(repo, "docs: changelog", rel="CHANGELOG.md", text=_TWO_GROUPS)
+    (repo / "CHANGELOG.md").write_text(branch, encoding="utf-8")
+    found = check_changelog_format(repo, policy, fix=True, pr=12, main="main")
+    text = (repo / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert (
+        sorted(line.split(" ([#")[0].split(":** ")[1] for line in text.splitlines() if "[#12]" in line)
+        == numbered
+    )
+    assert any(message in f.message and not f.fixed for f in found)
 
 
 def test_a_draft_line_never_lands_inside_a_fenced_example(repo: Path, policy: Policy) -> None:

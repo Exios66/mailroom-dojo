@@ -63,6 +63,7 @@ import re
 import subprocess
 import sys
 import textwrap
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -312,34 +313,62 @@ def _unreleased_span(text: str) -> tuple[int, int] | None:
     return None
 
 
-def _added_lines(root: Path, main: str) -> set[int]:
-    """0-based numbers of the lines of the working ``CHANGELOG.md`` that ``main`` does not have
-    (every line when ``main`` has no changelog yet; an unknown ``main`` is an error). A change
-    that removes one of ``main``'s placeholder lines rewords an earlier pull request's line, so
-    its added lines are left out: their placeholders are reported, never given this PR's number."""
+def _placeholder_lines(text: str) -> set[int]:
+    """0-based numbers of the lines under ``[Unreleased]`` that carry a ``#PR`` placeholder outside
+    fenced examples."""
+    span = _unreleased_span(text)
+    if span is None:
+        return set()
+    return {
+        text.count("\n", 0, m.start())
+        for m in _PLACEHOLDER.finditer(_masked(text))
+        if span[0] <= m.start() < span[1]
+    }
+
+
+def _added_lines(root: Path, main: str) -> tuple[set[int], set[int]]:
+    """Lines of the working ``CHANGELOG.md`` (0-based) that this branch added, and those it may
+    not have. Every line is added when ``main`` has no changelog yet; an unknown ``main`` is an
+    error. The diff is read whole, not hunk by hunk: an added placeholder line whose exact text
+    ``main`` lost elsewhere is ``main``'s line moved, so it is not added. When ``main`` lost a
+    placeholder line that came back reworded, the added placeholder lines are main's when they
+    are no more than main lost; when there are more, the branch's own cannot be told from the
+    reworded ones, so they all go into the second set: reported, never given this PR's number."""
     _git(root, "rev-parse", "--verify", "--quiet", f"{main}^{{commit}}")
     if not _git(root, "ls-tree", "--name-only", main, "--", str(CHANGELOG)).strip():
-        return set(range(_read(root, str(CHANGELOG)).count("\n") + 1))
+        return set(range(_read(root, str(CHANGELOG)).count("\n") + 1)), set()
+    base = _git(root, "show", f"{main}:{CHANGELOG.as_posix()}")
+    work = _read(root, str(CHANGELOG))
     out = _git(root, "diff", "--unified=0", "--no-color", main, "--", str(CHANGELOG))
+    removed: set[int] = set()
     added: set[int] = set()
-    for hunk in re.split(r"^(?=@@ )", out, flags=re.M):
-        m = re.match(r"@@ -\S+ \+(\d+)(?:,(\d+))? @@", hunk)
-        if m is None:
-            continue
-        removed = [line for line in hunk.splitlines()[1:] if line.startswith("-")]
-        if any(_PLACEHOLDER.search(line) for line in removed):
-            continue  # main's placeholder line, reworded here: an earlier pull request's
-        first, count = int(m[1]), int(m[2]) if m[2] is not None else 1
-        added.update(range(first - 1, first - 1 + count))
-    return added
+    for m in re.finditer(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", out, re.M):
+        for first, count, into in ((m[1], m[2], removed), (m[3], m[4], added)):
+            n = int(count) if count is not None else 1
+            into.update(range(int(first) - 1, int(first) - 1 + n))
+    base_lines, work_lines = base.splitlines(), work.splitlines()
+    lost = Counter(base_lines[i] for i in removed & _placeholder_lines(base) if i < len(base_lines))
+    moved: set[int] = set()
+    for i in sorted(added & _placeholder_lines(work)):
+        if i < len(work_lines) and lost[work_lines[i]] > 0:
+            lost[work_lines[i]] -= 1
+            moved.add(i)
+    rest = (added & _placeholder_lines(work)) - moved
+    reworded = sum(lost.values())
+    if not reworded:
+        return added - moved, set()
+    if len(rest) <= reworded:  # no more than main lost: every one is main's, reworded
+        return added - moved - rest, set()
+    return added - moved - rest, rest
 
 
 def check_changelog_format(
     root: Path, policy: Policy, fix: bool, pr: int | None, main: str = "origin/main"
 ) -> list[Finding]:
     """Section order, link references and ``#PR`` placeholders. ``--fix --pr N`` fills only the
-    placeholders on lines this branch added (``git diff main``): one left on ``main`` by an
-    earlier pull request is reported, never given this pull request's number."""
+    placeholders on lines this branch added (``git diff main``, read whole): one left on ``main``
+    by an earlier pull request, moved or reworded here, is reported instead; so is a line that
+    cannot be told from a reworded one (``_added_lines``)."""
     path = root / CHANGELOG
     text = original = _read(root, str(CHANGELOG))
     findings: list[Finding] = []
@@ -371,7 +400,8 @@ def check_changelog_format(
             )
         )
     if inside:
-        fill = inside & _added_lines(root, main) if fix and pr is not None else set()
+        added, unsure = _added_lines(root, main) if fix and pr is not None else (set(), set())
+        fill, unsure = inside & added, inside & unsure
         if fill:
             for n, m in reversed(holes):
                 if n in fill:
@@ -385,12 +415,21 @@ def check_changelog_format(
                     fixed=True,
                 )
             )
-        if inside - fill:
+        if unsure:
+            later.append(
+                Finding(
+                    "changelog-format",
+                    f"{len(unsure)} line(s) under [Unreleased] carry #PR beside a placeholder line "
+                    f"reworded from {main}: could not tell which this branch added",
+                    "fill each by hand: this pull request's number on the lines it added",
+                )
+            )
+        if left := inside - fill - unsure:
             from_main = fix and pr is not None
             later.append(
                 Finding(
                     "changelog-format",
-                    f"{len(inside - fill)} line(s) under [Unreleased] still carry the placeholder pull "
+                    f"{len(left)} line(s) under [Unreleased] still carry the placeholder pull "
                     "request link #PR"
                     + (f", already on {main}: an earlier pull request's" if from_main else ""),
                     "fill each by hand with the pull request that added it"
