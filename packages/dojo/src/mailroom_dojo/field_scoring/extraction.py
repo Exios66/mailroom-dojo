@@ -374,7 +374,8 @@ def score_extraction(
     profile cannot type a list of a bundled type that refuses (the loader refuses
     ``entity_list:<type>`` for the ``SCALAR_ONLY_TYPES``); a code-supplied plug-in can refuse a
     label, and a list of it is then unscorable as a whole. The audit reads an unreadable label,
-    or list item, as matching nothing.
+    or list item, as matching nothing, and a scalar label listed as unscorable matches nothing
+    whatever type the audit compares under.
 
     **Row variants** (``apply_variants=True``, for expected values that are ground
     truth; see :mod:`.row_variants`). Documented-absent fields score 1.0 when the
@@ -592,7 +593,10 @@ def score_extraction(
                     unknown_type_as=unknown_type_as,
                 )
                 continue
-            expected_value = expected.get(key)
+            # A label the scoring found unscorable (judged on every type the field can be scored
+            # as) matches nothing here either, so grounding alone decides; the audit's own type
+            # (the field's) could otherwise read it.
+            expected_value = None if key in unscorable else expected.get(key)
             audit = audit_scalar_field(
                 profile,
                 field_type,

@@ -963,26 +963,29 @@ def test_the_no_matching_right_term_is_scored_end_to_end(predicted, score):
     assert result.unscorable_label_fields == ()
 
 
+def _override_to_ratio_profile_mapping():
+    """The mapping of a profile whose ``name`` field a prediction of "n/a" switches to ``ratio``."""
+    return minimal_profile_mapping(
+        scorer_plugins=["ratio"],
+        classes=[
+            {
+                "key": "merger_agreement",
+                "status": "live",
+                "fields": {
+                    "target": "name",
+                    "consideration": {
+                        "type": "name",
+                        "predicted_value_type_override": {"tokens": ["n/a"], "type": "ratio"},
+                    },
+                },
+            }
+        ],
+    )
+
+
 def _override_to_ratio_profile():
     """A ``name`` field that a prediction of "n/a" switches to the ``ratio`` scorer."""
-    return load_scoring_profile(
-        minimal_profile_mapping(
-            scorer_plugins=["ratio"],
-            classes=[
-                {
-                    "key": "merger_agreement",
-                    "status": "live",
-                    "fields": {
-                        "target": "name",
-                        "consideration": {
-                            "type": "name",
-                            "predicted_value_type_override": {"tokens": ["n/a"], "type": "ratio"},
-                        },
-                    },
-                }
-            ],
-        )
-    )
+    return load_scoring_profile(_override_to_ratio_profile_mapping())
 
 
 @pytest.mark.parametrize("predicted", [{}, {"consideration": "n/a"}, {"consideration": "0.4"}], ids=repr)
@@ -999,6 +1002,35 @@ def test_whether_a_label_is_unscorable_does_not_depend_on_the_prediction(predict
     )
     assert result.unscorable_label_fields == ("consideration",)
     assert result.field_scores == {"target": 1.0}
+
+
+def test_the_audit_matches_nothing_against_a_label_the_scoring_found_unscorable():
+    """Regression (PR #123 review): a ``name`` field with a ``ratio`` override has a collar label
+    unscorable, yet the audit compared under ``name`` alone and marked the same collar text matched.
+    The audit now reads an unscorable label as matching nothing, so only grounding can make the
+    prediction true; a readable label still matches."""
+    mapping = _override_to_ratio_profile_mapping()
+    mapping["audit"] = {"enabled": True, "token_coverage": 0.7}
+    profile = load_scoring_profile(mapping)
+    collar = "0.40 to 0.45"
+    result = score_extraction(
+        profile,
+        "merger_agreement",
+        {"consideration": collar},
+        {"consideration": collar},
+        doc_text="the board may change its recommendation",
+    )
+    assert result.unscorable_label_fields == ("consideration",)
+    audit = result.entity_list_audit["consideration"]
+    assert (audit["matched_gt"], audit["verified_in_doc"], audit["true_items"]) == (0, 0, 0)
+    readable = score_extraction(
+        profile,
+        "merger_agreement",
+        {"consideration": "0.4"},
+        {"consideration": "0.4"},
+        doc_text="the board may change its recommendation",
+    )
+    assert readable.entity_list_audit["consideration"]["matched_gt"] == 1
 
 
 def test_an_override_type_still_scores_a_label_it_reads():
