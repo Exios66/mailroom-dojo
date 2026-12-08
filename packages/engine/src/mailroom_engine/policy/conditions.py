@@ -303,9 +303,16 @@ def _field_value(fields: Mapping[str, Any], name: str) -> Any:
 def _number(value: Any, what: str, name: str) -> float | None:
     if value is None:
         return None
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
-        raise EvaluationError(f"{what} is not a finite number", field=name, type=type(value).__name__)
-    return float(value)
+    problem = EvaluationError(f"{what} is not a finite number", field=name, type=type(value).__name__)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise problem
+    try:
+        number = float(value)  # an int past the float range raises OverflowError here
+    except OverflowError:
+        raise problem from None
+    if not math.isfinite(number):
+        raise problem
+    return number
 
 
 def _compare(left: float, op: str, right: float) -> bool:

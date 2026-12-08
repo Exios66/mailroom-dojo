@@ -133,10 +133,24 @@ def test_a_toggle_condition_reads_the_policys_toggle_state() -> None:
             float("nan"),
             "not a finite",
         ),
+        (
+            {"field": "confidence", "op": ">", "threshold": "x"},
+            {"confidence": 10**400},
+            0.5,
+            "not a finite number",
+        ),
         ({"field": "refused", "op": "==", "value": True}, {"refused": "yes"}, 0.5, "does not match"),
         ({"field": "doc_class", "op": "in", "values": ["a"]}, {"doc_class": 3}, 0.5, "non-string"),
     ],
-    ids=["missing-field", "string-number", "bool-number", "nan-threshold", "flag-type", "token-type"],
+    ids=[
+        "missing-field",
+        "string-number",
+        "bool-number",
+        "nan-threshold",
+        "huge-int",
+        "flag-type",
+        "token-type",
+    ],
 )
 def test_an_unreadable_handoff_is_an_error_never_a_route(
     when: dict[str, Any], fields: dict[str, Any], threshold: float, message: str
