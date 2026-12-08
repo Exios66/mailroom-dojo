@@ -380,17 +380,21 @@ def test_a_hostile_catalog_price_skips_that_model_and_the_rest_is_written(tmp_pa
 
 
 @pytest.mark.parametrize(
-    "newest",
-    ["models: [unclosed\n", "schema: mailroom.token-prices/v2\nmodels: [1]\n"],
+    ("newest", "message"),
+    [
+        ("models: [unclosed\n", "build_price_sheet: "),
+        ("schema: mailroom.token-prices/v2\nmodels: [1]\n", "build_price_sheet: price sheet <root>"),
+    ],
     ids=["not-yaml", "not-a-sheet"],
 )
-def test_check_against_a_broken_newest_sheet_is_bad_input(tmp_path, capsys, newest):
+def test_check_against_a_broken_newest_sheet_is_bad_input(tmp_path, capsys, newest, message):
     """Regression (D5 part 2a review): --check read the newest sheet outside its error handling, so
-    a broken sheet crashed the script; it is bad input now, exit 2."""
+    a broken sheet crashed the script; it is bad input now, exit 2, and a sheet that is YAML but
+    not a valid sheet is named by the sheet loader's own message."""
     args = setup(tmp_path, ["synthetic/flat"])
     (tmp_path / "prices" / "token-prices.v1.yaml").write_text(newest, encoding="utf-8")
     assert script().main([*args, "--check"]) == 2
-    assert "build_price_sheet: " in capsys.readouterr().err
+    assert message in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(
