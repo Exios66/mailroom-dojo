@@ -21,7 +21,8 @@ The price sheets the cost layers read (issue #49, D5) and, later, the launcher's
   catalog (`GET /api/v1/models`, 464 models: 438 priced) and the Decisions API catalog
   (`GET /api/v1/models?output_modalities=decisions`, models called through
   `/api/alpha/decisions`; 48 models: 40 priced). No id is in both (the script refuses one that
-  is). Each model carries:
+  is). The catalogs are kept outside the repository; the sheet's `source` names each with the
+  SHA-256 of the saved file. Each model carries:
   - `endpoint`: `chat` or `decisions`, and `billing`: `input_only` for a Decisions model (the
     Decisions API bills prompt tokens only: the run layer prices a decisions call on its input
     tokens alone and does not need its output count) or `input_output`;
