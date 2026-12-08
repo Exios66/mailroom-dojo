@@ -980,6 +980,16 @@ def test_grade_run_refuses_another_runs_scorecard_or_other_selectors(tmp_path):
         grade_run(run, card, BARS, table, selectors=replace(LEGACY_SELECTORS, class_key="other"))
 
 
+def test_grade_run_refuses_a_metric_table_other_than_the_scorecards(tmp_path):
+    """Regression (#118, bot review): a scorecard scored with one metric table was graded with
+    another, whose rows can check or show measures differently; the table must be the card's."""
+    run, card, table, _ = graded_run(tmp_path)
+    other = replace(card, provenance=replace(card.provenance, metric_table_hash="0" * 64))
+    with pytest.raises(ScoreRunRefused, match="metric table") as caught:
+        grade_run(run, other, BARS, table)
+    assert caught.value.code == "scorecard_table_mismatch"
+
+
 def test_outcome_imports_no_private_name_from_another_subpackage():
     """#50 second review, finding 9: the outcome package reads the scorecard's read-only mapping
     and the class label status map through their public names (``FrozenMapping``,

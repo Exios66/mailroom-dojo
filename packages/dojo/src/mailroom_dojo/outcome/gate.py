@@ -248,8 +248,12 @@ def _thaw(value: Any) -> Any:
     return value
 
 
-def _check_card(run: SealedRun, card: Scorecard, selectors: OutcomeSelectors) -> None:
+def _check_card(run: SealedRun, card: Scorecard, selectors: OutcomeSelectors, table: MetricTable) -> None:
     provenance = card.provenance
+    if provenance.metric_table_hash != table.content_hash:
+        raise ScoreRunRefused(
+            "the scorecard was scored with another metric table", code="scorecard_table_mismatch"
+        )
     if (provenance.run_hash, provenance.seal_hash) != (run.run_hash, run.seal_hash):
         raise ScoreRunRefused(
             "the scorecard was scored on another run or seal", code="scorecard_run_mismatch"
@@ -437,9 +441,10 @@ def grade_run(
     """Grade every scored document of ``run`` and build the outcome rows (see the module doc).
 
     Raises :class:`~mailroom_dojo.runs.ScoreRunRefused` (code ``scorecard_run_mismatch``) when
-    ``card`` is not this run's scorecard read with ``selectors``.
+    ``card`` is not this run's scorecard read with ``selectors``, and (code
+    ``scorecard_table_mismatch``) when ``table`` is not the metric table ``card`` was scored with.
     """
-    _check_card(run, card, selectors)
+    _check_card(run, card, selectors, table)
     class_tier = run_score.CLASS_LABEL_TIER  # read at call time: publishing the tier needs no change here
     by_doc: dict[str, list[Event]] = {}
     for event in run.events():
