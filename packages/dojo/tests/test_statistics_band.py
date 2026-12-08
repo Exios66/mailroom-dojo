@@ -202,6 +202,9 @@ def test_band_counts_rates_and_costs_match_a_hand_count():
     assert (fit.gate_passes, fit.gate_misses) == (10, 1)
     dead = fits[("letter", "dead")]
     assert (dead.basis, dead.low, dead.high, dead.reviewed, dead.n) == ("review_all", None, None, 5, 5)
+    # Reviewing every row exactly reaches a ceiling share of 1.0: only a review rate above the
+    # ceiling is a breach (suite review 2026-12-08: ``>`` to ``>=`` survived the whole suite)
+    assert (fit.ceiling_breached, dead.ceiling_breached) == (False, False)
 
 
 def test_small_subclass_pools_within_its_own_class_only():

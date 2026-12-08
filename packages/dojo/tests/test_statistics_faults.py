@@ -479,3 +479,10 @@ def test_required_samples_for_a_vanishing_risk_is_none():
     """A risk near the float minimum needs more than the search cap: None, not an overflow."""
     assert required_samples(0, risk=1e-300) is None
     assert math.isfinite(clopper_pearson_upper(0, 1_000_000))
+
+
+@pytest.mark.parametrize(("errors", "n"), [(1, 473), (2, 1000), (5, 2500)])
+def test_a_bound_equal_to_the_risk_clears_it(errors, n):
+    """The search stops at the first sample whose bound is at most the risk, so a risk equal to the
+    bound at ``n`` needs exactly ``n`` accepts (suite review 2026-12-08: ``<=`` to ``<`` survived)."""
+    assert required_samples(errors, risk=clopper_pearson_upper(errors, n)) == n
