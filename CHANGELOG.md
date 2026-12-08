@@ -36,7 +36,7 @@ Every notable change to this workspace, newest first. The format follows
   share of documents finished and the cost per document, which it also gives per class when the
   caller passes the classes. A field a backend does not report is missing with one reason,
   never zero or a partial sum, and a new backend label needs no code change.
-  ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
+  ([#119](https://github.com/Exios66/mailroom-dojo/pull/119))
 
 ### Changed
 
