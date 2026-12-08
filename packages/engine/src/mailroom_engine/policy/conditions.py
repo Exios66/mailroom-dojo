@@ -199,12 +199,12 @@ def parse_condition(data: Any, where: str = "", depth: int = 0) -> Condition:
     """Parse one condition from its file form (see the module docstring for the grammar).
 
     ``where`` is the dotted path inside the ``when`` value, used in messages. Raises
-    :class:`ValueError` with a bracketed problem token; passes a parsed condition through.
+    :class:`ValueError` with a bracketed problem token. A condition already parsed (a model
+    built in Python) is checked again through its file form, so it meets the same rules (G11
+    included) as one read from a file.
     """
-    if isinstance(
-        data, (Compare, Matches, Member, IsNull, AllOf, AnyOf, Not, ToggleOn)
-    ):  # already parsed (a model built in Python)
-        return data
+    if isinstance(data, (Compare, Matches, Member, IsNull, AllOf, AnyOf, Not, ToggleOn)):
+        return parse_condition(condition_to_data(data), where, depth)
     if depth > _MAX_DEPTH:
         raise _fail("condition_too_deep", where, f"conditions nest at most {_MAX_DEPTH} levels")
     if not isinstance(data, Mapping):

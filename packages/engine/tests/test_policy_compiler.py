@@ -33,8 +33,15 @@ from engine_testkit import (
 )
 from mailroom_common.errors import ConfigError
 from mailroom_engine.cli import main
-from mailroom_engine.policy import CompileContext, PolicyError, ToggleRegistry, compile_policy, load_policy
-from mailroom_engine.policy.conditions import HANDOFF_FIELDS, OPERATORS, FieldKind, parse_condition
+from mailroom_engine.policy import (
+    CompileContext,
+    Policy,
+    PolicyError,
+    ToggleRegistry,
+    compile_policy,
+    load_policy,
+)
+from mailroom_engine.policy.conditions import HANDOFF_FIELDS, OPERATORS, Compare, FieldKind, parse_condition
 from mailroom_engine.policy.toggles import Toggle
 
 Mutation = Callable[[dict[str, Any]], None]
@@ -277,6 +284,29 @@ def test_the_catalogs_the_context_and_the_compiled_policy_are_read_only(tmp_path
     ):
         with pytest.raises(TypeError):
             mapping["planted"] = True  # type: ignore[index]
+
+
+def test_a_condition_built_in_python_is_checked_like_one_from_a_file(tmp_path: Path) -> None:
+    """Regression (E2 review): a parsed condition passed into a ``Policy`` skipped the language's
+    checks (G11 included), and an unknown operator reached the compiler as a raw ``KeyError``.
+    ``model_validate`` now refuses it with the file's token, and a policy whose condition was
+    swapped in by ``model_copy`` (which skips validation) is refused by the compiler."""
+    data = runnable_policy()
+    data["routes"]["sort"]["rules"][0]["when"] = Compare("confidence", "~", "fitted.route.archive_cutoff")
+    with pytest.raises(ValueError, match=r"\[unknown_operator\]"):
+        Policy.model_validate(data)
+    data["routes"]["sort"]["rules"][0]["when"] = Compare("confidence", ">", 0.85)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match=r"\[bad_threshold_ref\]"):
+        Policy.model_validate(data)
+    policy = load_policy(write_policy(tmp_path, runnable_policy()))
+    sort = policy.routes["sort"]
+    swapped = sort.rules[0].model_copy(update={"when": Compare("confidence", "~", "x")})
+    tampered = policy.model_copy(
+        update={"routes": {**policy.routes, "sort": sort.model_copy(update={"rules": (swapped,)})}}
+    )
+    with pytest.raises(PolicyError) as caught:
+        compile_policy(tampered, context())
+    assert {(p.at, p.rule) for p in caught.value.problems} == {(f"{_SORT_RULE}.when", "bad_condition")}
 
 
 def test_toggle_refusals_need_the_registry(tmp_path: Path) -> None:

@@ -27,6 +27,7 @@ Its checks:
 ``missing_cause``      a rule or default into ``review_node`` names no review cause (HF-036)
 ``unknown_cause``      a cause is not in the ``review_causes`` dictionary
 ``oracle_cause``       a cause whose family may not route production documents (it reads labels)
+``bad_condition``      a condition outside the closed language (a policy built or copied in Python)
 ``unknown_field``      a condition reads a field the handoff catalog lacks
 ``bad_operator``       an operator the field's kind does not accept
 ``bad_value``          an equality value whose type does not match the field's kind
@@ -72,12 +73,12 @@ from mailroom_engine.policy.conditions import (
     ThresholdResolver,
     ToggleOn,
     check_fields,
+    condition_to_data,
     evaluate,
+    parse_condition,
     walk,
 )
-from mailroom_engine.policy.conditions import (
-    fields_read as condition_fields,
-)
+from mailroom_engine.policy.conditions import fields_read as condition_fields
 from mailroom_engine.policy.schema import END, START, Policy, Route, RouteDefault, RouteRule
 from mailroom_engine.policy.toggles import ToggleRegistry, load_toggles
 
@@ -319,6 +320,11 @@ class _Checker:
             rule_at = f"{at}.rules.{index}"
             self.target(rule_at, rule.to, rule.cause, declared)
             reached.add(rule.to)
+            try:  # a policy copied with a swapped condition skipped the schema's checks
+                parse_condition(condition_to_data(rule.when))
+            except (ValueError, TypeError, AttributeError) as error:
+                self.add(f"{rule_at}.when", "bad_condition", str(error)[:200])
+                continue
             for where, leaf in walk(rule.when):
                 self.condition(f"{rule_at}.when{('.' + where) if where else ''}", source, leaf)
         if route.default is not None:
