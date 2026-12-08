@@ -54,6 +54,9 @@ IMMUTABLE_FACTORIES = {
     "OutcomeSelectors",
     # The same for mailroom_dojo.run_layer.calls.DEFAULT_CALL_SELECTORS: frozen, tuples of strings only.
     "CallSelectors",
+    # The same for mailroom_dojo.outcome.routes.LEGACY_ROUTES: its __post_init__ refuses a value set
+    # that is not a tuple of strings.
+    "RouteSelectors",
 }
 
 
