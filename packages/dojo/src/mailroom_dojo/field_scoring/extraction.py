@@ -288,6 +288,15 @@ def _checked_field_types(
     return type_map, unknown
 
 
+def _folded_label(
+    profile: ScoringProfile, class_key: str, key: str, field_type: str, expected: object
+) -> object:
+    """The label as a field of ``field_type`` scores it: folded onto the vocabulary for a closed type."""
+    if field_type in CLOSED_TYPES and class_key:
+        return profile.canonical_label(class_key, key, expected) or expected
+    return expected
+
+
 def _reads_label(registry: FieldScorerRegistry, field_type: str, expected: object) -> bool:
     """Whether the field's scorer can read the label ``expected``, judged from the label alone.
 
@@ -358,11 +367,14 @@ def score_extraction(
     (:class:`~.scorer_registry.UnscorableExpected`), the field is listed in
     ``unscorable_label_fields`` and left out of ``field_scores`` and the mean, whether or not a
     prediction exists: a plug-in field's label is checked before the missing-prediction rule
-    (the plug-in is asked with :data:`~.scorer_registry.NO_PREDICTION`). An entity list with
-    one unreadable expected item is unscorable as a whole; a profile never makes one, since the
-    loader refuses a list of a scalar-only type (``entity_list:ratio``), so only a caller's own
-    registry and ``field_types`` can. The audit reads an unreadable label, or list item, as
-    matching nothing.
+    (the plug-in is probed with :data:`~.scorer_registry.NO_PREDICTION`; any other error the
+    probe raises means the label is readable), on the field's type and on its
+    ``predicted_value_type_override`` type alike, so the outcome never depends on the
+    prediction. An entity list with one unreadable expected item is unscorable as a whole. A
+    profile cannot type a list of a bundled type that refuses (the loader refuses
+    ``entity_list:<type>`` for the ``SCALAR_ONLY_TYPES``); a code-supplied plug-in can refuse a
+    label, and a list of it is then unscorable as a whole. The audit reads an unreadable label,
+    or list item, as matching nothing.
 
     **Row variants** (``apply_variants=True``, for expected values that are ground
     truth; see :mod:`.row_variants`). Documented-absent fields score 1.0 when the
@@ -496,6 +508,19 @@ def score_extraction(
             field_type = active.variant.field_type_overrides[key]
         field_spec = class_spec.field(key) if class_spec is not None else None
         type_override = field_spec.predicted_value_type_override if field_spec is not None else None
+        # Every type the field can be scored as judges the label, so whether it is unscorable does
+        # not depend on the prediction (which picks the override type).
+        label_types = [field_type] if type_override is None else [field_type, type_override.field_type]
+        if not all(
+            _reads_label(
+                registry, label_type, _folded_label(profile, class_key, key, label_type, expected_value)
+            )
+            for label_type in label_types
+        ):
+            # Decided before the missing-prediction branch, so a missing prediction on a label no
+            # scorer can read is unscorable too, not 0.0.
+            unscorable.append(key)
+            continue
         if type_override is not None and type_override.matches(parse_json_container(predicted.get(key))):
             field_type = type_override.field_type
         review_type = field_type
@@ -511,11 +536,6 @@ def score_extraction(
         if read_from_fallback:
             predicted_value = fallback_value
 
-        if not _reads_label(registry, field_type, expected_value):
-            # Decided before the missing-prediction branch, so a missing prediction on a label no
-            # scorer can read is unscorable too, not 0.0.
-            unscorable.append(key)
-            continue
         if predicted_value is None:
             states_no_date = (
                 field_type == "date"

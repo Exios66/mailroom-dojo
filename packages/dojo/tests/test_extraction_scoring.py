@@ -942,3 +942,53 @@ def test_a_text_only_plugin_survives_the_label_probe(mailroom_profile, shape):
         registry=registry,
     )
     assert missing.field_scores == {"vin": 0.0} and missing.unscorable_label_fields == ()
+
+
+def _override_to_ratio_profile():
+    """A ``name`` field that a prediction of "n/a" switches to the ``ratio`` scorer."""
+    return load_scoring_profile(
+        minimal_profile_mapping(
+            scorer_plugins=["ratio"],
+            classes=[
+                {
+                    "key": "merger_agreement",
+                    "status": "live",
+                    "fields": {
+                        "target": "name",
+                        "consideration": {
+                            "type": "name",
+                            "predicted_value_type_override": {"tokens": ["n/a"], "type": "ratio"},
+                        },
+                    },
+                }
+            ],
+        )
+    )
+
+
+@pytest.mark.parametrize("predicted", [{}, {"consideration": "n/a"}, {"consideration": "0.4"}], ids=repr)
+def test_whether_a_label_is_unscorable_does_not_depend_on_the_prediction(predicted):
+    """Regression (Task 2 final review, finding 4): a ``predicted_value_type_override`` switched the
+    field to ``ratio`` only when the prediction was "n/a", so the same collar label was unscorable for
+    one prediction and scored 0.0 for another. The label is judged on every type the field can be
+    scored as, so a collar label is unscorable whatever the prediction."""
+    result = score_extraction(
+        _override_to_ratio_profile(),
+        "merger_agreement",
+        {"target": "Acme Corporation", **predicted},
+        {"target": "Acme Corporation", "consideration": "0.40 to 0.45"},
+    )
+    assert result.unscorable_label_fields == ("consideration",)
+    assert result.field_scores == {"target": 1.0}
+
+
+def test_an_override_type_still_scores_a_label_it_reads():
+    """The override still applies to scoring when every type reads the label: "n/a" is scored by the
+    ratio scorer (0.0 against 0.4), a matching name by the name scorer."""
+    profile = _override_to_ratio_profile()
+    switched = score_extraction(
+        profile, "merger_agreement", {"consideration": "n/a"}, {"consideration": "0.4"}
+    )
+    assert switched.field_scores == {"consideration": 0.0} and switched.unscorable_label_fields == ()
+    plain = score_extraction(profile, "merger_agreement", {"consideration": "0.4"}, {"consideration": "0.4"})
+    assert plain.field_scores == {"consideration": 1.0}
