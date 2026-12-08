@@ -1,0 +1,69 @@
+# The evaluated-model roster (issue #49, D5): every chat and Decisions API model that
+# local-mailroom-sandbox evaluated or configured, at efb11c55dea4, and how the newest price sheet
+# covers it. Format: packages/dojo/src/mailroom_dojo/run_layer/evaluated_models.py; upkeep:
+# config/prices/README.md. A model is never dropped: one that leaves the catalog is flagged
+# not_in_catalog with its last known price. The status is checked against the sheet by the dojo
+# tests and against the live catalogs by build_price_sheet.py --check --roster.
+schema: mailroom.evaluated-models/v1
+source: local-mailroom-sandbox config/ at efb11c55dea4
+checked: '2026-12-07'
+models:
+  anthropic/claude-sonnet-5.5: {endpoint: chat, roles: [api_model, sandbox_priced, supervisor_candidate], named_in: [config/api_prices.yaml, config/autoresearch/levers.yaml, config/profiles/openrouter.yaml], named_in_count: 3, status: priced}
+  baseten/bison-1: {endpoint: decisions, roles: [decision_candidate], named_in: [config/decision_models.yaml], named_in_count: 1, status: priced}
+  baseten/elephant-1: {endpoint: decisions, roles: [decision_candidate], named_in: [config/decision_models.yaml], named_in_count: 1, status: priced}
+  baseten/groundhog-1: {endpoint: decisions, roles: [decision_candidate], named_in: [config/decision_models.yaml], named_in_count: 1, status: priced}
+  baseten/joey-1: {endpoint: decisions, roles: [decision_candidate], named_in: [config/decision_models.yaml], named_in_count: 1, status: priced}
+  baseten/mammoth-1: {endpoint: decisions, roles: [decision_candidate], named_in: [config/decision_models.yaml], named_in_count: 1, status: priced}
+  cloudflare/clef: {endpoint: decisions, roles: [decision_candidate], named_in: [config/decision_models.yaml], named_in_count: 1, status: priced}
+  cloudflare/clef-flash: {endpoint: decisions, roles: [decision_candidate], named_in: [config/decision_models.yaml], named_in_count: 1, status: priced}
+  cloudflare/clef-omni: {endpoint: decisions, roles: [decision_candidate], named_in: [config/decision_models.yaml], named_in_count: 1, status: priced}
+  deepseek/deepseek-v4-flash: {endpoint: chat, roles: [agent_route, api_model, configured, cost_model, judge, model_map, sandbox_priced], named_in: [config/api_prices.yaml, config/mailroom.taxonomy.base.yaml, config/models.yaml, config/profiles/openrouter.yaml, config/runs/examples/pipeline-hybrid.yaml], named_in_count: 5, status: priced}
+  deepseek/deepseek-v4-pro: {endpoint: chat, roles: [api_model, cost_model, model_map, sandbox_priced, supervisor_candidate], named_in: [config/api_prices.yaml, config/autoresearch/levers.yaml, config/mailroom.taxonomy.base.yaml, config/models.yaml, config/profiles/openrouter.yaml], named_in_count: 5, status: priced}
+  deepseek/deepseek-v4.1-flash-1017: {endpoint: chat, roles: [agent_route, api_model, configured, run_model, sandbox_priced, sorter_candidate, specialist_candidate], named_in: [config/api_prices.yaml, config/autoresearch/levers.yaml, config/profiles/openrouter.yaml, config/provider_pins.yaml, config/runs/ab-pipeline-correcting-judge.yaml], named_in_count: 12, status: priced}
+  google/gemini-3.8-flash: {endpoint: chat, roles: [api_model, sandbox_priced, supervisor_candidate], named_in: [config/api_prices.yaml, config/autoresearch/levers.yaml, config/profiles/openrouter.yaml], named_in_count: 3, status: priced}
+  google/gemini-4-carbon: {endpoint: chat, roles: [api_model, sandbox_priced, supervisor_candidate], named_in: [config/api_prices.yaml, config/autoresearch/levers.yaml, config/profiles/openrouter.yaml], named_in_count: 3, status: priced}
+  google/gemini-decision-1: {endpoint: decisions, roles: [decision_candidate, decision_reviewer_candidate], named_in: [config/autoresearch/levers.yaml, config/decision_models.yaml], named_in_count: 2, status: priced}
+  heygen/heygen-decision-1: {endpoint: decisions, roles: [decision_candidate], named_in: [config/decision_models.yaml], named_in_count: 1, status: priced}
+  heygen/heygen-decision-1-turbo: {endpoint: decisions, roles: [decision_candidate], named_in: [config/decision_models.yaml], named_in_count: 1, status: priced}
+  ibm-granite/granite-4.2-8b: {endpoint: chat, roles: [model_map, sandbox_priced], named_in: [config/api_prices.yaml, config/models.yaml], named_in_count: 2, status: priced}
+  jaredpalmer/kev-4b: {endpoint: decisions, roles: [decision_candidate], named_in: [config/decision_models.yaml], named_in_count: 1, status: priced}
+  liquid/d1-ultra: {endpoint: decisions, roles: [decision_candidate], named_in: [config/decision_models.yaml], named_in_count: 1, status: priced}
+  liquid/d1.2: {endpoint: decisions, roles: [decision_candidate, decision_reviewer_candidate], named_in: [config/autoresearch/levers.yaml, config/decision_models.yaml], named_in_count: 2, status: priced}
+  liquid/d1.2-ultra: {endpoint: decisions, roles: [decision_candidate], named_in: [config/decision_models.yaml], named_in_count: 1, status: priced}
+  microsoft/microsoft-decision-1: {endpoint: decisions, roles: [decision_candidate], named_in: [config/decision_models.yaml], named_in_count: 1, status: priced}
+  microsoft/microsoft-decision-1.1: {endpoint: decisions, roles: [decision_candidate], named_in: [config/decision_models.yaml], named_in_count: 1, status: priced}
+  minimax/minimax-m3: {endpoint: chat, roles: [api_model, sandbox_priced, supervisor_candidate], named_in: [config/api_prices.yaml, config/autoresearch/levers.yaml, config/profiles/openrouter.yaml], named_in_count: 3, status: priced}
+  mistralai/mistral-large-4-0: {endpoint: chat, roles: [api_model, sandbox_priced, supervisor_candidate], named_in: [config/api_prices.yaml, config/autoresearch/levers.yaml, config/profiles/openrouter.yaml], named_in_count: 3, status: priced}
+  morph/reflex: {endpoint: decisions, roles: [decision_candidate], named_in: [config/decision_models.yaml], named_in_count: 1, status: priced}
+  nace-ai/drex-max: {endpoint: decisions, roles: [decision_candidate], named_in: [config/decision_models.yaml], named_in_count: 1, status: priced}
+  nace-ai/drex-max-finance: {endpoint: decisions, roles: [decision_candidate], named_in: [config/decision_models.yaml], named_in_count: 1, status: priced}
+  nace-ai/drex-v1.5: {endpoint: decisions, roles: [decision_candidate], named_in: [config/decision_models.yaml], named_in_count: 1, status: priced}
+  nace-ai/drex-v2.0: {endpoint: decisions, roles: [decision_candidate], named_in: [config/decision_models.yaml], named_in_count: 1, status: priced}
+  openai/gpt-4o: {endpoint: chat, roles: [model_map], named_in: [config/models.yaml], named_in_count: 1, status: priced}
+  openai/gpt-6-luna: {endpoint: chat, roles: [agent_route, api_model, run_model, sandbox_priced, supervisor_candidate], named_in: [config/api_prices.yaml, config/autoresearch/levers.yaml, config/profiles/openrouter.yaml, config/runs/legacy/reviewer-calibration-luna-full.yaml, config/runs/legacy/reviewer-calibration-luna-prompt-v1.yaml], named_in_count: 13, status: priced}
+  openai/gpt-6-luna-decisions: {endpoint: decisions, roles: [api_model, decision_candidate, decision_reviewer, decision_reviewer_candidate, extraction_gate, run_model, sandbox_priced], named_in: [config/api_prices.yaml, config/autoresearch/levers.yaml, config/decision_models.yaml, config/decisions/LINEAGE.yaml, config/profiles/openrouter.yaml], named_in_count: 84, status: priced}
+  openai/gpt-6.1-sol: {endpoint: chat, roles: [api_model, sandbox_priced, supervisor_candidate], named_in: [config/api_prices.yaml, config/autoresearch/levers.yaml, config/profiles/openrouter.yaml], named_in_count: 3, status: priced}
+  openrouter/free: {endpoint: chat, roles: [configured], named_in: [config/taxonomy.overlay.yaml], named_in_count: 1, status: skipped, reason: free}
+  parallel/decisions-fast: {endpoint: decisions, roles: [decision_candidate], named_in: [config/decision_models.yaml], named_in_count: 1, status: skipped, reason: per_request_price}
+  perplexity/pplx-decider-flash-v1.2: {endpoint: decisions, roles: [decision_candidate], named_in: [config/decision_models.yaml], named_in_count: 1, status: priced}
+  'perplexity/pplx-decider-flash-v1.3:free': {endpoint: decisions, roles: [decision_candidate], named_in: [config/decision_models.yaml], named_in_count: 1, status: skipped, reason: free}
+  perplexity/pplx-decider-v1.2: {endpoint: decisions, roles: [decision_candidate, decision_reviewer_candidate], named_in: [config/autoresearch/levers.yaml, config/decision_models.yaml], named_in_count: 2, status: priced}
+  'perplexity/pplx-decider-v1.3:free': {endpoint: decisions, roles: [decision_candidate], named_in: [config/decision_models.yaml], named_in_count: 1, status: skipped, reason: free}
+  qwen/qwen-3-7b: {endpoint: chat, roles: [model_map], named_in: [config/models.yaml], named_in_count: 1, status: not_in_catalog, last_known: null}
+  qwen/qwen3.5-27b: {endpoint: chat, roles: [default_candidate, model_map, sandbox_priced, tier_route], named_in: [config/api_prices.yaml, config/models.yaml], named_in_count: 2, status: priced}
+  qwen/qwen3.5-35b-a3b: {endpoint: chat, roles: [default_candidate, model_map, sandbox_priced, tier_route], named_in: [config/api_prices.yaml, config/models.yaml], named_in_count: 2, status: priced}
+  qwen/qwen3.5-9b: {endpoint: chat, roles: [agent_route, api_model, configured, default, default_candidate, model_map, run_model, sandbox_priced], named_in: [config/api_prices.yaml, config/models.yaml, config/profiles/openrouter.yaml, config/provider_pins.yaml, config/runs/examples/pipeline-openrouter.yaml], named_in_count: 6, status: priced}
+  qwen/qwen3.7-flash: {endpoint: chat, roles: [agent_route, api_model, archive_floor, configured, cost_model, model_map, run_model, sandbox_priced], named_in: [config/api_prices.yaml, config/autoresearch/mailroom-v1/base.yaml, config/autoresearch/mailroom-v2/base.yaml, config/mailroom.taxonomy.base.yaml, config/models.yaml], named_in_count: 131, status: priced}
+  qwen/qwen3.7-plus: {endpoint: chat, roles: [agent_route, api_model, configured, run_model, sandbox_priced, supervisor_candidate], named_in: [config/api_prices.yaml, config/autoresearch/levers.yaml, config/profiles/openrouter.yaml, config/provider_pins.yaml, config/runs/ab-pipeline-correcting-judge.yaml], named_in_count: 9, status: priced}
+  qwen/qwen4-max: {endpoint: chat, roles: [api_model, sandbox_priced, supervisor_candidate], named_in: [config/api_prices.yaml, config/autoresearch/levers.yaml, config/profiles/openrouter.yaml], named_in_count: 3, status: priced}
+  respan/span-01: {endpoint: decisions, roles: [decision_candidate], named_in: [config/decision_models.yaml], named_in_count: 1, status: priced}
+  respan/span-01-lite: {endpoint: decisions, roles: [decision_candidate], named_in: [config/decision_models.yaml], named_in_count: 1, status: skipped, reason: free}
+  'respan/span-01-lite:free': {endpoint: decisions, roles: [decision_candidate], named_in: [config/decision_models.yaml], named_in_count: 1, status: skipped, reason: free}
+  respan/span-02: {endpoint: decisions, roles: [decision_candidate], named_in: [config/decision_models.yaml], named_in_count: 1, status: priced}
+  scaledown/classify-1: {endpoint: decisions, roles: [decision_candidate], named_in: [config/decision_models.yaml], named_in_count: 1, status: priced}
+  togethercomputer/tev1-4b-experimental: {endpoint: decisions, roles: [decision_candidate], named_in: [config/decision_models.yaml], named_in_count: 1, status: priced}
+  typesafe/jev-1.13: {endpoint: decisions, roles: [decision_candidate, decision_reviewer_candidate], named_in: [config/autoresearch/levers.yaml, config/decision_models.yaml], named_in_count: 2, status: priced}
+  typesafe/jev-1.14: {endpoint: decisions, roles: [decision_candidate, decision_reviewer_candidate, run_model], named_in: [config/autoresearch/levers.yaml, config/decision_models.yaml, config/decisions/LINEAGE.yaml, config/runs/rb1-r01-smoke-jev-1.14.yaml, config/runs/rb1-r13b-decision-sorter-jev-1.14-dev-look1.yaml], named_in_count: 5, status: priced}
+  upstage/solar-decide: {endpoint: decisions, roles: [decision_candidate, decision_reviewer_candidate], named_in: [config/autoresearch/levers.yaml, config/decision_models.yaml], named_in_count: 2, status: priced}
+  upstage/solar-decide-flash: {endpoint: decisions, roles: [decision_candidate], named_in: [config/decision_models.yaml], named_in_count: 1, status: priced}
+  z-ai/glm-5.3-flashx-legal: {endpoint: chat, roles: [agent_route, api_model, configured, run_model, sandbox_priced, sorter_candidate, specialist_candidate, supervisor_candidate], named_in: [config/api_prices.yaml, config/autoresearch/levers.yaml, config/profiles/openrouter.yaml, config/provider_pins.yaml, config/runs/rb1-r01-smoke-glm-5.3-flashx-legal.yaml], named_in_count: 5, status: priced}

@@ -1,0 +1,291 @@
+"""``scripts/build_price_sheet.py`` writes a valid sheet from a saved catalog and reports drift.
+
+Every input is synthetic and written under ``tmp_path``: small chat and Decisions catalogs in the
+shape of OpenRouter's ``/api/v1/models`` (prices in USD per token, as strings), a backend profile
+and an evaluated-model roster. The script reads files only.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+from functools import cache
+from pathlib import Path
+from types import ModuleType
+from typing import Any
+
+import pytest
+import yaml
+
+from dojo_testkit import PACKAGE_ROOT
+from mailroom_dojo.run_layer import load_evaluated_models, load_price_sheet
+
+SCRIPT_PATH = PACKAGE_ROOT / "scripts" / "build_price_sheet.py"
+
+
+@cache
+def script() -> ModuleType:
+    """The script, loaded by path."""
+    spec = importlib.util.spec_from_file_location("build_price_sheet", SCRIPT_PATH)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+CATALOG: dict[str, Any] = {
+    "data": [
+        {
+            "id": "synthetic/tiered",
+            "pricing": {
+                "prompt": "0.000000085",
+                "completion": "0.000000125",
+                "input_cache_read": "0.0000000765",
+                "web_search": "0.01",
+                "overrides": [{"min_prompt_tokens": 32000, "prompt": "0.0000002", "completion": "0.0000008"}],
+            },
+        },
+        {
+            "id": "synthetic/flat",
+            "canonical_slug": "synthetic/flat-20261201",
+            "context_length": 131072,
+            "top_provider": {"max_completion_tokens": 0},
+            "pricing": {"prompt": "0.000002", "completion": "0.00001"},
+        },
+        {"id": "synthetic/not-asked", "pricing": {"prompt": "1", "completion": "1"}},
+    ]
+}
+#: A Decisions API catalog: completion is always 0; one model has only a per-request price.
+DECISIONS: dict[str, Any] = {
+    "data": [
+        {
+            "id": "synthetic/decider",
+            "canonical_slug": "synthetic/decider-20261006",
+            "context_length": 1050000,
+            "top_provider": {"max_completion_tokens": 945000},
+            "pricing": {"prompt": "0.0000001", "completion": "0"},
+        },
+        {"id": "synthetic/per-call", "pricing": {"prompt": "0", "completion": "0", "request": "0.001"}},
+    ]
+}
+
+
+def setup(
+    tmp_path: Path,
+    models: list[str],
+    catalog: dict[str, Any] = CATALOG,
+    decisions: dict[str, Any] = DECISIONS,
+) -> list[str]:
+    """Write the inputs and an empty prices folder; return the script's arguments."""
+    (tmp_path / "prices").mkdir(exist_ok=True)
+    (tmp_path / "catalog.json").write_text(json.dumps(catalog), encoding="utf-8")
+    (tmp_path / "decisions.json").write_text(json.dumps(decisions), encoding="utf-8")
+    profile = {
+        "schema": "mailroom.backend-profile/v1",
+        "name": "synthetic",
+        "description": "synthetic",
+        "provider": "synthetic",
+        "base_url": None,
+        "base_url_env": None,
+        "api_key_env": None,
+        "default_model": None,
+        "judge_model": None,
+        "api_models": models,
+        "price_sheet": None,
+        "reports": {"call": [], "window": []},
+    }
+    (tmp_path / "synthetic.yaml").write_text(yaml.safe_dump(profile), encoding="utf-8")
+    return [
+        "--catalog", str(tmp_path / "catalog.json"),
+        "--backend", str(tmp_path / "synthetic.yaml"),
+        "--checked", "2026-12-07",
+        "--prices-dir", str(tmp_path / "prices"),
+        "--decisions-catalog", str(tmp_path / "decisions.json"),
+    ]  # fmt: skip
+
+
+def test_a_sheet_is_written_from_both_catalogs_with_tiers_details_and_billing(tmp_path, capsys):
+    """Per-token strings become exact per-million rates, overrides become tiers that inherit the
+    rates they leave out, each model keeps its endpoint, snapshot slug and limits (0 is null), a
+    Decisions model is billed on input only, and the result loads."""
+    args = setup(tmp_path, ["synthetic/tiered", "synthetic/flat", "synthetic/decider"])
+    assert script().main(args) == 0
+    path = tmp_path / "prices" / "token-prices.v1.yaml"
+    sheet = load_price_sheet(path)
+    tiered = sheet.models["synthetic/tiered"]
+    assert [(t.from_tokens_in, t.input, t.output, t.cached_input) for t in tiered] == [
+        (0, 0.085, 0.125, 0.0765),
+        (32000, 0.2, 0.8, 0.0765),
+    ]
+    assert set(sheet.models) == {"synthetic/tiered", "synthetic/flat", "synthetic/decider"}
+    flat, decider = sheet.info["synthetic/flat"], sheet.info["synthetic/decider"]
+    assert (flat.endpoint, flat.billing, flat.canonical_slug) == (
+        "chat",
+        "input_output",
+        "synthetic/flat-20261201",
+    )
+    assert (flat.context_length, flat.max_completion_tokens) == (131072, None)
+    assert (decider.endpoint, decider.billing, decider.max_completion_tokens) == (
+        "decisions",
+        "input_only",
+        945000,
+    )
+    assert sheet.price("synthetic/decider", 1_000_000, None, None) == (pytest.approx(0.1), None)
+    assert "not_applied: [web_search]" in path.read_text(encoding="utf-8")
+    assert "priced: chat 2, decisions 1; skipped 0; named not priced 0" in capsys.readouterr().out
+
+
+def test_a_model_in_both_catalogs_is_refused(tmp_path):
+    """An id the chat and the Decisions catalog both list has no single endpoint: bad input, exit 2."""
+    both = {"data": [*DECISIONS["data"], CATALOG["data"][1]]}
+    assert script().main([*setup(tmp_path, ["synthetic/flat"], decisions=both), "--all"]) == 2
+    assert not list((tmp_path / "prices").iterdir())
+
+
+def test_a_model_in_neither_source_writes_nothing(tmp_path, capsys):
+    """A named model neither catalog lists is never written unpriced."""
+    assert script().main(setup(tmp_path, ["synthetic/flat", "synthetic/unknown"])) == 1
+    assert not list((tmp_path / "prices").iterdir())
+    assert "synthetic/unknown" in capsys.readouterr().out
+
+
+def test_a_released_sheet_is_never_overwritten_and_the_next_version_is_new(tmp_path):
+    """A second run writes v2 beside v1; an explicit --out onto an existing sheet is refused."""
+    args = setup(tmp_path, ["synthetic/flat"])
+    assert script().main(args) == 0
+    assert script().main(args) == 0
+    assert load_price_sheet(tmp_path / "prices" / "token-prices.v2.yaml").version == 2
+    v1 = tmp_path / "prices" / "token-prices.v1.yaml"
+    before = v1.read_bytes()
+    assert script().main([*args, "--out", str(v1)]) == 2
+    assert v1.read_bytes() == before
+
+
+def test_check_reports_a_drifted_rate_and_writes_nothing(tmp_path, capsys):
+    """--check is clean against the sheet it built, and names a model whose catalog price or
+    snapshot slug moved."""
+    args = setup(tmp_path, ["synthetic/tiered", "synthetic/flat"])
+    assert script().main(args) == 0
+    assert script().main([*args, "--check"]) == 0
+    moved = json.loads(json.dumps(CATALOG))
+    moved["data"][1]["pricing"]["prompt"] = "0.000003"
+    setup(tmp_path, ["synthetic/tiered", "synthetic/flat"], moved)
+    capsys.readouterr()
+    assert script().main([*args, "--check"]) == 1
+    out = capsys.readouterr().out
+    assert "drift: synthetic/flat: tiers" in out and "1 drift(s)" in out
+    moved["data"][1]["pricing"]["prompt"] = CATALOG["data"][1]["pricing"]["prompt"]
+    moved["data"][1]["canonical_slug"] = "synthetic/flat-20270101"
+    setup(tmp_path, ["synthetic/tiered", "synthetic/flat"], moved)
+    assert script().main([*args, "--check"]) == 1
+    assert "drift: synthetic/flat: canonical_slug" in capsys.readouterr().out
+    assert [p.name for p in (tmp_path / "prices").iterdir()] == ["token-prices.v1.yaml"]
+
+
+#: A catalog with one model per skip reason, an id that is not a plain token, and a priced model.
+EVERY: dict[str, Any] = {
+    "data": [
+        *CATALOG["data"],
+        {"id": "synthetic/free:free", "pricing": {"prompt": "0", "completion": "0"}},
+        {"id": "synthetic/router", "pricing": {"prompt": "-1", "completion": "-1"}},
+        {
+            "id": "synthetic/night-rate",
+            "pricing": {
+                "prompt": "0.000001",
+                "completion": "0.000002",
+                "overrides": [
+                    {"utc_start": 0, "utc_end": 600, "prompt": "0.0000005", "completion": "0.000001"}
+                ],
+            },
+        },
+        {"id": "synthetic/odd", "pricing": {"prompt": "abc", "completion": "0.1"}},
+        {"id": "bad id; with text", "pricing": {"prompt": "0.000001", "completion": "0.000001"}},
+        {"id": "~synthetic/flat-latest", "pricing": {"prompt": "0.000002", "completion": "0.00001"}},
+    ]
+}
+
+
+def test_all_prices_every_catalog_model_and_skips_the_rest_with_a_reason(tmp_path, capsys):
+    """--all prices every model of both catalogs with a token price (aliases too), lists each other
+    model under skipped with its reason, and never writes an unsafe id."""
+    args = setup(tmp_path, ["synthetic/flat"], EVERY)
+    assert script().main([*args, "--all"]) == 0
+    path = tmp_path / "prices" / "token-prices.v1.yaml"
+    sheet = load_price_sheet(path)
+    assert set(sheet.models) == {
+        "synthetic/tiered",
+        "synthetic/flat",
+        "synthetic/not-asked",
+        "~synthetic/flat-latest",
+        "synthetic/decider",
+    }
+    assert dict(sheet.skipped) == {
+        "synthetic/free:free": "free",
+        "synthetic/router": "variable_price",
+        "synthetic/night-rate": "time_of_day_pricing",
+        "synthetic/odd": "unreadable_price",
+        "synthetic/per-call": "per_request_price",
+    }
+    assert "bad id" not in path.read_text(encoding="utf-8")
+    assert "unsafe ids 1" in capsys.readouterr().out
+
+
+def test_check_all_reports_models_added_and_removed(tmp_path, capsys):
+    """--check --all is clean on the sheet it built and names a model added to or gone from the catalog."""
+    args = [*setup(tmp_path, ["synthetic/flat"], EVERY), "--all"]
+    assert script().main(args) == 0
+    assert script().main([*args, "--check"]) == 0
+    changed = json.loads(json.dumps(EVERY))
+    changed["data"] = [row for row in changed["data"] if row["id"] != "synthetic/not-asked"]
+    changed["data"].append(
+        {"id": "synthetic/new", "pricing": {"prompt": "0.000001", "completion": "0.000001"}}
+    )
+    setup(tmp_path, ["synthetic/flat"], changed)
+    capsys.readouterr()
+    assert script().main([*args, "--check"]) == 1
+    out = capsys.readouterr().out
+    assert "drift: synthetic/new: added" in out and "drift: synthetic/not-asked: removed" in out
+
+
+@pytest.mark.parametrize(
+    "pricing",
+    [{"prompt": "abc", "completion": "0"}, {"prompt": "-0.1", "completion": "0"}, {"completion": "0.1"}],
+    ids=["not-a-number", "negative", "no-prompt"],
+)
+def test_a_named_model_with_a_broken_price_writes_nothing(tmp_path, pricing):
+    """A named model whose catalog price is unreadable, negative or absent is not priced: exit 1,
+    nothing written."""
+    catalog = {"data": [{"id": "synthetic/flat", "pricing": pricing}]}
+    assert script().main(setup(tmp_path, ["synthetic/flat"], catalog)) == 1
+    assert not list((tmp_path / "prices").iterdir())
+
+
+def test_check_reports_a_roster_model_that_left_the_catalog(tmp_path, capsys):
+    """--check --roster is clean while each roster status holds, and exits 1 naming a priced roster
+    model the catalogs no longer list (it must be flagged not_in_catalog, never dropped)."""
+    args = [*setup(tmp_path, ["synthetic/flat"]), "--all"]
+    assert script().main(args) == 0
+    roster = {
+        "schema": "mailroom.evaluated-models/v1",
+        "source": "synthetic",
+        "checked": "2026-12-07",
+        "models": {
+            model: {
+                "endpoint": endpoint,
+                "roles": ["api_model"],
+                "named_in": ["config/a.yaml"],
+                "named_in_count": 1,
+                "status": "priced",
+            }
+            for model, endpoint in (("synthetic/flat", "chat"), ("synthetic/decider", "decisions"))
+        },
+    }
+    (tmp_path / "roster.yaml").write_text(yaml.safe_dump(roster), encoding="utf-8")
+    load_evaluated_models(tmp_path / "roster.yaml")
+    checked = [*args, "--check", "--roster", str(tmp_path / "roster.yaml")]
+    assert script().main(checked) == 0
+    setup(tmp_path, ["synthetic/flat"], decisions={"data": DECISIONS["data"][1:]})
+    capsys.readouterr()
+    assert script().main(checked) == 1
+    out = capsys.readouterr().out
+    assert "drift: synthetic/decider: roster says priced, the catalogs say not_in_catalog" in out

@@ -1,0 +1,278 @@
+"""Backend profiles: which serving figures each launch path reports, read from configuration.
+
+Issue #49 (D5). A backend profile (``config/backends/<name>.yaml``) names a launch path's provider,
+base URL, the *name* of its key variable, its models and price sheet, and, under ``reports``, the
+serving payload keys (``config/contracts/serving-payload.v1.yaml``) its events carry. The run layer
+reads only ``name`` and ``reports``: a figure whose key a profile does not list is missing with
+``not_applicable_to_backend``; one it lists that a call lacks is ``not_reported_by_backend``.
+``config/backends/default.yaml`` names the default backend (``openrouter``) for the launcher.
+``endpoints`` and ``role_models`` are the deployment defaults the launcher reads: each role names
+its model and endpoint (a Decisions API role is billed on input tokens only), and ``default`` and
+``judge`` must agree with ``default_model`` and ``judge_model``. The Dojo never falls back to the
+default backend: a run whose header names a backend with no profile is scored as "backend not stated".
+
+Format (unknown keys are refused, naming the path)::
+
+    schema: mailroom.backend-profile/v1
+    name: openrouter               # the run header's backend label; the file is <name>.yaml
+    description: ...
+    provider: openrouter
+    base_url: https://...          # or null
+    base_url_env: OPENROUTER_BASE_URL   # a variable name, or null
+    api_key_env: OPENROUTER_API_KEY     # a variable name, or null; never a key
+    default_model: ...             # or null
+    judge_model: ...               # or null
+    api_models: [...]              # the models a run may call; null: any model the price sheet prices
+    sandbox_considered: [...]      # optional, informational only: models the sandbox evaluated
+    endpoints:                     # optional: the API paths a run calls, and how each is billed
+      chat: {path: /api/v1/chat/completions, billing: input_output}
+      decisions: {path: /api/alpha/decisions, billing: input_only}
+    role_models:                   # optional: the model each role runs by default, and where from
+      decision_reviewer: {model: ..., endpoint: decisions, source: ..., candidates: [...]}
+    price_sheet: config/prices/token-prices.v2.yaml   # or null
+    reports:
+      call: [ttft_ms, ...]         # payload keys of the contract's call entries
+      window: [...]                # payload keys of the contract's window entries
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from pathlib import Path
+from types import MappingProxyType
+from typing import Any
+
+from mailroom_common.errors import ConfigError
+from mailroom_common.hashing import hash_obj
+from mailroom_common.yamlio import load_yaml
+
+from .prices import BILLINGS, ENDPOINTS
+
+__all__ = [
+    "BACKEND_DEFAULT_SCHEMA",
+    "BACKEND_PROFILE_SCHEMA",
+    "BackendEndpoint",
+    "BackendProfile",
+    "BackendProfiles",
+    "load_backend_profiles",
+    "parse_backend_profile",
+    "RoleModel",
+]
+
+BACKEND_PROFILE_SCHEMA = "mailroom.backend-profile/v1"
+BACKEND_DEFAULT_SCHEMA = "mailroom.backend-default/v1"
+_KEYS = frozenset(
+    {
+        "schema",
+        "name",
+        "description",
+        "provider",
+        "base_url",
+        "base_url_env",
+        "api_key_env",
+        "default_model",
+        "judge_model",
+        "api_models",
+        "price_sheet",
+        "reports",
+    }
+)
+_OPTIONAL_KEYS = frozenset({"sandbox_considered", "endpoints", "role_models"})
+_REPORT_KINDS = ("call", "window")
+_ENDPOINT_KEYS = frozenset({"path", "billing"})
+_ROLE_KEYS = frozenset({"model", "endpoint", "source"})
+_ROLE_OPTIONAL_KEYS = frozenset({"candidates", "questions"})
+_ENV_NAME = re.compile(r"[A-Z][A-Z0-9_]*")
+
+
+def _fail(path: str, message: str) -> ConfigError:
+    return ConfigError(f"backend profile {path}: {message}", path=path)
+
+
+@dataclass(frozen=True)
+class BackendEndpoint:
+    """One API path a backend serves and how its calls are billed (:data:`~.prices.BILLINGS`)."""
+
+    path: str
+    billing: str
+
+
+@dataclass(frozen=True)
+class RoleModel:
+    """The model a role runs by default, through which endpoint, and where that default comes from."""
+
+    model: str
+    endpoint: str
+    source: str
+    candidates: tuple[str, ...] = ()
+    questions: str | None = None
+
+
+@dataclass(frozen=True)
+class BackendProfile:
+    """One backend's profile; the run layer reads ``name`` and ``reports`` (see the module doc)."""
+
+    name: str
+    provider: str
+    default_model: str | None
+    #: None: any model the backend's price sheet prices (OpenRouter); else the closed list.
+    api_models: tuple[str, ...] | None
+    reports: Mapping[str, frozenset[str]]
+    content_hash: str
+    #: Informational only: the models the sandbox evaluated on this backend; never a limit.
+    sandbox_considered: tuple[str, ...] = ()
+    #: The API paths a run calls, by endpoint (:data:`~.prices.ENDPOINTS`); empty when not stated.
+    endpoints: Mapping[str, BackendEndpoint] = field(default_factory=lambda: MappingProxyType({}))
+    #: The default model of each role; empty when not stated.
+    role_models: Mapping[str, RoleModel] = field(default_factory=lambda: MappingProxyType({}))
+
+    def reports_key(self, section: str, key: str) -> bool:
+        """Whether this backend writes payload ``key`` on its ``call`` or ``window`` events."""
+        return key in self.reports.get(section, frozenset())
+
+
+def _text(raw: Mapping[str, Any], key: str, where: str, *, nullable: bool) -> str | None:
+    value = raw[key]
+    if value is None and nullable:
+        return None
+    if not isinstance(value, str) or not value.strip():
+        raise _fail(f"{where}.{key}", f"must be a non-empty string{' or null' if nullable else ''}")
+    return value
+
+
+def _names(value: Any, where: str) -> tuple[str, ...]:
+    if not isinstance(value, list) or not all(isinstance(item, str) and item for item in value):
+        raise _fail(where, "must be a list of non-empty strings")
+    if len(set(value)) != len(value):
+        raise _fail(where, "names an entry twice")
+    return tuple(value)
+
+
+def parse_backend_profile(raw: Any, *, where: str = "<profile>") -> BackendProfile:
+    """Validate one parsed profile (see the module doc); ``ConfigError`` names the bad path."""
+    if not isinstance(raw, dict):
+        raise _fail(where, "must be a mapping")
+    unknown = sorted(set(raw) - _KEYS - _OPTIONAL_KEYS)
+    missing = sorted(_KEYS - set(raw))
+    if unknown or missing:
+        raise _fail(where, f"unknown keys {unknown}, missing keys {missing}")
+    if raw["schema"] != BACKEND_PROFILE_SCHEMA:
+        raise _fail(f"{where}.schema", f"must be {BACKEND_PROFILE_SCHEMA!r}, got {raw['schema']!r}")
+    for key in ("base_url_env", "api_key_env"):
+        value = _text(raw, key, where, nullable=True)
+        if value is not None and not _ENV_NAME.fullmatch(value):
+            raise _fail(
+                f"{where}.{key}", "must name an environment variable (A-Z, 0-9, _), never hold a value"
+            )
+    for key in ("description", "base_url", "judge_model", "price_sheet"):
+        _text(raw, key, where, nullable=key != "description")
+    reports = raw["reports"]
+    if not isinstance(reports, dict) or set(reports) != set(_REPORT_KINDS):
+        raise _fail(f"{where}.reports", f"must hold exactly {list(_REPORT_KINDS)}")
+    name = _text(raw, "name", where, nullable=False)
+    provider = _text(raw, "provider", where, nullable=False)
+    assert name is not None and provider is not None  # not nullable
+    endpoints = _endpoints(raw.get("endpoints", {}), f"{where}.endpoints")
+    role_models = _role_models(raw.get("role_models", {}), endpoints, f"{where}.role_models")
+    for role, key in (("default", "default_model"), ("judge", "judge_model")):
+        if role in role_models and role_models[role].model != raw[key]:
+            raise _fail(f"{where}.role_models.{role}.model", f"must equal {key} {raw[key]!r}")
+    return BackendProfile(
+        endpoints=MappingProxyType(endpoints),
+        role_models=MappingProxyType(role_models),
+        name=name,
+        provider=provider,
+        default_model=_text(raw, "default_model", where, nullable=True),
+        api_models=None if raw["api_models"] is None else _names(raw["api_models"], f"{where}.api_models"),
+        sandbox_considered=_names(raw.get("sandbox_considered", []), f"{where}.sandbox_considered"),
+        reports=MappingProxyType(
+            {kind: frozenset(_names(reports[kind], f"{where}.reports.{kind}")) for kind in _REPORT_KINDS}
+        ),
+        content_hash=hash_obj(raw),
+    )
+
+
+def _exact(value: Any, keys: frozenset[str], optional: frozenset[str], where: str) -> dict[str, Any]:
+    if not isinstance(value, dict) or not keys <= set(value) <= keys | optional:
+        raise _fail(where, f"must hold {sorted(keys)}, optionally {sorted(optional)}")
+    return value
+
+
+def _endpoints(value: Any, where: str) -> dict[str, BackendEndpoint]:
+    if not isinstance(value, dict) or not set(value) <= set(ENDPOINTS):
+        raise _fail(where, f"must be a mapping keyed by {list(ENDPOINTS)}")
+    found = {}
+    for name, spec in value.items():
+        spec = _exact(spec, _ENDPOINT_KEYS, frozenset(), f"{where}.{name}")
+        path = _text(spec, "path", f"{where}.{name}", nullable=False)
+        if spec["billing"] not in BILLINGS:
+            raise _fail(
+                f"{where}.{name}.billing", f"must be one of {list(BILLINGS)}, got {spec['billing']!r}"
+            )
+        assert path is not None  # not nullable
+        found[name] = BackendEndpoint(path=path, billing=spec["billing"])
+    return found
+
+
+def _role_models(value: Any, endpoints: Mapping[str, BackendEndpoint], where: str) -> dict[str, RoleModel]:
+    if not isinstance(value, dict) or not all(isinstance(role, str) and role for role in value):
+        raise _fail(where, "must be a mapping keyed by role")
+    found = {}
+    for role, spec in value.items():
+        at = f"{where}.{role}"
+        spec = _exact(spec, _ROLE_KEYS, _ROLE_OPTIONAL_KEYS, at)
+        if spec["endpoint"] not in endpoints:
+            raise _fail(f"{at}.endpoint", f"must name one of this profile's endpoints {sorted(endpoints)}")
+        model, source = _text(spec, "model", at, nullable=False), _text(spec, "source", at, nullable=False)
+        assert model is not None and source is not None  # not nullable
+        found[role] = RoleModel(
+            model=model,
+            endpoint=spec["endpoint"],
+            source=source,
+            candidates=_names(spec.get("candidates", []), f"{at}.candidates"),
+            questions=_text(spec, "questions", at, nullable=False) if "questions" in spec else None,
+        )
+    return found
+
+
+@dataclass(frozen=True)
+class BackendProfiles:
+    """Every profile of a backends folder, by name, and the default the launcher uses."""
+
+    profiles: Mapping[str, BackendProfile]
+    default: str
+
+    def get(self, label: str) -> BackendProfile | None:
+        """The profile for a run header's backend label; None when no profile has that name."""
+        return self.profiles.get(label)
+
+    def provenance(self) -> dict[str, str]:
+        """Each profile's content hash, by name, for a card's provenance."""
+        return {name: self.profiles[name].content_hash for name in sorted(self.profiles)}
+
+
+def load_backend_profiles(folder: str | Path) -> BackendProfiles:
+    """Read ``default.yaml`` and every other ``*.yaml`` profile in ``folder``.
+
+    A profile's ``name`` must equal its file name, and ``default.yaml`` must name a profile that
+    exists; ``ConfigError`` otherwise.
+    """
+    root = Path(folder)
+    pointer = load_yaml(root / "default.yaml")
+    if not isinstance(pointer, dict) or set(pointer) != {"schema", "default"}:
+        raise _fail("default.yaml", "must hold exactly schema and default")
+    if pointer["schema"] != BACKEND_DEFAULT_SCHEMA:
+        raise _fail("default.yaml.schema", f"must be {BACKEND_DEFAULT_SCHEMA!r}")
+    profiles: dict[str, BackendProfile] = {}
+    for path in sorted(root.glob("*.yaml")):
+        if path.name == "default.yaml":
+            continue
+        profile = parse_backend_profile(load_yaml(path), where=path.name)
+        if profile.name != path.stem:
+            raise _fail(f"{path.name}.name", f"must equal the file name {path.stem!r}, got {profile.name!r}")
+        profiles[profile.name] = profile
+    if pointer["default"] not in profiles:
+        raise _fail("default.yaml.default", f"names no profile here: {pointer['default']!r}")
+    return BackendProfiles(profiles=MappingProxyType(profiles), default=pointer["default"])

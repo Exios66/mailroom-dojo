@@ -1,0 +1,6 @@
+# Which backend profile a run uses when its run spec names none: OpenRouter (owner, 2026-12-07).
+# Read by the launcher when it builds a run spec (project 6). The Dojo never reads this pointer:
+# it scores a run by the backend label its run header records, and a label with no profile here
+# is reported as "backend not stated", never as OpenRouter.
+schema: mailroom.backend-default/v1
+default: openrouter
