@@ -111,15 +111,18 @@ def _per_million(value: Any, where: str) -> float:
     """A per-token USD string or number as USD per million tokens, exactly (Decimal, then float).
 
     ``InputError`` for anything that is not a finite price >= 0 as a float too: a Decimal that
-    overflows, or a value that becomes inf (or a nonzero value that becomes 0) as a float."""
+    overflows, or a nonzero price that becomes inf or 0 when scaled or as a float."""
     try:
-        number = (Decimal(str(value)) * PER_TOKENS).normalize()
+        parsed = Decimal(str(value))  # exact: the constructor does not round
+        number = (parsed * PER_TOKENS).normalize()
         if not number.is_finite() or number < 0:
             raise InputError(f"{where}: not a finite price >= 0")
     except DecimalException:
         raise InputError(f"{where}: not a number") from None
     rate = float(number)
-    if not math.isfinite(rate) or (rate == 0) != (number == 0):
+    # Compared with the parsed price, not the scaled one: a price below Decimal's smallest exponent
+    # underflows to 0 when scaled, and must not be priced at 0.
+    if not math.isfinite(rate) or (rate == 0) != (parsed == 0):
         raise InputError(f"{where}: out of a float's range")
     return rate
 

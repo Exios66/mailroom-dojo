@@ -329,6 +329,7 @@ HOSTILE: dict[str, Any] = {
         {"id": "synthetic/inf", "pricing": {"prompt": "1e400", "completion": "0.000001"}},
         {"id": "synthetic/overflow", "pricing": {"prompt": "1e999999", "completion": "0.000001"}},
         {"id": "synthetic/underflow", "pricing": {"prompt": "1e-400", "completion": "1e-400"}},
+        {"id": "synthetic/decimal-underflow", "pricing": {"prompt": "1e-1000100", "completion": "0.000001"}},
         {
             "id": "synthetic/inf-tier",
             "pricing": {
@@ -367,10 +368,10 @@ HOSTILE: dict[str, Any] = {
 def test_a_hostile_catalog_price_skips_that_model_and_the_rest_is_written(tmp_path):
     """Regression (D5 part 2a review): a price that overflows Decimal or becomes inf (or 0) as a
     float aborted the whole build, as did a limit above 2**53 and (second review) a tier threshold
-    above 2**53; overrides that are present but not a
-    list were read as none; a "0.0" side price counted as a price. Each such model is now skipped as
-    ``unreadable_price`` (a too-large limit is null, a zero side price is no price), and every other
-    model is written."""
+    above 2**53; a price below Decimal's smallest exponent was priced at 0 (second review);
+    overrides that are present but not a list were read as none; a "0.0" side price counted as a
+    price. Each such model is now skipped as ``unreadable_price`` (a too-large limit is null, a zero
+    side price is no price), and every other model is written."""
     args = [*setup(tmp_path, ["synthetic/flat"], HOSTILE, {"data": []}), "--all"]
     assert script().main(args) == 0
     sheet = load_price_sheet(tmp_path / "prices" / "token-prices.v1.yaml")
@@ -381,6 +382,7 @@ def test_a_hostile_catalog_price_skips_that_model_and_the_rest_is_written(tmp_pa
         "synthetic/inf": "unreadable_price",
         "synthetic/overflow": "unreadable_price",
         "synthetic/underflow": "unreadable_price",
+        "synthetic/decimal-underflow": "unreadable_price",
         "synthetic/inf-tier": "unreadable_price",
         "synthetic/huge-threshold": "unreadable_price",
         "synthetic/blank-overrides": "unreadable_price",
