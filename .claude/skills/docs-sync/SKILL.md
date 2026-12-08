@@ -54,7 +54,10 @@ input or a failed git or GitHub call. Never call a check done on exit 2.
   sections; `--fix --pr N` fills the `#PR` placeholders on lines your branch added under
   `[Unreleased]` (`--pr` needs `--fix`; added means not on `--main`, `origin/main` by default,
   so fetch it first). A placeholder already on `main` belongs to an earlier PR: find that PR
-  (`git log -S` on the line) and fill it by hand, as for one in a released section. Sections out
+  (`git log -S` on the line) and fill it by hand, as for one in a released section. A line of
+  `main`'s that your branch moved or reworded still counts as `main`'s; if your branch also
+  added placeholder lines beside a reworded one, the check cannot tell them apart, reports them
+  ("could not tell which this branch added") and leaves you to fill yours by hand. Sections out
   of order are fixed by hand. Fenced code blocks are skipped.
 - **`changelog-coverage`.** `--fix` adds a draft line for each merged PR the changelog misses,
   under its group. Reword each one for a reader who did not see the PR, then commit. This
