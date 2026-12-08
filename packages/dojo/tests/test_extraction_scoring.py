@@ -895,3 +895,13 @@ def test_a_list_with_one_unreadable_label_is_unscorable_whatever_the_prediction(
     # The audit beside it does not raise (pre-PR review finding 2): the readable item still matches.
     if predicted:
         assert result.entity_list_audit["ratios"]["matched_gt"] == 1
+
+
+def test_unscorable_label_fields_are_sorted_whatever_the_label_order():
+    """Pre-PR review finding 6: the list is sorted, so the serialised result does not depend on the
+    order the label's keys arrived in."""
+    types = {"b_ratio": "ratio", "a_ratio": "ratio"}
+    labels = {"b_ratio": "1 to 2", "a_ratio": "3 to 4"}
+    for expected in (labels, dict(reversed(labels.items()))):
+        result = score_extraction(_merger_profile(), "merger_agreement", {}, expected, field_types=types)
+        assert result.unscorable_label_fields == ("a_ratio", "b_ratio")

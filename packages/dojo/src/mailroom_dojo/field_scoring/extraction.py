@@ -90,8 +90,8 @@ class ExtractionScoreResult:
     :meth:`to_dict` adds these keys only when they were asked for, so a call without them
     serializes as before.
 
-    ``unscorable_label_fields`` lists the expected fields whose scorer could not read the label
-    (:class:`~.scorer_registry.UnscorableExpected`, such as a ratio collar): they are in neither
+    ``unscorable_label_fields`` lists, sorted, the expected fields whose scorer could not read the
+    label (:class:`~.scorer_registry.UnscorableExpected`, such as a ratio collar): they are in neither
     ``field_scores`` nor the mean. :meth:`to_dict` adds the key only when the list is non-empty.
 
     Reports that :meth:`to_dict` does not serialize: ``similarity_fallbacks`` (every
@@ -628,5 +628,5 @@ def score_extraction(
         if schema is not None
         else (),
         field_tiers=field_tiers,
-        unscorable_label_fields=tuple(unscorable),
+        unscorable_label_fields=tuple(sorted(unscorable)),
     )
