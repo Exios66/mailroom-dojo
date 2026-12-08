@@ -917,8 +917,13 @@ def test_rates_over_every_document_need_no_scorable_archive(tmp_path, specs, out
     assert value(report, "correct_archive_rate", "trusted") == 0.0
     assert value(report, "document_utility", "trusted") == utility
     assert report.row("document_utility", "trusted").measure.label_tiers == {"gold"}
+    documented = report.row("document_utility", "trusted").measure
     for metric in ("wrong_archive_rate", "wrong_archive_upper95"):
-        assert value(report, metric, "trusted") is None
+        missing = report.row(metric, "trusted").measure
+        assert missing.value is None
+        # Regression (#118, Bugbot): the slice has labels, only no scorable archive, so the missing
+        # row states those labels' status and tiers, not the fail-closed "unverified" of absent labels.
+        assert (missing.label_status, missing.label_tiers) == (documented.label_status, {"gold"})
 
 
 def test_the_headline_never_shows_silver_and_the_report_is_deterministic(tmp_path):

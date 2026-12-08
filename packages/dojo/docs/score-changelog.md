@@ -935,6 +935,12 @@ below is a port from that description, not a checked parity. The rules that deci
   a label of unknown status, while the tier is unpublished, so a row counting a class mismatch
   never reads as cleanly `gold` or `hub`); a silver row whose labels are all interim says
   `interim`, not `mixed`.
+  A missing row keeps the fail-closed `unverified` only when the slice has no labelled graded
+  document; when the slice has labels and only the scorable archives are missing, the two
+  wrong-archive rows state those labels' status and tiers (2026-12-08, #118 bot review). Known
+  limit, deferred: a document's status comes from its class's combined `per_field_scores` rows,
+  so a row can read `mixed` where its own documents are uniform (never cleaner than they are);
+  a per-document status needs the scorecard to carry each field's label status.
 - **Class-label basis of each row** (2026-12-07, #50 second review). The measure cannot carry it
   (`review_rate` is a structural row with no tiers, so a labelled status there is refused), so
   each `OutcomeRow` states it: `class_label` is `unread` when nothing in the row rests on a class

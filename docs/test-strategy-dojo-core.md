@@ -569,7 +569,7 @@ objects kept; the vocabulary check removed; the lowest-`seq` final event read; t
 routes or the class tier dropped from the report hash; silver missing rows stating no tier; the
 Wilson bound at z = 1.645; the provisional list emptied; a NaN weight accepted; an unmapped route
 read as an archive; a route-less document not a crash; the output-error bucket not graded; an
-off-slice class tier judging; the tier frozen
+off-slice class tier judging; a class mismatch wrong while the tier was unknown (retired below); the tier frozen
 instead of read at call time; the class tier not stated in the tiers; the every-document rows
 needing a scorable archive; `review_rate` over graded documents only; silver status always
 `mixed`; the bars' weights a `MappingProxyType`; the provisional type check removed. After the
@@ -583,7 +583,9 @@ review, a script applying 12 mutations one at a time to the source, each restore
 not added to a wrong-class verdict, and not added while the tier is unpublished; the `OutcomeRow`
 slice check removed; the wrong-archive rows taking every graded document's tiers; per-class rows
 only for classes of graded documents; a document with no final event counted as reviewed;
-per-class rows marked `unread`; the row's unpublished-tier count dropped. The v1 and
+per-class rows marked `unread`; the row's unpublished-tier count dropped. After the bot review of #118,
+a missing wrong-archive row on a labelled slice stating the fail-closed `unverified` instead of
+that slice's label status and tiers turns `test_rates_over_every_document_need_no_scorable_archive` red. The v1 and
 slice-100 r2 reproductions are not tested here: the stored runs are not in this repository
 (`packages/dojo/docs/score-changelog.md`, D6).
 

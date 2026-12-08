@@ -281,10 +281,22 @@ def _rate(metric: str, hits: int, n: int, subject: Subject, tiers: frozenset[str
     )
 
 
-def _missing(metric: str, slice_: str, subject: Subject, reason: str) -> Measure:
+def _missing(
+    metric: str,
+    slice_: str,
+    subject: Subject,
+    reason: str,
+    *,
+    status: str = "unverified",
+    tiers: frozenset[str] = frozenset(),
+) -> Measure:
+    """A missing label row. With no labelled document it stays fail-closed ``unverified``; when the
+    slice has labels and only the archives are missing, it states those labels' status and tiers."""
     # A missing silver row states its tier, so no view can show it as a headline (as score_run).
-    stated = ("silver",) if slice_ == "silver" else ()
-    return Measure.missing(method=metric, reason=reason, n=0, subject=subject, label_tiers=stated)
+    stated = tiers | ({"silver"} if slice_ == "silver" else set())
+    return Measure.missing(
+        method=metric, reason=reason, n=0, subject=subject, label_status=status, label_tiers=sorted(stated)
+    )
 
 
 def _basis(docs: Sequence[DocumentOutcome], statuses: _Statuses) -> tuple[frozenset[str], str]:
@@ -325,7 +337,10 @@ def _slice_measures(
     scorable = [doc for doc in docs if doc.scorable_archive]
     if not scorable:
         reason = f"no scorable archive on the {slice_} slice"
-        return based + [(_missing(metric, slice_, subject, reason), ()) for metric in _ARCHIVE_METRICS]
+        labelled = {"status": status, "tiers": tiers} if tiers else {}
+        return based + [
+            (_missing(metric, slice_, subject, reason, **labelled), ()) for metric in _ARCHIVE_METRICS
+        ]
     tiers, status = _basis(scorable, statuses)
     wrong = sum(1 for doc in scorable if doc.outcome == "wrong")
     upper = round_up(wilson_bounds(wrong / len(scorable), len(scorable))[1], 4)
