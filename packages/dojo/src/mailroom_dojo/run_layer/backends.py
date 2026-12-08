@@ -2,12 +2,14 @@
 
 Issue #49 (D5). A backend profile (``config/backends/<name>.yaml``) names a launch path's provider,
 base URL, the *name* of its key variable, its models and price sheet. Nothing in the run layer
-reads a profile yet; the launcher and the price sheet script do.
-``config/backends/default.yaml`` names the default backend (``openrouter``) for the launcher.
-``endpoints`` and ``role_models`` are the deployment defaults the launcher reads: each role names
-its model and endpoint (a Decisions API role is billed on input tokens only), and ``default`` and
-``judge`` must agree with ``default_model`` and ``judge_model``. The Dojo never falls back to the
-default backend: a run is scored by the backend label its header records.
+reads a profile yet; the price sheet script reads its named models, and the launcher will read the
+rest (project 6; no launcher package exists yet), so a loaded :class:`BackendProfile` keeps every
+field. ``config/backends/default.yaml`` names the default backend (``openrouter``) for the launcher.
+``endpoints`` and ``role_models`` are the deployment defaults the launcher will read: each role
+names its model and endpoint (a Decisions API role is billed on input tokens only), and ``default``
+and ``judge`` must agree with ``default_model`` and ``judge_model``. They are launcher defaults that
+a run spec overrides; the Dojo never reads them. The Dojo never falls back to the default backend
+either: a run is scored by the backend label its header records.
 
 Format (unknown keys, and any value :func:`~.prices.unreadable` names, are refused with a
 ``ConfigError`` naming the path)::
@@ -120,6 +122,14 @@ class BackendProfile:
     endpoints: Mapping[str, BackendEndpoint] = field(default_factory=lambda: MappingProxyType({}))
     #: The default model of each role; empty when not stated.
     role_models: Mapping[str, RoleModel] = field(default_factory=lambda: MappingProxyType({}))
+    #: The *name* of the environment variable holding the key (never a key), or None.
+    api_key_env: str | None = None
+    base_url: str | None = None
+    #: The name of the environment variable that may override ``base_url``, or None.
+    base_url_env: str | None = None
+    judge_model: str | None = None
+    #: The repository path of the price sheet this backend is priced with, or None (not per token).
+    price_sheet: str | None = None
 
 
 def _text(raw: Mapping[str, Any], key: str, where: str, *, nullable: bool) -> str | None:
@@ -152,14 +162,15 @@ def parse_backend_profile(raw: Any, *, where: str = "<profile>") -> BackendProfi
         raise _fail(where, f"unknown keys {unknown}, missing keys {missing}")
     if raw["schema"] != BACKEND_PROFILE_SCHEMA:
         raise _fail(f"{where}.schema", f"must be {BACKEND_PROFILE_SCHEMA!r}, got {raw['schema']!r}")
+    texts: dict[str, str | None] = {}
     for key in ("base_url_env", "api_key_env"):
-        value = _text(raw, key, where, nullable=True)
+        value = texts[key] = _text(raw, key, where, nullable=True)
         if value is not None and not _ENV_NAME.fullmatch(value):
             raise _fail(
                 f"{where}.{key}", "must name an environment variable (A-Z, 0-9, _), never hold a value"
             )
     for key in ("description", "base_url", "judge_model", "price_sheet"):
-        _text(raw, key, where, nullable=key != "description")
+        texts[key] = _text(raw, key, where, nullable=key != "description")
     name = _text(raw, "name", where, nullable=False)
     provider = _text(raw, "provider", where, nullable=False)
     assert name is not None and provider is not None  # not nullable
@@ -177,6 +188,11 @@ def parse_backend_profile(raw: Any, *, where: str = "<profile>") -> BackendProfi
         api_models=None if raw["api_models"] is None else _names(raw["api_models"], f"{where}.api_models"),
         sandbox_considered=_names(raw.get("sandbox_considered", []), f"{where}.sandbox_considered"),
         content_hash=hash_obj(raw),
+        api_key_env=texts["api_key_env"],
+        base_url=texts["base_url"],
+        base_url_env=texts["base_url_env"],
+        judge_model=texts["judge_model"],
+        price_sheet=texts["price_sheet"],
     )
 
 

@@ -97,6 +97,40 @@ def test_a_profile_folder_is_checked_whole(tmp_path):
         load_backend_profiles(tmp_path)
 
 
+def test_a_profile_keeps_what_the_launcher_will_read_and_the_folder_finds_it_by_label(tmp_path):
+    """A loaded profile keeps its key and base URL variable names, base URL, judge model and price
+    sheet (the launcher will read them, project 6); ``get`` finds a profile by a run header's
+    backend label (None for an unknown one) and ``provenance`` gives each profile's content hash,
+    which changes when the file does."""
+    raw = {
+        **profile_raw("a"),
+        "base_url": "https://example.invalid/api",
+        "base_url_env": "A_BASE_URL",
+        "judge_model": "s/judge",
+        "price_sheet": "config/prices/token-prices.v9.yaml",
+    }
+    (tmp_path / "default.yaml").write_text(
+        yaml.safe_dump({"schema": "mailroom.backend-default/v1", "default": "a"}), encoding="utf-8"
+    )
+    (tmp_path / "a.yaml").write_text(yaml.safe_dump(raw), encoding="utf-8")
+    (tmp_path / "b.yaml").write_text(yaml.safe_dump(profile_raw("b")), encoding="utf-8")
+    backends = load_backend_profiles(tmp_path)
+    found = backends.get("a")
+    assert found is not None and backends.get("c") is None
+    assert (found.api_key_env, found.base_url_env, found.base_url, found.judge_model, found.price_sheet) == (
+        "SYNTHETIC_KEY",
+        "A_BASE_URL",
+        "https://example.invalid/api",
+        "s/judge",
+        "config/prices/token-prices.v9.yaml",
+    )
+    before = backends.provenance()
+    assert list(before) == ["a", "b"] and before["a"] == found.content_hash != before["b"]
+    (tmp_path / "a.yaml").write_text(yaml.safe_dump({**raw, "judge_model": "s/other"}), encoding="utf-8")
+    after = load_backend_profiles(tmp_path).provenance()
+    assert after["a"] != before["a"] and after["b"] == before["b"]
+
+
 def test_a_profile_may_leave_its_models_open_and_name_the_considered_ones():
     """``api_models: null`` means any priced model; ``sandbox_considered`` is kept but never a limit."""
     profile = parse_backend_profile({**profile_raw("p"), "api_models": None, "sandbox_considered": ["m"]})
