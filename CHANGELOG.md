@@ -39,6 +39,7 @@ Every notable change to this workspace, newest first. The format follows
   caller passes the classes. A field a backend does not report is missing with one reason,
   never zero or a partial sum, and a new backend label needs no code change.
   ([#119](https://github.com/Exios66/mailroom-dojo/pull/119))
+- **dojo:** Document outcomes and the archive gate's rates (D6, first part): every scored document of a run is graded correct, review, unscorable, wrong or crash, per label tier slice, with a cause code and a utility (a class mismatch on an archive counts as a wrong archive; while the class label tier is unpublished it is flagged, counted per slice and per row, and its rows say `mixed` rather than a clean gold status); the review, correct-archive and wrong-archive rates carry exact binomial intervals, and the quality bar and utility weights are provisional entries of the threshold registry, never code ([#118](https://github.com/Exios66/mailroom-dojo/pull/118))
 
 ### Changed
 
