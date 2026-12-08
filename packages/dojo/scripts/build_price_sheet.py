@@ -123,6 +123,11 @@ def _per_million(value: Any, where: str) -> float:
     return rate
 
 
+#: The largest limit or tier threshold the sheet holds (larger whole numbers are refused by the
+#: sheet's loader).
+LIMIT_MAX = 2**53
+
+
 def catalog_tiers(pricing: Mapping[str, Any], model: str) -> list[dict[str, Any]]:
     """The tiers of one catalog entry; an override inherits each rate it does not state."""
     base: dict[str, Any] = {"from_tokens_in": 0}
@@ -145,6 +150,8 @@ def catalog_tiers(pricing: Mapping[str, Any], model: str) -> list[dict[str, Any]
         start = override.get("min_prompt_tokens")
         if isinstance(start, bool) or not isinstance(start, int) or start <= tiers[-1]["from_tokens_in"]:
             raise InputError(f"{model}: overrides[{index}].min_prompt_tokens is not increasing")
+        if start > LIMIT_MAX:  # the sheet's loader refuses it, which would stop the whole build
+            raise InputError(f"{model}: overrides[{index}].min_prompt_tokens is above 2**53")
         tier = {**base, "from_tokens_in": start}
         for source, target in RATE_KEYS:
             if override.get(source) not in (None, ""):
@@ -177,10 +184,6 @@ def classify(pricing: Any, model: str) -> tuple[list[dict[str, Any]] | None, str
         return catalog_tiers(pricing, model), None
     except InputError:
         return None, "unreadable_price"
-
-
-#: The largest limit the sheet holds (larger whole numbers are refused by the sheet's loader).
-LIMIT_MAX = 2**53
 
 
 def _limit(value: Any) -> int | None:

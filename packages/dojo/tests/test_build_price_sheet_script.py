@@ -338,6 +338,14 @@ HOSTILE: dict[str, Any] = {
             },
         },
         {
+            "id": "synthetic/huge-threshold",
+            "pricing": {
+                "prompt": "0.000001",
+                "completion": "0.000001",
+                "overrides": [{"min_prompt_tokens": 2**53 + 1, "prompt": "0.000002"}],
+            },
+        },
+        {
             "id": "synthetic/blank-overrides",
             "pricing": {"prompt": "0.000001", "completion": "0.000001", "overrides": ""},
         },
@@ -358,7 +366,8 @@ HOSTILE: dict[str, Any] = {
 
 def test_a_hostile_catalog_price_skips_that_model_and_the_rest_is_written(tmp_path):
     """Regression (D5 part 2a review): a price that overflows Decimal or becomes inf (or 0) as a
-    float aborted the whole build, as did a limit above 2**53; overrides that are present but not a
+    float aborted the whole build, as did a limit above 2**53 and (second review) a tier threshold
+    above 2**53; overrides that are present but not a
     list were read as none; a "0.0" side price counted as a price. Each such model is now skipped as
     ``unreadable_price`` (a too-large limit is null, a zero side price is no price), and every other
     model is written."""
@@ -373,6 +382,7 @@ def test_a_hostile_catalog_price_skips_that_model_and_the_rest_is_written(tmp_pa
         "synthetic/overflow": "unreadable_price",
         "synthetic/underflow": "unreadable_price",
         "synthetic/inf-tier": "unreadable_price",
+        "synthetic/huge-threshold": "unreadable_price",
         "synthetic/blank-overrides": "unreadable_price",
         "synthetic/zero-request": "free",
     }
