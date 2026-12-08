@@ -86,7 +86,8 @@ FORBIDDEN_KEYS = frozenset(
 )
 
 #: A node name: a lower-case snake_case token starting with a letter. The compiler checks a
-#: policy's nodes with it (``bad_node_name``) and the toggle registry each toggle's ``nodes``.
+#: policy's nodes with it (``bad_node_name``) and the toggle registry each toggle's ``nodes``
+#: (where ``START`` also names the entry route).
 NODE_NAME = re.compile(r"[a-z][a-z0-9_]*")
 
 _NAME = re.compile(r"[a-z0-9][a-z0-9-]*")
