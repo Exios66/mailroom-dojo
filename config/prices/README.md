@@ -38,7 +38,8 @@ The price sheets the cost layers read (issue #49, D5) and, later, the launcher's
   `per_request_price` (token prices 0 but a price per request; 1), `variable_price` (a negative
   price: a router prices each call; 9), `time_of_day_pricing` (overrides by UTC time window,
   which a sheet without a clock cannot apply; 2) or `unreadable_price` (0). A model id or slug
-  that is not a plain token is never written (0 in these catalogs).
+  that is not `provider/model` in plain characters (no URL, email address or `..` path) is never
+  written (0 in these catalogs).
 - v2 adds a `cache_write` rate per tier; it is kept but not applied, since the record carries
   no cache-write token count.
 - `evaluated-models.yaml` (schema `mailroom.evaluated-models/v1`; format in

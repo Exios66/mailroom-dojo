@@ -377,3 +377,31 @@ def test_check_against_a_broken_newest_sheet_is_bad_input(tmp_path, capsys, newe
     (tmp_path / "prices" / "token-prices.v1.yaml").write_text(newest, encoding="utf-8")
     assert script().main([*args, "--check"]) == 2
     assert "build_price_sheet: " in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "unsafe",
+    ["https://example.invalid/model", "x@example.com", "a/b/../../c", "synthetic/a..b", "bad id; with text"],
+    ids=["url", "email", "path-traversal", "double-dot", "free-text"],
+)
+def test_an_id_that_is_not_provider_slash_model_is_never_written(tmp_path, capsys, unsafe):
+    """Regression (D5 part 2a review): the plain-token rule let a URL, an email address and a path
+    with ``..`` through as a model id. An id, slug or side-price name must be ``provider/model`` in
+    plain characters (a slug like it, a side-price name a lowercase word); anything else is never
+    written, and is counted."""
+    price = {"prompt": "0.000001", "completion": "0.000001"}
+    catalog = {
+        "data": [
+            {"id": unsafe, "pricing": price},
+            {"id": "synthetic/slugged", "canonical_slug": unsafe, "pricing": {**price, unsafe: "0.01"}},
+        ]
+    }
+    args = [*setup(tmp_path, ["synthetic/slugged"], catalog, {"data": []}), "--all"]
+    assert script().main(args) == 0
+    path = tmp_path / "prices" / "token-prices.v1.yaml"
+    sheet = load_price_sheet(path)
+    assert (
+        set(sheet.models) == {"synthetic/slugged"} and sheet.info["synthetic/slugged"].canonical_slug is None
+    )
+    assert unsafe not in path.read_text(encoding="utf-8")
+    assert "unsafe ids 1" in capsys.readouterr().out

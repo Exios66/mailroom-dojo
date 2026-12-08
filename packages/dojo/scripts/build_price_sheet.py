@@ -8,8 +8,10 @@ USD *per token* as strings (``pricing.overrides[*].min_prompt_tokens`` for the r
 prompt-size threshold). It also reads a backend profile (``config/backends/<name>.yaml``) and,
 optionally, the evaluated-model roster (``config/prices/evaluated-models.yaml``). It never fetches
 anything: save the catalogs first, then point this script at the files. Catalogs are untrusted
-data: run the script with ``python -I``; a model id or slug that is not a plain token (letters,
-digits and ``._:/@+-``, an optional leading ``~``, at most 200 characters) is never written.
+data: run the script with ``python -I``; a model id or slug that is not ``provider/model`` in plain
+characters (letters, digits and ``._-``, a ``:`` variant tag after the slash, an optional leading
+``~``, no ``..``, at most 200 characters) is never written, nor is a side-price name that is not a
+lowercase word.
 
 **Which models.** With ``--all``, every model of both catalogs, plus the profile's named models
 (``api_models`` when it is a list, and ``sandbox_considered``). Without it, the named models only.
@@ -81,8 +83,19 @@ CATALOG_SOURCES = {
         "openrouter decisions catalog",
     ),
 }
-#: A model id written into the sheet: a plain token, never free text from the catalog.
-SAFE_ID = re.compile(r"~?[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}")
+#: A model id or slug written into the sheet: ``provider/model`` in plain characters, an optional
+#: leading ``~`` (an alias) and ``:`` variant tag (``:free``), never free text, a URL, an email
+#: address or a path (no ``..``, at most 200 characters; see :func:`safe_id`).
+SAFE_ID = re.compile(r"~?[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._:-]*")
+#: A side-price name written under ``not_applied`` (``web_search``, ``image``): a lowercase word.
+SAFE_KEY = re.compile(r"[a-z][a-z0-9_]{0,63}")
+
+
+def safe_id(value: Any) -> bool:
+    """Whether ``value`` may be written as a model id or slug (:data:`SAFE_ID`)."""
+    return (
+        isinstance(value, str) and len(value) <= 200 and ".." not in value and bool(SAFE_ID.fullmatch(value))
+    )
 
 
 class InputError(Exception):
@@ -181,7 +194,7 @@ def details(row: Mapping[str, Any], endpoint: str, tiers: Sequence[Mapping[str, 
     return {
         "endpoint": endpoint,
         "billing": "input_only" if input_only else "input_output",
-        "canonical_slug": slug if isinstance(slug, str) and SAFE_ID.fullmatch(slug) else None,
+        "canonical_slug": slug if safe_id(slug) else None,
         "context_length": _limit(row.get("context_length")),
         "max_completion_tokens": _limit(top.get("max_completion_tokens")),
     }
@@ -204,7 +217,7 @@ def not_applied(pricing: Mapping[str, Any]) -> list[str]:
     return sorted(
         key
         for key, value in pricing.items()
-        if key not in known and SAFE_ID.fullmatch(str(key)) and _is_price(value)
+        if key not in known and SAFE_KEY.fullmatch(str(key)) and _is_price(value)
     )
 
 
@@ -226,7 +239,7 @@ def build_sheet(
             raise InputError(f"the {endpoint} catalog has no data list")
         for row in rows:
             model = row.get("id") if isinstance(row, dict) else None
-            if not (isinstance(model, str) and SAFE_ID.fullmatch(model)):
+            if not safe_id(model):
                 unsafe += 1
             elif model in by_id:
                 raise InputError(f"{model}: listed in the {by_id[model][0]} and {endpoint} catalogs")
@@ -292,7 +305,7 @@ def render(sheet: Mapping[str, Any], digest: Mapping[str, Any], catalog_names: S
         + ".",
         "# billing input_only (Decisions API models): priced on prompt tokens only; it bills no output.",
         f"# Skipped: {sum(reasons.values())} ({by_reason or 'none'}).",
-        f"# Ids not written (not a plain token): {digest['unsafe_ids']}.",
+        f"# Ids not written (not provider/model in plain characters): {digest['unsafe_ids']}.",
         "# cache_write is kept but not applied: the record carries no cache-write token count.",
     ]
     head = {key: value for key, value in sheet.items() if key not in ("models", "skipped")}
