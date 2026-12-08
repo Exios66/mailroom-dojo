@@ -313,7 +313,7 @@ def test_a_placeholder_line_from_main_is_never_given_this_prs_number(
         == numbered
     )
     left = [f.message for f in found if not f.fixed and "#PR" in f.message]
-    assert len(left) == (message is not None) and all(message in m for m in left)
+    assert left == [] if message is None else len(left) == 1 and message in left[0]
 
 
 def test_a_draft_line_never_lands_inside_a_fenced_example(repo: Path, policy: Policy) -> None:
