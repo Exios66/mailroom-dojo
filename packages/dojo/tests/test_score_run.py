@@ -880,37 +880,6 @@ def _relink(store: Store) -> None:
     _rewrite_line(store, "dataset", lambda raw: raw["payload"].update(split="calibration"))
 
 
-@pytest.mark.parametrize(
-    ("tamper", "kind"),
-    [
-        pytest.param(_flip_decision_byte, "bad_hash", id="byte-flipped"),
-        pytest.param(_break_json, "corrupt_line", id="not-json"),
-        pytest.param(_invalid_field, "invalid_event", id="invalid-event-rehashed"),
-        pytest.param(_relink, "broken_link", id="earlier-event-rehashed"),
-    ],
-)
-def test_a_record_changed_after_verification_is_refused(tmp_path, monkeypatch, tamper, kind):
-    """Regression (#48 review): the reader re-checks what it reads, so segment bytes changed between
-    ``verify_run`` and the read are refused as ``RunDamagedError`` naming the record's problem kind: a
-    flipped byte (its hash no longer matches), a line that is no JSON, an invalid event whose hash was
-    recomputed, and an earlier event rehashed so the next event's ``prev_hash`` no longer links. The old
-    reader scored the changed bytes, or raised the record's own ``CorruptLine`` or ``InvalidEvent``."""
-    import mailroom_dojo.runs.record_reader as reader
-
-    store = build_run(tmp_path, [A, B, C])
-    real_verify = reader.verify_run
-
-    def verify_then_tamper(log, blobs, run_id):
-        report = real_verify(log, blobs, run_id)
-        tamper(store)
-        return report
-
-    monkeypatch.setattr(reader, "verify_run", verify_then_tamper)
-    with pytest.raises(RunDamagedError) as caught:
-        open_sealed_run(store.log, store.blobs, RUN_ID)
-    assert caught.value.kinds == (kind,)
-
-
 def test_the_run_hash_is_of_the_bytes_the_header_was_read_from(tmp_path, monkeypatch):
     """Regression (#48 review): ``run.json`` is read once, so the header and ``run_hash`` come from the
     same bytes even when the file changes between two reads (here every read after verification after
@@ -971,18 +940,27 @@ def _unreadable_seal(store: Store) -> None:
 @pytest.mark.parametrize(
     ("tamper", "kind"),
     [
-        pytest.param(_edit_seal_head, "seal_mismatch", id="head-edited-stale-hash"),
-        pytest.param(_corrupt_seal, "seal_corrupt", id="not-json"),
-        pytest.param(_remove_seal, "seal_missing", id="removed"),
-        pytest.param(_unreadable_seal, "seal_corrupt", id="unreadable"),
+        pytest.param(_flip_decision_byte, "bad_hash", id="segment-byte-flipped"),
+        pytest.param(_break_json, "corrupt_line", id="segment-not-json"),
+        pytest.param(_invalid_field, "invalid_event", id="segment-invalid-event-rehashed"),
+        pytest.param(_relink, "broken_link", id="segment-earlier-event-rehashed"),
+        pytest.param(_edit_seal_head, "seal_mismatch", id="seal-head-edited-stale-hash"),
+        pytest.param(_corrupt_seal, "seal_corrupt", id="seal-not-json"),
+        pytest.param(_remove_seal, "seal_missing", id="seal-removed"),
+        pytest.param(_unreadable_seal, "seal_corrupt", id="seal-unreadable"),
     ],
 )
-def test_a_seal_changed_after_verification_is_refused(tmp_path, monkeypatch, tamper, kind):
-    """Regression (#106 review, CodeAnt nitpick 2, and its pre-PR review): the verified seal was read
-    again through ``list_seals``, which checks no hash, so a sealed head edited after verification
-    shortened the scored prefix while the stale seal hash was recorded as provenance, and a corrupted
-    seal file escaped as the record's raw ``SealCorrupt``. The reader now re-checks the seal it reads
-    against its own hash and names each problem as a ``RunDamagedError``."""
+def test_a_record_or_seal_changed_after_verification_is_refused(tmp_path, monkeypatch, tamper, kind):
+    """The reader re-checks what it reads, so a segment or seal changed between ``verify_run`` and the read
+    is refused as ``RunDamagedError`` naming the record's problem kind.
+
+    Regression (#48 review): a flipped segment byte (its hash no longer matches), a line that is no
+    JSON, an invalid event whose hash was recomputed, and an earlier event rehashed so the next event's
+    ``prev_hash`` no longer links; the old reader scored the changed bytes, or raised the record's own
+    ``CorruptLine`` or ``InvalidEvent``. Regression (#106 review, CodeAnt nitpick 2, and its pre-PR
+    review): the verified seal was read again through ``list_seals``, which checks no hash, so a sealed
+    head edited after verification shortened the scored prefix while the stale seal hash was recorded
+    as provenance, and a corrupted seal file escaped as the record's raw ``SealCorrupt``."""
     import mailroom_dojo.runs.record_reader as reader
 
     store = build_run(tmp_path, [A, B, C])
