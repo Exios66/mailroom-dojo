@@ -55,8 +55,10 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import re
 import sys
+import tempfile
 from collections.abc import Mapping, Sequence
 from decimal import Decimal, DecimalException
 from pathlib import Path
@@ -394,6 +396,24 @@ def named_models(profile_path: Path) -> list[str]:
     return sorted(set(profile.api_models or ()) | set(profile.sandbox_considered))
 
 
+def write_new(out: Path, text: str) -> None:
+    """Write ``text`` to ``out`` all or nothing, and only when ``out`` does not exist.
+
+    The text goes to a temporary file in the same folder, which is then hard-linked into place:
+    ``FileExistsError`` when ``out`` exists at that moment (a sheet another writer put there after
+    any earlier check included), so a released sheet is never overwritten and a failed write never
+    leaves a partial one. The temporary file is always removed."""
+    handle, temp = tempfile.mkstemp(prefix=f".{out.name}.", suffix=".tmp", dir=out.parent)
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8") as file:
+            file.write(text)
+            file.flush()
+            os.fsync(file.fileno())
+        os.link(temp, out)
+    finally:
+        Path(temp).unlink(missing_ok=True)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("--catalog", required=True, type=Path, help="the saved chat catalog")
@@ -468,10 +488,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     for line in problems:
         print(f"roster: {line}")
     out = args.out or args.prices_dir / f"token-prices.v{number + 1}.yaml"
-    if out.exists():
+    try:
+        write_new(out, text)
+    except FileExistsError:
         print(f"build_price_sheet: {out.name} exists; a released sheet is never overwritten", file=sys.stderr)
         return 2
-    out.write_text(text, encoding="utf-8")
+    except OSError as error:
+        print(f"build_price_sheet: {out.name} not written ({type(error).__name__})", file=sys.stderr)
+        return 2
     print(f"wrote {out.name} (version {number + 1})")
     return 0
 

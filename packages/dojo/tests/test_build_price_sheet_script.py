@@ -174,6 +174,42 @@ def test_a_released_sheet_is_never_overwritten_and_the_next_version_is_new(tmp_p
     assert v1.read_bytes() == before
 
 
+def test_a_sheet_that_appears_after_the_check_is_never_overwritten(tmp_path, monkeypatch, capsys):
+    """Regression (D5 part 2a, second review): the write was check-then-act, so a sheet another
+    writer put in place after the existence check was overwritten. The write now fails when the
+    target exists at the moment it lands: simulated by an existence check that misses the sheet."""
+    args = setup(tmp_path, ["synthetic/flat"])
+    target = tmp_path / "prices" / "token-prices.v1.yaml"
+    real_exists = Path.exists
+
+    def misses_the_target(self: Path, **kw: Any) -> bool:
+        return False if self == target else real_exists(self, **kw)
+
+    monkeypatch.setattr(Path, "exists", misses_the_target)
+    target.write_text("# another writer's sheet\n", encoding="utf-8")
+    monkeypatch.setattr(script(), "newest_price_sheet", lambda folder: (0, None))  # its check missed it too
+    assert script().main(args) == 2
+    assert "token-prices.v1.yaml exists" in capsys.readouterr().err
+    assert target.read_text(encoding="utf-8") == "# another writer's sheet\n"
+    assert [p.name for p in (tmp_path / "prices").iterdir()] == ["token-prices.v1.yaml"]
+
+
+@pytest.mark.parametrize("fails", ["fsync", "link"])
+def test_a_failed_write_leaves_no_partial_sheet(tmp_path, monkeypatch, capsys, fails):
+    """D5 part 2a, second review: a write that fails part way (injected: flushing the text to disk,
+    or moving it into place) is bad input, exit 2, and leaves neither a partial sheet nor its
+    temporary file behind."""
+    args = setup(tmp_path, ["synthetic/flat"])
+
+    def broken(*_: Any) -> None:
+        raise OSError(5, "injected")
+
+    monkeypatch.setattr(script().os, fails, broken)
+    assert script().main(args) == 2
+    assert "token-prices.v1.yaml not written (OSError)" in capsys.readouterr().err
+    assert not list((tmp_path / "prices").iterdir())
+
+
 def test_check_reports_a_drifted_rate_and_writes_nothing(tmp_path, capsys):
     """--check is clean against the sheet it built, and names a model whose catalog price or
     snapshot slug moved."""
