@@ -32,7 +32,11 @@ PROFILE = parse_profile(
         "dataset": {},
         "precedence": ["review:gold", "hub", "near_gold"],
         "scorable_statuses": ["hub", "near_gold", "gold", "interim", "staged"],
-        "tiers": {"gold": ["gold"], "ground_truth": ["hub"], "silver": ["interim", "near_gold", "staged"]},
+        "tiers": {
+            "gold": ["gold"],
+            "ground_truth": ["hub", "transformed_exact"],
+            "silver": ["interim", "near_gold", "staged", "transformed_heuristic"],
+        },
         "vocabularies": {},
         "classes": {
             "deal": {

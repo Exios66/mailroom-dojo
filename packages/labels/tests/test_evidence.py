@@ -33,7 +33,7 @@ from mailroom_labels.splits import SplitAssignments
 ROOT = Path(__file__).resolve().parents[3]
 CLIENT = ROOT / "config/clients/mailroom-dataset"
 REPORTS = ROOT / "docs/reports/labels"
-REPORT_DATE = "2026-12-05"
+REPORT_DATE = "2026-12-08"
 TIER_OF = {"hub": "ground_truth", "near_gold": "silver", "interim": "silver", "gold": "gold"}
 
 PROFILE = parse_profile(
@@ -42,7 +42,11 @@ PROFILE = parse_profile(
         "dataset": {},
         "precedence": ["review:gold", "hub", "near_gold"],
         "scorable_statuses": ["hub", "near_gold", "gold", "interim", "staged"],
-        "tiers": {"gold": ["gold"], "ground_truth": ["hub"], "silver": ["interim", "near_gold", "staged"]},
+        "tiers": {
+            "gold": ["gold"],
+            "ground_truth": ["hub", "transformed_exact"],
+            "silver": ["interim", "near_gold", "staged", "transformed_heuristic"],
+        },
         "vocabularies": {},
         "classes": {
             "letter": {

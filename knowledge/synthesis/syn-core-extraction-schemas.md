@@ -116,5 +116,10 @@ benchmark, admission on gold, round one); core plan steps 4 to 7; the MAUD and C
 which replace the merger and contract placeholders. The full checklist is in tracking issue
 #21.
 
+In flight on branch `claude/maud-cuad-t1-transformed`, not on `develop` yet: the MAUD and CUAD
+build's Task 1 (the `transformed_exact` and `transformed_heuristic` status words, ADR-0017). Its
+report step writes the 2026-12-08 field evidence, label EDA and schema calibration reports and
+re-versions 62 lineages with no field changed (only the profile hash moved).
+
 PR #20 also lists the sandbox's own steps (S1 to S6); they are tracked in
 `local-mailroom-sandbox` and are not verified from here.

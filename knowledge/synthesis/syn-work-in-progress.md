@@ -2,7 +2,7 @@
 title: Work in progress
 type: synthesis
 created: '2026-12-04'
-updated: '2026-12-07'
+updated: '2026-12-08'
 status: draft
 author: llm
 summary: Every open pull request and unmerged branch, what it holds, what it waits on, and which wiki pages change when it merges.
@@ -51,6 +51,7 @@ with GitHub's open list.
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
+| #121 | `claude/maud-cuad-t1-transformed` (base `develop`; this page's own edit, so no head) | MAUD and CUAD plan Task 1 (tracker #21): the `transformed_exact` (ground truth) and `transformed_heuristic` (silver) status words, their ranks and the `transformed` layer reader in every copy, ADR-0017, the regenerated profile, the 2026-12-08 reports and 62 re-versioned lineages | The bots and the merge into `develop` |
 | #120 | `claude/dojo-suite-review-2026-12-08` (base `develop`; this page's own edit, so no head) | The Dojo test-suite review of 2026-12-08: CPU-time work budgets, four mutation gaps closed, two folds, the log entry in `docs/test-suite-log.md` | The bots and the merge into `develop` |
 | #119 | `claude/dojo-d5-serving-cost` (base `develop`) | Dojo D5 part 1 (#49, tracker #52): the run layer, `score_run_layer` with one reader of model calls for every launch path, and the token price sheet in `config/prices/` | The one review and the owner's merge go-ahead |
 | #117 | `claude/vigilant-pascal-0ls6pq` (base `develop`; this page's own edit, so no head) | The v0.1.0 release records: wiki ingest at `47e5f17`, this page, the project memory, the release plan's outcome, and the documentation gaps the release's combined review found | The one review and the owner's merge go-ahead |
@@ -97,6 +98,9 @@ the docs-sync skill, and the config page for `config/docs-sync/` (`cfg-docs-sync
 generator makes one per config folder).
 
 - **#17:** one new source page for the gateway design.
+- **`claude/maud-cuad-t1-transformed` (once it has a pull request and merges):** a new source
+  page for ADR-0017; [[syn-core-extraction-schemas]] names the new lineage versions and the
+  2026-12-08 evidence report.
 - **D5 part 1 (`claude/dojo-d5-serving-cost`):** the new config folder `config/prices/` gets a
   config page at the next ingest (the generator makes one per config folder).
 - **The others:** their new docs and package changes appear at the next ingest; no synthesis

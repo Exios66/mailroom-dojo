@@ -1,6 +1,6 @@
 # Plan: merger and contract schemas built from MAUD and CUAD
 
-**Decision records:** [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md) (this plan's family layer extends it for contract and merger), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md). ADR-0017 (the transform layer) is pending: Task 1 writes it.
+**Decision records:** [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md) (this plan's family layer extends it for contract and merger), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md), [ADR-0017](../adr/0017-transformed-labels-from-expert-label-sets.md) (the transform layer, written with Task 1).
 
 > **Amended 2026-12-05.** [ADR-0026](../adr/0026-label-tier-is-a-key-of-each-result.md) makes the label tier a key of each result: `MetricTable.check` files a silver measure under its metric's silver slice, and `MetricTable.check_for_view` is what raises `SilverInHeadlineError` for a headline, a default view or the archive gate. Task 1's headline test calls `check_for_view`. See `docs/plans/README.md` for what is current.
 
