@@ -11,7 +11,7 @@ import datetime
 from typing import Any
 
 import pytest
-from hypothesis import given
+from hypothesis import assume, given
 from hypothesis import strategies as st
 
 from mailroom_common.errors import ConfigError
@@ -287,7 +287,24 @@ def test_a_config_loader_fails_only_with_a_config_error(kind, data):
     path = data.draw(st.sampled_from(_slots(raw)), label="path")
     hostile = data.draw(st.sampled_from(_HOSTILE), label="hostile")
     changed = _changed(raw, path, hostile, data.draw(st.booleans(), label="rename"))
+    # A draw that puts a value back in its own place tests nothing; repr, not ==, so True for 1
+    # counts as a change. If no edit ever changed the file, Hypothesis fails its health check.
+    assume(repr(changed) != repr(raw))
     try:
         _PARSERS[kind](changed)
     except ConfigError as error:
         str(error).encode("utf-8")
+
+
+@pytest.mark.parametrize("kind", sorted(_VALID))
+def test_the_hostile_edits_reach_the_loader(kind):
+    """Positive control for the property above (D5 part 2a, second review): an edit made by
+    ``_changed`` is one the loader sees and refuses. A number for the schema, and the schema key
+    renamed to a number, are each refused with ``ConfigError``; the valid file loads."""
+    raw = _VALID[kind]
+    _PARSERS[kind](raw)
+    for rename in (False, True):
+        changed = _changed(raw, ("schema",), 0, rename)
+        assert repr(changed) != repr(raw)
+        with pytest.raises(ConfigError):
+            _PARSERS[kind](changed)
