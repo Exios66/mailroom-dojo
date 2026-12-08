@@ -843,6 +843,22 @@ def test_a_closed_plugin_field_folds_onto_its_vocabulary_before_scoring():
     assert result.field_scores == {"matching_right_period": 0.667}
 
 
+def test_a_closed_plugin_field_audit_is_retried_on_folded_labels():
+    """Pre-PR review finding 4: the audit's folded-label retry covers every closed type, not only
+    ``label``. An unfolded "4 Business Days" is no scale term, so the first audit fails; folded onto
+    ``4_business_days`` it matches the label. The document does not ground it, so only the retry
+    can make it matched."""
+    result = score_extraction(
+        _merger_profile(audit=True),
+        "merger_agreement",
+        {"matching_right_period": "4 Business Days"},
+        {"matching_right_period": "4_business_days"},
+        doc_text="the board may change its recommendation",
+    )
+    audit = result.entity_list_audit["matching_right_period"]
+    assert (audit["matched_gt"], audit["verified_in_doc"], audit["true_items"]) == (1, 0, 1)
+
+
 def test_an_unscorable_label_is_unscored_even_with_no_prediction():
     """Regression (Task 2 pre-PR review, finding 1): a missing prediction on a collar label scored
     0.0, because the scorer was never asked about the label; it is unscorable, as it is when a
