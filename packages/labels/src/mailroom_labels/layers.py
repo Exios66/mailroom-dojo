@@ -593,6 +593,9 @@ def _read_transformed(snap: LabelSnapshot, row: Row, out: LayerRead) -> None:
         problems.append("unknown presence code")
     elif presence == "populated" and d.get("value") is None:
         problems.append(_POPULATED_NULL)
+    elif presence != "populated" and d.get("value") is not None:
+        # An exact absence outranks populated silver (ADR-0017), so it must not carry a value.
+        problems.append("an absence code must carry a null value")
     trace = d.get("trace")
     sha = None
     if not isinstance(trace, dict):

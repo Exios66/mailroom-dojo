@@ -767,6 +767,16 @@ def test_transformed_kind_is_not_read_as_review(tmp_path: Path) -> None:
         {**transformed_row("X8", "sender", "Ann"), "trace": "cuad.v1#sender"},
         transformed_row("", "sender", "Ann"),
         transformed_row("X9", "", "Ann"),
+        {
+            **transformed_row("X10", "sender", "Ann"),
+            "trace": {
+                k: v
+                for k, v in transformed_row("X10", "sender", "Ann")["trace"].items()
+                if k != "content_sha256"
+            },
+        },
+        {**transformed_row("X11", "sender", "Ann"), "doc_class": None},
+        transformed_row("X12", "sender", "Ann", presence="schema_documented_absence"),
     ],
     ids=[
         "tier_key",
@@ -779,6 +789,9 @@ def test_transformed_kind_is_not_read_as_review(tmp_path: Path) -> None:
         "trace_not_object",
         "no_document",
         "no_field",
+        "trace_without_content_sha256",
+        "doc_class_null",
+        "absence_with_value",
     ],
 )
 def test_malformed_transformed_rows_are_findings(tmp_path: Path, row: dict) -> None:
