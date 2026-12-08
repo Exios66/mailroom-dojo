@@ -8,11 +8,14 @@ client, and the run record as its only state. It imports `mailroom_common`,
 `mailroom_dictionaries` and `mailroom_record` and nothing else of the workspace, and it has no
 patch layer (ADR-0014).
 
-Status: step E2, the policy schema and compiler. A policy under `config/policies/` loads,
-validates, compiles against the threshold registry, the toggle registry and the review causes,
-and hashes; one condition evaluator routes a handoff through it; `mailroom-engine graph` draws
-it. The `legacy` policy is a skeleton (the vendored route table only); its rules are step E7.
-No node, model client or queue exists yet (steps E3 to E10).
+Status: step E3, node registry and typed handoffs, on top of step E2's policy schema and
+compiler. A policy under `config/policies/` loads, validates, compiles against the threshold
+registry, the toggle registry and the review causes, and hashes; one condition evaluator routes
+a handoff through it; `mailroom-engine graph` draws it. Nodes load by name through the
+`mailroom.nodes` entry-point group, pass a typed handoff that admits no free text, and the
+runner writes one `handoff` event per edge through `mailroom_record`. The `legacy` policy is a
+skeleton (the vendored route table only); its rules are step E7. No real node, model client or
+queue exists yet (steps E4 to E10).
 
 ## Modules
 
@@ -23,6 +26,9 @@ No node, model client or queue exists yet (steps E3 to E10).
 | `mailroom_engine.policy.compiler` | `load_policy`, `compile_policy` (every cross-reference checked, every problem named by path and token), `CompiledPolicy` with its `policy_hash`, and `decide`, the one router (G4) |
 | `mailroom_engine.policy.toggles` | The toggle registry `config/policies/toggles.yaml` and its guardrails G5 to G7 on an injected clock |
 | `mailroom_engine.policy.drawing` | The Mermaid flowchart of a compiled policy |
+| `mailroom_engine.handoff` | The typed `Handoff` envelope (sender, `confidence: float \| None`, blob refs, the request to the receiver, the requested-field list, violations as field and rule tokens) whose routing fields equal `HANDOFF_FIELDS`; `NodeResult`; the partial `StateUpdate` of a `DocState`; `handoff_from_event` |
+| `mailroom_engine.nodes` | The `Node` Protocol, `NodeContext` (blob reads and writes for one document) and `NodeRegistry`: factories by name, plug-ins through the `mailroom.nodes` entry-point group, frozen when a policy is bound (G3) |
+| `mailroom_engine.runner` | `GraphRunner`: walks a document from `START` to `END`, `decide` picking each receiver, one `handoff` event per edge through the record's writer, flushed before the optional index; the policy's `document.rounds` budget caps a walk (`RoundsExhausted`) |
 | `mailroom_engine.cli` | `mailroom-engine graph --policy <name>` and `mailroom-engine check --policy <name>` |
 
 `scripts/capture_vendored_routes.py` captures the vendored llm-mailroom route table from a
@@ -41,8 +47,8 @@ python3 -m venv .venv && .venv/bin/pip install -e packages/common -e packages/di
 .venv/bin/mailroom-engine graph --policy legacy      # from the workspace root
 ```
 
-The test strategy is `docs/test-strategy-engine.md`: the tests that exist at E1 and E2, with
-their mutation checks, and the planned failure matrix for the nodes, the model client, replay,
+The test strategy is `docs/test-strategy-engine.md`: the tests that exist at E1 to E3, with
+their mutation checks, and the planned failure matrix for the model client, replay, the nodes,
 the queue and the API.
 
 ## Rules worth knowing
