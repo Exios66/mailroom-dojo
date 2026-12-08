@@ -481,6 +481,14 @@ def _field(name: str, value: Any, path: str, context: _ProfileContext) -> FieldS
             _join(path, "vocabulary"),
             f"only closed types ({', '.join(CLOSED_TYPES)}) take a vocabulary; this field is {field_type!r}",
         )
+    if override is not None and override.field_type in CLOSED_TYPES and vocabulary is None:
+        # Scoring folds a closed type onto the field's vocabulary; without one, a readable label
+        # such as "4 business days" would reach the scorer unfolded and score 0.0.
+        raise ProfileError(
+            _join(path, "predicted_value_type_override"),
+            f"an override to the closed type {override.field_type!r} needs the field's vocabulary, "
+            f"and this {field_type!r} field has none",
+        )
     if coverage == "recall" and not is_entity_list(field_type) and section.has("coverage"):
         raise ProfileError(
             _join(path, "coverage"), f"recall coverage applies to entity lists, not {field_type!r}"

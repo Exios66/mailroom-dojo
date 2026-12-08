@@ -368,6 +368,25 @@ FAILURES: list[tuple[str, Callable[[dict[str, Any]], None], str, str]] = [
         "needs a vocabulary",
     ),
     (
+        # Regression (PR #123 review): with no vocabulary, "4 business days" was never folded onto
+        # a scale term and scored 0.0 against "5 business days" instead of the one-step credit.
+        "closed override without vocabulary",
+        lambda m: (
+            m.update(scorer_plugins=["cms_doc_ref", "matching_right_period_ordinal"]),
+            _insurance(m)["fields"].update(
+                insurer={
+                    "type": "name",
+                    "predicted_value_type_override": {
+                        "tokens": ["4 business days"],
+                        "type": "matching_right_period_ordinal",
+                    },
+                }
+            ),
+        ),
+        f"{INSURANCE}.fields.insurer.predicted_value_type_override",
+        "an override to the closed type 'matching_right_period_ordinal' needs the field's vocabulary",
+    ),
+    (
         "recall on a scalar",
         lambda m: _insurance(m)["fields"].update(insurer={"type": "name", "coverage": "recall"}),
         f"{INSURANCE}.fields.insurer.coverage",
