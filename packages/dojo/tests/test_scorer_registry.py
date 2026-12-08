@@ -200,3 +200,21 @@ def test_the_scalar_only_types_are_the_bundled_plugins_that_refuse_a_label():
 
     refusing = {name for name, scorer in BUNDLED_PLUGINS.items() if refuses_some_label(scorer)}
     assert refusing == set(SCALAR_ONLY_TYPES) == {"ratio"}
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        *((builtin, False) for builtin in sorted(BUILTIN_SCORERS)),
+        ("no_such_type", False),
+        ("ratio", True),
+        ("vin", True),
+    ],
+    ids=str,
+)
+def test_is_plugin_is_true_only_for_a_plugin_scorer(name, expected):
+    """Task 2 final review, finding 6: ``is_plugin`` decides which fields get the label probe, so it is
+    False for every built-in and for an unknown name, True for a bundled plug-in and a supplied one."""
+    profile = load_scoring_profile(minimal_profile_mapping(scorer_plugins=["ratio", "vin"]))
+    registry = FieldScorerRegistry.for_profile(profile, {"vin": _exact_text})
+    assert registry.is_plugin(name) is expected
