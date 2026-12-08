@@ -794,10 +794,11 @@ def test_random_valid_policies_compile_and_hash_stably(
         compile_policy(load_policy(write_policy(tmp_path, changed)), context()).policy_hash
         != first.policy_hash
     )
-    for route in changed["routes"].values():
-        if len(route["rules"]) >= 2 and route["rules"][0] != route["rules"][-1]:
+    reordered = json.loads(json.dumps(data))  # an unmodified copy: only the rule order differs
+    for route in reordered["routes"].values():
+        if route["rules"] != route["rules"][::-1]:
             route["rules"].reverse()
-            assert compile_policy(load_policy(write_policy(tmp_path, changed)), context()).policy_hash != (
+            assert compile_policy(load_policy(write_policy(tmp_path, reordered)), context()).policy_hash != (
                 first.policy_hash
             )
             break
