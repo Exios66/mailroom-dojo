@@ -33,9 +33,9 @@ Every notable change to this workspace, newest first. The format follows
   precision (`0.45123` against `0.4512` matches, `0.4513` does not), and
   `matching_right_period_ordinal` gives credit by step distance on the business-day scale
   (1, 0.667, 0.333, 0; registered in `config/thresholds.yaml`). A label the scorer cannot read,
-  such as a ratio collar, is listed as unscored instead of counting as 0, and closed-type
-  fields fold onto their vocabulary before scoring. No existing field changes type, so no
-  current score moves. ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
+  such as a ratio collar, is listed as unscorable instead of counting as 0, whether or not a
+  prediction exists, and closed-type fields fold onto their vocabulary before scoring. No
+  existing field changes type, so no current score moves. ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
 - **dojo:** The run layer's first chunk (issue #49, D5): `score_run_layer` reads every model
   call of a sealed run through one reader, whatever the backend, and reports, for the run and
   for each (agent, model) pair, call counts, tokens, latency (mean and percentiles), tokens per

@@ -9,6 +9,7 @@ old fallback asks for it explicitly and gets told when it was used.
 
 from __future__ import annotations
 
+import enum
 import functools
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -34,6 +35,7 @@ if TYPE_CHECKING:
 __all__ = [
     "BUILTIN_SCORERS",
     "FieldScorerRegistry",
+    "NO_PREDICTION",
     "ResolvedFieldType",
     "ScalarScorer",
     "ScorerResultError",
@@ -73,9 +75,30 @@ class UnknownFieldTypeError(LookupError):
 class UnscorableExpected(ValueError):
     """A scorer cannot read the expected value (a label it has no reading of, such as a ratio collar).
 
-    The field is then not scored: ``score_extraction`` lists it in ``unscorable_label_fields`` and leaves
-    it out of ``field_scores`` and the mean, and the audit treats the prediction as unmatched.
+    The field is then not scored: ``score_extraction`` lists it in ``unscorable_label_fields`` and
+    leaves it out of ``field_scores`` and the mean, whether or not a prediction exists, and the
+    audit treats the label as matching nothing. A plug-in that raises it must do so from the
+    expected value alone, whatever the prediction: before it scores a plug-in field (with or
+    without a prediction), ``score_extraction`` asks the plug-in about the label by calling it
+    with :data:`NO_PREDICTION` and keeps only whether it raised. Built-in scorers never raise it.
     """
+
+
+class _Sentinel(enum.Enum):
+    """The sentinel values of this module (an enum member: one immutable value, typed by mypy)."""
+
+    NO_PREDICTION = "NO_PREDICTION"
+
+    def __repr__(self) -> str:
+        """Name the sentinel."""
+        return self.value
+
+
+#: The prediction a plug-in receives when ``score_extraction`` only asks whether it can read the
+#: label, before the field is scored (whether or not it has a prediction). The plug-in's score is
+#: discarded; a plug-in that cannot read the label raises :class:`UnscorableExpected`, and any
+#: other plug-in should score it 0.0, as an unreadable prediction.
+NO_PREDICTION = _Sentinel.NO_PREDICTION
 
 
 class ScorerResultError(ValueError):
@@ -171,6 +194,11 @@ class FieldScorerRegistry:
         if name in self._scorers:
             raise ValueError(f"field type {name!r} is already registered")
         return FieldScorerRegistry({**self._scorers, name: scorer})
+
+    def is_plugin(self, scalar_type: str) -> bool:
+        """True when ``scalar_type`` is registered to a plug-in scorer rather than a built-in one."""
+        scorer = self._scorers.get(scalar_type)
+        return scorer is not None and BUILTIN_SCORERS.get(scalar_type) is not scorer
 
     @property
     def scalar_types(self) -> frozenset[str]:

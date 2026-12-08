@@ -21,7 +21,7 @@ from ..values.emptiness import is_empty_value, parse_json_container
 from ..values.summation import compensated_sum
 from .applicability import SchemaMismatchError, ScoringSchema, check_scoring_schema
 from .audits import audit_list_field, audit_scalar_field, field_audit_support
-from .entity_lists import EntityListScore, element_scorer, score_entity_list
+from .entity_lists import EntityListScore, as_list, element_scorer, score_entity_list
 from .row_variants import (
     active_row_variant,
     documented_absent_additions,
@@ -30,6 +30,7 @@ from .row_variants import (
     variant_field_type,
 )
 from .scorer_registry import (
+    NO_PREDICTION,
     FieldScorerRegistry,
     UnknownFieldTypeError,
     UnscorableExpected,
@@ -283,6 +284,30 @@ def _checked_field_types(
     return type_map, unknown
 
 
+def _reads_label(registry: FieldScorerRegistry, field_type: str, expected: object) -> bool:
+    """Whether the field's scorer can read the label ``expected``, judged from the label alone.
+
+    Only a plug-in may refuse a label (:class:`~.scorer_registry.UnscorableExpected`), so a
+    built-in or unregistered type reads every label. A plug-in is asked by scoring
+    :data:`~.scorer_registry.NO_PREDICTION` against the label (against each item, as text, as
+    :func:`~.entity_lists.score_entity_list` reads them, for a list) and its score is discarded:
+    the plug-in stays the only judge of what it can read, and the answer is the same whether a
+    prediction exists or not. A list with one unreadable item is unreadable as a whole.
+    """
+    is_list = is_entity_list(field_type)
+    scalar_type = element_type(field_type) if is_list else field_type
+    if not registry.is_plugin(scalar_type):
+        return True
+    scorer = registry.scalar_scorer(scalar_type)
+    labels = [str(item) for item in as_list(expected)] if is_list else [expected]
+    try:
+        for label in labels:
+            scorer(NO_PREDICTION, label, None)
+    except UnscorableExpected:
+        return False
+    return True
+
+
 def score_extraction(
     profile: ScoringProfile,
     class_key: str,
@@ -323,7 +348,10 @@ def score_extraction(
     ``overall_score`` is their mean. Ambiguity is judged on the field type before the
     containment switch. When the field's scorer cannot read the expected value
     (:class:`~.scorer_registry.UnscorableExpected`), the field is listed in
-    ``unscorable_label_fields`` and left out of ``field_scores`` and the mean.
+    ``unscorable_label_fields`` and left out of ``field_scores`` and the mean, whether or not a
+    prediction exists: a plug-in field's label is checked before the missing-prediction rule
+    (the plug-in is asked with :data:`~.scorer_registry.NO_PREDICTION`). An entity list with
+    one unreadable expected item is unscorable as a whole.
 
     **Row variants** (``apply_variants=True``, for expected values that are ground
     truth; see :mod:`.row_variants`). Documented-absent fields score 1.0 when the
@@ -472,6 +500,11 @@ def score_extraction(
         if read_from_fallback:
             predicted_value = fallback_value
 
+        if not _reads_label(registry, field_type, expected_value):
+            # Decided before the missing-prediction branch, so a missing prediction on a label no
+            # scorer can read is unscorable too, not 0.0.
+            unscorable.append(key)
+            continue
         if predicted_value is None:
             states_no_date = (
                 field_type == "date"
@@ -483,21 +516,17 @@ def score_extraction(
             variant = active.variant if active is not None else None
             if field_type in CONTAINMENT_TYPES and profile.compares_by_containment(class_key, key, variant):
                 field_type = "containment"
-            try:
-                result = score_field(
-                    profile,
-                    field_type,
-                    predicted_value,
-                    expected_value,
-                    recall_coverage=profile.scores_coverage_by_recall(class_key, key, variant),
-                    rescue=rescue,
-                    registry=registry,
-                    unknown_type_as=unknown_type_as,
-                    fallback_matcher=fallback_matcher,
-                )
-            except UnscorableExpected:
-                unscorable.append(key)
-                continue
+            result = score_field(
+                profile,
+                field_type,
+                predicted_value,
+                expected_value,
+                recall_coverage=profile.scores_coverage_by_recall(class_key, key, variant),
+                rescue=rescue,
+                registry=registry,
+                unknown_type_as=unknown_type_as,
+                fallback_matcher=fallback_matcher,
+            )
             if isinstance(result, EntityListScore):
                 result = result.named(key)
                 entity_list_scores[key] = result

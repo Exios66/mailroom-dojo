@@ -841,3 +841,36 @@ def test_a_closed_plugin_field_folds_onto_its_vocabulary_before_scoring():
         {"matching_right_period": "5 business days"},
     )
     assert result.field_scores == {"matching_right_period": 0.667}
+
+
+def test_an_unscorable_label_is_unscored_even_with_no_prediction():
+    """Regression (Task 2 pre-PR review, finding 1): a missing prediction on a collar label scored
+    0.0, because the scorer was never asked about the label; it is unscorable, as it is when a
+    prediction exists. A readable label with no prediction still scores 0.0."""
+    result = score_extraction(
+        _merger_profile(),
+        "merger_agreement",
+        {"target": "Acme Corporation"},
+        {"target": "Acme Corporation", "exchange_ratio": "0.40 to 0.45"},
+    )
+    assert result.unscorable_label_fields == ("exchange_ratio",)
+    assert result.field_scores == {"target": 1.0} and result.overall_score == 1.0
+    readable = score_extraction(_merger_profile(), "merger_agreement", {}, {"exchange_ratio": "0.40"})
+    assert readable.field_scores == {"exchange_ratio": 0.0} and readable.unscorable_label_fields == ()
+
+
+@pytest.mark.parametrize("predicted", [None, [], ["0.4"]], ids=["missing", "empty list", "one item"])
+def test_a_list_with_one_unreadable_label_is_unscorable_whatever_the_prediction(predicted):
+    """A code-supplied plug-in that refuses a label, used as a list element type: one collar item
+    leaves the whole list unscorable, and a missing or empty prediction does not turn it into 0.0."""
+    from mailroom_dojo.field_scoring.plugins.ratio import score_ratio
+
+    result = score_extraction(
+        _merger_profile(),
+        "merger_agreement",
+        {} if predicted is None else {"ratios": predicted},
+        {"ratios": ["0.4", "0.40 to 0.45"]},
+        field_types={"ratios": "entity_list:ratio"},
+        registry=FieldScorerRegistry.builtin().with_plugin("ratio", score_ratio),
+    )
+    assert result.unscorable_label_fields == ("ratios",) and result.field_scores == {}

@@ -847,8 +847,12 @@ both are new and deterministic. What will move numbers once a field uses them:
   `ratio` does, for a label that is not one ratio: silver `exchange_ratio` labels are free
   text and can hold a collar). `score_extraction` then leaves the field out of
   `field_scores`, the mean and the tiers, and lists it in `unscorable_label_fields`, which
-  `to_dict()` writes only when non-empty, so no golden byte moves. With no prediction the
-  scorer is not called, and the field scores 0.0 as any missing prediction does.
+  `to_dict()` writes only when non-empty, so no golden byte moves. The label is judged before
+  the missing-prediction rule, so a missing prediction on such a label is unscorable too, not
+  0.0: `score_extraction` asks a plug-in field's scorer about the label by scoring the
+  `NO_PREDICTION` sentinel against it and keeps only whether it raised (the plug-in stays the
+  only judge; built-in scorers are never asked, as they never raise). A list with one unreadable
+  item is unscorable as a whole.
   `audit_scalar_field` treats such a label as unmatched, so grounding in the document text
   alone decides whether the prediction is true.
 

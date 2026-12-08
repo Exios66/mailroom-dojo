@@ -548,7 +548,7 @@ documented tables rather than by a differential corpus.
 | The ordinal scorer credits step distance and nothing else | `test_ordinal_scorer.py`: the scale, exact terms and credits; every scale pair scores `credits[abs(i - j)]`; exact terms against themselves and every other term; unknown terms 0.0 even against themselves; a credit list that does not fit the scale is refused; the credits equal the registry entry |
 | Both are bundled, resolvable and never shadow a built-in | `test_scorer_registry.py`: `test_a_profile_naming_a_bundled_merger_plugin_resolves_it`, `test_no_bundled_plugin_shadows_a_builtin_type` |
 | Closed types need a vocabulary, others refuse one | `test_profile_loading.py`: `test_a_closed_plugin_type_takes_a_vocabulary` and the two failure cases above |
-| An unreadable label is unscored, and a closed plug-in field folds | `test_extraction_scoring.py`: `test_an_unparsable_expected_ratio_is_unscored_not_zero` (out of `field_scores` and the mean, `unscorable_label_fields` serialised only when non-empty, the audit run beside it does not raise), `test_a_closed_plugin_field_folds_onto_its_vocabulary_before_scoring` |
+| An unreadable label is unscored, and a closed plug-in field folds | `test_extraction_scoring.py`: `test_an_unparsable_expected_ratio_is_unscored_not_zero` (out of `field_scores` and the mean, `unscorable_label_fields` serialised only when non-empty, the audit run beside it does not raise), `test_an_unscorable_label_is_unscored_even_with_no_prediction` (the label is judged before the missing-prediction rule), `test_a_list_with_one_unreadable_label_is_unscorable_whatever_the_prediction` (missing, empty and one-item predictions), `test_a_closed_plugin_field_folds_onto_its_vocabulary_before_scoring` |
 | The audit reads an unreadable label as unmatched | `test_audits_presence_trace.py`: `test_audit_treats_unscorable_expected_as_unmatched` (grounded in the text: true; not grounded: hallucinated) |
 
 Mutations, each restored (`-n 0`, the named file or `-k`), every one red: every ordinal miss
@@ -557,8 +557,8 @@ itself (3 failed); the credit-count check removed (1 failed); the credits change
 registry's (4 failed); no rounding to the label's places (3 failed); half-up instead of
 half-even (1 failed); the 30-digit cap removed (1 failed); a zero denominator accepted (2
 failed); unit words dropped (4 failed); an unreadable label scoring 0 instead of raising (1
-failed); `UnscorableExpected` not caught in `score_extraction` (1 failed) or in the audit (1
-failed); `unscorable_label_fields` never serialised (1 failed); the fold for `label` only (1 failed);
+failed); the label judged only when a prediction exists, the old behaviour (3 failed) or only
+when none exists (3 failed); `UnscorableExpected` not caught in the audit (1 failed); `unscorable_label_fields` never serialised (1 failed); the fold for `label` only (1 failed);
 an ordinal field without vocabulary accepted (1 failed); `matching_right_period_ordinal` left
 out of `CLOSED_TYPES` (1 failed); `ratio` not bundled (2 failed); a bundled plug-in named
 `money` (1 failed).
