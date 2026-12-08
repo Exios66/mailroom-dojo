@@ -17,6 +17,19 @@ which are data (like ``OutcomeSelectors``): no cause, or a token in ``normal_cau
 ``ERROR_CLASS_CONTEXT_OVERFLOW``, D2 plan); any other token is ``other_error``. A backend whose
 finish or error tokens differ is a new selector value, never a code change.
 
+The default selectors map the record's own tokens and the common finish reasons a hosted
+router normalises or passes through (OpenRouter's normalised set is ``stop``, ``length``,
+``tool_calls``, ``content_filter`` and ``error``; the provider's raw reason may be recorded
+instead):
+
+- ``completed``: ``stop``, ``end_turn``, ``stop_sequence``, ``eos``, and the tool-call finishes
+  ``tool_calls`` (OpenAI style), ``tool_use`` (Anthropic style) and ``function_call`` (the
+  legacy OpenAI form): the model finished its turn by asking for a tool, a normal completion;
+- ``length_finish``: ``length_finish``, ``length``, ``max_tokens``;
+- ``context_overflow``: ``context_overflow``, ``context_length_exceeded``;
+- ``other_error``: everything else, ``content_filter``, ``refusal`` and ``error`` included (a
+  filtered, refused or failed call did not complete normally).
+
 Every selector token must be a string that encodes as UTF-8: a lone surrogate could not be
 hashed into a card's provenance, so it is refused when the selectors are built (``ValueError``
 naming the field).
@@ -87,11 +100,12 @@ class CallSelectors:
 
 
 #: The record's own tokens (``length_finish``, ``context_overflow``) and the common finish-reason
-#: spellings for the same cases. Not compared with the old constants' values: the old repository
-#: is not available here (issue #49 report).
+#: spellings for the same cases, tool-call finishes among the completed ones (module doc). Not
+#: compared with the old constants' values: the old repository is not available here (issue #49
+#: report).
 DEFAULT_CALL_SELECTORS = CallSelectors(
     call_kinds=("model_call",),
-    normal_causes=("stop", "end_turn", "stop_sequence", "eos"),
+    normal_causes=("stop", "end_turn", "stop_sequence", "eos", "tool_calls", "tool_use", "function_call"),
     length_finish_causes=("length_finish", "length", "max_tokens"),
     context_overflow_causes=("context_overflow", "context_length_exceeded"),
 )

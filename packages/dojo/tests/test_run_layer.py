@@ -279,6 +279,11 @@ def test_the_reader_keeps_record_fields_as_written(tmp_path):
         (None, "completed"),
         ("stop", "completed"),
         ("end_turn", "completed"),
+        ("tool_calls", "completed"),
+        ("tool_use", "completed"),
+        ("function_call", "completed"),
+        ("content_filter", "other_error"),
+        ("error", "other_error"),
         ("length", "length_finish"),
         ("max_tokens", "length_finish"),
         ("length_finish", "length_finish"),
@@ -288,7 +293,9 @@ def test_the_reader_keeps_record_fields_as_written(tmp_path):
     ],
 )
 def test_completion_classes_keep_error_signals(cause, expected):
-    """Normal finish reasons count as completed; length and overflow keep their own class."""
+    """Normal finish reasons count as completed; length and overflow keep their own class.
+    Regression (PR #119 bot review): a tool-call finish (``tool_calls``, ``tool_use``,
+    ``function_call``) counted as ``other_error``; a filtered or errored call still does."""
     assert completion_class(cause, DEFAULT_CALL_SELECTORS) == expected
 
 

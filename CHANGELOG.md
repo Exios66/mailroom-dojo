@@ -31,7 +31,8 @@ Every notable change to this workspace, newest first. The format follows
 - **dojo:** The run layer's first chunk (issue #49, D5): `score_run_layer` reads every model
   call of a sealed run through one reader, whatever the backend, and reports, for the run and
   for each (agent, model) pair, call counts, tokens, latency (mean and percentiles), tokens per
-  second, error rate, completion classes (length finish and context overflow kept apart) and
+  second, error rate, completion classes (length finish and context overflow kept apart; a
+  tool-call finish counts as completed) and
   token-priced cost from a versioned price sheet in `config/prices/`; for the run only, the
   share of documents finished and the cost per document, which it also gives per class when the
   caller passes the classes. A field a backend does not report is missing with one reason,

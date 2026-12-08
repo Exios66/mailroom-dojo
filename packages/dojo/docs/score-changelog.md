@@ -878,7 +878,10 @@ one reason token, not a zero and not a partial sum.
   requests recorded as failed". The run layer counts a call as an error when its completion
   class (`calls.py`, from the call's `cause` through `CallSelectors`) is `length_finish`,
   `context_overflow` or `other_error`, so a length cut counts as an error, not a success; with
-  no call the figure is missing (`no_model_call_recorded`), not 0.0.
+  no call the figure is missing (`no_model_call_recorded`), not 0.0. A call that finished by
+  asking for a tool (`tool_calls`, `tool_use`, `function_call`) is `completed`; a filtered,
+  refused or failed call (`content_filter`, `refusal`, `error`) is `other_error` (the mapping
+  is in `calls.py`'s module doc).
 - **`success_rate` is the share of the run's documents the run finished.** The table describes
   "runs completing without abort/stage failure" and says the old package never computed it. The
   run layer computes it per run only: a document counts as a success when its final outcome is
