@@ -2,7 +2,8 @@
 
 Ported from llm-dojo-scoring 0.30.1 ``analysis/calibration.py``: an exact one-sided
 Clopper-Pearson upper bound for wrong auto-accepts and the sample size that bound
-requires, cutoff searches (a target accuracy, a cross-fit, a target precision),
+requires (new beside it: the exact two-sided interval :func:`clopper_pearson_interval`),
+cutoff searches (a target accuracy, a cross-fit, a target precision),
 expected calibration error, Brier score and reliability bins, AUROC (ranking power) and
 Spearman correlation. :func:`calibration_by_group` is new: the confidence layer's
 calibration error and ranking power for each agent and class.
@@ -40,6 +41,7 @@ __all__ = [
     "auroc",
     "brier_score",
     "calibration_by_group",
+    "clopper_pearson_interval",
     "clopper_pearson_upper",
     "cross_fit_cutoffs",
     "cutoff_at_target",
@@ -167,6 +169,28 @@ def clopper_pearson_upper(errors: int, n: int, *, confidence: float = 0.95) -> f
     # regularized incomplete-beta inverse needs no binomial coefficients, so large counts
     # cannot overflow a float (``math.comb(10**6, 67)`` does).
     return float(betaincinv(errors + 1, n - errors, level))
+
+
+def clopper_pearson_interval(
+    successes: int, n: int, *, confidence: float = 0.95
+) -> tuple[float, float] | None:
+    """Exact two-sided Clopper-Pearson interval ``(low, high)`` on a proportion ``successes / n``.
+
+    New (D5, the run layer's rates; not in the old Dojo). Each tail holds ``(1 - confidence) / 2``:
+    ``low`` is that quantile of Beta(successes, n - successes + 1) and ``high`` the upper one of
+    Beta(successes + 1, n - successes); ``low`` is 0 when ``successes`` is 0 and ``high`` is 1 when
+    it is ``n``. Returns ``None`` for ``n=0``. The bounds are exact, not rounded.
+    """
+    successes = validate_count(successes, "successes")
+    n = validate_count(n, "n")
+    if n == 0:
+        return None
+    if successes > n:
+        raise ValueError(f"successes ({successes}) cannot exceed n ({n})")
+    tail = (1.0 - validate_confidence(confidence)) / 2.0
+    low = 0.0 if successes == 0 else float(betaincinv(successes, n - successes + 1, tail))
+    high = 1.0 if successes == n else float(betaincinv(successes + 1, n - successes, 1.0 - tail))
+    return low, high
 
 
 def required_samples(errors: int, *, risk: float = 0.01, confidence: float = 0.95) -> int | None:

@@ -10,11 +10,13 @@ from __future__ import annotations
 
 from hypothesis import assume, given
 from hypothesis import strategies as st
+from scipy.stats import beta
 
 from mailroom_dojo.statistics import (
     auroc,
     bootstrap_ci,
     brier_score,
+    clopper_pearson_interval,
     clopper_pearson_upper,
     cross_fit_cutoffs,
     cutoff_at_target,
@@ -190,3 +192,33 @@ def test_cutoff_for_precision_is_the_lowest_cutoff_a_brute_force_search_finds(ro
             break
     assert found == expected
     assert repr(found["cutoff"]) == repr(expected["cutoff"])  # -0.0 and 0.0 kept apart
+
+
+@given(
+    n=st.integers(min_value=1, max_value=5000),
+    data=st.data(),
+    confidence=st.sampled_from([0.8, 0.95, 0.99]),
+)
+def test_the_two_sided_exact_interval_matches_the_beta_quantiles_and_holds_its_share(n, data, confidence):
+    """The two-sided Clopper-Pearson bounds are the beta quantiles at each tail (0 and 1 at the
+    ends), and they hold the observed share ``k / n``."""
+    k = data.draw(st.integers(min_value=0, max_value=n))
+    interval = clopper_pearson_interval(k, n, confidence=confidence)
+    assert interval is not None
+    low, high = interval
+    tail = (1 - confidence) / 2
+    expected_low = 0.0 if k == 0 else float(beta.ppf(tail, k, n - k + 1))
+    expected_high = 1.0 if k == n else float(beta.ppf(1 - tail, k + 1, n - k))
+    assert abs(low - expected_low) <= 1e-9 and abs(high - expected_high) <= 1e-9
+    assert 0.0 <= low <= k / n <= high <= 1.0
+
+
+def test_the_two_sided_exact_interval_refuses_bad_counts_and_has_none_for_no_trial():
+    """No trial gives no interval; more successes than trials is refused."""
+    assert clopper_pearson_interval(0, 0) is None
+    try:
+        clopper_pearson_interval(3, 2)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("3 successes in 2 trials was accepted")
