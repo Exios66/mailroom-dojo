@@ -62,6 +62,13 @@ Every notable change to this workspace, newest first. The format follows
   them; two near-duplicate tests folded into tables. Scoring
   code is unchanged. ([#120](https://github.com/Exios66/mailroom-dojo/pull/120))
 
+### Fixed
+
+- **scripts:** `make docs-sync DOCS_SYNC_ARGS="--fix --pr N"` no longer gives this pull
+  request's number to an `[Unreleased]` line that an earlier pull request left with its `#PR`
+  placeholder and this branch only reworded; that line is reported as already on the base
+  branch instead. ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
+
 ## [0.1.0] - 2026-12-07
 
 The first release to reach main through staging (ADR-0021). It adds whole-run scoring from
