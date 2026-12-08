@@ -874,6 +874,14 @@ both are new and deterministic. What will move numbers once a field uses them:
   `audit_list_field` treats such an expected item as matching nothing while the other items
   still match. The build plan names the result field `unscored_fields`; it ships as
   `unscorable_label_fields`, so it does not clash with `ExpectedValues.unscored_fields`.
+- **Review fixes (PR #123).** The audit inside `score_extraction` now reads a scalar label it
+  lists in `unscorable_label_fields` as matching nothing, whatever type it compares under: a
+  `name` field with a `ratio` override had its collar label unscorable, yet the audit compared
+  it as a name and could mark the same collar text matched (only grounding decides now). The
+  loader refuses a `predicted_value_type_override` to a closed type (`label`,
+  `matching_right_period_ordinal`) on a field with no vocabulary: scoring folds a closed type
+  onto the field's vocabulary, so with none "4 business days" scored 0.0 against "5 business
+  days" instead of 0.667. No committed profile has either shape, so no current score moves.
 
 ## New (`score_run`: a whole sealed run from the record, #48, #106)
 
