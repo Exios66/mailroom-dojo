@@ -32,7 +32,7 @@ def profile_raw(name: str) -> dict[str, Any]:
         "api_key_env": "SYNTHETIC_KEY",
         "default_model": None,
         "judge_model": None,
-        "api_models": [],
+        "api_models": ["s/model"],
         "price_sheet": None,
     }
 
@@ -157,6 +157,7 @@ def test_a_profile_may_leave_its_models_open_and_name_the_considered_ones():
             {"endpoints": {"decisions": {"path": "/x", "billing": "input_output"}}},
             r"decisions\.billing: the decisions endpoint bills input_only",
         ),
+        ({"api_models": []}, r"api_models: an empty list allows no model"),
         (
             {"role_models": {"reviewer": {"model": "m", "endpoint": "decisions", "source": "s"}}},
             r"reviewer\.endpoint",
@@ -181,6 +182,7 @@ def test_a_profile_may_leave_its_models_open_and_name_the_considered_ones():
         "unknown-endpoint",
         "unknown-billing",
         "decisions-billed-on-output",
+        "empty-model-list",
         "role-on-undeclared-endpoint",
         "default-disagrees",
         "judge-disagrees",
@@ -209,6 +211,8 @@ def test_the_committed_backends_and_newest_sheet_agree():
     sheet = load_price_sheet(newest)
     assert (sheet.version, sheet.schema) == (number, "mailroom.token-prices/v2")
     assert openrouter.api_models is None and len(openrouter.sandbox_considered) == 16
+    # PR #124 review: Compose calls the models its run spec names, so its list is open, not empty.
+    assert backends.profiles["compose"].api_models is None
     assert set(openrouter.sandbox_considered) < set(sheet.models) and len(sheet.models) > 400
     assert {openrouter.default_model, "deepseek/deepseek-v4-flash"} <= set(sheet.models)
     assert dict(sheet.skipped) and not set(dict(sheet.skipped)) & set(sheet.models)

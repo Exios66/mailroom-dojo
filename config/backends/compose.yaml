@@ -1,7 +1,8 @@
 # Docker Compose: the producer image with its API and watcher, run for a service period
 # (design, "The launcher and backends": service-period runs, queue depth, throughput). Its model
 # calls go to the server the run spec names; this profile states only what the Compose path
-# itself records. Proposed for the owner to confirm (no Compose run has been recorded here yet).
+# itself records, so it keeps no closed model list (api_models: null; an empty list would allow
+# no model). Proposed for the owner to confirm (no Compose run has been recorded here yet).
 schema: mailroom.backend-profile/v1
 name: compose
 description: The producer image under Docker Compose for a service period; not billed per call.
@@ -11,5 +12,5 @@ base_url_env: null
 api_key_env: null
 default_model: null
 judge_model: null
-api_models: []
+api_models: null
 price_sheet: null

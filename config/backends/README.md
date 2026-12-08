@@ -9,8 +9,10 @@ One profile per launch path (design, "The launcher and backends"; R5), read by
 - `<name>.yaml` (schema `mailroom.backend-profile/v1`; the file name is the profile's `name`,
   which is the run header's backend label): provider, base URL, the **names** of the
   environment variables for the base URL and the key (never a key), the default and judge
-  model, the models a run may call (`api_models`: a list, or `null` for any model the price
-  sheet prices; OpenRouter's is `null`), optionally `sandbox_considered` (informational only,
+  model, the models a run may call (`api_models`: a non-empty list, or `null` for no closed
+  list: any model the price sheet prices or, on a profile with no price sheet, any model the run
+  spec names; OpenRouter's and Compose's are `null`; an empty list is refused, since it would
+  allow no model), optionally `sandbox_considered` (informational only,
   never a limit: OpenRouter's lists the 16 models the sandbox evaluated, each priced in
   `token-prices.v2.yaml`), the price sheet, and optionally `endpoints` (the API paths a run calls
   and how each bills: OpenRouter's `chat` at `/api/v1/chat/completions`, `input_output`, and

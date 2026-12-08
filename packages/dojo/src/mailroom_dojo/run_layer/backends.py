@@ -23,7 +23,9 @@ Format (unknown keys, and any value :func:`~.prices.unreadable` names, are refus
     api_key_env: OPENROUTER_API_KEY     # a variable name, or null; never a key
     default_model: ...             # or null
     judge_model: ...               # or null
-    api_models: [...]              # the models a run may call; null: any model the price sheet prices
+    api_models: [...]              # the models a run may call, never empty; null: no closed list
+                                   # (any model the price sheet prices, or with no sheet, any
+                                   # model the run spec names)
     sandbox_considered: [...]      # optional, informational only: models the sandbox evaluated
     endpoints:                     # optional: the API paths a run calls, and how each is billed
                                    # (decisions must bill input_only: prices.ENDPOINT_BILLING)
@@ -114,7 +116,8 @@ class BackendProfile:
     name: str
     provider: str
     default_model: str | None
-    #: None: any model the backend's price sheet prices (OpenRouter); else the closed list.
+    #: None: no closed list: any model the backend's price sheet prices (OpenRouter) or, with no
+    #: price sheet, any model the run spec names (Compose); else the closed, non-empty list.
     api_models: tuple[str, ...] | None
     content_hash: str
     #: Informational only: the models the sandbox evaluated on this backend; never a limit.
@@ -148,6 +151,16 @@ def _names(value: Any, where: str) -> tuple[str, ...]:
     if len(set(value)) != len(value):
         raise _fail(where, "names an entry twice")
     return tuple(value)
+
+
+def _api_models(value: Any, where: str) -> tuple[str, ...] | None:
+    """None (no closed list), or a closed list that names at least one model."""
+    if value is None:
+        return None
+    names = _names(value, where)
+    if not names:
+        raise _fail(where, "an empty list allows no model; use null for no closed list")
+    return names
 
 
 def parse_backend_profile(raw: Any, *, where: str = "<profile>") -> BackendProfile:
@@ -186,7 +199,7 @@ def parse_backend_profile(raw: Any, *, where: str = "<profile>") -> BackendProfi
         name=name,
         provider=provider,
         default_model=_text(raw, "default_model", where, nullable=True),
-        api_models=None if raw["api_models"] is None else _names(raw["api_models"], f"{where}.api_models"),
+        api_models=_api_models(raw["api_models"], f"{where}.api_models"),
         sandbox_considered=_names(raw.get("sandbox_considered", []), f"{where}.sandbox_considered"),
         content_hash=hash_obj(raw),
         api_key_env=texts["api_key_env"],
