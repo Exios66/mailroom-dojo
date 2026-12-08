@@ -2,7 +2,7 @@
 title: Work in progress
 type: synthesis
 created: '2026-12-04'
-updated: '2026-12-07'
+updated: '2026-12-08'
 status: draft
 author: llm
 summary: Every open pull request and unmerged branch, what it holds, what it waits on, and which wiki pages change when it merges.
@@ -94,6 +94,9 @@ the docs-sync skill, and the config page for `config/docs-sync/` (`cfg-docs-sync
 generator makes one per config folder).
 
 - **#17:** one new source page for the gateway design.
+- **#121 (merged into `develop` as `882d85c`):** a new source
+  page for ADR-0017; [[syn-core-extraction-schemas]] names the new lineage versions and the
+  2026-12-08 evidence report.
 - **D5 part 1 (#119, merged into `develop` as `63b7708`):** the new config folder `config/prices/`
   gets a config page at the next ingest from `main` (the generator makes one per config folder).
 - **D5 part 2a (`claude/dojo-d5-openrouter-prices`):** the new config folder `config/backends/`

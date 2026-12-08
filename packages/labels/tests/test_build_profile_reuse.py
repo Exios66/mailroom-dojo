@@ -183,3 +183,15 @@ def test_the_offline_rebuild_equals_a_full_build_byte_for_byte(tmp_path: Path) -
     assert len(notice) == 1
     del offline[notice[0] : notice[0] + bp.REUSE_NOTICE_LINES]
     assert "".join(offline) == full
+
+
+def test_the_committed_profile_carries_the_scripts_code_tables() -> None:
+    """A change to the script's precedence, scorable statuses or tiers (the transformed ranks of
+    ADR-0017, for one) fails here until the committed profile is regenerated: the profile is
+    generated, never hand-edited, and nothing else compares the two."""
+    bp = _load()
+    committed = yaml.safe_load(COMMITTED.read_text(encoding="utf-8"))
+    assert committed["precedence"] == bp.PRECEDENCE
+    assert committed["scorable_statuses"] == bp.SCORABLE_STATUSES
+    assert committed["tiers"] == bp.TIERS
+    assert committed["legacy_gold_reviews"] == bp.LEGACY_GOLD_REVIEWS

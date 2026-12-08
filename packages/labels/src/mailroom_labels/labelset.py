@@ -72,8 +72,9 @@ __all__ = [
 
 LABEL_SETS_SCHEMA = "mailroom-labels/label-sets/v1"
 #: Layers a named set may hold at most one snapshot of: two overlay imports of one layer would
-#: label the same (document, field) twice at the same rank.
-SINGLE_SNAPSHOT_KINDS: tuple[str, ...] = ("hub", "interim", "near_gold", "subclass_correction")
+#: label the same (document, field) twice at the same rank. Two ``transformed`` snapshots would
+#: be two transform versions of one Hub snapshot (ADR-0017).
+SINGLE_SNAPSHOT_KINDS: tuple[str, ...] = ("hub", "interim", "near_gold", "transformed", "subclass_correction")
 
 
 class QualityGateFailed(LabelsError):
