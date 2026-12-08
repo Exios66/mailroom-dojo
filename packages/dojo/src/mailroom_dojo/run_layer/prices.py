@@ -62,6 +62,7 @@ not applied: a cache write is priced as prompt input.
 
 from __future__ import annotations
 
+import datetime
 import math
 import re
 from collections.abc import Mapping
@@ -140,6 +141,17 @@ _V2_OPTIONAL_SHEET_KEYS = frozenset({"skipped"})
 _V2_OPTIONAL_MODEL_KEYS = frozenset({"not_applied"})
 _V2_TIER_KEYS = _TIER_KEYS | {"cache_write"}
 _ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def is_iso_date(value: str) -> bool:
+    """``YYYY-MM-DD`` naming a real day (``2026-13-45`` and ``2026-02-30`` are not)."""
+    if not _ISO_DATE.fullmatch(value):
+        return False
+    try:
+        datetime.date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
 
 
 @dataclass(frozen=True)
@@ -322,7 +334,7 @@ def _count(value: Any, path: str, *, minimum: int) -> int:
 def _text(value: Any, path: str, *, date: bool = False) -> str:
     if not isinstance(value, str) or not value.strip():
         raise _fail(path, f"must be a non-empty string, got {value!r}")
-    if date and not _ISO_DATE.fullmatch(value):
+    if date and not is_iso_date(value):
         raise _fail(path, f"must be an ISO date (YYYY-MM-DD), got {value!r}")
     return value
 
@@ -422,6 +434,8 @@ def parse_price_sheet(raw: Any) -> PriceSheet:
     skipped = raw.get("skipped", {})
     if not isinstance(skipped, dict):
         raise _fail("skipped", "must be a mapping of model id to reason")
+    if any(not model.strip() for model in skipped):
+        raise _fail("skipped", "a model id must not be blank")
     for model, reason in skipped.items():
         if reason not in SKIP_REASONS:
             raise _fail(f"skipped.{model}", f"must be one of {list(SKIP_REASONS)}, got {reason!r}")

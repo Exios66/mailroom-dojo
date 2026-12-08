@@ -127,6 +127,14 @@ def test_a_roster_status_the_sheet_does_not_bear_out_is_reported(models, problem
         ({**entry(), "named_in": []}, "named_in"),
         ({**entry(), "named_in_count": 0}, "named_in_count"),
         ({**entry(), "status": ["priced"]}, "status"),
+        ({**entry(), "roles": ["api_model", "judge", "api_model"]}, "roles: .*twice"),
+        (
+            entry(
+                "not_in_catalog",
+                last_known={"input": 1, "output": 0, "source": "s", "checked": "2026-13-45"},
+            ),
+            r"last_known\.checked: must be an ISO date",
+        ),
         (
             entry(
                 "not_in_catalog",
@@ -147,6 +155,8 @@ def test_a_roster_status_the_sheet_does_not_bear_out_is_reported(models, problem
         "named-nowhere",
         "count-below-paths",
         "list-for-status",
+        "role-twice",
+        "impossible-date",
         "last-price-too-big-for-a-float",
         "surrogate-in-a-path",
         "count-too-long-to-show",
@@ -168,12 +178,14 @@ def test_the_roster_loader_refuses_a_broken_entry(spec, path):
     [
         ({1: entry(), "s/a": entry()}, "models: every key must be a string, got 1"),
         ({"s/m\ud800": entry()}, "models: key .* does not encode as UTF-8"),
+        ({" ": entry(), "s/a": entry()}, "models: a model id must not be blank"),
     ],
-    ids=["mixed-ids", "surrogate-in-an-id"],
+    ids=["mixed-ids", "surrogate-in-an-id", "blank-id"],
 )
 def test_the_roster_loader_refuses_an_unreadable_model_id(models, message):
     """Regression (D5 part 2a review): a lone surrogate in a model id escaped as a raw
-    ``UnicodeEncodeError`` when the roster was hashed; ids that are not text are refused too."""
+    ``UnicodeEncodeError`` when the roster was hashed; ids that are not text, and a blank id, are
+    refused too."""
     with pytest.raises(ConfigError, match=message) as raised:
         parse_evaluated_models({**roster(), "models": models})
     str(raised.value).encode("utf-8")

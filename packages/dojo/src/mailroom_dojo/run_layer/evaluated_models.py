@@ -32,7 +32,6 @@ Format (unknown keys, and any value :func:`~.prices.unreadable` names, are refus
 from __future__ import annotations
 
 import math
-import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -43,7 +42,7 @@ from mailroom_common.errors import ConfigError
 from mailroom_common.hashing import hash_obj
 from mailroom_common.yamlio import load_yaml
 
-from .prices import ENDPOINTS, SKIP_REASONS, PriceSheet, unreadable
+from .prices import ENDPOINTS, SKIP_REASONS, PriceSheet, is_iso_date, unreadable
 
 __all__ = [
     "EVALUATED_MODELS_SCHEMA",
@@ -85,7 +84,6 @@ _NAMED_IN_MAX = 5
 _KEYS = frozenset({"schema", "source", "checked", "models"})
 _MODEL_KEYS = frozenset({"endpoint", "roles", "named_in", "named_in_count", "status"})
 _LAST_KNOWN_KEYS = frozenset({"input", "output", "source", "checked"})
-_ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
 def _fail(path: str, message: str) -> ConfigError:
@@ -95,7 +93,7 @@ def _fail(path: str, message: str) -> ConfigError:
 def _text(value: Any, path: str, *, date: bool = False) -> str:
     if not isinstance(value, str) or not value.strip():
         raise _fail(path, f"must be a non-empty string, got {value!r}")
-    if date and not _ISO_DATE.fullmatch(value):
+    if date and not is_iso_date(value):
         raise _fail(path, f"must be an ISO date (YYYY-MM-DD), got {value!r}")
     return value
 
@@ -195,6 +193,8 @@ def _model(spec: Any, path: str) -> RosterModel:
     roles, named_in = spec["roles"], spec["named_in"]
     if not isinstance(roles, list) or not roles or any(role not in ROSTER_ROLES for role in roles):
         raise _fail(f"{path}.roles", f"must be a non-empty list of {list(ROSTER_ROLES)}")
+    if len(set(roles)) != len(roles):
+        raise _fail(f"{path}.roles", "names a role twice")
     if not isinstance(named_in, list) or not 1 <= len(named_in) <= _NAMED_IN_MAX:
         raise _fail(f"{path}.named_in", f"must list 1 to {_NAMED_IN_MAX} paths")
     count = spec["named_in_count"]
@@ -227,6 +227,8 @@ def parse_evaluated_models(raw: Any) -> EvaluatedModels:
     models = raw["models"]
     if not isinstance(models, dict) or not models or not all(isinstance(key, str) for key in models):
         raise _fail("models", "must be a non-empty mapping keyed by model id")
+    if any(not model.strip() for model in models):
+        raise _fail("models", "a model id must not be blank")
     return EvaluatedModels(
         source=_text(raw["source"], "source"),
         checked=_text(raw["checked"], "checked", date=True),
