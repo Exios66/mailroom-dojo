@@ -14,7 +14,7 @@ Its checks:
 ====================== ===========================================================================
 ``bad_node_name``      a node is not a snake_case token
 ``duplicate_node``     a node is listed twice
-``unknown_node``       a route, an edge, a budget or ``review_node`` names a node the policy lacks
+``unknown_node``       a route, an edge or ``review_node`` names a node the policy lacks
 ``two_outgoing``       a node has both a route and a plain edge
 ``no_outgoing``        a node has neither
 ``unknown_target``     a destination is neither a node nor ``END`` (the entry route may not go to END)
@@ -32,7 +32,8 @@ Its checks:
 ``bad_value``          an equality value whose type does not match the field's kind
 ``unknown_threshold``  a threshold or budget names an id the threshold registry lacks
 ``reproduced_outside_legacy`` a ``reproduced.*`` id read by a policy whose lineage is not legacy
-``bad_budget``         a budget slot other than ``<node>.retries`` or ``document.<rounds|calls|spend_usd>``
+``bad_budget``         a budget slot other than ``<node>.retries`` or ``document.<rounds|calls|spend_usd>``,
+                       a ``<node>.retries`` slot whose node the policy lacks included
 ``unknown_toggle``     a toggle the registry does not declare
 ``promoted_toggle``    a toggle the registry marks promoted (G6: its key is deleted on promotion)
 ``undeclared_toggle``  a condition reads a toggle the policy's ``toggles:`` does not set

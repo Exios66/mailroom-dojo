@@ -1,7 +1,8 @@
 """The engine's command line, ``mailroom-engine``.
 
 ``mailroom-engine graph --policy <name>`` compiles ``config/policies/<name>.yaml`` against the
-workspace's threshold registry, toggle registry and review causes, and prints the graph as a
+workspace's threshold registry and toggle registry and the review causes of the installed
+dictionaries data (``mailroom_dictionaries``, not the workspace), and prints the graph as a
 Mermaid flowchart drawn from that compiled policy (ADR-0013: the picture comes from the same
 file the run compiles). ``mailroom-engine check --policy <name>`` compiles it, checks the
 toggle registry (G5 to G7) on today's date and prints the policy's hash::

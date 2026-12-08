@@ -27,8 +27,9 @@ The rules (:func:`check_registry`):
   compiler refuses it (``promoted_toggle``), so promotion deletes the key from every policy.
 - **G7.** At most ``max_experimental`` experimental toggles, and at most ``max_per_node``
   touching any one node. A cap above the plan's starting point (6 and 3, engine plan open
-  question 8, pending the owner) needs ``caps_adr`` naming an ADR; the workspace test checks
-  that the ADR file exists and states the new caps.
+  question 8, pending the owner) needs ``caps_adr`` naming an ADR; the engine's own test
+  (``packages/engine/tests/test_toggle_registry.py``) checks that the ADR file exists and
+  states the new caps.
 
 Which test ids exist is checked by the engine's tests (the file exists and defines the test
 function), not here: this module reads no source tree.
@@ -144,7 +145,7 @@ def check_registry(registry: ToggleRegistry, clock: Clock) -> list[str]:
     """Every G5 and G7 problem of ``registry`` on the clock's date, one line each, sorted.
 
     An empty list means the registry holds. The ADR named by ``caps_adr`` is checked by the
-    workspace test, which can read ``docs/adr/``.
+    engine's own test (``test_toggle_registry.py``), which can read ``docs/adr/``.
     """
     today = clock.now().date()
     problems: list[str] = []
