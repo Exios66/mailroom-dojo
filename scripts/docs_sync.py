@@ -326,14 +326,20 @@ def _placeholder_lines(text: str) -> set[int]:
     }
 
 
+def _unfilled(line: str) -> str:
+    """The line with any pull request number in its link put back to the placeholder."""
+    return re.sub(r"/pull/\d+\)", "/pull/PR)", re.sub(r"\[#\d+\]", "[#PR]", line))
+
+
 def _added_lines(root: Path, main: str) -> tuple[set[int], set[int]]:
-    """Lines of the working ``CHANGELOG.md`` (0-based) that this branch added, and those it may
-    not have. Every line is added when ``main`` has no changelog yet; an unknown ``main`` is an
-    error. The diff is read whole, not hunk by hunk: an added placeholder line whose exact text
-    ``main`` lost elsewhere is ``main``'s line moved, so it is not added. When ``main`` lost a
-    placeholder line that came back reworded, the added placeholder lines are main's when they
-    are no more than main lost; when there are more, the branch's own cannot be told from the
-    reworded ones, so they all go into the second set: reported, never given this PR's number."""
+    """Lines of the working ``CHANGELOG.md`` (0-based) that this branch added, and placeholder
+    lines it may not have. Every line is added when ``main`` has no changelog yet; an unknown
+    ``main`` is an error. The diff is read whole, not hunk by hunk. A placeholder line ``main``
+    lost is accounted for when an added line has its text: unchanged (moved, so ``main``'s and
+    not added) or with a number in the placeholder (filled by hand). If any lost placeholder line
+    is left unaccounted for (reworded or deleted), the added placeholder lines cannot be told
+    from a rewording of it, so they go into the second set: reported, never given this PR's
+    number. Lines are split on ``\\n`` only, as git numbers them."""
     _git(root, "rev-parse", "--verify", "--quiet", f"{main}^{{commit}}")
     if not _git(root, "ls-tree", "--name-only", main, "--", str(CHANGELOG)).strip():
         return set(range(_read(root, str(CHANGELOG)).count("\n") + 1)), set()
@@ -346,20 +352,20 @@ def _added_lines(root: Path, main: str) -> tuple[set[int], set[int]]:
         for first, count, into in ((m[1], m[2], removed), (m[3], m[4], added)):
             n = int(count) if count is not None else 1
             into.update(range(int(first) - 1, int(first) - 1 + n))
-    base_lines, work_lines = base.splitlines(), work.splitlines()
+    base_lines, work_lines = base.split("\n"), work.split("\n")
     lost = Counter(base_lines[i] for i in removed & _placeholder_lines(base) if i < len(base_lines))
+    holes = added & _placeholder_lines(work)
     moved: set[int] = set()
-    for i in sorted(added & _placeholder_lines(work)):
-        if i < len(work_lines) and lost[work_lines[i]] > 0:
-            lost[work_lines[i]] -= 1
-            moved.add(i)
-    rest = (added & _placeholder_lines(work)) - moved
-    reworded = sum(lost.values())
-    if not reworded:
-        return added - moved, set()
-    if len(rest) <= reworded:  # no more than main lost: every one is main's, reworded
-        return added - moved - rest, set()
-    return added - moved - rest, rest
+    for i in sorted(added):
+        line = work_lines[i] if i < len(work_lines) else ""
+        key = line if i in holes else _unfilled(line)
+        if lost[key] > 0:
+            lost[key] -= 1
+            if i in holes:
+                moved.add(i)
+    rest = holes - moved
+    unsure = rest if sum(lost.values()) else set()
+    return added - moved - unsure, unsure
 
 
 def check_changelog_format(
@@ -419,9 +425,10 @@ def check_changelog_format(
             later.append(
                 Finding(
                     "changelog-format",
-                    f"{len(unsure)} line(s) under [Unreleased] carry #PR beside a placeholder line "
-                    f"reworded from {main}: could not tell which this branch added",
-                    "fill each by hand: this pull request's number on the lines it added",
+                    f"{len(unsure)} line(s) under [Unreleased] carry #PR where a placeholder line "
+                    f"of {main}'s was reworded or deleted: could not tell which this branch added",
+                    "fill each by hand: this pull request's number on the lines it added, the "
+                    "earlier pull request's on one reworded from it",
                 )
             )
         if left := inside - fill - unsure:

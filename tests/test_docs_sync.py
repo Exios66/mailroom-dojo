@@ -254,10 +254,13 @@ _MINE = f"- **docs:** Mine. ([#PR]({URL}/pull/PR))\n"
 _TWO_GROUPS = CHANGELOG.replace("### Fixed\n\n", f"### Added\n\n{_OTHER}\n### Fixed\n\n")
 
 
+_UNSURE = "could not tell which this branch added"
+
+
 @pytest.mark.parametrize(
     ("branch", "numbered", "message"),
     [
-        pytest.param(_TWO_GROUPS.replace("A fix.", "A better fix."), [], "already on main", id="reworded"),
+        pytest.param(_TWO_GROUPS.replace("A fix.", "A better fix."), [], _UNSURE, id="reworded"),
         pytest.param(
             _TWO_GROUPS.replace(_FIX, "").replace(_OTHER, _OTHER + _FIX), [], "already on main", id="moved"
         ),
@@ -268,10 +271,23 @@ _TWO_GROUPS = CHANGELOG.replace("### Fixed\n\n", f"### Added\n\n{_OTHER}\n### Fi
             id="moved-beside-mine",
         ),
         pytest.param(
+            "Note\u2028above.\n" + _TWO_GROUPS.replace(_FIX, _MINE).replace(_OTHER, _OTHER + _FIX),
+            ["Mine."],
+            "already on main",
+            id="moved-beside-mine-under-a-line-separator",
+        ),
+        pytest.param(
             _TWO_GROUPS.replace(_FIX, _MINE + _FIX.replace("A fix.", "A better fix.")),
             [],
-            "could not tell which this branch added",
+            _UNSURE,
             id="reworded-beside-mine",
+        ),
+        pytest.param(_TWO_GROUPS.replace(_FIX, _MINE), [], _UNSURE, id="deleted-beside-mine"),
+        pytest.param(
+            _TWO_GROUPS.replace(_FIX, _MINE + _FIX.replace("#PR", "#7").replace("/PR", "/7")),
+            ["Mine."],
+            None,
+            id="filled-by-hand-beside-mine",
         ),
         pytest.param(
             _TWO_GROUPS.replace(_OTHER, _MINE + _OTHER.replace("Other.", "Other, reworded.")),
@@ -282,11 +298,12 @@ _TWO_GROUPS = CHANGELOG.replace("### Fixed\n\n", f"### Added\n\n{_OTHER}\n### Fi
     ],
 )
 def test_a_placeholder_line_from_main_is_never_given_this_prs_number(
-    repo: Path, policy: Policy, branch: str, numbered: list[str], message: str
+    repo: Path, policy: Policy, branch: str, numbered: list[str], message: str | None
 ) -> None:
-    """Regression (CodeRabbit and the pre-PR review, after #108): a line main left with #PR that
-    the branch reworded or moved looked added, so --pr N gave it this PR's number. The last case
-    is the positive control: rewording a numbered line still fills the branch's own line."""
+    """Regression (CodeRabbit and the pre-PR reviews, after #108): a line main left with #PR that
+    the branch reworded or moved looked added, so --pr N gave it this PR's number. Lines main
+    lost that cannot be accounted for make the branch's own lines unsure, never main's; a line
+    filled by hand, or a reworded numbered line, still lets the branch's own line be filled."""
     commit(repo, "docs: changelog", rel="CHANGELOG.md", text=_TWO_GROUPS)
     (repo / "CHANGELOG.md").write_text(branch, encoding="utf-8")
     found = check_changelog_format(repo, policy, fix=True, pr=12, main="main")
@@ -295,7 +312,8 @@ def test_a_placeholder_line_from_main_is_never_given_this_prs_number(
         sorted(line.split(" ([#")[0].split(":** ")[1] for line in text.splitlines() if "[#12]" in line)
         == numbered
     )
-    assert any(message in f.message and not f.fixed for f in found)
+    left = [f.message for f in found if not f.fixed and "#PR" in f.message]
+    assert len(left) == (message is not None) and all(message in m for m in left)
 
 
 def test_a_draft_line_never_lands_inside_a_fenced_example(repo: Path, policy: Policy) -> None:
