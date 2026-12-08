@@ -221,15 +221,14 @@ class PriceSheet:
         """``(price, None)`` for one call, or ``(None, reason)`` when it cannot be priced.
 
         A model billed ``input_only`` (a Decisions API model) is priced on its prompt tokens alone:
-        its output count is neither needed nor charged.
+        its output count is neither needed nor charged. An unreported count is named before an
+        unlisted model (:data:`~.card.MISSING_REASON_PRIORITY`), as on v1 sheets.
         """
-        if tokens_in is None:
+        input_only = model is not None and model in self.models and self.billing(model) == "input_only"
+        if tokens_in is None or (tokens_out is None and not input_only):
             return None, "not_reported_by_backend"
         if model is None or model not in self.models:
             return None, "no_price_for_model"
-        input_only = self.billing(model) == "input_only"
-        if tokens_out is None and not input_only:
-            return None, "not_reported_by_backend"
         charged_out = tokens_out or 0  # an input_only model has an output rate of 0 on every tier
         cached = tokens_cached or 0
         if cached > tokens_in:

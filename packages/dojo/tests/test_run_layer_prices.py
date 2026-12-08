@@ -173,6 +173,25 @@ def test_a_decisions_model_is_priced_on_its_input_tokens_only():
     assert sheet.price(MODEL, 10_000, None, None) == (None, "not_reported_by_backend")
 
 
+_V1: dict[str, Any] = {
+    "schema": "mailroom.token-prices/v1",
+    "version": 1,
+    "currency": "USD",
+    "per_tokens": 1_000_000,
+    "models": {MODEL: {"tiers": [{"from_tokens_in": 0, "input": 1.0, "output": 2.0}]}},
+}
+
+
+@pytest.mark.parametrize("raw", [_V1, _v2()], ids=["v1", "v2-chat"])
+@pytest.mark.parametrize("model", ["x/y", None], ids=["unlisted-model", "no-model"])
+def test_a_missing_output_count_is_named_before_an_unknown_model(raw, model):
+    """Regression (D5 part 2a, second review): with no output count and a model the sheet does not
+    list (or none recorded), ``price`` said ``no_price_for_model`` where develop said
+    ``not_reported_by_backend``, against ``MISSING_REASON_PRIORITY``. An unreported count is named
+    first unless the model is priced ``input_only``, as before v2."""
+    assert parse_price_sheet(raw).price(model, 10, None, 0) == (None, "not_reported_by_backend")
+
+
 # --- every config loader of the run layer fails only with ConfigError (D5 part 2a review) -------
 
 #: Values a hand-edited or hostile YAML file can put anywhere: wrong types, a lone surrogate,

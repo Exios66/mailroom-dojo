@@ -920,7 +920,11 @@ tokens times the input rate. Its output count is neither charged nor needed: a d
 whose record lacks `tokens_out` is priced, where a chat call is missing with
 `not_reported_by_backend`. The sandbox's sheet already priced these models input only (output
 rate 0), so no number changes for a call that reports both counts; only the missing-output case
-does. A v1 sheet bills input and output as before.
+does. A v1 sheet bills input and output as before. With no output count and a model the sheet
+does not list (or none recorded), the reason stays `not_reported_by_backend`, as on develop and in
+`MISSING_REASON_PRIORITY`: an earlier draft of this change named `no_price_for_model` there, and
+the second review of D5 part 2a restored develop's order (pinned by
+`test_a_missing_output_count_is_named_before_an_unknown_model`).
 
 ## New (document outcomes and the archive gate's rates, D6, #50)
 
