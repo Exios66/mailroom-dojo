@@ -47,6 +47,14 @@ Every notable change to this workspace, newest first. The format follows
   whole-run scoring, the offline intake classifier and document roles, status lines that match
   what is on `main`, and two promotion steps: check that GitHub did not delete `develop` or
   `staging` on merge, and read changes only on the target when the combined diff is reviewed. ([#117](https://github.com/Exios66/mailroom-dojo/pull/117))
+- **dojo tests:** The Dojo test suite review of 2026-12-08, logged in `docs/test-suite-log.md`:
+  28 deliberate mutations across scorers, tiers, `score_run`, statistics, the judge band,
+  applicability, label folding, fit admission and the intake classifier; new cases or assertions
+  for the four that no test caught (a loss is as significant as a gain, a bound equal to the risk
+  clears it, a review rate at the ceiling is no breach, a short token is not searched inside a
+  label); the work-time budgets read CPU time, so other processes' load no longer counts against
+  them; two near-duplicate tests folded into tables. Scoring
+  code is unchanged. ([#120](https://github.com/Exios66/mailroom-dojo/pull/120))
 
 ## [0.1.0] - 2026-12-07
 

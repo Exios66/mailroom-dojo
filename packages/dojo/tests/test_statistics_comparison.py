@@ -60,13 +60,21 @@ def by_document(values):
 # --- paired bootstrap of per-document differences ----------------------------
 
 
-def test_constant_differences_give_a_point_interval():
-    """Every document gained 0.25: the interval is exactly [0.25, 0.25] and significant."""
-    out = paired_bootstrap_delta(by_document([0.5, 0.25, 0.0]), by_document([0.75, 0.5, 0.25]))
+@pytest.mark.parametrize(
+    ("a", "b", "delta"),
+    [([0.5, 0.25, 0.0], [0.75, 0.5, 0.25], 0.25), ([0.75, 0.5, 0.25], [0.5, 0.25, 0.0], -0.25)],
+    ids=["gain", "loss"],
+)
+def test_constant_differences_give_a_point_interval(a, b, delta):
+    """Every document gained (or lost) 0.25: the interval is exactly [delta, delta] and significant.
+
+    A loss excludes zero from below as surely as a gain does from above (suite review 2026-12-08:
+    dropping the ``hi < 0`` side of ``significant`` survived the whole suite)."""
+    out = paired_bootstrap_delta(by_document(a), by_document(b))
     assert out.to_dict() == {
-        "delta": 0.25,
-        "ci_lo": 0.25,
-        "ci_hi": 0.25,
+        "delta": delta,
+        "ci_lo": delta,
+        "ci_hi": delta,
         "significant": True,
         "n_pairs": 3,
         "dropped_pairs": 0,

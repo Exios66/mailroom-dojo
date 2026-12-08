@@ -54,7 +54,7 @@ def test_inventory_fold_order_prefix_alias_then_exact_then_alias_then_tokens():
     """Prefix aliases win, then exact tokens and aliases, long aliases inside, then token prefixes and
     substrings."""
     vocabulary = LabelVocabulary(
-        tokens=("notice", "amend_merger", "termination", "other", "10k"),
+        tokens=("notice", "amend_merger", "termination", "other", "10k", "tax"),
         fold_method="inventory",
         aliases={"cease and desist": "notice", "ending": "termination"},
         prefix_aliases={"amend": "amend_merger"},
@@ -67,6 +67,7 @@ def test_inventory_fold_order_prefix_alias_then_exact_then_alias_then_tokens():
     assert vocabulary.fold("noticeofdefault") == "notice"  # token prefix
     assert vocabulary.fold("earlytermination") == "termination"  # token of 4+ chars inside
     assert vocabulary.fold("form 10k filing") == "10k"  # short token led by a digit inside
+    assert vocabulary.fold("syntax error") == ""  # a 3-letter token is not searched inside
     assert vocabulary.fold("other") == "other"  # the unknown token only matches whole
     assert vocabulary.fold("others") == ""
     assert vocabulary.normalize("unrelated") == "other"
