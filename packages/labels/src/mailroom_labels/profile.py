@@ -4,7 +4,7 @@ A profile lives at ``config/clients/<client>/profile.yaml``. Its keys (plan deci
 
     client: <name>
     dataset: {repository: ..., revision: ...}          # free mapping, recorded as given
-    precedence: [review:gold, interim:correction, transformed:exact, staged, hub, ...]   # ranks, highest first
+    precedence: [review:gold, interim:correction, transformed:exact, staged, hub, ...]  # highest first
     scorable_statuses: [hub, interim, near_gold, gold, staged, transformed_exact, transformed_heuristic]
     tiers: {gold: [gold], ground_truth: [hub, transformed_exact],
             silver: [interim, near_gold, staged, transformed_heuristic]}
