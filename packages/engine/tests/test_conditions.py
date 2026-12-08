@@ -139,8 +139,19 @@ def test_a_toggle_condition_reads_the_policys_toggle_state() -> None:
             0.5,
             "not a finite number",
         ),
-        ({"field": "refused", "op": "==", "value": True}, {"refused": "yes"}, 0.5, "does not match"),
-        ({"field": "doc_class", "op": "in", "values": ["a"]}, {"doc_class": 3}, 0.5, "non-string"),
+        ({"field": "refused", "op": "==", "value": True}, {"refused": "yes"}, 0.5, "wrong type"),
+        ({"field": "doc_class", "op": "in", "values": ["a"]}, {"doc_class": 3}, 0.5, "wrong type"),
+        ({"field": "refused", "op": "!=", "value": True}, {"refused": None}, 0.5, "wrong type"),
+        ({"field": "attempt", "op": "<", "threshold": "x"}, {"attempt": None}, 3, "wrong type"),
+        ({"field": "attempt", "op": "<", "threshold": "x"}, {"attempt": 1.5}, 3, "wrong type"),
+        ({"field": "attempt", "op": "<", "threshold": "x"}, {"attempt": True}, 3, "wrong type"),
+        ({"field": "verdict", "op": "==", "value": True}, {"verdict": "complete"}, 0.5, "the rule's value"),
+        (
+            {"all": [{"field": "refused", "op": "==", "value": True}, {"field": "verdict", "op": "is_null"}]},
+            {"refused": False},
+            0.5,
+            "lacks a field",
+        ),
     ],
     ids=[
         "missing-field",
@@ -150,11 +161,20 @@ def test_a_toggle_condition_reads_the_policys_toggle_state() -> None:
         "huge-int",
         "flag-type",
         "token-type",
+        "flag-none",
+        "count-none",
+        "count-float",
+        "count-bool",
+        "rule-value-type",
+        "missing-behind-a-short-circuit",
     ],
 )
 def test_an_unreadable_handoff_is_an_error_never_a_route(
     when: dict[str, Any], fields: dict[str, Any], threshold: float, message: str
 ) -> None:
+    """A field missing from the handoff (even one a short-circuit would skip), a value that does
+    not fit its field's kind (a ``None`` flag or count, a float or bool count) or a rule's value
+    of the wrong type raises; regression (E2 review): each of these used to route."""
     handoff = _fields(**fields)
     if message == "lacks a field":
         del handoff["verdict"]

@@ -18,7 +18,7 @@ import pytest
 from engine_testkit import POLICIES, WORKSPACE_ROOT, context, runnable_policy, toggle, write_policy
 from mailroom_common.errors import ConfigError
 from mailroom_engine.policy import START, CompileContext, compile_policy, decide, load_policy
-from mailroom_engine.policy.conditions import HANDOFF_FIELDS
+from mailroom_engine.policy.conditions import HANDOFF_FIELDS, EvaluationError
 
 #: HF-034 (park a caveated acceptance for a class that sets it) and HF-014 (archive a caveated
 #: acceptance with enough confidence), as rules on the arbiter's route.
@@ -106,6 +106,18 @@ def test_the_default_applies_when_no_rule_matches_and_names_its_cause(tmp_path: 
     assert (decision.target, decision.cause, decision.rule) == ("review", "judge_partial", None)
     entry = decide(compiled, START, handoff, lambda _id: 0.8)
     assert (entry.target, entry.rule) == ("sort", None)
+
+
+def test_decide_refuses_a_handoff_missing_a_field_any_rule_of_the_policy_reads(tmp_path: Path) -> None:
+    """Regression (E2 review): the judge's rules read only ``verdict``, but the policy's other
+    routes read ``decision``; a handoff without it is a defect, refused before any rule runs."""
+    compiled = compile_policy(load_policy(write_policy(tmp_path, runnable_policy())), context())
+    handoff: dict[str, Any] = dict.fromkeys(HANDOFF_FIELDS)
+    handoff.update(attempt=0, refused=False, verdict="complete")
+    assert decide(compiled, "judge", handoff, lambda _id: 0.8).target == "archive"
+    del handoff["decision"]
+    with pytest.raises(EvaluationError, match="lacks a field"):
+        decide(compiled, "judge", handoff, lambda _id: 0.8)
 
 
 def test_the_router_refuses_a_skeleton_and_a_plain_edge(tmp_path: Path) -> None:

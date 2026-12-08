@@ -71,8 +71,12 @@ from mailroom_engine.policy.conditions import (
     Member,
     ThresholdResolver,
     ToggleOn,
+    check_fields,
     evaluate,
     walk,
+)
+from mailroom_engine.policy.conditions import (
+    fields_read as condition_fields,
 )
 from mailroom_engine.policy.schema import END, START, Policy, Route, RouteDefault, RouteRule
 from mailroom_engine.policy.toggles import ToggleRegistry, load_toggles
@@ -207,6 +211,13 @@ class CompiledPolicy:
     toggles: Mapping[str, bool]
     review_node: str | None = None
     policy: Policy | None = field(default=None, compare=False, repr=False)
+    #: Every handoff field a rule of any route reads; :func:`decide` checks each is present.
+    fields_read: frozenset[str] = field(init=False, compare=False, repr=False)
+
+    def __post_init__(self) -> None:
+        rules = [*self.entry.rules, *(rule for route in self.routes.values() for rule in route.rules)]
+        read = frozenset(name for rule in rules for name in condition_fields(rule.when))
+        object.__setattr__(self, "fields_read", read)
 
     @property
     def runnable(self) -> bool:
@@ -449,13 +460,18 @@ def decide(
     """Route a handoff leaving ``source`` (``START`` for the entry route): the policy's one router.
 
     The first rule whose condition holds wins; otherwise the default. A plain edge needs no
-    decision and is refused here, as is any route of a skeleton policy (it has no rules).
+    decision and is refused here, as is any route of a skeleton policy (it has no rules). Every
+    field any rule of the policy reads is checked before the first rule runs, so a handoff that
+    lacks one, or holds a value that does not fit its kind, is an
+    :class:`~mailroom_engine.policy.conditions.EvaluationError` even when this route's rules
+    would not read it.
     """
     if not compiled.runnable:
         raise ConfigError("a skeleton policy has no rules to route by", policy=compiled.name)
     route = compiled.entry if source == START else compiled.routes.get(source)
     if route is None:
         raise ConfigError("no conditional route leaves this node", policy=compiled.name, node=source)
+    check_fields(fields, compiled.fields_read)
     for index, rule in enumerate(route.rules):
         if evaluate(rule.when, fields, thresholds, compiled.toggles):
             return RouteDecision(target=rule.to, cause=rule.cause, rule=index)

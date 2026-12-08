@@ -26,16 +26,20 @@ and toggles exist is checked by the compiler (:mod:`mailroom_engine.policy.compi
 
 Evaluation (:func:`evaluate`) is pure: it reads a mapping of handoff fields, a threshold
 resolver and the policy's toggle states, and writes nothing. An ordered comparison with a
-``None`` field is false (use ``is_null`` to route on absence). A field missing from the
-mapping, or holding a value of the wrong type, is an :class:`EvaluationError`: a typed handoff
-always carries every field, so either is a defect, never a route.
+``None`` number is false (use ``is_null`` to route on absence). Before any leaf is evaluated,
+every field the condition reads is checked (:func:`check_fields`): a field missing from the
+mapping, even one a short-circuit would skip, or a value that does not fit its field's kind
+(a number is a finite ``int`` or ``float`` or ``None``; a count a non-bool ``int``; a token a
+``str`` or ``None``; a flag a ``bool``) is an :class:`EvaluationError`. So is a rule whose
+value's type differs from the field's. A typed handoff always carries every field, so each of
+these is a defect, never a route.
 """
 
 from __future__ import annotations
 
 import math
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from enum import Enum
 from types import MappingProxyType
@@ -57,8 +61,10 @@ __all__ = [
     "Member",
     "Not",
     "ToggleOn",
+    "check_fields",
     "condition_to_data",
     "evaluate",
+    "fields_read",
     "parse_condition",
     "walk",
 ]
@@ -302,12 +308,6 @@ def walk(condition: Condition, where: str = "") -> list[tuple[str, Condition]]:
 ThresholdResolver = Callable[[str], float]
 
 
-def _field_value(fields: Mapping[str, Any], name: str) -> Any:
-    if name not in fields:
-        raise EvaluationError("the handoff lacks a field a rule reads", field=name)
-    return fields[name]
-
-
 def _number(value: Any, what: str, name: str) -> float | None:
     if value is None:
         return None
@@ -333,24 +333,73 @@ def _compare(left: float, op: str, right: float) -> bool:
     return left >= right
 
 
+def fields_read(condition: Condition) -> frozenset[str]:
+    """Every handoff field a leaf of ``condition`` reads."""
+    return frozenset(
+        leaf.field for _, leaf in walk(condition) if isinstance(leaf, (Compare, Matches, Member, IsNull))
+    )
+
+
+def _fits(kind: FieldKind, value: Any) -> bool:
+    if kind is FieldKind.COUNT:
+        return isinstance(value, int) and not isinstance(value, bool)
+    if kind is FieldKind.FLAG:
+        return isinstance(value, bool)
+    if kind is FieldKind.TOKEN:
+        return value is None or isinstance(value, str)
+    return True  # a number is checked by _number, which also refuses an infinite or huge value
+
+
+def check_fields(fields: Mapping[str, Any], names: Iterable[str]) -> None:
+    """Raise :class:`EvaluationError` unless ``fields`` carries each of ``names`` with a value
+    that fits its kind in :data:`HANDOFF_FIELDS` (see the module docstring)."""
+    for name in sorted(names):
+        if name not in fields:
+            raise EvaluationError("the handoff lacks a field a rule reads", field=name)
+        kind = HANDOFF_FIELDS.get(name)
+        if kind is None:
+            raise EvaluationError("a rule reads a field the handoff catalog lacks", field=name)
+        value = fields[name]
+        if kind is FieldKind.NUMBER:
+            _number(value, "the field", name)
+        elif not _fits(kind, value):
+            raise EvaluationError(
+                f"a {kind.value} field holds a value of the wrong type", field=name, type=type(value).__name__
+            )
+
+
 def evaluate(
     condition: Condition,
     fields: Mapping[str, Any],
     thresholds: ThresholdResolver,
     toggles: Mapping[str, bool],
 ) -> bool:
-    """Evaluate ``condition`` over ``fields`` (see the module docstring for the semantics)."""
+    """Evaluate ``condition`` over ``fields`` (see the module docstring for the semantics).
+
+    Every field the condition reads is checked first (:func:`check_fields`), so a short-circuit
+    cannot hide a missing or wrong-typed field.
+    """
+    check_fields(fields, fields_read(condition))
+    return _evaluate(condition, fields, thresholds, toggles)
+
+
+def _evaluate(
+    condition: Condition,
+    fields: Mapping[str, Any],
+    thresholds: ThresholdResolver,
+    toggles: Mapping[str, bool],
+) -> bool:
     if isinstance(condition, AllOf):
-        return all(evaluate(item, fields, thresholds, toggles) for item in condition.items)
+        return all(_evaluate(item, fields, thresholds, toggles) for item in condition.items)
     if isinstance(condition, AnyOf):
-        return any(evaluate(item, fields, thresholds, toggles) for item in condition.items)
+        return any(_evaluate(item, fields, thresholds, toggles) for item in condition.items)
     if isinstance(condition, Not):
-        return not evaluate(condition.item, fields, thresholds, toggles)
+        return not _evaluate(condition.item, fields, thresholds, toggles)
     if isinstance(condition, ToggleOn):
         if condition.toggle not in toggles:
             raise EvaluationError("a rule reads a toggle the policy does not set", toggle=condition.toggle)
         return toggles[condition.toggle]
-    value = _field_value(fields, condition.field)
+    value = fields[condition.field]  # checked by check_fields
     if isinstance(condition, IsNull):
         return (value is None) == (condition.op == "is_null")
     if isinstance(condition, Compare):
@@ -367,8 +416,4 @@ def evaluate(
                 type=type(value).__name__,
             )
         return (value == condition.value) == (condition.op == "==")
-    if value is not None and not isinstance(value, str):
-        raise EvaluationError(
-            "a token field holds a non-string", field=condition.field, type=type(value).__name__
-        )
     return (value in condition.values) == (condition.op == "in")
