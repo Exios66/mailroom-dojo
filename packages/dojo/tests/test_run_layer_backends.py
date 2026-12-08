@@ -207,7 +207,7 @@ def test_the_committed_backends_and_newest_sheet_agree():
     assert set(openrouter.sandbox_considered) < set(sheet.models) and len(sheet.models) > 400
     assert {openrouter.default_model, "deepseek/deepseek-v4-flash"} <= set(sheet.models)
     assert dict(sheet.skipped) and not set(dict(sheet.skipped)) & set(sheet.models)
-    assert {model for model, _, _ in sheet.model_sources} == set(sheet.models)
+    assert set(sheet.info) == set(sheet.models) and all(found.source for found in sheet.info.values())
     assert sheet.price(openrouter.default_model, 1000, 100, None)[0] == pytest.approx(
         (1000 * 0.085 + 100 * 0.125) / 1_000_000
     )

@@ -76,18 +76,20 @@ from mailroom_common.hashing import hash_obj
 from mailroom_common.yamlio import load_yaml
 
 __all__ = [
+    "BILLINGS",
+    "ENDPOINTS",
     "PRICE_REASONS",
     "PRICE_SHEET_SCHEMA",
     "PRICE_SHEET_SCHEMA_V2",
     "SKIP_REASONS",
-    "BILLINGS",
-    "ENDPOINTS",
     "ModelInfo",
     "PriceSheet",
     "PriceTier",
+    "is_iso_date",
     "load_price_sheet",
     "newest_price_sheet",
     "parse_price_sheet",
+    "unreadable",
 ]
 
 PRICE_SHEET_SCHEMA = "mailroom.token-prices/v1"
@@ -193,10 +195,9 @@ class PriceSheet:
     models: Mapping[str, tuple[PriceTier, ...]]
     content_hash: str
     schema: str = PRICE_SHEET_SCHEMA
-    #: v2: the sheet's source and check date, and each model's (model, source, checked).
+    #: v2: the sheet's source and check date (each model's are on its :attr:`info`).
     source: str | None = None
     checked: str | None = None
-    model_sources: tuple[tuple[str, str, str], ...] = ()
     #: v2: (model, reason) for each catalog model the sheet does not price (:data:`SKIP_REASONS`).
     skipped: tuple[tuple[str, str], ...] = ()
     #: v2: each priced model's endpoint, billing, snapshot slug, limits, source and check date.
@@ -434,7 +435,6 @@ def parse_price_sheet(raw: Any) -> PriceSheet:
         raise _fail("models", "a model id must not be blank")
     tiers = MappingProxyType({model: _tiers(model, models[model], v2) for model in sorted(models)})
     info = {model: _info(model, models[model], tiers[model]) for model in sorted(models)} if v2 else {}
-    sources = tuple((model, found.source, found.checked) for model, found in info.items())
     skipped = raw.get("skipped", {})
     if not isinstance(skipped, dict):
         raise _fail("skipped", "must be a mapping of model id to reason")
@@ -454,7 +454,6 @@ def parse_price_sheet(raw: Any) -> PriceSheet:
         schema=raw["schema"],
         source=_text(raw["source"], "source") if v2 else None,
         checked=_text(raw["checked"], "checked", date=True) if v2 else None,
-        model_sources=sources,
         skipped=tuple(sorted(skipped.items())),
         info=MappingProxyType(info),
     )

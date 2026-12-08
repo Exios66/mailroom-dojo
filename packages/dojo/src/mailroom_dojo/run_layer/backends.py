@@ -54,9 +54,9 @@ __all__ = [
     "BackendEndpoint",
     "BackendProfile",
     "BackendProfiles",
+    "RoleModel",
     "load_backend_profiles",
     "parse_backend_profile",
-    "RoleModel",
 ]
 
 BACKEND_PROFILE_SCHEMA = "mailroom.backend-profile/v1"
