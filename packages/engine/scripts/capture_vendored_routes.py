@@ -15,13 +15,15 @@ shape fails loudly instead of being captured wrong.
 
 The pin is provisional: the engine plan's open question 1 proposes vendored llm-mailroom
 ``8cebcd86`` plus the default-on hotfixes at sandbox ``6cc8f74``, pending the owner's answer.
-Run it read-only against the checkout, never in CI::
+The capture's ``pin_status`` says whether ``6cc8f74`` resolves in the clone and whether the
+capture was taken at it. Run it read-only against the checkout, never in CI::
 
     .venv/bin/python packages/engine/scripts/capture_vendored_routes.py \\
         --sandbox <local-mailroom-sandbox checkout> \\
         --output packages/engine/tests/fixtures/vendored_route_topology.json
 
-Exit status: 0 written, 2 a missing or unexpected input (the message names it).
+Exit status: 0 written, 2 a missing or unexpected input or an output that cannot be written (the
+message names it).
 """
 
 from __future__ import annotations
@@ -41,10 +43,11 @@ ROUTE_FILE = Path("vendor/llm-mailroom/src/graph/route_spec.py")
 VENDOR_NOTE = Path("vendor/llm-mailroom/VENDOR.md")
 _SYMBOLS = {"START": "START", "END": "END"}
 _EXACT_COMMIT = re.compile(r"Exact source commit: `([0-9a-f]{40})`")
-PIN_STATUS = (
+#: The sandbox commit the engine plan's open question 1 proposes as the pin.
+PROPOSED_SANDBOX_COMMIT = "6cc8f74"
+_PIN_PROPOSAL = (
     "provisional: engine plan open question 1 proposes vendored llm-mailroom 8cebcd86 plus the "
-    "default-on hotfixes at sandbox 6cc8f74; the owner has not answered. 6cc8f74 is not in the "
-    "capturing clone, so this capture is taken at the clone's HEAD."
+    f"default-on hotfixes at sandbox {PROPOSED_SANDBOX_COMMIT}; the owner has not answered."
 )
 
 
@@ -78,16 +81,23 @@ def _destinations(node: ast.expr, where: str) -> dict[str, str]:
 
 
 def _assigned(tree: ast.Module, name: str) -> ast.expr:
+    """The one module-level value of ``name``; a second assignment or a ``+=`` is refused,
+    because the capture would then read a value the module does not end with."""
+    values: list[ast.expr | None] = []
     for node in tree.body:
+        if isinstance(node, ast.AugAssign) and isinstance(node.target, ast.Name) and node.target.id == name:
+            raise CaptureError(f"{name} is extended by +=; only one plain assignment can be captured")
         if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id == name:
-            if node.value is None:
-                break
-            return node.value
+            values.append(node.value)
         if isinstance(node, ast.Assign) and any(
             isinstance(t, ast.Name) and t.id == name for t in node.targets
         ):
-            return node.value
-    raise CaptureError(f"no module-level assignment to {name}")
+            values.append(node.value)
+    if len(values) > 1:
+        raise CaptureError(f"{name} is assigned more than once; only one assignment can be captured")
+    if not values or values[0] is None:
+        raise CaptureError(f"no module-level assignment to {name}")
+    return values[0]
 
 
 def parse_route_spec(source: str) -> dict[str, Any]:
@@ -136,6 +146,34 @@ def _git_head(checkout: Path) -> str:
     return result.stdout.strip()
 
 
+def _resolve(checkout: Path, revision: str) -> str | None:
+    """The full sha ``revision`` names in the clone, or None when the clone lacks it."""
+    result = subprocess.run(
+        ["git", "-C", str(checkout), "rev-parse", "--verify", "--quiet", f"{revision}^{{commit}}"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        return None
+    return result.stdout.strip() or None
+
+
+def pin_status(proposed: str | None, *, head: str) -> str:
+    """The capture's pin note: the open proposal, and whether the clone holds the proposed
+    sandbox commit (``proposed``, its full sha, or None) and was captured at it."""
+    short = PROPOSED_SANDBOX_COMMIT
+    if proposed is None:
+        where = f"{short} is not in the capturing clone, so this capture is taken at the clone's HEAD."
+    elif proposed == head:
+        where = f"this capture is taken at {short}."
+    else:
+        where = (
+            f"{short} is in the capturing clone, but this capture is taken at the clone's HEAD {head[:12]}."
+        )
+    return f"{_PIN_PROPOSAL} {where}"
+
+
 def capture(checkout: Path) -> dict[str, Any]:
     """The capture document for a sandbox checkout (see the module docstring)."""
     route_file = checkout / ROUTE_FILE
@@ -148,19 +186,20 @@ def capture(checkout: Path) -> dict[str, Any]:
         match = _EXACT_COMMIT.search(note_file.read_text(encoding="utf-8"))
         vendored_commit = match.group(1) if match else None
     declared = parse_route_spec(data.decode("utf-8"))
+    head = _git_head(checkout)
     return {
         "what": "the vendored llm-mailroom route table (ROUTE_SPECS and PLAIN_EDGES), captured as data",
         "generated_by": "packages/engine/scripts/capture_vendored_routes.py",
         "source": {
             "repository": "local-mailroom-sandbox",
-            "commit": _git_head(checkout),
+            "commit": head,
             "file": ROUTE_FILE.as_posix(),
             "sha256": hashlib.sha256(data).hexdigest(),
             "vendored_repository": "llm-mailroom",
             "vendored_commit": vendored_commit,
             "vendored_commit_from": VENDOR_NOTE.as_posix(),
         },
-        "pin_status": PIN_STATUS,
+        "pin_status": pin_status(_resolve(checkout, PROPOSED_SANDBOX_COMMIT), head=head),
         "symbols": {"START": "langgraph.graph.START", "END": "langgraph.graph.END"},
         "counts": {
             "routes": len(declared["routes"]),
@@ -190,7 +229,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     except (CaptureError, OSError, UnicodeDecodeError, SyntaxError) as exc:
         print(f"capture_vendored_routes: {exc}", file=sys.stderr)
         return 2
-    output.write_text(json.dumps(document, indent=2, sort_keys=False) + "\n", encoding="utf-8")
+    try:
+        output.write_text(json.dumps(document, indent=2, sort_keys=False) + "\n", encoding="utf-8")
+    except OSError as exc:
+        print(f"capture_vendored_routes: cannot write the output: {exc.strerror or exc}", file=sys.stderr)
+        return 2
     counts = document["counts"]
     print(
         f"wrote {output}: {counts['routes']} routes "
