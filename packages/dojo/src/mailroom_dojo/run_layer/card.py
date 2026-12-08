@@ -16,8 +16,9 @@ scopes:
 - ``class``: ``cost_per_document`` only, over the documents of one class and their calls
   (run-level calls, on ``run_doc_ids``, belong to no class), when the caller passes
   ``doc_classes`` (a doc id to class map, for example a scorecard's labelled classes; the run
-  layer reads no labels itself). Every class in the map must be a non-blank string
-  (``ValueError`` naming the document otherwise).
+  layer reads no labels itself). Every class in the map must be a non-blank string, and every
+  doc id and class must encode as UTF-8 (a lone surrogate could not be hashed into the card):
+  ``ValueError`` naming ``doc_classes`` and the document otherwise.
 
 Per-call metrics: ``llm_call_count``; ``prompt_tokens``, ``completion_tokens`` and
 ``total_tokens`` (sums); ``e2e_latency_seconds`` (mean), ``e2e_p50`` and ``e2e_p95`` (linear
@@ -68,7 +69,14 @@ from ..measures import Measure, MetricTable, Subject
 from ..runs.outcomes import LEGACY_SELECTORS, OutcomeSelectors, read_outcome
 from ..runs.record_reader import Event, SealedRun
 from ..values.summation import compensated_sum
-from .calls import COMPLETION_CLASSES, DEFAULT_CALL_SELECTORS, CallSelectors, ModelCall, read_calls
+from .calls import (
+    COMPLETION_CLASSES,
+    DEFAULT_CALL_SELECTORS,
+    CallSelectors,
+    ModelCall,
+    encodes_as_utf8,
+    read_calls,
+)
 from .prices import PriceSheet
 
 __all__ = [
@@ -427,8 +435,12 @@ def score_run_layer(
 ) -> RunLayerCard:
     """The run layer of one sealed run (see the module doc for the rows and the missing rule)."""
     for doc, doc_class in (doc_classes or {}).items():
+        if not isinstance(doc, str) or not encodes_as_utf8(doc):
+            raise ValueError(f"doc_classes: a doc id must be a string that encodes as UTF-8, got {doc!r}")
         if not isinstance(doc_class, str) or not doc_class.strip():
             raise ValueError(f"doc_classes[{doc!r}]: a class must be a non-blank string, got {doc_class!r}")
+        if not encodes_as_utf8(doc_class):
+            raise ValueError(f"doc_classes[{doc!r}]: the class {doc_class!r} does not encode as UTF-8")
     header = run.header
     backend = header.backend
     calls = list(read_calls(run, call_selectors))

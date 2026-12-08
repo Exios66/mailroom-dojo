@@ -717,3 +717,32 @@ def test_a_run_layer_card_cannot_be_changed_after_hashing_and_pickles(tmp_path):
     assert body.pop("card_hash") == card.card_hash == hash_obj(body)
     copy = pickle.loads(pickle.dumps(card))
     assert (copy.to_json(), copy.card_hash) == (before, card.card_hash)
+
+
+# --- regressions from the PR #119 bot reviews -------------------------------------------------
+
+_SURROGATE = "\ud800"
+
+
+@pytest.mark.parametrize(
+    "doc_classes",
+    [{A: _SURROGATE}, {_SURROGATE: "letter"}],
+    ids=["class-name", "doc-id"],
+)
+def test_a_class_map_string_that_is_not_utf8_is_refused_naming_it(doc_classes):
+    """Regression (PR #119 bot review): a lone surrogate in ``doc_classes`` passed the check, then
+    hashing the map raised ``UnicodeEncodeError``; it is refused up front, naming ``doc_classes``."""
+    with pytest.raises(ValueError, match="doc_classes") as raised:
+        memory_card([(A, "x", MODEL, 1, 1, 1.0, None)], doc_classes=doc_classes)
+    assert not isinstance(raised.value, UnicodeError)
+
+
+@pytest.mark.parametrize(
+    "field", ["call_kinds", "normal_causes", "length_finish_causes", "context_overflow_causes"]
+)
+def test_a_call_selector_token_that_is_not_utf8_is_refused_naming_its_field(field):
+    """Regression (PR #119 bot review): a lone surrogate in a selector token was accepted, then
+    hashing the card's provenance raised ``UnicodeEncodeError``; it is refused when built."""
+    with pytest.raises(ValueError, match=f"CallSelectors.{field}") as raised:
+        replace(DEFAULT_CALL_SELECTORS, **{field: (_SURROGATE,)})
+    assert not isinstance(raised.value, UnicodeError)

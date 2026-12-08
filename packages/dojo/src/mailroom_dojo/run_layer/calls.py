@@ -16,6 +16,10 @@ which are data (like ``OutcomeSelectors``): no cause, or a token in ``normal_cau
 (the old ``scorecard_honesty`` constants ``ERROR_CLASS_LENGTH_FINISH`` and
 ``ERROR_CLASS_CONTEXT_OVERFLOW``, D2 plan); any other token is ``other_error``. A backend whose
 finish or error tokens differ is a new selector value, never a code change.
+
+Every selector token must be a string that encodes as UTF-8: a lone surrogate could not be
+hashed into a card's provenance, so it is refused when the selectors are built (``ValueError``
+naming the field).
 """
 
 from __future__ import annotations
@@ -38,6 +42,15 @@ __all__ = [
 COMPLETION_CLASSES: tuple[str, ...] = ("completed", "length_finish", "context_overflow", "other_error")
 
 
+def encodes_as_utf8(text: str) -> bool:
+    """Whether ``text`` encodes as UTF-8 (a lone surrogate does not, and cannot be hashed)."""
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
 @dataclass(frozen=True)
 class CallSelectors:
     """Which events are model calls, and which ``cause`` tokens fall in which completion class."""
@@ -48,12 +61,16 @@ class CallSelectors:
     context_overflow_causes: tuple[str, ...]
 
     def __post_init__(self) -> None:
-        """Refuse a field that is not a tuple of strings, and a token in two classes."""
+        """Refuse a field that is not a tuple of strings, a token that does not encode as UTF-8
+        (it could not be hashed), and a token in two classes."""
         seen: set[str] = set()
         for name in ("call_kinds", "normal_causes", "length_finish_causes", "context_overflow_causes"):
             value = getattr(self, name)
             if not isinstance(value, tuple) or not all(isinstance(item, str) for item in value):
                 raise TypeError(f"CallSelectors.{name} must be a tuple of strings")
+            for item in value:
+                if not encodes_as_utf8(item):
+                    raise ValueError(f"CallSelectors.{name}: {item!r} does not encode as UTF-8")
             if name != "call_kinds":
                 if seen & set(value):
                     raise ValueError(f"CallSelectors.{name}: {sorted(seen & set(value))} is in two classes")
