@@ -7,6 +7,7 @@ and an evaluated-model roster. The script reads files only.
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 from functools import cache
@@ -106,7 +107,8 @@ def setup(
 def test_a_sheet_is_written_from_both_catalogs_with_tiers_details_and_billing(tmp_path, capsys):
     """Per-token strings become exact per-million rates, overrides become tiers that inherit the
     rates they leave out, each model keeps its endpoint, snapshot slug and limits (0 is null), a
-    Decisions model is billed on input only, and the result loads."""
+    Decisions model is billed on input only, the sheet's source names each catalog's SHA-256 (D5
+    part 2a review: the inputs are not in the repository), and the result loads."""
     args = setup(tmp_path, ["synthetic/tiered", "synthetic/flat", "synthetic/decider"])
     assert script().main(args) == 0
     path = tmp_path / "prices" / "token-prices.v1.yaml"
@@ -132,6 +134,8 @@ def test_a_sheet_is_written_from_both_catalogs_with_tiers_details_and_billing(tm
     assert sheet.price("synthetic/decider", 1_000_000, None, None) == (pytest.approx(0.1), None)
     assert "not_applied: [web_search]" in path.read_text(encoding="utf-8")
     assert "priced: chat 2, decisions 1; skipped 0; named not priced 0" in capsys.readouterr().out
+    for name in ("catalog.json", "decisions.json"):  # each input pinned by its bytes' hash
+        assert f"sha256 {hashlib.sha256((tmp_path / name).read_bytes()).hexdigest()}" in (sheet.source or "")
 
 
 def test_a_model_in_both_catalogs_is_refused(tmp_path):

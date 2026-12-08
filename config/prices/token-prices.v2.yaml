@@ -5,13 +5,14 @@
 # (checked 2026-12-07); a change is a new version. Priced: 438 chat, 40 decisions.
 # billing input_only (Decisions API models): priced on prompt tokens only; it bills no output.
 # Skipped: 34 (free 22, per_request_price 1, time_of_day_pricing 2, variable_price 9).
-# Ids not written (not a plain token): 0.
+# Ids not written (not provider/model in plain characters): 0.
 # cache_write is kept but not applied: the record carries no cache-write token count.
 schema: mailroom.token-prices/v2
 version: 2
 currency: USD
 per_tokens: 1000000
-source: OpenRouter chat catalog (GET /api/v1/models); OpenRouter Decisions catalog (GET /api/v1/models?output_modalities=decisions)
+source: OpenRouter chat catalog (GET /api/v1/models), sha256 e9feaa07d6654b04e78c251a3a6db9a99cb515f46bbabafa318e936c56bd8ab0;
+  OpenRouter Decisions catalog (GET /api/v1/models?output_modalities=decisions), sha256 4b936172d141c6cff218f721148a910ed9249031bce927de77b4ba08bc8b6db0
 checked: '2026-12-07'
 models:
   aion-labs/aion-2.0: {endpoint: chat, billing: input_output, canonical_slug: aion-labs/aion-2.0-20260223, context_length: 131072, max_completion_tokens: 32768, source: openrouter chat catalog, checked: '2026-12-07', tiers: [{from_tokens_in: 0, input: 0.8, output: 1.6, cached_input: 0.2}]}

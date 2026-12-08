@@ -29,6 +29,9 @@ cannot apply per token), ``variable_price`` (a negative price: the router prices
 ``unreadable_price``. Catalog prices that are not per token (web search, images, audio, reasoning,
 request) are listed under the model's ``not_applied``.
 
+The sheet's ``source`` names each catalog with the SHA-256 of the saved file, so the sheet pins
+the exact inputs it was written from (they are kept outside the repository).
+
 Run (writes ``config/prices/token-prices.v<N+1>.yaml``; refuses to overwrite)::
 
     .venv/bin/python -I packages/dojo/scripts/build_price_sheet.py --all \\
@@ -48,6 +51,7 @@ or written, 1 drift found or a named model not priced, 2 bad input.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import re
@@ -228,9 +232,12 @@ def build_sheet(
     every: bool,
     version: int,
     checked: str,
+    hashes: Mapping[str, str] | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """The sheet from ``{endpoint: catalog}`` and a digest (counts per endpoint, skipped,
-    named models not priced, unsafe ids). A model id in two catalogs is refused."""
+    named models not priced, unsafe ids). A model id in two catalogs is refused. ``hashes``
+    (``{endpoint: SHA-256 of the saved file}``) goes into the sheet's ``source``, so the sheet names
+    the exact catalogs it was written from."""
     by_id: dict[str, tuple[str, Mapping[str, Any]]] = {}
     unsafe = 0
     for endpoint, catalog in catalogs.items():
@@ -279,7 +286,11 @@ def build_sheet(
         "version": version,
         "currency": "USD",
         "per_tokens": PER_TOKENS,
-        "source": "; ".join(CATALOG_SOURCES[endpoint][0] for endpoint in catalogs),
+        "source": "; ".join(
+            CATALOG_SOURCES[endpoint][0]
+            + (f", sha256 {hashes[endpoint]}" if hashes and endpoint in hashes else "")
+            for endpoint in catalogs
+        ),
         "checked": checked,
         "models": models,
     }
@@ -401,17 +412,23 @@ def main(argv: Sequence[str] | None = None) -> int:
               file=sys.stderr)  # fmt: skip
         return 2
     try:
-        catalogs = {"chat": json.loads(args.catalog.read_text(encoding="utf-8"))}
-        names = [args.catalog.name]
-        if args.decisions_catalog is not None:
-            text = args.decisions_catalog.read_text(encoding="utf-8")
-            catalogs["decisions"] = json.loads(text)
-            names.append(args.decisions_catalog.name)
+        catalogs: dict[str, Any] = {}
+        hashes: dict[str, str] = {}
+        names = []
+        for endpoint, path in (("chat", args.catalog), ("decisions", args.decisions_catalog)):
+            if path is None:
+                continue
+            raw = path.read_bytes()
+            catalogs[endpoint] = json.loads(raw.decode("utf-8"))
+            hashes[endpoint] = hashlib.sha256(raw).hexdigest()
+            names.append(path.name)
         named = named_models(args.backend)
         if not named and not args.all:
             raise InputError("the profile names no model; use --all")
         number, newest = newest_price_sheet(args.prices_dir)
-        sheet, digest = build_sheet(catalogs, named, every=args.all, version=number + 1, checked=args.checked)
+        sheet, digest = build_sheet(
+            catalogs, named, every=args.all, version=number + 1, checked=args.checked, hashes=hashes
+        )
         text = render(sheet, digest, names)
         problems = roster_drift(args.roster, sheet) if args.roster is not None else []
         if args.check and newest is not None:
