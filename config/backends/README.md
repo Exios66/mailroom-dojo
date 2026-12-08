@@ -30,7 +30,8 @@ One profile per launch path (design, "The launcher and backends"; R5), read by
 `config/profiles/` (local-mailroom-sandbox at `efb11c55dea4`). `compose.yaml` and `local.yaml`
 are a proposal for the owner to confirm: no run on either path has been recorded here yet. A
 profile is configuration: no agent, prompt or policy names a model; the agent-to-model map stays
-in the run spec.
+in the run spec. `role_models` are launcher defaults (the launcher will read them, project 6) that
+a run spec overrides; the Dojo never reads them, and scores a run by the models its record names.
 
 OpenRouter's role defaults (local-mailroom-sandbox at `efb11c55dea4`): `default`
 `qwen/qwen3.5-9b` and `judge` `deepseek/deepseek-v4-flash` (`config/profiles/openrouter.yaml`),
