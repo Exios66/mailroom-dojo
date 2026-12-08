@@ -3,9 +3,10 @@
 One profile per launch path (design, "The launcher and backends"; R5), read by
 `mailroom_dojo.run_layer.load_backend_profiles` (issue #49, D5) and, later, by the launcher.
 
-- `default.yaml`: the backend a run spec gets when it names none: **`openrouter`**. Only the
-  launcher reads it. The Dojo scores a run by the backend label in its run header, never by this
-  pointer.
+- `default.yaml`: the backend a run spec gets when it names none: **`openrouter`**. The launcher
+  will use it; `load_backend_profiles` reads and checks it (it must name a profile here) and
+  returns it as `BackendProfiles.default`. The Dojo scores a run by the backend label in its run
+  header, never by this pointer.
 - `<name>.yaml` (schema `mailroom.backend-profile/v1`; the file name is the profile's `name`,
   which is the run header's backend label): provider, base URL, the **names** of the
   environment variables for the base URL and the key (never a key), the default and judge
