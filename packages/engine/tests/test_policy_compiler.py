@@ -572,6 +572,14 @@ PROVIDER_AND_MODEL_NAMES = (
     "mistral",
     "deepseek",
     "qwen",
+    "grok",
+    "x-ai",
+    "cohere",
+    "azure",
+    "bedrock",
+    "gemma",
+    "phi-",
+    "o3-",
 )
 
 
