@@ -308,6 +308,11 @@ def test_a_name_that_differs_from_the_file_stem_is_refused(tmp_path: Path) -> No
         (_set(_LEAF, {"field": "verdict", "op": "in", "values": ["complete", ""]}), "bad_value", "when"),
         (_set(_LEAF, {"field": "verdict", "op": "!=", "value": "Not A Token"}), "bad_value", "when"),
         (
+            _set(_LEAF, {"field": "verdict", "op": "in", "values": ["complete", "complete"]}),
+            "bad_value",
+            "when",
+        ),
+        (
             _set(_LEAF, {"field": "verdict", "op": "==", "value": "x", "extra": "y"}),
             "unknown_condition_key",
             "when",
@@ -333,6 +338,7 @@ def test_a_name_that_differs_from_the_file_stem_is_refused(tmp_path: Path) -> No
         "empty-string-value",
         "empty-string-in-values",
         "free-text-value",
+        "repeated-values",
         "extra-key",
         "empty-all",
         "expression-string",
@@ -410,9 +416,28 @@ _TRAILING_NEWLINE: list[tuple[str, Callable[[Path, pytest.CaptureFixture[str]], 
         "[bad_toggle_id]",
     ),
     (
+        "equality-value",
+        lambda _t, _c: _refusal(
+            lambda: parse_condition({"field": "verdict", "op": "==", "value": "complete\n"})
+        ),
+        "[bad_value]",
+    ),
+    (
+        "membership-value",
+        lambda _t, _c: _refusal(
+            lambda: parse_condition({"field": "verdict", "op": "in", "values": ["complete\n"]})
+        ),
+        "[bad_value]",
+    ),
+    (
         "threshold-id",
         lambda _t, _c: _refusal(lambda: parse_condition({"field": "score", "op": ">", "threshold": "a.b\n"})),
         "[bad_threshold_ref]",
+    ),
+    (
+        "registry-toggle-id",
+        lambda _t, _c: _refusal(lambda: Toggle.model_validate({**_entry(), "id": "fast\n"}, strict=False)),
+        "snake_case token",
     ),
     (
         "toggle-owner",
