@@ -73,7 +73,7 @@ class UnknownFieldTypeError(LookupError):
 class UnscorableExpected(ValueError):
     """A scorer cannot read the expected value (a label it has no reading of, such as a ratio collar).
 
-    The field is then not scored: ``score_extraction`` lists it in ``unscored_fields`` and leaves
+    The field is then not scored: ``score_extraction`` lists it in ``unscorable_label_fields`` and leaves
     it out of ``field_scores`` and the mean, and the audit treats the prediction as unmatched.
     """
 

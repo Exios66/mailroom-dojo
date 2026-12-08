@@ -801,7 +801,7 @@ def _merger_profile(*, audit: bool = False):
 
 
 def test_an_unparsable_expected_ratio_is_unscored_not_zero():
-    """A collar label ("0.40 to 0.45") cannot be scored: the field is listed in ``unscored_fields``,
+    """A collar label ("0.40 to 0.45") cannot be scored: the field is listed in ``unscorable_label_fields``,
     left out of ``field_scores`` and the mean, and serialised only because it is non-empty."""
     profile = _merger_profile()
     predicted = {"target": "Acme Corporation", "exchange_ratio": "0.4"}
@@ -811,14 +811,14 @@ def test_an_unparsable_expected_ratio_is_unscored_not_zero():
         predicted,
         {"target": "Acme Corporation", "exchange_ratio": "0.40 to 0.45"},
     )
-    assert result.unscored_fields == ("exchange_ratio",)
+    assert result.unscorable_label_fields == ("exchange_ratio",)
     assert result.field_scores == {"target": 1.0} and result.overall_score == 1.0
-    assert result.to_dict()["unscored_fields"] == ["exchange_ratio"]
+    assert result.to_dict()["unscorable_label_fields"] == ["exchange_ratio"]
     scorable = score_extraction(
         profile, "merger_agreement", predicted, {"target": "Acme Corporation", "exchange_ratio": "0.4"}
     )
-    assert scorable.field_scores["exchange_ratio"] == 1.0 and scorable.unscored_fields == ()
-    assert "unscored_fields" not in scorable.to_dict()
+    assert scorable.field_scores["exchange_ratio"] == 1.0 and scorable.unscorable_label_fields == ()
+    assert "unscorable_label_fields" not in scorable.to_dict()
     audited = score_extraction(
         _merger_profile(audit=True),
         "merger_agreement",
@@ -826,7 +826,7 @@ def test_an_unparsable_expected_ratio_is_unscored_not_zero():
         {"target": "Acme Corporation", "exchange_ratio": "0.40 to 0.45"},
         doc_text="Acme Corporation; each share converts into 0.4 shares",
     )
-    assert audited.unscored_fields == ("exchange_ratio",)
+    assert audited.unscorable_label_fields == ("exchange_ratio",)
     assert audited.entity_list_audit["exchange_ratio"]["matched_gt"] == 0
     assert audited.entity_list_audit["exchange_ratio"]["true_items"] == 1
 

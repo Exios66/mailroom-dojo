@@ -846,7 +846,7 @@ both are new and deterministic. What will move numbers once a field uses them:
 - **An unreadable label is unscored, not 0.** A scorer may raise `UnscorableExpected` (only
   `ratio` does, for a label that is not one ratio: silver `exchange_ratio` labels are free
   text and can hold a collar). `score_extraction` then leaves the field out of
-  `field_scores`, the mean and the tiers, and lists it in `unscored_fields`, which
+  `field_scores`, the mean and the tiers, and lists it in `unscorable_label_fields`, which
   `to_dict()` writes only when non-empty, so no golden byte moves. With no prediction the
   scorer is not called, and the field scores 0.0 as any missing prediction does.
   `audit_scalar_field` treats such a label as unmatched, so grounding in the document text

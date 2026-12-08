@@ -89,7 +89,7 @@ class ExtractionScoreResult:
     :meth:`to_dict` adds these keys only when they were asked for, so a call without them
     serializes as before.
 
-    ``unscored_fields`` lists the expected fields whose scorer could not read the label
+    ``unscorable_label_fields`` lists the expected fields whose scorer could not read the label
     (:class:`~.scorer_registry.UnscorableExpected`, such as a ratio collar): they are in neither
     ``field_scores`` nor the mean. :meth:`to_dict` adds the key only when the list is non-empty.
 
@@ -112,7 +112,7 @@ class ExtractionScoreResult:
     not_requested_fields: tuple[str, ...] = ()
     schema_warnings: tuple[str, ...] = ()
     field_tiers: dict[str, str] | None = None
-    unscored_fields: tuple[str, ...] = ()
+    unscorable_label_fields: tuple[str, ...] = ()
 
     @property
     def label_tiers(self) -> frozenset[str]:
@@ -185,8 +185,8 @@ class ExtractionScoreResult:
         if self.field_tiers is not None:
             out["field_tiers"] = dict(self.field_tiers)
             out["overall_by_tier"] = self.overall_by_tier
-        if self.unscored_fields:
-            out["unscored_fields"] = list(self.unscored_fields)
+        if self.unscorable_label_fields:
+            out["unscorable_label_fields"] = list(self.unscorable_label_fields)
         return out
 
 
@@ -323,7 +323,7 @@ def score_extraction(
     ``overall_score`` is their mean. Ambiguity is judged on the field type before the
     containment switch. When the field's scorer cannot read the expected value
     (:class:`~.scorer_registry.UnscorableExpected`), the field is listed in
-    ``unscored_fields`` and left out of ``field_scores`` and the mean.
+    ``unscorable_label_fields`` and left out of ``field_scores`` and the mean.
 
     **Row variants** (``apply_variants=True``, for expected values that are ground
     truth; see :mod:`.row_variants`). Documented-absent fields score 1.0 when the
@@ -412,7 +412,7 @@ def score_extraction(
     active = active_row_variant(class_spec, expected) if apply_variants else None
 
     field_scores: dict[str, float] = {}
-    unscored: list[str] = []
+    unscorable: list[str] = []
     ambiguous: list[str] = []
     entity_list_scores: dict[str, EntityListScore] = {}
     entity_list_audit: dict[str, dict[str, Any]] = {}
@@ -496,7 +496,7 @@ def score_extraction(
                     fallback_matcher=fallback_matcher,
                 )
             except UnscorableExpected:
-                unscored.append(key)
+                unscorable.append(key)
                 continue
             if isinstance(result, EntityListScore):
                 result = result.named(key)
@@ -592,5 +592,5 @@ def score_extraction(
         if schema is not None
         else (),
         field_tiers=field_tiers,
-        unscored_fields=tuple(unscored),
+        unscorable_label_fields=tuple(unscorable),
     )
