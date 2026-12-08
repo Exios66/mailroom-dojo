@@ -120,9 +120,9 @@ LABEL_STATUS_WORDS: tuple[str, ...] = (
 LABEL_STATUSES: tuple[str, ...] = (*LABEL_STATUS_WORDS, "mixed", "none", "unverified")
 
 #: The label tiers (ADR-0011), in the labels package's order (``mailroom_labels.models.TIERS``):
-#: ``gold`` passed a signed gold gate round, ``ground_truth`` is the published Hub value, and
-#: ``silver`` is everything else. Repeated here for the same reason as the status words; a test
-#: checks that the two lists agree.
+#: ``gold`` passed a signed gold gate round, ``ground_truth`` is the published Hub value or an
+#: exact transformed label (ADR-0017), and ``silver`` is everything else. Repeated here for the
+#: same reason as the status words; a test checks that the two lists agree.
 LABEL_TIERS: tuple[str, ...] = ("gold", "ground_truth", "silver")
 
 #: The tier of each status word (gold gate design, section 2; the client profile's ``tiers``).

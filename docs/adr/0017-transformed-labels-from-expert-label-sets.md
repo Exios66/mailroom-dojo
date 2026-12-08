@@ -65,7 +65,8 @@ map from status word to tier (ADR-0011), so the two kinds cannot share one statu
 - Transformed labels can be scored and traced as soon as a transformed snapshot exists (plan
   Tasks 4 to 6), but no deciding reader (a selection, a lineage derivation, a calibration, a fit or
   a headline) reads a class's transformed rows until a signed `dev` audit round passes for that
-  class (the plan's approval condition C).
+  class (the plan's approval condition C). Plan Task 8a enforces this; until then no label set
+  names a transformed snapshot.
 - Exact transformed cells are ground truth without a gate round; their error rate is measured by
   that audit round, not assumed. Heuristic cells stay silver until a gate decision makes them gold.
 - Changing the profile's code tables changes the profile's hash, which the field evidence report

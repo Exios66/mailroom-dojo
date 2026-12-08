@@ -15,9 +15,9 @@ Vocabulary used everywhere in this package:
   ``interim``, ``near_gold``, ``gold``, ``staged``, ``transformed_exact`` (a transform rule
   that needs no judgement) or ``transformed_heuristic`` (a parser's guess).
 - A **tier** groups status words (ADR-0011): ``gold`` (passed a signed gold gate round),
-  ``ground_truth`` (the published Hub value) and ``silver`` (everything else). The client
-  profile's ``tiers`` maps every status word to exactly one tier. "silver" is a tier, never a
-  status word.
+  ``ground_truth`` (the published Hub value or an exact transformed label, ADR-0017) and
+  ``silver`` (everything else). The client profile's ``tiers`` maps every status word to
+  exactly one tier. "silver" is a tier, never a status word.
 
 No class or field name appears here (R4): classes and fields are open strings that the
 client profile defines.
