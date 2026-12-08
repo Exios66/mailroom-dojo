@@ -17,10 +17,10 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from engine_testkit import POLICIES, WORKSPACE_ROOT, registry, toggle
+from engine_testkit import POLICIES, WORKSPACE_ROOT, registry, runnable_policy, toggle, write_policy
 from mailroom_common.clock import ManualClock, SystemClock
 from mailroom_common.errors import ConfigError
-from mailroom_engine.policy import check_registry, load_policy, load_toggles
+from mailroom_engine.policy import ToggleRegistry, check_registry, load_policy, load_toggles
 from mailroom_engine.policy.conditions import evaluate, parse_condition
 from mailroom_engine.policy.toggles import RATCHET_START, Toggle
 
@@ -128,37 +128,104 @@ def test_the_committed_registry_holds_today() -> None:
     assert check_registry(load_toggles(REGISTRY_FILE), SystemClock()) == []
 
 
-def test_every_named_test_exists() -> None:
-    """G5: each toggle's test id names a file in the workspace that defines that test function."""
-    for entry in load_toggles(REGISTRY_FILE).toggles:
+def named_test_problems(reg: ToggleRegistry, root: Path) -> list[str]:
+    """G5: each toggle's test id names a file under ``root`` that defines that test function."""
+    problems: list[str] = []
+    for entry in reg.toggles:
         file, _, name = entry.test.partition("::")
-        path = WORKSPACE_ROOT / file
-        assert path.is_file(), f"{entry.id}: {file} does not exist"
+        path = root / file
+        if not path.is_file():
+            problems.append(f"{entry.id}: {file} does not exist")
+            continue
         tree = ast.parse(path.read_text(encoding="utf-8"))
-        names = {node.name for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)}
-        assert name in names, f"{entry.id}: {file} defines no {name}"
+        names = {
+            node.name for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        }
+        if name not in names:
+            problems.append(f"{entry.id}: {file} defines no {name}")
+    return problems
+
+
+def caps_adr_problems(reg: ToggleRegistry, root: Path) -> list[str]:
+    """G7: a cap above the plan's start names an ADR under ``root/docs/adr/`` that states both caps."""
+    if reg.caps_adr is None:
+        raised = [key for key, start in RATCHET_START.items() if getattr(reg, key) > start]
+        return [f"{', '.join(raised)} above the plan's start with no caps_adr"] if raised else []
+    number = reg.caps_adr.split("-")[1]
+    matches = sorted((root / "docs" / "adr").glob(f"{number}-*.md"))
+    if not matches:
+        return [f"{reg.caps_adr} has no file under docs/adr/"]
+    text = matches[0].read_text(encoding="utf-8")
+    wanted = (f"max_experimental: {reg.max_experimental}", f"max_per_node: {reg.max_per_node}")
+    return [f"{reg.caps_adr} does not state {line!r}" for line in wanted if line not in text]
+
+
+def policy_agreement_problems(reg: ToggleRegistry, policies: Path) -> list[str]:
+    """Every toggle a policy under ``policies`` sets is registered, and every live registered
+    toggle is set by at least one of them, so no switch is dead."""
+    used: set[str] = set()
+    for path in sorted(policies.glob("*.yaml")):
+        if path.stem != "toggles":
+            used.update(load_policy(path).toggles)
+    declared = {entry.id for entry in reg.toggles}
+    live = {entry.id for entry in reg.toggles if entry.state == "experimental"}
+    return [f"{toggle_id}: set by a policy, not registered" for toggle_id in sorted(used - declared)] + [
+        f"{toggle_id}: registered and live, set by no policy" for toggle_id in sorted(live - used)
+    ]
+
+
+def test_named_test_problems_finds_a_missing_file_and_a_missing_function(tmp_path: Path) -> None:
+    (tmp_path / "t").mkdir()
+    (tmp_path / "t" / "test_x.py").write_text("def test_both_states():\n    pass\n", encoding="utf-8")
+    good = toggle("fast", test="t/test_x.py::test_both_states")
+    assert named_test_problems(registry(good), tmp_path) == []
+    missing_function = toggle("slow", test="t/test_x.py::test_gone")
+    missing_file = toggle("odd", test="t/test_y.py::test_both_states")
+    assert named_test_problems(registry(good, missing_function, missing_file), tmp_path) == [
+        "slow: t/test_x.py defines no test_gone",
+        "odd: t/test_y.py does not exist",
+    ]
+
+
+def test_caps_adr_problems_needs_an_adr_that_states_both_caps(tmp_path: Path) -> None:
+    assert caps_adr_problems(registry(), tmp_path) == []
+    raised = registry(max_experimental=RATCHET_START["max_experimental"] + 2)
+    assert caps_adr_problems(raised, tmp_path) == ["max_experimental above the plan's start with no caps_adr"]
+    named = raised.model_copy(update={"caps_adr": "ADR-0099"})
+    assert caps_adr_problems(named, tmp_path) == ["ADR-0099 has no file under docs/adr/"]
+    (tmp_path / "docs" / "adr").mkdir(parents=True)
+    adr = tmp_path / "docs" / "adr" / "0099-toggle-caps.md"
+    adr.write_text("max_experimental: 8\n", encoding="utf-8")
+    assert caps_adr_problems(named, tmp_path) == ["ADR-0099 does not state 'max_per_node: 3'"]
+    adr.write_text("max_experimental: 8\nmax_per_node: 3\n", encoding="utf-8")
+    assert caps_adr_problems(named, tmp_path) == []
+
+
+def test_policy_agreement_problems_finds_unregistered_and_dead_toggles(tmp_path: Path) -> None:
+    data = runnable_policy()
+    data["toggles"] = {"fast": True}
+    data["routes"]["extract"]["rules"][1]["when"] = {"toggle": "fast"}
+    write_policy(tmp_path, data)
+    assert policy_agreement_problems(registry(toggle("fast")), tmp_path) == []
+    assert policy_agreement_problems(registry(toggle("idle")), tmp_path) == [
+        "fast: set by a policy, not registered",
+        "idle: registered and live, set by no policy",
+    ]
+    assert (
+        policy_agreement_problems(registry(toggle("fast"), toggle("old", state="promoted")), tmp_path) == []
+    )
+
+
+def test_every_named_test_exists() -> None:
+    """G5 on the committed registry (the same check, exercised above on a synthetic one)."""
+    assert named_test_problems(load_toggles(REGISTRY_FILE), WORKSPACE_ROOT) == []
 
 
 def test_a_raised_cap_names_an_adr_that_states_it() -> None:
-    reg = load_toggles(REGISTRY_FILE)
-    if reg.caps_adr is None:
-        assert reg.max_experimental <= RATCHET_START["max_experimental"]
-        assert reg.max_per_node <= RATCHET_START["max_per_node"]
-        return
-    number = reg.caps_adr.split("-")[1]
-    matches = sorted((WORKSPACE_ROOT / "docs" / "adr").glob(f"{number}-*.md"))
-    assert matches, f"{reg.caps_adr} has no file under docs/adr/"
-    text = matches[0].read_text(encoding="utf-8")
-    assert f"max_experimental: {reg.max_experimental}" in text and f"max_per_node: {reg.max_per_node}" in text
+    """G7 on the committed registry (the same check, exercised above on a synthetic one)."""
+    assert caps_adr_problems(load_toggles(REGISTRY_FILE), WORKSPACE_ROOT) == []
 
 
 def test_the_registry_and_the_committed_policies_agree_both_ways() -> None:
-    """Every toggle a policy sets is registered (the compiler refuses it otherwise), and every live
-    registered toggle is set by at least one committed policy, so no switch is dead."""
-    registered = {entry.id for entry in load_toggles(REGISTRY_FILE).toggles if entry.state == "experimental"}
-    used: set[str] = set()
-    for path in sorted(POLICIES.glob("*.yaml")):
-        if path.stem != "toggles":
-            used.update(load_policy(path).toggles)
-    assert used <= {entry.id for entry in load_toggles(REGISTRY_FILE).toggles}
-    assert registered <= used
+    """The committed registry and policies (the same check, exercised above on synthetic ones)."""
+    assert policy_agreement_problems(load_toggles(REGISTRY_FILE), POLICIES) == []
