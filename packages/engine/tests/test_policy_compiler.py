@@ -122,6 +122,7 @@ REFUSALS: list[tuple[str, Mutation, set[tuple[str, str]]]] = [
         {("routes.judge.to.2", "unknown_target")},
     ),
     ("unknown_edge_target", _set("edges/archive", "ghost"), {("edges.archive", "unknown_target")}),
+    ("self_loop", _set("edges/archive", "archive"), {("edges.archive", "self_loop")}),
     (
         "entry_to_end",
         _many(

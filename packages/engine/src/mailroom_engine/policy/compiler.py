@@ -18,6 +18,7 @@ Its checks:
 ``two_outgoing``       a node has both a route and a plain edge
 ``no_outgoing``        a node has neither
 ``unknown_target``     a destination is neither a node nor ``END`` (the entry route may not go to END)
+``self_loop``          a plain edge goes back to its own source (a route may loop, by its rules)
 ``duplicate_target``   a route lists a destination twice
 ``undeclared_target``  a rule or default goes somewhere its route's ``to`` does not list
 ``unreachable_node``   no path from the entry route reaches the node
@@ -295,6 +296,8 @@ class _Checker:
                 self.add(at, "unknown_node", f"plain edge from {source!r}, which is not a node")
             if target not in self.nodes and target != END:
                 self.add(at, "unknown_target", f"plain edge to {target!r}, which is not a node or END")
+            if target == source:
+                self.add(at, "self_loop", f"plain edge from {source!r} to itself: it would never end")
         for index, node in enumerate(policy.nodes):
             if node not in policy.routes and node not in policy.edges:
                 self.add(f"nodes.{index}", "no_outgoing", f"node {node!r} has no route and no plain edge")
