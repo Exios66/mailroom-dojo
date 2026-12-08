@@ -47,10 +47,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import sys
 from collections.abc import Mapping, Sequence
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, DecimalException
 from pathlib import Path
 from typing import Any
 
@@ -89,14 +90,20 @@ class InputError(Exception):
 
 
 def _per_million(value: Any, where: str) -> float:
-    """A per-token USD string or number as USD per million tokens, exactly (Decimal, then float)."""
+    """A per-token USD string or number as USD per million tokens, exactly (Decimal, then float).
+
+    ``InputError`` for anything that is not a finite price >= 0 as a float too: a Decimal that
+    overflows, or a value that becomes inf (or a nonzero value that becomes 0) as a float."""
     try:
-        number = Decimal(str(value)) * PER_TOKENS
-    except InvalidOperation:
+        number = (Decimal(str(value)) * PER_TOKENS).normalize()
+        if not number.is_finite() or number < 0:
+            raise InputError(f"{where}: not a finite price >= 0")
+    except DecimalException:
         raise InputError(f"{where}: not a number") from None
-    if not number.is_finite() or number < 0:
-        raise InputError(f"{where}: not a finite price >= 0")
-    return float(number.normalize())
+    rate = float(number)
+    if not math.isfinite(rate) or (rate == 0) != (number == 0):
+        raise InputError(f"{where}: out of a float's range")
+    return rate
 
 
 def catalog_tiers(pricing: Mapping[str, Any], model: str) -> list[dict[str, Any]]:
@@ -108,7 +115,8 @@ def catalog_tiers(pricing: Mapping[str, Any], model: str) -> list[dict[str, Any]
     if "input" not in base or "output" not in base:
         raise InputError(f"{model}: the catalog gives no prompt or completion price")
     tiers = [base]
-    overrides = pricing.get("overrides") or []
+    overrides = pricing.get("overrides")
+    overrides = [] if overrides is None else overrides
     if not isinstance(overrides, list) or not all(isinstance(item, dict) for item in overrides):
         raise InputError(f"{model}: pricing.overrides is not a list of mappings")
 
@@ -134,7 +142,7 @@ def classify(pricing: Any, model: str) -> tuple[list[dict[str, Any]] | None, str
         return None, "unreadable_price"
     try:
         prompt, completion = Decimal(str(pricing.get("prompt"))), Decimal(str(pricing.get("completion")))
-    except InvalidOperation:
+    except DecimalException:
         return None, "unreadable_price"
     if not (prompt.is_finite() and completion.is_finite()):
         return None, "unreadable_price"
@@ -142,7 +150,8 @@ def classify(pricing: Any, model: str) -> tuple[list[dict[str, Any]] | None, str
         return None, "variable_price"
     if prompt == 0 and completion == 0:
         return None, "per_request_price" if not_applied(pricing) else "free"
-    overrides = pricing.get("overrides") or []
+    overrides = pricing.get("overrides")
+    overrides = [] if overrides is None else overrides
     if isinstance(overrides, list) and any(
         isinstance(item, dict) and ("utc_start" in item or "utc_end" in item) for item in overrides
     ):
@@ -153,9 +162,15 @@ def classify(pricing: Any, model: str) -> tuple[list[dict[str, Any]] | None, str
         return None, "unreadable_price"
 
 
+#: The largest limit the sheet holds (larger whole numbers are refused by the sheet's loader).
+LIMIT_MAX = 2**53
+
+
 def _limit(value: Any) -> int | None:
-    """A positive whole number from the catalog, or None (0, absent or not a number)."""
-    return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else None
+    """A positive whole number up to 2**53 from the catalog, or None (0, absent, too large or not a
+    number)."""
+    ok = isinstance(value, int) and not isinstance(value, bool) and 0 < value <= LIMIT_MAX
+    return value if ok else None
 
 
 def details(row: Mapping[str, Any], endpoint: str, tiers: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
@@ -172,13 +187,24 @@ def details(row: Mapping[str, Any], endpoint: str, tiers: Sequence[Mapping[str, 
     }
 
 
+def _is_price(value: Any) -> bool:
+    """A side price that is not 0 as a number ("0.0" and "0E-7" are no price); one that is not a
+    number at all is listed, so a reader sees it."""
+    if value is None or value == "":
+        return False
+    try:
+        return bool(Decimal(str(value)) != 0)
+    except DecimalException:
+        return True
+
+
 def not_applied(pricing: Mapping[str, Any]) -> list[str]:
     """Non-zero catalog prices the sheet does not apply (web search, images, reasoning, ...)."""
     known = {source for source, _ in RATE_KEYS} | {"overrides"}
     return sorted(
         key
         for key, value in pricing.items()
-        if key not in known and SAFE_ID.fullmatch(str(key)) and value not in (None, "", "0", 0)
+        if key not in known and SAFE_ID.fullmatch(str(key)) and _is_price(value)
     )
 
 
@@ -375,6 +401,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         sheet, digest = build_sheet(catalogs, named, every=args.all, version=number + 1, checked=args.checked)
         text = render(sheet, digest, names)
         problems = roster_drift(args.roster, sheet) if args.roster is not None else []
+        if args.check and newest is not None:
+            current = load_yaml(newest)
+            parse_price_sheet(current)  # a broken newest sheet is bad input, not a crash in drift()
+            problems = drift(current, sheet, digest, args.all) + problems
     except (InputError, ConfigError, OSError, ValueError, KeyError, TypeError, AttributeError) as error:
         print(f"build_price_sheet: {error}", file=sys.stderr)
         return 2
@@ -385,7 +415,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         if newest is None:
             print("drift: no sheet in the prices folder")
             return 1
-        problems = drift(load_yaml(newest), sheet, digest, args.all) + problems
         for line in problems[:50]:
             print(f"drift: {line}")
         print(f"{newest.name}: {len(problems)} drift(s)")

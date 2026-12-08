@@ -306,3 +306,74 @@ def test_a_roster_without_all_is_refused(tmp_path, capsys, check):
     assert script().main([*args, *roster, *(["--check"] if check else [])]) == 2
     assert "--roster needs --all" in capsys.readouterr().err
     assert [p.name for p in (tmp_path / "prices").iterdir()] == ["token-prices.v1.yaml"]
+
+
+#: Catalog prices that broke the whole build or were misread before the D5 part 2a review.
+HOSTILE: dict[str, Any] = {
+    "data": [
+        CATALOG["data"][1],
+        {"id": "synthetic/inf", "pricing": {"prompt": "1e400", "completion": "0.000001"}},
+        {"id": "synthetic/overflow", "pricing": {"prompt": "1e999999", "completion": "0.000001"}},
+        {"id": "synthetic/underflow", "pricing": {"prompt": "1e-400", "completion": "1e-400"}},
+        {
+            "id": "synthetic/inf-tier",
+            "pricing": {
+                "prompt": "0.000001",
+                "completion": "0.000001",
+                "overrides": [{"min_prompt_tokens": 1000, "prompt": "1e400"}],
+            },
+        },
+        {
+            "id": "synthetic/blank-overrides",
+            "pricing": {"prompt": "0.000001", "completion": "0.000001", "overrides": ""},
+        },
+        {"id": "synthetic/zero-request", "pricing": {"prompt": "0", "completion": "0", "request": "0.0"}},
+        {
+            "id": "synthetic/huge-limit",
+            "context_length": 10**400,
+            "top_provider": {"max_completion_tokens": 2**60},
+            "pricing": {"prompt": "0.000001", "completion": "0.000001"},
+        },
+        {
+            "id": "synthetic/zero-search",
+            "pricing": {"prompt": "0.000001", "completion": "0.000001", "web_search": "0.0"},
+        },
+    ]
+}
+
+
+def test_a_hostile_catalog_price_skips_that_model_and_the_rest_is_written(tmp_path):
+    """Regression (D5 part 2a review): a price that overflows Decimal or becomes inf (or 0) as a
+    float aborted the whole build, as did a limit above 2**53; overrides that are present but not a
+    list were read as none; a "0.0" side price counted as a price. Each such model is now skipped as
+    ``unreadable_price`` (a too-large limit is null, a zero side price is no price), and every other
+    model is written."""
+    args = [*setup(tmp_path, ["synthetic/flat"], HOSTILE, {"data": []}), "--all"]
+    assert script().main(args) == 0
+    sheet = load_price_sheet(tmp_path / "prices" / "token-prices.v1.yaml")
+    assert set(sheet.models) == {"synthetic/flat", "synthetic/zero-search", "synthetic/huge-limit"}
+    huge = sheet.info["synthetic/huge-limit"]
+    assert (huge.context_length, huge.max_completion_tokens) == (None, None)
+    assert dict(sheet.skipped) == {
+        "synthetic/inf": "unreadable_price",
+        "synthetic/overflow": "unreadable_price",
+        "synthetic/underflow": "unreadable_price",
+        "synthetic/inf-tier": "unreadable_price",
+        "synthetic/blank-overrides": "unreadable_price",
+        "synthetic/zero-request": "free",
+    }
+    assert "not_applied" not in (tmp_path / "prices" / "token-prices.v1.yaml").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "newest",
+    ["models: [unclosed\n", "schema: mailroom.token-prices/v2\nmodels: [1]\n"],
+    ids=["not-yaml", "not-a-sheet"],
+)
+def test_check_against_a_broken_newest_sheet_is_bad_input(tmp_path, capsys, newest):
+    """Regression (D5 part 2a review): --check read the newest sheet outside its error handling, so
+    a broken sheet crashed the script; it is bad input now, exit 2."""
+    args = setup(tmp_path, ["synthetic/flat"])
+    (tmp_path / "prices" / "token-prices.v1.yaml").write_text(newest, encoding="utf-8")
+    assert script().main([*args, "--check"]) == 2
+    assert "build_price_sheet: " in capsys.readouterr().err
