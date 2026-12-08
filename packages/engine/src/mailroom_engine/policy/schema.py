@@ -2,7 +2,9 @@
 
 A policy under ``config/policies/<name>.yaml`` names the graph's nodes, its entry route, each
 node's outgoing edge (a conditional route or one plain edge), the budgets that apply and the
-toggles it switches. Its shape::
+toggles it switches. Its shape, abridged (the lists are cut short, so this sketch shows the keys
+and would not compile as written; ``config/policies/legacy.yaml`` and the engine's test kit hold
+whole policies)::
 
     schema: mailroom.policy/v1
     name: legacy                    # equals the file's stem
