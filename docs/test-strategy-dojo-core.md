@@ -553,7 +553,7 @@ documented tables rather than by a differential corpus.
 | A list of a type that can refuse a label is not a profile type | `test_profile_loading.py`: the `a ratio list` failure case; `test_scorer_registry.py`: `test_the_scalar_only_types_are_the_bundled_plugins_that_refuse_a_label` |
 
 Mutations, each restored (`-n 0`, the named file or `-k`), every one red: every ordinal miss
-scores 0 (the plan's mutation; 3 failed, the 0.667 case among them); an unknown term matches
+scores 0 (the plan's mutation; 2 failed: the whole pair table and the 0.667 fold case); an unknown term matches
 itself (3 failed); the credit-count check removed (1 failed); the credits changed from the
 registry's (4 failed); no rounding to the label's places (5 failed); half-up instead of
 half-even (2 failed); the 30-digit cap removed (1 failed); an int read with no digit bound

@@ -44,21 +44,6 @@ def test_the_credits_are_the_registered_ones():
     assert tuple(load_registry(REGISTRY).value(CREDITS_ENTRY)) == MATCHING_RIGHT_PERIOD_CREDITS  # type: ignore[arg-type]
 
 
-@pytest.mark.parametrize(
-    ("predicted", "expected", "credit"),
-    [
-        ("4_business_days", "4_business_days", 1.0),
-        ("4_business_days", "5_business_days", 0.667),
-        ("5_business_days", "3_business_days", 0.333),
-        ("le_2_business_days", "5_business_days", 0.0),
-        ("5_business_days", "le_2_business_days", 0.0),
-    ],
-)
-def test_scale_terms_earn_credit_by_step_distance(predicted, expected, credit):
-    """A near miss on the scale earns partial credit; the distance is symmetric."""
-    assert score(predicted, expected) == credit
-
-
 @pytest.mark.parametrize("term", MATCHING_RIGHT_PERIOD_EXACT_TERMS)
 def test_an_exact_term_scores_one_against_itself_and_zero_against_anything_else(term):
     """``continuous`` and ``none`` sit outside the scale: no partial credit either way."""
