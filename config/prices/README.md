@@ -76,7 +76,8 @@ reports cost (the spend gate reads this sheet):
    It prints each drift: a changed rate, tier, endpoint, billing, slug or limit, a model added
    or removed, a changed skip reason, a named model not priced, and each roster model whose
    status no longer holds (a priced model that left the catalog, a model that came back).
-   Exit 0: no drift, nothing to do. Exit 1: drift. Exit 2: an input it cannot read.
+   Exit 0: no drift, nothing to do. Exit 1: drift. Exit 2: an input it cannot read, or `--roster`
+   without `--all` (the roster is checked against whole catalogs).
 3. On drift, write the next version with the same command without `--check` (it writes
    `token-prices.v<N+1>.yaml` and never overwrites), point `config/backends/openrouter.yaml`'s
    `price_sheet` at it, update each roster status the check named (a model that left becomes

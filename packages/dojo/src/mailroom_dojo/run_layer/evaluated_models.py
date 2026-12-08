@@ -7,8 +7,8 @@ it: ``priced``, ``skipped`` (with the sheet's skip ``reason``) or ``not_in_catal
 longer lists it, or never did; ``last_known`` keeps its last known price, or null when none was
 ever recorded). A model is never dropped from the roster: one that leaves the catalog is flagged.
 :meth:`EvaluatedModels.uncovered` checks the roster against a sheet, and
-``packages/dojo/scripts/build_price_sheet.py --check --roster`` reports the same against the live
-catalogs.
+``packages/dojo/scripts/build_price_sheet.py --all --check --roster`` reports the same against
+saved catalogs.
 
 Format (unknown keys, and any value :func:`~.prices.unreadable` names, are refused with a
 ``ConfigError`` naming the path)::

@@ -38,8 +38,9 @@ Run (writes ``config/prices/token-prices.v<N+1>.yaml``; refuses to overwrite)::
 ``--prices-dir`` with the catalogs and prints each drift: a changed rate, tier, endpoint, billing,
 slug or limit, a model added to or removed from the priced set, a changed skip reason, a named
 model not priced, and each roster model whose status the catalogs no longer bear out (a priced
-model that left the catalog, a skip reason that changed, a missing model that came back). Exit
-status: 0 clean or written, 1 drift found or a named model not priced, 2 bad input.
+model that left the catalog, a skip reason that changed, a missing model that came back).
+``--roster`` needs ``--all``: the roster is checked against whole catalogs. Exit status: 0 clean
+or written, 1 drift found or a named model not priced, 2 bad input.
 """
 
 from __future__ import annotations
@@ -341,7 +342,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--backend", required=True, type=Path, help="a backend profile; its named models are priced"
     )
-    parser.add_argument("--roster", type=Path, help="the evaluated-model roster --check compares")
+    parser.add_argument(
+        "--roster", type=Path, help="the evaluated-model roster to check against the catalogs (needs --all)"
+    )
     parser.add_argument(
         "--all", action="store_true", help="price every catalog model, not only the named ones"
     )
@@ -352,6 +355,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--check", action="store_true", help="report drift against the newest sheet; write nothing"
     )
     args = parser.parse_args(argv)
+    if args.roster is not None and not args.all:
+        # Without --all only the named models are classified: every other roster model would read
+        # as not_in_catalog, a false drift.
+        print("build_price_sheet: --roster needs --all (the roster is checked against whole catalogs)",
+              file=sys.stderr)  # fmt: skip
+        return 2
     try:
         catalogs = {"chat": json.loads(args.catalog.read_text(encoding="utf-8"))}
         names = [args.catalog.name]

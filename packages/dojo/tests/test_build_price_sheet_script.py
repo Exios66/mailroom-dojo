@@ -259,11 +259,8 @@ def test_a_named_model_with_a_broken_price_writes_nothing(tmp_path, pricing):
     assert not list((tmp_path / "prices").iterdir())
 
 
-def test_check_reports_a_roster_model_that_left_the_catalog(tmp_path, capsys):
-    """--check --roster is clean while each roster status holds, and exits 1 naming a priced roster
-    model the catalogs no longer list (it must be flagged not_in_catalog, never dropped)."""
-    args = [*setup(tmp_path, ["synthetic/flat"]), "--all"]
-    assert script().main(args) == 0
+def write_roster(tmp_path: Path) -> Path:
+    """A roster pricing ``synthetic/flat`` (chat) and ``synthetic/decider`` (decisions)."""
     roster = {
         "schema": "mailroom.evaluated-models/v1",
         "source": "synthetic",
@@ -281,10 +278,31 @@ def test_check_reports_a_roster_model_that_left_the_catalog(tmp_path, capsys):
     }
     (tmp_path / "roster.yaml").write_text(yaml.safe_dump(roster), encoding="utf-8")
     load_evaluated_models(tmp_path / "roster.yaml")
-    checked = [*args, "--check", "--roster", str(tmp_path / "roster.yaml")]
+    return tmp_path / "roster.yaml"
+
+
+def test_check_reports_a_roster_model_that_left_the_catalog(tmp_path, capsys):
+    """--check --roster is clean while each roster status holds, and exits 1 naming a priced roster
+    model the catalogs no longer list (it must be flagged not_in_catalog, never dropped)."""
+    args = [*setup(tmp_path, ["synthetic/flat"]), "--all"]
+    assert script().main(args) == 0
+    checked = [*args, "--check", "--roster", str(write_roster(tmp_path))]
     assert script().main(checked) == 0
     setup(tmp_path, ["synthetic/flat"], decisions={"data": DECISIONS["data"][1:]})
     capsys.readouterr()
     assert script().main(checked) == 1
     out = capsys.readouterr().out
     assert "drift: synthetic/decider: roster says priced, the catalogs say not_in_catalog" in out
+
+
+@pytest.mark.parametrize("check", [True, False], ids=["check", "write"])
+def test_a_roster_without_all_is_refused(tmp_path, capsys, check):
+    """Regression (D5 part 2a review): without --all only the profile's named models are classified,
+    so --roster read every other roster model as not_in_catalog, a false drift. --roster needs
+    --all: bad input, exit 2, nothing written."""
+    args = setup(tmp_path, ["synthetic/flat"])
+    assert script().main(args) == 0
+    roster = ["--roster", str(write_roster(tmp_path))]
+    assert script().main([*args, *roster, *(["--check"] if check else [])]) == 2
+    assert "--roster needs --all" in capsys.readouterr().err
+    assert [p.name for p in (tmp_path / "prices").iterdir()] == ["token-prices.v1.yaml"]
