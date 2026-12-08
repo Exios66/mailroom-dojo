@@ -844,9 +844,11 @@ both are new and deterministic. What will move numbers once a field uses them:
   (`le_2_business_days` < `3_business_days` < `4_business_days` < `5_business_days`) score
   `[1.0, 0.667, 0.333, 0.0][distance]` (registered as
   `measures.contracts.merger_agreement.matching_right_period.credit_by_steps`); `continuous`
-  and `none` score 1.0 against themselves and 0.0 against anything else; any other term scores
-  0.0, even against itself. Under `label`, a 4-day answer against 5 days scored the same as
-  `none`.
+  and `no_matching_right` score 1.0 against themselves and 0.0 against anything else; any other
+  term scores 0.0, even against itself. Under `label`, a 4-day answer against 5 days scored the
+  same as `no_matching_right`. The design named that term `none`; it was renamed by owner ruling
+  2026-12-08, because `none` is a null word and its label would be skipped as empty before any
+  scorer ran (`test_the_no_matching_right_term_is_scored_end_to_end`).
 - **The vocabulary fold covers every closed type.** `score_extraction` folded a value onto its
   vocabulary for `label` fields only; it now does so for every type in
   `field_types.CLOSED_TYPES` (`label`, `matching_right_period_ordinal`), and the audit's retry
@@ -860,13 +862,18 @@ both are new and deterministic. What will move numbers once a field uses them:
   the missing-prediction rule, so a missing prediction on such a label is unscorable too, not
   0.0: `score_extraction` asks a plug-in field's scorer about the label by scoring the
   `NO_PREDICTION` sentinel against it and keeps only whether it raised (the plug-in stays the
-  only judge; built-in scorers are never asked, as they never raise). A list with one unreadable
+  only judge; built-in scorers are never asked, as they never raise). Any other error the probe
+  raises (a plug-in written for text, calling `predicted.strip()`) counts as "label readable", so
+  such a plug-in is scored exactly as before this change. A field with a
+  `predicted_value_type_override` has its label judged on both its own type and the override
+  type, so whether it is unscorable never depends on the prediction. A list with one unreadable
   item is unscorable as a whole, so the loader refuses a list of a scalar-only type
   (`field_types.SCALAR_ONLY_TYPES`, today `ratio`): `entity_list:ratio` is not a profile type
   (no planned field needs one). `audit_scalar_field` treats such a label as unmatched, so
   grounding in the document text alone decides whether the prediction is true, and
   `audit_list_field` treats such an expected item as matching nothing while the other items
-  still match.
+  still match. The build plan names the result field `unscored_fields`; it ships as
+  `unscorable_label_fields`, so it does not clash with `ExpectedValues.unscored_fields`.
 
 ## New (`score_run`: a whole sealed run from the record, #48, #106)
 

@@ -32,10 +32,15 @@ Every notable change to this workspace, newest first. The format follows
   Task 2): `ratio` scores an exchange ratio 1 only when it equals the label at the label's
   precision (`0.45123` against `0.4512` matches, `0.4513` does not), and
   `matching_right_period_ordinal` gives credit by step distance on the business-day scale
-  (1, 0.667, 0.333, 0; registered in `config/thresholds.yaml`). A label the scorer cannot read,
-  such as a ratio collar, is listed as unscorable instead of counting as 0, whether or not a
-  prediction exists, and closed-type fields fold onto their vocabulary before scoring. No
-  existing field changes type, so no current score moves. ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
+  (1, 0.667, 0.333, 0; registered in `config/thresholds.yaml`); `continuous` and
+  `no_matching_right` score 1 only against themselves (the design's `none` was renamed by owner
+  ruling 2026-12-08: `none` is a null word, so its label would be skipped as empty). A label the
+  scorer cannot read, such as a ratio collar, is listed as unscorable instead of counting as 0,
+  whether or not a prediction exists, and whatever type a prediction switches the field to; to
+  decide, every plug-in is now probed with a `NO_PREDICTION` sentinel and may raise
+  `UnscorableExpected` to mark its label unscorable (any other error means the label is
+  readable). Closed-type fields fold onto their vocabulary before scoring. No existing field
+  changes type, so no current score moves. ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
 - **dojo:** The run layer's first chunk (issue #49, D5): `score_run_layer` reads every model
   call of a sealed run through one reader, whatever the backend, and reports, for the run and
   for each (agent, model) pair, call counts, tokens, latency (mean and percentiles), tokens per

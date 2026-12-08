@@ -550,6 +550,8 @@ documented tables rather than by a differential corpus.
 | Closed types need a vocabulary, others refuse one | `test_profile_loading.py`: `test_a_closed_plugin_type_takes_a_vocabulary` and the two failure cases above |
 | An unreadable label is unscored, and a closed plug-in field folds | `test_extraction_scoring.py`: `test_an_unparsable_expected_ratio_is_unscored_not_zero` (out of `field_scores` and the mean, `unscorable_label_fields` serialised only when non-empty, the audit run beside it does not raise), `test_an_unscorable_label_is_unscored_even_with_no_prediction` (the label is judged before the missing-prediction rule), `test_a_list_with_one_unreadable_label_is_unscorable_whatever_the_prediction` (missing, empty and one-item predictions), `test_unscorable_label_fields_are_sorted_whatever_the_label_order`, `test_a_closed_plugin_field_folds_onto_its_vocabulary_before_scoring`, `test_a_closed_plugin_field_audit_is_retried_on_folded_labels` (an unfolded "4 Business Days" matches only after the retry) |
 | The audit reads an unreadable label as unmatched | `test_audits_presence_trace.py`: `test_audit_treats_unscorable_expected_as_unmatched` (grounded in the text: true; not grounded: hallucinated; in a list audit the collar item matches nothing and the readable one still matches); `test_extraction_scoring.py`: `test_a_list_with_one_unreadable_label_is_unscorable_whatever_the_prediction` (the list audit inside `score_extraction` does not raise) |
+| The label probe never crashes a plug-in and never depends on the prediction | `test_extraction_scoring.py`: `test_a_text_only_plugin_survives_the_label_probe` (a plug-in calling `predicted.strip()` is scored as before, scalar and list), `test_whether_a_label_is_unscorable_does_not_depend_on_the_prediction` (a `predicted_value_type_override` to `ratio`: a collar label is unscorable for a missing, an "n/a" and a "0.4" prediction), `test_an_override_type_still_scores_a_label_it_reads`; `test_scorer_registry.py`: `test_is_plugin_is_true_only_for_a_plugin_scorer` |
+| The matching-right exact terms are scored end to end | `test_extraction_scoring.py`: `test_the_no_matching_right_term_is_scored_end_to_end` (1.0 against itself, 0.0 against a scale term; the term was `none`, a null word skipped as empty, until the owner ruling of 2026-12-08) |
 | A list of a type that can refuse a label is not a profile type | `test_profile_loading.py`: the `a ratio list` failure case; `test_scorer_registry.py`: `test_the_scalar_only_types_are_the_bundled_plugins_that_refuse_a_label` |
 
 Mutations, each restored (`-n 0`, the named file or `-k`), every one red: every ordinal miss
@@ -565,7 +567,9 @@ when none exists (3 failed); `UnscorableExpected` not caught in the scalar audit
 failed); `unscorable_label_fields` never serialised (1 failed); the fold for `label` only (1 failed); the audit's folded retry for `label` only (1 failed, the whole suite run);
 an ordinal field without vocabulary accepted (1 failed); `matching_right_period_ordinal` left
 out of `CLOSED_TYPES` (1 failed); `ratio` not bundled (2 failed); a bundled plug-in named
-`money` (1 failed).
+`money` (1 failed). Final review fixes (scratch script, `-n 0`): the probe catching only
+`UnscorableExpected` (2 failed); the label judged on the declared type only (3 failed);
+`is_plugin` as `scorer is not None` (7 failed); the exact term back to `none` (1 failed).
 
 ## The run layer: completion, tokens, latency and cost per launch path (issue #49, D5, first chunk)
 
