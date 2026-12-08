@@ -263,8 +263,9 @@ def test_a_named_model_with_a_broken_price_writes_nothing(tmp_path, pricing):
     assert not list((tmp_path / "prices").iterdir())
 
 
-def write_roster(tmp_path: Path) -> Path:
-    """A roster pricing ``synthetic/flat`` (chat) and ``synthetic/decider`` (decisions)."""
+def write_roster(tmp_path: Path, **skipped: str) -> Path:
+    """A roster pricing ``synthetic/flat`` (chat) and ``synthetic/decider`` (decisions), and listing
+    each model of ``skipped`` (``model=reason``; pass ids with ``**{...}``) as skipped."""
     roster = {
         "schema": "mailroom.evaluated-models/v1",
         "source": "synthetic",
@@ -280,6 +281,15 @@ def write_roster(tmp_path: Path) -> Path:
             for model, endpoint in (("synthetic/flat", "chat"), ("synthetic/decider", "decisions"))
         },
     }
+    for model, reason in skipped.items():
+        roster["models"][model] = {
+            "endpoint": "chat",
+            "roles": ["configured"],
+            "named_in": ["config/b.yaml"],
+            "named_in_count": 1,
+            "status": "skipped",
+            "reason": reason,
+        }
     (tmp_path / "roster.yaml").write_text(yaml.safe_dump(roster), encoding="utf-8")
     load_evaluated_models(tmp_path / "roster.yaml")
     return tmp_path / "roster.yaml"
@@ -409,3 +419,50 @@ def test_an_id_that_is_not_provider_slash_model_is_never_written(tmp_path, capsy
     )
     assert unsafe not in path.read_text(encoding="utf-8")
     assert "unsafe ids 1" in capsys.readouterr().out
+
+
+def _router_turns_free(chat: dict[str, Any], decisions: dict[str, Any]) -> None:
+    next(row for row in chat["data"] if row["id"] == "synthetic/router")["pricing"] = {
+        "prompt": "0",
+        "completion": "0",
+    }
+
+
+def _free_gains_a_request_price(chat: dict[str, Any], decisions: dict[str, Any]) -> None:
+    next(row for row in chat["data"] if row["id"] == "synthetic/free:free")["pricing"]["request"] = "0.01"
+
+
+def _flat_moves_to_decisions(chat: dict[str, Any], decisions: dict[str, Any]) -> None:
+    row = next(row for row in chat["data"] if row["id"] == "synthetic/flat")
+    chat["data"].remove(row)
+    decisions["data"].append(row)
+
+
+@pytest.mark.parametrize(
+    ("change", "alarm"),
+    [
+        (_router_turns_free, "drift: synthetic/router: skipped variable_price -> free"),
+        (
+            _free_gains_a_request_price,
+            "drift: synthetic/free:free: roster says skipped, the catalogs say skipped per_request_price",
+        ),
+        (_flat_moves_to_decisions, "drift: synthetic/flat: roster endpoint chat, catalog decisions"),
+    ],
+    ids=["sheet-skip-reason", "roster-skip-reason", "roster-endpoint"],
+)
+def test_check_raises_each_drift_alarm(tmp_path, capsys, change, alarm):
+    """D5 part 2a review, finding 4: each drift alarm no test guarded. --all --check --roster is
+    clean on the sheet it built, and names a skipped model whose skip reason changed, a roster
+    model whose skip reason the catalogs no longer bear out, and a roster model whose endpoint
+    moved."""
+    chat, decisions = json.loads(json.dumps(EVERY)), json.loads(json.dumps(DECISIONS))
+    args = [*setup(tmp_path, ["synthetic/flat"], chat, decisions), "--all"]
+    assert script().main(args) == 0
+    roster = write_roster(tmp_path, **{"synthetic/free:free": "free"})
+    checked = [*args, "--check", "--roster", str(roster)]
+    assert script().main(checked) == 0
+    change(chat, decisions)
+    setup(tmp_path, ["synthetic/flat"], chat, decisions)
+    capsys.readouterr()
+    assert script().main(checked) == 1
+    assert alarm in capsys.readouterr().out.splitlines()

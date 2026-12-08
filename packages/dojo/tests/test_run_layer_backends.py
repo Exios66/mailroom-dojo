@@ -158,8 +158,22 @@ def test_a_profile_may_leave_its_models_open_and_name_the_considered_ones():
             },
             r"default\.model",
         ),
+        (
+            {
+                "judge_model": "s/judge",
+                "endpoints": {"chat": {"path": "/x", "billing": "input_output"}},
+                "role_models": {"judge": {"model": "s/other", "endpoint": "chat", "source": "s"}},
+            },
+            r"judge\.model: must equal judge_model",
+        ),
     ],
-    ids=["unknown-endpoint", "unknown-billing", "role-on-undeclared-endpoint", "default-disagrees"],
+    ids=[
+        "unknown-endpoint",
+        "unknown-billing",
+        "role-on-undeclared-endpoint",
+        "default-disagrees",
+        "judge-disagrees",
+    ],
 )
 def test_the_profile_loader_refuses_a_broken_deployment_default(change, path):
     """Endpoints use the price sheet's vocabularies, a role routes only to a declared endpoint, and
