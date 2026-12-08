@@ -52,7 +52,7 @@ relations:
 
 # Project 5: the engine
 
-Repository path: `docs/plans/2026-12-02-engine-plan.md` (at `e58e3018`).
+Repository path: `docs/plans/2026-12-02-engine-plan.md` (at `47e5f17e`).
 
 First paragraph: **Decision records:** ADR-0013, ADR-0014.
 

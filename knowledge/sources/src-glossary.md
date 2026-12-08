@@ -2,7 +2,7 @@
 title: Glossary
 type: source
 created: '2026-11-18'
-updated: '2026-12-04'
+updated: '2026-12-07'
 status: draft
 author: llm
 generated: true
@@ -69,6 +69,10 @@ relations:
   confidence: extracted
   because: term heading in docs/glossary.md
 - target: term-interim
+  type: defines
+  confidence: extracted
+  because: term heading in docs/glossary.md
+- target: term-label-slice
   type: defines
   confidence: extracted
   because: term heading in docs/glossary.md
@@ -140,7 +144,7 @@ relations:
 
 # Glossary
 
-Repository path: `docs/glossary.md` (at `e58e3018`).
+Repository path: `docs/glossary.md` (at `47e5f17e`).
 
 First paragraph: Terms used across the Mailroom workspace. Each entry names the source it is taken from.
 
@@ -156,3 +160,4 @@ First paragraph: Terms used across the Mailroom workspace. Each entry names the 
 - [[req-r6]] (requirement reference)
 - [[req-r9]] (requirement reference)
 - [[src-adr-0011-label-tiers-gold-ground-truth-silver]] (mentions ADR-0011)
+- [[src-adr-0027-synthetic-claims-are-ground-truth-reported-by-source-corpus]] (mentions ADR-0027)

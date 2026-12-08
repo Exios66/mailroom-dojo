@@ -2,7 +2,7 @@
 title: Changelog
 type: source
 created: '2026-12-05'
-updated: '2026-12-06'
+updated: '2026-12-07'
 status: draft
 author: llm
 generated: true
@@ -20,12 +20,13 @@ relations:
 
 # Changelog
 
-Repository path: `CHANGELOG.md` (at `e58e3018`).
+Repository path: `CHANGELOG.md` (at `47e5f17e`).
 
 First paragraph: Every notable change to this workspace, newest first. The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), and releases follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (ADR-0024).
 
 ## Links (evidence in the repository)
 
+- [[cfg-docs-sync]] (backticked repo path)
 - [[cfg-release]] (backticked repo path)
 - [[src-adr-0001-event-log-is-the-only-truth]] (mentions ADR-0001)
 - [[src-adr-0005-schema-versions-and-read-time-upgrades]] (mentions ADR-0005)
@@ -37,7 +38,11 @@ First paragraph: Every notable change to this workspace, newest first. The forma
 - [[src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts]] (mentions ADR-0018)
 - [[src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback]] (mentions ADR-0019)
 - [[src-adr-0021-development-staging-main-promotion]] (mentions ADR-0021)
+- [[src-adr-0023-review-feedback-drives-bot-rules-and-project-memory]] (mentions ADR-0023)
 - [[src-adr-0024-semantic-versioning-and-a-changelog]] (mentions ADR-0024)
 - [[src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents]] (mentions ADR-0025)
+- [[src-adr-0026-label-tier-is-a-key-of-each-result]] (mentions ADR-0026)
+- [[src-adr-0027-synthetic-claims-are-ground-truth-reported-by-source-corpus]] (mentions ADR-0027)
+- [[src-adr-0028-the-digital-forensics-expert-is-a-toggled-expert]] (mentions ADR-0028)
 - [[src-agents]] (backticked repo path)
 - [[src-claude]] (backticked repo path)

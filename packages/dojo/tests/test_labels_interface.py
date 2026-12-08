@@ -96,7 +96,14 @@ def test_the_labels_shapes_satisfy_the_protocols():
     assert isinstance(document, ExpectedDocument)
     assert isinstance(FakeLabelSet("snap-1", "abc", [document]), LabelSource)
     assert not isinstance(object(), ExpectedDocument)
-    assert LABEL_STATUSES == ("hub", "interim", "near_gold", "gold", "staged")
+
+
+def test_label_statuses_are_the_labels_package_status_words():
+    """The interface's copy of the status words (``transformed_exact`` and ``transformed_heuristic``
+    included, ADR-0017) is the labels package's ``STATUS_WORDS``, in its order, so
+    ``expected_values`` never refuses a status the labels package resolves to."""
+    labels_models = pytest.importorskip("mailroom_labels.models")
+    assert LABEL_STATUSES == labels_models.STATUS_WORDS
 
 
 def test_only_scorable_fields_become_expected_values(mailroom_profile):

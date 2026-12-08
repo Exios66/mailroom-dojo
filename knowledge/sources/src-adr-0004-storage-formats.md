@@ -15,7 +15,7 @@ repo_path: docs/adr/0004-storage-formats.md
 
 # ADR-0004: JSONL segments, Parquet at seal, SQLite index, DuckDB for analysis
 
-Repository path: `docs/adr/0004-storage-formats.md` (at `e58e3018`).
+Repository path: `docs/adr/0004-storage-formats.md` (at `47e5f17e`).
 
 Status line: Accepted
 

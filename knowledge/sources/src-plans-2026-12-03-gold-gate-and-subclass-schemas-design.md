@@ -2,7 +2,7 @@
 title: 'Subclass schemas, gold and silver labels, the gold gate and the labeling benchmark: design'
 type: source
 created: '2026-12-04'
-updated: '2026-12-05'
+updated: '2026-12-06'
 status: draft
 author: llm
 generated: true
@@ -15,11 +15,11 @@ repo_path: docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md
 
 # Subclass schemas, gold and silver labels, the gold gate and the labeling benchmark: design
 
-Repository path: `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md` (at `e58e3018`).
+Repository path: `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md` (at `47e5f17e`).
 
 Status line: approved by the owner (2026-12-03), after a builder check and the owner's answers to it
 
-First paragraph: **Decision records:** ADR-0009, ADR-0010, ADR-0011, ADR-0012; ADR-0019 (specialists also get a prompt per subclass, section 4b)
+First paragraph: **Decision records:** ADR-0009, ADR-0010, ADR-0011, ADR-0012; ADR-0019 (specialists also get a prompt per subclass, section 4b)...
 
 ## Links (evidence in the repository)
 
@@ -31,6 +31,7 @@ First paragraph: **Decision records:** ADR-0009, ADR-0010, ADR-0011, ADR-0012; A
 - [[src-adr-0011-label-tiers-gold-ground-truth-silver]] (markdown link, mentions ADR-0011)
 - [[src-adr-0012-the-gold-gate-and-the-labeling-benchmark]] (markdown link, mentions ADR-0012)
 - [[src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback]] (markdown link, mentions ADR-0019)
+- [[src-adr-0026-label-tier-is-a-key-of-each-result]] (markdown link, mentions ADR-0026)
 - [[src-agents]] (backticked repo path)
 - [[src-claude]] (backticked repo path)
 - [[src-handoff-2026-12-04-field-contracts]] (backticked repo path)

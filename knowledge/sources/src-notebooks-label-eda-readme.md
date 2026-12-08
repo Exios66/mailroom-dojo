@@ -15,7 +15,7 @@ repo_path: docs/notebooks/label-eda/README.md
 
 # Label EDA and label review notebook
 
-Repository path: `docs/notebooks/label-eda/README.md` (at `e58e3018`).
+Repository path: `docs/notebooks/label-eda/README.md` (at `47e5f17e`).
 
 First paragraph: `label-eda.ipynb` explores the committed labels of one label revision for all five document classes (`contract`, `merger_agreement`, `insurance_claim`, `correspondence`, `corporate_record`), checks the extraction schemas of every class against them, and supports label review: diffing two revisions and planning a new label set from a base. Environment and rules: `../README.md`.
 

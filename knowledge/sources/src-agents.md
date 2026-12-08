@@ -2,7 +2,7 @@
 title: 'AGENTS.md: mailroom-dojo manual'
 type: source
 created: '2026-11-18'
-updated: '2026-12-05'
+updated: '2026-12-07'
 status: draft
 author: llm
 generated: true
@@ -20,7 +20,7 @@ relations:
 
 # AGENTS.md: mailroom-dojo manual
 
-Repository path: `AGENTS.md` (at `e58e3018`).
+Repository path: `AGENTS.md` (at `47e5f17e`).
 
 First paragraph: The long-form manual for any agent tool (Claude Code, Cursor, Codex, OpenCode and others) working in this repository. `CLAUDE.md` is the short version that Claude Code loads every session; the binding rules are in `.claude/rules/`. Read the section you need, when you need it.
 
@@ -44,6 +44,7 @@ First paragraph: The long-form manual for any agent tool (Claude Code, Cursor, C
 - [[src-adr-0012-the-gold-gate-and-the-labeling-benchmark]] (mentions ADR-0012)
 - [[src-adr-0014-no-patch-layer]] (mentions ADR-0014)
 - [[src-adr-0021-development-staging-main-promotion]] (mentions ADR-0021)
+- [[src-adr-0023-review-feedback-drives-bot-rules-and-project-memory]] (mentions ADR-0023)
 - [[src-adr-0024-semantic-versioning-and-a-changelog]] (mentions ADR-0024)
 - [[src-changelog]] (backticked repo path)
 - [[src-claude]] (backticked repo path)
@@ -61,9 +62,12 @@ First paragraph: The long-form manual for any agent tool (Claude Code, Cursor, C
 - [[src-claude-rules-parallel-work]] (backticked repo path)
 - [[src-claude-rules-pr-flow]] (backticked repo path)
 - [[src-claude-rules-promotion-flow]] (backticked repo path)
+- [[src-claude-rules-review-feedback]] (backticked repo path)
 - [[src-claude-rules-roadmap-trackers]] (backticked repo path)
 - [[src-claude-rules-test-suite-upkeep]] (backticked repo path)
 - [[src-claude-rules-wiki-upkeep]] (backticked repo path)
+- [[src-claude-skills-docs-sync-skill]] (backticked repo path)
+- [[src-cursor-bugbot]] (backticked repo path)
 - [[src-file-organization-log]] (backticked repo path)
 - [[src-github-contributing]] (backticked repo path)
 - [[src-github-pull-request-template]] (backticked repo path)

@@ -3,11 +3,19 @@
 Native shapes (one JSON object per line), keyed by the manifest's ``kind`` and
 ``layer_schema``:
 
-``hub`` / ``mailroom-labels/hub/v1`` — one row per dataset document (rank ``hub`` for a
+``hub`` / ``mailroom-labels/hub/v2`` — one row per dataset document (rank ``hub`` for a
 populated field, ``hub:absent`` for a documented absence or ``not_applicable``)::
 
     {"document_id", "doc_class", "subclass", "split", "content_sha256", "filename",
+     "source_corpus", "group_role", "matter_id",
      "fields": {<field>: {"value": <json>, "presence": <presence>}}}
+
+  ``source_corpus``, ``group_role`` and ``matter_id`` are the dataset's own routing columns,
+  each a name or null: the corpus a document comes from, its place in a claim file or package
+  (a claim form, an attachment, a whole package) and the matter its file belongs to
+  (ADR-0027). Null means the dataset did not say: a standalone document. A v1 row
+  (``mailroom-labels/hub/v1``, without the three keys) is upgraded at read time with all
+  three null.
 
   ``presence`` is ``populated``, ``schema_documented_absence``, ``not_applicable`` or
   ``unlabeled``; an ``unlabeled`` field yields no label. Every row also becomes a
@@ -41,6 +49,22 @@ row per document (rank and status ``staged``, tier silver; ADR-0011)::
   document's subclass when a staged snapshot covers it (``resolve``). The subclass travels on
   the field labels, so a row with an empty ``fields`` is a ``malformed_record``, never a
   subclass correction dropped silently.
+
+``transformed`` / ``mailroom-labels/transformed/v1`` — labels a versioned transform derives
+from an expert label set the Hub publishes (MAUD answers, CUAD annotations; ADR-0017), one
+(document, field) per line::
+
+    {"doc_id", "doc_class", "field", "value", "presence", "status", "trace"}
+
+  ``status`` is ``transformed_exact`` (rank ``transformed:exact``: the rule needs no judgement)
+  or ``transformed_heuristic`` (rank ``transformed:heuristic``: a parser's guess); any other
+  status is a ``malformed_record``. A row carries no ``tier``: the profile's tier map gives it.
+  ``value`` and ``presence`` are read as written (an annotated contract with no span for a field
+  is an exact ``schema_documented_absence``, which keeps the exact rank). ``trace`` is an object
+  naming the source cell by hashes and offsets only, never its text; the reader checks two of its
+  keys: ``grade`` must agree with the status (``exact`` or ``heuristic``), and
+  ``content_sha256`` (the Hub row's document hash, 16 to 64 lowercase hex digits or null) is the
+  label's hash for the staleness check. The rows add no corpus entry and name no subclass.
 
 ``subclass_correction`` / ``mailroom-labels/subclass-corrections/v1`` — reviewed subclass
 decisions (the sandbox's ``data/labels/review/subclass_corrections.jsonl``), one per line::
@@ -99,12 +123,22 @@ from pydantic import ValidationError
 
 from mailroom_labels.errors import CorruptLine, UnknownSnapshotSchema
 from mailroom_labels.findings import finding
-from mailroom_labels.models import PRESENCES, CorpusEntry, Finding, LayerRecord, SubclassCorrection
+from mailroom_labels.models import (
+    PRESENCES,
+    RANK_STATUS,
+    CorpusEntry,
+    Finding,
+    LayerRecord,
+    SubclassCorrection,
+)
 from mailroom_labels.snapshot import MANIFEST_NAME, LabelSnapshot, Row
 
 __all__ = [
     "CURRENT_LAYER_SCHEMA",
+    "HUB_ROUTING_KEYS",
+    "HUB_V1_SCHEMA",
     "SNAPSHOT_SCHEMA",
+    "TRANSFORMED_STATUSES",
     "GATE_BASES",
     "HUB_PRESENCES",
     "REVIEW_V1_SCHEMA",
@@ -122,11 +156,12 @@ __all__ = [
 ]
 
 CURRENT_LAYER_SCHEMA: dict[str, str] = {
-    "hub": "mailroom-labels/hub/v1",
+    "hub": "mailroom-labels/hub/v2",
     "interim": "mailroom-interim-labels/v1",
     "near_gold": "mailroom-interim-labels/v1",
     "review": "mailroom-labels/review/v2",
     "staged": "mailroom-labels/staged/v1",
+    "transformed": "mailroom-labels/transformed/v1",
 }
 #: The current schema of every snapshot kind: the label layers above, and the reviewed
 #: subclass decisions, which yield no label (so they are no label layer).
@@ -134,6 +169,11 @@ SNAPSHOT_SCHEMA: dict[str, str] = {
     **CURRENT_LAYER_SCHEMA,
     "subclass_correction": "mailroom-labels/subclass-corrections/v1",
 }
+#: The first Hub row version, without the routing keys; read through the upgrade below. The
+#: committed ``hub-ccd040f6`` snapshot is v1.
+HUB_V1_SCHEMA = "mailroom-labels/hub/v1"
+#: The Hub row keys v2 adds: the dataset's routing columns (ADR-0027).
+HUB_ROUTING_KEYS: tuple[str, ...] = ("source_corpus", "group_role", "matter_id")
 #: The first review row version, read through the upgrade below. ``import-review`` writes v2
 #: (with no gate block); the committed pre-gate snapshot is v1.
 REVIEW_V1_SCHEMA = "mailroom-labels/review/v1"
@@ -165,9 +205,21 @@ def _review_v1_to_v2(row: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _hub_v1_to_v2(row: dict[str, Any]) -> dict[str, Any]:
+    """A v1 Hub row as v2: the three routing keys, all null (v1 recorded none of them). A v1
+    row that already holds one of them is left with a marker key, so the reader reports it
+    as malformed rather than trusting a key its version does not have."""
+    out = dict(row)
+    if any(key in out for key in HUB_ROUTING_KEYS):
+        out["v1_row_with_routing_keys"] = True
+        return out
+    return {**out, **dict.fromkeys(HUB_ROUTING_KEYS)}
+
+
 #: ``(kind, old_schema) -> (new_schema, upgrade_row)``. Applied until the current schema.
 UPGRADES: dict[tuple[str, str], tuple[str, Callable[[dict[str, Any]], dict[str, Any]]]] = {
     ("review", REVIEW_V1_SCHEMA): (CURRENT_LAYER_SCHEMA["review"], _review_v1_to_v2),
+    ("hub", HUB_V1_SCHEMA): (CURRENT_LAYER_SCHEMA["hub"], _hub_v1_to_v2),
 }
 
 #: The Hub presence that means "not labelled yet": the reader skips the field (no label).
@@ -263,6 +315,7 @@ def _read_hub(snap: LabelSnapshot, row: Row, out: LayerRead, unverified: frozens
     ctx, d = _Ctx(snap, row), row.data
     doc = d.get("document_id")
     expected = {"document_id", "doc_class", "subclass", "split", "content_sha256", "filename", "fields"}
+    expected |= set(HUB_ROUTING_KEYS)
     problems = []
     if set(d) != expected:
         problems.append(f"keys must be {sorted(expected)}, got {sorted(d)}")
@@ -270,7 +323,7 @@ def _read_hub(snap: LabelSnapshot, row: Row, out: LayerRead, unverified: frozens
         problems.append("document_id must be a name")
     if not _is_name(d.get("doc_class")):
         problems.append("doc_class must be a name")
-    for key in ("subclass", "split", "filename"):
+    for key in ("subclass", "split", "filename", *HUB_ROUTING_KEYS):
         if not _opt_name(d.get(key)):
             problems.append(f"{key} must be a name or null")
     sha = d.get("content_sha256")
@@ -289,6 +342,9 @@ def _read_hub(snap: LabelSnapshot, row: Row, out: LayerRead, unverified: frozens
             split=d["split"],
             content_sha256=sha,
             text_verified=doc not in unverified,
+            source_corpus=d["source_corpus"],
+            group_role=d["group_role"],
+            matter_id=d["matter_id"],
         )
     )
     for fname, lab in sorted(d["fields"].items()):
@@ -502,6 +558,72 @@ def _read_staged(snap: LabelSnapshot, row: Row, out: LayerRead) -> None:
                 subclass=d["subclass"],
             )
         )
+
+
+#: The status words a ``transformed`` row may carry, each with its trace grade and rank
+#: (ADR-0017), read off ``RANK_STATUS``: ``transformed_exact`` -> (``exact``,
+#: ``transformed:exact``) and ``transformed_heuristic`` -> (``heuristic``,
+#: ``transformed:heuristic``).
+TRANSFORMED_STATUSES: dict[str, tuple[str, str]] = {
+    status: (rank.removeprefix("transformed:"), rank)
+    for rank, status in RANK_STATUS.items()
+    if rank.startswith("transformed:")
+}
+
+
+def _read_transformed(snap: LabelSnapshot, row: Row, out: LayerRead) -> None:
+    ctx, d = _Ctx(snap, row), row.data
+    doc, fname = d.get("doc_id"), d.get("field")
+    expected = {"doc_id", "doc_class", "field", "value", "presence", "status", "trace"}
+    problems = []
+    if set(d) != expected:
+        problems.append(f"keys must be {sorted(expected)}, got {sorted(d)}")
+    if not _is_name(doc):
+        problems.append("doc_id must be a name")
+    if not _is_name(fname):
+        problems.append("field must be a name")
+    if not _is_name(d.get("doc_class")):
+        problems.append("doc_class must be a name")
+    status = d.get("status")
+    known = TRANSFORMED_STATUSES.get(status) if isinstance(status, str) else None
+    if known is None:
+        problems.append(f"status must be one of {', '.join(TRANSFORMED_STATUSES)}")
+    presence = d.get("presence")
+    if presence not in PRESENCES:
+        problems.append("unknown presence code")
+    elif presence == "populated" and d.get("value") is None:
+        problems.append(_POPULATED_NULL)
+    elif presence != "populated" and d.get("value") is not None:
+        # An exact absence outranks populated silver (ADR-0017), so it must not carry a value.
+        problems.append("an absence code must carry a null value")
+    trace = d.get("trace")
+    sha = None
+    if not isinstance(trace, dict):
+        problems.append("trace must be an object")
+    else:
+        if known is not None and trace.get("grade") != known[0]:
+            problems.append(f"trace.grade must be {known[0]!r} for status {status!r}")
+        if "content_sha256" not in trace:
+            problems.append("trace must name content_sha256")
+        sha = trace.get("content_sha256")
+        if sha is not None and not (isinstance(sha, str) and _HASH.match(sha)):
+            problems.append("trace.content_sha256 must be 16 to 64 lowercase hex digits or null")
+    if problems or known is None:
+        out.findings.append(ctx.bad("; ".join(problems), doc, fname))
+        return
+    out.records.append(
+        ctx.record(
+            document_id=doc,
+            field=fname,
+            value=d["value"],
+            presence=presence,
+            rank=known[1],
+            native_status=status,
+            source=f"transformed:{snap.snapshot_id}",
+            content_sha256=sha,
+            doc_class=d["doc_class"],
+        )
+    )
 
 
 def _gate_problem(gate: object, human: bool, initials: object) -> str | None:
@@ -736,6 +858,8 @@ def read_layer(snapshot: LabelSnapshot, *, legacy_gold_reviews: Mapping[str, str
                 _read_near_gold(snapshot, row, out)
             elif kind == "staged":
                 _read_staged(snapshot, row, out)
+            elif kind == "transformed":
+                _read_transformed(snapshot, row, out)
             elif kind == "subclass_correction":
                 _read_subclass_correction(snapshot, row, out)
             else:

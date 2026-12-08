@@ -1,8 +1,9 @@
 # ADR-0021: Changes land on develop, are promoted to staging, then to main
 
 **Status:** Accepted; amended by [ADR-0024](0024-semantic-versioning-and-a-changelog.md)
-(releases are tagged `vMAJOR.MINOR.PATCH`, not by date). The cutover is pending: the owner
-creates the branches and settings listed at the end.
+(releases are tagged `vMAJOR.MINOR.PATCH`, not by date). The cutover began on 2026-12-07:
+`develop` and `staging` exist, and v0.1.0 was the first release through them (`47e5f17`). The
+remaining owner settings are listed at the end.
 **Date:** 2026-12-04
 **Deciders:** JJB (owner decisions of 2026-12-04: the pipeline itself, merge commits for
 promotion pull requests only, and the PR-description footer exemption)

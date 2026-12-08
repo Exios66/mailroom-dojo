@@ -13,14 +13,18 @@
             "near_gold": 103,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 103,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -39,14 +43,18 @@
             "near_gold": 108,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 108,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -65,14 +73,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 509,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -91,14 +103,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -117,14 +133,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -143,14 +163,18 @@
             "near_gold": 106,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 106,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -169,14 +193,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -195,14 +223,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 13,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -221,14 +253,18 @@
             "near_gold": 107,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 107,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -247,14 +283,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -273,14 +313,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 32,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -299,14 +343,18 @@
             "near_gold": 89,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 89,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -325,14 +373,18 @@
             "near_gold": 76,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 76,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -351,14 +403,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -377,14 +433,18 @@
             "near_gold": 108,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 108,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -403,14 +463,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -429,14 +493,18 @@
             "near_gold": 96,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 96,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -455,14 +523,18 @@
             "near_gold": 107,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 107,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -489,14 +561,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -515,14 +591,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -541,14 +621,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -567,14 +651,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -593,14 +681,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -619,14 +711,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -645,14 +741,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -671,14 +771,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -697,14 +801,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -723,14 +831,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -749,14 +861,18 @@
             "near_gold": 38,
             "review:gold": 2,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 2,
             "hub": 0,
             "interim": 129,
             "near_gold": 38,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 2,
@@ -775,14 +891,18 @@
             "near_gold": 1,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 412,
             "interim": 6,
             "near_gold": 1,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -801,14 +921,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -827,14 +951,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -853,14 +981,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 179,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -879,14 +1011,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -905,14 +1041,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -931,14 +1071,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -957,14 +1101,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -983,14 +1131,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 444,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1009,14 +1161,18 @@
             "near_gold": 18,
             "review:gold": 1,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 1,
             "hub": 0,
             "interim": 147,
             "near_gold": 18,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 1,
@@ -1035,14 +1191,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 444,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1061,14 +1221,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1087,14 +1251,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1113,14 +1281,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1139,14 +1311,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1165,14 +1341,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1191,14 +1371,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1217,14 +1401,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1243,14 +1431,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 444,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1269,14 +1461,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1295,14 +1491,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1321,14 +1521,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1347,14 +1551,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1373,14 +1581,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1399,14 +1611,18 @@
             "near_gold": 17,
             "review:gold": 5,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 5,
             "hub": 0,
             "interim": 156,
             "near_gold": 17,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 5,
@@ -1425,14 +1641,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 444,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1451,14 +1671,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1477,14 +1701,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1503,14 +1731,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1537,14 +1769,18 @@
             "near_gold": 551,
             "review:gold": 0,
             "review:near_gold": 137,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 688,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1563,14 +1799,18 @@
             "near_gold": 536,
             "review:gold": 0,
             "review:near_gold": 142,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 678,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1589,14 +1829,18 @@
             "near_gold": 319,
             "review:gold": 0,
             "review:near_gold": 237,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 214,
             "near_gold": 556,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1615,14 +1859,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 300,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1641,14 +1889,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 1000,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1667,14 +1919,18 @@
             "near_gold": 634,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 634,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1693,14 +1949,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 1000,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1719,14 +1979,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 1000,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1745,14 +2009,18 @@
             "near_gold": 316,
             "review:gold": 0,
             "review:near_gold": 244,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 204,
             "near_gold": 560,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1771,14 +2039,18 @@
             "near_gold": 312,
             "review:gold": 0,
             "review:near_gold": 242,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 215,
             "near_gold": 554,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1797,14 +2069,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 1000,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1823,14 +2099,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 1000,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1849,14 +2129,18 @@
             "near_gold": 618,
             "review:gold": 0,
             "review:near_gold": 40,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 658,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1883,14 +2167,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 1100,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1909,14 +2197,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1935,14 +2227,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 1100,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1961,14 +2257,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 1100,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -1987,14 +2287,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 1100,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2013,14 +2317,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 536,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2039,14 +2347,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 1100,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2065,14 +2377,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 1100,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2091,14 +2407,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 1100,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2117,14 +2437,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 1100,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2143,14 +2467,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 1100,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2169,14 +2497,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 1100,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2195,14 +2527,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 1100,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2221,14 +2557,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 1100,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2247,14 +2587,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 1100,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2273,14 +2617,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 1100,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2299,14 +2647,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 1100,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2325,14 +2677,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 1100,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2359,14 +2715,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2385,14 +2745,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2411,14 +2775,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 30,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2437,14 +2805,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 25,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2463,14 +2835,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 9,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2489,14 +2865,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2515,14 +2895,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2541,14 +2925,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 29,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2567,14 +2955,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2593,14 +2985,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2619,14 +3015,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2645,14 +3045,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 152,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2671,14 +3075,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2697,14 +3105,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2723,14 +3135,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2749,14 +3165,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2775,14 +3195,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2801,14 +3225,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2827,14 +3255,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2853,14 +3285,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2879,14 +3315,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2905,14 +3345,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,
@@ -2931,14 +3375,18 @@
             "near_gold": 0,
             "review:gold": 0,
             "review:near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed:exact": 0,
+            "transformed:heuristic": 0
           },
           "by_status": {
             "gold": 0,
             "hub": 0,
             "interim": 0,
             "near_gold": 0,
-            "staged": 0
+            "staged": 0,
+            "transformed_exact": 0,
+            "transformed_heuristic": 0
           },
           "by_tier": {
             "gold": 0,

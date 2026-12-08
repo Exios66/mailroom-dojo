@@ -12,7 +12,7 @@ PyPI, where no such package of ours is published.
 ```bash
 .venv/bin/pip install -e packages/record -e "packages/labels[dev]"
 .venv/bin/python -m pytest packages/labels/tests -q
-mailroom-labels verify [--strict] --profile config/clients/<client>/profile.yaml labels/<snapshot>...
+mailroom-labels verify [--strict] [--document-roles config/clients/<client>/document-roles.yaml] --profile config/clients/<client>/profile.yaml labels/<snapshot>...
 mailroom-labels coverage --profile ... --json-out c.json --md-out c.md labels/<snapshot>...
 mailroom-labels import-hub|import-interim|import-near-gold|import-review --out labels/<snapshot> ... [--check]
 mailroom-labels import-subclass-corrections --out labels/<snapshot> --source-file ... --source-path ... \
@@ -37,10 +37,11 @@ profile errors exit 2. The importers read parquet, so they need the `import` ext
 | `errors.py` | Typed errors: `ManifestMissing`, `ManifestMismatch` (with `kind`), `UnknownSnapshotSchema`, `CorruptLine` (file and line), `DuplicateSnapshot`, `ProfileError`, `ConfigError` (label sets and other client config files, every problem listed) |
 | `profile.py` | `ClientProfile` and `load_profile`: classes, fields, Dojo field types, vocabularies, precedence, tiers (`tier_of`) |
 | `snapshot.py` | `write_snapshot`, `build_manifest`, `load_snapshot` (verifies before reading), `load_snapshot_set`, `snapshot_refs`, `label_snapshot_ids`; `LabelSnapshot.rows()` streams the raw native rows |
+| `document_roles.py` | `load_document_roles`, `DocumentRoles`: what each `group_role` token of a class means (claim-level, attachment or package; no role reads as claim-level), from the client's `document-roles.yaml` (ADR-0027) |
 | `labelset.py` | `load_label_set`, `LabelSet`, `QualityGateFailed`: the set-level surface a scorer uses; `load_label_set_names` and `label_set_directories` read the client's named sets (`label-sets.yaml`) |
-| `layers.py` | Readers for the five native snapshot kinds (`hub`, `interim`, `near_gold`, `review`, `staged`), read-time upgrades (review v1 to v2) and the gate-only gold rule |
+| `layers.py` | Readers for the six native label snapshot kinds (`hub`, `interim`, `near_gold`, `review`, `staged`, `transformed`), read-time upgrades (review v1 to v2, hub v1 to v2) and the gate-only gold rule |
 | `resolve.py` | `resolve`: the precedence, staleness and scorability rules; a reviewed subclass correction that fits the index (`layers.corrected_subclasses`) is the document's subclass, and a label made for it is not stale |
-| `quality.py` | `check`, `check_dirs`, `verify`: typed findings for every data-quality check |
+| `quality.py` | `check`, `check_dirs`, `verify`: typed findings for every data-quality check, with the client's document roles when given (`unknown_group_role`, `package_beside_its_documents`) |
 | `findings.py` | Finding kinds and their severities |
 | `coverage.py` | Scorable documents and fields per class, by status, rank and tier; JSON and Markdown |
 | `evidence.py` | `field_evidence`, `evidence_from_files`, `render_evidence_markdown`: per profile field, labelled and valued documents per set and tier, dominant and within-subclass shares (pooled counts leave out the sets named by `pooled_exclude_sets`, which count only per set), scope from the scoring profile (verified documents of a named label set only) |
@@ -89,18 +90,22 @@ notes name the reviewing role instead of a person's initials (`--check` compares
 
 | Layer | Native shape (`layer_schema`) | Ranks it emits | Status word |
 | --- | --- | --- | --- |
-| `hub` | `mailroom-labels/hub/v1`: one row per dataset document, with `fields.<f>.{value, presence}` | `hub` (populated), `hub:absent` (documented absence or `not_applicable`) | `hub` |
+| `hub` | `mailroom-labels/hub/v2`: one row per dataset document, with `fields.<f>.{value, presence}` and the dataset's routing columns `source_corpus`, `group_role` and `matter_id` (ADR-0027; a v1 row reads with all three null) | `hub` (populated), `hub:absent` (documented absence or `not_applicable`) | `hub` |
 | `interim` | `mailroom-interim-labels/v1` (sandbox interim overlay) | `interim:correction`, `interim:gap_fill`, `interim:derived`, `interim:disputed` (never truth) | `interim` |
 | `near_gold` | `mailroom-interim-labels/v1` (sandbox near-gold overlay, `basis: near_gold:<how>`) | `near_gold` | `near_gold` |
 | `review` | `mailroom-labels/review/v2` (current; v1 is read through an upgrade): one decision per line | `review:gold` (only a decision whose `gate` names a round and its signer, taken as written until G6 checks it against a signed round file, or a v1 human decision), `review:near_gold` (any other) | `gold`, `near_gold` |
 | `staged` | `mailroom-labels/staged/v1`: one row per document of a staged overlay cut (rc.19), with `fields.<f>.{value, presence}` | `staged` | `staged` |
+| `transformed` | `mailroom-labels/transformed/v1`: one row per (document, field) a versioned transform derives from the MAUD and CUAD expert labels, with `status` and a `trace` of hashes and offsets (no tier key; a trace grade that contradicts the status, or any other status, is a `malformed_record`; ADR-0017) | `transformed:exact`, `transformed:heuristic` | `transformed_exact`, `transformed_heuristic` |
 
 The Hub has two ranks because the sandbox treats them differently: interim `gap_fill` and
 `derived` replace a Hub documented absence or `not_applicable` (`apply_overlay` skips only
 a populated Hub field), while a near_gold label never replaces any Hub presence code
-(`apply_near_gold`). The mailroom precedence is `review:gold`, `interim:correction`, `staged`,
-`hub`, `review:near_gold`, `interim:gap_fill`, `interim:derived`, `hub:absent`, `near_gold`:
-`staged` sits just above `hub` and the older ranks keep their order (ADR-0011).
+(`apply_near_gold`). The mailroom precedence is `review:gold`, `interim:correction`,
+`transformed:exact`, `staged`, `hub`, `review:near_gold`, `interim:gap_fill`, `interim:derived`,
+`hub:absent`, `near_gold`, `transformed:heuristic`: `staged` sits just above `hub` and the older
+ranks keep their order (ADR-0011); an exact transformed label sits just above `staged`, its
+documented absences included (a CUAD absence is an exhaustive expert annotation), and a heuristic
+one is last until its rank evaluation (ADR-0017).
 
 **Review rows v2 and the gate.** A v2 decision is a v1 decision plus `reviewer.id` and
 `reviewer.initials` (id a name or null, initials 2 to 6 capital letters or null) and a `gate`
@@ -128,7 +133,8 @@ label resolves as that Hub label (status `hub`, tier ground truth, the staged ro
 `layers_seen`), so only a cell where the staged value differs from the Hub becomes silver.
 
 **Tiers.** The profile's `tiers` puts every status word in exactly one label tier: `gold`
-(`gold`), `ground_truth` (`hub`) and `silver` (`interim`, `near_gold`, `staged`). A status in
+(`gold`), `ground_truth` (`hub`, `transformed_exact`) and `silver` (`interim`, `near_gold`, `staged`,
+`transformed_heuristic`). A status in
 no tier or in two fails the profile load. Every `FieldLabel` carries its `tier`;
 `scorable_fields` ignores it, so silver stays scorable. "silver" is never a status word. The
 label `tiers` map is not a field's own `tier` key (`tier1`, `tier2` under `classes.<c>.fields`),
@@ -270,7 +276,14 @@ is a `legacy_pin_mismatch` error in `mailroom-labels verify`, never 8 gold label
 as near_gold. `derive_review_snapshot.py` stays for new review snapshots, which are v2 and
 silver until a signed gate round.
 
-A committed snapshot is never rewritten in place: `--check` must report it identical. An intended
+A committed snapshot is never rewritten in place: `--check` must report it identical, with one
+known exception. `labels/hub-ccd040f6` is a `mailroom-labels/hub/v1` snapshot, and `import-hub`
+now writes `mailroom-labels/hub/v2` rows with the three routing keys (ADR-0027), so its
+`import-hub ... --check` line above reports `DIFFERS` (exit 1) against the committed v1 files.
+That snapshot is **frozen** like the review snapshot above: it stays as committed and reads
+through the v1-to-v2 upgrade with the routing keys null, so its labels and scores are
+unchanged; the recipe above records how it was built. A rebuild of that revision is written as
+a new v2 snapshot with a new id, as any intended data change is. An intended
 data change is written as a new snapshot (a new `--out labels/<new-id>` and a new id), after which
 the profile, known warnings and reports are pointed at the new snapshot, `mailroom-labels verify`
 runs on the set and `labels_report.py` refreshes the reports; the golden counts in

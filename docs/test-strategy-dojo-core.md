@@ -337,13 +337,19 @@ class, never dataset text).
 | The fitted temperature never makes the final model's scores on its training documents non-finite (a tiny `temperature_low` the out-of-fold logits tolerate is left out); a grid of only such temperatures is refused | `test_the_temperature_never_overflows_the_final_model_s_scores_on_its_own_training_documents` |
 | Features survive an IDF whose squares overflow; a document with no vocabulary word stays valid | `test_features_survive_an_idf_whose_squares_overflow_and_an_empty_document_stays_valid` |
 | Scores that overflow are refused before the softmax hides them; finite scores whose probabilities round to zero stay valid | `test_predict_refuses_scores_that_overflow_before_softmax_but_keeps_underflowing_probabilities` |
+| `class_weight: none` trains bit for bit as the pre-weighting gradient descent (the trainer re-run with that fit swapped in, on an imbalanced corpus, at both levels) | `test_class_weight_none_trains_bit_for_bit_as_the_unweighted_fit` (2 cases) |
+| `class_weight: balanced` lifts the minority label's bias and raw logit margin, for the level it is set for and never the other; the model records the weighting it used | `test_balanced_class_weight_lifts_the_minority_label_at_the_level_it_is_set_for` (2 cases) |
+| The settings and the model stay hashable: `class_weight` is stored as sorted `(level, value)` pairs, a mapping given on construction cannot change them later, and the model file still holds a plain `{level: value}` map | `test_settings_and_model_are_hashable_and_their_class_weight_cannot_change` |
+| Balanced row weights are `n / (k * n_c)` over the labels present in the fit; a balanced corpus fits as the unweighted one; integer row weights summing to `n` fit as the unweighted fit of each row repeated that many times, in the weight matrix and the bias alike | `test_row_weights_follow_the_scikit_learn_formula_and_weigh_as_repeated_rows` |
+| Balanced weights of an out-of-fold fit come from its fold's training rows: flipping a held document's label leaves its fold's logits alone | `test_a_document_never_shapes_the_features_of_its_own_out_of_fold_score` (`balanced` case) |
+| The committed config trains a class model unweighted and a subclass model balanced, and each model file records which | `test_command_trains_diagnoses_and_cross_checks_without_printing_document_text`, `test_command_scores_a_subclass_model_per_subclass_and_cross_checks_by_class` |
 | `max_chars`, `vocab_size`, `l2` and `steps` each change the trained model (from a baseline the test sets, not the committed config) | `test_each_training_setting_changes_the_trained_model` (4 cases) |
-| A model file that does not fit is refused, naming the field and never its value (an integer too large for a float in a coefficient or a setting included); the model records its training input hashes; labels that mix levels or lack their level's shape are refused | `test_refuses_a_model_file_that_does_not_fit` (24 cases), `test_training_is_deterministic_and_the_model_file_round_trips` |
+| A model file that does not fit is refused, naming the field and never its value (an integer too large for a float in a coefficient or a setting included); the model records its training input hashes; labels that mix levels or lack their level's shape are refused; so is a `class_weight` missing, not a map, of another value than `none` or `balanced`, or naming another level than the model's; a v1 model file, trained before class weights, is refused by its schema (the model file is `mailroom-dojo/intake-classifier/v2`), not as malformed settings | `test_refuses_a_model_file_that_does_not_fit` (30 cases), `test_training_is_deterministic_and_the_model_file_round_trips` |
 | The out-of-fold accuracy carries its Wilson interval and count | `test_out_of_fold_accuracy_carries_its_wilson_interval_and_count`, and the train print in the command test |
 | The settings file, not the code, decides the word length and the temperature grid | `test_min_word_length_from_the_settings_decides_the_vocabulary`, `test_the_temperature_grid_comes_from_the_settings` |
-| The committed config loads; a missing, unknown or bad value is refused (a NaN floor, an integer too large for a float, and a `min_word_length` above `max_chars` or the regex repeat limit included), and invalid YAML by file and line, never the loader's text | `test_the_committed_config_sets_every_setting_and_flags_every_disagreement`, `test_the_config_refuses_a_missing_unknown_or_bad_value` (14 cases, editing parsed keys so they hold whatever the tuned values are) |
+| The committed config loads; a missing, unknown or bad value is refused (a NaN floor, an integer too large for a float, and a `min_word_length` above `max_chars` or the regex repeat limit included, and a `class_weight` that leaves out a level, names an unknown one, holds another value or is not a map), a config of the old shape (schema v1, no `class_weight`) by its schema (the config is `mailroom-dojo/intake-classifier-config/v2`), and invalid YAML by file and line, never the loader's text | `test_the_committed_config_sets_every_setting_and_flags_every_disagreement`, `test_the_config_refuses_a_missing_unknown_or_bad_value` (19 cases, editing parsed keys so they hold whatever the tuned values are) |
 | The command trains with the config's settings, takes its floor from the config unless `--min-confidence` overrides it, and hashes the config into each report | `test_command_trains_diagnoses_and_cross_checks_without_printing_document_text` |
-| Training it cannot do is refused, a diverging fit, a grid with no finite loss and labels mixing class and subclass levels by name | `test_refuses_training_it_cannot_do` (6 cases) |
+| Training it cannot do is refused, a diverging fit, a grid with no finite loss, labels mixing class and subclass levels and a `class_weight` that sets nothing for the labels' level by name | `test_refuses_training_it_cannot_do` (7 cases) |
 | Diagnostics count hits, unseen labels (with the seen-label accuracy's support and interval), groups and confusions (capped), with the raw and calibrated Brier scores; an unseen truth is never a hit | `test_diagnostics_count_hits_unseen_labels_groups_and_confusions` |
 | The disagreement check flags by class above a floor and counts catches, false alarms and silent misses, each over its own denominator | `test_disagreement_flags_by_class_with_confidence_floor_and_counts_what_flags_catch` |
 | A subclass model is read by its class mass, not its top subclass; a class tie goes to the higher-ranked label | `test_disagreement_reads_a_subclass_model_by_its_class_mass_not_its_top_subclass` |
@@ -415,6 +421,32 @@ with correct code under a re-tuned committed config and passing after: the fold 
 of 0.01 to 0.02 (now also red when only one fold's logits are filled), and the settings test
 with `l2: 0.5` (still red when the fit ignores `l2`). The config cases edit parsed keys: with the shipped floor moved to
 0.5, only the test that pins the shipped floor goes red.
+
+Class weights (2026-12-06), each mutation turning the named tests red and restored: every
+balanced weight set to one (the minority-lift test at both levels, and the formula test);
+weights computed from all rows rather than the fold's training rows (the out-of-fold test's
+`balanced` case); weights inverted to `n_c / n` (the minority-lift and formula tests); the level
+resolution swapped, so class trains balanced (the minority-lift and bit-for-bit tests at both
+levels, and both command tests); the `none` or `balanced` value check removed (the config and
+model-file `class-weight-unknown-value` cases); the model reader's level check removed (the
+model-file `class-weight-other-level` and `class-weight-both-levels` cases).
+The row weights in the weight-matrix gradient (`x.T @ gradient`) were first guarded by no
+test: with `x.T @ (error / len(x))`, all 129 tests stayed green, since the minority-lift margin
+includes the bias. The repeated-rows equivalence in the formula test now goes red under that
+mutation, and under the bias-only one (`(error / len(x)).sum(axis=0)`, which also turns the
+minority-lift test red at both levels). Storing `class_weight` as the mapping it was given,
+or as any mutable form, fails the import-time `replace` of the committed settings, so the whole
+file goes red at collection; dropping the sort turns the hashable-settings test red.
+The model file's schema id moved to `mailroom-dojo/intake-classifier/v2`: with it left at v1, a
+v1 file without `class_weight` was refused as "malformed: settings", and the model-file
+`schema-v1` case went red. The config's schema id moved to
+`mailroom-dojo/intake-classifier-config/v2` (#103 CodeAnt): with it left at v1 in the reader
+and the config, an old-shape config was refused for its missing key, not its schema, and the
+config `old-v1-shape` case went red. How these runs were made, so they can be rerun: one
+scratch script replaces one exact source string per mutation, runs
+`PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest packages/dojo/tests/test_intake_classifier.py -q -p no:cacheprovider`,
+and restores the file. Keep the bytecode setting: a mutation and its restore in the same
+second, at the same size, can leave a stale `.pyc` that Python still trusts.
 
 ## G3b: label tier slices in the metric table
 
@@ -537,6 +569,153 @@ test files (97 tests), measured on the final head:
 | the split check removed from `build_packet` | 3 failed |
 | the split left out of the sample manifest | 1 failed |
 | the split left out of the packet manifest | 2 failed |
+
+## `score_run`: a whole sealed run from the record (issue #48)
+
+`test_score_run.py` builds every run under `tmp_path` through the record package's public
+writer (`EventLog.create_run`, `open_writer().append`, `BlobStore.put`, `seal_run`), in the
+importer's shape, and scores it with the legacy stage contract v2. No model call, no network.
+
+| Claim | Test |
+|:---|:---|
+| The scorecard reproduces hand-computed numbers, per slice, never pooled | `test_scorecard_reproduces_hand_computed_numbers`: three documents, exact-match fields with one tier each; trusted 0.5 (n 3), silver 0.6667 (n 3), per-field rows, missing slices with reasons, no row holds the pooled 0.625; class rows missing ("class label tier not published") |
+| A broken document leaves every row and is counted | `test_a_broken_document_leaves_every_row_and_is_counted`: a document without its intake original fails `S0.intake_original` (integrity error); numbers equal the three-document run's; one `contract_failures` row and one `excluded_by_contract` |
+| Silver-only labels give no headline value | `test_a_silver_only_run_has_no_headline_value_and_a_silver_row`: the headline is missing with a reason; the silver row is 0.6111 |
+| Every refusal is named | `test_score_run_refuses_by_name`: unsealed, tampered byte, pruned, snapshot, manifest and contract pins, contract pinned but absent, unverified under `refuse`, placeholder schema, `check_evidence`, contract `refuse`, vocabulary missing, duplicate label content hash |
+| Only the sealed prefix is scored | `test_events_appended_after_the_seal_do_not_change_the_scorecard`: an all-wrong item event after the seal changes no byte; the reader notes one unsealed event |
+| The Dojo writes nothing to the record | `test_scoring_writes_nothing_to_the_store` (every file's path, size and sha256 unchanged) and `test_boundaries.py::test_no_module_names_a_record_write_api` (no write API named; only `runs/record_reader.py` imports `mailroom_record`), with a planted positive control |
+| One input, one byte string; every input is hashed | `test_label_order_does_not_change_the_scorecard_bytes`; `test_each_input_is_in_the_inputs_hash` (profile, metric table, snapshot, outcome selectors) |
+| A failed run-scope error rule refuses the run under either policy (#96) | `test_a_failed_run_scope_error_rule_refuses_the_run_under_either_policy` (an empty run fails `S0.run_has_documents`; mutation: the `run_errors` refusal skipped, both cases red) |
+| Every document is in exactly one bucket | `test_every_document_lands_in_exactly_one_bucket` (eight documents, one per bucket; zero buckets score 0); `test_document_counts_refuse_buckets_that_do_not_sum_to_the_run` |
+| The class-tier decision is one constant | `test_class_rows_are_computed_once_the_class_label_tier_is_set`: accuracy 0.6667, F1 0.8 on the trusted slice |
+| Accuracy carries its interval | `test_the_accuracy_row_carries_its_wilson_interval`: 2/3 over n 3, 95% Wilson [0.2076, 0.9386] |
+| A header rewritten after verification cannot reopen the run | `test_a_run_turned_into_a_service_period_after_verification_is_refused` (`UnsealedRunError`) |
+| The outcome selectors stay immutable and hashable | `test_outcome_selectors_refuse_mutable_or_non_text_values`: a list in any of the four sequences, a non-string item, a lone surrogate, a list or None scalar is a `TypeError`; `test_equivalent_outcome_selectors_share_one_inputs_hash` (reordered and repeated entries) |
+| A seal changed after verification, without its hash recomputed, is refused (a replacement whose hash is recomputed is not detected: that needs `verify_run` to return the seal it verified) | `test_a_record_or_seal_changed_after_verification_is_refused` (its `seal-` cases): a head edited with the stale hash (`seal_mismatch`), not JSON or unreadable (`seal_corrupt`), removed (`seal_missing`) |
+| The accuracy interval contains the exact one | `test_the_accuracy_interval_contains_the_exact_one`: 2/6 gives [0.0967, 0.7001] around the exact [0.096769, 0.700012] |
+
+Mutations, each restored (one targeted test per row, `-n 0`): slices pooled; the prefix ignores
+the seal; integrity failures not excluded; the headline shows silver; the snapshot pin skipped;
+an unsealed run accepted; damage accepted; the profile left out of `inputs_hash`; the bucket sum
+unchecked; an unreadable output scored; class pairs read the true class; the reader writes a file
+to the store; the reader names `.put`. Each turned its test red (1 failed).
+
+Mutations after the #106 review fixes, each restored (`-k` on the named test): the status-less field
+falls back to `mixed`; the reader's header closed re-check removed; the provenance records
+`LEGACY_SELECTORS` instead of the selectors passed; accuracy drops its interval (each 1 failed); the
+selectors accept a list (4 failed). After the pre-PR review: the selectors' provenance not frozen
+(1 failed); the item check and the scalar check each removed (2 failed); the seal's own hash not
+re-checked (1 failed). On the previous commit the new interval, seal, surrogate and equivalence
+tests fail (5 failed).
+
+## The run layer: completion, tokens, latency and cost per launch path (issue #49, D5, first chunk)
+
+`test_run_layer.py` writes each synthetic run under `tmp_path` through the record package's
+public writer and reads it back with `open_sealed_run`, so the run layer reads what a sealed
+record holds; the property test uses an in-memory `SealedRun` built from `Event.build`. The
+price sheets are synthetic. No model call, no network.
+
+| Claim | Test |
+|:---|:---|
+| The figures reproduce hand-computed numbers: tokens, latency mean and percentiles, tokens per second, error rate and the token-priced cost with tiers and cached tokens, per run and per (agent, model); the success rate and cost per document per run; the cost per document per class (the class scope holds nothing else) | `test_hand_computed_tokens_latency_completion_and_cost` (worked in the test's comment) |
+| Every launch path goes through one reader; a field a backend does not report is missing with `not_reported_by_backend` (or `no_price_for_model`), never zero or a partial sum | `test_each_launch_path_reports_its_fields_or_says_they_are_missing` (OpenRouter-, Modal/vLLM-, Compose- and local-like runs) |
+| A new backend label needs no code change | `test_a_new_backend_label_scores_with_no_code_change` |
+| A run with no model call has no zero cost | `test_a_run_with_no_model_call_reports_every_call_figure_missing` |
+| The reader keeps the record's fields and reads the prompt hash from the header | `test_the_reader_keeps_record_fields_as_written` |
+| Normal finish reasons count as completed; length and overflow keep their class; another backend's tokens are a selector value | `test_completion_classes_keep_error_signals`, `test_a_backend_with_other_finish_tokens_is_a_selector_value` |
+| A broken price sheet is refused, naming its path; a call the sheet cannot price gets a reason, never 0; the committed sheet loads and lists no unchecked price | `test_the_price_sheet_loader_refuses_a_broken_sheet`, `test_a_call_the_sheet_cannot_price_gets_a_reason_not_a_price`, `test_the_committed_price_sheet_loads_and_lists_no_unchecked_price` |
+| The price sheet and the selectors are in the card hash | `test_the_price_sheet_and_selectors_are_in_the_card_hash` |
+| Per-agent figures add up to the run's | `test_agent_groups_add_up_to_the_run` (hypothesis) |
+| Every input that changes only the provenance (an unused model's rate, the class map, the outcome selectors) changes the card hash | `test_every_input_that_leaves_the_rows_alone_still_changes_the_card_hash` |
+| The card hash and row order follow neither the hash seed nor the input order (None sorts before "") | `test_the_card_hash_does_not_depend_on_the_hash_seed`, `test_rows_tied_but_for_none_against_empty_sort_the_same_whatever_their_input_order` |
+| A blank agent or model is read as none named, and a blank model has no price; a class map value that is not a non-blank string is refused, naming the document | `test_a_blank_agent_or_model_scores_as_none_named`, `test_a_class_map_value_that_is_not_a_class_name_is_refused` |
+| A price too large for a float is missing (`price_out_of_range`), never inf; cached tokens fall back to the input rate | `test_a_price_too_large_for_a_float_is_missing_with_a_reason_not_inf`, `test_cached_tokens_fall_back_to_the_input_rate_when_a_tier_has_none` |
+| A zero latency, or one so small its seconds round to 0, gives no rate (`zero_latency`); a rate, sum or mean too large for a float is missing (`value_out_of_range`, or `price_out_of_range` for cost), never a crash | `test_a_zero_latency_gives_no_tokens_per_second`, `test_a_tiny_positive_latency_gives_a_missing_rate_not_a_crash`, `test_an_aggregate_too_large_for_a_float_is_missing_not_a_crash` |
+| Token counts are summed exactly and rounded once, even near int64 max | `test_token_counts_sum_exactly_before_one_conversion_to_float` |
+| Run-level calls count in the run's cost per document, never a class's | `test_run_level_calls_count_in_the_run_cost_but_in_no_class` |
+| A figure missing for several reasons names one token by fixed priority; a scope with no document says `no_document` | `test_a_figure_missing_for_several_reasons_names_one_by_fixed_priority`, `test_a_run_with_no_document_says_so_in_one_token` |
+| The card cannot be changed after hashing, and pickles | `test_a_run_layer_card_cannot_be_changed_after_hashing_and_pickles` |
+
+Mutations, each restored (the whole file run per mutation): the tier boundary `>=` made `>`; cached
+tokens priced at the input rate; equal tier thresholds accepted; an unreported field read as 0; an
+unpriced call costed at 0; a branch that drops calls for unknown backend labels; a length finish
+counted as completed; an error outcome counted as success; the price sheet left out of the
+provenance; one agent group dropped; the prompt hash not read from the header; a cached count above
+the prompt count priced. Each turned at least one test red.
+
+After the first pre-PR review, each restored (the whole file per mutation): the price sheet's
+content hash, the class map hash and the outcome selectors each left out of the provenance; the
+`zero_latency` reason replaced; cached tokens priced at 0 when a tier has no cached rate;
+run-level calls counted in a class's cost; an unknown root key and a non-mapping `models`
+accepted; groups and row sort keys reading None as ""; a blank agent kept; the price overflow
+check removed; the model key text check removed; the 2**53 count cap removed; reasons joined
+into one string; the priority reversed; a prose reason. Each turned at least one test red. Since
+the second review the reader turns a blank model into None too, so None and "" no longer meet
+among the groups and the group-sort mutation changes no output (it survives as an equivalent
+mutant); the row sort-key mutation is still caught.
+
+After the second pre-PR review, each restored: the seconds-equal-0 check removed; the aggregate
+finiteness check removed (a per-call rate check was dropped as an equivalent mutant: an inf
+rate makes the mean inf, which the aggregate check reports the same way); every out-of-range
+aggregate named `price_out_of_range`; counts turned into floats before the sum; a blank model
+kept; a blank model id accepted in the price sheet; the class map check removed; the provenance
+not frozen; the price sheet provenance stored as a mapping proxy (does not pickle). Each turned
+at least one test red. `test_no_global_state.py` allows the
+frozen `CallSelectors` at module level, as it allows `OutcomeSelectors`.
+
+## Document outcomes and the archive gate's rates (D6, issue #50)
+
+`test_outcome.py` grades synthetic runs written under `tmp_path` through the record package's
+public writer, in the importer's shape (`decision["stage"]`, `decision["review_causes"]`), after
+`score_run`. No model call, no network.
+
+| Claim | Test |
+|:---|:---|
+| Each outcome rule gives its outcome, cause and utility, in order | `test_outcome_rules_grade_a_document` (15 rows: crash on an error, no final event, a route-less document or an unmapped route; review with its first cause or `unstated`; unscorable below the field minimum, silver not counted on the trusted slice, and before a class mismatch; a wrong or unread class a wrong archive (`classification:wrong_class`) while the class label tier is unpublished; at the bar correct and worth its score; just below it wrong (capability); contract-zeroed and missing extraction wrong (format)) |
+| A class mismatch is a wrong archive (owner ruling 2026-12-07), flagged while the class label tier is unpublished and wrong only on its tier's slice once published (owner ruling 2026-12-06, #48) | `test_a_class_mismatch_rests_on_the_class_label_tier` (7 rows: unpublished tier wrong on both slices, stating the field tiers only and flagged `class_tier_unpublished`; a gold or ground-truth class tier wrong on trusted with the tier stated beside gold fields; silver wrong on silver; each tier unscorable off its slice; none flagged once published); `test_a_class_match_or_a_below_bar_archive_is_never_flagged_for_the_class_tier`; `test_a_wrong_class_on_an_unpublished_tier_is_wrong_on_both_slices_and_flagged` (a whole run: wrong on trusted and silver, rows stating gold and silver only, `wrong_class_unpublished_tier` 1 per slice, the flag in the hashed body); `test_a_published_class_label_tier_turns_the_class_check_on` (the tier read at call time through `score.CLASS_LABEL_TIER`, recorded in the report, the flag gone, rows stating the tier); `test_a_published_silver_class_tier_is_off_slice_on_trusted` (off-slice unscorable on trusted, wrong on silver, no pooled-tier error) |
+| A row counting a class mismatch states the class label it rests on (#50 second review) | `test_a_wrong_class_row_states_the_class_label_it_rests_on` (3 rows: unpublished tier status `mixed`, field tiers only, `class_label` unpublished, count 1, and the headline shows it at `mixed`; ground-truth tier `mixed` with both tiers; gold tier `gold`) |
+| Wrong-archive rows rest on scorable archives only; an `OutcomeRow` refuses an unknown slice or class basis | `test_wrong_archive_rows_state_the_tiers_of_scorable_archives_only`; `test_outcome_row_refuses_an_unknown_slice_or_class_basis` |
+| The outcome package uses only public names of other subpackages | `test_outcome_imports_no_private_name_from_another_subpackage` (`FrozenMapping`, `CLASS_LABEL_STATUS`; the private names stay aliases) |
+| Nothing outside the scored buckets, the two slices or the label tiers is graded | `test_grade_document_refuses_an_ungraded_bucket_or_slice` |
+| The route is the highest-`seq` final event's | `test_read_route_reads_the_highest_seq_final_event` |
+| Review causes outside the closed vocabulary never reach a report | `test_review_causes_outside_the_closed_vocabulary_never_reach_the_report` (a name, a host and free text read as `unlisted`, objects dropped, repeats once); `test_the_legacy_cause_vocabulary_is_the_review_causes_dictionary`; `test_route_selectors_refuse_an_ambiguous_or_mutable_shape` |
+| The bars come from the registry file, never from code | `test_bars_are_read_from_the_registry_and_move_the_verdict` (an edited copy moves a 0.6 document from wrong to correct and its utility to 1.2); `test_bars_refuse_a_missing_or_invalid_registry_entry` (a missing weight, a list, a bar above 1, a zero field minimum); `test_bars_refuse_a_non_finite_number_or_a_malformed_provisional_list` |
+| The exact interval is Clopper-Pearson | `test_exact_interval_is_the_clopper_pearson_beta_quantiles` (property, n up to 400, against `scipy.stats.beta`) |
+| A run is graded per slice, never pooled, with hand-computed numbers | `test_a_run_is_graded_per_slice_with_hand_computed_numbers` (ten documents, with one that has no event (a crash, not reviewed) and a labelled memo that is not graded but has its own per-class `review_rate`; counts and causes per slice, `review_rate` over all eight, rates, the Wilson upper bound, utility, silver rows `interim`, a class with no scorable archive keeping its every-document rows; a scrubbed cause object never read) |
+| Rates over every document need no archive | `test_rates_over_every_document_need_no_scorable_archive` (all reviewed: 0.0 and -0.25; all crashed: 0.0 and -1.0) |
+| The headline never shows silver, not even a missing row; one input, one report | `test_the_headline_never_shows_silver_and_the_report_is_deterministic` |
+| The report hash names its bars and routes; the report pickles | `test_the_report_hash_covers_the_bars_and_the_routes`; `test_the_report_and_its_bars_pickle_and_stay_read_only` |
+| A scorecard of another run or seal, or read with other selectors, is refused | `test_grade_run_refuses_another_runs_scorecard_or_other_selectors` |
+
+Mutations, each restored, run against a scratch copy of the source with the whole of
+`test_outcome.py` (33 tried, 33 red on the final commit): the bar compared with `<=`; the quality
+bar hard-coded; a correct archive's utility not scaled by its score; silver pooled into the
+trusted slice; the one-sided level used for both interval sides; the headline bypassing
+`view_measures`; the selector check, the seal check or the archive/review overlap check removed;
+the last review cause taken; the wrong-archive rate over every graded document; scrubbed cause
+objects kept; the vocabulary check removed; the lowest-`seq` final event read; the bars, the
+routes or the class tier dropped from the report hash; silver missing rows stating no tier; the
+Wilson bound at z = 1.645; the provisional list emptied; a NaN weight accepted; an unmapped route
+read as an archive; a route-less document not a crash; the output-error bucket not graded; an
+off-slice class tier judging; a class mismatch wrong while the tier was unknown (retired below); the tier frozen
+instead of read at call time; the class tier not stated in the tiers; the every-document rows
+needing a scorable archive; `review_rate` over graded documents only; silver status always
+`mixed`; the bars' weights a `MappingProxyType`; the provisional type check removed. After the
+owner's ruling of 2026-12-07 (a class mismatch is a wrong archive) the class mutations were re-run
+on the change's commit: the class check skipped (12 red), the `class_tier_unpublished` flag dropped
+from the document's dict and so from the report hash (8 red), the flag never set (4 red), and the
+off-slice branch counting wrong (2 red); the earlier "a class mismatch wrong while the tier is
+unknown" mutation now describes the ruled behaviour and was retired. After the second pre-PR
+review, a script applying 12 mutations one at a time to the source, each restored, turned
+`test_outcome.py` red 12 of 12 times: the four class mutations above; the class label's status
+not added to a wrong-class verdict, and not added while the tier is unpublished; the `OutcomeRow`
+slice check removed; the wrong-archive rows taking every graded document's tiers; per-class rows
+only for classes of graded documents; a document with no final event counted as reviewed;
+per-class rows marked `unread`; the row's unpublished-tier count dropped. After the bot review of #118,
+a missing wrong-archive row on a labelled slice stating the fail-closed `unverified` instead of
+that slice's label status and tiers turns `test_rates_over_every_document_need_no_scorable_archive` red. The v1 and
+slice-100 r2 reproductions are not tested here: the stored runs are not in this repository
+(`packages/dojo/docs/score-changelog.md`, D6).
 
 ## Running
 

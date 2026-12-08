@@ -15,7 +15,7 @@ repo_path: docs/adr/0021-development-staging-main-promotion.md
 
 # ADR-0021: Changes land on develop, are promoted to staging, then to main
 
-Repository path: `docs/adr/0021-development-staging-main-promotion.md` (at `e58e3018`).
+Repository path: `docs/adr/0021-development-staging-main-promotion.md` (at `47e5f17e`).
 
 Status line: Accepted; amended by [ADR-0024](0024-semantic-versioning-and-a-changelog
 
