@@ -28,6 +28,12 @@ Every notable change to this workspace, newest first. The format follows
 
 ### Added
 
+- **labels:** Two new label status words for labels derived from the MAUD and CUAD expert
+  label sets: `transformed_exact` (ground truth, ranked just above the staged cut, its
+  documented absences included) and `transformed_heuristic` (silver, ranked last), read from a
+  new `transformed` snapshot kind with a per-cell trace (ADR-0017). Every copy of the status,
+  rank and layer lists (profile, dictionary, glossary, Dojo constants) moves with them; the
+  regenerated profile re-versions every schema lineage with no field changed. ([#121](https://github.com/Exios66/mailroom-dojo/pull/121))
 - **dojo:** The run layer's first chunk (issue #49, D5): `score_run_layer` reads every model
   call of a sealed run through one reader, whatever the backend, and reports, for the run and
   for each (agent, model) pair, call counts, tokens, latency (mean and percentiles), tokens per
