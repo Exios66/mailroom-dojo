@@ -66,9 +66,9 @@ Every notable change to this workspace, newest first. The format follows
 
 - **scripts:** `make docs-sync DOCS_SYNC_ARGS="--fix --pr N"` no longer gives this pull
   request's number to an `[Unreleased]` line that an earlier pull request left with its `#PR`
-  placeholder and this branch moved or reworded: it reads the whole diff, reports such a line as
-  already on the base branch, and reports rather than fills the branch's own lines when it
-  cannot tell them from a reworded one. ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
+  placeholder and this branch moved or reworded. It reads the whole diff: a moved line stays the
+  base's, a line filled by hand is accounted for, and when a base placeholder line was reworded
+  or deleted it fills none of the branch's placeholders and reports them instead. ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
 
 ## [0.1.0] - 2026-12-07
 
