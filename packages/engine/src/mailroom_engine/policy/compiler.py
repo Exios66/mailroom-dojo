@@ -51,7 +51,6 @@ run header writer, a later engine step.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -79,7 +78,7 @@ from mailroom_engine.policy.conditions import (
     walk,
 )
 from mailroom_engine.policy.conditions import fields_read as condition_fields
-from mailroom_engine.policy.schema import END, START, Policy, Route, RouteDefault, RouteRule
+from mailroom_engine.policy.schema import END, NODE_NAME, START, Policy, Route, RouteDefault, RouteRule
 from mailroom_engine.policy.toggles import ToggleRegistry, load_toggles
 
 __all__ = [
@@ -98,7 +97,6 @@ __all__ = [
 #: Per-document budget slots (HF-018's loop governor); a node's own is ``<node>.retries`` (HF-012).
 BUDGET_SLOTS = frozenset({"document.rounds", "document.calls", "document.spend_usd"})
 _REPRODUCED = "reproduced."
-_NODE = re.compile(r"[a-z][a-z0-9_]*")
 _LEGACY_LINEAGE = "legacy"
 
 
@@ -272,7 +270,7 @@ class _Checker:
         policy = self.policy
         seen: set[str] = set()
         for index, node in enumerate(policy.nodes):
-            if not _NODE.fullmatch(node):
+            if not NODE_NAME.fullmatch(node):
                 self.add(f"nodes.{index}", "bad_node_name", f"node {node[:40]!r} is not a snake_case token")
             if node in seen:
                 self.add(f"nodes.{index}", "duplicate_node", f"node {node!r} is listed twice")

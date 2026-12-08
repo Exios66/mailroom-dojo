@@ -53,6 +53,7 @@ from mailroom_engine.policy.conditions import Condition, condition_to_data, pars
 __all__ = [
     "END",
     "FORBIDDEN_KEYS",
+    "NODE_NAME",
     "POLICY_SCHEMA",
     "START",
     "Policy",
@@ -72,6 +73,10 @@ START = "START"
 FORBIDDEN_KEYS = frozenset(
     {"model", "models", "model_id", "provider", "providers", "backend", "backends", "agent_models"}
 )
+
+#: A node name: a lower-case snake_case token starting with a letter. The compiler checks a
+#: policy's nodes with it (``bad_node_name``) and the toggle registry each toggle's ``nodes``.
+NODE_NAME = re.compile(r"[a-z][a-z0-9_]*")
 
 _NAME = re.compile(r"[a-z0-9][a-z0-9-]*")
 _TOKEN = re.compile(r"[a-z0-9_]+")

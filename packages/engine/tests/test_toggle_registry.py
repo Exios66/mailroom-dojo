@@ -81,9 +81,10 @@ def test_a_cap_above_the_plans_start_needs_an_adr() -> None:
         ("test", "tests/test_x.py", "pytest id"),
         ("id", "Fast-Path", "snake_case"),
         ("nodes", ["a", "a"], "each node once"),
+        ("nodes", ["Some Free Text"], "node name"),
         ("state", "retired", "Input should be"),
     ],
-    ids=["owner", "expiry-order", "test-id", "id", "nodes", "state"],
+    ids=["owner", "expiry-order", "test-id", "id", "nodes", "node-name", "state"],
 )
 def test_an_incomplete_toggle_entry_is_refused(field: str, value: object, message: str) -> None:
     entry = toggle("fast").model_dump(mode="json")

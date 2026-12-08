@@ -486,6 +486,13 @@ _TRAILING_NEWLINE: list[tuple[str, Callable[[Path, pytest.CaptureFixture[str]], 
         "snake_case token",
     ),
     (
+        "registry-toggle-node",
+        lambda _t, _c: _refusal(
+            lambda: Toggle.model_validate({**_entry(), "nodes": ["extract\n"]}, strict=False)
+        ),
+        "node name",
+    ),
+    (
         "toggle-owner",
         lambda _t, _c: _refusal(lambda: Toggle.model_validate({**_entry(), "owner": "ABC\n"}, strict=False)),
         "initials",
