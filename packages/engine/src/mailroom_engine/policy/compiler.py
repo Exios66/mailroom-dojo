@@ -91,7 +91,7 @@ __all__ = [
 #: Per-document budget slots (HF-018's loop governor); a node's own is ``<node>.retries`` (HF-012).
 BUDGET_SLOTS = frozenset({"document.rounds", "document.calls", "document.spend_usd"})
 _REPRODUCED = "reproduced."
-_NODE = re.compile(r"^[a-z][a-z0-9_]*$")
+_NODE = re.compile(r"[a-z][a-z0-9_]*")
 _LEGACY_LINEAGE = "legacy"
 
 
@@ -248,7 +248,7 @@ class _Checker:
         policy = self.policy
         seen: set[str] = set()
         for index, node in enumerate(policy.nodes):
-            if not _NODE.match(node):
+            if not _NODE.fullmatch(node):
                 self.add(f"nodes.{index}", "bad_node_name", f"node {node[:40]!r} is not a snake_case token")
             if node in seen:
                 self.add(f"nodes.{index}", "duplicate_node", f"node {node!r} is listed twice")

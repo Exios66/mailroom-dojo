@@ -61,8 +61,8 @@ __all__ = [
     "walk",
 ]
 
-_ID = re.compile(r"^[a-z0-9_]+(\.[a-z0-9_]+)*$")
-_TOKEN = re.compile(r"^[a-z0-9_]+$")
+_ID = re.compile(r"[a-z0-9_]+(\.[a-z0-9_]+)*")
+_TOKEN = re.compile(r"[a-z0-9_]+")
 
 
 class FieldKind(Enum):
@@ -214,7 +214,7 @@ def parse_condition(data: Any, where: str = "", depth: int = 0) -> Condition:
     if "toggle" in data:
         _keys(data, {"toggle"}, where)
         toggle = data["toggle"]
-        if not isinstance(toggle, str) or not _TOKEN.match(toggle):
+        if not isinstance(toggle, str) or not _TOKEN.fullmatch(toggle):
             raise _fail("bad_toggle_id", where, "a toggle id is a lower-case snake_case token")
         return ToggleOn(toggle)
     if "field" not in data or "op" not in data:
@@ -224,14 +224,14 @@ def parse_condition(data: Any, where: str = "", depth: int = 0) -> Condition:
             "a condition has 'field' and 'op', or one of 'all', 'any', 'not', 'toggle'",
         )
     field, op = data["field"], data["op"]
-    if not isinstance(field, str) or not _TOKEN.match(field):
+    if not isinstance(field, str) or not _TOKEN.fullmatch(field):
         raise _fail("bad_field_name", where, "a field name is a lower-case snake_case token")
     if not isinstance(op, str) or op not in OPERATORS:
         raise _fail("unknown_operator", where, f"operator {str(op)[:40]!r} is not one of {sorted(OPERATORS)}")
     if op in ORDERED_OPS:
         _keys(data, {"field", "op", "threshold"}, where)
         threshold = data["threshold"]
-        if not isinstance(threshold, str) or not _ID.match(threshold):
+        if not isinstance(threshold, str) or not _ID.fullmatch(threshold):
             raise _fail(
                 "bad_threshold_ref",
                 where,

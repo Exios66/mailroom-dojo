@@ -25,14 +25,17 @@ from engine_testkit import (
     POLICIES,
     WORKSPACE_ROOT,
     context,
+    registry,
     runnable_policy,
     toggle,
     workspace_policy,
     write_policy,
 )
 from mailroom_common.errors import ConfigError
-from mailroom_engine.policy import CompileContext, PolicyError, compile_policy, load_policy
-from mailroom_engine.policy.conditions import HANDOFF_FIELDS, FieldKind
+from mailroom_engine.cli import main
+from mailroom_engine.policy import CompileContext, PolicyError, ToggleRegistry, compile_policy, load_policy
+from mailroom_engine.policy.conditions import HANDOFF_FIELDS, FieldKind, parse_condition
+from mailroom_engine.policy.toggles import Toggle
 
 Mutation = Callable[[dict[str, Any]], None]
 
@@ -330,6 +333,111 @@ def test_an_unknown_key_anywhere_is_refused(tmp_path: Path) -> None:
         ConfigError, match=r"routes\.judge\.default\.priority: Extra inputs are not permitted"
     ):
         load_policy(write_policy(tmp_path, data))
+
+
+def _refusal(probe: Callable[[], object]) -> str:
+    try:
+        probe()
+    except (ValueError, ConfigError) as error:
+        return str(error)
+    return "accepted"
+
+
+def _cli_refusal(name: str, capsys: pytest.CaptureFixture[str]) -> str:
+    code = main(["check", "--policy", name, "--root", str(WORKSPACE_ROOT)])
+    return f"exit {code}: {capsys.readouterr().err}"
+
+
+def _renamed_node(data: dict[str, Any]) -> None:
+    {name: mutation for name, mutation, _ in REFUSALS}["bad_node_name"](data)
+    text = json.dumps(data).replace('"Archive"', '"archive\\n"')
+    data.clear()
+    data.update(json.loads(text))
+
+
+_TRAILING_NEWLINE: list[tuple[str, Callable[[Path, pytest.CaptureFixture[str]], str], str]] = [
+    (
+        "node",
+        lambda tmp, _c: str(_problems(tmp, _changed(_renamed_node))),
+        "('nodes.4', 'bad_node_name')",
+    ),
+    (
+        "lineage",
+        lambda tmp, _c: _refusal(
+            lambda: load_policy(write_policy(tmp, _changed(_set("lineage", "sample\n"))))
+        ),
+        "[bad_name]",
+    ),
+    (
+        "policy-toggle-id",
+        lambda tmp, _c: _refusal(
+            lambda: load_policy(write_policy(tmp, _changed(_set("toggles", {"fast\n": True}))))
+        ),
+        "[bad_toggle_id]",
+    ),
+    (
+        "condition-field",
+        lambda _t, _c: _refusal(lambda: parse_condition({"field": "verdict\n", "op": "is_null"})),
+        "[bad_field_name]",
+    ),
+    (
+        "condition-toggle",
+        lambda _t, _c: _refusal(lambda: parse_condition({"toggle": "fast\n"})),
+        "[bad_toggle_id]",
+    ),
+    (
+        "threshold-id",
+        lambda _t, _c: _refusal(lambda: parse_condition({"field": "score", "op": ">", "threshold": "a.b\n"})),
+        "[bad_threshold_ref]",
+    ),
+    (
+        "toggle-owner",
+        lambda _t, _c: _refusal(lambda: Toggle.model_validate({**_entry(), "owner": "ABC\n"}, strict=False)),
+        "initials",
+    ),
+    (
+        "toggle-test-id",
+        lambda _t, _c: _refusal(
+            lambda: Toggle.model_validate({**_entry(), "test": "a.py::test_a\n"}, strict=False)
+        ),
+        "pytest id",
+    ),
+    (
+        "caps-adr",
+        lambda _t, _c: _refusal(
+            lambda: ToggleRegistry.model_validate(
+                {**registry().model_dump(by_alias=True), "caps_adr": "ADR-0001\n"}, strict=False
+            )
+        ),
+        "ADR-NNNN",
+    ),
+    ("cli-policy-name", lambda _t, capsys: _cli_refusal("legacy\n", capsys), "takes a policy name"),
+]
+
+
+def _changed(mutation: Mutation) -> dict[str, Any]:
+    data = runnable_policy()
+    mutation(data)
+    return data
+
+
+def _entry() -> dict[str, Any]:
+    entry: dict[str, Any] = toggle("fast").model_dump(mode="json")
+    return entry
+
+
+@pytest.mark.parametrize(
+    ("probe", "refusal"), [(p, r) for _, p, r in _TRAILING_NEWLINE], ids=[i for i, _, _ in _TRAILING_NEWLINE]
+)
+def test_a_trailing_newline_never_passes_a_name_or_token_check(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    probe: Callable[[Path, pytest.CaptureFixture[str]], str],
+    refusal: str,
+) -> None:
+    """Regression (E2 review): ``re.match`` with ``$`` let ``"x\\n"`` through every name, id and
+    token check; each now uses ``fullmatch``."""
+    assert refusal in probe(tmp_path, capsys)
 
 
 #: Provider and model-family names a policy or a prompt may never carry (R5, G9).

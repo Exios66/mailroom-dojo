@@ -73,8 +73,8 @@ FORBIDDEN_KEYS = frozenset(
     {"model", "models", "model_id", "provider", "providers", "backend", "backends", "agent_models"}
 )
 
-_NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
-_TOKEN = re.compile(r"^[a-z0-9_]+$")
+_NAME = re.compile(r"[a-z0-9][a-z0-9-]*")
+_TOKEN = re.compile(r"[a-z0-9_]+")
 
 
 def _parse_when(value: Any) -> Condition:
@@ -170,7 +170,7 @@ class Policy(ConfigModel):
     @field_validator("name", "lineage")
     @classmethod
     def _name_token(cls, value: str) -> str:
-        if not _NAME.match(value):
+        if not _NAME.fullmatch(value):
             raise ValueError("[bad_name] a policy name or lineage is lower-case letters, digits and '-'")
         return value
 
@@ -178,6 +178,6 @@ class Policy(ConfigModel):
     @classmethod
     def _toggle_ids(cls, value: dict[str, bool]) -> dict[str, bool]:
         for key in value:
-            if not _TOKEN.match(key):
+            if not _TOKEN.fullmatch(key):
                 raise ValueError(f"[bad_toggle_id] toggle id {key[:40]!r} is not a snake_case token")
         return value

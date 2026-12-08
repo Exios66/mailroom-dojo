@@ -37,7 +37,7 @@ from mailroom_engine.policy.toggles import check_registry
 
 __all__ = ["main"]
 
-_POLICY_NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+_POLICY_NAME = re.compile(r"[a-z0-9][a-z0-9-]*")
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -68,7 +68,7 @@ def _compile(root: Path, name: str) -> tuple[CompiledPolicy, CompileContext]:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
-    if not _POLICY_NAME.match(args.policy):
+    if not _POLICY_NAME.fullmatch(args.policy):
         print(f"mailroom-engine: --policy takes a policy name, not {args.policy[:60]!r}", file=sys.stderr)
         return 2
     root = Path(args.root)

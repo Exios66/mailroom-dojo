@@ -59,10 +59,10 @@ __all__ = [
 #: file's own ``max_experimental`` and ``max_per_node``.
 RATCHET_START = {"max_experimental": 6, "max_per_node": 3}
 
-_TOKEN = re.compile(r"^[a-z0-9_]+$")
-_INITIALS = re.compile(r"^[A-Z]{2,4}$")
-_TEST_ID = re.compile(r"^[A-Za-z0-9_./-]+\.py::test_[A-Za-z0-9_]+$")
-_ADR_ID = re.compile(r"^ADR-[0-9]{4}$")
+_TOKEN = re.compile(r"[a-z0-9_]+")
+_INITIALS = re.compile(r"[A-Z]{2,4}")
+_TEST_ID = re.compile(r"[A-Za-z0-9_./-]+\.py::test_[A-Za-z0-9_]+")
+_ADR_ID = re.compile(r"ADR-[0-9]{4}")
 
 
 class Toggle(ConfigModel):
@@ -80,21 +80,21 @@ class Toggle(ConfigModel):
     @field_validator("id")
     @classmethod
     def _id(cls, value: str) -> str:
-        if not _TOKEN.match(value):
+        if not _TOKEN.fullmatch(value):
             raise ValueError("a toggle id is a snake_case token")
         return value
 
     @field_validator("owner")
     @classmethod
     def _owner(cls, value: str) -> str:
-        if not _INITIALS.match(value):
+        if not _INITIALS.fullmatch(value):
             raise ValueError("the owner is a person's initials (2 to 4 capital letters)")
         return value
 
     @field_validator("test")
     @classmethod
     def _test(cls, value: str) -> str:
-        if not _TEST_ID.match(value):
+        if not _TEST_ID.fullmatch(value):
             raise ValueError("the test is a pytest id: <path>.py::test_<name>")
         return value
 
@@ -119,7 +119,7 @@ class ToggleRegistry(ConfigModel):
     @field_validator("caps_adr")
     @classmethod
     def _adr(cls, value: str | None) -> str | None:
-        if value is not None and not _ADR_ID.match(value):
+        if value is not None and not _ADR_ID.fullmatch(value):
             raise ValueError("caps_adr names an ADR as ADR-NNNN")
         return value
 
