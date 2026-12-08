@@ -1,0 +1,195 @@
+"""The typed handoff envelope and the partial state update (step E3).
+
+Guards: the envelope's routing fields are exactly the E2 catalog with its kinds; free text is
+refused in every string field; ``None`` and ``0.0`` confidence stay apart (HF-006); a partial
+update changes only the keys it sets; and an envelope written as a ``handoff`` event reads back
+equal.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import itertools
+import math
+from pathlib import Path
+from typing import Any
+
+import pytest
+from hypothesis import HealthCheck, given, settings
+from hypothesis import strategies as st
+from pydantic import ValidationError
+
+from mailroom_engine import DocState, Handoff, NodeResult, StateUpdate, Violation, handoff_from_event
+from mailroom_engine.handoff import ROUTE_VIA
+from mailroom_engine.policy import HANDOFF_FIELDS, FieldKind
+from mailroom_record import BlobRef
+from node_testkit import Record
+
+_EXAMPLES = itertools.count()
+SHA = hashlib.sha256(b"synthetic").hexdigest()
+REF = BlobRef(sha256=SHA, role="original", size=9)
+
+tokens = st.from_regex(r"[a-z0-9_]{1,12}", fullmatch=True)
+field_ids = st.from_regex(r"[a-z0-9_]{1,8}(\.[a-z0-9_]{1,8}){0,2}", fullmatch=True)
+numbers = st.none() | st.floats(allow_nan=False, allow_infinity=False)
+
+
+NO_BLOBS: st.SearchStrategy[tuple[BlobRef, ...]] = st.just(())
+
+
+def handoffs(blobs: st.SearchStrategy[tuple[BlobRef, ...]] = NO_BLOBS) -> st.SearchStrategy[Handoff]:
+    return st.builds(
+        Handoff,
+        sender=st.sampled_from(["START", "sort", "extract", "judge"]),
+        attempt=st.integers(0, 50),
+        confidence=numbers,
+        score=numbers,
+        doc_class=st.none() | tokens,
+        doc_subclass=st.none() | tokens,
+        verdict=st.none() | tokens,
+        decision=st.none() | tokens,
+        failure=st.none() | tokens,
+        refused=st.booleans(),
+        request=st.none() | tokens,
+        requested_fields=st.lists(field_ids, max_size=4).map(tuple),
+        violations=st.lists(st.builds(Violation, field=field_ids, rule=tokens), max_size=3).map(tuple),
+        blobs=blobs,
+    )
+
+
+_KIND_CHECK = {
+    FieldKind.NUMBER: lambda v: v is None or (isinstance(v, float) and not isinstance(v, bool)),
+    FieldKind.COUNT: lambda v: isinstance(v, int) and not isinstance(v, bool),
+    FieldKind.TOKEN: lambda v: v is None or isinstance(v, str),
+    FieldKind.FLAG: lambda v: isinstance(v, bool),
+}
+
+
+@given(handoffs())
+def test_routing_fields_are_exactly_the_e2_catalog_with_its_kinds(handoff: Handoff) -> None:
+    """The envelope carries every field a rule may read, of the kind the catalog names, and no
+    other (the catalog in ``policy/conditions.py`` is unchanged by E3)."""
+    fields = handoff.routing_fields()
+    assert set(fields) == set(HANDOFF_FIELDS)
+    for name, kind in HANDOFF_FIELDS.items():
+        assert _KIND_CHECK[kind](fields[name]), (name, kind, fields[name])
+
+
+SENTINEL = "Zq9 SENTINEL text from a document"
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "verdict",
+        "decision",
+        "failure",
+        "request",
+        "doc_class",
+        "doc_subclass",
+        "requested_fields",
+        "violations",
+    ],
+)
+def test_free_text_is_refused_in_every_string_field(field: str) -> None:
+    """Text that is not one of our tokens never enters an envelope (the leak test's first wall)."""
+    value: Any = SENTINEL
+    if field == "requested_fields":
+        value = (SENTINEL,)
+    if field == "violations":
+        with pytest.raises(ValidationError):
+            Violation(field="amount", rule=SENTINEL)
+        with pytest.raises(ValidationError):
+            Violation(field=SENTINEL, rule="required")
+        return
+    target = StateUpdate if field in ("doc_class", "doc_subclass") else NodeResult
+    with pytest.raises(ValidationError):
+        target(**{field: value})
+
+
+@given(st.text(min_size=1, max_size=40))
+def test_any_string_an_envelope_accepts_is_token_shaped(text: str) -> None:
+    try:
+        result = NodeResult(verdict=text)
+    except ValidationError:
+        return
+    assert result.verdict is not None and all(
+        c in "abcdefghijklmnopqrstuvwxyz0123456789_" for c in result.verdict
+    )
+
+
+@pytest.mark.parametrize("value", [math.nan, math.inf, -math.inf, True])
+def test_a_confidence_must_be_a_finite_number_or_none(value: Any) -> None:
+    with pytest.raises(ValidationError):
+        NodeResult(confidence=value)
+
+
+state_updates = st.builds(
+    lambda chosen, cls, sub: StateUpdate(
+        **{k: v for k, v in (("doc_class", cls), ("doc_subclass", sub)) if k in chosen}
+    ),
+    st.sets(st.sampled_from(["doc_class", "doc_subclass"])),
+    st.none() | tokens,
+    st.none() | tokens,
+)
+
+
+@given(st.none() | tokens, st.none() | tokens, state_updates)
+def test_a_partial_update_changes_exactly_the_keys_it_sets(
+    cls: str | None, sub: str | None, update: StateUpdate
+) -> None:
+    state = DocState(doc_id="d", original=REF, doc_class=cls, doc_subclass=sub, attempts={"sort": 1})
+    after = state.apply(update)
+    for key in ("doc_class", "doc_subclass"):
+        expected = getattr(update, key) if key in update.model_fields_set else getattr(state, key)
+        assert getattr(after, key) == expected
+    assert (after.doc_id, after.original, after.attempts, after.blobs) == (
+        state.doc_id,
+        state.original,
+        state.attempts,
+        state.blobs,
+    )
+
+
+def test_an_update_cannot_touch_runner_owned_state() -> None:
+    """A node cannot reset its attempts or rewrite the document's identity through an update."""
+    owned: dict[str, Any] = {"attempts": {}, "doc_id": "other", "blobs": ()}
+    for key, value in owned.items():
+        with pytest.raises(ValidationError):
+            StateUpdate(**{key: value})
+
+
+def test_the_runner_stamps_sender_attempt_and_class() -> None:
+    """``from_result`` takes the sender and attempt from the runner and the class from the state."""
+    state = DocState(doc_id="d", original=REF).after_run("extract", NodeResult())
+    state = state.after_run("extract", NodeResult(update=StateUpdate(doc_class="merger")))
+    handoff = Handoff.from_result("extract", state, NodeResult(confidence=0.0, failure="transient"))
+    assert (handoff.sender, handoff.attempt, handoff.doc_class, handoff.confidence) == (
+        "extract",
+        2,
+        "merger",
+        0.0,
+    )
+    assert Handoff.from_result("extract", state, NodeResult()).confidence is None  # HF-006: absent is not 0.0
+
+
+@settings(max_examples=60, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
+@given(data=st.data())
+def test_an_envelope_written_as_an_event_reads_back_equal(tmp_path: Path, data: st.DataObject) -> None:
+    """Every envelope field lands in the event and comes back unchanged, None and 0.0 apart."""
+    record = Record(tmp_path / f"r{next(_EXAMPLES)}")
+    _, ref = record.document(b"a synthetic document")
+    handoff = data.draw(handoffs(st.sampled_from([(), (ref,)])))
+    via = data.draw(st.sampled_from(ROUTE_VIA))
+    with record.log.open_writer(record.run_id, "w") as writer:
+        event = writer.append(
+            doc_id="d",
+            node=handoff.sender,
+            kind="handoff",
+            attempt=handoff.attempt,
+            outputs=handoff.blobs,
+            payload=handoff.event_payload(to="judge", via=via, rule=None),
+        )
+    stored = next(iter(record.log.iter_events(record.run_id, "d")))
+    assert stored == event
+    assert handoff_from_event(stored) == (handoff, "judge")

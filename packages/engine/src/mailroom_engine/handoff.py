@@ -1,0 +1,204 @@
+"""The typed handoff between nodes, what a node returns, and the document state it updates (E3).
+
+A node never hands text to another node. What crosses an edge is a :class:`Handoff`: the
+sender, numbers (``confidence``, ``score``), counts (``attempt``), flags (``refused``), our own
+tokens (a class, a verdict, a decision, a failure kind, the request to the receiver), the
+schema field ids the receiver is asked for, the schema violations as ``(field, rule)`` tokens
+(HF-047: rule tokens, never values), and blob refs. Document and model text lives only in the
+blob store and is reached through a blob's sha256. Every string field is checked against the
+token pattern, so free text is refused when the envelope is built, before anything can write
+it to the record (the E3 leak test).
+
+The routing fields (:meth:`Handoff.routing_fields`) are exactly the E2 catalog
+:data:`~mailroom_engine.policy.conditions.HANDOFF_FIELDS`, with the kinds it names (a test
+holds the two equal). ``confidence`` is ``float | None``: an absent confidence and ``0.0`` are
+different values (HF-006).
+
+A node returns a :class:`NodeResult`: what it reports, the blobs it wrote, and a
+:class:`StateUpdate` holding only the state keys it changes (a partial update; a key it does
+not set is left alone, a key set to ``None`` is cleared). The runner owns ``sender`` and
+``attempt`` and copies the class and subclass from the updated state, so a node cannot claim
+another node's name or reset its own attempt count.
+
+Each edge is written as one ``handoff`` event (:mod:`mailroom_engine.runner`): ``node`` is the
+sender, ``attempt`` the attempt, ``cause`` the review cause of the route, ``outputs`` the blob
+refs, and ``payload`` (:meth:`Handoff.event_payload`) everything else plus the receiver and
+how the route was chosen. :func:`handoff_from_event` reads the envelope back from the event.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Mapping
+from typing import Annotated, Any, Literal
+
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
+
+from mailroom_engine.policy.schema import START
+from mailroom_record import BlobRef, Event
+
+__all__ = [
+    "ROUTE_VIA",
+    "DocState",
+    "Handoff",
+    "NodeResult",
+    "StateUpdate",
+    "Violation",
+    "handoff_from_event",
+]
+
+#: One of our own tokens: a class, a verdict, a decision, a failure kind, a rule, a request.
+Token = Annotated[str, StringConstraints(pattern=r"^[a-z0-9_]+$")]
+#: A schema field id, dotted for a nested field (``parties.name``).
+FieldId = Annotated[str, StringConstraints(pattern=r"^[a-z0-9_]+(\.[a-z0-9_]+)*$")]
+#: A policy node name, or ``START`` for the handoff that enters the graph.
+Sender = Annotated[str, StringConstraints(pattern=rf"^([a-z][a-z0-9_]*|{START})$")]
+#: How the receiver of an edge was chosen: a policy rule, a route's default, or a plain edge.
+RouteVia = Literal["rule", "default", "edge"]
+ROUTE_VIA: tuple[RouteVia, ...] = ("rule", "default", "edge")
+
+
+def _finite(value: float | None) -> float | None:
+    if value is not None and not math.isfinite(value):
+        raise ValueError("must be a finite number or None")
+    return value
+
+
+Number = Annotated[float | None, AfterValidator(_finite)]
+
+
+class _Frozen(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+
+class Violation(_Frozen):
+    """One schema violation in a retry handoff (HF-047): the field and the rule it broke."""
+
+    field: FieldId
+    rule: Token
+
+
+class _Report(_Frozen):
+    """The fields a node reports for the edge it leaves by (shared by result and handoff)."""
+
+    confidence: Number = None
+    score: Number = None
+    verdict: Token | None = None
+    decision: Token | None = None
+    failure: Token | None = None
+    refused: bool = False
+    request: Token | None = None
+    requested_fields: tuple[FieldId, ...] = ()
+    violations: tuple[Violation, ...] = ()
+    blobs: tuple[BlobRef, ...] = ()
+
+
+class StateUpdate(_Frozen):
+    """A partial update of :class:`DocState`: only the keys set when it was built are applied."""
+
+    doc_class: Token | None = None
+    doc_subclass: Token | None = None
+
+
+class NodeResult(_Report):
+    """What a node returns: its report for the outgoing edge and its partial state update."""
+
+    update: StateUpdate = Field(default_factory=StateUpdate)
+
+
+class DocState(_Frozen):
+    """One document's state during a walk. The runner owns ``attempts`` and ``blobs``."""
+
+    doc_id: Annotated[str, StringConstraints(min_length=1)]
+    original: BlobRef
+    doc_class: Token | None = None
+    doc_subclass: Token | None = None
+    attempts: Mapping[str, int] = Field(default_factory=dict)
+    blobs: tuple[BlobRef, ...] = ()
+
+    def apply(self, update: StateUpdate) -> DocState:
+        """This state with exactly the keys ``update`` set replaced (a partial update)."""
+        changed = {key: getattr(update, key) for key in update.model_fields_set}
+        return self.model_copy(update=changed)
+
+    def after_run(self, node: str, result: NodeResult) -> DocState:
+        """The state after ``node`` ran once and returned ``result``."""
+        attempts = dict(self.attempts)
+        attempts[node] = attempts.get(node, 0) + 1
+        moved = self.apply(result.update)
+        return moved.model_copy(update={"attempts": attempts, "blobs": (*self.blobs, *result.blobs)})
+
+
+class Handoff(_Report):
+    """The envelope that crosses one edge (see the module docstring)."""
+
+    sender: Sender
+    attempt: Annotated[int, Field(ge=0)] = 0
+    doc_class: Token | None = None
+    doc_subclass: Token | None = None
+
+    @classmethod
+    def start(cls, *, decision: str | None = None) -> Handoff:
+        """The handoff that enters the graph; ``decision`` carries a desk decision on resume."""
+        return cls(sender=START, decision=decision)
+
+    @classmethod
+    def from_result(cls, sender: str, state: DocState, result: NodeResult) -> Handoff:
+        """The handoff ``sender`` leaves by, after its run updated ``state`` to the one given."""
+        report = result.model_dump(exclude={"update", "blobs", "violations"})
+        return cls(
+            **report,
+            violations=result.violations,
+            blobs=result.blobs,
+            sender=sender,
+            attempt=state.attempts.get(sender, 0),
+            doc_class=state.doc_class,
+            doc_subclass=state.doc_subclass,
+        )
+
+    def routing_fields(self) -> dict[str, Any]:
+        """The fields a policy rule may read (exactly ``HANDOFF_FIELDS``)."""
+        return {
+            "confidence": self.confidence,
+            "score": self.score,
+            "attempt": self.attempt,
+            "doc_class": self.doc_class,
+            "doc_subclass": self.doc_subclass,
+            "verdict": self.verdict,
+            "decision": self.decision,
+            "failure": self.failure,
+            "refused": self.refused,
+        }
+
+    def event_payload(self, *, to: str, via: RouteVia, rule: int | None) -> dict[str, Any]:
+        """The ``handoff`` event's payload: every envelope field the event's own fields lack."""
+        return {
+            "to": to,
+            "via": via,
+            "rule": rule,
+            **{key: value for key, value in self.routing_fields().items() if key != "attempt"},
+            "request": self.request,
+            "requested_fields": list(self.requested_fields),
+            "violations": [violation.model_dump() for violation in self.violations],
+        }
+
+
+def handoff_from_event(event: Event) -> tuple[Handoff, str]:
+    """The envelope a ``handoff`` event carries, and its receiver (``to``)."""
+    if event.kind != "handoff":
+        raise ValueError(f"not a handoff event: kind {event.kind!r}")
+    payload = dict(event.payload)
+    receiver = payload.pop("to")
+    for key in ("via", "rule"):
+        payload.pop(key)
+    handoff = Handoff.model_validate(
+        {
+            **payload,
+            "requested_fields": tuple(payload["requested_fields"]),
+            "violations": tuple(Violation(**v) for v in payload["violations"]),
+            "sender": event.node,
+            "attempt": event.attempt,
+            "blobs": tuple(event.outputs),
+        }
+    )
+    return handoff, receiver
