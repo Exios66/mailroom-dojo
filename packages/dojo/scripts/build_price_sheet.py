@@ -242,9 +242,9 @@ def build_sheet(
     hashes: Mapping[str, str] | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """The sheet from ``{endpoint: catalog}`` and a digest (counts per endpoint, skipped,
-    named models not priced, unsafe ids). A model id in two catalogs is refused. ``hashes``
-    (``{endpoint: SHA-256 of the saved file}``) goes into the sheet's ``source``, so the sheet names
-    the exact catalogs it was written from."""
+    named models not priced, unsafe ids). A model id in two catalogs, or twice in one, is refused.
+    ``hashes`` (``{endpoint: SHA-256 of the saved file}``) goes into the sheet's ``source``, so the
+    sheet names the exact catalogs it was written from."""
     by_id: dict[str, tuple[str, Mapping[str, Any]]] = {}
     unsafe = 0
     for endpoint, catalog in catalogs.items():
@@ -255,6 +255,8 @@ def build_sheet(
             model = row.get("id") if isinstance(row, dict) else None
             if not safe_id(model):
                 unsafe += 1
+            elif model in by_id and by_id[model][0] == endpoint:
+                raise InputError(f"{model}: listed twice in the {endpoint} catalog")
             elif model in by_id:
                 raise InputError(f"{model}: listed in the {by_id[model][0]} and {endpoint} catalogs")
             else:

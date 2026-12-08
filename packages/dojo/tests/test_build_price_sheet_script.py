@@ -138,10 +138,20 @@ def test_a_sheet_is_written_from_both_catalogs_with_tiers_details_and_billing(tm
         assert f"sha256 {hashlib.sha256((tmp_path / name).read_bytes()).hexdigest()}" in (sheet.source or "")
 
 
-def test_a_model_in_both_catalogs_is_refused(tmp_path):
+def test_a_model_in_both_catalogs_is_refused(tmp_path, capsys):
     """An id the chat and the Decisions catalog both list has no single endpoint: bad input, exit 2."""
     both = {"data": [*DECISIONS["data"], CATALOG["data"][1]]}
     assert script().main([*setup(tmp_path, ["synthetic/flat"], decisions=both), "--all"]) == 2
+    assert not list((tmp_path / "prices").iterdir())
+    assert "synthetic/flat: listed in the chat and decisions catalogs" in capsys.readouterr().err
+
+
+def test_a_model_listed_twice_in_one_catalog_is_named_as_a_repeat(tmp_path, capsys):
+    """Regression (D5 part 2a, second review): an id one catalog lists twice was reported as
+    "listed in the chat and chat catalogs". It is named as a repeat: bad input, exit 2."""
+    twice = {"data": [*CATALOG["data"], CATALOG["data"][1]]}
+    assert script().main([*setup(tmp_path, ["synthetic/flat"], twice), "--all"]) == 2
+    assert "synthetic/flat: listed twice in the chat catalog" in capsys.readouterr().err
     assert not list((tmp_path / "prices").iterdir())
 
 
