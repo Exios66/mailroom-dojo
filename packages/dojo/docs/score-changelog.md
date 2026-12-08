@@ -828,9 +828,13 @@ both are new and deterministic. What will move numbers once a field uses them:
   compares as an exact rational (`0.75` against `3/4` is 1.0, `0.3333` against `1/3` is 0.0).
   No partial credit. Only a whole decimal or fraction of at most 30 ASCII digits, with an
   optional `share`, `shares` or `x`, is read; a range, a collar, a sign, an exponent, NaN or a
-  zero denominator is not a ratio. A float is read through its `repr`; any other non-text,
-  `bool` and `int` included, is not a ratio. Under `id`, a correct `0.45120` would have failed
-  against `0.4512`.
+  zero denominator is not a ratio. A float is read through its `repr`, and a non-negative
+  `int` (a JSON whole number) of at most 30 digits through `str`, so `2` scores 1.0 against
+  `"2"` on both sides, as the audit's text comparison already had it; a `bool` and any other
+  non-text are not a ratio. This departs from the build plan's interface (Task 2), where every
+  type but `str` and `float` gave None: there `2` scored 0.0 against `"2"` while the audit
+  counted it matched, and an int label was unscorable (pre-PR review finding 3). Under `id`, a
+  correct `0.45120` would have failed against `0.4512`.
 - **`matching_right_period_ordinal`** (bundled plug-in). Two scale terms
   (`le_2_business_days` < `3_business_days` < `4_business_days` < `5_business_days`) score
   `[1.0, 0.667, 0.333, 0.0][distance]` (registered as

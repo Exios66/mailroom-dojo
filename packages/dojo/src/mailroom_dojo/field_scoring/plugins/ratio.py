@@ -56,10 +56,17 @@ def parse_ratio(text: object) -> ParsedRatio | None:
 
     A string must match the whole pattern (a decimal or a fraction of ASCII digits, at most
     ``MAX_DIGITS`` digits, no sign, an optional ``share``, ``shares`` or ``x`` in any case). A
-    float is read through its ``repr`` (an exponent form, NaN or infinity gives None). A bool and
-    every other type give None. A zero denominator gives None.
+    float is read through its ``repr`` (an exponent form, NaN or infinity gives None). An ``int``
+    (a JSON whole number) is read through ``str``, so ``2`` and ``"2"`` agree, as the audit's
+    text comparison has them; a negative one or one of more than ``MAX_DIGITS`` digits gives None,
+    checked before ``str`` runs. A bool (whose ``str`` is ``True`` or ``False``) and every other
+    type give None. A zero denominator gives None.
     """
-    if isinstance(text, float):
+    if isinstance(text, int):
+        if not 0 <= text < 10**MAX_DIGITS:
+            return None
+        text = str(text)
+    elif isinstance(text, float):
         text = repr(text)
     elif not isinstance(text, str):
         return None

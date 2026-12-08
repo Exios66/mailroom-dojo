@@ -22,6 +22,8 @@ PARSES = [
     ("3/4", Fraction(3, 4), None),
     ("1.25x", Fraction("1.25"), 2),
     (0.4512, Fraction("0.4512"), 4),
+    (2, Fraction(2), 0),  # a JSON int reads as the whole number it writes (pre-PR review finding 3)
+    (10**29, Fraction(10**29), 0),  # 30 digits: at the cap
 ]
 
 NOT_RATIOS = [
@@ -40,9 +42,12 @@ NOT_RATIOS = [
     "1" * 31,
     1e-05,  # its repr is an exponent form
     float("nan"),
-    True,
+    True,  # a bool is never a ratio, though it is an int
+    False,
     None,
-    7,
+    10**30,  # an int of 31 digits is over the cap
+    10**5000,  # refused before str(), which raises past 4,300 digits
+    -1,
     [0.5],
 ]
 
@@ -53,7 +58,14 @@ def test_a_decimal_a_fraction_or_a_unit_word_parses(text, value, places):
     assert parse_ratio(text) == ParsedRatio(value, places)
 
 
-@pytest.mark.parametrize("text", NOT_RATIOS, ids=[repr(case)[:30] for case in NOT_RATIOS])
+def _case_id(case: object) -> str:
+    """A short test id; a huge int is named by its size, since its repr raises past 4,300 digits."""
+    if isinstance(case, int) and case.bit_length() > 128:
+        return f"int of {case.bit_length()} bits"
+    return repr(case)[:30]
+
+
+@pytest.mark.parametrize("text", NOT_RATIOS, ids=[_case_id(case) for case in NOT_RATIOS])
 def test_anything_else_is_not_a_ratio_and_never_raises(text):
     """A range, a collar, a special float word, a sign, a zero denominator or a non-text is None."""
     assert parse_ratio(text) is None
@@ -80,6 +92,9 @@ def test_the_whole_not_a_ratio_table_parses_in_under_a_second():
         ("0.45125", "0.4512", 1.0),  # half-even: the tie goes to the even last digit
         ("0.45115", "0.4512", 1.0),  # and an odd last digit rounds up to it
         (0.4512, "0.4512 shares", 1.0),
+        (2, "2", 1.0),  # a JSON int prediction or label reads as its digits (finding 3)
+        ("2 shares", 2, 1.0),
+        (True, "1", 0.0),  # a bool is not a ratio
     ],
 )
 def test_a_ratio_scores_one_only_when_equal_at_the_labels_precision(predicted, expected, score):
