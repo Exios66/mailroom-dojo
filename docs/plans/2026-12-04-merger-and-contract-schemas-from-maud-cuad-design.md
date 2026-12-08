@@ -23,6 +23,11 @@ what the large majority of a class shares. The owner also asked that every subcl
 validated and justified before it enters (section 2, "What each level must show"). Everything else
 changed since approval is a correction of counts or wording.
 
+**Amended 2026-12-08 (owner ruling).** The `matching_right_period` exact term `none` is renamed
+`no_matching_right` (section 5a): `none` is a null word, so a label holding it was skipped as
+empty before any scorer ran. The build plan's Task 2 and the Dojo's
+`MATCHING_RIGHT_PERIOD_EXACT_TERMS` follow; the scale and its credits are unchanged.
+
 It extends
 `2026-12-03-core-extraction-schema-design.md` and `2026-12-03-gold-gate-and-subclass-schemas-design.md`
 and, where it differs from them for `contract` and `merger_agreement`, amends them
