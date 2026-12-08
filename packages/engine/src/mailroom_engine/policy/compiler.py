@@ -43,7 +43,8 @@ Its checks:
 
 The hash (:attr:`CompiledPolicy.policy_hash`) is :func:`mailroom_common.config.config_hash` of
 the validated policy: independent of key order, comments, layout and YAML or JSON. The run
-stores it beside the threshold registry's and the fitted file's hashes (ADR-0013).
+will store it beside the threshold registry's and the fitted file's hashes (ADR-0013), with the
+run header writer, a later engine step.
 """
 
 from __future__ import annotations
