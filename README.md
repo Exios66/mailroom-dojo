@@ -9,7 +9,7 @@ schemas, prompts, thresholds, labels) in files rather than in code.
 The Dojo is the only place a run is scored. It reads a record and the committed labels and
 returns field scores, comparisons and fitted cutoffs. It never calls a model. Pipeline runs
 will be written by the engine and the launcher; the desk already appends review events to
-the record. The engine is in the tree and is still a scaffold. The launcher is not built
+the record. The engine compiles its policy files (step E2) and runs no document yet. The launcher is not built
 yet; [ADR-0025](docs/adr/0025-one-command-surface-for-the-launcher-cli-tui-and-agents.md)
 says its CLI, TUI and agent surface will be one `mailroom` command.
 
@@ -116,7 +116,7 @@ Each package README has its own install line and, for most packages, a test comm
 | `labels` | `mailroom_labels` | Snapshots, precedence, the quality gate, schema lineages, prompt generation | [`packages/labels/README.md`](packages/labels/README.md) |
 | `desk` | `mailroom_desk` | The review queue as a fold over record events. API only, so far | [`packages/desk/README.md`](packages/desk/README.md) |
 | `dojo` | `mailroom_dojo` | Field scoring, classification metrics, the threshold fit and the judge band, whole-run scoring from the record (`score_run`), and the offline intake classifier | [`packages/dojo/README.md`](packages/dojo/README.md) |
-| `engine` | `mailroom_engine` | Installed and boundary-tested. Step E1, the scaffold: no compiler and no public names yet | [`packages/engine/README.md`](packages/engine/README.md) |
+| `engine` | `mailroom_engine` | Step E2: the policy schema and compiler, the condition evaluator, the toggle registry and `mailroom-engine graph`; no nodes yet | [`packages/engine/README.md`](packages/engine/README.md) |
 
 `launcher` is project 6 and has no folder yet. When it arrives it is the only package
 allowed to import all of the others.
@@ -183,7 +183,7 @@ mailroom-dojo/
 │   ├── labels/                mailroom_labels: snapshots, schema lineages, generated prompts (project 2)
 │   ├── desk/                  mailroom_desk: review queue on the record; API only so far (project 7)
 │   ├── dojo/                  mailroom_dojo: scoring, the threshold fit, the judge band (project 3)
-│   ├── engine/                mailroom_engine: E1 scaffold; the policy compiler is later (project 5)
+│   ├── engine/                mailroom_engine: the policy schema, compiler and mailroom-engine graph (E2); nodes later (project 5)
 │   └── launcher/              mailroom_launcher: one mailroom command, backends, TUI (project 6)
 │       (each package: pyproject.toml, README.md, src/<module>/, tests/, scripts/)
 ├── config/                    tuning, versioned and hashed into each run (from project 2 on)
@@ -199,7 +199,7 @@ mailroom-dojo/
 │   ├── review/                review-desk rules (default.yaml) and the reviewer roster (reviewers.yaml)
 │   ├── thresholds.yaml        every decision number, with its reason and where it lives
 │   ├── thresholds-fitted.yaml cutoffs written by mailroom-dojo fit; not in the tree until a fit is run
-│   ├── policies/              one routing policy per file; the folder is not created yet (project 5)
+│   ├── policies/              one routing policy per file (legacy.yaml, an E2 skeleton) and toggles.yaml, the toggle registry
 │   ├── prices/                the price sheet the cost layers and the spend gate will read (project 3)
 │   └── prompts/<prompt_set>/  prompt sets. core_v1/ is generated from the schemas and contracts
 ├── labels/                    committed snapshots, one folder each, with a manifest (project 2)
@@ -255,7 +255,7 @@ copy of one package inside another.
 | `labels` | `common`, `dictionaries`, `record` | |
 | `desk` | `common`, `dictionaries`, `record`, `labels` | |
 | `dojo` | `common`, `dictionaries`, `record`, `labels` | The Dojo never imports the engine or the desk. |
-| `engine` | `common`, `dictionaries`, `record` | It reads client profiles from `config/`. |
+| `engine` | `common`, `dictionaries`, `record` | It reads policies, the threshold registry and client profiles from `config/`. |
 | `launcher` | all of them | The only package that composes the others. |
 
 ## Commits

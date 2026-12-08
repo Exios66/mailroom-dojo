@@ -179,8 +179,10 @@ that adds a synthetic document type this way end to end; keep it passing.
 ### Adding a policy or an experiment arm
 
 A routing policy is one file in `config/policies/`: nodes, edges and their conditions,
-thresholds, decision-slot settings with caps, retry budgets. Its hash is stored on every
-run. `legacy` reproduces today's routing exactly. An experiment arm is a named policy plus
+decision-slot settings with caps, retry budgets. Thresholds and budgets are named by their id
+in `config/thresholds.yaml`, never written as numbers, and every switch is declared in
+`config/policies/toggles.yaml` with an owner, a test and an expiry (`config/policies/README.md`;
+check one with `mailroom-engine check --policy <name>`). Its hash is stored on every run. `legacy` reproduces today's routing exactly. An experiment arm is a named policy plus
 config; the eight decision slots are off by default and switched on per policy or run spec
 (R10). A policy cannot change schemas or prompts.
 

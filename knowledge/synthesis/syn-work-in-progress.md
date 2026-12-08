@@ -2,7 +2,7 @@
 title: Work in progress
 type: synthesis
 created: '2026-12-04'
-updated: '2026-12-07'
+updated: '2026-12-08'
 status: draft
 author: llm
 summary: Every open pull request and unmerged branch, what it holds, what it waits on, and which wiki pages change when it merges.
@@ -81,6 +81,7 @@ are on `main`; 0027 (#104) and 0028 (#109) reached `main` in v0.1.0.
 
 | Branch (head) | What it holds | State |
 |:---|:---|:---|
+| `claude/engine-e2-policy-compiler` (local, base `develop` `224de8b`) | Engine step E2 (engine plan, section 3): the policy schema `mailroom.policy/v1`, the compiler, the condition evaluator, the toggle registry (`config/policies/toggles.yaml`, G5 to G7), `mailroom-engine graph` and `check`, and the `legacy` skeleton (`config/policies/legacy.yaml`) held equal to a capture of the vendored route table (pin provisional, open question 1) | Not pushed; awaits the orchestrator's review and push |
 | `claude/affectionate-noether-h53ah7-thresholds` (`8d52d05`) | The first cut of threshold method task 1 | Superseded by #61, merged as `b325bb7` (inferred: #61 says it took this work over) |
 | `claude/project-thread-83eej0` (`0c8bcd2`) | The earlier core specialist prompts checkpoint, built on the superseded G2 branch | Conflicts widely with `main` (`git merge-tree` against `2b94334`: 72 conflicting files, mostly schema files); #32 (merged as `7b5cdef`, ADR-0018 accepted) says its generated set supersedes this branch, and the branch had commits at 05:18 UTC (its owner not asked) |
 | `claude/project-thread-kv1jgg` (`8a2a146`) | #92's branch (merged as `13ae222`, tree equal); #54 says L6 Part B (#91, the offline field risk study) restarts from `main` on it | Claimed on #54; no new commits yet |
@@ -95,6 +96,8 @@ the docs-sync skill, and the config page for `config/docs-sync/` (`cfg-docs-sync
 generator makes one per config folder).
 
 - **#17:** one new source page for the gateway design.
+- **Engine E2** (once pushed and merged): a config page for `config/policies/` at the next
+  ingest; the engine package page picks up its new modules.
 - **The others:** their new docs and package changes appear at the next ingest; no synthesis
   page names them yet.
 

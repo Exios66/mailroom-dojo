@@ -5,10 +5,11 @@ What the engine must prove, how each claim is tested and where the test lives. T
 decisions are ADR-0013 (the policy file is the graph) and ADR-0014 (no patch layer). The
 workspace-level rules are `AGENTS.md`, section 6 (R8), and `.claude/rules/test-suite-upkeep.md`.
 
-This file is written at step E1. The section "E1: the scaffold" describes tests that exist
-today. Every later section is the **planned** failure matrix for its step: the test files it
-names do not exist yet, and each step's PR replaces "planned" with the real test and its
-mutation evidence, as `docs/test-strategy-desk.md` does for D1 to D3.
+This file was written at step E1 and updated at step E2. The sections "E1: the scaffold" and
+"E2: the policy schema and compiler" describe tests that exist today. Every later section is
+the **planned** failure matrix for its step: the test files it names do not exist yet, and each
+step's PR replaces "planned" with the real test and its mutation evidence, as
+`docs/test-strategy-desk.md` does for D1 to D3.
 
 ## Principles
 
@@ -44,7 +45,7 @@ mutation evidence, as `docs/test-strategy-desk.md` does for D1 to D3.
 |:---|:---|
 | The engine imports only `common`, `dictionaries` and `record` of the workspace | `packages/engine/tests/test_boundaries.py`: no forbidden sibling (`dojo`, `labels`, `desk`, `launcher`), only the allowed set, no import the walker cannot check |
 | The boundary walker sees what it must | same file: the walker reads the engine source (non-empty), a planted forbidden import is caught for each sibling, and every spelling of a dynamic import (`importlib.import_module`, `__import__`, aliases) is seen |
-| The package is what it says | same file: `__version__` matches the installed metadata; the public surface is empty until E2 (`__all__ == []`) |
+| The package is what it says | same file: `__version__` matches the installed metadata (the E1 check that `__all__` stayed empty until E2 is replaced by the G4 surface test below) |
 | No runtime monkeypatching in any package (G1) | `tests/test_no_patch_layer.py`: the real workspace scans clean; every `packages/*/src/` tree is scanned; one planted fixture per G1 pattern (attribute assignment at any depth, `setattr` under every spelling, `sys.modules` writes, `importlib.reload`, `unittest.mock` imports, symlinks) is reported with its line and enclosing function; ordinary code is not; property tests show any assignment to an imported name is reported, and assignments to parameters and `self` are not |
 | No hotfix or patch modules (G2) | same file: each planted G2 name is reported; caches, metadata and names outside the root are skipped; a word that only contains a patch word is not flagged |
 | The allowlist cannot rot or hide an engine finding | same file: every entry still matches a real finding, each entry absorbs exactly one finding, a stale entry is reported, no engine finding is ever allowlisted, a malformed or non-UTF-8 allowlist is refused |
@@ -59,20 +60,16 @@ this step is in "Mutation check (E1)" below.
 
 Each row names the step that writes the test. None of these test files exists yet.
 
-### E2: policy schema and compiler
+### E2: what the policy step leaves for later
+
+The E2 tests that exist are in "E2: the policy schema and compiler" below. These E2 rows of the
+original matrix need a node that writes to the record, so they move to the step that builds one:
 
 | Fault or claim | Expected behaviour | Planned test |
 |:---|:---|:---|
-| Unknown key, field, operator, node or review cause in a policy | refused at compile time with the YAML path | `test_policy_compiler.py` (planned) |
-| A policy that names a provider or a model (G9, R5) | refused; the name scan over `config/policies/` and `config/prompts/` fails | `test_provider_free.py` (planned) |
-| Rule order (HF-034's parking rule before HF-014's archive rule on `arbiter`; HF-055 before HF-011 on `judge_verify`) | first match wins; each documented order has a test that the reverse order gives a different route | `test_rule_order.py` (planned) |
-| The `legacy` skeleton's topology | equals the vendored `ROUTE_SPECS` and `PLAIN_EDGES` capture (11 conditional routes plus the entry route, 3 plain edges) | `test_legacy_topology.py` (planned) |
-| Policy hash | stable under key order and reload; changes with any rule; the threshold registry and fitted-threshold hashes (ADR-0013) recorded beside it | property test in `test_policy_compiler.py` (planned) |
-| Toggles (G5 to G7) | schema and `toggles.yaml` agree both ways; a past-`expires` experimental toggle fails on an injected clock; a promoted toggle whose key remains is refused; the experimental cap and the per-node cap hold | `test_toggle_registry.py` (planned) |
-| A contract violation before a write (MCP gateway design, 3.2 and 3.3) | the write is refused; the failure carries the rule's class, the stage and the reason token | `test_engine_contracts.py` (planned) |
-| A numeric literal in a policy (integration Q1) | refused at compile time; a policy names registry ids only | `test_policy_compiler.py` (planned) |
-| The judge band in a new arm (integration section 11, S5; on `main` since #68) | the compiled policy reads `route.judge_band` per (class, subclass); a `decision` event at the band carries the subclass, the judge's verdict and its spend | `test_decision_events.py` (planned) |
-| Every edge goes through the policy router (G4) | a walk of the compiled graph finds no other edge function; `mailroom_engine.__all__` has no rule-registration function | `test_policy_compiler.py` (planned) |
+| A contract violation before a write (MCP gateway design, 3.2 and 3.3) | the write is refused; the failure carries the rule's class, the stage and the reason token. Needs the `engine` stage contract lineage under `config/contracts/stages/` (not written yet) and a node that writes (E3) | `test_engine_contracts.py` (planned, E3) |
+| The judge band in a new arm (integration section 11, S5; on `main` since #68) | the compiled policy reads `route.judge_band` per (class, subclass); a `decision` event at the band carries the subclass, the judge's verdict and its spend. The compiler already accepts the registry id; resolving a per-subclass fitted value and writing the event is node work | `test_decision_events.py` (planned, E3 and E6c) |
+| Policy hash beside the registry and fitted hashes (ADR-0013) | the run header stores `policy_hash` with `thresholds_registry_hash` and `thresholds_fitted_hash` | with the run header writer (planned, E3) |
 
 ### E3: node registry and typed handoffs
 
@@ -162,9 +159,45 @@ run as root; the injected-fault tests cover the same path).
 | `mailroom_engine.__all__` gains a name before E2 | `test_public_surface_is_empty_until_e2` |
 | `mailroom_engine/__init__.py` imports `mailroom_dojo` | `test_engine_imports_no_forbidden_sibling_package`, `test_engine_imports_only_common_dictionaries_and_record` |
 
+## E2: the policy schema and compiler (tests that exist)
+
+| Claim | Test |
+|:---|:---|
+| The `legacy` skeleton's topology equals the vendored route table (the E2 proof gate) | `packages/engine/tests/test_legacy_topology.py`: the compiled `legacy` skeleton's nodes, destinations per conditional source and plain edges equal `tests/fixtures/vendored_route_topology.json`, captured from the vendored `ROUTE_SPECS` and `PLAIN_EDGES` (12 routes: the entry route plus 11 conditional ones, and 3 plain edges, at vendored llm-mailroom `8cebcd86`, sandbox `efb11c5`; pin provisional, engine plan open question 1) |
+| The capture script captures faithfully or refuses | same file: the committed capture round-trips through the script's parser; `_same(...)` and annotated assignments are read; every other shape is refused by name; nothing is written inside the sandbox; a missing file or a non-git folder exits 2; the sandbox commit, the vendored commit and the file's sha256 are recorded |
+| Every compile-time refusal names its path and token, and nothing else | `test_policy_compiler.py`: one table row per refusal the compiler documents (unknown, duplicate and unreachable nodes, missing or double outgoing edges, unknown, duplicate, undeclared and unused targets, skeleton with rules, missing default, missing, unknown and label-reading causes, unknown field, wrong operator or value type, unknown threshold, a `reproduced` id outside `legacy`, bad budgets, unknown, undeclared, unused, promoted and wrongly placed toggles, a name that differs from the file) |
+| A policy names no provider or model (R5, G9), holds no number (G11), and its conditions stay in the closed language | same file: a provider, model, backend or `agent_models` key at any depth and in any case, a number anywhere, an unknown operator, an extra key, an empty list and an expression string are refused at load with their token and path; an unknown key anywhere is refused; no committed policy or prompt names a provider or a model |
+| Random valid policies compile and hash stably; random invalid ones are refused with the exact problems | same file, `hypothesis`: random chains of nodes with random extra destinations, random conditions and causes compile; the hash is the same on reload, under any key order and in YAML or JSON, and changes with the description or the rule order; one of six generic mutations gives exactly its expected set of problems |
+| The committed policies compile and no rule can be registered (G4) | same file: every `config/policies/*.yaml` compiles against the workspace registries; `mailroom_engine.__all__` has no registration, rule, patch or hook function |
+| The evaluator is the closed operator set over typed fields | `test_conditions.py`: an ordered comparison equals Python's for any finite numbers (`hypothesis`); a `None` field never passes one, and 0.0 is a value (HF-006); each operator, combinator and toggle; a missing field, a wrong type or a non-finite threshold is an `EvaluationError`; too-deep nesting is refused; the file form round-trips (`hypothesis`) |
+| Rule order is explicit and first match wins | `test_rule_order.py`: HF-034's parking rule before HF-014's archive rule (F13) and HF-055 before HF-011 each give the documented route, and the reverse order a different one; the default applies when nothing matches; a skeleton and a plain edge are refused by the router |
+| Toggles have an owner, a test and an expiry; promotion deletes the key; live experiments are capped (G5 to G7) | `test_toggle_registry.py`: an experimental toggle fails the day after its expiry on an injected clock, a promoted one never; the experimental and per-node caps; a cap above the plan's start needs an ADR; incomplete entries and duplicate ids are refused; the committed registry holds today, its test ids exist, its ADR (if any) states the caps, and it agrees both ways with the committed policies |
+| The toggle caps are registered decision numbers | `tests/test_thresholds_registry.py`: every numeric leaf of `config/policies/*.yaml` is in `config/thresholds.yaml` (`policy.engine.toggles.*`), and a policy has none |
+| The picture comes from the compiled policy | `test_cli.py`: `graph` prints exactly the compiled `legacy` edges and its hash, and labels rules, defaults and causes; `check` prints the hash and exits 1 on an expired toggle; a path or bad name exits 2; a policy that does not compile exits 1 with its problems; a missing one exits 2 |
+
+## Mutation check (E2)
+
+Run on 2026-12-08 with the workspace's `.venv`, one mutation at a time, each restored before the
+next. Baseline: `.venv/bin/python -m pytest packages/engine/tests -q` gave `145 passed`.
+
+| Mutation | Test that turned red |
+|:---|:---|
+| `config/policies/legacy.yaml` drops `boss_escalation` from `retry_extract`'s destinations (one route of the skeleton) | `test_legacy_skeleton_topology_equals_the_vendored_route_table` |
+| `policy_hash` leaves the description out | `test_random_valid_policies_compile_and_hash_stably` |
+| The compiler skips the reachability check | `test_random_invalid_policies_are_refused_with_the_exact_problems` |
+| The evaluator's `<=` compares as `<` | `test_an_ordered_comparison_equals_pythons_for_any_finite_numbers` |
+| `condition_to_data` drops a `not` | `test_the_file_form_round_trips` |
+| The G11 numeric-literal guard is removed | 3 rows of `test_a_provider_key_a_number_or_a_condition_outside_the_language_is_refused_at_load` |
+| The R5 provider and model key guard is removed | 4 rows of the same test |
+| The G5 expiry check is a day late | `test_an_experimental_toggle_fails_the_day_after_it_expires` |
+| The router takes the last matching rule | both rows of `test_the_documented_order_wins_and_the_reverse_routes_differently` |
+| `toggles.yaml`'s `max_experimental` changes without its registry entry | `tests/test_thresholds_registry.py::test_committed_registry_matches_its_sources` |
+
 ## Gaps left for later steps
 
-- No engine behaviour exists yet: every planned row above is unproven until its step lands.
+- Only the policy layer exists (E2): every planned row above is unproven until its step lands.
+- `HANDOFF_FIELDS` is the E2 catalog of fields a rule may read; E3's typed handoff must carry
+  exactly these, with a test that the two agree.
 - The G1 and G2 check is an accident guard, not a security boundary: dynamic loading of a
   mock library and mutation through a star import are documented coverage limits of
   `scripts/check_no_patch_layer.py`.
