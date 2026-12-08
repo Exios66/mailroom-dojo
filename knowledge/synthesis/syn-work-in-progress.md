@@ -82,7 +82,7 @@ are on `main`; 0027 (#104) and 0028 (#109) reached `main` in v0.1.0.
 
 | Branch (head) | What it holds | State |
 |:---|:---|:---|
-| `claude/maud-cuad-t1-transformed` (based on `develop` at `9d0b19a`; not pushed) | MAUD and CUAD plan Task 1 (tracker #21): the `transformed_exact` and `transformed_heuristic` status words, their ranks and the `transformed` layer reader in every copy, ADR-0017, the regenerated profile and the report step (62 lineages re-versioned with no field changed) | Not pushed; claimed on #21 |
+| `claude/maud-cuad-t1-transformed` (based on `develop` at `d8eb304`; not pushed) | MAUD and CUAD plan Task 1 (tracker #21): the `transformed_exact` and `transformed_heuristic` status words, their ranks and the `transformed` layer reader in every copy, ADR-0017, the regenerated profile and the report step (62 lineages re-versioned with no field changed) | Not pushed; claimed on #21 |
 | `claude/affectionate-noether-h53ah7-thresholds` (`8d52d05`) | The first cut of threshold method task 1 | Superseded by #61, merged as `b325bb7` (inferred: #61 says it took this work over) |
 | `claude/project-thread-83eej0` (`0c8bcd2`) | The earlier core specialist prompts checkpoint, built on the superseded G2 branch | Conflicts widely with `main` (`git merge-tree` against `2b94334`: 72 conflicting files, mostly schema files); #32 (merged as `7b5cdef`, ADR-0018 accepted) says its generated set supersedes this branch, and the branch had commits at 05:18 UTC (its owner not asked) |
 | `claude/project-thread-kv1jgg` (`8a2a146`) | #92's branch (merged as `13ae222`, tree equal); #54 says L6 Part B (#91, the offline field risk study) restarts from `main` on it | Claimed on #54; no new commits yet |
