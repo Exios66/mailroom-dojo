@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import os
 import re
 import subprocess
 from functools import cache
@@ -184,6 +185,38 @@ def test_the_script_refuses_an_output_inside_the_sandbox_and_a_missing_input(
     assert script.main(["--sandbox", str(sandbox), "--output", str(out)]) == 2  # not a git checkout
     assert "not a git checkout" in capsys.readouterr().err
     assert not out.exists()
+
+
+def _git(cwd: Path, *args: str) -> str:
+    """Run git in a fixture repository, isolated from the user's and the system's git config."""
+    env = {
+        "PATH": os.environ.get("PATH", ""),
+        "HOME": str(cwd),
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_AUTHOR_NAME": "fixture",
+        "GIT_AUTHOR_EMAIL": "fixture@example.invalid",
+        "GIT_COMMITTER_NAME": "fixture",
+        "GIT_COMMITTER_EMAIL": "fixture@example.invalid",
+    }
+    done = subprocess.run(["git", *args], cwd=cwd, env=env, capture_output=True, text=True, check=True)
+    return done.stdout.strip()
+
+
+def test_git_head_refuses_a_folder_inside_another_checkout(tmp_path: Path) -> None:
+    """Regression (PR #122 review): a non-git sandbox folder inside a git repository was read as
+    that enclosing repository's HEAD; only a checkout's own root is accepted."""
+    script = capture_script()
+    outer = tmp_path / "outer"
+    outer.mkdir()
+    _git(outer, "init", "-q")
+    _git(outer, "commit", "-q", "--allow-empty", "-m", "fixture")
+    head = _git(outer, "rev-parse", "HEAD")
+    assert script._git_head(outer) == head
+    plain = outer / "not-a-checkout"
+    plain.mkdir()
+    with pytest.raises(script.CaptureError, match="not the root of a git checkout"):
+        script._git_head(plain)
 
 
 def test_the_script_records_the_pin_and_the_file_hash(

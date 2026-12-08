@@ -138,6 +138,20 @@ def parse_route_spec(source: str) -> dict[str, Any]:
 
 
 def _git_head(checkout: Path) -> str:
+    """The checkout's HEAD sha. ``checkout`` must be a checkout's own root: git walks up from a
+    plain folder to an enclosing repository, whose HEAD would be recorded by mistake."""
+    top = subprocess.run(
+        ["git", "-C", str(checkout), "rev-parse", "--show-toplevel"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if top.returncode != 0:
+        raise CaptureError("the sandbox path is not a git checkout")
+    if Path(top.stdout.strip()).resolve() != checkout.resolve():
+        raise CaptureError(
+            "the sandbox path is inside a git repository but is not the root of a git checkout"
+        )
     result = subprocess.run(
         ["git", "-C", str(checkout), "rev-parse", "HEAD"], capture_output=True, text=True, check=False
     )
