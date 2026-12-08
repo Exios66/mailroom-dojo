@@ -8,6 +8,7 @@ from dojo_testkit import minimal_profile_mapping
 from mailroom_dojo.field_scoring import scalar_scorers
 from mailroom_dojo.field_scoring.plugins import BUNDLED_PLUGINS
 from mailroom_dojo.field_scoring.plugins.cms_identifiers import score_cms_doc_ref
+from mailroom_dojo.field_scoring.plugins.ratio import score_ratio
 from mailroom_dojo.field_scoring.scorer_registry import (
     BUILTIN_SCORERS,
     FieldScorerRegistry,
@@ -145,3 +146,25 @@ def test_a_supplied_scorer_that_is_falsy_still_overrides_the_bundled_one(mailroo
     scorer = FalsyScorer()
     registry = FieldScorerRegistry.for_profile(mailroom_profile, {"cms_doc_ref": scorer})
     assert registry.scalar_scorer("cms_doc_ref").__wrapped__ is scorer
+
+
+@pytest.mark.parametrize(
+    ("name", "scorer"),
+    [
+        ("ratio", score_ratio),
+        ("matching_right_period_ordinal", BUNDLED_PLUGINS["matching_right_period_ordinal"]),
+    ],
+)
+def test_a_profile_naming_a_bundled_merger_plugin_resolves_it(name, scorer):
+    """MAUD and CUAD Task 2: ``ratio`` and ``matching_right_period_ordinal`` ship bundled; a profile that
+    declares one gets it, checked like any plug-in, and the built-in registry does not know it."""
+    profile = load_scoring_profile(minimal_profile_mapping(scorer_plugins=[name]))
+    resolved = FieldScorerRegistry.for_profile(profile).resolve(name)
+    assert not resolved.fell_back and resolved.scorer.__wrapped__ is scorer
+    assert not FieldScorerRegistry.builtin().knows(name)
+
+
+def test_no_bundled_plugin_shadows_a_builtin_type():
+    """A bundled plug-in name is never a built-in name, so declaring it cannot replace a built-in scorer."""
+    assert set(BUNDLED_PLUGINS) >= {"cms_doc_ref", "ratio", "matching_right_period_ordinal"}
+    assert not set(BUNDLED_PLUGINS) & set(BUILTIN_SCORERS)

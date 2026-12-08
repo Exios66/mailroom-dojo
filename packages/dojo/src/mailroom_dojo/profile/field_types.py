@@ -10,6 +10,7 @@ from __future__ import annotations
 
 __all__ = [
     "BUILTIN_SCALAR_TYPES",
+    "CLOSED_TYPES",
     "DEFAULT_ELEMENT_TYPE",
     "ENTITY_LIST_PREFIX",
     "element_type",
@@ -26,6 +27,10 @@ BUILTIN_SCALAR_TYPES: tuple[str, ...] = (
     "free_text",
     "containment",
 )
+
+#: Scalar types whose values come from a closed vocabulary: a field of one of these types needs a
+#: ``vocabulary``, no other field may have one, and scoring folds both sides onto it first.
+CLOSED_TYPES: tuple[str, ...] = ("label", "matching_right_period_ordinal")
 
 #: The list type name; ``entity_list:<scalar type>`` names the element type.
 ENTITY_LIST_PREFIX = "entity_list"

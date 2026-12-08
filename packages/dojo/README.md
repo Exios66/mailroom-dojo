@@ -23,7 +23,7 @@ so no import is needed today), and imports nothing from any engine or from `llm_
 | `normalization/` | text (`normalize_text`, token similarities, Jaro-Winkler), money (`parse_money`) and dates (`parse_date_parts`, with a fixed two-digit-year pivot, never the clock). |
 | `field_scoring/scalar_scorers.py` | one scorer per scalar type: `id`, `date`, `money`, `name`, `label`, `free_text`, `containment`. Each is `(predicted, expected, rescue=None) -> float` in `[0, 1]`. |
 | `field_scoring/scorer_registry.py` | `FieldScorerRegistry`: type name → scorer, built-ins plus the plug-ins a profile declares; `resolve("entity_list:name")`. |
-| `field_scoring/plugins/` | plug-in scorers bundled with the Dojo (`cms_doc_ref` for CMS supporting-document identifiers). |
+| `field_scoring/plugins/` | plug-in scorers bundled with the Dojo: `cms_doc_ref` for CMS supporting-document identifiers; `ratio` for an exchange ratio (equal at the label's decimal places, rounded half-even, or exactly for a fraction label; a label that is not one ratio, such as a collar, raises `UnscorableExpected` and the field is listed in `unscored_fields`); `matching_right_period_ordinal` for the matching-right period (credit by step distance on the business-day scale, `continuous` and `none` exact; its credits are registered in `config/thresholds.yaml`). |
 | `field_scoring/similarity_backend.py` | optional embedding rescue: an injected `SimilarityBackend`, with every backend failure kept as a reported `SimilarityFallback`. Off unless a caller passes a backend. |
 | `field_scoring/sentence_transformer_backend.py` | an optional local `sentence-transformers` backend (extra `embeddings`, local files only). |
 | `field_scoring/entity_lists.py` | `score_entity_list`: pairs items by the Hungarian algorithm (scipy), thresholded by `thresholds.list_match_threshold`, then precision, recall and F1. The greedy matcher runs only when asked (`matcher="greedy"`) or allowed as the fallback for a missing scipy (`fallback_matcher="greedy"`); `EntityListScore.matcher` and `.matcher_fallback` say which ran and why. |
@@ -86,6 +86,8 @@ write a scorer `(predicted, expected, rescue=None) -> float`, declare its name u
 `scorer_plugins:` in the profile, and pass it in code with
 `FieldScorerRegistry.for_profile(profile, {"vin": score_vin})`. A plug-in cannot replace
 a built-in type, and a plug-in passed in code that the profile does not declare is refused.
+A field of a closed type (`label`, `matching_right_period_ordinal`; `field_types.CLOSED_TYPES`)
+needs a `vocabulary`, no other field may have one, and scoring folds both sides onto it first.
 
 ## Embedding rescue
 

@@ -80,6 +80,7 @@ are on `main`; 0027 (#104) and 0028 (#109) reached `main` in v0.1.0.
 
 | Branch (head) | What it holds | State |
 |:---|:---|:---|
+| `claude/maud-cuad-t2-scorers` (base `develop` at `9d0b19a`; this page's own edit, so no head) | MAUD and CUAD build plan Task 2: the Dojo's `ratio` and `matching_right_period_ordinal` scorer plug-ins, `unscored_fields`, the vocabulary fold for closed plug-in types; claimed on #21 | Not pushed |
 | `claude/affectionate-noether-h53ah7-thresholds` (`8d52d05`) | The first cut of threshold method task 1 | Superseded by #61, merged as `b325bb7` (inferred: #61 says it took this work over) |
 | `claude/project-thread-83eej0` (`0c8bcd2`) | The earlier core specialist prompts checkpoint, built on the superseded G2 branch | Conflicts widely with `main` (`git merge-tree` against `2b94334`: 72 conflicting files, mostly schema files); #32 (merged as `7b5cdef`, ADR-0018 accepted) says its generated set supersedes this branch, and the branch had commits at 05:18 UTC (its owner not asked) |
 | `claude/project-thread-kv1jgg` (`8a2a146`) | #92's branch (merged as `13ae222`, tree equal); #54 says L6 Part B (#91, the offline field risk study) restarts from `main` on it | Claimed on #54; no new commits yet |

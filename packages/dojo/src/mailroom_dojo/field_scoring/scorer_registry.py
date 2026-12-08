@@ -38,6 +38,7 @@ __all__ = [
     "ScalarScorer",
     "ScorerResultError",
     "UnknownFieldTypeError",
+    "UnscorableExpected",
     "heuristic_field_type",
     "is_entity_list",
 ]
@@ -67,6 +68,14 @@ BUILTIN_SCORERS: Mapping[str, ScalarScorer] = FrozenMapping(
 
 class UnknownFieldTypeError(LookupError):
     """A field type names a scalar type the registry does not have."""
+
+
+class UnscorableExpected(ValueError):
+    """A scorer cannot read the expected value (a label it has no reading of, such as a ratio collar).
+
+    The field is then not scored: ``score_extraction`` lists it in ``unscored_fields`` and leaves
+    it out of ``field_scores`` and the mean, and the audit treats the prediction as unmatched.
+    """
 
 
 class ScorerResultError(ValueError):

@@ -25,7 +25,7 @@ from ..normalization.text import containment_tokens
 from ..values.summation import compensated_sum
 from .entity_lists import as_list, element_scorer, element_similarity
 from .scalar_scorers import date_match_similarity
-from .scorer_registry import FieldScorerRegistry, ScalarScorer
+from .scorer_registry import FieldScorerRegistry, ScalarScorer, UnscorableExpected
 from .similarity_backend import EmbeddingRescue
 
 if TYPE_CHECKING:
@@ -205,17 +205,22 @@ def audit_scalar_field(
     """Audit one scalar predicted value.
 
     The value is true when it matches ``expected`` (which must not be None or
-    ``""``) or is grounded in ``doc_text``. A blank prediction is not audited (the
-    empty audit, with ``doc_verification`` telling whether a document was given).
+    ``""``) or is grounded in ``doc_text``. An expected value the scorer cannot read
+    (:class:`~.scorer_registry.UnscorableExpected`) matches nothing, so grounding alone
+    decides. A blank prediction is not audited (the empty audit, with
+    ``doc_verification`` telling whether a document was given).
     """
     registry = registry if registry is not None else FieldScorerRegistry.for_profile(profile)
     scorer = _scalar_audit_scorer(registry, field_type, unknown_type_as)
     predicted_text = str(predicted or "")
     if not predicted_text.strip():
         return _empty_audit(bool(doc_text))
-    matched = expected not in (None, "") and scorer(predicted_text, str(expected), rescue) >= (
-        profile.thresholds.list_match_threshold
-    )
+    try:
+        matched = expected not in (None, "") and scorer(predicted_text, str(expected), rescue) >= (
+            profile.thresholds.list_match_threshold
+        )
+    except UnscorableExpected:
+        matched = False
     grounded = False
     if doc_text:
         if field_type == "date":

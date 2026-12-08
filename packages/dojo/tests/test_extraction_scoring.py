@@ -764,3 +764,80 @@ def test_a_plugin_scorer_result_inside_zero_to_one_passes_through_as_a_float(mai
     )
     assert result.field_scores == {"vin": float(good)}
     assert isinstance(result.field_scores["vin"], float)
+
+
+def _merger_profile(*, audit: bool = False):
+    """A one-class profile with the two MAUD and CUAD plug-in fields (Task 2) and one plain field."""
+    mapping = minimal_profile_mapping(
+        scorer_plugins=["ratio", "matching_right_period_ordinal"],
+        classes=[
+            {
+                "key": "merger_agreement",
+                "status": "live",
+                "fields": {
+                    "target": "name",
+                    "exchange_ratio": "ratio",
+                    "matching_right_period": {
+                        "type": "matching_right_period_ordinal",
+                        "vocabulary": {
+                            "tokens": [
+                                "le_2_business_days",
+                                "3_business_days",
+                                "4_business_days",
+                                "5_business_days",
+                                "continuous",
+                                "none",
+                            ],
+                            "fold": "exact",
+                        },
+                    },
+                },
+            }
+        ],
+    )
+    if audit:
+        mapping["audit"] = {"enabled": True, "token_coverage": 0.7}
+    return load_scoring_profile(mapping)
+
+
+def test_an_unparsable_expected_ratio_is_unscored_not_zero():
+    """A collar label ("0.40 to 0.45") cannot be scored: the field is listed in ``unscored_fields``,
+    left out of ``field_scores`` and the mean, and serialised only because it is non-empty."""
+    profile = _merger_profile()
+    predicted = {"target": "Acme Corporation", "exchange_ratio": "0.4"}
+    result = score_extraction(
+        profile,
+        "merger_agreement",
+        predicted,
+        {"target": "Acme Corporation", "exchange_ratio": "0.40 to 0.45"},
+    )
+    assert result.unscored_fields == ("exchange_ratio",)
+    assert result.field_scores == {"target": 1.0} and result.overall_score == 1.0
+    assert result.to_dict()["unscored_fields"] == ["exchange_ratio"]
+    scorable = score_extraction(
+        profile, "merger_agreement", predicted, {"target": "Acme Corporation", "exchange_ratio": "0.4"}
+    )
+    assert scorable.field_scores["exchange_ratio"] == 1.0 and scorable.unscored_fields == ()
+    assert "unscored_fields" not in scorable.to_dict()
+    audited = score_extraction(
+        _merger_profile(audit=True),
+        "merger_agreement",
+        predicted,
+        {"target": "Acme Corporation", "exchange_ratio": "0.40 to 0.45"},
+        doc_text="Acme Corporation; each share converts into 0.4 shares",
+    )
+    assert audited.unscored_fields == ("exchange_ratio",)
+    assert audited.entity_list_audit["exchange_ratio"]["matched_gt"] == 0
+    assert audited.entity_list_audit["exchange_ratio"]["true_items"] == 1
+
+
+def test_a_closed_plugin_field_folds_onto_its_vocabulary_before_scoring():
+    """Both sides of a ``matching_right_period_ordinal`` field fold onto vocabulary tokens first, as a
+    ``label`` field's do, so "4 Business Days" earns the one-step credit against ``5_business_days``."""
+    result = score_extraction(
+        _merger_profile(),
+        "merger_agreement",
+        {"matching_right_period": "4 Business Days"},
+        {"matching_right_period": "5 business days"},
+    )
+    assert result.field_scores == {"matching_right_period": 0.667}

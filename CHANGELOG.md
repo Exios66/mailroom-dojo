@@ -26,6 +26,17 @@ Every notable change to this workspace, newest first. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **dojo:** Two bundled scorer plug-ins for the merger fields built from MAUD (build plan
+  Task 2): `ratio` scores an exchange ratio 1 only when it equals the label at the label's
+  precision (`0.45123` against `0.4512` matches, `0.4513` does not), and
+  `matching_right_period_ordinal` gives credit by step distance on the business-day scale
+  (1, 0.667, 0.333, 0; registered in `config/thresholds.yaml`). A label the scorer cannot read,
+  such as a ratio collar, is listed as unscored instead of counting as 0, and closed-type
+  fields fold onto their vocabulary before scoring. No existing field changes type, so no
+  current score moves. ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
+
 ### Changed
 
 - **docs:** The records of the v0.1.0 release: the release plan's outcome, a README that lists

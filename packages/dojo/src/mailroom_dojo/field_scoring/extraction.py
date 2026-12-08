@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from ..measures.measure import LABEL_TIERS
 from ..normalization.dates import expected_date_is_null, parse_date_parts
-from ..profile.field_types import element_type, is_entity_list
+from ..profile.field_types import CLOSED_TYPES, element_type, is_entity_list
 from ..values.emptiness import is_empty_value, parse_json_container
 from ..values.summation import compensated_sum
 from .applicability import SchemaMismatchError, ScoringSchema, check_scoring_schema
@@ -29,7 +29,12 @@ from .row_variants import (
     marker_from_fallback,
     variant_field_type,
 )
-from .scorer_registry import FieldScorerRegistry, UnknownFieldTypeError, heuristic_field_type
+from .scorer_registry import (
+    FieldScorerRegistry,
+    UnknownFieldTypeError,
+    UnscorableExpected,
+    heuristic_field_type,
+)
 from .similarity_backend import EmbeddingRescue, SimilarityBackend, SimilarityFallback
 from .trace_capture import TRACE_FIELDS, capture_trace
 
@@ -84,6 +89,10 @@ class ExtractionScoreResult:
     :meth:`to_dict` adds these keys only when they were asked for, so a call without them
     serializes as before.
 
+    ``unscored_fields`` lists the expected fields whose scorer could not read the label
+    (:class:`~.scorer_registry.UnscorableExpected`, such as a ratio collar): they are in neither
+    ``field_scores`` nor the mean. :meth:`to_dict` adds the key only when the list is non-empty.
+
     Reports that :meth:`to_dict` does not serialize: ``similarity_fallbacks`` (every
     time an embedding backend's answer was not used) and ``field_type_fallbacks``
     (fields whose unregistered type was scored as ``name``, by request).
@@ -103,6 +112,7 @@ class ExtractionScoreResult:
     not_requested_fields: tuple[str, ...] = ()
     schema_warnings: tuple[str, ...] = ()
     field_tiers: dict[str, str] | None = None
+    unscored_fields: tuple[str, ...] = ()
 
     @property
     def label_tiers(self) -> frozenset[str]:
@@ -175,6 +185,8 @@ class ExtractionScoreResult:
         if self.field_tiers is not None:
             out["field_tiers"] = dict(self.field_tiers)
             out["overall_by_tier"] = self.overall_by_tier
+        if self.unscored_fields:
+            out["unscored_fields"] = list(self.unscored_fields)
         return out
 
 
@@ -302,13 +314,16 @@ def score_extraction(
     field some row variant adds, else follows the profile's ``unmapped_fields``
     policy (typed by its name, skipped, or :class:`UnmappedFieldError`).
 
-    **How.** A ``label`` value folds onto its vocabulary token first (an unfoldable
-    value is kept as written). A missing prediction scores 0.0, except a date whose
+    **How.** A value of a closed type (``label``, ``matching_right_period_ordinal``; the
+    field has a vocabulary) folds onto its vocabulary token first (an unfoldable value is
+    kept as written). A missing prediction scores 0.0, except a date whose
     expectation states no date (1.0). A field with ``compare: containment`` and a
     name, free-text or containment type is scored by containment. Lists score F1, or
     recall when the field's coverage is ``recall``. Scores are rounded to four places;
     ``overall_score`` is their mean. Ambiguity is judged on the field type before the
-    containment switch.
+    containment switch. When the field's scorer cannot read the expected value
+    (:class:`~.scorer_registry.UnscorableExpected`), the field is listed in
+    ``unscored_fields`` and left out of ``field_scores`` and the mean.
 
     **Row variants** (``apply_variants=True``, for expected values that are ground
     truth; see :mod:`.row_variants`). Documented-absent fields score 1.0 when the
@@ -318,7 +333,7 @@ def score_extraction(
 
     **Audit.** With ``profile.audit.enabled`` and a non-empty ``doc_text``, every field
     of the field-type map that ``audit_predicted`` (default: ``predicted``) fills is
-    audited, scored or not. A label audit that fails is retried on folded labels.
+    audited, scored or not. A closed-type audit that fails is retried on folded labels.
 
     **Options.** ``similarity`` is an embedding backend for rescue (the profile must
     enable embeddings); failures are reported on the result. An unregistered type in
@@ -397,6 +412,7 @@ def score_extraction(
     active = active_row_variant(class_spec, expected) if apply_variants else None
 
     field_scores: dict[str, float] = {}
+    unscored: list[str] = []
     ambiguous: list[str] = []
     entity_list_scores: dict[str, EntityListScore] = {}
     entity_list_audit: dict[str, dict[str, Any]] = {}
@@ -448,7 +464,7 @@ def score_extraction(
         predicted_value = predicted.get(key)
         if predicted_value is not None:
             predicted_value = parse_json_container(predicted_value)
-        if field_type == "label" and class_key:
+        if field_type in CLOSED_TYPES and class_key:
             expected_value = profile.canonical_label(class_key, key, expected_value) or expected_value
             if predicted_value is not None:
                 predicted_value = profile.canonical_label(class_key, key, predicted_value) or predicted_value
@@ -467,17 +483,21 @@ def score_extraction(
             variant = active.variant if active is not None else None
             if field_type in CONTAINMENT_TYPES and profile.compares_by_containment(class_key, key, variant):
                 field_type = "containment"
-            result = score_field(
-                profile,
-                field_type,
-                predicted_value,
-                expected_value,
-                recall_coverage=profile.scores_coverage_by_recall(class_key, key, variant),
-                rescue=rescue,
-                registry=registry,
-                unknown_type_as=unknown_type_as,
-                fallback_matcher=fallback_matcher,
-            )
+            try:
+                result = score_field(
+                    profile,
+                    field_type,
+                    predicted_value,
+                    expected_value,
+                    recall_coverage=profile.scores_coverage_by_recall(class_key, key, variant),
+                    rescue=rescue,
+                    registry=registry,
+                    unknown_type_as=unknown_type_as,
+                    fallback_matcher=fallback_matcher,
+                )
+            except UnscorableExpected:
+                unscored.append(key)
+                continue
             if isinstance(result, EntityListScore):
                 result = result.named(key)
                 entity_list_scores[key] = result
@@ -523,7 +543,7 @@ def score_extraction(
                 registry=registry,
                 unknown_type_as=unknown_type_as,
             )
-            if field_type == "label" and class_key and not audit["true_items"]:
+            if field_type in CLOSED_TYPES and class_key and not audit["true_items"]:
                 folded_predicted = profile.canonical_label(class_key, key, predicted_value) or predicted_value
                 folded_expected = profile.canonical_label(class_key, key, expected_value) or expected_value
                 if (folded_predicted, folded_expected) != (predicted_value, expected_value):
@@ -572,4 +592,5 @@ def score_extraction(
         if schema is not None
         else (),
         field_tiers=field_tiers,
+        unscored_fields=tuple(unscored),
     )

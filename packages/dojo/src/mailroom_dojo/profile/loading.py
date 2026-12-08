@@ -31,7 +31,13 @@ import yaml
 
 from ..normalization.text import compact_label
 from ..values.emptiness import is_empty_value
-from .field_types import BUILTIN_SCALAR_TYPES, ENTITY_LIST_PREFIX, element_type, is_entity_list
+from .field_types import (
+    BUILTIN_SCALAR_TYPES,
+    CLOSED_TYPES,
+    ENTITY_LIST_PREFIX,
+    element_type,
+    is_entity_list,
+)
 from .frozen import FrozenMapping
 from .label_folding import FOLD_METHODS, CatalogEntry, LabelVocabulary
 from .models import (
@@ -460,11 +466,13 @@ def _field(name: str, value: Any, path: str, context: _ProfileContext) -> FieldS
     section.finish(
         ("type", "compare", "coverage", "vocabulary", "predicted_value_type_override", "subclasses")
     )
-    if field_type == "label" and vocabulary is None:
-        raise ProfileError(path, "a label field needs a vocabulary")
-    if vocabulary is not None and field_type != "label":
+    if field_type in CLOSED_TYPES and vocabulary is None:
+        raise ProfileError(path, f"a {field_type} field needs a vocabulary")
+    if vocabulary is not None and field_type not in CLOSED_TYPES:
         raise ProfileError(
-            _join(path, "vocabulary"), f"only label fields fold labels; this field is {field_type!r}"
+            _join(path, "vocabulary"),
+            f"only label fields and the other closed types ({', '.join(CLOSED_TYPES)}) fold labels; "
+            f"this field is {field_type!r}",
         )
     if coverage == "recall" and not is_entity_list(field_type) and section.has("coverage"):
         raise ProfileError(

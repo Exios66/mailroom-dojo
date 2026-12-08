@@ -815,6 +815,43 @@ table row reads; the classifier is never a prompt input. What can move the numbe
   moves to `mailroom-dojo/intake-classifier/v2`, so a v1 file is refused; the config's schema
   moves to `mailroom-dojo/intake-classifier-config/v2`, since `class_weight` is required.
 
+## New (MAUD and CUAD build plan Task 2: the `ratio` and `matching_right_period_ordinal` plug-ins)
+
+Not a score change for any field today: no profile field has either type yet (build plan
+Task 3 adds them), and no existing field changes type here. Neither scorer exists in the old
+Dojo (llm-dojo-scoring 0.30.1) or in `local-mailroom-sandbox`, so there is no parity to keep;
+both are new and deterministic. What will move numbers once a field uses them:
+
+- **`ratio`** (bundled plug-in, design section 5a). A prediction scores 1.0 when, rounded
+  half-even to the decimal places the label was written with, it equals the label
+  (`0.45123` against `0.4512` is 1.0; `0.4513` and `0.45` are 0.0); a fraction label
+  compares as an exact rational (`0.75` against `3/4` is 1.0, `0.3333` against `1/3` is 0.0).
+  No partial credit. Only a whole decimal or fraction of at most 30 ASCII digits, with an
+  optional `share`, `shares` or `x`, is read; a range, a collar, a sign, an exponent, NaN or a
+  zero denominator is not a ratio. A float is read through its `repr`; any other non-text,
+  `bool` and `int` included, is not a ratio. Under `id`, a correct `0.45120` would have failed
+  against `0.4512`.
+- **`matching_right_period_ordinal`** (bundled plug-in). Two scale terms
+  (`le_2_business_days` < `3_business_days` < `4_business_days` < `5_business_days`) score
+  `[1.0, 0.667, 0.333, 0.0][distance]` (registered as
+  `measures.contracts.merger_agreement.matching_right_period.credit_by_steps`); `continuous`
+  and `none` score 1.0 against themselves and 0.0 against anything else; any other term scores
+  0.0, even against itself. Under `label`, a 4-day answer against 5 days scored the same as
+  `none`.
+- **The vocabulary fold covers every closed type.** `score_extraction` folded a value onto its
+  vocabulary for `label` fields only; it now does so for every type in
+  `field_types.CLOSED_TYPES` (`label`, `matching_right_period_ordinal`), and the audit's retry
+  on folded labels follows. The loader requires a vocabulary on those types and refuses one on
+  any other, as it did for `label`. Unchanged for every `label` field.
+- **An unreadable label is unscored, not 0.** A scorer may raise `UnscorableExpected` (only
+  `ratio` does, for a label that is not one ratio: silver `exchange_ratio` labels are free
+  text and can hold a collar). `score_extraction` then leaves the field out of
+  `field_scores`, the mean and the tiers, and lists it in `unscored_fields`, which
+  `to_dict()` writes only when non-empty, so no golden byte moves. With no prediction the
+  scorer is not called, and the field scores 0.0 as any missing prediction does.
+  `audit_scalar_field` treats such a label as unmatched, so grounding in the document text
+  alone decides whether the prediction is true.
+
 ## New (`score_run`: a whole sealed run from the record, #48, #106)
 
 `score_run` is new output: no run was scored by the new Dojo before it, so no earlier score

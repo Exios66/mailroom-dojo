@@ -76,6 +76,14 @@ measures:
     reason: "equal steps of credit by distance in urgency levels until gold urgency labels recalibrate them"
     source: config/clients/mailroom-dataset/extraction-schema/contracts.yaml
     key: contracts.correspondence.urgency.scoring.credit_by_steps
+  # The matching_right_period_ordinal scorer's credits (MAUD and CUAD design 5a, owner answer 7 of
+  # the build plan). The Dojo constant MATCHING_RIGHT_PERIOD_CREDITS must equal it (a Dojo test);
+  # the field contract (build plan Task 9) takes it over as `source` and `key`.
+  contracts.merger_agreement.matching_right_period.credit_by_steps:
+    value: [1.0, 0.667, 0.333, 0.0]
+    provisional: true
+    reason: "equal steps of credit by distance in matching-right business-day buckets, as for urgency, until gold labels recalibrate them"
+    source_doc: docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md
 
 policy:
   # The most a cutoff may send to review, as a share of the documents it is fitted on. The fit
