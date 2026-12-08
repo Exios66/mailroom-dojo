@@ -4,7 +4,8 @@ Each record (ADR) explains one decision behind this workspace. It states the con
 weighed, the decision and its consequences. 0001 to 0006 cover the `mailroom_record` package,
 0007 the shared leaf packages, 0008 the review desk, 0009 to 0012 the design pivots of
 2026-12-03 (source of truth, schema lineages, label tiers and the gold gate), 0013 and 0014
-the engine (project 5), 0018 and 0019 the specialist prompts built from the core schemas, 0021
+the engine (project 5), 0017 the transformed labels derived from the MAUD and CUAD expert
+label sets, 0018 and 0019 the specialist prompts built from the core schemas, 0021
 the development, staging and main promotion pipeline, 0024 semantic versioning with a
 changelog, 0025 the launcher's one command surface for its CLI, its TUI and agents, 0026 the
 label tier as a key of each result, 0027 synthetic claims as a second source of ground
@@ -42,6 +43,7 @@ departs from an approved design, or from an accepted record, gets a record of it
 | [0012](0012-the-gold-gate-and-the-labeling-benchmark.md) | The gold gate: model review, a person on disagreements, a stratified blind audit, and a published benchmark | Accepted | [gold gate](../plans/2026-12-03-gold-gate-and-subclass-schemas-design.md) |
 | [0013](0013-the-policy-file-is-the-graph.md) | One closed, hashed policy file is the engine's whole graph: routes are data evaluated by one evaluator, with no Python router and no runtime rule registry | Proposed | [engine plan](../plans/2026-12-02-engine-plan.md) |
 | [0014](0014-no-patch-layer.md) | No layer patches workspace code at run time; a fix goes in the node that owns it, an experiment is a policy toggle with an owner, a test and an expiry | Proposed | [engine plan](../plans/2026-12-02-engine-plan.md) |
+| [0017](0017-transformed-labels-from-expert-label-sets.md) | Labels a versioned transform derives from the MAUD and CUAD expert label sets form a `transformed` layer with a per-cell trace; two status words, `transformed_exact` (ground truth, ranked just above `staged`, its absences included) and `transformed_heuristic` (silver, ranked last until evaluated) | Accepted | [MAUD and CUAD](../plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md); [its plan](../plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan.md) |
 | [0018](0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts.md) | Specialist prompts are generated from the effective schema and the field contracts, ask for nothing else, and take nothing from the sandbox's prompts; `core_v1` is a candidate beside the default | Accepted | [core extraction schema](../plans/2026-12-03-core-extraction-schema-design.md) |
 | [0019](0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback.md) | One specialist prompt per subclass with only its own source lines; the class core prompt when the subclass is unknown | Accepted | [gold gate](../plans/2026-12-03-gold-gate-and-subclass-schemas-design.md) |
 | [0021](0021-development-staging-main-promotion.md) | Work lands on `develop`, is promoted to `staging`, then to `main` by merge-commit PRs; CI enforces the path; one exact PR-description footer line is exempt from the guard | Accepted; amended by 0024 (semantic version tags) | none (this record is the design); process in [`promotion-flow.md`](../../.claude/rules/promotion-flow.md) |
@@ -56,8 +58,8 @@ departs from an approved design, or from an accepted record, gets a record of it
 
 Take the next number free across every branch, not only `main` (as of 2026-12-04): 0015 and
 0016 are reserved for the archive integration design
-(`docs/plans/2026-12-03-archive-integration-design.md`, its step AR0), 0017 is reserved for the MAUD and CUAD transform layer
-(`docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md`; no pull request yet, it comes with that design's first build step), and 0018 and
+(`docs/plans/2026-12-03-archive-integration-design.md`, its step AR0), 0017 is the MAUD and CUAD transform layer
+(above; written with that plan's Task 1), and 0018 and
 0019 are the specialist prompt records of pull request #32, 0020 is
 proposed by `docs/plans/2026-12-04-mailroom-mcp-gateway-design.md`, 0021 is the promotion
 pipeline (above), 0022 is reserved by `docs/plans/2026-12-04-agent-development-loop-design.md`,

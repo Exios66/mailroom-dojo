@@ -133,8 +133,9 @@ AGENT_STATUSES: tuple[str, ...] = (
 )
 #: The label layers a default view reads its gold from: the labels package's layer kinds
 #: (``mailroom_labels.models.LAYERS``: the dataset ground truth ``hub``, the generated
-#: ``interim`` and ``near_gold`` labels, the review desk's ``review`` rows, and the
-#: ``staged`` values of a staged overlay cut), then
+#: ``interim`` and ``near_gold`` labels, the review desk's ``review`` rows, the
+#: ``staged`` values of a staged overlay cut, and the ``transformed`` labels derived from the
+#: MAUD and CUAD expert labels, ADR-0017), then
 #: ``derived_gold``, computed deterministically from those layers' class and field labels
 #: for the decision agents (the row's ``status_reason`` gives the rule). A copy, so the
 #: table loads without the labels package; a test pins it to the source. Not ``derived``:
@@ -145,6 +146,7 @@ LABEL_LAYERS: tuple[str, ...] = (
     "near_gold",
     "review",
     "staged",
+    "transformed",
     "derived_gold",
 )
 #: The layer computed from the others, listed alone.

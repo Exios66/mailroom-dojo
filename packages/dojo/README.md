@@ -170,7 +170,7 @@ replaces the 2026-11-18 decision that gold comes from every label layer, pooled.
 `legacy` auditors and `retired` specialists (rows kept for golden parity, no default view),
 and the entries that are not model agents. `default_views` gives every live agent one
 default number and a guard, with the label layers its gold comes from (the labels
-package's layer kinds `hub`, `interim`, `near_gold`, `review` and `staged`, or `derived_gold`,
+package's layer kinds `hub`, `interim`, `near_gold`, `review`, `staged` and `transformed`, or `derived_gold`,
 computed from them for the decision agents, whose views show `_vs_gold` design rows), or
 `null` with a reason; `confirmed` marks
 the owner's decisions, the rest are proposals.

@@ -26,6 +26,15 @@ Every notable change to this workspace, newest first. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **labels:** Two new label status words for labels derived from the MAUD and CUAD expert
+  label sets: `transformed_exact` (ground truth, ranked just above the staged cut, its
+  documented absences included) and `transformed_heuristic` (silver, ranked last), read from a
+  new `transformed` snapshot kind with a per-cell trace (ADR-0017). Every copy of the status,
+  rank and layer lists (profile, dictionary, glossary, Dojo constants) moves with them; the
+  regenerated profile re-versions every schema lineage with no field changed. ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
+
 ### Changed
 
 - **docs:** The records of the v0.1.0 release: the release plan's outcome, a README that lists

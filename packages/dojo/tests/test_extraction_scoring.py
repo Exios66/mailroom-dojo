@@ -764,3 +764,45 @@ def test_a_plugin_scorer_result_inside_zero_to_one_passes_through_as_a_float(mai
     )
     assert result.field_scores == {"vin": float(good)}
     assert isinstance(result.field_scores["vin"], float)
+
+
+def test_transformed_exact_reports_as_ground_truth(mailroom_profile):
+    """Approval condition A (MAUD and CUAD plan, Task 1; ADR-0017): on the committed client
+    profile, a ``transformed_exact`` label is ground truth and a ``transformed_heuristic`` one
+    silver; through ``expected_values`` and ``score_extraction`` each field lands in its own tier
+    of ``overall_by_tier``, never pooled (the exact field is right, the heuristic one wrong)."""
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    from mailroom_dojo.labels_interface import expected_values
+
+    labels_profile = pytest.importorskip("mailroom_labels.profile")
+    root = Path(__file__).resolve().parents[3]
+    client = labels_profile.load_profile(root / "config/clients/mailroom-dataset/profile.yaml")
+
+    def label(value: str, status: str) -> SimpleNamespace:
+        return SimpleNamespace(
+            value=value, status=status, tier=client.tier_of(status), source="transformed:test", reviewer=None
+        )
+
+    document = SimpleNamespace(
+        document_id="DOC-transformed-1",
+        doc_class="contract",
+        subclass="license",
+        fields={
+            "agreement_date": label("2010-01-01", "transformed_exact"),
+            "governing_law": label("Ontario", "transformed_heuristic"),
+        },
+        scorable_fields=frozenset({"agreement_date", "governing_law"}),
+        verified=True,
+        unverified_reasons=(),
+    )
+    values = expected_values(document, mailroom_profile)
+    assert dict(values.field_tier) == {"agreement_date": "ground_truth", "governing_law": "silver"}
+    predicted = {"agreement_date": "January 1, 2010", "governing_law": "Delaware"}
+    result = score_extraction(
+        mailroom_profile, values.class_key, predicted, values.fields, expected_tiers=values.field_tier
+    )
+    assert result.overall_by_tier["ground_truth"] == 1.0
+    assert result.overall_by_tier["silver"] < 1.0
+    assert set(result.overall_by_tier) == {"ground_truth", "silver"}

@@ -19,6 +19,7 @@ from labels_testkit import (
     review_row_v2,
     staged_row,
     text_hash,
+    transformed_row,
 )
 from mailroom_labels import layers
 from mailroom_labels.errors import UnknownSnapshotSchema
@@ -644,3 +645,145 @@ def test_the_v1_upgrade_never_launders_reviewer_id_or_initials(
     pins = {snap.snapshot_id: snap.manifest_hash} if pinned else None
     out = read_layer(snap, legacy_gold_reviews=pins)
     assert out.records == [] and [f.kind for f in out.findings] == ["malformed_record"]
+
+
+# --- the transformed layer (MAUD and CUAD plan, Task 1; ADR-0017) ---------------------------
+
+
+def _resolved(dirs: list[Path]) -> dict:
+    out = read_layers(load_snapshot_set(dirs))
+    assert out.findings == []
+    return {d.document_id: d for d in resolve(out.records, profile(), corpus_index(out.corpus))}
+
+
+def test_transformed_rows_become_transformed_labels(tmp_path: Path) -> None:
+    """One record per row: the rank follows the status word, the value and presence are as
+    written, the content hash comes from the trace, and the row adds no corpus entry."""
+    out = read(
+        tmp_path,
+        "transformed",
+        [
+            transformed_row("D1", "sender", "Ann"),
+            transformed_row("D1", "recipient", None, status="transformed_heuristic"),
+        ],
+    )
+    assert out.findings == [] and out.corpus == []
+    got = {(r.field, r.layer, r.rank, r.native_status, r.presence, r.value) for r in out.records}
+    assert got == {
+        ("sender", "transformed", "transformed:exact", "transformed_exact", "populated", "Ann"),
+        (
+            "recipient",
+            "transformed",
+            "transformed:heuristic",
+            "transformed_heuristic",
+            "schema_documented_absence",
+            None,
+        ),
+    }
+    assert {(r.content_sha256, r.doc_class, r.subclass) for r in out.records} == {
+        (text_hash("D1"), "letter", None)
+    }
+
+
+def test_reader_ranks(tmp_path: Path) -> None:
+    """An exact transformed label wins over a staged value and loses to an interim correction; a
+    heuristic one loses to near_gold and fills a cell no other layer labels (silver, scorable)."""
+    dirs = [
+        make_snapshot(tmp_path, "hub", [hub_row("D1"), hub_row("D2")]),
+        make_snapshot(tmp_path, "staged", [staged_row("D1", {"sender": "Staged"})]),
+        make_snapshot(tmp_path, "interim", [interim_row("D2", {"sender": ("correction", "Fixed")})]),
+        make_snapshot(tmp_path, "near_gold", [near_gold_row("D1", {"recipient": "Near"})]),
+        make_snapshot(
+            tmp_path,
+            "transformed",
+            [
+                transformed_row("D1", "sender", "Exact"),
+                transformed_row("D1", "recipient", "Guess", status="transformed_heuristic"),
+                transformed_row("D1", "amount", "$1", status="transformed_heuristic"),
+                transformed_row("D2", "sender", "Exact"),
+            ],
+        ),
+    ]
+    docs = _resolved(dirs)
+    got = {
+        (doc, name): (label.value, label.rank, label.status, label.tier)
+        for doc in ("D1", "D2")
+        for name, label in docs[doc].fields.items()
+    }
+    assert got == {
+        ("D1", "sender"): ("Exact", "transformed:exact", "transformed_exact", "ground_truth"),
+        ("D1", "recipient"): ("Near", "near_gold", "near_gold", "silver"),
+        ("D1", "amount"): ("$1", "transformed:heuristic", "transformed_heuristic", "silver"),
+        ("D2", "sender"): ("Fixed", "interim:correction", "interim", "silver"),
+    }
+    assert docs["D1"].scorable_fields == {"sender", "recipient", "amount"}
+
+
+def test_exact_absence_outranks_populated_silver(tmp_path: Path) -> None:
+    """A CUAD absence is an exhaustive expert annotation: an exact transformed absence wins over
+    populated staged, interim fill and near_gold values, unlike a Hub absence (``hub:absent``)."""
+    dirs = [
+        make_snapshot(tmp_path, "hub", [hub_row("D1")]),
+        make_snapshot(tmp_path, "staged", [staged_row("D1", {"sender": "Staged"})]),
+        make_snapshot(tmp_path, "interim", [interim_row("D1", {"sender": ("gap_fill", "Fill")})]),
+        make_snapshot(tmp_path, "near_gold", [near_gold_row("D1", {"sender": "Near"})]),
+        make_snapshot(tmp_path, "transformed", [transformed_row("D1", "sender", None)]),
+    ]
+    label = _resolved(dirs)["D1"].fields["sender"]
+    assert (label.value, label.presence, label.rank, label.tier) == (
+        None,
+        "schema_documented_absence",
+        "transformed:exact",
+        "ground_truth",
+    )
+    assert [f.rank for f in label.layers_seen] == [
+        "transformed:exact",
+        "staged",
+        "interim:gap_fill",
+        "near_gold",
+    ]
+
+
+def test_transformed_kind_is_not_read_as_review(tmp_path: Path) -> None:
+    """A ``transformed`` snapshot has its own reader: a review-shaped row in it is malformed and
+    never becomes a review decision (an unknown kind used to fall through to the review reader)."""
+    out = read(
+        tmp_path, "transformed", [review_row("D1", "sender", "Ann"), transformed_row("D2", "sender", "Bo")]
+    )
+    assert [(f.kind, f.layer) for f in out.findings] == [("malformed_record", "transformed")]
+    assert [(r.document_id, r.rank) for r in out.records] == [("D2", "transformed:exact")]
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        {**transformed_row("X1", "sender", "Ann"), "tier": "ground_truth"},
+        transformed_row("X2", "sender", "Ann", status="staged"),
+        transformed_row("X3", "sender", "Ann", status="transformed_exact", grade="heuristic"),
+        transformed_row("X4", "sender", "Ann", status="transformed_heuristic", grade="exact"),
+        transformed_row("X5", "sender", "Ann", sha="ABC"),
+        transformed_row("X6", "sender", "Ann", presence="unlabeled"),
+        transformed_row("X7", "sender", None, presence="populated"),
+        {**transformed_row("X8", "sender", "Ann"), "trace": "cuad.v1#sender"},
+        transformed_row("", "sender", "Ann"),
+        transformed_row("X9", "", "Ann"),
+    ],
+    ids=[
+        "tier_key",
+        "other_status",
+        "exact_status_heuristic_grade",
+        "heuristic_status_exact_grade",
+        "bad_hash",
+        "unknown_presence",
+        "populated_null",
+        "trace_not_object",
+        "no_document",
+        "no_field",
+    ],
+)
+def test_malformed_transformed_rows_are_findings(tmp_path: Path, row: dict) -> None:
+    """A row of any other status, a grade that contradicts its status, a ``tier`` key (the tier
+    comes from the profile) or a bad shape is a ``malformed_record``; its neighbours still read."""
+    out = read(tmp_path, "transformed", [transformed_row("OK", "sender", "Ann"), row])
+    assert [f.kind for f in out.findings] == ["malformed_record"]
+    assert {r.document_id for r in out.records} == {"OK"}
