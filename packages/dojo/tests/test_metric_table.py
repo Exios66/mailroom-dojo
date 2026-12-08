@@ -109,33 +109,6 @@ def test_writing_a_default_explicitly_does_not_change_the_hash() -> None:
     assert load_metric_table(raw).content_hash == load_metric_table().content_hash
 
 
-@pytest.mark.parametrize(
-    "edit",
-    [
-        lambda raw: raw["metrics"][0].__setitem__("description", raw["metrics"][0]["description"] + "."),
-        lambda raw: raw.__setitem__("version", raw["version"] + 1),
-        lambda raw: raw["metrics"].reverse(),
-        lambda raw: raw["metrics"][0].__setitem__("noise_floor", 0.01),
-        lambda raw: raw["default_views"][CONFIRMED_AGENT].__setitem__("source", "another source"),
-        lambda raw: raw["default_views"][CONFIRMED_AGENT].__setitem__("confirmed", False),
-        lambda raw: raw["metrics"][0].__setitem__("direction", "lower"),
-    ],
-    ids=[
-        "description",
-        "version",
-        "row order",
-        "noise floor",
-        "view source",
-        "view confirmation",
-        "direction",
-    ],
-)
-def test_any_content_change_changes_the_hash(edit: Callable[[dict[str, Any]], None]) -> None:
-    raw = _raw()
-    edit(raw)
-    assert load_metric_table(raw).content_hash != load_metric_table().content_hash
-
-
 def _set(metric: str, key: str, value: Any) -> Callable[[dict[str, Any]], None]:
     def edit(raw: dict[str, Any]) -> None:
         raw["metrics"][_row_index(raw, metric)][key] = value
@@ -257,8 +230,17 @@ def _append(path: Callable[[dict[str, Any]], list[Any]], item: Any) -> Callable[
     return lambda raw: path(raw).append(item)
 
 
-#: One edit per column the canonical form carries that the test above does not touch.
+#: One edit per column the canonical form carries, plus the row order.
 COLUMN_EDITS: dict[str, Callable[[dict[str, Any]], None]] = {
+    "description": lambda raw: raw["metrics"][0].__setitem__(
+        "description", raw["metrics"][0]["description"] + "."
+    ),
+    "version": lambda raw: raw.__setitem__("version", raw["version"] + 1),
+    "row order": lambda raw: raw["metrics"].reverse(),
+    "noise_floor": lambda raw: raw["metrics"][0].__setitem__("noise_floor", 0.01),
+    "view source": lambda raw: raw["default_views"][CONFIRMED_AGENT].__setitem__("source", "another source"),
+    "view confirmed": lambda raw: raw["default_views"][CONFIRMED_AGENT].__setitem__("confirmed", False),
+    "direction": lambda raw: raw["metrics"][0].__setitem__("direction", "lower"),
     "same_as": _set("laziness_rate", "same_as", None),
     "alias_of": _set("contracteval_false_no_related", "alias_of", None),
     "pairing": _set("accuracy", "pairing", "two_sample_percentile_bootstrap"),
@@ -306,7 +288,8 @@ def test_the_canonical_form_writes_every_row_and_view_field() -> None:
 
 @pytest.mark.parametrize("edit", list(COLUMN_EDITS.values()), ids=list(COLUMN_EDITS))
 def test_every_column_is_part_of_the_hash(edit: Callable[[dict[str, Any]], None]) -> None:
-    """Each column the canonical form writes, edited alone on a valid table, moves the hash."""
+    """Each column the canonical form writes, and the row order, edited alone on a valid table, moves the
+    hash (the suite review of 2026-12-08 folded test_any_content_change_changes_the_hash in here)."""
     raw = _raw()
     edit(raw)
     assert load_metric_table(raw).content_hash != load_metric_table().content_hash
