@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import random
+import shutil
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -331,25 +332,51 @@ def test_an_unknown_key_anywhere_is_refused(tmp_path: Path) -> None:
         load_policy(write_policy(tmp_path, data))
 
 
-def test_no_committed_policy_names_a_provider_or_a_model() -> None:
-    """R5 name scan over config/policies/ and config/prompts/ (engine plan, R5 row)."""
-    names = (
-        "openrouter",
-        "openai",
-        "anthropic",
-        "gpt-",
-        "claude",
-        "gemini",
-        "llama",
-        "mistral",
-        "deepseek",
-        "qwen",
-    )
+#: Provider and model-family names a policy or a prompt may never carry (R5, G9).
+PROVIDER_AND_MODEL_NAMES = (
+    "openrouter",
+    "openai",
+    "anthropic",
+    "gpt-",
+    "claude",
+    "gemini",
+    "llama",
+    "mistral",
+    "deepseek",
+    "qwen",
+)
+
+
+def provider_names_under(root: Path) -> dict[str, list[str]]:
+    """Every file under ``config/policies/`` and ``config/prompts/`` of ``root`` that names a
+    provider or a model, with the names it carries. Every file is read as text (prompts are
+    ``.txt``, ``.md`` and ``.yaml``), so no suffix is skipped."""
+    found: dict[str, list[str]] = {}
     for folder in ("policies", "prompts"):
-        for path in sorted((WORKSPACE_ROOT / "config" / folder).rglob("*.yaml")):
+        for path in sorted((root / "config" / folder).rglob("*")):
+            if not path.is_file():
+                continue
             text = path.read_text(encoding="utf-8").lower()
-            found = [name for name in names if name in text]
-            assert found == [], f"{path.relative_to(WORKSPACE_ROOT)} names {found}"
+            names = [name for name in PROVIDER_AND_MODEL_NAMES if name in text]
+            if names:
+                found[path.relative_to(root).as_posix()] = names
+    return found
+
+
+def test_no_committed_policy_or_prompt_names_a_provider_or_a_model() -> None:
+    """R5 name scan over every file in config/policies/ and config/prompts/ (engine plan, R5 row)."""
+    assert provider_names_under(WORKSPACE_ROOT) == {}
+
+
+@pytest.mark.parametrize("suffix", [".txt", ".md", ".yaml"])
+def test_the_name_scan_finds_a_planted_name_in_any_prompt_or_policy_file(tmp_path: Path, suffix: str) -> None:
+    """Positive control: a copy of both folders is clean until one file names a model."""
+    for folder in ("policies", "prompts"):
+        shutil.copytree(WORKSPACE_ROOT / "config" / folder, tmp_path / "config" / folder)
+    assert provider_names_under(tmp_path) == {}
+    planted = next(p for p in sorted((tmp_path / "config" / "prompts").rglob(f"*{suffix}")) if p.is_file())
+    planted.write_text(planted.read_text(encoding="utf-8") + "\nAsk Claude.\n", encoding="utf-8")
+    assert provider_names_under(tmp_path) == {planted.relative_to(tmp_path).as_posix(): ["claude"]}
 
 
 # --- the committed policies ---------------------------------------------------------------------
