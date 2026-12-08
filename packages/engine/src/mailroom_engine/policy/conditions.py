@@ -37,6 +37,7 @@ import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import Enum
+from types import MappingProxyType
 from typing import Any, TypeAlias
 
 from mailroom_common.errors import MailroomError
@@ -76,17 +77,19 @@ class FieldKind(Enum):
 
 #: The handoff fields a rule may read, with their kinds. This is the E2 catalog; step E3's
 #: typed handoff envelope must carry exactly these fields (its test checks the two agree).
-HANDOFF_FIELDS: Mapping[str, FieldKind] = {
-    "confidence": FieldKind.NUMBER,  # the sender's own confidence (HF-006: None is not 0.0)
-    "score": FieldKind.NUMBER,  # a verifier's score (the judge's, the arbiter's)
-    "attempt": FieldKind.COUNT,  # how many times the sending node has run for this document
-    "doc_class": FieldKind.TOKEN,  # the class the sorter assigned
-    "doc_subclass": FieldKind.TOKEN,  # the subclass the sorter assigned
-    "verdict": FieldKind.TOKEN,  # a verifier's verdict token
-    "decision": FieldKind.TOKEN,  # an arbiter's or a desk's decision token
-    "failure": FieldKind.TOKEN,  # the typed failure kind of the sending node, None when it succeeded
-    "refused": FieldKind.FLAG,  # the receiver refused the hand-off (HF-028)
-}
+HANDOFF_FIELDS: Mapping[str, FieldKind] = MappingProxyType(
+    {
+        "confidence": FieldKind.NUMBER,  # the sender's own confidence (HF-006: None is not 0.0)
+        "score": FieldKind.NUMBER,  # a verifier's score (the judge's, the arbiter's)
+        "attempt": FieldKind.COUNT,  # how many times the sending node has run for this document
+        "doc_class": FieldKind.TOKEN,  # the class the sorter assigned
+        "doc_subclass": FieldKind.TOKEN,  # the subclass the sorter assigned
+        "verdict": FieldKind.TOKEN,  # a verifier's verdict token
+        "decision": FieldKind.TOKEN,  # an arbiter's or a desk's decision token
+        "failure": FieldKind.TOKEN,  # the typed failure kind of the sending node, None when it succeeded
+        "refused": FieldKind.FLAG,  # the receiver refused the hand-off (HF-028)
+    }
+)
 
 ORDERED_OPS = ("<", "<=", ">", ">=")
 EQUALITY_OPS = ("==", "!=")
@@ -94,12 +97,14 @@ MEMBER_OPS = ("in", "not_in")
 NULL_OPS = ("is_null", "not_null")
 
 #: Every operator the language has, and the field kinds each one accepts.
-OPERATORS: Mapping[str, frozenset[FieldKind]] = {
-    **{op: frozenset({FieldKind.NUMBER, FieldKind.COUNT}) for op in ORDERED_OPS},
-    **{op: frozenset({FieldKind.TOKEN, FieldKind.FLAG}) for op in EQUALITY_OPS},
-    **{op: frozenset({FieldKind.TOKEN}) for op in MEMBER_OPS},
-    **{op: frozenset({FieldKind.NUMBER, FieldKind.TOKEN}) for op in NULL_OPS},
-}
+OPERATORS: Mapping[str, frozenset[FieldKind]] = MappingProxyType(
+    {
+        **{op: frozenset({FieldKind.NUMBER, FieldKind.COUNT}) for op in ORDERED_OPS},
+        **{op: frozenset({FieldKind.TOKEN, FieldKind.FLAG}) for op in EQUALITY_OPS},
+        **{op: frozenset({FieldKind.TOKEN}) for op in MEMBER_OPS},
+        **{op: frozenset({FieldKind.NUMBER, FieldKind.TOKEN}) for op in NULL_OPS},
+    }
+)
 
 
 class EvaluationError(MailroomError):

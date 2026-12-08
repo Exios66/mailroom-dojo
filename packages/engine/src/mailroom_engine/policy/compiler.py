@@ -127,12 +127,16 @@ class CompileContext:
     """What a policy is checked against: threshold ids, toggles and review causes.
 
     ``causes`` maps each review cause to whether a production policy may park on it (its
-    family's ``production_route``, ``review_cause_families``).
+    family's ``production_route``, ``review_cause_families``). It is copied into a read-only
+    view at construction, so a context cannot gain a cause after it is built.
     """
 
     threshold_ids: frozenset[str]
     toggles: ToggleRegistry
     causes: Mapping[str, bool]
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "causes", MappingProxyType(dict(self.causes)))
 
     @classmethod
     def build(
@@ -182,7 +186,13 @@ class RouteDecision:
 
 @dataclass(frozen=True)
 class CompiledPolicy:
-    """A policy that compiled: its identity, its nodes and every edge, and nothing else."""
+    """A policy that compiled: its identity, its nodes and every edge, and nothing else.
+
+    Its mappings (``routes``, ``edges``, ``budgets``, ``toggles``) are read-only views, so a
+    compiled policy cannot gain a route or a rule after the compiler checked it (G4). For the
+    same reason it is not picklable: a worker in another process compiles the policy file again
+    (cheap, and it re-runs every check) rather than receiving a pickled one.
+    """
 
     name: str
     lineage: str

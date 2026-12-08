@@ -34,7 +34,7 @@ from engine_testkit import (
 from mailroom_common.errors import ConfigError
 from mailroom_engine.cli import main
 from mailroom_engine.policy import CompileContext, PolicyError, ToggleRegistry, compile_policy, load_policy
-from mailroom_engine.policy.conditions import HANDOFF_FIELDS, FieldKind, parse_condition
+from mailroom_engine.policy.conditions import HANDOFF_FIELDS, OPERATORS, FieldKind, parse_condition
 from mailroom_engine.policy.toggles import Toggle
 
 Mutation = Callable[[dict[str, Any]], None]
@@ -243,6 +243,24 @@ def test_a_real_oracle_cause_is_refused_against_the_workspace_context(tmp_path: 
     data["routes"]["judge"]["default"]["cause"] = "class_miss"
     workspace = CompileContext.from_workspace(WORKSPACE_ROOT)
     assert _problems(tmp_path, data, workspace) == {("routes.judge.default.cause", "oracle_cause")}
+
+
+def test_the_catalogs_the_context_and_the_compiled_policy_are_read_only(tmp_path: Path) -> None:
+    """Nothing can add a field, an operator, a cause or a route after import or compile (G4)."""
+    compiled = compile_policy(load_policy(write_policy(tmp_path, runnable_policy())), context())
+    workspace = CompileContext.from_workspace(WORKSPACE_ROOT)
+    for mapping in (
+        HANDOFF_FIELDS,
+        OPERATORS,
+        context().causes,
+        workspace.causes,
+        compiled.routes,
+        compiled.edges,
+        compiled.budgets,
+        compiled.toggles,
+    ):
+        with pytest.raises(TypeError):
+            mapping["planted"] = True  # type: ignore[index]
 
 
 def test_toggle_refusals_need_the_registry(tmp_path: Path) -> None:
