@@ -39,7 +39,7 @@ profile errors exit 2. The importers read parquet, so they need the `import` ext
 | `snapshot.py` | `write_snapshot`, `build_manifest`, `load_snapshot` (verifies before reading), `load_snapshot_set`, `snapshot_refs`, `label_snapshot_ids`; `LabelSnapshot.rows()` streams the raw native rows |
 | `document_roles.py` | `load_document_roles`, `DocumentRoles`: what each `group_role` token of a class means (claim-level, attachment or package; no role reads as claim-level), from the client's `document-roles.yaml` (ADR-0027) |
 | `labelset.py` | `load_label_set`, `LabelSet`, `QualityGateFailed`: the set-level surface a scorer uses; `load_label_set_names` and `label_set_directories` read the client's named sets (`label-sets.yaml`) |
-| `layers.py` | Readers for the five native snapshot kinds (`hub`, `interim`, `near_gold`, `review`, `staged`), read-time upgrades (review v1 to v2, hub v1 to v2) and the gate-only gold rule |
+| `layers.py` | Readers for the six native label snapshot kinds (`hub`, `interim`, `near_gold`, `review`, `staged`, `transformed`), read-time upgrades (review v1 to v2, hub v1 to v2) and the gate-only gold rule |
 | `resolve.py` | `resolve`: the precedence, staleness and scorability rules; a reviewed subclass correction that fits the index (`layers.corrected_subclasses`) is the document's subclass, and a label made for it is not stale |
 | `quality.py` | `check`, `check_dirs`, `verify`: typed findings for every data-quality check, with the client's document roles when given (`unknown_group_role`, `package_beside_its_documents`) |
 | `findings.py` | Finding kinds and their severities |
@@ -95,13 +95,17 @@ notes name the reviewing role instead of a person's initials (`--check` compares
 | `near_gold` | `mailroom-interim-labels/v1` (sandbox near-gold overlay, `basis: near_gold:<how>`) | `near_gold` | `near_gold` |
 | `review` | `mailroom-labels/review/v2` (current; v1 is read through an upgrade): one decision per line | `review:gold` (only a decision whose `gate` names a round and its signer, taken as written until G6 checks it against a signed round file, or a v1 human decision), `review:near_gold` (any other) | `gold`, `near_gold` |
 | `staged` | `mailroom-labels/staged/v1`: one row per document of a staged overlay cut (rc.19), with `fields.<f>.{value, presence}` | `staged` | `staged` |
+| `transformed` | `mailroom-labels/transformed/v1`: one row per (document, field) a versioned transform derives from the MAUD and CUAD expert labels, with `status` and a `trace` of hashes and offsets (no tier key; a trace grade that contradicts the status, or any other status, is a `malformed_record`; ADR-0017) | `transformed:exact`, `transformed:heuristic` | `transformed_exact`, `transformed_heuristic` |
 
 The Hub has two ranks because the sandbox treats them differently: interim `gap_fill` and
 `derived` replace a Hub documented absence or `not_applicable` (`apply_overlay` skips only
 a populated Hub field), while a near_gold label never replaces any Hub presence code
-(`apply_near_gold`). The mailroom precedence is `review:gold`, `interim:correction`, `staged`,
-`hub`, `review:near_gold`, `interim:gap_fill`, `interim:derived`, `hub:absent`, `near_gold`:
-`staged` sits just above `hub` and the older ranks keep their order (ADR-0011).
+(`apply_near_gold`). The mailroom precedence is `review:gold`, `interim:correction`,
+`transformed:exact`, `staged`, `hub`, `review:near_gold`, `interim:gap_fill`, `interim:derived`,
+`hub:absent`, `near_gold`, `transformed:heuristic`: `staged` sits just above `hub` and the older
+ranks keep their order (ADR-0011); an exact transformed label sits just above `staged`, its
+documented absences included (a CUAD absence is an exhaustive expert annotation), and a heuristic
+one is last until its rank evaluation (ADR-0017).
 
 **Review rows v2 and the gate.** A v2 decision is a v1 decision plus `reviewer.id` and
 `reviewer.initials` (id a name or null, initials 2 to 6 capital letters or null) and a `gate`
@@ -129,7 +133,8 @@ label resolves as that Hub label (status `hub`, tier ground truth, the staged ro
 `layers_seen`), so only a cell where the staged value differs from the Hub becomes silver.
 
 **Tiers.** The profile's `tiers` puts every status word in exactly one label tier: `gold`
-(`gold`), `ground_truth` (`hub`) and `silver` (`interim`, `near_gold`, `staged`). A status in
+(`gold`), `ground_truth` (`hub`, `transformed_exact`) and `silver` (`interim`, `near_gold`, `staged`,
+`transformed_heuristic`). A status in
 no tier or in two fails the profile load. Every `FieldLabel` carries its `tier`;
 `scorable_fields` ignores it, so silver stays scorable. "silver" is never a status word. The
 label `tiers` map is not a field's own `tier` key (`tier1`, `tier2` under `classes.<c>.fields`),

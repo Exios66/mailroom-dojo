@@ -7,8 +7,8 @@ that reads, builds, reviews or reports on labels. It restates decisions recorded
 an agent finds them in one place; where it and a source differ, the source wins and this file
 gets fixed.
 
-Sources: ADR-0011 (tiers) and ADR-0012 (the gold gate and the labeling benchmark) in
-`docs/adr/`; `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md` and its plan;
+Sources: ADR-0011 (tiers), ADR-0012 (the gold gate and the labeling benchmark) and ADR-0017
+(transformed labels from expert label sets) in `docs/adr/`; `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md` and its plan;
 `docs/plans/2026-12-03-core-extraction-schema-design.md` (amended by the gold gate design;
 `docs/plans/README.md` says what still holds); the MAUD and CUAD design and plan
 (`docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md`, the held-out
@@ -27,7 +27,10 @@ replication bar, and its plan, the owner's answers); tracker #21 (the bars rulin
   design, section 2; `labels/README.md`). Ground truth is the published Hub value, and the
   published value of a synthetic dataset imported as a `hub` snapshot of its own (ADR-0027,
   owner ruling 2026-12-06): synthetic labels may feed fits and evidence, but every score,
-  count and fit input is reported by source corpus, never pooled into a headline.
+  count and fit input is reported by source corpus, never pooled into a headline. An exact
+  transformed label (`transformed_exact`, derived by a versioned transform from the dataset's
+  MAUD answers or CUAD annotations, ADR-0017) is ground truth too; a heuristic one
+  (`transformed_heuristic`) is silver.
   Everything else is silver (ADR-0011): rc.19, interim, near-gold, model-only reviews and a
   person's review outside a gate. An owner review cell outside a round falls under that last
   item, and so (inferred, not stated in the ADR) do agreeing model labels.

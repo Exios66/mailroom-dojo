@@ -299,7 +299,15 @@ def test_frozenset_fields_dump_in_sorted_order_whatever_the_hash_seed(tmp_path: 
     assert len(dumps) == 1, f"{len(dumps)} different dumps over 8 hash seeds"
     doc_line, profile_line = dumps.pop().splitlines()
     assert json.loads(doc_line)["scorable_fields"] == [f"field_{i:02d}" for i in range(24)]
-    assert json.loads(profile_line)["scorable_statuses"] == ["gold", "hub", "interim", "near_gold", "staged"]
+    assert json.loads(profile_line)["scorable_statuses"] == [
+        "gold",
+        "hub",
+        "interim",
+        "near_gold",
+        "staged",
+        "transformed_exact",
+        "transformed_heuristic",
+    ]
 
 
 def test_label_set_routes_a_claim_file_by_role_and_refuses_a_package_beside_it(tmp_path: Path) -> None:

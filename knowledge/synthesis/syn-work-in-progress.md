@@ -96,6 +96,9 @@ generator makes one per config folder).
 - **#17:** one new source page for the gateway design.
 - **Engine E2** (once pushed and merged): a config page for `config/policies/` at the next
   ingest; the engine package page picks up its new modules.
+- **#121 (merged into `develop` as `882d85c`):** a new source
+  page for ADR-0017; [[syn-core-extraction-schemas]] names the new lineage versions and the
+  2026-12-08 evidence report.
 - **D5 part 1 (`claude/dojo-d5-serving-cost`):** the new config folder `config/prices/` gets a
   config page at the next ingest (the generator makes one per config folder).
 - **The others:** their new docs and package changes appear at the next ingest; no synthesis
