@@ -84,7 +84,7 @@ def test_legacy_skeleton_topology_equals_the_vendored_route_table() -> None:
     assert compiled.topology() == _vendored_topology(_capture())
 
 
-def test_the_capture_is_what_the_script_writes_from_its_recorded_source(tmp_path: Path) -> None:
+def test_the_capture_is_what_the_script_writes_from_its_recorded_source() -> None:
     """The script turns a route_spec.py into the committed capture's routes and edges.
 
     The vendored file is not here, so a synthetic source with the same declarations is rebuilt

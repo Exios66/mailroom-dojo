@@ -56,7 +56,7 @@ def test_graph_draws_exactly_the_compiled_legacy_edges(capsys: pytest.CaptureFix
     assert len(expected) == 3 + 3 + sum(len(r.targets) for r in compiled.routes.values())
 
 
-def test_graph_labels_rules_defaults_and_causes(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_graph_labels_rules_defaults_and_causes(tmp_path: Path) -> None:
     root = _workspace(tmp_path)
     data = workspace_policy()
     write_policy(root / "config" / "policies", data)
