@@ -336,7 +336,9 @@ def _added_lines(root: Path, main: str) -> tuple[set[int], set[int]]:
     lines it may not have. Every line is added when ``main`` has no changelog yet; an unknown
     ``main`` is an error. The diff is read whole, not hunk by hunk. A placeholder line ``main``
     lost is accounted for when an added line has its text: unchanged (moved, so ``main``'s and
-    not added) or with a number in the placeholder (filled by hand). If any lost placeholder line
+    not added) or with a number in the placeholder (filled by hand); when more added lines have
+    that text than ``main`` lost, which are ``main``'s cannot be told, so those placeholder lines
+    go into the second set. If any lost placeholder line
     is left unaccounted for (reworded or deleted), the added placeholder lines cannot be told
     from a rewording of it, so they go into the second set: reported, never given this PR's
     number. Lines are split on ``\\n`` only, as git numbers them."""
@@ -355,16 +357,23 @@ def _added_lines(root: Path, main: str) -> tuple[set[int], set[int]]:
     base_lines, work_lines = base.split("\n"), work.split("\n")
     lost = Counter(base_lines[i] for i in removed & _placeholder_lines(base) if i < len(base_lines))
     holes = added & _placeholder_lines(work)
-    moved: set[int] = set()
+    candidates: dict[str, list[int]] = {}
     for i in sorted(added):
         line = work_lines[i] if i < len(work_lines) else ""
         key = line if i in holes else _unfilled(line)
         if lost[key] > 0:
-            lost[key] -= 1
-            if i in holes:
-                moved.add(i)
+            candidates.setdefault(key, []).append(i)
+    moved: set[int] = set()
+    tied: set[int] = set()
+    for key, lines in candidates.items():
+        own = {i for i in lines if i in holes}
+        if len(lines) <= lost[key]:
+            moved |= own  # each one is a line main lost: moved, or filled by hand
+        else:
+            tied |= own  # more lines than main lost share its text: no telling which are main's
+        lost[key] -= min(len(lines), lost[key])
     rest = holes - moved
-    unsure = rest if sum(lost.values()) else set()
+    unsure = rest if sum(lost.values()) else tied
     return added - moved - unsure, unsure
 
 

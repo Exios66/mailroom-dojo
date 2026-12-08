@@ -251,45 +251,65 @@ def test_pr_fills_only_this_branchs_placeholders_and_the_links_are_rebuilt(
 _OTHER = f"- **x:** Other. ([#5]({URL}/pull/5))\n"
 _FIX = f"- **ci:** A fix. ([#PR]({URL}/pull/PR))\n"
 _MINE = f"- **docs:** Mine. ([#PR]({URL}/pull/PR))\n"
+_LINK_ONLY = f"  ([#PR]({URL}/pull/PR))\n"
+_WRAPPED_FIX = "- **ci:** A fix that wraps\n" + _LINK_ONLY
+_WRAPPED_MINE = "- **docs:** Mine, wrapped too\n" + _LINK_ONLY
 _TWO_GROUPS = CHANGELOG.replace("### Fixed\n\n", f"### Added\n\n{_OTHER}\n### Fixed\n\n")
 
 
+_WRAPPED = _TWO_GROUPS.replace(_FIX, _WRAPPED_FIX)
 _UNSURE = "could not tell which this branch added"
 
 
 @pytest.mark.parametrize(
-    ("branch", "numbered", "message"),
+    ("base", "branch", "numbered", "message"),
     [
-        pytest.param(_TWO_GROUPS.replace("A fix.", "A better fix."), [], _UNSURE, id="reworded"),
+        pytest.param(_TWO_GROUPS, _TWO_GROUPS.replace("A fix.", "A better fix."), [], _UNSURE, id="reworded"),
         pytest.param(
-            _TWO_GROUPS.replace(_FIX, "").replace(_OTHER, _OTHER + _FIX), [], "already on main", id="moved"
+            _TWO_GROUPS,
+            _TWO_GROUPS.replace(_FIX, "").replace(_OTHER, _OTHER + _FIX),
+            [],
+            "already on main",
+            id="moved",
         ),
         pytest.param(
+            _TWO_GROUPS,
             _TWO_GROUPS.replace(_FIX, _MINE).replace(_OTHER, _OTHER + _FIX),
             ["Mine."],
             "already on main",
             id="moved-beside-mine",
         ),
         pytest.param(
+            _TWO_GROUPS,
             "Note\u2028above.\n" + _TWO_GROUPS.replace(_FIX, _MINE).replace(_OTHER, _OTHER + _FIX),
             ["Mine."],
             "already on main",
             id="moved-beside-mine-under-a-line-separator",
         ),
         pytest.param(
+            _TWO_GROUPS,
             _TWO_GROUPS.replace(_FIX, _MINE + _FIX.replace("A fix.", "A better fix.")),
             [],
             _UNSURE,
             id="reworded-beside-mine",
         ),
-        pytest.param(_TWO_GROUPS.replace(_FIX, _MINE), [], _UNSURE, id="deleted-beside-mine"),
+        pytest.param(_TWO_GROUPS, _TWO_GROUPS.replace(_FIX, _MINE), [], _UNSURE, id="deleted-beside-mine"),
         pytest.param(
+            _WRAPPED,
+            _WRAPPED.replace(_WRAPPED_FIX, "").replace(_OTHER, _WRAPPED_MINE + _OTHER + _WRAPPED_FIX),
+            [],
+            _UNSURE,
+            id="moved-below-mine-with-the-same-wrapped-link-line",
+        ),
+        pytest.param(
+            _TWO_GROUPS,
             _TWO_GROUPS.replace(_FIX, _MINE + _FIX.replace("#PR", "#7").replace("/PR", "/7")),
             ["Mine."],
             None,
             id="filled-by-hand-beside-mine",
         ),
         pytest.param(
+            _TWO_GROUPS,
             _TWO_GROUPS.replace(_OTHER, _MINE + _OTHER.replace("Other.", "Other, reworded.")),
             ["Mine."],
             "already on main",
@@ -298,20 +318,19 @@ _UNSURE = "could not tell which this branch added"
     ],
 )
 def test_a_placeholder_line_from_main_is_never_given_this_prs_number(
-    repo: Path, policy: Policy, branch: str, numbered: list[str], message: str | None
+    repo: Path, policy: Policy, base: str, branch: str, numbered: list[str], message: str | None
 ) -> None:
     """Regression (CodeRabbit and the pre-PR reviews, after #108): a line main left with #PR that
     the branch reworded or moved looked added, so --pr N gave it this PR's number. Lines main
     lost that cannot be accounted for make the branch's own lines unsure, never main's; a line
     filled by hand, or a reworded numbered line, still lets the branch's own line be filled."""
-    commit(repo, "docs: changelog", rel="CHANGELOG.md", text=_TWO_GROUPS)
+    commit(repo, "docs: changelog", rel="CHANGELOG.md", text=base)
     (repo / "CHANGELOG.md").write_text(branch, encoding="utf-8")
     found = check_changelog_format(repo, policy, fix=True, pr=12, main="main")
     text = (repo / "CHANGELOG.md").read_text(encoding="utf-8")
-    assert (
-        sorted(line.split(" ([#")[0].split(":** ")[1] for line in text.splitlines() if "[#12]" in line)
-        == numbered
-    )
+    lines = text.split("\n")
+    entries = [lines[i] if ":** " in lines[i] else lines[i - 1] for i, x in enumerate(lines) if "[#12]" in x]
+    assert sorted(e.split(":** ")[1].split(" ([#")[0] for e in entries) == numbered
     left = [f.message for f in found if not f.fixed and "#PR" in f.message]
     assert left == [] if message is None else len(left) == 1 and message in left[0]
 
