@@ -649,14 +649,15 @@ def test_hostile_values_score_in_bounds_and_in_time(mailroom_profile, value):
         name: _sample(field_type) for name, field_type in mailroom_profile.field_types("contract").items()
     }
     predicted = {name: value for name in expected}
-    started = time.perf_counter()
+    # CPU time, not wall time: other processes' work (xdist workers) does not count against it
+    started = time.process_time()
     result = score_extraction(
         mailroom_profile, "contract", predicted, expected, doc_text="Acme on 08/18/2014"
     )
     reversed_result = score_extraction(
         mailroom_profile, "contract", expected, predicted, doc_text=str(value)[:2000]
     )
-    assert time.perf_counter() - started < 60.0
+    assert time.process_time() - started < 60.0
     for scored in (result, reversed_result):
         assert all(0.0 <= score <= 1.0 for score in scored.field_scores.values())
 
