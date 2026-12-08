@@ -41,13 +41,19 @@ CAUSES = {
 }
 
 
+#: The test id the synthetic toggles name: it runs a toggle condition in both states.
+TOGGLE_BOTH_STATES_TEST = (
+    "packages/engine/tests/test_conditions.py::test_a_toggle_condition_reads_the_policys_toggle_state"
+)
+
+
 def toggle(
     toggle_id: str,
     *,
     nodes: tuple[str, ...] = ("extract",),
     state: str = "experimental",
     expires: date = date(2027, 1, 31),
-    test: str = "packages/engine/tests/test_toggle_registry.py::test_a_toggle_runs_both_states",
+    test: str = TOGGLE_BOTH_STATES_TEST,
 ) -> Toggle:
     return Toggle.model_validate(
         {

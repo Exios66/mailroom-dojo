@@ -21,7 +21,6 @@ from engine_testkit import POLICIES, WORKSPACE_ROOT, registry, runnable_policy, 
 from mailroom_common.clock import ManualClock, SystemClock
 from mailroom_common.errors import ConfigError
 from mailroom_engine.policy import ToggleRegistry, check_registry, load_policy, load_toggles
-from mailroom_engine.policy.conditions import evaluate, parse_condition
 from mailroom_engine.policy.toggles import RATCHET_START, Toggle
 
 REGISTRY_FILE = POLICIES / "toggles.yaml"
@@ -29,15 +28,6 @@ REGISTRY_FILE = POLICIES / "toggles.yaml"
 
 def _on(day: date) -> ManualClock:
     return ManualClock(datetime(day.year, day.month, day.day, 12, tzinfo=UTC))
-
-
-def test_a_toggle_runs_both_states() -> None:
-    """The test id the testkit's toggles name: a toggle condition is false off and true on."""
-    condition = parse_condition({"toggle": "fast"})
-    assert [evaluate(condition, {}, lambda _id: 0.0, {"fast": state}) for state in (False, True)] == [
-        False,
-        True,
-    ]
 
 
 def test_an_experimental_toggle_fails_the_day_after_it_expires() -> None:
@@ -175,6 +165,7 @@ def policy_agreement_problems(reg: ToggleRegistry, policies: Path) -> list[str]:
 
 
 def test_named_test_problems_finds_a_missing_file_and_a_missing_function(tmp_path: Path) -> None:
+    assert named_test_problems(registry(toggle("testkit")), WORKSPACE_ROOT) == []  # the testkit's id exists
     (tmp_path / "t").mkdir()
     (tmp_path / "t" / "test_x.py").write_text("def test_both_states():\n    pass\n", encoding="utf-8")
     good = toggle("fast", test="t/test_x.py::test_both_states")
