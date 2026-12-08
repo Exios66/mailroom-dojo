@@ -72,11 +72,13 @@ def test_anything_else_is_not_a_ratio_and_never_raises(text):
 
 
 def test_the_whole_not_a_ratio_table_parses_in_under_a_second():
-    """Regression guard: no input (a 10,000-digit string, an exponent of a billion) makes the parser slow."""
-    started = time.perf_counter()
+    """Regression guard: no input (a 10,000-digit string, an exponent of a billion) makes the parser slow.
+
+    Measured in this process's CPU time, so a loaded machine (``-n auto``) does not fail it."""
+    started = time.process_time()
     for text in NOT_RATIOS:
         parse_ratio(text)
-    assert time.perf_counter() - started < 1.0
+    assert time.process_time() - started < 1.0
 
 
 @pytest.mark.parametrize(
