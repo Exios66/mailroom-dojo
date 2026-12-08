@@ -601,7 +601,7 @@ price.
 
 | Claim | Test |
 |:---|:---|
-| A v2 sheet states its sources and an ISO date; a skipped model has a known reason and no price; v1 takes no v2 key; the cache-write rate is kept, never applied | `test_a_v2_sheet_states_its_sources_and_v1_stays_strict`, `test_a_v2_cache_write_rate_is_kept_but_not_applied` |
+| A v2 sheet states its sources and an ISO date (a real day); a skipped model has a known, non-blank id and reason and no price; v1 takes no v2 key; the cache-write rate and the catalog prices not applied are kept, never applied | `test_a_v2_sheet_states_its_sources_and_v1_stays_strict`, `test_a_v2_cache_write_rate_and_unapplied_prices_are_kept_but_not_applied` |
 | A Decisions API model (`billing: input_only`) is priced on input tokens alone and needs no output count; a chat model still needs both; an `input_only` model charging output, an unknown endpoint and a zero limit are refused | `test_a_decisions_model_is_priced_on_its_input_tokens_only`, `test_a_v2_sheet_states_its_sources_and_v1_stays_strict` |
 | The run layer prices a chat call on both counts and a Decisions call on its input alone, per run and per (agent, model), also when the decisions call records no output count | `test_run_layer.py::test_a_v2_sheet_prices_chat_calls_on_both_counts_and_decisions_calls_on_input_only` |
 | Broken profiles and profile folders are refused, naming the path; a key variable holds a name, never a key | `test_the_profile_loader_refuses_a_broken_profile`, `test_a_profile_folder_is_checked_whole` |

@@ -135,9 +135,17 @@ def test_a_v2_sheet_states_its_sources_and_v1_stays_strict(sheet, path):
     str(raised.value).encode("utf-8")
 
 
-def test_a_v2_cache_write_rate_is_kept_but_not_applied():
-    """The record has no cache-write count, so the rate is read but never changes a price."""
+def test_a_v2_cache_write_rate_and_unapplied_prices_are_kept_but_not_applied():
+    """The record has no cache-write count, so the rate is read but never changes a price; the
+    catalog prices the sheet does not apply (``not_applied``) are kept on the model's info for the
+    reader and the spend gate (D5 part 2a review), empty when the sheet lists none."""
     sheet = parse_price_sheet(_v2())
+    assert sheet.info[MODEL].not_applied == ()
+    tier = {"from_tokens_in": 0, "input": 1.0, "output": 2.0, "cache_write": 1.25}
+    listed = parse_price_sheet(
+        _v2(models={MODEL: {**V2_DETAILS, "not_applied": ["image", "web_search"], "tiers": [tier]}})
+    )
+    assert listed.info[MODEL].not_applied == ("image", "web_search")
     assert sheet.models[MODEL][0].cache_write == 1.25
     assert sheet.price(MODEL, 1000, 100, None) == (pytest.approx((1000 * 1.0 + 100 * 2.0) / 1e6), None)
     assert sheet.provenance()["schema"] == "mailroom.token-prices/v2"

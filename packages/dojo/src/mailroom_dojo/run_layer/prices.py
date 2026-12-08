@@ -178,6 +178,9 @@ class ModelInfo:
     max_completion_tokens: int | None
     source: str
     checked: str
+    #: Catalog prices that are not per token (web search, images, ...), kept for the reader and the
+    #: spend gate, never applied to a call; empty when the sheet lists none.
+    not_applied: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -362,6 +365,7 @@ def _info(model: str, spec: dict[str, Any], tiers: tuple[PriceTier, ...]) -> Mod
         max_completion_tokens=_optional_count(spec["max_completion_tokens"], f"{path}.max_completion_tokens"),
         source=_text(spec["source"], f"{path}.source"),
         checked=_text(spec["checked"], f"{path}.checked", date=True),
+        not_applied=tuple(spec.get("not_applied", [])),
     )
 
 

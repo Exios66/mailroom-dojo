@@ -30,7 +30,11 @@ The price sheets the cost layers read (issue #49, D5) and, later, the launcher's
   - `tiers` from the catalog's `pricing` and `pricing.overrides` (`min_prompt_tokens`), its
     `source` (which catalog) and `checked` date;
   - under `not_applied`, catalog prices that are not per token (web search, images, audio,
-    reasoning, per request, one-hour cache writes).
+    reasoning, per request, one-hour cache writes); the loader keeps them on the model's info
+    for the reader and the spend gate, and no call is priced with them;
+  - a catalog cache rate of `0` (`input_cache_read` or `input_cache_write`) is recorded as given,
+    as a `cached_input` or `cache_write` of 0: the script does not verify that the provider
+    really charges nothing for cached tokens, and a cached prompt token is then priced at 0.
 - **The skip rule** (one rule, `classify` in the script): a catalog model is priced when its
   prompt and completion prices are finite, neither negative, not both 0, and its overrides are
   prompt-size tiers only. Every other model is listed under the sheet's `skipped` with its
