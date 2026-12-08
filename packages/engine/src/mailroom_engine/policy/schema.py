@@ -43,9 +43,18 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
+from types import MappingProxyType
 from typing import Annotated, Any, Literal
 
-from pydantic import Field, PlainSerializer, PlainValidator, field_validator, model_validator
+from pydantic import (
+    Field,
+    PlainSerializer,
+    PlainValidator,
+    SerializerFunctionWrapHandler,
+    field_serializer,
+    field_validator,
+    model_validator,
+)
 
 from mailroom_common.config import ConfigModel
 from mailroom_engine.policy.conditions import Condition, condition_to_data, parse_condition
@@ -159,10 +168,10 @@ class Policy(ConfigModel):
     review_node: str | None = None
     nodes: tuple[str, ...] = Field(min_length=1)
     entry: Route
-    routes: dict[str, Route] = {}
-    edges: dict[str, str] = {}
-    budgets: dict[str, str] = {}
-    toggles: dict[str, bool] = {}
+    routes: Mapping[str, Route] = Field(default_factory=dict, validate_default=True)
+    edges: Mapping[str, str] = Field(default_factory=dict, validate_default=True)
+    budgets: Mapping[str, str] = Field(default_factory=dict, validate_default=True)
+    toggles: Mapping[str, bool] = Field(default_factory=dict, validate_default=True)
 
     @model_validator(mode="before")
     @classmethod
@@ -181,8 +190,19 @@ class Policy(ConfigModel):
 
     @field_validator("toggles")
     @classmethod
-    def _toggle_ids(cls, value: dict[str, bool]) -> dict[str, bool]:
+    def _toggle_ids(cls, value: Mapping[str, bool]) -> Mapping[str, bool]:
         for key in value:
             if not _TOKEN.fullmatch(key):
                 raise ValueError(f"[bad_toggle_id] toggle id {key[:40]!r} is not a snake_case token")
         return value
+
+    @field_validator("routes", "edges", "budgets", "toggles")
+    @classmethod
+    def _read_only(cls, value: Mapping[str, Any]) -> Mapping[str, Any]:
+        # A frozen model still holds mutable dicts; a read-only view keeps a validated policy
+        # from gaining a route, an edge, a budget or a toggle afterwards.
+        return MappingProxyType(dict(value))
+
+    @field_serializer("routes", "edges", "budgets", "toggles", mode="wrap")
+    def _plain(self, value: Mapping[str, Any], handler: SerializerFunctionWrapHandler) -> Any:
+        return handler(dict(value))  # pydantic serializes a dict, not a read-only view

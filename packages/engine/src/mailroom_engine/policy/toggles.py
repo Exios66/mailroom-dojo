@@ -38,8 +38,10 @@ function), not here: this module reads no source tree.
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from datetime import date
 from pathlib import Path
+from types import MappingProxyType
 from typing import Literal
 
 from pydantic import Field, field_validator, model_validator
@@ -59,7 +61,7 @@ __all__ = [
 #: The plan's starting caps (engine plan, guardrail G7 and open question 8): raising either
 #: needs an owner-approved ADR named in the file. A guard, not tuning: the tuned caps are the
 #: file's own ``max_experimental`` and ``max_per_node``.
-RATCHET_START = {"max_experimental": 6, "max_per_node": 3}
+RATCHET_START: Mapping[str, int] = MappingProxyType({"max_experimental": 6, "max_per_node": 3})
 
 _TOKEN = re.compile(r"[a-z0-9_]+")
 _INITIALS = re.compile(r"[A-Z]{2,4}")
@@ -181,7 +183,7 @@ def check_registry(registry: ToggleRegistry, clock: Clock) -> list[str]:
     raised = [key for key, start in RATCHET_START.items() if getattr(registry, key) > start]
     if raised and registry.caps_adr is None:
         problems.append(
-            f"G7: {', '.join(raised)} above the plan's start {RATCHET_START} needs caps_adr naming an "
+            f"G7: {', '.join(raised)} above the plan's start {dict(RATCHET_START)} needs caps_adr naming an "
             "owner-approved ADR"
         )
     return sorted(problems)

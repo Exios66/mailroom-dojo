@@ -9,6 +9,7 @@ the committed policies compile; the public surface has no rule-registration func
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import random
 import shutil
@@ -42,7 +43,7 @@ from mailroom_engine.policy import (
     load_policy,
 )
 from mailroom_engine.policy.conditions import HANDOFF_FIELDS, OPERATORS, Compare, FieldKind, parse_condition
-from mailroom_engine.policy.toggles import Toggle
+from mailroom_engine.policy.toggles import RATCHET_START, Toggle
 
 Mutation = Callable[[dict[str, Any]], None]
 
@@ -269,18 +270,34 @@ def test_a_real_oracle_cause_is_refused_against_the_workspace_context(tmp_path: 
 
 
 def test_the_catalogs_the_context_and_the_compiled_policy_are_read_only(tmp_path: Path) -> None:
-    """Nothing can add a field, an operator, a cause or a route after import or compile (G4)."""
+    """Nothing can add a field, an operator, a cause, a route or a cap after import or compile
+    (G4, G7); regression (E2 review): the policy behind a compiled one, a ``replace`` copy and
+    ``RATCHET_START`` were writable."""
     compiled = compile_policy(load_policy(write_policy(tmp_path, runnable_policy())), context())
+    copied = dataclasses.replace(compiled, edges={"archive": "END"}, routes=dict(compiled.routes))
     workspace = CompileContext.from_workspace(WORKSPACE_ROOT)
+    bare = runnable_policy()
+    del bare["budgets"], bare["toggles"]
+    defaults = load_policy(write_policy(tmp_path, bare))
+    assert compiled.policy is not None
     for mapping in (
         HANDOFF_FIELDS,
         OPERATORS,
+        RATCHET_START,
         context().causes,
         workspace.causes,
         compiled.routes,
         compiled.edges,
         compiled.budgets,
         compiled.toggles,
+        copied.routes,
+        copied.edges,
+        compiled.policy.routes,
+        compiled.policy.edges,
+        compiled.policy.budgets,
+        compiled.policy.toggles,
+        defaults.budgets,
+        defaults.toggles,
     ):
         with pytest.raises(TypeError):
             mapping["planted"] = True  # type: ignore[index]

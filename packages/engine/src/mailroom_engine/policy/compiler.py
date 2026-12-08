@@ -192,8 +192,10 @@ class RouteDecision:
 class CompiledPolicy:
     """A policy that compiled: its identity, its nodes and every edge, and nothing else.
 
-    Its mappings (``routes``, ``edges``, ``budgets``, ``toggles``) are read-only views, so a
-    compiled policy cannot gain a route or a rule after the compiler checked it (G4). For the
+    Its mappings (``routes``, ``edges``, ``budgets``, ``toggles``) are read-only views, made at
+    construction (a :func:`dataclasses.replace` copy included), so a compiled policy cannot gain a
+    route or a rule after the compiler checked it (G4); the :class:`Policy` it keeps holds
+    read-only views too. For the
     same reason it is not picklable: a worker in another process compiles the policy file again
     (cheap, and it re-runs every check) rather than receiving a pickled one.
     """
@@ -214,6 +216,8 @@ class CompiledPolicy:
     fields_read: frozenset[str] = field(init=False, compare=False, repr=False)
 
     def __post_init__(self) -> None:
+        for name in ("routes", "edges", "budgets", "toggles"):  # also for a dataclasses.replace copy
+            object.__setattr__(self, name, MappingProxyType(dict(getattr(self, name))))
         rules = [*self.entry.rules, *(rule for route in self.routes.values() for rule in route.rules)]
         read = frozenset(name for rule in rules for name in condition_fields(rule.when))
         object.__setattr__(self, "fields_read", read)
@@ -447,12 +451,12 @@ def compile_policy(policy: Policy, context: CompileContext, *, source: str = "<p
         policy_hash=config_hash(policy),
         nodes=tuple(policy.nodes),
         entry=_compiled_route(START, policy.entry),
-        routes=MappingProxyType(
-            {source_node: _compiled_route(source_node, route) for source_node, route in policy.routes.items()}
-        ),
-        edges=MappingProxyType(dict(policy.edges)),
-        budgets=MappingProxyType(dict(policy.budgets)),
-        toggles=MappingProxyType(dict(policy.toggles)),
+        routes={
+            source_node: _compiled_route(source_node, route) for source_node, route in policy.routes.items()
+        },
+        edges=policy.edges,
+        budgets=policy.budgets,
+        toggles=policy.toggles,
         review_node=policy.review_node,
         policy=policy,
     )
