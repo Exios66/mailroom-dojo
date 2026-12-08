@@ -3,7 +3,7 @@
 # covers it. Format: packages/dojo/src/mailroom_dojo/run_layer/evaluated_models.py; upkeep:
 # config/prices/README.md. A model is never dropped: one that leaves the catalog is flagged
 # not_in_catalog with its last known price. The status is checked against the sheet by the dojo
-# tests and against the live catalogs by build_price_sheet.py --check --roster.
+# tests and against saved catalogs by build_price_sheet.py --all --check --roster.
 schema: mailroom.evaluated-models/v1
 source: local-mailroom-sandbox config/ at efb11c55dea4
 checked: '2026-12-07'
