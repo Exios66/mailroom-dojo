@@ -1,0 +1,129 @@
+"""Issue #49 (D5): backend profiles, the deployment defaults and the committed price log agree.
+
+Profiles are built here from dicts, apart from the test of the committed ``config/backends/`` and
+``config/prices/`` files. No model call, no network, no real price.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+import yaml
+
+from dojo_testkit import REPOSITORY_ROOT
+from mailroom_common.errors import ConfigError
+from mailroom_dojo.run_layer import load_backend_profiles, load_price_sheet, parse_backend_profile
+
+
+def profile_raw(name: str) -> dict[str, Any]:
+    return {
+        "schema": "mailroom.backend-profile/v1",
+        "name": name,
+        "description": "synthetic",
+        "provider": name,
+        "base_url": None,
+        "base_url_env": None,
+        "api_key_env": "SYNTHETIC_KEY",
+        "default_model": None,
+        "judge_model": None,
+        "api_models": [],
+        "price_sheet": None,
+    }
+
+
+@pytest.mark.parametrize(
+    ("change", "path"),
+    [
+        ({"api_key_env": "sk-or-v1-0000"}, "api_key_env"),
+        ({"default_model": 7}, "default_model"),
+        ({"extra": 1}, "unknown keys"),
+        ({"sandbox_considered": ["a", "a"]}, "sandbox_considered"),
+    ],
+    ids=["key-value-not-name", "model-not-text", "unknown-key", "considered-twice"],
+)
+def test_the_profile_loader_refuses_a_broken_profile(change, path):
+    """A broken backend profile is refused, naming its path; a key variable holds a name, never a key."""
+    with pytest.raises(ConfigError, match=path):
+        parse_backend_profile({**profile_raw("p"), **change})
+
+
+def test_a_profile_folder_is_checked_whole(tmp_path):
+    """A profile named unlike its file and a default with no profile are refused."""
+
+    def write(name: str, data: Any) -> None:
+        (tmp_path / name).write_text(yaml.safe_dump(data), encoding="utf-8")
+
+    write("default.yaml", {"schema": "mailroom.backend-default/v1", "default": "a"})
+    write("a.yaml", profile_raw("a"))
+    assert load_backend_profiles(tmp_path).default == "a"
+    write("b.yaml", profile_raw("not-b"))
+    with pytest.raises(ConfigError, match="file name"):
+        load_backend_profiles(tmp_path)
+    write("b.yaml", profile_raw("b"))
+    write("default.yaml", {"schema": "mailroom.backend-default/v1", "default": "openrouter"})
+    with pytest.raises(ConfigError, match="names no profile"):
+        load_backend_profiles(tmp_path)
+
+
+def test_a_profile_may_leave_its_models_open_and_name_the_considered_ones():
+    """``api_models: null`` means any priced model; ``sandbox_considered`` is kept but never a limit."""
+    profile = parse_backend_profile({**profile_raw("p"), "api_models": None, "sandbox_considered": ["m"]})
+    assert (profile.api_models, profile.sandbox_considered) == (None, ("m",))
+
+
+@pytest.mark.parametrize(
+    ("change", "path"),
+    [
+        ({"endpoints": {"embeddings": {"path": "/x", "billing": "input_output"}}}, "endpoints"),
+        ({"endpoints": {"chat": {"path": "/x", "billing": "per_request"}}}, r"chat\.billing"),
+        (
+            {"role_models": {"reviewer": {"model": "m", "endpoint": "decisions", "source": "s"}}},
+            r"reviewer\.endpoint",
+        ),
+        (
+            {
+                "endpoints": {"chat": {"path": "/x", "billing": "input_output"}},
+                "role_models": {"default": {"model": "other", "endpoint": "chat", "source": "s"}},
+            },
+            r"default\.model",
+        ),
+    ],
+    ids=["unknown-endpoint", "unknown-billing", "role-on-undeclared-endpoint", "default-disagrees"],
+)
+def test_the_profile_loader_refuses_a_broken_deployment_default(change, path):
+    """Endpoints use the price sheet's vocabularies, a role routes only to a declared endpoint, and
+    the default and judge roles agree with ``default_model`` and ``judge_model``."""
+    with pytest.raises(ConfigError, match=path):
+        parse_backend_profile({**profile_raw("p"), **change})
+
+
+def test_the_committed_backends_and_newest_sheet_agree():
+    """OpenRouter is the default and may call any priced model, not only the sandbox's 16; the v2
+    sheet prices both catalogs with each price's source, the sandbox's 16 included; each role's
+    default model is priced on the endpoint the profile routes it to, billed as that endpoint bills."""
+    config = REPOSITORY_ROOT / "config"
+    backends = load_backend_profiles(config / "backends")
+    assert backends.default == "openrouter"
+    assert set(backends.profiles) == {"openrouter", "modal-vllm", "compose", "local"}
+    openrouter = backends.profiles["openrouter"]
+    sheet = load_price_sheet(config / "prices" / "token-prices.v2.yaml")
+    assert (sheet.version, sheet.schema, sheet.checked) == (2, "mailroom.token-prices/v2", "2026-12-07")
+    assert openrouter.api_models is None and len(openrouter.sandbox_considered) == 16
+    assert set(openrouter.sandbox_considered) < set(sheet.models) and len(sheet.models) > 400
+    assert {openrouter.default_model, "deepseek/deepseek-v4-flash"} <= set(sheet.models)
+    assert dict(sheet.skipped) and not set(dict(sheet.skipped)) & set(sheet.models)
+    assert {model for model, _, _ in sheet.model_sources} == set(sheet.models)
+    assert sheet.price(openrouter.default_model, 1000, 100, None)[0] == pytest.approx(
+        (1000 * 0.085 + 100 * 0.125) / 1_000_000
+    )
+    assert load_price_sheet(config / "prices" / "token-prices.v1.yaml").version == 1
+    assert {info.endpoint for info in sheet.info.values()} == {"chat", "decisions"}
+    assert set(openrouter.role_models) >= {"default", "judge", "decision_reviewer", "extraction_gate"}
+    for role in openrouter.role_models.values():
+        for model in (role.model, *role.candidates):
+            info = sheet.info[model]
+            assert (info.endpoint, info.billing) == (
+                role.endpoint,
+                openrouter.endpoints[role.endpoint].billing,
+            ), model

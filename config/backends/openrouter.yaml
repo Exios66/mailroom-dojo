@@ -58,9 +58,3 @@ role_models:
     source: config/autoresearch/levers.yaml extraction-gate-v1.3.0
     questions: extraction_gate_v1.3.0
 price_sheet: config/prices/token-prices.v2.yaml
-# The serving payload keys (config/contracts/serving-payload.v1.yaml) this backend reports.
-# A key not listed is not applicable here: the run layer reports its figure missing with
-# not_applicable_to_backend. A listed key a call lacks is not_reported_by_backend.
-reports:
-  call: [ttft_ms, generation_ms, billed_cost_usd, upstream_provider, finish_reason]
-  window: []

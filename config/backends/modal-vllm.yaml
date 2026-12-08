@@ -13,6 +13,3 @@ default_model: Qwen/Qwen3.5-9B
 judge_model: Qwen/Qwen3.5-9B
 api_models: [Qwen/Qwen3.5-9B]
 price_sheet: null
-reports:
-  call: [ttft_ms, generation_ms, queue_ms, finish_reason, cold_start]
-  window: [billed_window_seconds, busy_seconds, gpu_seconds, billed_usd, cold_start_seconds, gpu_type]

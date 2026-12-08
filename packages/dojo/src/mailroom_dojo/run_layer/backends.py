@@ -1,15 +1,13 @@
-"""Backend profiles: which serving figures each launch path reports, read from configuration.
+"""Backend profiles: each launch path's provider, models and deployment defaults, from configuration.
 
 Issue #49 (D5). A backend profile (``config/backends/<name>.yaml``) names a launch path's provider,
-base URL, the *name* of its key variable, its models and price sheet, and, under ``reports``, the
-serving payload keys (``config/contracts/serving-payload.v1.yaml``) its events carry. The run layer
-reads only ``name`` and ``reports``: a figure whose key a profile does not list is missing with
-``not_applicable_to_backend``; one it lists that a call lacks is ``not_reported_by_backend``.
+base URL, the *name* of its key variable, its models and price sheet. Nothing in the run layer
+reads a profile yet; the launcher and the price sheet script do.
 ``config/backends/default.yaml`` names the default backend (``openrouter``) for the launcher.
 ``endpoints`` and ``role_models`` are the deployment defaults the launcher reads: each role names
 its model and endpoint (a Decisions API role is billed on input tokens only), and ``default`` and
 ``judge`` must agree with ``default_model`` and ``judge_model``. The Dojo never falls back to the
-default backend: a run whose header names a backend with no profile is scored as "backend not stated".
+default backend: a run is scored by the backend label its header records.
 
 Format (unknown keys are refused, naming the path)::
 
@@ -30,9 +28,6 @@ Format (unknown keys are refused, naming the path)::
     role_models:                   # optional: the model each role runs by default, and where from
       decision_reviewer: {model: ..., endpoint: decisions, source: ..., candidates: [...]}
     price_sheet: config/prices/token-prices.v2.yaml   # or null
-    reports:
-      call: [ttft_ms, ...]         # payload keys of the contract's call entries
-      window: [...]                # payload keys of the contract's window entries
 """
 
 from __future__ import annotations
@@ -76,11 +71,9 @@ _KEYS = frozenset(
         "judge_model",
         "api_models",
         "price_sheet",
-        "reports",
     }
 )
 _OPTIONAL_KEYS = frozenset({"sandbox_considered", "endpoints", "role_models"})
-_REPORT_KINDS = ("call", "window")
 _ENDPOINT_KEYS = frozenset({"path", "billing"})
 _ROLE_KEYS = frozenset({"model", "endpoint", "source"})
 _ROLE_OPTIONAL_KEYS = frozenset({"candidates", "questions"})
@@ -112,14 +105,13 @@ class RoleModel:
 
 @dataclass(frozen=True)
 class BackendProfile:
-    """One backend's profile; the run layer reads ``name`` and ``reports`` (see the module doc)."""
+    """One backend's profile (see the module doc)."""
 
     name: str
     provider: str
     default_model: str | None
     #: None: any model the backend's price sheet prices (OpenRouter); else the closed list.
     api_models: tuple[str, ...] | None
-    reports: Mapping[str, frozenset[str]]
     content_hash: str
     #: Informational only: the models the sandbox evaluated on this backend; never a limit.
     sandbox_considered: tuple[str, ...] = ()
@@ -127,10 +119,6 @@ class BackendProfile:
     endpoints: Mapping[str, BackendEndpoint] = field(default_factory=lambda: MappingProxyType({}))
     #: The default model of each role; empty when not stated.
     role_models: Mapping[str, RoleModel] = field(default_factory=lambda: MappingProxyType({}))
-
-    def reports_key(self, section: str, key: str) -> bool:
-        """Whether this backend writes payload ``key`` on its ``call`` or ``window`` events."""
-        return key in self.reports.get(section, frozenset())
 
 
 def _text(raw: Mapping[str, Any], key: str, where: str, *, nullable: bool) -> str | None:
@@ -168,9 +156,6 @@ def parse_backend_profile(raw: Any, *, where: str = "<profile>") -> BackendProfi
             )
     for key in ("description", "base_url", "judge_model", "price_sheet"):
         _text(raw, key, where, nullable=key != "description")
-    reports = raw["reports"]
-    if not isinstance(reports, dict) or set(reports) != set(_REPORT_KINDS):
-        raise _fail(f"{where}.reports", f"must hold exactly {list(_REPORT_KINDS)}")
     name = _text(raw, "name", where, nullable=False)
     provider = _text(raw, "provider", where, nullable=False)
     assert name is not None and provider is not None  # not nullable
@@ -187,9 +172,6 @@ def parse_backend_profile(raw: Any, *, where: str = "<profile>") -> BackendProfi
         default_model=_text(raw, "default_model", where, nullable=True),
         api_models=None if raw["api_models"] is None else _names(raw["api_models"], f"{where}.api_models"),
         sandbox_considered=_names(raw.get("sandbox_considered", []), f"{where}.sandbox_considered"),
-        reports=MappingProxyType(
-            {kind: frozenset(_names(reports[kind], f"{where}.reports.{kind}")) for kind in _REPORT_KINDS}
-        ),
         content_hash=hash_obj(raw),
     )
 

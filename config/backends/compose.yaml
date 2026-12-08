@@ -13,6 +13,3 @@ default_model: null
 judge_model: null
 api_models: []
 price_sheet: null
-reports:
-  call: [queue_ms, finish_reason]
-  window: [busy_seconds]

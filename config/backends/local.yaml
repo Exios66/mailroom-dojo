@@ -13,6 +13,3 @@ default_model: qwen3:8b
 judge_model: qwen3:8b
 api_models: [qwen3:8b]
 price_sheet: null
-reports:
-  call: [ttft_ms, generation_ms, finish_reason]
-  window: []

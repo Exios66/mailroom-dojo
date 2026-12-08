@@ -92,7 +92,6 @@ def setup(
         "judge_model": None,
         "api_models": models,
         "price_sheet": None,
-        "reports": {"call": [], "window": []},
     }
     (tmp_path / "synthetic.yaml").write_text(yaml.safe_dump(profile), encoding="utf-8")
     return [
