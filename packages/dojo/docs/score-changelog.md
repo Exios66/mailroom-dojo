@@ -888,6 +888,13 @@ one reason token, not a zero and not a partial sum.
   `ok`, `no_extraction` or `unreadable`, and as a failure when it ended in an error or has no
   final event; documents on `run_doc_ids` (`_run`) are not documents. With no document it is
   missing (`no_document`).
+- **The two rates carry an exact interval.** The old figures were bare proportions. The run
+  layer attaches to `success_rate` (finished documents of n) and to every `error_rate` row (calls
+  not completed of n, per run and per (agent, model)) a two-sided 95% exact Clopper-Pearson
+  interval (`statistics.clopper_pearson_interval`, method `clopper_pearson_exact`), its bounds
+  rounded outward to 4 decimals so it contains the exact interval and the value. A proportion
+  with its n but no interval cannot say how far a small run's rate may be from the true one.
+  No other run-layer figure carries an interval in this chunk.
 - **Latency figures need a latency on every call.** The table says `e2e_p50` and `e2e_p95` are
   "None when no request has e2e", so the old figures were over the requests that had one. The
   run layer reports `e2e_latency_seconds` (mean), `e2e_p50`, `e2e_p95` and `tokens_per_second`

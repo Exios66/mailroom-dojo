@@ -29,6 +29,13 @@ interpolation between order statistics); ``tokens_per_second`` (the mean over ca
 ``ok``, ``no_extraction`` or ``unreadable`` outcome: the run finished them). ``cost_per_document``
 is every call's price (run-level calls included) over the run's documents.
 
+**Intervals.** The two proportions, ``success_rate`` (k finished documents of n) and every
+``error_rate`` row (k calls not completed of n, in each scope), carry a two-sided 95% exact
+Clopper-Pearson interval (:func:`~mailroom_dojo.statistics.clopper_pearson_interval`, method
+``clopper_pearson_exact``), its bounds rounded outward to 4 decimals (low down, high up), so the
+reported interval contains the exact one and the value. No other run-layer figure has one; a
+missing rate has none.
+
 **Missing, never zero.** A figure needs its input on every call it covers: when a backend did
 not report a field on any one call, the figure is ``Measure.missing`` with the reason
 ``not_reported_by_backend`` (or the price sheet's reason: ``no_price_for_model``,
@@ -65,9 +72,10 @@ from typing import Any
 
 from mailroom_common.hashing import canonical_json, hash_obj
 
-from ..measures import Measure, MetricTable, Subject
+from ..measures import ConfidenceInterval, Measure, MetricTable, Subject
 from ..runs.outcomes import LEGACY_SELECTORS, OutcomeSelectors, read_outcome
 from ..runs.record_reader import Event, SealedRun
+from ..statistics import clopper_pearson_interval, round_down, round_up
 from ..values.summation import compensated_sum
 from .calls import (
     COMPLETION_CLASSES,
@@ -113,6 +121,12 @@ MISSING_REASON_PRIORITY: tuple[str, ...] = (
     "zero_latency",
 )
 _OUT_OF_RANGE = "value_out_of_range"
+#: The proportions (a mean of 0 or 1 per item) that carry an exact interval, its level, method
+#: and the decimals its bounds are rounded outward to.
+_PROPORTIONS = frozenset({"error_rate", "success_rate"})
+_CI_LEVEL = 0.95
+_CI_METHOD = "clopper_pearson_exact"
+_CI_PLACES = 4
 
 #: One value per call (an exact int for a count), or None with the reason it has none.
 _Item = tuple[float | int | None, str | None]
@@ -311,6 +325,17 @@ def _figure(metric: str, items: list[_Item], how: str, subject: Subject, cost_ba
         label_status="none",
         method=metric,
         subject=subject,
+        ci=_interval(values) if metric in _PROPORTIONS else None,
+    )
+
+
+def _interval(values: list[float | int]) -> ConfidenceInterval:
+    """The exact two-sided interval of a proportion whose items are each 0 or 1, rounded outward."""
+    bounds = clopper_pearson_interval(round(sum(values)), len(values), confidence=_CI_LEVEL)
+    assert bounds is not None  # _figure builds a value only over at least one item
+    low, high = bounds
+    return ConfidenceInterval(
+        low=round_down(low, _CI_PLACES), high=round_up(high, _CI_PLACES), level=_CI_LEVEL, method=_CI_METHOD
     )
 
 

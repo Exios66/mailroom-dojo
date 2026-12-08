@@ -650,9 +650,11 @@ def test_a_figure_missing_for_several_reasons_names_one_by_fixed_priority():
 
 
 def test_a_run_with_no_document_says_so_in_one_token():
-    """Regression (D5 review): the reasons were prose; a run with no document gives ``no_document``."""
+    """Regression (D5 review): the reasons were prose; a run with no document gives ``no_document``.
+    A missing rate carries no interval (PR #119)."""
     card = memory_card([], document_ids=[])
     assert card.row("success_rate").measure.reason == "no_document"
+    assert card.row("success_rate").measure.ci is None and card.row("error_rate").measure.ci is None
     assert card.row("cost_per_document").measure.reason == "no_document"
 
 
@@ -753,3 +755,33 @@ def test_a_call_selector_token_that_is_not_utf8_is_refused_naming_its_field(fiel
     with pytest.raises(ValueError, match=f"CallSelectors.{field}") as raised:
         replace(DEFAULT_CALL_SELECTORS, **{field: (_SURROGATE,)})
     assert not isinstance(raised.value, UnicodeError)
+
+
+def _exact_interval(k: int, n: int) -> tuple[float, float]:
+    """The two-sided 95% Clopper-Pearson bounds from ``scipy.stats.beta``, the reference."""
+    from scipy.stats import beta
+
+    low = 0.0 if k == 0 else float(beta.ppf(0.025, k, n - k + 1))
+    high = 1.0 if k == n else float(beta.ppf(0.975, k + 1, n - k))
+    return low, high
+
+
+def test_success_and_error_rates_carry_an_exact_interval_that_holds_their_value(tmp_path):
+    """Regression (PR #119 bot review): the two proportion figures carried n but no interval. Each
+    now has a two-sided 95% Clopper-Pearson interval, rounded outward, around its value; the
+    per-group error rates too."""
+    card = card_for(tmp_path)
+    for row, (k, n) in (
+        (card.row("error_rate"), (1, 4)),
+        (card.row("success_rate"), (1, 2)),
+        (card.row("error_rate", "agent_model", agent="extractor", model=MODEL), (1, 2)),
+        (card.row("error_rate", "agent_model", agent="sorter", model=MODEL), (0, 2)),
+    ):
+        ci = row.measure.ci
+        assert ci is not None, row
+        low, high = _exact_interval(k, n)
+        assert (ci.level, ci.method) == (0.95, "clopper_pearson_exact")
+        assert ci.low <= low <= ci.low + 1e-4 and high - 1e-4 <= high <= ci.high <= high + 1e-4
+        assert ci.low <= row.measure.value <= ci.high
+    for metric in ("llm_call_count", "estimated_cost_usd", "e2e_latency_seconds", "cost_per_document"):
+        assert card.row(metric).measure.ci is None
