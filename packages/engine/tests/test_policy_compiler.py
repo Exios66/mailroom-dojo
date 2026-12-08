@@ -344,6 +344,21 @@ def test_toggle_refusals_need_the_registry(tmp_path: Path) -> None:
     }
 
 
+def test_an_entry_rule_reads_a_toggle_that_names_start(tmp_path: Path) -> None:
+    """Regression (PR #122 review): the entry route's source is ``START``; a toggle naming it is
+    accepted there, and one naming only real nodes is still refused with ``toggle_node``."""
+    data = runnable_policy()
+    data["toggles"] = {"fast": True}
+    data["entry"]["rules"][0]["when"] = {"toggle": "fast"}
+    compiled = compile_policy(
+        load_policy(write_policy(tmp_path, data)), context(toggle("fast", nodes=("START",)))
+    )
+    assert compiled.entry.source == "START"
+    assert _problems(tmp_path, data, context(toggle("fast", nodes=("sort",)))) == {
+        ("entry.rules.0.when", "toggle_node")
+    }
+
+
 def test_a_name_that_differs_from_the_file_stem_is_refused(tmp_path: Path) -> None:
     data = runnable_policy()
     path = write_policy(tmp_path, data)

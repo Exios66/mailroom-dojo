@@ -14,7 +14,8 @@ switches did::
         introduced: 2026-12-08
         expires: 2027-01-08      # an experimental toggle past this date fails the build
         state: experimental      # experimental | promoted
-        nodes: [classify]        # the policy nodes whose routes may read it (node names)
+        nodes: [classify]        # the policy nodes whose routes may read it (node names, or
+                                 # START for the entry route)
         test: packages/engine/tests/test_x.py::test_both_states   # runs both states
         description: one line
 
@@ -48,7 +49,7 @@ from pydantic import Field, field_validator, model_validator
 
 from mailroom_common.clock import Clock
 from mailroom_common.config import ConfigModel, load_config
-from mailroom_engine.policy.schema import NODE_NAME
+from mailroom_engine.policy.schema import NODE_NAME, START
 
 __all__ = [
     "RATCHET_START",
@@ -91,9 +92,9 @@ class Toggle(ConfigModel):
     @field_validator("nodes")
     @classmethod
     def _nodes(cls, value: tuple[str, ...]) -> tuple[str, ...]:
-        for node in value:
-            if not NODE_NAME.fullmatch(node):
-                raise ValueError(f"{node[:40]!r} is not a node name (a snake_case token)")
+        for node in value:  # START names the entry route, whose source it is (compiler)
+            if node != START and not NODE_NAME.fullmatch(node):
+                raise ValueError(f"{node[:40]!r} is not a node name (a snake_case token) or START")
         return value
 
     @field_validator("owner")
