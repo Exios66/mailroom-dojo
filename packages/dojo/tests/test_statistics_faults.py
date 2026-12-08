@@ -143,9 +143,10 @@ def test_cutoff_for_precision_is_not_quadratic():
     The scan per cutoff made about 200 million comparisons here (tens of seconds).
     """
     scores = [index / 20_000 for index in range(20_000)]
-    started = time.perf_counter()
+    # CPU time, not wall time: other processes sharing the machine (xdist workers) cannot fail it
+    started = time.process_time()
     result = cutoff_for_precision(scores, [False] * len(scores), 0.9)
-    assert time.perf_counter() - started < 2.0
+    assert time.process_time() - started < 2.0
     assert result.to_dict() == {"cutoff": None, "precision": None, "accept_rate": 0.0, "recall": 0.0}
 
 

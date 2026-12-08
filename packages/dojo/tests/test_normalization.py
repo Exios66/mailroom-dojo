@@ -277,13 +277,13 @@ from mailroom_dojo.normalization import money, text
 from mailroom_dojo.normalization.dates import parse_date_parts
 huge_words = "1 " + "word " * 40_000
 huge_digits = "1-" * 100_000
-started = time.perf_counter()
+started = time.process_time()  # CPU time: a busy machine cannot fail it
 for value in (huge_words, huge_digits, "August " * 30_000):
     parse_date_parts(value)
     score_date_field(value, "August 18, 2014")
     text.normalize_text(value)
     money.parse_money(value)
-print(time.perf_counter() - started)
+print(time.process_time() - started)
 """
 
 
