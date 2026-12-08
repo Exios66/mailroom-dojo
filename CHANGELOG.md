@@ -54,7 +54,7 @@ Every notable change to this workspace, newest first. The format follows
   clears it, a review rate at the ceiling is no breach, a short token is not searched inside a
   label); the work-time budgets read CPU time, so other processes' load no longer counts against
   them; two near-duplicate tests folded into tables. Scoring
-  code is unchanged. ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
+  code is unchanged. ([#120](https://github.com/Exios66/mailroom-dojo/pull/120))
 
 ## [0.1.0] - 2026-12-07
 
