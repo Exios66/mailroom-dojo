@@ -51,9 +51,7 @@ with GitHub's open list.
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| #120 | `claude/dojo-suite-review-2026-12-08` (base `develop`; this page's own edit, so no head) | The Dojo test-suite review of 2026-12-08: CPU-time work budgets, four mutation gaps closed, two folds, the log entry in `docs/test-suite-log.md` | The bots and the merge into `develop` |
-| #119 | `claude/dojo-d5-serving-cost` (base `develop`) | Dojo D5 part 1 (#49, tracker #52): the run layer, `score_run_layer` with one reader of model calls for every launch path, and the token price sheet in `config/prices/` | The one review and the owner's merge go-ahead |
-| #117 | `claude/vigilant-pascal-0ls6pq` (base `develop`; this page's own edit, so no head) | The v0.1.0 release records: wiki ingest at `47e5f17`, this page, the project memory, the release plan's outcome, and the documentation gaps the release's combined review found | The one review and the owner's merge go-ahead |
+| #122 | `claude/engine-e2-policy-compiler` (base `develop`; this page's own edit, so no head) | Engine step E2 (engine plan, section 3): the policy schema `mailroom.policy/v1`, the compiler, the condition evaluator, the toggle registry (`config/policies/toggles.yaml`, G5 to G7), `mailroom-engine graph` and `check`, and the `legacy` skeleton (`config/policies/legacy.yaml`) held equal to a capture of the vendored route table (pin provisional, open question 1) | The bots and the merge into `develop` |
 | #113 | `claude/project-thread-vw00az` (`dcff062`, draft, base `main`) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07) | Its owner thread; retarget to `develop` (feature PRs no longer merge into `main`) |
 | #101 | `claude/gold-gate-cells-sampler-packet` (`c0612e9`) | Dojo: prepare gold gate rounds (cells, the audit sample, the blind packet) | The owner's three sampler decisions and merge go-ahead |
 | #82 | `cursor/review-feedback-nits-f3a6` (`9dd545b`) | Governance: refuse an exact repeat in the review-feedback log | Its own description recommends closing it: `main` already holds the newer text; conflicts in 7 files |
@@ -82,7 +80,6 @@ are on `main`; 0027 (#104) and 0028 (#109) reached `main` in v0.1.0.
 
 | Branch (head) | What it holds | State |
 |:---|:---|:---|
-| `claude/engine-e2-policy-compiler` (local, base `develop` `d8eb304`) | Engine step E2 (engine plan, section 3): the policy schema `mailroom.policy/v1`, the compiler, the condition evaluator, the toggle registry (`config/policies/toggles.yaml`, G5 to G7), `mailroom-engine graph` and `check`, and the `legacy` skeleton (`config/policies/legacy.yaml`) held equal to a capture of the vendored route table (pin provisional, open question 1) | Not pushed; awaits the orchestrator's review and push |
 | `claude/affectionate-noether-h53ah7-thresholds` (`8d52d05`) | The first cut of threshold method task 1 | Superseded by #61, merged as `b325bb7` (inferred: #61 says it took this work over) |
 | `claude/project-thread-83eej0` (`0c8bcd2`) | The earlier core specialist prompts checkpoint, built on the superseded G2 branch | Conflicts widely with `main` (`git merge-tree` against `2b94334`: 72 conflicting files, mostly schema files); #32 (merged as `7b5cdef`, ADR-0018 accepted) says its generated set supersedes this branch, and the branch had commits at 05:18 UTC (its owner not asked) |
 | `claude/project-thread-kv1jgg` (`8a2a146`) | #92's branch (merged as `13ae222`, tree equal); #54 says L6 Part B (#91, the offline field risk study) restarts from `main` on it | Claimed on #54; no new commits yet |
