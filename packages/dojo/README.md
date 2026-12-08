@@ -88,6 +88,11 @@ write a scorer `(predicted, expected, rescue=None) -> float`, declare its name u
 `scorer_plugins:` in the profile, and pass it in code with
 `FieldScorerRegistry.for_profile(profile, {"vin": score_vin})`. A plug-in cannot replace
 a built-in type, and a plug-in passed in code that the profile does not declare is refused.
+Before a plug-in field is scored, with or without a prediction, `score_extraction` probes the
+plug-in with the `NO_PREDICTION` sentinel against the label: a plug-in that cannot read the label
+raises `UnscorableExpected`, and the field is listed in `unscorable_label_fields` instead of
+scored. Any other error the probe raises (a plug-in written for text) counts as "label readable",
+so the plug-in is then scored as before; the probe's score is discarded.
 A field of a closed type (`label`, `matching_right_period_ordinal`; `field_types.CLOSED_TYPES`)
 needs a `vocabulary`, no other field may have one, and scoring folds both sides onto it first.
 

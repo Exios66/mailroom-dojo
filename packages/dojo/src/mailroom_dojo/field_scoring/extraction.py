@@ -292,11 +292,13 @@ def _reads_label(registry: FieldScorerRegistry, field_type: str, expected: objec
     """Whether the field's scorer can read the label ``expected``, judged from the label alone.
 
     Only a plug-in may refuse a label (:class:`~.scorer_registry.UnscorableExpected`), so a
-    built-in or unregistered type reads every label. A plug-in is asked by scoring
+    built-in or unregistered type reads every label. A plug-in is probed by scoring
     :data:`~.scorer_registry.NO_PREDICTION` against the label (against each item, as text, as
     :func:`~.entity_lists.score_entity_list` reads them, for a list) and its score is discarded:
     the plug-in stays the only judge of what it can read, and the answer is the same whether a
-    prediction exists or not. A list with one unreadable item is unreadable as a whole.
+    prediction exists or not. A list with one unreadable item is unreadable as a whole. Any other
+    error the probe raises (a plug-in written for text, calling ``predicted.strip()``) reads as
+    "label readable", so such a plug-in is scored as before; the probe is the only call guarded so.
     """
     is_list = is_entity_list(field_type)
     scalar_type = element_type(field_type) if is_list else field_type
@@ -304,11 +306,13 @@ def _reads_label(registry: FieldScorerRegistry, field_type: str, expected: objec
         return True
     scorer = registry.scalar_scorer(scalar_type)
     labels = [str(item) for item in as_list(expected)] if is_list else [expected]
-    try:
-        for label in labels:
+    for label in labels:
+        try:
             scorer(NO_PREDICTION, label, None)
-    except UnscorableExpected:
-        return False
+        except UnscorableExpected:
+            return False
+        except Exception:  # noqa: BLE001 - a plug-in that cannot take the sentinel reads the label.
+            continue
     return True
 
 

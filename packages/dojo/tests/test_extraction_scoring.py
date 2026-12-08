@@ -906,3 +906,39 @@ def test_unscorable_label_fields_are_sorted_whatever_the_label_order():
     for expected in (labels, dict(reversed(labels.items()))):
         result = score_extraction(_merger_profile(), "merger_agreement", {}, expected, field_types=types)
         assert result.unscorable_label_fields == ("a_ratio", "b_ratio")
+
+
+@pytest.mark.parametrize("shape", ["scalar", "list_element"])
+def test_a_text_only_plugin_survives_the_label_probe(mailroom_profile, shape):
+    """Regression (Task 2 final review, finding 1): the label probe calls every plug-in with
+    ``NO_PREDICTION``; a plug-in written for text (``predicted.strip()``) raised AttributeError there
+    and crashed ``score_extraction``. Any error other than ``UnscorableExpected`` from the probe now
+    means "label readable", so the field is scored as before: 1.0 on a match, 0.0 when missing."""
+
+    def text_only(predicted, expected, rescue=None):
+        return float(predicted.strip() == expected.strip())
+
+    registry = FieldScorerRegistry.builtin().with_plugin("vin", text_only)
+    field_type = "vin" if shape == "scalar" else "entity_list:vin"
+
+    def shaped(value):
+        return value if shape == "scalar" else [value]
+
+    result = score_extraction(
+        mailroom_profile,
+        "audit",
+        {"vin": shaped(" 1HGCM82633A004352 ")},
+        {"vin": shaped("1HGCM82633A004352")},
+        field_types={"vin": field_type},
+        registry=registry,
+    )
+    assert result.field_scores == {"vin": 1.0} and result.unscorable_label_fields == ()
+    missing = score_extraction(
+        mailroom_profile,
+        "audit",
+        {},
+        {"vin": shaped("1HGCM82633A004352")},
+        field_types={"vin": field_type},
+        registry=registry,
+    )
+    assert missing.field_scores == {"vin": 0.0} and missing.unscorable_label_fields == ()
