@@ -9,7 +9,8 @@ its model and endpoint (a Decisions API role is billed on input tokens only), an
 ``judge`` must agree with ``default_model`` and ``judge_model``. The Dojo never falls back to the
 default backend: a run is scored by the backend label its header records.
 
-Format (unknown keys are refused, naming the path)::
+Format (unknown keys, and any value :func:`~.prices.unreadable` names, are refused with a
+``ConfigError`` naming the path)::
 
     schema: mailroom.backend-profile/v1
     name: openrouter               # the run header's backend label; the file is <name>.yaml
@@ -43,7 +44,7 @@ from mailroom_common.errors import ConfigError
 from mailroom_common.hashing import hash_obj
 from mailroom_common.yamlio import load_yaml
 
-from .prices import BILLINGS, ENDPOINTS
+from .prices import BILLINGS, ENDPOINTS, unreadable
 
 __all__ = [
     "BACKEND_DEFAULT_SCHEMA",
@@ -142,6 +143,9 @@ def parse_backend_profile(raw: Any, *, where: str = "<profile>") -> BackendProfi
     """Validate one parsed profile (see the module doc); ``ConfigError`` names the bad path."""
     if not isinstance(raw, dict):
         raise _fail(where, "must be a mapping")
+    problem = unreadable(raw)
+    if problem is not None:
+        raise _fail(f"{where}.{problem[0]}" if problem[0] else where, problem[1])
     unknown = sorted(set(raw) - _KEYS - _OPTIONAL_KEYS)
     missing = sorted(_KEYS - set(raw))
     if unknown or missing:
@@ -205,7 +209,7 @@ def _role_models(value: Any, endpoints: Mapping[str, BackendEndpoint], where: st
     for role, spec in value.items():
         at = f"{where}.{role}"
         spec = _exact(spec, _ROLE_KEYS, _ROLE_OPTIONAL_KEYS, at)
-        if spec["endpoint"] not in endpoints:
+        if not isinstance(spec["endpoint"], str) or spec["endpoint"] not in endpoints:
             raise _fail(f"{at}.endpoint", f"must name one of this profile's endpoints {sorted(endpoints)}")
         model, source = _text(spec, "model", at, nullable=False), _text(spec, "source", at, nullable=False)
         assert model is not None and source is not None  # not nullable

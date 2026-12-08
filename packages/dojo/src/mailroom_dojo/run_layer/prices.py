@@ -17,16 +17,18 @@ estimate, never compared with a billed or metered figure.
 instead (:data:`PRICE_REASONS`), so the cost layer reports the cost missing, never zero; a price
 too large for a float is ``price_out_of_range``, never inf.
 
-Format (unknown keys, keys that are not UTF-8 strings, blank model ids and whole numbers above 2**53
-are refused, naming the path). Schema ``v2`` (:data:`PRICE_SHEET_SCHEMA_V2`) adds where the prices
-come from: ``source`` and ``checked`` (an ISO date) on the sheet and on each model; per model its
-``endpoint`` (:data:`ENDPOINTS`), ``billing`` (:data:`BILLINGS`: an ``input_only`` model is priced
-on prompt tokens alone), ``canonical_slug`` (the dated snapshot), ``context_length`` and
-``max_completion_tokens`` (each may be null); an optional ``cache_write`` rate per tier, an optional
-``not_applied`` list per model (catalog prices that are not per token, such as web search or
-images), and an optional ``skipped`` mapping of catalog models it does not price, each with its
-reason (:data:`SKIP_REASONS`). The record carries no cache-write token count, so ``cache_write`` is
-kept for the reader and the spend gate but not applied: a cache write is priced as prompt input.
+Format (unknown keys, keys that are not strings, text that does not encode as UTF-8, blank model
+ids, whole numbers above 2**53 and numbers that are not finite are refused with a ``ConfigError``
+naming the path: :func:`unreadable`, which the backend profile and roster loaders share). Schema
+``v2`` (:data:`PRICE_SHEET_SCHEMA_V2`) adds where the prices come from: ``source`` and ``checked``
+(an ISO date) on the sheet and on each model; per model its ``endpoint`` (:data:`ENDPOINTS`),
+``billing`` (:data:`BILLINGS`: an ``input_only`` model is priced on prompt tokens alone),
+``canonical_slug`` (the dated snapshot), ``context_length`` and ``max_completion_tokens`` (each may
+be null); an optional ``cache_write`` rate per tier, an optional ``not_applied`` list per model
+(catalog prices that are not per token, such as web search or images), and an optional ``skipped``
+mapping of catalog models it does not price, each with its reason (:data:`SKIP_REASONS`). The record
+carries no cache-write token count, so ``cache_write`` is kept for the reader and the spend gate but
+not applied: a cache write is priced as prompt input.
 ``v1`` sheets load unchanged::
 
     schema: mailroom.token-prices/v1
@@ -248,20 +250,66 @@ def _rate(value: Any, path: str) -> float:
     return rate
 
 
-def _text_keys(mapping: dict[Any, Any], path: str) -> None:
-    """Refuse a key that is not a string, or a string that does not encode as UTF-8 (a lone surrogate)."""
-    for key in mapping:
-        if not isinstance(key, str):
-            raise _fail(path, f"every key must be a string, got {key!r}")
-        try:
-            key.encode("utf-8")
-        except UnicodeEncodeError:
-            raise _fail(path, f"key {key!r} does not encode as UTF-8") from None
-
-
 #: The largest whole number a sheet may hold (``version``, ``per_tokens``, ``from_tokens_in``):
 #: every one up to it is exact as a float, and none is too long to hash.
 _COUNT_MAX = 2**53
+
+
+def _utf8(text: str) -> bool:
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:  # a lone surrogate
+        return False
+    return True
+
+
+def unreadable(raw: Any) -> tuple[str, str] | None:
+    """The first value in a parsed config file that no loader can read, as ``(path, problem)``.
+
+    A mapping key that is not a string, a key or string that does not encode as UTF-8 (a lone
+    surrogate), a whole number above 2**53 (too long to show or hash), a number that is not
+    finite, or a value that is not plain YAML (mapping, list, text, number, bool or null). The
+    path is dotted from the root (``""``), with ``[i]`` for a list item. ``None`` when there is
+    none. The price sheet, backend profile and roster loaders refuse it with a ``ConfigError``
+    before anything compares, hashes or prints the value, so none escapes as a raw
+    ``TypeError``, ``UnicodeEncodeError``, ``OverflowError`` or ``ValueError``.
+    """
+    stack: list[tuple[Any, str]] = [(raw, "")]
+    while stack:
+        value, path = stack.pop()
+        if isinstance(value, dict):
+            children = []
+            for key, child in value.items():
+                if not isinstance(key, str):
+                    shown = (
+                        "a number too long to show"
+                        if isinstance(key, int) and abs(key) > _COUNT_MAX
+                        else repr(key)
+                    )
+                    return path, f"every key must be a string, got {shown}"
+                if not _utf8(key):
+                    return path, f"key {key!r} does not encode as UTF-8"
+                children.append((child, f"{path}.{key}" if path else key))
+            stack.extend(reversed(children))
+        elif isinstance(value, list):
+            stack.extend(reversed([(child, f"{path}[{index}]") for index, child in enumerate(value)]))
+        elif isinstance(value, str):
+            if not _utf8(value):
+                return path, "does not encode as UTF-8"
+        elif isinstance(value, bool) or value is None:
+            continue
+        elif isinstance(value, int):
+            if abs(value) > _COUNT_MAX:
+                return path, "a whole number above 2**53 is refused"
+        elif isinstance(value, float):
+            if not math.isfinite(value):
+                return path, f"must be a finite number, got {value!r}"
+        else:
+            return (
+                path,
+                f"must be plain YAML (mapping, list, text, number, bool or null), got {type(value).__name__}",
+            )
+    return None
 
 
 def _count(value: Any, path: str, *, minimum: int) -> int:
@@ -321,7 +369,6 @@ def _tiers(model: str, spec: Any, v2: bool = False) -> tuple[PriceTier, ...]:
         where = f"{path}.tiers[{index}]"
         if not isinstance(item, dict):
             raise _fail(where, "must be a mapping")
-        _text_keys(item, where)
         unknown = sorted(set(item) - tier_keys)
         missing = sorted({"from_tokens_in", "input", "output"} - set(item))
         if unknown or missing:
@@ -346,7 +393,9 @@ def parse_price_sheet(raw: Any) -> PriceSheet:
     """Validate a parsed price sheet (see the module doc); ``ConfigError`` names the bad path."""
     if not isinstance(raw, dict):
         raise _fail("<root>", "must be a mapping")
-    _text_keys(raw, "<root>")
+    problem = unreadable(raw)
+    if problem is not None:
+        raise _fail(problem[0] or "<root>", problem[1])
     if raw.get("schema") not in (PRICE_SHEET_SCHEMA, PRICE_SHEET_SCHEMA_V2):
         raise _fail(
             "schema",
@@ -364,7 +413,6 @@ def parse_price_sheet(raw: Any) -> PriceSheet:
     models = raw["models"]
     if not isinstance(models, dict):
         raise _fail("models", "must be a mapping of model id to tiers")
-    _text_keys(models, "models")
     if any(not model.strip() for model in models):
         # The run layer reads a blank recorded model as no model, so a blank id could price nothing.
         raise _fail("models", "a model id must not be blank")
@@ -374,7 +422,6 @@ def parse_price_sheet(raw: Any) -> PriceSheet:
     skipped = raw.get("skipped", {})
     if not isinstance(skipped, dict):
         raise _fail("skipped", "must be a mapping of model id to reason")
-    _text_keys(skipped, "skipped")
     for model, reason in skipped.items():
         if reason not in SKIP_REASONS:
             raise _fail(f"skipped.{model}", f"must be one of {list(SKIP_REASONS)}, got {reason!r}")

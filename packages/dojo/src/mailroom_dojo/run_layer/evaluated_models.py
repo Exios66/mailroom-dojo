@@ -10,7 +10,8 @@ ever recorded). A model is never dropped from the roster: one that leaves the ca
 ``packages/dojo/scripts/build_price_sheet.py --check --roster`` reports the same against the live
 catalogs.
 
-Format (unknown keys are refused, naming the path)::
+Format (unknown keys, and any value :func:`~.prices.unreadable` names, are refused with a
+``ConfigError`` naming the path)::
 
     schema: mailroom.evaluated-models/v1
     source: local-mailroom-sandbox at efb11c55dea4
@@ -42,7 +43,7 @@ from mailroom_common.errors import ConfigError
 from mailroom_common.hashing import hash_obj
 from mailroom_common.yamlio import load_yaml
 
-from .prices import ENDPOINTS, SKIP_REASONS, PriceSheet
+from .prices import ENDPOINTS, SKIP_REASONS, PriceSheet, unreadable
 
 __all__ = [
     "EVALUATED_MODELS_SCHEMA",
@@ -164,14 +165,12 @@ def _last_known(value: Any, path: str) -> LastKnownPrice | None:
     rates = []
     for key in ("input", "output"):
         rate = value[key]
-        if (
-            isinstance(rate, bool)
-            or not isinstance(rate, (int, float))
-            or not math.isfinite(rate)
-            or rate < 0
-        ):
+        if isinstance(rate, bool) or not isinstance(rate, (int, float)):
             raise _fail(f"{path}.{key}", f"must be a finite number >= 0, got {rate!r}")
-        rates.append(float(rate))
+        as_float = float(rate)  # never overflows: unreadable() refused whole numbers above 2**53
+        if not math.isfinite(as_float) or as_float < 0:
+            raise _fail(f"{path}.{key}", f"must be a finite number >= 0, got {rate!r}")
+        rates.append(as_float)
     return LastKnownPrice(
         input=rates[0],
         output=rates[1],
@@ -184,6 +183,8 @@ def _model(spec: Any, path: str) -> RosterModel:
     if not isinstance(spec, dict):
         raise _fail(path, "must be a mapping")
     status = spec.get("status")
+    if not isinstance(status, str):
+        raise _fail(f"{path}.status", f"must be one of {list(ROSTER_STATUSES)}, got {status!r}")
     extra = {"skipped": {"reason"}, "not_in_catalog": {"last_known"}}.get(status, set())
     if set(spec) != _MODEL_KEYS | extra:
         raise _fail(path, f"must hold exactly {sorted(_MODEL_KEYS | extra)} for status {status!r}")
@@ -214,7 +215,12 @@ def _model(spec: Any, path: str) -> RosterModel:
 
 def parse_evaluated_models(raw: Any) -> EvaluatedModels:
     """Validate a parsed roster (see the module doc); ``ConfigError`` names the bad path."""
-    if not isinstance(raw, dict) or set(raw) != _KEYS:
+    if not isinstance(raw, dict):
+        raise _fail("<root>", f"must hold exactly {sorted(_KEYS)}")
+    problem = unreadable(raw)
+    if problem is not None:
+        raise _fail(problem[0] or "<root>", problem[1])
+    if set(raw) != _KEYS:
         raise _fail("<root>", f"must hold exactly {sorted(_KEYS)}")
     if raw["schema"] != EVALUATED_MODELS_SCHEMA:
         raise _fail("schema", f"must be {EVALUATED_MODELS_SCHEMA!r}, got {raw['schema']!r}")

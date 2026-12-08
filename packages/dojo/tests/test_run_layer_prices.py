@@ -1,4 +1,5 @@
-"""Issue #49 (D5): the v2 price sheet, the one OpenRouter price log for chat and decision models.
+"""Issue #49 (D5): the v2 price sheet, the one OpenRouter price log for chat and decision models,
+and the one rule every run-layer config loader keeps: a malformed file fails with ``ConfigError``.
 
 Sheets are built here from dicts, apart from the test of the committed ``config/prices/`` files
 in ``test_run_layer_backends.py``. No model call, no network, no real price.
@@ -6,12 +7,15 @@ in ``test_run_layer_backends.py``. No model call, no network, no real price.
 
 from __future__ import annotations
 
+import datetime
 from typing import Any
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
 from mailroom_common.errors import ConfigError
-from mailroom_dojo.run_layer import parse_price_sheet
+from mailroom_dojo.run_layer import parse_backend_profile, parse_evaluated_models, parse_price_sheet
 
 MODEL = "synthetic/model-a"
 
@@ -98,6 +102,8 @@ def _v2(**change: Any) -> dict[str, Any]:
             ),
             "context_length",
         ),
+        (_v2(source="catalog \ud800"), "source: does not encode as UTF-8"),
+        (_v2(currency=10**5000), r"currency: .*2\*\*53"),
     ],
     ids=[
         "date",
@@ -109,14 +115,18 @@ def _v2(**change: Any) -> dict[str, Any]:
         "unknown-endpoint",
         "input-only-charging-output",
         "zero-context",
+        "surrogate-in-a-source",
+        "number-too-long-to-show",
     ],
 )
 def test_a_v2_sheet_states_its_sources_and_v1_stays_strict(sheet, path):
     """v2 needs a source and an ISO check date on the sheet and each model, a known endpoint and
     billing (an input-only model charges no output), positive limits, and a skipped model a known
-    reason and no price; v1 takes no v2 key."""
-    with pytest.raises(ConfigError, match=path):
+    reason and no price; v1 takes no v2 key. Regression (D5 part 2a review): a lone surrogate in a
+    value and a number too long to show escaped as a raw ``UnicodeEncodeError`` or ``ValueError``."""
+    with pytest.raises(ConfigError, match=path) as raised:
         parse_price_sheet(sheet)
+    str(raised.value).encode("utf-8")
 
 
 def test_a_v2_cache_write_rate_is_kept_but_not_applied():
@@ -147,3 +157,104 @@ def test_a_decisions_model_is_priced_on_its_input_tokens_only():
     assert sheet.price("synthetic/decider", 10_000, None, None) == (pytest.approx(10_000 * 0.1 / 1e6), None)
     assert sheet.price("synthetic/decider", None, 500, None) == (None, "not_reported_by_backend")
     assert sheet.price(MODEL, 10_000, None, None) == (None, "not_reported_by_backend")
+
+
+# --- every config loader of the run layer fails only with ConfigError (D5 part 2a review) -------
+
+#: Values a hand-edited or hostile YAML file can put anywhere: wrong types, a lone surrogate,
+#: numbers too large to show or to become a float, non-finite floats, a date, nested shapes.
+_HOSTILE: list[Any] = [
+    None, True, 0, -1, 10**400, -(10**400), float("nan"), float("inf"), "", " ", "\ud800",
+    "chat", ["chat"], [], {}, {1: "x"}, {"\ud800": 1}, datetime.date(2026, 12, 7),
+]  # fmt: skip
+_TIER = {"from_tokens_in": 0, "input": 0.1, "output": 0, "cached_input": 0.01, "cache_write": 0.2}
+_VALID: dict[str, Any] = {
+    "sheet": _v2(
+        models={MODEL: {**V2_DETAILS, "not_applied": ["web_search"], "tiers": [_TIER]}},
+        skipped={"synthetic/free": "free"},
+    ),
+    "profile": {
+        "schema": "mailroom.backend-profile/v1",
+        "name": "p",
+        "description": "synthetic",
+        "provider": "p",
+        "base_url": "https://example.invalid/api",
+        "base_url_env": "P_BASE_URL",
+        "api_key_env": "P_KEY",
+        "default_model": "m",
+        "judge_model": None,
+        "api_models": ["m"],
+        "sandbox_considered": ["m"],
+        "endpoints": {"chat": {"path": "/x", "billing": "input_output"}},
+        "role_models": {"default": {"model": "m", "endpoint": "chat", "source": "s", "candidates": ["n"]}},
+        "price_sheet": None,
+    },
+    "roster": {
+        "schema": "mailroom.evaluated-models/v1",
+        "source": "synthetic",
+        "checked": "2026-12-07",
+        "models": {
+            "s/gone": {
+                "endpoint": "chat",
+                "roles": ["api_model"],
+                "named_in": ["config/a.yaml"],
+                "named_in_count": 1,
+                "status": "not_in_catalog",
+                "last_known": {"input": 1, "output": 2.5, "source": "s", "checked": "2026-01-01"},
+            },
+            "s/free": {
+                "endpoint": "chat",
+                "roles": ["judge"],
+                "named_in": ["config/b.yaml"],
+                "named_in_count": 2,
+                "status": "skipped",
+                "reason": "free",
+            },
+        },
+    },
+}
+_PARSERS = {"sheet": parse_price_sheet, "profile": parse_backend_profile, "roster": parse_evaluated_models}
+
+
+def _slots(value: Any, path: tuple[Any, ...] = ()) -> list[tuple[Any, ...]]:
+    """Every path to a value (a mapping key or a list index) inside ``value``."""
+    found = []
+    children = (
+        value.items() if isinstance(value, dict) else enumerate(value) if isinstance(value, list) else ()
+    )
+    for key, child in children:
+        found.append((*path, key))
+        found.extend(_slots(child, (*path, key)))
+    return found
+
+
+def _changed(raw: Any, path: tuple[Any, ...], hostile: Any, rename: bool) -> Any:
+    """A deep copy of ``raw`` with the value at ``path`` replaced (or its key renamed) by ``hostile``."""
+    if not path:
+        return hostile
+    head, rest = path[0], path[1:]
+    if isinstance(raw, list):
+        return [
+            _changed(item, rest, hostile, rename) if index == head else item for index, item in enumerate(raw)
+        ]
+    if rename and not rest and isinstance(raw, dict) and not isinstance(hostile, (list, dict)):
+        return {(hostile if key == head else key): item for key, item in raw.items()}
+    return {key: _changed(item, rest, hostile, rename) if key == head else item for key, item in raw.items()}
+
+
+@pytest.mark.parametrize("kind", sorted(_VALID))
+@given(data=st.data())
+def test_a_config_loader_fails_only_with_a_config_error(kind, data):
+    """Property (regression, D5 part 2a review): whatever single value or key of a valid sheet,
+    profile or roster is replaced by a hostile one, its loader returns or raises ``ConfigError``
+    with a message that encodes as UTF-8; never a raw ``TypeError``, ``UnicodeEncodeError``,
+    ``OverflowError`` or ``ValueError``."""
+    raw = _VALID[kind]
+    _PARSERS[kind](raw)
+    path = data.draw(st.sampled_from(_slots(raw)), label="path")
+    hostile = data.draw(st.sampled_from(_HOSTILE), label="hostile")
+    changed = _changed(raw, path, hostile, data.draw(st.booleans(), label="rename"))
+    try:
+        _PARSERS[kind](changed)
+    except ConfigError as error:
+        str(error).encode("utf-8")

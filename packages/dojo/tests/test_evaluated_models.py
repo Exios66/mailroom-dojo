@@ -126,6 +126,16 @@ def test_a_roster_status_the_sheet_does_not_bear_out_is_reported(models, problem
         ({**entry(), "roles": ["oracle"]}, "roles"),
         ({**entry(), "named_in": []}, "named_in"),
         ({**entry(), "named_in_count": 0}, "named_in_count"),
+        ({**entry(), "status": ["priced"]}, "status"),
+        (
+            entry(
+                "not_in_catalog",
+                last_known={"input": 10**400, "output": 0, "source": "s", "checked": "2026-01-01"},
+            ),
+            r"last_known\.input",
+        ),
+        ({**entry(), "named_in": ["config/a\ud800.yaml"]}, r"named_in\[0\]: does not encode as UTF-8"),
+        ({**entry(), "named_in_count": 10**5000}, "named_in_count"),
     ],
     ids=[
         "unknown-status",
@@ -136,10 +146,34 @@ def test_a_roster_status_the_sheet_does_not_bear_out_is_reported(models, problem
         "unknown-role",
         "named-nowhere",
         "count-below-paths",
+        "list-for-status",
+        "last-price-too-big-for-a-float",
+        "surrogate-in-a-path",
+        "count-too-long-to-show",
     ],
 )
 def test_the_roster_loader_refuses_a_broken_entry(spec, path):
     """A roster entry with an unknown status, role or reason, a flagged model without its last known
-    price (null allowed), or a bad count is refused, naming its path."""
-    with pytest.raises(ConfigError, match=path):
+    price (null allowed), or a bad count is refused, naming its path; so is a list where a word
+    belongs, a lone surrogate and a number too large for a float or for a message (regression, D5
+    part 2a review: these escaped as a raw ``TypeError``, ``UnicodeEncodeError``,
+    ``OverflowError`` or ``ValueError``)."""
+    with pytest.raises(ConfigError, match=path) as raised:
         parse_evaluated_models(roster(**{"s/m": spec}))
+    str(raised.value).encode("utf-8")
+
+
+@pytest.mark.parametrize(
+    ("models", "message"),
+    [
+        ({1: entry(), "s/a": entry()}, "models: every key must be a string, got 1"),
+        ({"s/m\ud800": entry()}, "models: key .* does not encode as UTF-8"),
+    ],
+    ids=["mixed-ids", "surrogate-in-an-id"],
+)
+def test_the_roster_loader_refuses_an_unreadable_model_id(models, message):
+    """Regression (D5 part 2a review): a lone surrogate in a model id escaped as a raw
+    ``UnicodeEncodeError`` when the roster was hashed; ids that are not text are refused too."""
+    with pytest.raises(ConfigError, match=message) as raised:
+        parse_evaluated_models({**roster(), "models": models})
+    str(raised.value).encode("utf-8")

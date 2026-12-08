@@ -39,13 +39,44 @@ def profile_raw(name: str) -> dict[str, Any]:
         ({"default_model": 7}, "default_model"),
         ({"extra": 1}, "unknown keys"),
         ({"sandbox_considered": ["a", "a"]}, "sandbox_considered"),
+        ({1: "x", "zz": "y"}, "<profile>: every key must be a string, got 1"),
+        (
+            {
+                "endpoints": {"chat": {"path": "/x", "billing": "input_output"}},
+                "role_models": {"r": {"model": "m", "endpoint": ["chat"], "source": "s"}},
+            },
+            r"role_models\.r\.endpoint",
+        ),
+        ({"name": "p\ud800"}, r"<profile>\.name: does not encode as UTF-8"),
+        (
+            {
+                "endpoints": {"chat": {"path": "/x", "billing": "input_output"}},
+                "role_models": {"r\ud800": {"model": "m", "endpoint": "chat", "source": "s"}},
+            },
+            r"role_models: key .* does not encode as UTF-8",
+        ),
+        ({"description": 10**5000}, r"<profile>\.description: .*2\*\*53"),
     ],
-    ids=["key-value-not-name", "model-not-text", "unknown-key", "considered-twice"],
+    ids=[
+        "key-value-not-name",
+        "model-not-text",
+        "unknown-key",
+        "considered-twice",
+        "mixed-keys",
+        "list-for-role-endpoint",
+        "surrogate-in-name",
+        "surrogate-in-role-key",
+        "number-too-long-to-show",
+    ],
 )
 def test_the_profile_loader_refuses_a_broken_profile(change, path):
-    """A broken backend profile is refused, naming its path; a key variable holds a name, never a key."""
-    with pytest.raises(ConfigError, match=path):
+    """A broken backend profile is refused with a ``ConfigError`` naming its path, never a raw
+    ``TypeError``, ``UnicodeEncodeError`` or ``ValueError`` (regression, D5 part 2a review: mixed
+    keys, a list for a role's endpoint, a lone surrogate and a huge number escaped raw); a key
+    variable holds a name, never a key. The message itself encodes as UTF-8."""
+    with pytest.raises(ConfigError, match=path) as raised:
         parse_backend_profile({**profile_raw("p"), **change})
+    str(raised.value).encode("utf-8")
 
 
 def test_a_profile_folder_is_checked_whole(tmp_path):

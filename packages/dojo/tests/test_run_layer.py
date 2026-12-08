@@ -345,7 +345,7 @@ def _sheet(**change: Any) -> dict[str, Any]:
         (_sheet(models={1: SHEET["models"][MODEL], "a": SHEET["models"][MODEL]}), "models: .*1"),
         (_sheet(models={"\ud800": SHEET["models"][MODEL]}), "models: .*UTF-8"),
         ({**SHEET, 1: 1, "extra": 1}, "<root>: .*1"),
-        (_sheet(version=10**5000), "version: must be a whole number"),
+        (_sheet(version=10**5000), r"version: .*2\*\*53"),
         (_sheet(tiers=[{"from_tokens_in": 0, "input": 1, "output": 1, 7: 1, "z": 1}]), r"tiers\[0\]: .*7"),
         (_sheet(models={"": SHEET["models"][MODEL]}), "models: .*blank"),
         (_sheet(models={" ": SHEET["models"][MODEL]}), "models: .*blank"),
