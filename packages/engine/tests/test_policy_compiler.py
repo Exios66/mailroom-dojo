@@ -96,6 +96,11 @@ REFUSALS: list[tuple[str, Mutation, set[tuple[str, str]]]] = [
     ("duplicate_node", lambda d: d["nodes"].append("archive"), {("nodes.5", "duplicate_node")}),
     ("unknown_node", lambda d: d["edges"].update({"ghost": "END"}), {("edges.ghost", "unknown_node")}),
     ("unknown_review_node", _set("review_node", "ghost"), {("review_node", "unknown_node")}),
+    (
+        "unknown_route_source",
+        lambda d: d["routes"].update({"ghost": {"to": ["archive"], "default": {"to": "archive"}}}),
+        {("routes.ghost", "unknown_node")},
+    ),
     ("two_outgoing", lambda d: d["edges"].update({"judge": "archive"}), {("routes.judge", "two_outgoing")}),
     ("no_outgoing", lambda d: d["edges"].pop("archive"), {("nodes.4", "no_outgoing")}),
     (
@@ -108,6 +113,7 @@ REFUSALS: list[tuple[str, Mutation, set[tuple[str, str]]]] = [
         ),
         {("routes.judge.to.2", "unknown_target")},
     ),
+    ("unknown_edge_target", _set("edges/archive", "ghost"), {("edges.archive", "unknown_target")}),
     (
         "entry_to_end",
         _many(
@@ -170,6 +176,16 @@ REFUSALS: list[tuple[str, Mutation, set[tuple[str, str]]]] = [
     (
         "bad_operator",
         _set(_LEAF, {"field": "doc_class", "op": "<", "threshold": "fitted.route.archive_cutoff"}),
+        {(f"{_SORT_RULE}.when", "bad_operator")},
+    ),
+    (
+        "bad_operator_null_on_flag",
+        _set(_LEAF, {"field": "refused", "op": "is_null"}),
+        {(f"{_SORT_RULE}.when", "bad_operator")},
+    ),
+    (
+        "bad_operator_null_on_count",
+        _set(_LEAF, {"field": "attempt", "op": "not_null"}),
         {(f"{_SORT_RULE}.when", "bad_operator")},
     ),
     (
