@@ -649,7 +649,7 @@ def test_hostile_values_score_in_bounds_and_in_time(mailroom_profile, value):
         name: _sample(field_type) for name, field_type in mailroom_profile.field_types("contract").items()
     }
     predicted = {name: value for name in expected}
-    # CPU time, not wall time: other processes sharing the machine (xdist workers) cannot fail it
+    # CPU time, not wall time: other processes' work (xdist workers) does not count against it
     started = time.process_time()
     result = score_extraction(
         mailroom_profile, "contract", predicted, expected, doc_text="Acme on 08/18/2014"

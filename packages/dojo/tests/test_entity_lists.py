@@ -324,7 +324,7 @@ def test_ten_thousand_items_and_huge_strings_finish_in_time(mailroom_profile, el
     """Ten thousand predicted items against three expected, and a megabyte item, finish within the budget."""
     rng = random.Random(element_type)
     predicted = [f"Item {rng.randint(0, 10**6)} Holdings" for _ in range(10_000)]
-    # CPU time, not wall time: other processes sharing the machine (xdist workers) cannot fail it
+    # CPU time, not wall time: other processes' work (xdist workers) does not count against it
     started = time.process_time()
     result = score_entity_list(
         mailroom_profile, element_type, predicted, ["Item 5 Holdings", "Other", "2014-01-01"]

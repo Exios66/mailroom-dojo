@@ -143,7 +143,7 @@ def test_cutoff_for_precision_is_not_quadratic():
     The scan per cutoff made about 200 million comparisons here (tens of seconds).
     """
     scores = [index / 20_000 for index in range(20_000)]
-    # CPU time, not wall time: other processes sharing the machine (xdist workers) cannot fail it
+    # CPU time, not wall time: other processes' work (xdist workers) does not count against it
     started = time.process_time()
     result = cutoff_for_precision(scores, [False] * len(scores), 0.9)
     assert time.process_time() - started < 2.0

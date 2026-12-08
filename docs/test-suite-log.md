@@ -35,15 +35,16 @@ package, starting with `labels` (it grew most with #20 and has the G2 and contra
 
 ## 2026-12-08: dojo
 
-Trigger: the Dojo grew from 554 test functions (33 files) to 855 (45 files) since the baseline,
+Trigger: the Dojo grew from 554 test functions (33 `test_*.py` files) to 855 (42 such files) since the baseline,
 past the 20% trigger. Measured on commit `9ed41075` (branch `claude/dojo-suite-review-2026-12-08`
-from `develop` `9d0b19ae`; the commits after it change docs only). Machine: the cloud session's
+from `develop` `9d0b19ae`; this branch's own commits after it change docs only, and a later merge of
+`develop` adds the run layer and outcome tests, which this review did not measure). Machine: the cloud session's
 container, 4 CPUs shared with other threads' test runs (load average 3 to 10 during the runs), so
 wall times are upper bounds.
 
 | Measure | Command | Result |
 |:--|:--|:--|
-| Cases and functions | `pytest packages/dojo/tests --co -q`; `grep -c 'def test_'` | 2550 cases (2546 before this review), 854 functions in 45 files (855 before) |
+| Cases and functions | `pytest packages/dojo/tests --co -q`; `grep -c 'def test_'` | 2550 cases (2546 before this review), 854 functions in 42 `test_*.py` files (855 before) |
 | Serial wall time | `.venv/bin/python -m pytest packages/dojo/tests -q -p no:cacheprovider --durations=15` | `2549 passed, 1 skipped in 234.95s` (user 3m45s) |
 | Parallel wall time | the same with `-n auto`, run twice for order independence (`pytest-randomly` is not installed) | `2549 passed, 1 skipped in 119.43s`, then `in 80.23s` (user about 4m each) |
 | Skip | `-rs` | `test_golden_parity.py`: needs `OLD_DOJO_CHECKOUT` (as at the baseline) |
