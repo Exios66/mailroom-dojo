@@ -1,0 +1,15 @@
+# The token price sheet: what one model call costs, by the model id its model_call event records.
+# Read by mailroom_dojo.run_layer.load_price_sheet (issue #49, D5); format and pricing rule in
+# packages/dojo/src/mailroom_dojo/run_layer/prices.py and config/prices/README.md. Every figure
+# priced from this sheet has cost basis token_price_estimate and is never compared with a billed
+# or metered figure.
+#
+# No model is listed yet: no price has been checked against a provider's published sheet for
+# this repository, so none is written here. Until one is, every model's cost is reported missing
+# (no_price_for_model), never zero. Add a model as a new version of this file
+# (token-prices.v2.yaml), never by editing a released version in place.
+schema: mailroom.token-prices/v1
+version: 1
+currency: USD
+per_tokens: 1000000
+models: {}

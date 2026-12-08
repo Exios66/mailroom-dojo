@@ -81,7 +81,7 @@ from .scorecard import (
     ScoreRow,
 )
 
-__all__ = ["CLASS_LABEL_TIER", "RunPins", "SchemaProvider", "score_run"]
+__all__ = ["CLASS_LABEL_STATUS", "CLASS_LABEL_TIER", "RunPins", "SchemaProvider", "score_run"]
 
 #: Interim switch for the class-label tier, None by the owner's ruling of 2026-12-06 on #48: the
 #: classification rows stay missing (on both slices) until the labels package publishes a tier per
@@ -94,7 +94,12 @@ _OVERALL = "extraction_overall_score"
 _PER_FIELD = "per_field_scores"
 _CLASS_METRICS = ("accuracy", "f1_macro")
 #: The label status a class measure states for its tier (a silver class label has no one status word).
-_CLASS_STATUS = MappingProxyType({"gold": "gold", "ground_truth": "hub", "silver": "mixed"})
+#: Public: the outcome grading states the same status for a verdict that rests on the class label.
+CLASS_LABEL_STATUS: Mapping[str, str] = MappingProxyType(
+    {"gold": "gold", "ground_truth": "hub", "silver": "mixed"}
+)
+#: The earlier private name, kept as an alias.
+_CLASS_STATUS = CLASS_LABEL_STATUS
 _SCORED_BUCKETS = frozenset(DOCUMENT_BUCKETS[:4])
 
 
@@ -261,7 +266,7 @@ def _classification_rows(
                     value=value,
                     n=len(pairs),
                     cost_basis="none",
-                    label_status=_CLASS_STATUS[class_tier],
+                    label_status=CLASS_LABEL_STATUS[class_tier],
                     method=metric,
                     label_tiers=frozenset({class_tier}),
                     ci=_wilson(expected, predicted, label_set) if metric == "accuracy" else None,
