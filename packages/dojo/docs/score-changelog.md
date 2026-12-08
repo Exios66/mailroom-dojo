@@ -826,7 +826,12 @@ both are new and deterministic. What will move numbers once a field uses them:
   half-even to the decimal places the label was written with, it equals the label
   (`0.45123` against `0.4512` is 1.0; `0.4513` and `0.45` are 0.0); a fraction label
   compares as an exact rational (`0.75` against `3/4` is 1.0, `0.3333` against `1/3` is 0.0).
-  No partial credit. Only a whole decimal or fraction of at most 30 ASCII digits, with an
+  No partial credit. The tolerance follows the label as written: a whole-number label (no
+  decimal places, such as `1` or `1 share`) accepts any prediction within half a unit (`1.4`
+  against `1` is 1.0; `1.5` rounds half-even to 2 and is 0.0, `2.5` against `2` is 1.0), while
+  `1.0000` accepts only `0.99995` to `1.00005`. This is the design's rule (section 5a: round to
+  the label's places), kept on purpose; a label that means more precision than it shows must
+  be written with its places. Only a whole decimal or fraction of at most 30 ASCII digits, with an
   optional `share`, `shares` or `x`, is read; a range, a collar, a sign, an exponent, NaN or a
   zero denominator is not a ratio. A float is read through its `repr`, and a non-negative
   `int` (a JSON whole number) of at most 30 digits through `str`, so `2` scores 1.0 against

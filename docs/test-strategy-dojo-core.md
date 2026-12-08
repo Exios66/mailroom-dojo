@@ -544,7 +544,7 @@ documented tables rather than by a differential corpus.
 | Claim | Test |
 |:---|:---|
 | A ratio parses only as one decimal or fraction, never raising, never slow | `test_ratio_scorer.py`: the parse table (decimal, trailing zero, unit words in any case, fraction, float through `repr`, an int through `str`, at the 30-digit cap); the not-a-ratio table (range, collar, NaN, sNaN, Infinity, an exponent of a billion, 10,000 and 31 digits, a sign, a zero denominator, non-ASCII digits, an exponent float, both bools, an int of 31 digits, an int past `str`'s 4,300-digit limit, a negative int, None, a list) gives None, and the whole table parses in under a second |
-| A ratio matches only at the label's precision | `test_ratio_scorer.py`: the score table, half-even ties both ways, a fraction label exact; an unreadable label raises `UnscorableExpected` |
+| A ratio matches only at the label's precision | `test_ratio_scorer.py`: the score table, half-even ties both ways, a fraction label exact, a whole-number label's half-unit tolerance (`1.4` against `1` is 1, `1.5` is 0); an unreadable label raises `UnscorableExpected` |
 | The ordinal scorer credits step distance and nothing else | `test_ordinal_scorer.py`: the scale, exact terms and credits; every scale pair scores `credits[abs(i - j)]`; exact terms against themselves and every other term; unknown terms 0.0 even against themselves; a credit list that does not fit the scale is refused; the credits equal the registry entry |
 | Both are bundled, resolvable and never shadow a built-in | `test_scorer_registry.py`: `test_a_profile_naming_a_bundled_merger_plugin_resolves_it`, `test_no_bundled_plugin_shadows_a_builtin_type` |
 | Closed types need a vocabulary, others refuse one | `test_profile_loading.py`: `test_a_closed_plugin_type_takes_a_vocabulary` and the two failure cases above |
@@ -555,8 +555,8 @@ documented tables rather than by a differential corpus.
 Mutations, each restored (`-n 0`, the named file or `-k`), every one red: every ordinal miss
 scores 0 (the plan's mutation; 3 failed, the 0.667 case among them); an unknown term matches
 itself (3 failed); the credit-count check removed (1 failed); the credits changed from the
-registry's (4 failed); no rounding to the label's places (3 failed); half-up instead of
-half-even (1 failed); the 30-digit cap removed (1 failed); an int read with no digit bound
+registry's (4 failed); no rounding to the label's places (5 failed); half-up instead of
+half-even (2 failed); the 30-digit cap removed (1 failed); an int read with no digit bound
 before `str` (2 failed); a zero denominator accepted (2
 failed); unit words dropped (4 failed); an unreadable label scoring 0 instead of raising (1
 failed); the label judged only when a prediction exists, the old behaviour (3 failed) or only

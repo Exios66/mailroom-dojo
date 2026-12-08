@@ -92,6 +92,9 @@ def test_the_whole_not_a_ratio_table_parses_in_under_a_second():
         ("0.45125", "0.4512", 1.0),  # half-even: the tie goes to the even last digit
         ("0.45115", "0.4512", 1.0),  # and an odd last digit rounds up to it
         (0.4512, "0.4512 shares", 1.0),
+        ("1.4", "1", 1.0),  # a whole-number label (0 places) accepts anything that rounds to it
+        ("1.5", "1", 0.0),  # half-even: 1.5 rounds to 2
+        ("2.5", "2", 1.0),  # and 2.5 to 2
         (2, "2", 1.0),  # a JSON int prediction or label reads as its digits (finding 3)
         ("2 shares", 2, 1.0),
         (True, "1", 0.0),  # a bool is not a ratio
