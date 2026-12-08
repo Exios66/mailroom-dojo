@@ -4,8 +4,8 @@ The two documented orders: on ``arbiter`` HF-034's parking rule comes before HF-
 rule (finding F13), and on ``judge_verify`` HF-055's archive-minimum rule comes before HF-011's
 partial-verdict rule. Each is checked with a synthetic runnable policy of the same shape: the
 documented order gives the documented route, the reverse order a different one, so a policy
-that swapped them would be caught. Also: the default applies when no rule matches, and the
-router refuses a skeleton and a node with no conditional route.
+that swapped them would be caught. Also: the router reads the policy's own toggle states, the
+default applies when no rule matches, and the router refuses a skeleton and a node with no conditional route.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from typing import Any
 
 import pytest
 
-from engine_testkit import POLICIES, WORKSPACE_ROOT, context, runnable_policy, write_policy
+from engine_testkit import POLICIES, WORKSPACE_ROOT, context, runnable_policy, toggle, write_policy
 from mailroom_common.errors import ConfigError
 from mailroom_engine.policy import START, CompileContext, compile_policy, decide, load_policy
 from mailroom_engine.policy.conditions import HANDOFF_FIELDS
@@ -84,6 +84,18 @@ def test_the_documented_order_wins_and_the_reverse_routes_differently(
 ) -> None:
     assert _route(tmp_path, documented, **fields) == documented_target
     assert _route(tmp_path, list(reversed(documented)), **fields) != documented_target
+
+
+@pytest.mark.parametrize(("state", "target"), [(True, "archive"), (False, "review")], ids=["on", "off"])
+def test_decide_routes_by_the_policys_own_toggle_state(tmp_path: Path, state: bool, target: str) -> None:
+    """G5: ``decide`` reads the state the policy sets for a toggle, so on and off route apart."""
+    data = _policy_with([{"when": {"toggle": "fast_archive"}, "to": "archive"}])
+    data["toggles"] = {"fast_archive": state}
+    registered = context(toggle("fast_archive", nodes=("judge",)))
+    compiled = compile_policy(load_policy(write_policy(tmp_path, data)), registered)
+    handoff: dict[str, Any] = dict.fromkeys(HANDOFF_FIELDS)
+    handoff.update(attempt=0, refused=False)
+    assert decide(compiled, "judge", handoff, lambda _id: 0.8).target == target
 
 
 def test_the_default_applies_when_no_rule_matches_and_names_its_cause(tmp_path: Path) -> None:
