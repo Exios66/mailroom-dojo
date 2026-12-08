@@ -479,8 +479,7 @@ def _field(name: str, value: Any, path: str, context: _ProfileContext) -> FieldS
     if vocabulary is not None and field_type not in CLOSED_TYPES:
         raise ProfileError(
             _join(path, "vocabulary"),
-            f"only label fields and the other closed types ({', '.join(CLOSED_TYPES)}) fold labels; "
-            f"this field is {field_type!r}",
+            f"only closed types ({', '.join(CLOSED_TYPES)}) take a vocabulary; this field is {field_type!r}",
         )
     if coverage == "recall" and not is_entity_list(field_type) and section.has("coverage"):
         raise ProfileError(

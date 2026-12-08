@@ -336,7 +336,7 @@ FAILURES: list[tuple[str, Callable[[dict[str, Any]], None], str, str]] = [
         "vocabulary on a non-label field",
         lambda m: _insurance(m)["fields"].update(insurer={"type": "name", "vocabulary": {"tokens": ["a"]}}),
         f"{INSURANCE}.fields.insurer.vocabulary",
-        "only label fields",
+        "only closed types (label, matching_right_period_ordinal) take a vocabulary",
     ),
     (
         "vocabulary on a ratio field",
@@ -347,7 +347,7 @@ FAILURES: list[tuple[str, Callable[[dict[str, Any]], None], str, str]] = [
             ),
         ),
         f"{INSURANCE}.fields.payout_ratio.vocabulary",
-        "only label",
+        "only closed types (label, matching_right_period_ordinal) take a vocabulary",
     ),
     (
         "a ratio list",
