@@ -52,6 +52,7 @@ with GitHub's open list.
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
 | #119 | `claude/dojo-d5-serving-cost` (base `develop`) | Dojo D5 part 1 (#49, tracker #52): the run layer, `score_run_layer` with one reader of model calls for every launch path, and the token price sheet in `config/prices/` | The one review and the owner's merge go-ahead |
+| PR opening (no number yet) | `claude/dojo-d5-openrouter-prices` (stacked on #119's branch; head named when the PR opens) | Dojo D5 part 2a (#49, tracker #52): the OpenRouter price log (`config/prices/token-prices.v2.yaml`, chat and decision models, decisions priced on input only), the evaluated-model roster, the price sheet script with `--check` drift tracking, and the backend profiles in `config/backends/` with each role's default model | #119 merging, then the one review and the owner's merge go-ahead |
 | #117 | `claude/vigilant-pascal-0ls6pq` (base `develop`; this page's own edit, so no head) | The v0.1.0 release records: wiki ingest at `47e5f17`, this page, the project memory, the release plan's outcome, and the documentation gaps the release's combined review found | The one review and the owner's merge go-ahead |
 | #113 | `claude/project-thread-vw00az` (`dcff062`, draft, base `main`) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07) | Its owner thread; retarget to `develop` (feature PRs no longer merge into `main`) |
 | #101 | `claude/gold-gate-cells-sampler-packet` (`c0612e9`) | Dojo: prepare gold gate rounds (cells, the audit sample, the blind packet) | The owner's three sampler decisions and merge go-ahead |
@@ -97,6 +98,8 @@ generator makes one per config folder).
 - **#17:** one new source page for the gateway design.
 - **D5 part 1 (`claude/dojo-d5-serving-cost`):** the new config folder `config/prices/` gets a
   config page at the next ingest (the generator makes one per config folder).
+- **D5 part 2a (`claude/dojo-d5-openrouter-prices`):** the new config folder `config/backends/`
+  gets a config page at the next ingest.
 - **The others:** their new docs and package changes appear at the next ingest; no synthesis
   page names them yet.
 

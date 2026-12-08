@@ -194,6 +194,7 @@ mailroom-dojo/
 │   │       └── splits/        one folder per split (runbook-v2/ holds the assignments)
 │   ├── intake-classifier.yaml the offline intake classifier's settings and the cross-check's floor (issue #79)
 │   ├── docs-sync/             claims.json: facts more than one file states, each with its source (scripts/docs_sync.py)
+│   ├── backends/              one profile per launch path (OpenRouter, the default; Modal with vLLM; Compose; local) and default.yaml
 │   ├── contracts/stages/<lineage>/  what each pipeline stage must hand on (legacy/ for runs imported from the old stack)
 │   ├── release/               policy.json: when a release is suggested and which commit types bump what (ADR-0024)
 │   ├── review/                review-desk rules (default.yaml) and the reviewer roster (reviewers.yaml)

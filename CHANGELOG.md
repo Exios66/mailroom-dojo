@@ -37,6 +37,18 @@ Every notable change to this workspace, newest first. The format follows
   caller passes the classes. A field a backend does not report is missing with one reason,
   never zero or a partial sum, and a new backend label needs no code change.
   ([#119](https://github.com/Exios66/mailroom-dojo/pull/119))
+- **dojo, config:** One OpenRouter price log for the run layer (issue #49, D5 part 2a):
+  `config/prices/token-prices.v2.yaml` prices every chat and decision model in OpenRouter's two
+  catalogs with a token price (438 chat, 40 decision; free, per-request, router-priced and
+  time-of-day-priced models are listed as skipped with their reason), each with its endpoint,
+  billing (decision models are priced on input tokens only), dated snapshot slug, context and
+  output limits, source and date, written by a script from saved catalogs whose `--check`
+  reports price drift; a roster of the 59 models the sandbox evaluated or configured
+  (`config/prices/evaluated-models.yaml`), each priced, skipped with a reason or flagged as no
+  longer listed; and one backend profile per launch path in `config/backends/`, with OpenRouter
+  the default, its endpoints (chat and Decisions API) and each role's default model, so a run may
+  use any priced model, not only the sandbox's 16.
+  ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
 
 ### Changed
 

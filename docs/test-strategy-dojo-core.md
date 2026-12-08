@@ -590,6 +590,45 @@ not frozen; the price sheet provenance stored as a mapping proxy (does not pickl
 at least one test red. `test_no_global_state.py` allows the
 frozen `CallSelectors` at module level, as it allows `OutcomeSelectors`.
 
+## The run layer: the OpenRouter price log and backend profiles (issue #49, D5 part 2a)
+
+`test_run_layer_prices.py` builds v2 sheets from dicts; `test_run_layer_backends.py` builds
+profiles from dicts and checks the committed `config/backends/` and `config/prices/` files.
+`test_build_price_sheet_script.py` runs `scripts/build_price_sheet.py` on small synthetic chat
+and Decisions catalogs, a profile and a roster under `tmp_path`. `test_evaluated_models.py`
+checks the evaluated-model roster, synthetic and committed. No model call, no network, no real
+price.
+
+| Claim | Test |
+|:---|:---|
+| A v2 sheet states its sources and an ISO date; a skipped model has a known reason and no price; v1 takes no v2 key; the cache-write rate is kept, never applied | `test_a_v2_sheet_states_its_sources_and_v1_stays_strict`, `test_a_v2_cache_write_rate_is_kept_but_not_applied` |
+| A Decisions API model (`billing: input_only`) is priced on input tokens alone and needs no output count; a chat model still needs both; an `input_only` model charging output, an unknown endpoint and a zero limit are refused | `test_a_decisions_model_is_priced_on_its_input_tokens_only`, `test_a_v2_sheet_states_its_sources_and_v1_stays_strict` |
+| The run layer prices a chat call on both counts and a Decisions call on its input alone, per run and per (agent, model), also when the decisions call records no output count | `test_run_layer.py::test_a_v2_sheet_prices_chat_calls_on_both_counts_and_decisions_calls_on_input_only` |
+| Broken profiles and profile folders are refused, naming the path; a key variable holds a name, never a key | `test_the_profile_loader_refuses_a_broken_profile`, `test_a_profile_folder_is_checked_whole` |
+| A profile's endpoints use the sheet's vocabularies, a role routes only to a declared endpoint, `default` and `judge` agree with `default_model` and `judge_model` | `test_the_profile_loader_refuses_a_broken_deployment_default` |
+| The committed config agrees: OpenRouter is the default; its models are open (`api_models: null`), the sandbox's 16 are informational and priced, and the v2 sheet prices the whole catalog (over 400 models) with no model both priced and skipped; each committed role default and candidate is priced on its endpoint, billed as that endpoint bills | `test_the_committed_backends_and_newest_sheet_agree`, `test_a_profile_may_leave_its_models_open_and_name_the_considered_ones` |
+| Every evaluated or configured model in the committed roster is priced, skipped for the sheet's reason or flagged `not_in_catalog` (coverage), including each role default; each way a roster can disagree with a sheet is named; broken roster entries are refused | the three tests of `test_evaluated_models.py` |
+| The script reads both catalogs and turns per-token strings into exact per-million rates and overrides into tiers that inherit unstated rates, writes each model's endpoint, billing, slug and limits, refuses a model in both catalogs and an unpriced named model (a broken catalog price included), never overwrites and reports drift (a rate or a slug), exiting 1; with `--all` it prices every catalog model with a token price, skips the rest with their reason (free, per request, variable, time of day, unreadable), never writes an unsafe id, and `--check` names models added and removed and, with `--roster`, a roster model that left the catalog | the nine tests of `test_build_price_sheet_script.py` |
+
+Mutations on this branch, each restored (the five test files above run per mutation), 22 red:
+input-only billing ignored in `price()` (red in the card test too); an `input_only` model with an
+output rate accepted; a v2 date not checked; the cache-write rate applied; a model both priced
+and skipped accepted; an environment value accepted as a variable name; a profile's name not
+checked against its file; `api_models: null` refused; a `default` role disagreeing with
+`default_model` accepted; a role on an undeclared endpoint accepted; each of the three roster
+mismatches (priced but gone, wrong endpoint, flagged but listed) not found; an unknown roster
+role accepted; an override not inheriting rates; an existing sheet overwritten; the script
+billing decisions models `input_output`; a per-request price read as free; a model in both
+catalogs accepted; the drift exit code forced to 0; roster drift never found; slug, endpoint and
+limit drift ignored. Earlier mutations of the same script, recorded when it was first built
+(a free model priced at 0, time-of-day pricing not skipped, a negative price not read as
+variable, an unsafe id written, `--all` ignored, an added or removed model not reported, an
+unpriced model written), were each red then. One stays green: removing the script's own
+negative-rate check in `_per_million`, because a negative prompt or completion is classified
+`variable_price` first and any other negative rate is refused by the sheet validator the script
+runs before writing. (Charging an input-only model's output stayed green because such a model's
+output rate is 0 by validation; the dead branch was removed.)
+
 ## Running
 
 ```bash

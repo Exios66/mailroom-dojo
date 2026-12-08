@@ -901,3 +901,13 @@ one reason token, not a zero and not a partial sum.
 - **One reason per figure.** When the calls of a figure miss values for different reasons, the
   figure names one, the first present in `MISSING_REASON_PRIORITY` (`card.py`), never a joined
   list, so a reason is always one token a report can count.
+
+## Intended difference: a Decisions API call is priced on its input tokens only (#49)
+
+`estimated_cost_usd` for a model the v2 price sheet marks `billing: input_only` (every priced
+model of OpenRouter's Decisions API catalog, called through `/api/alpha/decisions`) is its prompt
+tokens times the input rate. Its output count is neither charged nor needed: a decisions call
+whose record lacks `tokens_out` is priced, where a chat call is missing with
+`not_reported_by_backend`. The sandbox's sheet already priced these models input only (output
+rate 0), so no number changes for a call that reports both counts; only the missing-output case
+does. A v1 sheet bills input and output as before.
