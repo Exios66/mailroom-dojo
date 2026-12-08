@@ -40,7 +40,7 @@ Every notable change to this workspace, newest first. The format follows
   decide, every plug-in is now probed with a `NO_PREDICTION` sentinel and may raise
   `UnscorableExpected` to mark its label unscorable (any other error means the label is
   readable). Closed-type fields fold onto their vocabulary before scoring. No existing field
-  changes type, so no current score moves. ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
+  changes type, so no current score moves. ([#123](https://github.com/Exios66/mailroom-dojo/pull/123))
 - **labels:** Two new label status words for labels derived from the MAUD and CUAD expert
   label sets: `transformed_exact` (ground truth, ranked just above the staged cut, its
   documented absences included) and `transformed_heuristic` (silver, ranked last), read from a
