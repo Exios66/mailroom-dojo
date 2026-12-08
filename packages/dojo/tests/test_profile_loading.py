@@ -350,6 +350,15 @@ FAILURES: list[tuple[str, Callable[[dict[str, Any]], None], str, str]] = [
         "only label",
     ),
     (
+        "a ratio list",
+        lambda m: (
+            m.update(scorer_plugins=["cms_doc_ref", "ratio"]),
+            _insurance(m)["fields"].update(payout_ratios="entity_list:ratio"),
+        ),
+        f"{INSURANCE}.fields.payout_ratios.type",
+        "'ratio' is a scalar-only type",
+    ),
+    (
         "ordinal field without vocabulary",
         lambda m: (
             m.update(scorer_plugins=["cms_doc_ref", "matching_right_period_ordinal"]),

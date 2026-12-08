@@ -861,16 +861,21 @@ def test_an_unscorable_label_is_unscored_even_with_no_prediction():
 
 @pytest.mark.parametrize("predicted", [None, [], ["0.4"]], ids=["missing", "empty list", "one item"])
 def test_a_list_with_one_unreadable_label_is_unscorable_whatever_the_prediction(predicted):
-    """A code-supplied plug-in that refuses a label, used as a list element type: one collar item
-    leaves the whole list unscorable, and a missing or empty prediction does not turn it into 0.0."""
+    """A code-supplied plug-in that refuses a label, used as a list element type (the loader refuses
+    ``entity_list:ratio`` in a profile): one collar item leaves the whole list unscorable, a missing
+    or empty prediction does not turn it into 0.0, and the list audit does not raise."""
     from mailroom_dojo.field_scoring.plugins.ratio import score_ratio
 
     result = score_extraction(
-        _merger_profile(),
+        _merger_profile(audit=True),
         "merger_agreement",
         {} if predicted is None else {"ratios": predicted},
-        {"ratios": ["0.4", "0.40 to 0.45"]},
+        {"ratios": ["0.40 to 0.45", "0.4"]},
         field_types={"ratios": "entity_list:ratio"},
         registry=FieldScorerRegistry.builtin().with_plugin("ratio", score_ratio),
+        doc_text="each share converts into cash",
     )
     assert result.unscorable_label_fields == ("ratios",) and result.field_scores == {}
+    # The audit beside it does not raise (pre-PR review finding 2): the readable item still matches.
+    if predicted:
+        assert result.entity_list_audit["ratios"]["matched_gt"] == 1

@@ -375,7 +375,8 @@ def test_an_enormous_integer_confidence_is_no_confidence_instead_of_a_crash():
 
 def test_audit_treats_unscorable_expected_as_unmatched(mailroom_profile):
     """MAUD and CUAD Task 2: an expected ratio the ``ratio`` scorer cannot read (a collar) does not
-    raise out of the audit; the prediction is unmatched and grounding in the document decides."""
+    raise out of the scalar or the list audit (regression, pre-PR review finding 2); it matches
+    nothing, and grounding in the document decides."""
     registry = FieldScorerRegistry.builtin().with_plugin("ratio", score_ratio)
     profile = mailroom_profile
     grounded = audit_scalar_field(
@@ -391,3 +392,9 @@ def test_audit_treats_unscorable_expected_as_unmatched(mailroom_profile):
         profile, "ratio", "0.4512", "0.40 to 0.45", "each share converts into cash", registry=registry
     )
     assert (invented["matched_gt"], invented["verified_in_doc"], invented["true_items"]) == (0, 0, 0)
+    # A list audit (a code-supplied list of ratios): the collar item matches nothing, the readable
+    # one still matches, and nothing raises.
+    listed = audit_list_field(
+        profile, "ratio", ["0.4", "0.5"], ["0.40 to 0.45", "0.4"], "no ratio here", registry=registry
+    )
+    assert (listed["matched_gt"], listed["verified_in_doc"], listed["true_items"]) == (1, 0, 1)

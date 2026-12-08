@@ -852,9 +852,12 @@ both are new and deterministic. What will move numbers once a field uses them:
   0.0: `score_extraction` asks a plug-in field's scorer about the label by scoring the
   `NO_PREDICTION` sentinel against it and keeps only whether it raised (the plug-in stays the
   only judge; built-in scorers are never asked, as they never raise). A list with one unreadable
-  item is unscorable as a whole.
-  `audit_scalar_field` treats such a label as unmatched, so grounding in the document text
-  alone decides whether the prediction is true.
+  item is unscorable as a whole, so the loader refuses a list of a scalar-only type
+  (`field_types.SCALAR_ONLY_TYPES`, today `ratio`): `entity_list:ratio` is not a profile type
+  (no planned field needs one). `audit_scalar_field` treats such a label as unmatched, so
+  grounding in the document text alone decides whether the prediction is true, and
+  `audit_list_field` treats such an expected item as matching nothing while the other items
+  still match.
 
 ## New (`score_run`: a whole sealed run from the record, #48, #106)
 

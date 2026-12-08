@@ -11,12 +11,14 @@ from mailroom_dojo.field_scoring.plugins.cms_identifiers import score_cms_doc_re
 from mailroom_dojo.field_scoring.plugins.ratio import score_ratio
 from mailroom_dojo.field_scoring.scorer_registry import (
     BUILTIN_SCORERS,
+    NO_PREDICTION,
     FieldScorerRegistry,
     UnknownFieldTypeError,
+    UnscorableExpected,
     heuristic_field_type,
 )
 from mailroom_dojo.profile import load_scoring_profile
-from mailroom_dojo.profile.field_types import BUILTIN_SCALAR_TYPES
+from mailroom_dojo.profile.field_types import BUILTIN_SCALAR_TYPES, SCALAR_ONLY_TYPES
 
 
 def _exact_text(predicted: object, expected: object, rescue=None) -> float:
@@ -168,3 +170,21 @@ def test_no_bundled_plugin_shadows_a_builtin_type():
     """A bundled plug-in name is never a built-in name, so declaring it cannot replace a built-in scorer."""
     assert set(BUNDLED_PLUGINS) >= {"cms_doc_ref", "ratio", "matching_right_period_ordinal"}
     assert not set(BUNDLED_PLUGINS) & set(BUILTIN_SCORERS)
+
+
+def test_the_scalar_only_types_are_the_bundled_plugins_that_refuse_a_label():
+    """Pre-PR review finding 2: the loader refuses a list of a type in ``SCALAR_ONLY_TYPES``; that
+    tuple names exactly the bundled plug-ins that raise ``UnscorableExpected`` on some label, so a
+    new refusing plug-in cannot slip into a list unnoticed."""
+    labels = ["0.40 to 0.45", "", "text", "none", "continuous", "5_business_days", "0.4", None, 7, [1]]
+
+    def refuses_some_label(scorer):
+        for label in labels:
+            try:
+                scorer(NO_PREDICTION, label, None)
+            except UnscorableExpected:
+                return True
+        return False
+
+    refusing = {name for name, scorer in BUNDLED_PLUGINS.items() if refuses_some_label(scorer)}
+    assert refusing == set(SCALAR_ONLY_TYPES) == {"ratio"}

@@ -13,6 +13,7 @@ __all__ = [
     "CLOSED_TYPES",
     "DEFAULT_ELEMENT_TYPE",
     "ENTITY_LIST_PREFIX",
+    "SCALAR_ONLY_TYPES",
     "element_type",
     "is_entity_list",
 ]
@@ -31,6 +32,11 @@ BUILTIN_SCALAR_TYPES: tuple[str, ...] = (
 #: Scalar types whose values come from a closed vocabulary: a field of one of these types needs a
 #: ``vocabulary``, no other field may have one, and scoring folds both sides onto it first.
 CLOSED_TYPES: tuple[str, ...] = ("label", "matching_right_period_ordinal")
+
+#: Plug-in types whose scorer can refuse a label (``UnscorableExpected``): a field of one of these
+#: types is a scalar, never an ``entity_list`` element, since one unreadable item (a ratio collar)
+#: would leave a whole list unscored. A test holds this equal to the bundled plug-ins that refuse.
+SCALAR_ONLY_TYPES: tuple[str, ...] = ("ratio",)
 
 #: The list type name; ``entity_list:<scalar type>`` names the element type.
 ENTITY_LIST_PREFIX = "entity_list"

@@ -101,7 +101,9 @@ def audit_list_field(
     """Audit every predicted item of one list field.
 
     An item is true when it matches any expected item or is grounded in
-    ``doc_text`` (at ``token_coverage``, default ``profile.audit.token_coverage``).
+    ``doc_text`` (at ``token_coverage``, default ``profile.audit.token_coverage``). An expected
+    item the element scorer cannot read (:class:`~.scorer_registry.UnscorableExpected`, such as a
+    ratio collar) matches nothing; the other items still match.
     ``verified_precision`` and ``hallucination_rate`` are rounded to four places.
     An empty prediction gives the empty audit with ``doc_verification`` False.
     """
@@ -117,13 +119,20 @@ def audit_list_field(
     document_tokens = containment_tokens(str(doc_text or ""))
     coverage = profile.audit.token_coverage if token_coverage is None else token_coverage
 
+    def matches(item: str, expected: str) -> bool:
+        """True when ``item`` matches ``expected``; an expected item the scorer cannot read matches
+        nothing."""
+        try:
+            similarity = element_similarity(
+                profile, element_type, item, expected, scorer=scorer, rescue=rescue
+            )
+        except UnscorableExpected:
+            return False
+        return similarity >= match_threshold
+
     matched_gt = verified = true_items = 0
     for item in predicted_texts:
-        hit = any(
-            element_similarity(profile, element_type, item, expected, scorer=scorer, rescue=rescue)
-            >= match_threshold
-            for expected in expected_texts
-        )
+        hit = any(matches(item, expected) for expected in expected_texts)
         grounded = _covered(containment_tokens(item), document_tokens, coverage)
         matched_gt += hit
         verified += grounded

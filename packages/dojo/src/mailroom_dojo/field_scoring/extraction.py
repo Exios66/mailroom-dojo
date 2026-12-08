@@ -216,7 +216,11 @@ def score_field(
     """Score one field: a float for a scalar type, an :class:`EntityListScore` for an entity list.
 
     An unregistered type raises :class:`UnknownFieldTypeError` unless
-    ``unknown_type_as`` names a registered type to score it as.
+    ``unknown_type_as`` names a registered type to score it as. A plug-in that cannot read
+    ``expected`` raises :class:`~.scorer_registry.UnscorableExpected` out of this call (for a
+    list, when it cannot read any one expected item); :func:`score_extraction` checks for that
+    first and lists the field as unscorable. A profile cannot type a list of a scalar-only type
+    (``entity_list:ratio``); a caller's own registry and field types can.
     """
     registry = registry if registry is not None else FieldScorerRegistry.for_profile(profile)
     if is_entity_list(field_type):
@@ -351,7 +355,10 @@ def score_extraction(
     ``unscorable_label_fields`` and left out of ``field_scores`` and the mean, whether or not a
     prediction exists: a plug-in field's label is checked before the missing-prediction rule
     (the plug-in is asked with :data:`~.scorer_registry.NO_PREDICTION`). An entity list with
-    one unreadable expected item is unscorable as a whole.
+    one unreadable expected item is unscorable as a whole; a profile never makes one, since the
+    loader refuses a list of a scalar-only type (``entity_list:ratio``), so only a caller's own
+    registry and ``field_types`` can. The audit reads an unreadable label, or list item, as
+    matching nothing.
 
     **Row variants** (``apply_variants=True``, for expected values that are ground
     truth; see :mod:`.row_variants`). Documented-absent fields score 1.0 when the

@@ -35,6 +35,7 @@ from .field_types import (
     BUILTIN_SCALAR_TYPES,
     CLOSED_TYPES,
     ENTITY_LIST_PREFIX,
+    SCALAR_ONLY_TYPES,
     element_type,
     is_entity_list,
 )
@@ -310,7 +311,8 @@ def _string_map(
 
 
 def _field_type_reader(scalar_types: tuple[str, ...]) -> Callable[[Any, str], str]:
-    """A reader for a field type registered among ``scalar_types`` (or an entity list of one)."""
+    """A reader for a field type registered among ``scalar_types`` (or an entity list of one that is
+    not in ``SCALAR_ONLY_TYPES``)."""
 
     def read(value: Any, path: str) -> str:
         """Return the field type when it is registered."""
@@ -319,6 +321,12 @@ def _field_type_reader(scalar_types: tuple[str, ...]) -> Callable[[Any, str], st
             return text
         if is_entity_list(text):
             element = element_type(text)
+            if element in SCALAR_ONLY_TYPES:
+                raise ProfileError(
+                    path,
+                    f"{element!r} is a scalar-only type: its scorer can refuse a label, and one "
+                    f"unreadable item would leave a whole {text!r} unscored",
+                )
             if element in scalar_types:
                 return text
             raise ProfileError(
