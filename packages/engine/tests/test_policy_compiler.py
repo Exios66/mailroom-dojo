@@ -20,7 +20,15 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
 import mailroom_engine
-from engine_testkit import POLICIES, WORKSPACE_ROOT, context, runnable_policy, toggle, write_policy
+from engine_testkit import (
+    POLICIES,
+    WORKSPACE_ROOT,
+    context,
+    runnable_policy,
+    toggle,
+    workspace_policy,
+    write_policy,
+)
 from mailroom_common.errors import ConfigError
 from mailroom_engine.policy import CompileContext, PolicyError, compile_policy, load_policy
 from mailroom_engine.policy.conditions import HANDOFF_FIELDS, FieldKind
@@ -221,6 +229,16 @@ def test_each_compile_time_refusal_names_its_path_and_token(
     data = runnable_policy()
     mutation(data)
     assert _problems(tmp_path, data) == expected
+
+
+def test_a_real_oracle_cause_is_refused_against_the_workspace_context(tmp_path: Path) -> None:
+    """``oracle_cause`` from the installed dictionaries, not the testkit's synthetic causes:
+    ``class_miss`` belongs to a family whose ``production_route`` is false, so a route may not
+    park on it."""
+    data = workspace_policy()
+    data["routes"]["judge"]["default"]["cause"] = "class_miss"
+    workspace = CompileContext.from_workspace(WORKSPACE_ROOT)
+    assert _problems(tmp_path, data, workspace) == {("routes.judge.default.cause", "oracle_cause")}
 
 
 def test_toggle_refusals_need_the_registry(tmp_path: Path) -> None:

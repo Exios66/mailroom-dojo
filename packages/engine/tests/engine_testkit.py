@@ -151,6 +151,16 @@ _RUNNABLE: dict[str, Any] = {
 }
 
 
+def workspace_policy() -> dict[str, Any]:
+    """The sample policy with its synthetic threshold ids swapped for ids the committed registry
+    holds, so it compiles against ``CompileContext.from_workspace``."""
+    text = json.dumps(runnable_policy())
+    for synthetic in ("policy.retry.extract", "policy.governor.calls"):
+        text = text.replace(synthetic, "policy.judge_band_class_pool")
+    data: dict[str, Any] = json.loads(text)
+    return data
+
+
 def write_policy(directory: Path, data: dict[str, Any], *, fmt: str = "yaml") -> Path:
     """Write ``data`` as ``<name>.<fmt>`` under ``directory`` and return the path."""
     path = directory / f"{data.get('name', 'unnamed')}.{fmt}"
