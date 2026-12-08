@@ -738,7 +738,7 @@ def test_a_closed_plugin_type_takes_a_vocabulary():
         "4_business_days",
         "5_business_days",
         "continuous",
-        "none",
+        "no_matching_right",
     ]
     _insurance(mapping)["fields"]["review_period"] = {
         "type": "matching_right_period_ordinal",

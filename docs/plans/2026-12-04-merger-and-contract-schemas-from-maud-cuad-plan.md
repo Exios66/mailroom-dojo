@@ -514,7 +514,9 @@ another thread owns this change, build on it instead.
   transformed labels never do.
 - `MATCHING_RIGHT_PERIOD_SCALE` is the tuple of the four scale keys in order (`le_2_business_days`,
   `3_business_days`, `4_business_days`, `5_business_days`);
-  `MATCHING_RIGHT_PERIOD_EXACT_TERMS = ("continuous", "none")`;
+  `MATCHING_RIGHT_PERIOD_EXACT_TERMS = ("continuous", "no_matching_right")` (written `none` until
+  the owner ruling of 2026-12-08 renamed it: `none` is a null word, so its label would be skipped
+  as empty);
   `MATCHING_RIGHT_PERIOD_CREDITS = (1.0, 0.667, 0.333, 0.0)` (the design's 1 - d/3, rounded to three
   places as urgency's contract credits are; Task 9's contract holds the same list and a test ties
   them); `make_ordinal_scorer(scale: Sequence[str], exact_terms: Sequence[str], credits:
@@ -536,7 +538,7 @@ another thread owns this change, build on it instead.
   `score_ratio("0.4", "0.40 to 0.45")` raises `UnscorableExpected`. Ordinal: equal scale keys ->
   1.0; `4_business_days` against `5_business_days` -> 0.667; `le_2_business_days`
   against `5_business_days` -> 0.0; `continuous` against `continuous` -> 1.0 and against any scale
-  key -> 0.0; `none` likewise; an unknown term -> 0.0, even against itself. Registry: a profile
+  key -> 0.0; `no_matching_right` likewise; an unknown term -> 0.0, even against itself. Registry: a profile
   naming either plug-in in `scorer_plugins` resolves it; neither shadows a built-in. Loading: a
   vocabulary on a `matching_right_period_ordinal` field loads, one on a `ratio` field is refused.
   Extraction: an unparsable expected ratio is in `unscored_fields`, not in `field_scores`.
@@ -556,7 +558,7 @@ another thread owns this change, build on it instead.
 **Files:**
 - Create in `packages/dictionaries/src/mailroom_dictionaries/data/`: `clause_presence.yaml`,
   `matching_right_period.yaml` (ordered: the four scale keys in scale order, then `continuous`,
-  `none`), `no_shop_standard.yaml`, `fiduciary_out_standard.yaml`, and the candidates'
+  `no_matching_right`), `no_shop_standard.yaml`, `fiduciary_out_standard.yaml`, and the candidates'
   (`superior_offer_threshold`, `antitrust_efforts_standard`, `knowledge_standard`,
   `ordinary_course_efforts`); modify `field_types.yaml` (`ratio`, `matching_right_period_ordinal` as
   plug-in entries, like `cms_doc_ref`), `glossary.yaml` (the "Field type" entry lists both); refresh
@@ -981,7 +983,7 @@ put a field in a schema, Task 10's selection and the owner do), `contract.govern
 theirs). `test_every_transformed_field_has_a_contract` in `test_contracts.py` reads both rule
 files by path and fails on any field without a contract.
 `matching_right_period` carries a `scale` (the four business-day keys, lowest first), `exact_terms:
-[continuous, none]` and an ordinal `scoring` whose `credit_by_steps` is `[1.0, 0.667, 0.333, 0.0]`,
+[continuous, no_matching_right]` and an ordinal `scoring` whose `credit_by_steps` is `[1.0, 0.667, 0.333, 0.0]`,
 as urgency's does. G5's loader requires a scale to be the field's whole vocabulary, so this task
 also modifies `packages/labels/src/mailroom_labels/contracts.py`: `_scale` reads an optional
 `exact_terms` list, and the scale plus the exact terms, in that order, must equal the vocabulary
@@ -1003,7 +1005,7 @@ field's contract, and a row whose `exchange_ratio` is a range, each -> exit 1; t
   `test_matching_right_period_scale_is_the_vocabulary_order` to `test_contracts.py` (the contract's
   `scale` equals the first four keys of the profile vocabulary and `exact_terms` the last two);
   `test_scale_with_exact_terms_must_cover_the_vocabulary` (a `tmp_path` contract whose scale plus
-  exact terms miss `none` is refused; one without `exact_terms` that omits a key is still refused);
+  exact terms miss `no_matching_right` is refused; one without `exact_terms` that omits a key is still refused);
   `test_credit_on_an_exact_term` (`continuous` against itself 1.0, against `3_business_days` 0.0,
   and `3_business_days` against `continuous` 0.0, no `ValueError`); and, in
   `packages/dojo/tests/test_ordinal_scorer.py`, `test_ordinal_credits_equal_the_field_contract`

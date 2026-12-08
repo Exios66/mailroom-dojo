@@ -176,7 +176,19 @@ def test_the_scalar_only_types_are_the_bundled_plugins_that_refuse_a_label():
     """Pre-PR review finding 2: the loader refuses a list of a type in ``SCALAR_ONLY_TYPES``; that
     tuple names exactly the bundled plug-ins that raise ``UnscorableExpected`` on some label, so a
     new refusing plug-in cannot slip into a list unnoticed."""
-    labels = ["0.40 to 0.45", "", "text", "none", "continuous", "5_business_days", "0.4", None, 7, [1]]
+    labels = [
+        "0.40 to 0.45",
+        "",
+        "text",
+        "none",
+        "no_matching_right",
+        "continuous",
+        "5_business_days",
+        "0.4",
+        None,
+        7,
+        [1],
+    ]
 
     def refuses_some_label(scorer):
         for label in labels:

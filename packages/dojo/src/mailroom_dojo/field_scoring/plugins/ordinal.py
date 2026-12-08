@@ -1,7 +1,7 @@
 """Scalar scorers for ordered label scales, and the ``matching_right_period_ordinal`` type.
 
 MAUD and CUAD design section 5a: a matching-right period is one of four ordered business-day
-buckets, or ``continuous`` or ``none``, which sit outside the scale. A near miss on the scale
+buckets, or ``continuous`` or ``no_matching_right``, which sit outside the scale. A near miss on the scale
 earns credit by step distance (1 - d/3, rounded to three places as urgency's contract credits
 are, owner answer 7 of 2026-12-04); a term outside the scale scores exactly.
 
@@ -42,8 +42,9 @@ MATCHING_RIGHT_PERIOD_SCALE: tuple[str, ...] = (
     "5_business_days",
 )
 
-#: Terms outside the scale: each matches only itself.
-MATCHING_RIGHT_PERIOD_EXACT_TERMS: tuple[str, ...] = ("continuous", "none")
+#: Terms outside the scale: each matches only itself. The design named the second ``none``; it was
+#: renamed (owner ruling 2026-12-08) because ``none`` is a null word, so its label was skipped as empty.
+MATCHING_RIGHT_PERIOD_EXACT_TERMS: tuple[str, ...] = ("continuous", "no_matching_right")
 
 #: Credit by step distance on the scale: ``credits[d]`` for two terms ``d`` steps apart.
 MATCHING_RIGHT_PERIOD_CREDITS: tuple[float, ...] = (1.0, 0.667, 0.333, 0.0)

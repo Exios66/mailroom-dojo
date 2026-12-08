@@ -787,7 +787,7 @@ def _merger_profile(*, audit: bool = False):
                                 "4_business_days",
                                 "5_business_days",
                                 "continuous",
-                                "none",
+                                "no_matching_right",
                             ],
                             "fold": "exact",
                         },
@@ -942,6 +942,25 @@ def test_a_text_only_plugin_survives_the_label_probe(mailroom_profile, shape):
         registry=registry,
     )
     assert missing.field_scores == {"vin": 0.0} and missing.unscorable_label_fields == ()
+
+
+@pytest.mark.parametrize(
+    ("predicted", "score"),
+    [("no_matching_right", 1.0), ("5_business_days", 0.0)],
+    ids=["itself", "a scale term"],
+)
+def test_the_no_matching_right_term_is_scored_end_to_end(predicted, score):
+    """Owner ruling 2026-12-08 (Task 2 final review, finding 2): the exact term was ``none``, a null
+    word, so its label was skipped as empty before any scorer ran. Renamed ``no_matching_right``, it
+    scores 1.0 against itself and 0.0 against a scale term through ``score_extraction``."""
+    result = score_extraction(
+        _merger_profile(),
+        "merger_agreement",
+        {"matching_right_period": predicted},
+        {"matching_right_period": "no_matching_right"},
+    )
+    assert result.field_scores == {"matching_right_period": score}
+    assert result.unscorable_label_fields == ()
 
 
 def _override_to_ratio_profile():

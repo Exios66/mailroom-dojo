@@ -1,7 +1,7 @@
 """The ``matching_right_period_ordinal`` scorer plug-in: credit by step distance on an ordered scale.
 
 MAUD and CUAD build plan, Task 2; design section 5a. Scale terms earn ``credits[distance]``; the
-terms outside the scale (``continuous``, ``none``) score exactly; any other term scores 0.
+terms outside the scale (``continuous``, ``no_matching_right``) score exactly; any other term scores 0.
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ def test_the_scale_and_credits_are_the_designs():
         "4_business_days",
         "5_business_days",
     )
-    assert MATCHING_RIGHT_PERIOD_EXACT_TERMS == ("continuous", "none")
+    assert MATCHING_RIGHT_PERIOD_EXACT_TERMS == ("continuous", "no_matching_right")
     assert MATCHING_RIGHT_PERIOD_CREDITS == (1.0, 0.667, 0.333, 0.0)
 
 
@@ -46,7 +46,7 @@ def test_the_credits_are_the_registered_ones():
 
 @pytest.mark.parametrize("term", MATCHING_RIGHT_PERIOD_EXACT_TERMS)
 def test_an_exact_term_scores_one_against_itself_and_zero_against_anything_else(term):
-    """``continuous`` and ``none`` sit outside the scale: no partial credit either way."""
+    """``continuous`` and ``no_matching_right`` sit outside the scale: no partial credit either way."""
     assert score(term, term) == 1.0
     others = [*MATCHING_RIGHT_PERIOD_SCALE, *(t for t in MATCHING_RIGHT_PERIOD_EXACT_TERMS if t != term)]
     for other in others:
