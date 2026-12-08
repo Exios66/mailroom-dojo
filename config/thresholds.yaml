@@ -76,6 +76,23 @@ measures:
     reason: "equal steps of credit by distance in urgency levels until gold urgency labels recalibrate them"
     source: config/clients/mailroom-dataset/extraction-schema/contracts.yaml
     key: contracts.correspondence.urgency.scoring.credit_by_steps
+  # Document outcomes (Dojo D6, #50; master design, "Document outcome"): the quality bar an archived
+  # document's score must reach to be correct, the fewest labelled fields that make it scorable,
+  # and the utility of each outcome (mailroom_dojo.outcome). No config file holds them yet.
+  outcome.quality_bar:
+    {value: 0.90, provisional: true, reason: "an archive scoring below this on its slice is wrong; the sandbox gate's quality bar, never formally calibrated", source_doc: docs/plans/2026-11-18-workspace-port-design.md}
+  outcome.min_labelled_fields:
+    {value: 2, provisional: true, reason: "an archive with fewer labelled fields on a slice is unscorable there; the sandbox value was not checked here (one field, as v1's intent-only rows, is too few)", source_doc: docs/specs/2026-11-18-lean-rewrite-design.md}
+  outcome.utility.correct:
+    {value: 1.0, provisional: true, reason: "a correct archive is worth this times its document score; the score scaling is inferred from v1's mean utilities, not read from the sandbox code", source_doc: docs/plans/2026-11-18-launcher-inventory.md}
+  outcome.utility.review:
+    {value: -0.25, provisional: true, reason: "the sandbox's UtilityWeights review weight", source_doc: docs/plans/2026-11-18-launcher-inventory.md}
+  outcome.utility.unscorable:
+    {value: 0, provisional: true, reason: "the sandbox's UtilityWeights unscorable weight: the labels cannot judge it", source_doc: docs/plans/2026-11-18-launcher-inventory.md}
+  outcome.utility.wrong:
+    {value: -1, provisional: true, reason: "the sandbox's UtilityWeights wrong-archive weight", source_doc: docs/plans/2026-11-18-launcher-inventory.md}
+  outcome.utility.crash:
+    {value: -1, provisional: true, reason: "the sandbox's UtilityWeights crashed weight", source_doc: docs/plans/2026-11-18-launcher-inventory.md}
 
 policy:
   # The most a cutoff may send to review, as a share of the documents it is fitted on. The fit

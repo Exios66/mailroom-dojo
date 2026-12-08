@@ -26,6 +26,21 @@ Every notable change to this workspace, newest first. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **dojo:** The run layer's first chunk (issue #49, D5): `score_run_layer` reads every model
+  call of a sealed run through one reader, whatever the backend, and reports, for the run and
+  for each (agent, model) pair, call counts, tokens, latency (mean and percentiles), tokens per
+  second, error rate, completion classes (length finish and context overflow kept apart; a
+  tool-call finish counts as completed) and
+  token-priced cost from a versioned price sheet in `config/prices/`; for the run only, the
+  share of documents finished (it and the error rates carry an exact 95% interval) and the
+  cost per document, which it also gives per class when the
+  caller passes the classes. A field a backend does not report is missing with one reason,
+  never zero or a partial sum, and a new backend label needs no code change.
+  ([#119](https://github.com/Exios66/mailroom-dojo/pull/119))
+- **dojo:** Document outcomes and the archive gate's rates (D6, first part): every scored document of a run is graded correct, review, unscorable, wrong or crash, per label tier slice, with a cause code and a utility (a class mismatch on an archive counts as a wrong archive; while the class label tier is unpublished it is flagged, counted per slice and per row, and its rows say `mixed` rather than a clean gold status); the review, correct-archive and wrong-archive rates carry exact binomial intervals, and the quality bar and utility weights are provisional entries of the threshold registry, never code ([#118](https://github.com/Exios66/mailroom-dojo/pull/118))
+
 ### Changed
 
 - **docs:** The records of the v0.1.0 release: the release plan's outcome, a README that lists
