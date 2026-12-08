@@ -156,7 +156,7 @@ run as root; the injected-fault tests cover the same path).
 | Mutation | Test that turned red |
 |:---|:---|
 | `scripts/check_no_patch_layer.py` stops reporting an item store or delete on `sys.modules` (one pattern removed from the scan, the plan's E1 check) | 7 tests: `test_each_planted_g1_pattern_is_reported` for `sys-modules-item`, `sys-modules-alias`, `sys-modules-from`, `sys-modules-del`, `rebound-sys-modules` and `rebound-sys`, and `test_cli_prints_one_line_per_finding_and_exits_1` |
-| `mailroom_engine.__all__` gains a name before E2 | `test_public_surface_is_empty_until_e2` |
+| `mailroom_engine.__all__` gains a name before E2 | `test_public_surface_is_empty_until_e2` (historical: removed at E2, when the package began to export the compiler; `test_the_public_surface_has_no_rule_registration_function` guards the surface now) |
 | `mailroom_engine/__init__.py` imports `mailroom_dojo` | `test_engine_imports_no_forbidden_sibling_package`, `test_engine_imports_only_common_dictionaries_and_record` |
 
 ## E2: the policy schema and compiler (tests that exist)
