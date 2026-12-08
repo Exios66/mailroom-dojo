@@ -51,7 +51,6 @@ with GitHub's open list.
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| #117 | `claude/vigilant-pascal-0ls6pq` (base `develop`; this page's own edit, so no head) | The v0.1.0 release records: wiki ingest at `47e5f17`, this page, the project memory, the release plan's outcome, and the documentation gaps the release's combined review found | The one review and the owner's merge go-ahead |
 | #113 | `claude/project-thread-vw00az` (`dcff062`, draft, base `main`) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07) | Its owner thread; retarget to `develop` (feature PRs no longer merge into `main`) |
 | #101 | `claude/gold-gate-cells-sampler-packet` (`c0612e9`) | Dojo: prepare gold gate rounds (cells, the audit sample, the blind packet) | The owner's three sampler decisions and merge go-ahead |
 | #82 | `cursor/review-feedback-nits-f3a6` (`9dd545b`) | Governance: refuse an exact repeat in the review-feedback log | Its own description recommends closing it: `main` already holds the newer text; conflicts in 7 files |
@@ -80,7 +79,7 @@ are on `main`; 0027 (#104) and 0028 (#109) reached `main` in v0.1.0.
 
 | Branch (head) | What it holds | State |
 |:---|:---|:---|
-| `claude/dojo-d5-openrouter-prices` (base `develop`, not stacked; head named when the PR opens) | Dojo D5 part 2a (#49, tracker #52): the OpenRouter price log (`config/prices/token-prices.v2.yaml`, chat and decision models, decisions priced on input only, each saved catalog pinned by its SHA-256), the evaluated-model roster, the price sheet script with `--check` drift tracking, and the backend profiles in `config/backends/` with each role's default model | Its pre-PR review findings fixed on the branch; waits on the PR opening, the review bots and the owner's merge go-ahead |
+| `claude/dojo-d5-openrouter-prices` (base `develop` at merge-base `d8eb304`, not stacked; head named when the PR opens) | Dojo D5 part 2a (#49, tracker #52): the OpenRouter price log (`config/prices/token-prices.v2.yaml`, chat and decision models, decisions priced on input only, each saved catalog pinned by its SHA-256), the evaluated-model roster, the price sheet script with `--check` drift tracking, and the backend profiles in `config/backends/` with each role's default model | Its pre-PR review findings fixed on the branch; waits on the PR opening, the review bots and the owner's merge go-ahead |
 | `claude/affectionate-noether-h53ah7-thresholds` (`8d52d05`) | The first cut of threshold method task 1 | Superseded by #61, merged as `b325bb7` (inferred: #61 says it took this work over) |
 | `claude/project-thread-83eej0` (`0c8bcd2`) | The earlier core specialist prompts checkpoint, built on the superseded G2 branch | Conflicts widely with `main` (`git merge-tree` against `2b94334`: 72 conflicting files, mostly schema files); #32 (merged as `7b5cdef`, ADR-0018 accepted) says its generated set supersedes this branch, and the branch had commits at 05:18 UTC (its owner not asked) |
 | `claude/project-thread-kv1jgg` (`8a2a146`) | #92's branch (merged as `13ae222`, tree equal); #54 says L6 Part B (#91, the offline field risk study) restarts from `main` on it | Claimed on #54; no new commits yet |
