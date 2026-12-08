@@ -26,7 +26,7 @@ from dojo_testkit import SOURCE_ROOT, decode, mailroom_profile_mapping
 from golden_replay import CLASSIFICATION_FIXTURE, boundary_document, jsonl_corpus, plain
 from mailroom_dojo.classification import ClassLabelSet, accuracy, normalize_label, per_class_stats
 from mailroom_dojo.field_scoring import score_extraction
-from mailroom_dojo.profile import ProfileError, ScoringProfile, load_scoring_profile
+from mailroom_dojo.profile import ProfileError, load_scoring_profile
 
 NEW_CLASS = "auto_policy_declaration"
 SECOND_CLASS = "homeowners_claim_notice"
@@ -182,12 +182,6 @@ NOISY_DECLARATION_OUTPUTS = [
 ]
 
 
-@pytest.fixture()
-def synthetic_profile(tmp_path) -> ScoringProfile:
-    """The one-class synthetic profile, loaded from YAML on disk."""
-    return load_scoring_profile(write_profile(tmp_path, synthetic_profile_mapping(AUTO_POLICY_CLASS)))
-
-
 def test_a_new_type_is_classified_and_scored_without_touching_the_source(tmp_path):
     """Load, classify and score a new class from YAML; the source tree is byte-identical and never names
     it."""
@@ -238,9 +232,12 @@ def test_the_profile_thresholds_drive_ambiguity(tmp_path):
     assert result.ambiguous_fields == ["effective_date", "insureds"]
 
 
-def test_unmapped_keys_follow_the_profile_policy(tmp_path, synthetic_profile):
+def test_unmapped_keys_follow_the_profile_policy(tmp_path):
     """An expected key the class does not declare is skipped under ``unmapped_fields: skip``, typed by name
     under ``heuristic``."""
+    synthetic_profile = load_scoring_profile(
+        write_profile(tmp_path, synthetic_profile_mapping(AUTO_POLICY_CLASS))
+    )
     expected = {**EXPECTED_DECLARATION, "agent_name": "Bob Stone"}
     predicted = {**DECLARATION_CASES[0][0], "agent_name": "Robert Stone"}
     assert (
