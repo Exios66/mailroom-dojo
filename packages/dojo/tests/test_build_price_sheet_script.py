@@ -211,8 +211,8 @@ def test_a_failed_write_leaves_no_partial_sheet(tmp_path, monkeypatch, capsys, f
 
 
 def test_check_reports_a_drifted_rate_and_writes_nothing(tmp_path, capsys):
-    """--check is clean against the sheet it built, and names a model whose catalog price or
-    snapshot slug moved."""
+    """--check is clean against the sheet it built, and names a model whose catalog price, snapshot
+    slug or unapplied side prices moved."""
     args = setup(tmp_path, ["synthetic/tiered", "synthetic/flat"])
     assert script().main(args) == 0
     assert script().main([*args, "--check"]) == 0
@@ -228,6 +228,12 @@ def test_check_reports_a_drifted_rate_and_writes_nothing(tmp_path, capsys):
     setup(tmp_path, ["synthetic/tiered", "synthetic/flat"], moved)
     assert script().main([*args, "--check"]) == 1
     assert "drift: synthetic/flat: canonical_slug" in capsys.readouterr().out
+    # Regression (D5 part 2a, second review): a side price the sheet does not apply was not compared.
+    moved["data"][1]["canonical_slug"] = CATALOG["data"][1]["canonical_slug"]
+    moved["data"][1]["pricing"]["web_search"] = "0.01"
+    setup(tmp_path, ["synthetic/tiered", "synthetic/flat"], moved)
+    assert script().main([*args, "--check"]) == 1
+    assert "drift: synthetic/flat: not_applied None -> ['web_search']" in capsys.readouterr().out
     assert [p.name for p in (tmp_path / "prices").iterdir()] == ["token-prices.v1.yaml"]
 
 

@@ -41,9 +41,10 @@ Run (writes ``config/prices/token-prices.v<N+1>.yaml``; refuses to overwrite)::
 
 ``--check`` (with the same arguments) writes nothing: it compares the newest sheet in
 ``--prices-dir`` with the catalogs and prints each drift: a changed rate, tier, endpoint, billing,
-slug or limit, a model added to or removed from the priced set, a changed skip reason, a named
-model not priced, and each roster model whose status the catalogs no longer bear out (a priced
-model that left the catalog, a skip reason that changed, a missing model that came back).
+slug, limit or unapplied side price (``not_applied``), a model added to or removed from the priced
+set, a changed skip reason, a named model not priced, and each roster model whose status the
+catalogs no longer bear out (a priced model that left the catalog, a skip reason that changed, a
+missing model that came back).
 ``--roster`` needs ``--all``: the roster is checked against whole catalogs. Exit status: 0 clean
 or written, 1 drift found or a named model not priced, 2 bad input (a catalog nested too deeply or
 too large to read included).
@@ -81,7 +82,14 @@ PER_TOKENS = 1_000_000
 RATE_KEYS = (("prompt", "input"), ("completion", "output"), ("input_cache_read", "cached_input"),
              ("input_cache_write", "cache_write"))  # fmt: skip
 #: The per-model keys besides the tiers that ``--check`` compares.
-DETAIL_KEYS = ("endpoint", "billing", "canonical_slug", "context_length", "max_completion_tokens")
+DETAIL_KEYS = (
+    "endpoint",
+    "billing",
+    "canonical_slug",
+    "context_length",
+    "max_completion_tokens",
+    "not_applied",
+)
 #: Each catalog's name in the sheet's ``source``, and the short ``source`` of each model it prices.
 CATALOG_SOURCES = {
     "chat": ("OpenRouter chat catalog (GET /api/v1/models)", "openrouter chat catalog"),
