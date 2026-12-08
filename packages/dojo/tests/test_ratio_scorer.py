@@ -11,8 +11,8 @@ from fractions import Fraction
 
 import pytest
 
+from mailroom_dojo.field_scoring import NO_PREDICTION, UnscorableExpected
 from mailroom_dojo.field_scoring.plugins.ratio import ParsedRatio, parse_ratio, score_ratio
-from mailroom_dojo.field_scoring.scorer_registry import UnscorableExpected
 
 PARSES = [
     ("0.4512", Fraction("0.4512"), 4),
@@ -110,3 +110,8 @@ def test_an_unparsable_expected_ratio_is_unscorable_not_zero():
     with pytest.raises(UnscorableExpected, match="expected value is not a ratio"):
         score_ratio("0.4", "0.40 to 0.45")
     assert issubclass(UnscorableExpected, ValueError)
+    # The plug-in contract score_extraction relies on: the label alone decides, so asked with the
+    # NO_PREDICTION sentinel it still raises, and a readable label scores the sentinel 0.0.
+    with pytest.raises(UnscorableExpected):
+        score_ratio(NO_PREDICTION, "0.40 to 0.45")
+    assert score_ratio(NO_PREDICTION, "0.4") == 0.0
