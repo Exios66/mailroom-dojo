@@ -25,7 +25,9 @@ The price sheets the cost layers read (issue #49, D5) and, later, the launcher's
   SHA-256 of the saved file. Each model carries:
   - `endpoint`: `chat` or `decisions`, and `billing`: `input_only` for a Decisions model (the
     Decisions API bills prompt tokens only: the run layer prices a decisions call on its input
-    tokens alone and does not need its output count) or `input_output`;
+    tokens alone and does not need its output count) or `input_output` for a chat model. The
+    loader refuses a Decisions model billed any other way, and the script refuses a Decisions
+    catalog row with a completion price (exit 2) rather than price its output;
   - `canonical_slug` (the dated snapshot the id points at today), `context_length` and
     `max_completion_tokens` (null where the catalog gives none or 0);
   - `tiers` from the catalog's `pricing` and `pricing.overrides` (`min_prompt_tokens`), its

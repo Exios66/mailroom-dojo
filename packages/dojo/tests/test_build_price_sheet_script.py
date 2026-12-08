@@ -146,6 +146,17 @@ def test_a_model_in_both_catalogs_is_refused(tmp_path, capsys):
     assert "synthetic/flat: listed in the chat and decisions catalogs" in capsys.readouterr().err
 
 
+def test_a_decisions_model_with_a_completion_price_is_refused(tmp_path, capsys):
+    """Regression (PR #124 review): the Decisions API bills prompt tokens only, so a Decisions
+    catalog row with a completion price was written ``input_output`` and priced on output; now it
+    is bad input (exit 2) and nothing is written."""
+    priced_out = {**DECISIONS["data"][0], "pricing": {"prompt": "0.0000001", "completion": "0.0000002"}}
+    args = setup(tmp_path, ["synthetic/decider"], decisions={"data": [priced_out]})
+    assert script().main(args) == 2
+    assert not list((tmp_path / "prices").iterdir())
+    assert "synthetic/decider: the Decisions catalog lists a completion price" in capsys.readouterr().err
+
+
 def test_a_model_listed_twice_in_one_catalog_is_named_as_a_repeat(tmp_path, capsys):
     """Regression (D5 part 2a, second review): an id one catalog lists twice was reported as
     "listed in the chat and chat catalogs". It is named as a repeat: bad input, exit 2."""
@@ -503,7 +514,7 @@ def _free_gains_a_request_price(chat: dict[str, Any], decisions: dict[str, Any])
 def _flat_moves_to_decisions(chat: dict[str, Any], decisions: dict[str, Any]) -> None:
     row = next(row for row in chat["data"] if row["id"] == "synthetic/flat")
     chat["data"].remove(row)
-    decisions["data"].append(row)
+    decisions["data"].append({**row, "pricing": {**row["pricing"], "completion": "0"}})  # input only
 
 
 @pytest.mark.parametrize(

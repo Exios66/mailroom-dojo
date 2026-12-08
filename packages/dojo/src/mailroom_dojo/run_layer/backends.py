@@ -26,6 +26,7 @@ Format (unknown keys, and any value :func:`~.prices.unreadable` names, are refus
     api_models: [...]              # the models a run may call; null: any model the price sheet prices
     sandbox_considered: [...]      # optional, informational only: models the sandbox evaluated
     endpoints:                     # optional: the API paths a run calls, and how each is billed
+                                   # (decisions must bill input_only: prices.ENDPOINT_BILLING)
       chat: {path: /api/v1/chat/completions, billing: input_output}
       decisions: {path: /api/alpha/decisions, billing: input_only}
     role_models:                   # optional: the model each role runs by default, and where from
@@ -46,7 +47,7 @@ from mailroom_common.errors import ConfigError
 from mailroom_common.hashing import hash_obj
 from mailroom_common.yamlio import load_yaml
 
-from .prices import BILLINGS, ENDPOINTS, unreadable
+from .prices import BILLINGS, ENDPOINT_BILLING, ENDPOINTS, unreadable
 
 __all__ = [
     "BACKEND_DEFAULT_SCHEMA",
@@ -212,6 +213,11 @@ def _endpoints(value: Any, where: str) -> dict[str, BackendEndpoint]:
         if spec["billing"] not in BILLINGS:
             raise _fail(
                 f"{where}.{name}.billing", f"must be one of {list(BILLINGS)}, got {spec['billing']!r}"
+            )
+        fixed = ENDPOINT_BILLING.get(name)
+        if fixed is not None and spec["billing"] != fixed:
+            raise _fail(
+                f"{where}.{name}.billing", f"the {name} endpoint bills {fixed}, got {spec['billing']!r}"
             )
         assert path is not None  # not nullable
         found[name] = BackendEndpoint(path=path, billing=spec["billing"])

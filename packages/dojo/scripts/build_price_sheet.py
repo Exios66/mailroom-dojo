@@ -16,8 +16,9 @@ lowercase word.
 **Which models.** With ``--all``, every model of both catalogs, plus the profile's named models
 (``api_models`` when it is a list, and ``sandbox_considered``). Without it, the named models only.
 Every named model must be priced, or nothing is written. Each model carries its ``endpoint``
-(``chat`` or ``decisions``) and ``billing``: ``input_only`` for a Decisions model whose completion
-price is 0 (the Decisions API bills prompt tokens only), otherwise ``input_output``.
+(``chat`` or ``decisions``) and ``billing``: ``input_only`` for a Decisions model (the Decisions API
+bills prompt tokens only), ``input_output`` for a chat model. A Decisions model the catalog lists
+with a completion price contradicts that: the input is refused (exit 2), nothing is written.
 
 **The rule for each catalog model** (one rule, :func:`classify`): it is priced when its prompt and
 completion prices are finite numbers, neither negative, not both 0, and its overrides are only
@@ -211,10 +212,14 @@ def details(row: Mapping[str, Any], endpoint: str, tiers: Sequence[Mapping[str, 
     """A priced model's endpoint, billing, dated snapshot slug and limits, from its catalog row."""
     slug = row.get("canonical_slug")
     top = row.get("top_provider") if isinstance(row.get("top_provider"), dict) else {}
-    input_only = endpoint == "decisions" and all(tier["output"] == 0 for tier in tiers)
+    if endpoint == "decisions" and any(tier["output"] != 0 for tier in tiers):
+        raise InputError(
+            f"{row.get('id')}: the Decisions catalog lists a completion price, but the Decisions API"
+            " bills prompt tokens only"
+        )
     return {
         "endpoint": endpoint,
-        "billing": "input_only" if input_only else "input_output",
+        "billing": "input_only" if endpoint == "decisions" else "input_output",
         "canonical_slug": slug if safe_id(slug) else None,
         "context_length": _limit(row.get("context_length")),
         "max_completion_tokens": _limit(top.get("max_completion_tokens")),

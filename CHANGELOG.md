@@ -49,7 +49,7 @@ Every notable change to this workspace, newest first. The format follows
   `config/prices/token-prices.v2.yaml` prices every chat and decision model in OpenRouter's two
   catalogs with a token price (438 chat, 40 decision; free, per-request, router-priced and
   time-of-day-priced models are listed as skipped with their reason), each with its endpoint,
-  billing (decision models are priced on input tokens only), dated snapshot slug, context and
+  billing (decision models are priced on input tokens only; one billed on output is refused), dated snapshot slug, context and
   output limits, source and date, written by a script from saved catalogs (each pinned in the
   sheet by its SHA-256) whose `--check` reports price drift; a roster of the 59 models the sandbox evaluated or configured
   (`config/prices/evaluated-models.yaml`), each priced, skipped with a reason or flagged as no

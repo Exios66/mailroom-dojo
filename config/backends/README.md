@@ -14,7 +14,8 @@ One profile per launch path (design, "The launcher and backends"; R5), read by
   never a limit: OpenRouter's lists the 16 models the sandbox evaluated, each priced in
   `token-prices.v2.yaml`), the price sheet, and optionally `endpoints` (the API paths a run calls
   and how each bills: OpenRouter's `chat` at `/api/v1/chat/completions`, `input_output`, and
-  `decisions` at `/api/alpha/decisions`, `input_only`) and `role_models` (each role's default
+  `decisions` at `/api/alpha/decisions`, `input_only`; a `decisions` endpoint billed any other
+way is refused) and `role_models` (each role's default
   model, endpoint and the sandbox file it comes from; `default` and `judge` must equal
   `default_model` and `judge_model`). The format is in the module docstring of
   `packages/dojo/src/mailroom_dojo/run_layer/backends.py`.

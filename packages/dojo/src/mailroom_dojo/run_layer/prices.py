@@ -22,7 +22,8 @@ ids, whole numbers above 2**53 and numbers that are not finite are refused with 
 naming the path: :func:`unreadable`, which the backend profile and roster loaders share). Schema
 ``v2`` (:data:`PRICE_SHEET_SCHEMA_V2`) adds where the prices come from: ``source`` and ``checked``
 (an ISO date) on the sheet and on each model; per model its ``endpoint`` (:data:`ENDPOINTS`),
-``billing`` (:data:`BILLINGS`: an ``input_only`` model is priced on prompt tokens alone),
+``billing`` (:data:`BILLINGS`: an ``input_only`` model is priced on prompt tokens alone; a
+``decisions`` model must be ``input_only``, :data:`ENDPOINT_BILLING`),
 ``canonical_slug`` (the dated snapshot), ``context_length`` and ``max_completion_tokens`` (each may
 be null); an optional ``cache_write`` rate per tier, an optional ``not_applied`` list per model
 (catalog prices that are not per token, such as web search or images), and an optional ``skipped``
@@ -77,6 +78,7 @@ from mailroom_common.yamlio import load_yaml
 
 __all__ = [
     "BILLINGS",
+    "ENDPOINT_BILLING",
     "ENDPOINTS",
     "PRICE_REASONS",
     "PRICE_SHEET_SCHEMA",
@@ -112,6 +114,9 @@ ENDPOINTS: tuple[str, ...] = ("chat", "decisions")
 #: What a call is billed on: prompt and completion tokens, or prompt tokens only (the Decisions
 #: API bills no output).
 BILLINGS: tuple[str, ...] = ("input_output", "input_only")
+#: The billing an endpoint fixes, where it fixes one: the Decisions API bills prompt tokens only,
+#: so a ``decisions`` model, or a backend's ``decisions`` endpoint, billed any other way is refused.
+ENDPOINT_BILLING: Mapping[str, str] = MappingProxyType({"decisions": "input_only"})
 
 #: Why a call has no price: a token count the backend did not report, a model the sheet does not
 #: list (or no model recorded), a cached count above the prompt count (a broken report), or a
@@ -354,6 +359,11 @@ def _info(model: str, spec: dict[str, Any], tiers: tuple[PriceTier, ...]) -> Mod
         raise _fail(f"{path}.endpoint", f"must be one of {list(ENDPOINTS)}, got {spec['endpoint']!r}")
     if spec["billing"] not in BILLINGS:
         raise _fail(f"{path}.billing", f"must be one of {list(BILLINGS)}, got {spec['billing']!r}")
+    fixed = ENDPOINT_BILLING.get(spec["endpoint"])
+    if fixed is not None and spec["billing"] != fixed:
+        raise _fail(
+            f"{path}.billing", f"the {spec['endpoint']} endpoint bills {fixed}, got {spec['billing']!r}"
+        )
     if spec["billing"] == "input_only" and any(tier.output != 0 for tier in tiers):
         raise _fail(f"{path}.billing", "input_only, but a tier charges output")
     slug = spec["canonical_slug"]

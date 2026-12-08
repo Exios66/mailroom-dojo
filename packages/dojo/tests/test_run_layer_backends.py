@@ -154,6 +154,10 @@ def test_a_profile_may_leave_its_models_open_and_name_the_considered_ones():
         ({"endpoints": {"embeddings": {"path": "/x", "billing": "input_output"}}}, "endpoints"),
         ({"endpoints": {"chat": {"path": "/x", "billing": "per_request"}}}, r"chat\.billing"),
         (
+            {"endpoints": {"decisions": {"path": "/x", "billing": "input_output"}}},
+            r"decisions\.billing: the decisions endpoint bills input_only",
+        ),
+        (
             {"role_models": {"reviewer": {"model": "m", "endpoint": "decisions", "source": "s"}}},
             r"reviewer\.endpoint",
         ),
@@ -176,6 +180,7 @@ def test_a_profile_may_leave_its_models_open_and_name_the_considered_ones():
     ids=[
         "unknown-endpoint",
         "unknown-billing",
+        "decisions-billed-on-output",
         "role-on-undeclared-endpoint",
         "default-disagrees",
         "judge-disagrees",

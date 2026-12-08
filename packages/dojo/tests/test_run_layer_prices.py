@@ -95,6 +95,18 @@ def _v2(**change: Any) -> dict[str, Any]:
                 models={
                     MODEL: {
                         **V2_DETAILS,
+                        "endpoint": "decisions",
+                        "tiers": [{"from_tokens_in": 0, "input": 1, "output": 0}],
+                    }
+                }
+            ),
+            r"billing: the decisions endpoint bills input_only, got 'input_output'",
+        ),
+        (
+            _v2(
+                models={
+                    MODEL: {
+                        **V2_DETAILS,
                         "context_length": 0,
                         "tiers": [{"from_tokens_in": 0, "input": 1, "output": 0}],
                     }
@@ -117,6 +129,7 @@ def _v2(**change: Any) -> dict[str, Any]:
         "priced-and-skipped",
         "unknown-endpoint",
         "input-only-charging-output",
+        "decisions-billed-on-output",
         "zero-context",
         "date-out-of-range",
         "month-out-of-range",
