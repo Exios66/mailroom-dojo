@@ -83,9 +83,10 @@ Every notable change to this workspace, newest first. The format follows
 ### Changed
 
 - **labels:** The field evidence report and the label EDA digest no longer record the scoring
-  profile's whole-file sha256; they record `scoring_fields`, the sha256 of only what they read
-  from it (each profile field's type and offering subclasses, canonical JSON, form
-  `mailroom-labels/scoring-fields/v1`). An edit to a threshold, an audit or a vocabulary in
+  profile's whole-file sha256. The report records `scoring_fields`, the sha256 of only what it
+  reads from it (each profile field's type and offering subclasses, canonical JSON, form
+  `mailroom-labels/scoring-fields/v1`); the digest records the same `scoring_fields` hash, so
+  the two stay in step. An edit to a threshold, an audit or a vocabulary in
   `scoring.yaml` now leaves both reports byte-identical and re-versions no schema lineage (owner
   ruling 2026-12-09). Changing the header re-ran the report step once: the 2026-12-09 reports
   and 62 lineages re-versioned with no field changed, the last re-version a scoring-only edit

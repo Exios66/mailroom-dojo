@@ -147,8 +147,9 @@ def scoring_fields_ref(
     name: str, scoring_fields: Mapping[str, Mapping[str, ScoringField]], profile: ClientProfile
 ) -> dict[str, str]:
     """The scoring profile as the field evidence report and the label EDA digest name it: its file
-    name and the sha256 of only what they read from it (owner ruling 2026-12-09), never the
-    whole file's, so an edit to a threshold, an audit or a vocabulary leaves the reports alone.
+    name and the sha256 of only what the field evidence report reads from it (owner ruling
+    2026-12-09), never the whole file's; the digest records the same hash, so the two stay in
+    step, and an edit to a threshold, an audit or a vocabulary leaves both reports alone.
 
     Hashed (form ``SCORING_FIELDS_FORM``): the canonical JSON (``mailroom_record.hashing``: keys
     sorted, no whitespace, UTF-8) of ``{class: {field: {"type": <type>, "subclasses": <sorted,

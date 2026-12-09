@@ -400,9 +400,10 @@ def load_revision(
 ) -> EdaData:
     """Load a revision (see the module docstring) from the committed configuration under
     ``root``. The header names every input by id and hash: the revision's snapshots and their
-    manifest hashes, the split, the profile, the scoring profile's field types (``scoring_fields``:
-    ``mailroom_labels.evidence.scoring_fields_ref``, never the file's sha256), the evidence rules,
-    the subclass names, and the counted tiers, counted sets and excluded sets. ``strict=False``
+    manifest hashes, the split, the profile, the scoring profile by the same ``scoring_fields``
+    hash as the field evidence report (``mailroom_labels.evidence.scoring_fields_ref``: the field
+    types and offering subclasses that report reads, never the file's sha256), so the two stay in
+    step, the evidence rules, the subclass names, and the counted tiers, counted sets and excluded sets. ``strict=False``
     loads a set with an unreviewed warning, for inspection only."""
     from mailroom_labels.evidence_rules import load_evidence_rules
     from mailroom_labels.labelset import load_label_set
