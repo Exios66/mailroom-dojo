@@ -40,8 +40,12 @@ The price sheets the cost layers read (issue #49, D5) and, later, the launcher's
     really charges nothing for cached tokens, and a cached prompt token is then priced at 0.
 - **The skip rule** (one rule, `classify` in the script): a catalog model is priced when its
   prompt and completion prices are finite, neither negative, not both 0, and its overrides are
-  prompt-size tiers only. Every other model is listed under the sheet's `skipped` with its
-  reason: `free` (both 0 and no other price: its cost is reported missing, never zero; 22),
+  prompt-size tiers only. A model whose prompt and completion prices are both 0 is still priced
+  when a rate the sheet applies costs money: a paid cached-input rate (`input_cache_read`) or a
+  paid prompt-size tier. A cache-write rate alone does not count: it is kept, not applied, so
+  that model would be priced at 0 per call. Every other model is listed under the sheet's
+  `skipped` with its reason: `free` (both 0 and no other price: its cost is reported missing,
+  never zero; 22),
   `per_request_price` (token prices 0 but a price per request; 1), `variable_price` (a negative
   price: a router prices each call; 9), `time_of_day_pricing` (overrides by UTC time window,
   which a sheet without a clock cannot apply; 2) or `unreadable_price` (0). A model id or slug

@@ -11,11 +11,14 @@ import datetime
 from typing import Any
 
 import pytest
+import yaml
 from hypothesis import assume, given
 from hypothesis import strategies as st
 
 from mailroom_common.errors import ConfigError
+from mailroom_common.yamlio import loads_yaml
 from mailroom_dojo.run_layer import parse_backend_profile, parse_evaluated_models, parse_price_sheet
+from mailroom_dojo.run_layer.prices import unreadable
 
 MODEL = "synthetic/model-a"
 
@@ -321,3 +324,87 @@ def test_the_hostile_edits_reach_the_loader(kind):
         assert repr(changed) != repr(raw)
         with pytest.raises(ConfigError):
             _PARSERS[kind](changed)
+
+
+def _self_containing(shape: str) -> Any:
+    """A list that holds itself, directly (``&x [*x]``) or through a mapping inside it
+    (``&x [{again: *x}]``), as a YAML anchor and alias can make one. A mapping that holds itself
+    directly (``&x {again: *x}``) is not built: the YAML loader refuses it as an unconstructable
+    recursive node. ``yaml-text`` is the mapping-in-list shape parsed from YAML text, the input
+    a loader really meets."""
+    if shape == "yaml-text":
+        return loads_yaml("loop: &x [{again: *x}]\n")["loop"]
+    loop: list[Any] = []
+    loop.append(loop if shape == "list" else {"again": loop})
+    return loop
+
+
+@pytest.mark.parametrize("shape", ["list", "mapping-in-list", "yaml-text"])
+@pytest.mark.parametrize("kind", sorted(_VALID))
+def test_a_config_that_contains_itself_is_refused(kind, shape):
+    """Regression (PR #124 bot review): the loaders' plain-YAML check walked a list or mapping
+    that holds itself forever, so one alias loop in a sheet, profile or roster hung every load.
+    It is refused with ``ConfigError``; a timer stops the walk, so a regression fails, not hangs."""
+    import signal
+
+    def stop(signum: int, frame: Any) -> None:
+        raise TimeoutError("the loader never finished on a config that holds itself")
+
+    changed = _changed(_VALID[kind], ("schema",), _self_containing(shape), False)
+    previous = signal.signal(signal.SIGALRM, stop)
+    signal.setitimer(signal.ITIMER_REAL, 2)
+    try:
+        with pytest.raises(ConfigError, match="itself"):
+            _PARSERS[kind](changed)
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, previous)
+
+
+def _alias_bomb() -> str:
+    """YAML text of under 500 bytes whose aliases reuse each list ten times, nine levels deep: a
+    walk that follows every alias meets about 10**9 values, though the parsed file holds 9 lists."""
+    lines = ["a0: &a0 [1,1,1,1,1,1,1,1,1,1]"]
+    lines += [f"a{i}: &a{i} [" + ",".join([f"*a{i - 1}"] * 10) + "]" for i in range(1, 9)]
+    return "\n".join(lines) + "\n"
+
+
+@pytest.mark.parametrize("kind", sorted(_VALID))
+def test_a_config_that_expands_too_far_is_refused(kind):
+    """Regression (PR #124 follow-up review): the plain-YAML check walked an alias each time it
+    was reused, so a 463-byte alias bomb hung every sheet, profile and roster load. Past a budget
+    of values walked it is refused with ``ConfigError``; a timer turns a regression into a failure."""
+    import signal
+
+    text = yaml.safe_dump(_VALID[kind], sort_keys=False) + _alias_bomb()
+    assert len(_alias_bomb()) < 500
+    raw = loads_yaml(text)
+
+    def stop(signum: int, frame: Any) -> None:
+        raise TimeoutError("the loader never finished on an alias bomb")
+
+    previous = signal.signal(signal.SIGALRM, stop)
+    signal.setitimer(signal.ITIMER_REAL, 5)
+    try:
+        with pytest.raises(ConfigError, match="more than 100000 values"):
+            _PARSERS[kind](raw)
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, previous)
+
+
+def test_the_same_mapping_twice_is_not_a_loop():
+    """Positive control for the test above: a YAML alias may reuse one mapping in two places
+    (``a: &x {...}`` then ``b: *x``) without a loop; only a value inside its own walk is refused."""
+    shared = {"input": 1.0}
+    assert unreadable({"a": shared, "b": [shared, shared]}) is None
+
+
+def test_a_node_too_wide_to_walk_is_refused_before_its_items_are_queued():
+    """Regression (PR #127 review): the walk queued every item of a mapping or list before it
+    counted them against the budget, so one very wide node filled the queue first. A node whose
+    items would pass the budget is refused at its own path, before any item is queued."""
+    found = unreadable({"wide": [0] * 100_001})
+    assert found is not None
+    assert found[0] == "wide"
+    assert "more than 100000 values" in found[1]

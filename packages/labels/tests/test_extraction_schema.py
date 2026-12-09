@@ -368,6 +368,32 @@ def test_committed_lineages_are_current(
     assert "per_share_cash_amount" in lineages.effective_schema("merger_agreement", "all_cash").field_names
 
 
+def test_a_released_report_with_the_scoring_file_hash_still_passes_the_input_check(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Reports dated before the owner ruling of 2026-12-09 carry the scoring profile's whole-file
+    sha256 (``scoring_profile``), not the hash of its field types (``scoring_fields``), and are
+    never rewritten: a report in that old header shape still passes the derivation's input check,
+    and the lineages still derive from it. The old shape is built in memory from the current
+    committed report, so a later config edit cannot turn this red for an unrelated reason."""
+    import importlib.util
+
+    from mailroom_labels.extraction_schema import check_inputs_agree
+
+    spec = importlib.util.spec_from_file_location("derive_schemas_released", SCRIPT)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    monkeypatch.chdir(ROOT)
+    current = module.load_inputs(module.parser().parse_args(["--check"]))
+    old_shape = copy.deepcopy(dict(current.report))
+    scoring = old_shape.pop("scoring_fields")
+    old_shape["scoring_profile"] = {"name": scoring["name"], "sha256": "0" * 64}
+    released = replace(current, report=old_shape)
+    check_inputs_agree(released)
+    assert plan_lineages(released, SCHEMA_DIR)
+
+
 # --- provisional, confirmed and dropped core fields ------------------------------------------
 
 

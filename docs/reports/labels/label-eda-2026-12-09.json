@@ -315,37 +315,37 @@
             "status": "provisional"
           }
         ],
-        "core_id": "contract/core@v4",
+        "core_id": "contract/core@v5",
         "distinct_effective_schemas": 1,
         "families": {},
         "lineages": true,
         "selection_status": "placeholder",
         "subclasses": {
-          "affiliate": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/affiliate@v4"},
-          "agency": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/agency@v4"},
-          "co_branding": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/co_branding@v4"},
-          "collaboration": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/collaboration@v4"},
-          "consulting": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/consulting@v4"},
-          "development": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/development@v4"},
-          "distributor": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/distributor@v4"},
-          "endorsement": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/endorsement@v4"},
-          "franchise": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/franchise@v4"},
-          "hosting": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/hosting@v4"},
-          "ip": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/ip@v4"},
-          "joint_venture": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/joint_venture@v4"},
-          "license": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/license@v4"},
-          "maintenance": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/maintenance@v4"},
-          "manufacturing": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/manufacturing@v4"},
-          "marketing": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/marketing@v4"},
-          "non_compete_no_solicit": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/non_compete_no_solicit@v4"},
-          "outsourcing": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/outsourcing@v4"},
-          "promotion": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/promotion@v4"},
-          "reseller": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/reseller@v4"},
-          "service": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/service@v4"},
-          "sponsorship": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/sponsorship@v4"},
-          "strategic_alliance": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/strategic_alliance@v4"},
-          "supply": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/supply@v4"},
-          "transportation": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/transportation@v4"}
+          "affiliate": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/affiliate@v5"},
+          "agency": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/agency@v5"},
+          "co_branding": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/co_branding@v5"},
+          "collaboration": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/collaboration@v5"},
+          "consulting": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/consulting@v5"},
+          "development": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/development@v5"},
+          "distributor": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/distributor@v5"},
+          "endorsement": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/endorsement@v5"},
+          "franchise": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/franchise@v5"},
+          "hosting": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/hosting@v5"},
+          "ip": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/ip@v5"},
+          "joint_venture": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/joint_venture@v5"},
+          "license": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/license@v5"},
+          "maintenance": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/maintenance@v5"},
+          "manufacturing": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/manufacturing@v5"},
+          "marketing": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/marketing@v5"},
+          "non_compete_no_solicit": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/non_compete_no_solicit@v5"},
+          "outsourcing": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/outsourcing@v5"},
+          "promotion": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/promotion@v5"},
+          "reseller": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/reseller@v5"},
+          "service": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/service@v5"},
+          "sponsorship": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/sponsorship@v5"},
+          "strategic_alliance": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/strategic_alliance@v5"},
+          "supply": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/supply@v5"},
+          "transportation": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "contract/transportation@v5"}
         }
       },
       "segments": {
@@ -455,7 +455,7 @@
         "core": [
           {"below": [], "core_test_passes": true, "evidence_failing": [], "field": "entity_name", "min_share": 0.9302, "min_subclass": "articles_of_incorporation", "status": "confirmed"}
         ],
-        "core_id": "corporate_record/core@v5",
+        "core_id": "corporate_record/core@v6",
         "distinct_effective_schemas": 2,
         "families": {
           "governing_records": {
@@ -464,23 +464,23 @@
               {"failing": [], "gap": 0.7126, "item": "signatories", "lift": null, "member_documents": 249, "members_eligible": 7, "members_reaching": 7, "outside": 0.0, "passes": true, "share": 0.7126, "unbounded_lift": true},
               {"failing": [], "gap": 0.6605, "item": "effective_date", "lift": 22.7952, "member_documents": 249, "members_eligible": 7, "members_reaching": 7, "outside": 0.0303, "passes": true, "share": 0.6908, "unbounded_lift": false}
             ],
-            "id": "corporate_record/families/governing_records@v4",
+            "id": "corporate_record/families/governing_records@v5",
             "members": ["articles_of_incorporation", "board_resolution", "bylaws", "charter_amendment", "indenture", "officer_certificate", "powers_of_attorney", "rights_instrument"]
           }
         },
         "lineages": true,
         "selection_status": "selected",
         "subclasses": {
-          "articles_of_incorporation": {"adds": [], "core_excluded": [], "family": "governing_records", "family_adds": ["jurisdiction", "signatories", "effective_date"], "fields": 4, "id": "corporate_record/articles_of_incorporation@v5"},
-          "board_resolution": {"adds": [], "core_excluded": [], "family": "governing_records", "family_adds": ["jurisdiction", "signatories", "effective_date"], "fields": 4, "id": "corporate_record/board_resolution@v5"},
-          "bylaws": {"adds": [], "core_excluded": [], "family": "governing_records", "family_adds": ["jurisdiction", "signatories", "effective_date"], "fields": 4, "id": "corporate_record/bylaws@v5"},
-          "charter_amendment": {"adds": [], "core_excluded": [], "family": "governing_records", "family_adds": ["jurisdiction", "signatories", "effective_date"], "fields": 4, "id": "corporate_record/charter_amendment@v5"},
-          "indenture": {"adds": [], "core_excluded": [], "family": "governing_records", "family_adds": ["jurisdiction", "signatories", "effective_date"], "fields": 4, "id": "corporate_record/indenture@v5"},
-          "officer_certificate": {"adds": [], "core_excluded": [], "family": "governing_records", "family_adds": ["jurisdiction", "signatories", "effective_date"], "fields": 4, "id": "corporate_record/officer_certificate@v5"},
-          "other": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 1, "id": "corporate_record/other@v5"},
-          "powers_of_attorney": {"adds": [], "core_excluded": [], "family": "governing_records", "family_adds": ["jurisdiction", "signatories", "effective_date"], "fields": 4, "id": "corporate_record/powers_of_attorney@v5"},
-          "rights_instrument": {"adds": [], "core_excluded": [], "family": "governing_records", "family_adds": ["jurisdiction", "signatories", "effective_date"], "fields": 4, "id": "corporate_record/rights_instrument@v5"},
-          "subsidiary_list": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 1, "id": "corporate_record/subsidiary_list@v5"}
+          "articles_of_incorporation": {"adds": [], "core_excluded": [], "family": "governing_records", "family_adds": ["jurisdiction", "signatories", "effective_date"], "fields": 4, "id": "corporate_record/articles_of_incorporation@v6"},
+          "board_resolution": {"adds": [], "core_excluded": [], "family": "governing_records", "family_adds": ["jurisdiction", "signatories", "effective_date"], "fields": 4, "id": "corporate_record/board_resolution@v6"},
+          "bylaws": {"adds": [], "core_excluded": [], "family": "governing_records", "family_adds": ["jurisdiction", "signatories", "effective_date"], "fields": 4, "id": "corporate_record/bylaws@v6"},
+          "charter_amendment": {"adds": [], "core_excluded": [], "family": "governing_records", "family_adds": ["jurisdiction", "signatories", "effective_date"], "fields": 4, "id": "corporate_record/charter_amendment@v6"},
+          "indenture": {"adds": [], "core_excluded": [], "family": "governing_records", "family_adds": ["jurisdiction", "signatories", "effective_date"], "fields": 4, "id": "corporate_record/indenture@v6"},
+          "officer_certificate": {"adds": [], "core_excluded": [], "family": "governing_records", "family_adds": ["jurisdiction", "signatories", "effective_date"], "fields": 4, "id": "corporate_record/officer_certificate@v6"},
+          "other": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 1, "id": "corporate_record/other@v6"},
+          "powers_of_attorney": {"adds": [], "core_excluded": [], "family": "governing_records", "family_adds": ["jurisdiction", "signatories", "effective_date"], "fields": 4, "id": "corporate_record/powers_of_attorney@v6"},
+          "rights_instrument": {"adds": [], "core_excluded": [], "family": "governing_records", "family_adds": ["jurisdiction", "signatories", "effective_date"], "fields": 4, "id": "corporate_record/rights_instrument@v6"},
+          "subsidiary_list": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 1, "id": "corporate_record/subsidiary_list@v6"}
         }
       },
       "segments": {
@@ -554,20 +554,20 @@
             "status": "provisional"
           }
         ],
-        "core_id": "correspondence/core@v4",
+        "core_id": "correspondence/core@v5",
         "distinct_effective_schemas": 1,
         "families": {},
         "lineages": true,
         "selection_status": "selected",
         "subclasses": {
-          "attorney_demand": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "correspondence/attorney_demand@v4"},
-          "demand": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "correspondence/demand@v4"},
-          "email": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "correspondence/email@v4"},
-          "letter": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "correspondence/letter@v4"},
-          "meeting_request": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "correspondence/meeting_request@v4"},
-          "memo": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "correspondence/memo@v4"},
-          "notice": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "correspondence/notice@v4"},
-          "press_release": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "correspondence/press_release@v4"}
+          "attorney_demand": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "correspondence/attorney_demand@v5"},
+          "demand": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "correspondence/demand@v5"},
+          "email": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "correspondence/email@v5"},
+          "letter": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "correspondence/letter@v5"},
+          "meeting_request": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "correspondence/meeting_request@v5"},
+          "memo": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "correspondence/memo@v5"},
+          "notice": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "correspondence/notice@v5"},
+          "press_release": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 3, "id": "correspondence/press_release@v5"}
         }
       },
       "segments": {
@@ -650,21 +650,21 @@
           {"below": [], "core_test_passes": true, "evidence_failing": [], "field": "insurer", "min_share": 1.0, "min_subclass": "auto", "status": "confirmed"},
           {"below": [], "core_test_passes": true, "evidence_failing": [], "field": "date_filed", "min_share": 1.0, "min_subclass": "auto", "status": "confirmed"}
         ],
-        "core_id": "insurance_claim/core@v5",
+        "core_id": "insurance_claim/core@v6",
         "distinct_effective_schemas": 1,
         "families": {
-          "medicare": {"adds": [], "id": "insurance_claim/families/medicare@v5", "members": ["carrier", "inpatient", "outpatient", "pde"]},
-          "property_casualty": {"adds": [], "id": "insurance_claim/families/property_casualty@v5", "members": ["auto", "property"]}
+          "medicare": {"adds": [], "id": "insurance_claim/families/medicare@v6", "members": ["carrier", "inpatient", "outpatient", "pde"]},
+          "property_casualty": {"adds": [], "id": "insurance_claim/families/property_casualty@v6", "members": ["auto", "property"]}
         },
         "lineages": true,
         "selection_status": "selected",
         "subclasses": {
-          "auto": {"adds": [], "core_excluded": [], "family": "property_casualty", "family_adds": [], "fields": 7, "id": "insurance_claim/auto@v5"},
-          "carrier": {"adds": [], "core_excluded": [], "family": "medicare", "family_adds": [], "fields": 7, "id": "insurance_claim/carrier@v5"},
-          "inpatient": {"adds": [], "core_excluded": [], "family": "medicare", "family_adds": [], "fields": 7, "id": "insurance_claim/inpatient@v5"},
-          "outpatient": {"adds": [], "core_excluded": [], "family": "medicare", "family_adds": [], "fields": 7, "id": "insurance_claim/outpatient@v5"},
-          "pde": {"adds": [], "core_excluded": [], "family": "medicare", "family_adds": [], "fields": 7, "id": "insurance_claim/pde@v5"},
-          "property": {"adds": [], "core_excluded": [], "family": "property_casualty", "family_adds": [], "fields": 7, "id": "insurance_claim/property@v5"}
+          "auto": {"adds": [], "core_excluded": [], "family": "property_casualty", "family_adds": [], "fields": 7, "id": "insurance_claim/auto@v6"},
+          "carrier": {"adds": [], "core_excluded": [], "family": "medicare", "family_adds": [], "fields": 7, "id": "insurance_claim/carrier@v6"},
+          "inpatient": {"adds": [], "core_excluded": [], "family": "medicare", "family_adds": [], "fields": 7, "id": "insurance_claim/inpatient@v6"},
+          "outpatient": {"adds": [], "core_excluded": [], "family": "medicare", "family_adds": [], "fields": 7, "id": "insurance_claim/outpatient@v6"},
+          "pde": {"adds": [], "core_excluded": [], "family": "medicare", "family_adds": [], "fields": 7, "id": "insurance_claim/pde@v6"},
+          "property": {"adds": [], "core_excluded": [], "family": "property_casualty", "family_adds": [], "fields": 7, "id": "insurance_claim/property@v6"}
         }
       },
       "segments": {
@@ -807,17 +807,17 @@
             "status": "provisional"
           }
         ],
-        "core_id": "merger_agreement/core@v4",
+        "core_id": "merger_agreement/core@v5",
         "distinct_effective_schemas": 2,
         "families": {},
         "lineages": true,
         "selection_status": "placeholder",
         "subclasses": {
-          "all_cash": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 5, "id": "merger_agreement/all_cash@v4"},
-          "all_stock": {"adds": [], "core_excluded": ["per_share_cash_amount"], "family": null, "family_adds": [], "fields": 4, "id": "merger_agreement/all_stock@v4"},
-          "mixed_cash_stock": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 5, "id": "merger_agreement/mixed_cash_stock@v4"},
-          "mixed_cash_stock_election": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 5, "id": "merger_agreement/mixed_cash_stock_election@v4"},
-          "other": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 5, "id": "merger_agreement/other@v4"}
+          "all_cash": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 5, "id": "merger_agreement/all_cash@v5"},
+          "all_stock": {"adds": [], "core_excluded": ["per_share_cash_amount"], "family": null, "family_adds": [], "fields": 4, "id": "merger_agreement/all_stock@v5"},
+          "mixed_cash_stock": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 5, "id": "merger_agreement/mixed_cash_stock@v5"},
+          "mixed_cash_stock_election": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 5, "id": "merger_agreement/mixed_cash_stock_election@v5"},
+          "other": {"adds": [], "core_excluded": [], "family": null, "family_adds": [], "fields": 5, "id": "merger_agreement/other@v5"}
         }
       },
       "segments": {
@@ -837,7 +837,7 @@
   "evidence_rules": {"name": "evidence-rules.yaml", "pooled_exclude_sets": ["heldout", "heldout-retired"], "sha256": "c62ca709965f175de1ca45166163ad6188fa8fbb7f1e83bb5b536d20dab2cd79", "source": "docs/plans/2026-12-03-core-extraction-schema-design.md (section 2)", "status": "provisional", "threshold_method": "docs/plans/2026-12-03-threshold-method-design.md", "version": "2026-12-05.2"},
   "excluded_documents": 1000,
   "excluded_sets": ["heldout", "heldout-retired"],
-  "field_evidence_report": {"name": "field-evidence-2026-12-09.json", "sha256": "445f25b65cea8f7708372bfd659fca2f848766e9ce6e8a5a23e67c8e387fe63f"},
+  "field_evidence_report": {"name": "field-evidence-2026-12-09.json", "sha256": "8dc8df3b32673c27fd81db578766499b6c910f86cb5e096204a11bf0e22419e9"},
   "follow_ups": ["contract.contract_value: format inconsistent; review its cells", "contract core field parties: under the core share in affiliate 0.0, endorsement 0.0, promotion 0.0, reseller 0.0", "contract core field agreement_date: under the core share in agency 0.0, marketing 0.0, development 0.0556, maintenance 0.0588", "contract core field signatories: under the core share in agency 0.25, affiliate 0.3333, marketing 0.3846, franchise 0.4", "contract family hypothesis brand_marketing add Revenue/Profit Sharing: fails family_member_quorum (lift 1.6022)", "contract family hypothesis channel add Post-Termination Services: fails family_share_gap, family_lift (lift 1.445)", "contract family hypothesis partnership add Rofr/Rofo/Rofn: fails family_share_gap, family_member_quorum (lift 2.1281)", "contract family hypothesis partnership add Ip Ownership Assignment: fails family_share_gap, family_lift, family_member_quorum (lift 1.3776)", "contract: 46 documents carry no CUAD annotation (unlabelled, not absent)", "corporate_record.filing_number: format inconsistent; review its cells", "corporate_record.principal_amount: format inconsistent; review its cells", "correspondence core field communication_date: under the core share in meeting_request 0.25, demand 0.4186, letter 0.4528", "insurance_claim.date_filed: placeholder; review its cells", "insurance_claim.date_of_loss: placeholder; review its cells", "insurance_claim.claim_number: format inconsistent; review its cells", "insurance_claim.claimed_amount: format inconsistent; review its cells", "insurance_claim.policy_number: format inconsistent; review its cells", "merger_agreement.parent_termination_fee: format inconsistent; review its cells", "merger_agreement.target_termination_fee: format inconsistent; review its cells", "merger_agreement core field parties: under the core share in all_cash 0.4211, other 0.4571", "merger_agreement core field agreement_date: under the core share in all_cash 0.2895, other 0.4571", "merger_agreement core field per_share_cash_amount: under the core share in all_stock 0.0, all_cash 0.3158, other 0.3429", "merger_agreement core field target_termination_fee: under the core share in all_cash 0.3684, other 0.4286", "merger_agreement core field outside_date: under the core share in other 0.1714, all_cash 0.3158", "merger_agreement: Cramer's V of 22 deal points rests on small cells; not evidence for a family"],
   "profile": {"name": "profile.yaml", "sha256": "bd948c40d179f9b104e7c7c12db51e7e088bc999e5964a9c9ca84e44ce157448"},
   "report": "mailroom-labels/label-eda-digest/v1",
@@ -848,9 +848,9 @@
     "snapshots": [{"kind": "review", "manifest_hash": "4e8266d64f0d95259bfe42d4134937bbdb90e510331474657ff7ccdfd8be52f2", "snapshot_id": "gold-review-2026-11-18-r2"}, {"kind": "hub", "manifest_hash": "9b4eec64675844620d223ea5765b80174364366fffc131df9f8d5d2aa188795e", "snapshot_id": "hub-ccd040f6"}, {"kind": "interim", "manifest_hash": "1ddc940d6320eeda66cbbdbf62465e7656cc4488a8e55a92fd0c97048f7457bb", "snapshot_id": "interim-2026-11-01"}, {"kind": "near_gold", "manifest_hash": "e13f04d2bb86b1b924502eb8a04b0a10b1e19a278df738cbc1e424b99dda2e18", "snapshot_id": "near-gold-2026-11-30-r4"}, {"kind": "subclass_correction", "manifest_hash": "842e432b6d1c8305563710ff04b06793f6e804bf55462e2de2f175d65d1ed01e", "snapshot_id": "subclass-corrections-df4dfd1"}],
     "strict": true
   },
-  "schema_lineage_files": {"files": 269},
+  "schema_lineage_files": {"files": 331},
   "schema_selection": {"name": "schema-selection.yaml", "sha256": "662b0168b0f13c852c41641f49f37d66866f48a059c9f41548cd06ed9ed9434f"},
-  "scoring_profile": {"name": "scoring.yaml", "sha256": "449d3a38d0ba6641f040aaf8c3ae1fedd9dbe33e4f25536d5a8724e4c4a550c0"},
+  "scoring_fields": {"canonical_form": "mailroom-labels/scoring-fields/v1", "fields_sha256": "f402d09a71feb3a48f55291bbe4a4c278467652d9bb5f16746c51deb9374ca27", "name": "scoring.yaml"},
   "split": {"manifest_hash": "4c48481a551f728e1dbe1ad60e401ac1c96a4f3184e73abc342d045dafa80f13", "split_id": "runbook-v2"},
   "subclass_names": {"name": "subclass-names.yaml", "sha256": "421bf3a4ceda9d7c54a564688c63afd42acda42a6b98d3f800a404c2b4a0a8cc"}
 }

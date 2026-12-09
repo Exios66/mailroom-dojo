@@ -2,7 +2,7 @@
 title: Work in progress
 type: synthesis
 created: '2026-12-04'
-updated: '2026-12-08'
+updated: '2026-12-09'
 status: draft
 author: llm
 summary: Every open pull request and unmerged branch, what it holds, what it waits on, and which wiki pages change when it merges.
@@ -43,20 +43,19 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 
 ## Open pull requests
 
-Heads as GitHub listed them on 2026-12-07 at about 08:30 UTC. Since 2026-12-07 the ADR-0021
-pipeline is live: `develop`, `staging` and `main` all start at the v0.1.0 release commit
-`47e5f17`, and feature pull requests target `develop`. The pull requests below still target
-`main` and need retargeting to `develop` (or a decision) before they can merge. `make docs-sync DOCS_SYNC_ARGS=--github` compares this table
+Heads as GitHub listed them on 2026-12-09. Since 2026-12-07 the ADR-0021 pipeline is live:
+`develop`, `staging` and `main` all start at the v0.1.0 release commit `47e5f17`, and every open
+pull request below targets `develop`. `make docs-sync DOCS_SYNC_ARGS=--github` compares this table
 with GitHub's open list.
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| #124 | `claude/dojo-d5-openrouter-prices` (base `develop`; this page's own edit, so no head) | Dojo D5 part 2a (#49, tracker #52): the OpenRouter price log (`config/prices/token-prices.v2.yaml`, chat and decision models, decisions priced on input only, each saved catalog pinned by its SHA-256), the evaluated-model roster, the price sheet script with `--check` drift tracking, and the backend profiles in `config/backends/` with each role's default model | The bots and the merge into `develop` |
-| #113 | `claude/project-thread-vw00az` (draft, base `develop`; this page's own edit, so no head) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07), with the pre-PR review's and bot reviews' fixes (the rule's search limits now in the profile) and the 2026-12-09 evidence and EDA reports | The merge into `develop` |
-| #101 | `claude/gold-gate-cells-sampler-packet` (base `develop`; this page's own edit, so no head) | Dojo G6a with the G6d export (#21): prepare gold gate rounds (the dev-only cell list from the rc.19 queue, the seeded, stratified audit sample, the blind packet written outside the repository; `mailroom_dojo/gold_gate/`). Retargeted from `main`; `develop` at `882d85c` is merged in | The owner's three sampler decisions and merge go-ahead |
-| #82 | `cursor/review-feedback-nits-f3a6` (`9dd545b`) | Governance: refuse an exact repeat in the review-feedback log | Its own description recommends closing it: `main` already holds the newer text; conflicts in 7 files |
-| #80 | `cursor/release-tag-fetch-f3a6` (`a65e185`) | CI: skip the release suggestion when the tag fetch fails | Carried by #111, released in v0.1.0; close once the owner agrees |
-| #17 | `claude/review-gateway-mcp-design` (`b49ded2`) | A draft design for an MCP review gateway in front of the desk | The owner settling its section 10; marked not for merge yet |
+| #113 | `claude/project-thread-vw00az` (base `develop`; this page's own edit, so no head) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07), with the review fixes (the rule's search limits in the profile); `develop` at `fd06cb7` (#128) is merged in, so it carries no report or lineage change of its own | The owner's confirmation of the provisional cut-off and the merge go-ahead |
+| #126 | `claude/project-thread-9esajb` (`2fbbb1b`, base `develop`) | Docs: the v0.2.0 cut in the changelog | Its owner thread and the owner |
+| #17 | `claude/review-gateway-mcp-design` (`b49ded2`, base `develop`) | A draft design for an MCP review gateway in front of the desk | The owner settling its section 10; marked not for merge yet |
+
+Closed unmerged on 2026-12-08: #82 (the review-feedback repeat check, which `main` already held)
+and #80 (the release tag-fetch skip, carried by #111 into v0.1.0).
 
 ## Released in v0.1.0 (2026-12-07)
 
@@ -103,8 +102,15 @@ generator makes one per config folder).
   2026-12-08 evidence report.
 - **D5 part 1 (#119, merged into `develop` as `63b7708`):** the new config folder `config/prices/`
   gets a config page at the next ingest from `main` (the generator makes one per config folder).
-- **D5 part 2a (#124):** the new config folder `config/backends/`
+- **D5 part 2a (#124, merged into `develop` as `bf20460`):** the new config folder `config/backends/`
   gets a config page at the next ingest.
+- **G6a with the G6d export (#101, merged into `develop` as `40fbb11`):** the Dojo package page
+  picks up `mailroom_dojo/gold_gate/` at the next ingest.
+- **#125 (merged into `develop` as `109daa3`):** no wiki page names the docs-sync placeholder rule.
+- **#127 (merged into `develop` as `aa8f9fd`):** no new folder; the Dojo package page picks up the
+  price loaders' walk budget at the next ingest.
+- **#128 (merged into `develop` as `fd06cb7`):** [[syn-core-extraction-schemas]] names the
+  re-versioned lineages and the 2026-12-09 reports with their `scoring_fields` hash.
 - **The others:** their new docs and package changes appear at the next ingest; no synthesis
   page names them yet.
 
