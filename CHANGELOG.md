@@ -90,7 +90,7 @@ Every notable change to this workspace, newest first. The format follows
   `scoring.yaml` now leaves both reports byte-identical and re-versions no schema lineage (owner
   ruling 2026-12-09). Changing the header re-ran the report step once: the 2026-12-09 reports
   and 62 lineages re-versioned with no field changed, the last re-version a scoring-only edit
-  causes; the 2026-12-08 reports stay as written. ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
+  causes; the 2026-12-08 reports stay as written. ([#128](https://github.com/Exios66/mailroom-dojo/pull/128))
 - **docs:** The records of the v0.1.0 release: the release plan's outcome, a README that lists
   whole-run scoring, the offline intake classifier and document roles, status lines that match
   what is on `main`, and two promotion steps: check that GitHub did not delete `develop` or
