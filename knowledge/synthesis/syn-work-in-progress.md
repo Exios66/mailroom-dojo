@@ -51,13 +51,14 @@ with GitHub's open list.
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| #124 | `claude/dojo-d5-openrouter-prices` (base `develop`; this page's own edit, so no head) | Dojo D5 part 2a (#49, tracker #52): the OpenRouter price log (`config/prices/token-prices.v2.yaml`, chat and decision models, decisions priced on input only, each saved catalog pinned by its SHA-256), the evaluated-model roster, the price sheet script with `--check` drift tracking, and the backend profiles in `config/backends/` with each role's default model | The bots and the merge into `develop` |
-| #128 | `claude/engine-e3-handoffs` (base `develop`; this page's own edit, so no head) | Engine step E3 (engine plan, section 3): the typed handoff envelope (`mailroom_engine.handoff`; its routing fields equal E2's `HANDOFF_FIELDS`; its string fields admit only short tokens, so text with spaces, capitals or punctuation, or over 64 characters, is refused, while a copied lower-case word is a known gap), partial state updates with read-only attempt counts, the node Protocol and the node registry loaded through the `mailroom.nodes` entry-point group and frozen on bind (G3), and the runner that writes one `handoff` event per edge through `mailroom_record` (leak test with positive controls) | The bots and the merge into `develop` |
-| #113 | `claude/project-thread-vw00az` (`dcff062`, draft, base `main`) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07) | Its owner thread; retarget to `develop` (feature PRs no longer merge into `main`) |
-| #101 | `claude/gold-gate-cells-sampler-packet` (base `develop`; this page's own edit, so no head) | Dojo G6a with the G6d export (#21): prepare gold gate rounds (the dev-only cell list from the rc.19 queue, the seeded, stratified audit sample, the blind packet written outside the repository; `mailroom_dojo/gold_gate/`). Retargeted from `main`; `develop` at `882d85c` is merged in | The owner's three sampler decisions and merge go-ahead |
-| #82 | `cursor/review-feedback-nits-f3a6` (`9dd545b`) | Governance: refuse an exact repeat in the review-feedback log | Its own description recommends closing it: `main` already holds the newer text; conflicts in 7 files |
-| #80 | `cursor/release-tag-fetch-f3a6` (`a65e185`) | CI: skip the release suggestion when the tag fetch fails | Carried by #111, released in v0.1.0; close once the owner agrees |
+| #129 | `claude/engine-e3-handoffs` (base `develop`; this page's own edit, so no head) | Engine step E3 (engine plan, section 3): the typed handoff envelope (`mailroom_engine.handoff`; its routing fields equal E2's `HANDOFF_FIELDS`; its token fields admit only short tokens and its sender only a policy node name, so text with spaces, capitals or punctuation, or over 64 characters, is refused, while a copied lower-case word is a known gap), partial state updates with read-only attempt counts, the node Protocol and the node registry loaded through the `mailroom.nodes` entry-point group and frozen on bind (G3), and the runner that writes one `handoff` event per edge through `mailroom_record` (leak test with positive controls) | The bots and the merge into `develop` |
+| #128 | `claude/evidence-report-scoring-types-hash` (base `develop`) | The evidence reports hash only the scoring field types | The bots and the merge into `develop` |
+| #127 | `claude/dojo-d5-price-fixes` (base `develop`) | Dojo D5 part 2a follow-up: price fixes | The bots and the merge into `develop` |
+| #126 | `claude/project-thread-9esajb` (draft, base `develop`) | The v0.2.0 changelog cut | Its owner thread |
+| #113 | `claude/project-thread-vw00az` (`261860c`, base `develop`) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07) | Its owner thread and the merge into `develop` |
 | #17 | `claude/review-gateway-mcp-design` (`b49ded2`) | A draft design for an MCP review gateway in front of the desk | The owner settling its section 10; marked not for merge yet |
+
+#82 and #80 closed unmerged on 2026-12-08 (`main` already held their changes), so they have no row.
 
 ## Released in v0.1.0 (2026-12-07)
 
@@ -104,9 +105,13 @@ generator makes one per config folder).
   2026-12-08 evidence report.
 - **D5 part 1 (#119, merged into `develop` as `63b7708`):** the new config folder `config/prices/`
   gets a config page at the next ingest from `main` (the generator makes one per config folder).
-- **D5 part 2a (#124):** the new config folder `config/backends/`
+- **D5 part 2a (#124, merged into `develop` as `bf20460`):** the new config folder `config/backends/`
   gets a config page at the next ingest.
-- **Engine E3** (#128, `claude/engine-e3-handoffs`): the engine package page picks up
+- **#101 (merged into `develop` as `40fbb11`):** the Dojo package page picks up
+  `mailroom_dojo/gold_gate/` at the next ingest.
+- **#125 (merged into `develop` as `109daa3`):** no wiki page changes; the docs-sync script's
+  fix appears at the next ingest.
+- **Engine E3** (#129, `claude/engine-e3-handoffs`): the engine package page picks up
   `handoff`, `nodes` and `runner` at the next ingest.
 - **The others:** their new docs and package changes appear at the next ingest; no synthesis
   page names them yet.

@@ -2,7 +2,7 @@
 title: "Overview: the mailroom-dojo workspace"
 type: synthesis
 created: '2026-12-03'
-updated: '2026-12-08'
+updated: '2026-12-09'
 status: draft
 author: llm
 summary: What the workspace is, what is built, what is planned, and where to start reading.
@@ -31,7 +31,8 @@ leaf libraries, [[src-adr-0007-shared-leaf-packages]]), [[pkg-record]] (the run 
 see [[syn-run-record]]), [[pkg-labels]] (label snapshots and coverage), [[pkg-desk]] (the
 human review desk, see [[syn-review-desk]]) and [[pkg-dojo]] (the scoring core, see
 [[syn-dojo]]). [[pkg-engine]] holds the E1 scaffold on `main` (#16, `f96635c`); step E2, the policy
-compiler, is in progress on `claude/engine-e2-policy-compiler` (not merged). **Planned, not
+compiler, is on `develop` (#122, `21c8528`), and step E3, typed handoffs and the runner, is on
+`claude/engine-e3-handoffs` (#129, not merged). **Planned, not
 built:** [[planned-launcher]].
 
 **Tuning is configuration.** Classes, schemas, thresholds, policies, prompts, models and
