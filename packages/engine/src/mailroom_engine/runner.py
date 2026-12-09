@@ -33,16 +33,13 @@ from dataclasses import dataclass
 from mailroom_common.errors import MailroomError
 from mailroom_engine.handoff import DocState, Handoff, NodeResult, RouteVia
 from mailroom_engine.nodes import Node, NodeContext, NodeError
-from mailroom_engine.policy.compiler import CompiledPolicy, decide
+from mailroom_engine.policy.compiler import ROUNDS_BUDGET, CompiledPolicy, decide
 from mailroom_engine.policy.conditions import ThresholdResolver
 from mailroom_engine.policy.schema import END, START
 from mailroom_record import BlobRef, Event, Index
 from mailroom_record.log import LogWriter
 
 __all__ = ["ROUNDS_BUDGET", "DocumentPath", "EngineError", "GraphRunner", "RoundsExhausted", "Step"]
-
-#: The budget slot that caps node runs per document.
-ROUNDS_BUDGET = "document.rounds"
 
 
 class EngineError(MailroomError):
