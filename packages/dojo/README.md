@@ -48,6 +48,7 @@ so no import is needed today), and imports nothing from any engine or from `llm_
 | `outcome/` | document outcomes and the archive gate's numbers (D6, issue #50): `grade_run(run, card, bars, table, *, selectors=LEGACY_SELECTORS, routes=LEGACY_ROUTES)` grades every scored document of a `Scorecard` as correct, review, unscorable, wrong or crash, with a cause code (`mechanism:`, `review:`, `labels:`, `classification:`, `format:` or `capability:`) and a utility, once per label slice (trusted, silver; never pooled); a class mismatch on an archive is wrong (`classification:wrong_class`, owner ruling 2026-12-07): while class labels carry no tier (read at call time from `score.CLASS_LABEL_TIER`, recorded in the report) it is wrong on both slices, states only its field tiers and is flagged `class_tier_unpublished` (counted per slice by `wrong_class_unpublished_tier`); once the tier is published it is wrong on that tier's slice and unscorable (`classification:tier_off_slice`) on the other; and returns an `OutcomeReport` (counts and causes per slice, rows for the run and per labelled class: label-free `review_rate` over every run document; per slice `correct_archive_rate` (over graded documents, `n` counting every graded document of the slice whatever its labels there) and `wrong_archive_rate` (over scorable archives) with exact Clopper-Pearson intervals, `wrong_archive_upper95` (Wilson, as the metric table defines it) and `document_utility`; `headline(table)` never shows silver; `report_hash`). Each `OutcomeRow` states its class-label basis, `class_label` (`unread`, `unpublished` or the class label's tier; every per-class row reads it) and `wrong_class_unpublished_tier`, and a row counting a class mismatch on an unpublished tier has label status `mixed`. `OutcomeBars.from_registry` reads the quality bar, the scorable-field minimum and each outcome's utility from `config/thresholds.yaml` (`measures.outcome.*`), never from code; `RouteSelectors` (`LEGACY_ROUTES`: the importer's `stage` and `review_causes`) say where the route sits in the record and which review cause tokens a report may carry (the dictionaries package's `review_causes` keys); any other cause string is read as `unlisted`. The archive gate's pass rule waits for the owner's targets. |
 | `run_layer/` | `score_run_layer(run, table, prices, *, doc_classes=None, call_selectors=DEFAULT_CALL_SELECTORS, outcome_selectors=LEGACY_SELECTORS)` (issue #49, D5, first chunk): beside `score_run`, the run layer of one sealed run for every launch path. `read_calls` (`calls.py`) is the one reader of `model_call` events, field for field from the record (agent, model, prompt id and the header's prompt hash, tokens in, out and cached, latency, price basis), and puts each call in a completion class (`completed`, `length_finish`, `context_overflow`, `other_error`) from its `cause` token through `CallSelectors` (data, so another backend's tokens are a selector value; by default a normal or tool-call finish, `stop`, `end_turn`, `stop_sequence`, `eos`, `tool_calls`, `tool_use` or `function_call`, is `completed`, and `content_filter`, `refusal`, `error` and any unknown token are `other_error`; a selector token that does not encode as UTF-8 is refused). A frozen `RunLayerCard` holds `Measure` rows per run and per (agent, model): `llm_call_count`, `prompt_tokens`, `completion_tokens`, `total_tokens`, `e2e_latency_seconds`, `e2e_p50`, `e2e_p95`, `tokens_per_second`, `error_rate` and `estimated_cost_usd` (cost basis `token_price_estimate`); `success_rate` and `cost_per_document` for the run only (`success_rate` and every `error_rate` row carry a two-sided 95% exact Clopper-Pearson interval, rounded outward); and `cost_per_document` per class when the caller passes `doc_classes` (the class scope holds nothing else). Each row is checked by `MetricTable.check`, with the backend label as a column; completion counts for the run and each (agent, model) pair; and a provenance with the run and seal hashes, the metric table, the price sheet's version and hash, the selectors and the class map's hash (`card_hash`, independent of the hash seed). A field a backend did not report makes the figure missing with one reason token (`not_reported_by_backend`, `no_price_for_model`, `cached_above_input`, `price_out_of_range`, `zero_latency`, by the fixed order `MISSING_REASON_PRIORITY`), never zero or a partial sum, and a sum, mean or rate too large for a float is missing (`price_out_of_range` for cost, `value_out_of_range` otherwise), never inf; a blank agent or model is read as none named, and a blank class in `doc_classes`, or a doc id or class that does not encode as UTF-8, is refused. `load_price_sheet` (`prices.py`) reads `config/prices/token-prices.v<N>.yaml` (tiers by prompt size, cached-input rates, USD only). |
 | `labels_interface/` | structural Protocols (`LabelSource`, `ExpectedDocument`, `PresenceExpectation`) meant to match the labels package's shapes (tested with stand-ins; not yet checked against `mailroom_labels`, where `doc_class` and `content_sha256` may be None), `expected_values(...)` (keeps scorable fields only, with each field's status and tier; refuses or flags unverified documents), and `hub_rows.py`, a reference adapter for Hub rows that is meant to move to `mailroom_labels`. |
+| `gold_gate/` | gold gate rounds, step G6 (cells, audit sample, blind packet): `cells.py` builds the round's cell list (`build_cells`, `build_cell_list` with its counts: `dev` only, a held-out or retired document refused, ids checked as tokens, a candidate named by `candidate_hash` and never by its value, already-gold cells left out), `sampler.py` draws the seeded, stratified audit (`draw_audit`, policy from `policy.gold_gate.*` in the threshold registry, `audit_manifest`), `packet.py` writes the blind review packet (`build_packet`, `write_packet`: no source, tier, rank, verdict or queue, person columns empty, written atomically). The round outcome, signing and the import of filled packets are later steps. |
 
 ## The scoring profile
 
@@ -301,6 +302,61 @@ mailroom-dojo fit --check --rows <rows.jsonl> [--labels-manifest <manifest>]   #
 
 The fitted file is written only by the command, never by hand; none is committed until there are
 real calibration rows. Tests call `mailroom_dojo.cli.main(argv)` directly.
+
+## Gold gate rounds: cells, the audit sample and the blind packet
+
+`scripts/gate_round.py` prepares a gold gate round (gold gate plan, step G6; design section 3,
+"Person review, blind"). It draws from the **`dev` split only** and refuses any other split, and
+it refuses every held-out or retired document (`heldout`, `heldout-retired`) at each step: the
+committed split list is read only to refuse them. Its module docstring has the full commands. A
+refused input exits 2 with a one-line message that names files by name only and points at a
+column, key, line or row and its length, never at an input value: every id is checked as a
+token before any message names it. A CSV row with more or fewer cells than its header, a CSV
+field over the csv module's size limit and a JSON line nested too deeply are refused the same
+way. `cells` and `sample` never overwrite: an `--out` (or the sample manifest) that already
+exists, an input included, is refused.
+
+**Inputs, and what the population leaves out.** `--queue` (the rc.19 promotion queue) and
+`--select` (the core-field review queue) take the formats of
+`docs/label-roadmap/2026-12-04/silver_promotion_queue_without_heldout.csv` (on `main` since
+#95) and of the file PR #98 adds (not on `main` yet). The queue applies the promotion-candidate
+rule that is still pending as tracker #25's ruling 1, so the round's population is a guess until
+that ruling and G4 (the staged rc.19 snapshot) land: Hub cells and rc.19 values the queue did not
+promote are not in it.
+
+1. `cells` builds the cell list (JSON Lines, ids and hashes only). With `--select` it keeps that
+   file's `round_eligible == yes` rows in `review_order`; without it, only rows with
+   `selection_status == selected` and `schema_role` `core` or `family_add`. It leaves out the
+   cells a person already decided (`<labels-dir>/decisions.jsonl` rows with
+   `reviewer.model == human`). With `--select`, a selected key whose document is not on `dev` is
+   left out and counted in the digest (`selected but not on dev, left out: N`) and refuses a labels snapshot that the client profile (`--profile`,
+   default `config/clients/mailroom-dataset/profile.yaml`) does not pin under
+   `legacy_gold_reviews` by snapshot id and manifest hash. `candidate_hash` is for integrity, not
+   secrecy: a short value can be guessed.
+2. `sample --seed N` draws the audit. **Pass the cells the round's model review accepted**: the
+   design draws the audit from the accepted cells. Run on the whole cell list before any model
+   review, it is a direct person audit of silver candidates, a departure the owner decides. Per
+   class it takes `max(ceil(audit_rate x N), audit_min_per_class)` cells, capped at the class's
+   cells (raised to the number of owed strata if that is larger). Strata are (subclass, field)
+   pairs; pairs under `audit_stratum_min_cells` pool per field. Every stratum of at least that
+   size gets one cell first, then the rest goes by largest remainder; so another stratum can end
+   below the floor of its quota, and a small pooled stratum can draw 0. An equal deficit goes to
+   the larger stratum, then to the stratum label in sorted order. Within a stratum, cells are
+   ranked by the sha256 of the canonical JSON (sorted keys, no spaces, UTF-8) of
+   `{"document_id": <id>, "field": <field>, "seed": "<seed as decimal text>"}`, ascending: the
+   design's `{doc_id, field, round_seed}` under the workspace's names. It prints the allocation and writes
+   `<out stem>.manifest.json` beside the audit file: seed, split (`dev`), policy, registry hash,
+   the input and audit cell-list hashes and the allocation (per stratum its `subclass` and `field` apart, since an
+   id may hold `/`; `stratum` is only the display label).
+3. `packet` writes `packet.csv` (the values, for a person to fill in: `decision` is `keep`,
+   `correct` or `unsure`) and `manifest.json` (round, seed, split, counts, allowed decisions and
+   hashes), each through a fsynced temporary file, a rename and a folder fsync, the manifest
+   last, while an exclusive `.packet.lock` claims the directory (a second writer is refused; a
+   lock left by a crash refuses the directory until a person removes it). It refuses an output
+   directory inside a git working tree: the packet holds values, so it goes to the project's
+   shared files, never into git. **Open `packet.csv` with every column as text**: a value
+   starting with `=`, `+`, `-` or `@` would otherwise be read by a spreadsheet as a formula.
+   Values are never altered.
 
 ## Tests
 

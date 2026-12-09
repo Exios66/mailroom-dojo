@@ -61,6 +61,12 @@ Every notable change to this workspace, newest first. The format follows
   never zero or a partial sum, and a new backend label needs no code change.
   ([#119](https://github.com/Exios66/mailroom-dojo/pull/119))
 - **dojo:** Document outcomes and the archive gate's rates (D6, first part): every scored document of a run is graded correct, review, unscorable, wrong or crash, per label tier slice, with a cause code and a utility (a class mismatch on an archive counts as a wrong archive; while the class label tier is unpublished it is flagged, counted per slice and per row, and its rows say `mixed` rather than a clean gold status); the review, correct-archive and wrong-archive rates carry exact binomial intervals, and the quality bar and utility weights are provisional entries of the threshold registry, never code ([#118](https://github.com/Exios66/mailroom-dojo/pull/118))
+- **dojo:** Gold gate rounds can be prepared: `gate_round.py` builds a round's cell list from
+  the rc.19 promotion queue (dev only, held-out documents refused, values named by hash), draws
+  the seeded, stratified audit sample from the registry's `gold_gate` policy, and writes the blind
+  review packet a person fills in, which never shows a candidate's source, tier or queue and is
+  refused inside the repository
+  ([#101](https://github.com/Exios66/mailroom-dojo/pull/101)).
 
 ### Changed
 
