@@ -90,7 +90,7 @@ and blind packet).
 
 ### Changed
 
-- **docs:** Cuts v0.2.0: the ten pull requests merged into `develop` since v0.1.0 move under
+- **docs:** Cuts v0.2.0: the eleven pull requests merged into `develop` since v0.1.0 move under
   this heading, ahead of the promotion of `develop` to `staging`.
   ([#126](https://github.com/Exios66/mailroom-dojo/pull/126))
 - **docs:** The records of the v0.1.0 release: the release plan's outcome, a README that lists
@@ -108,6 +108,14 @@ and blind packet).
 
 ### Fixed
 
+- **dojo:** the OpenRouter price sheet builder prices a model whose prompt and completion
+  rates are 0 but whose cached prompt tokens cost money (a paid cache-read rate), instead of
+  skipping it as `free`; a paid cache-write rate alone, which the sheet keeps but never applies,
+  still leaves it `free`. The price sheet, backend profile and roster loaders refuse with a
+  `ConfigError`, instead of hanging, a file whose mapping or list holds itself (a YAML alias loop)
+  and a file that expands past 100,000 values (a YAML alias bomb). The committed sheet is
+  unchanged.
+  ([#127](https://github.com/Exios66/mailroom-dojo/pull/127))
 - **scripts:** `make docs-sync DOCS_SYNC_ARGS="--fix --pr N"` no longer gives this pull
   request's number to an `[Unreleased]` line that an earlier pull request left with its `#PR`
   placeholder and this branch moved or reworded. It reads the whole diff: a moved line stays the
