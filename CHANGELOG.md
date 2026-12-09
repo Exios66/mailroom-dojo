@@ -31,7 +31,8 @@ Every notable change to this workspace, newest first. The format follows
 The release that prices runs: an OpenRouter price sheet v2 with backend profiles, a run
 layer for calls, tokens, latency and cost, document outcomes and the archive gate's rates,
 the engine's policy schema and compiler, ratio and ordinal scorers for the merger fields,
-and the first gold gate round tooling (cells, audit sample and blind packet).
+transformed label status words, and the first gold gate round tooling (cells, audit sample
+and blind packet).
 
 ### Added
 
@@ -89,6 +90,9 @@ and the first gold gate round tooling (cells, audit sample and blind packet).
 
 ### Changed
 
+- **docs:** Cuts v0.2.0: the ten pull requests merged into `develop` since v0.1.0 move under
+  this heading, ahead of the promotion of `develop` to `staging`.
+  ([#126](https://github.com/Exios66/mailroom-dojo/pull/126))
 - **docs:** The records of the v0.1.0 release: the release plan's outcome, a README that lists
   whole-run scoring, the offline intake classifier and document roles, status lines that match
   what is on `main`, and two promotion steps: check that GitHub did not delete `develop` or

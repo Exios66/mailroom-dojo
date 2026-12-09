@@ -43,20 +43,22 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 
 ## Open pull requests
 
-Heads as GitHub listed them on 2026-12-07 at about 08:30 UTC. Since 2026-12-07 the ADR-0021
-pipeline is live: `develop`, `staging` and `main` all start at the v0.1.0 release commit
-`47e5f17`, and feature pull requests target `develop`. The pull requests below still target
-`main` and need retargeting to `develop` (or a decision) before they can merge. `make docs-sync DOCS_SYNC_ARGS=--github` compares this table
-with GitHub's open list.
+Heads as GitHub listed them on 2026-12-09 at about 19:30 UTC. Since 2026-12-07 the ADR-0021
+pipeline is live and feature pull requests target `develop`. `make docs-sync DOCS_SYNC_ARGS=--github`
+compares this table with GitHub's open list.
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| #124 | `claude/dojo-d5-openrouter-prices` (base `develop`; this page's own edit, so no head) | Dojo D5 part 2a (#49, tracker #52): the OpenRouter price log (`config/prices/token-prices.v2.yaml`, chat and decision models, decisions priced on input only, each saved catalog pinned by its SHA-256), the evaluated-model roster, the price sheet script with `--check` drift tracking, and the backend profiles in `config/backends/` with each role's default model | The bots and the merge into `develop` |
-| #113 | `claude/project-thread-vw00az` (`dcff062`, draft, base `main`) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07) | Its owner thread; retarget to `develop` (feature PRs no longer merge into `main`) |
-| #101 | `claude/gold-gate-cells-sampler-packet` (base `develop`; this page's own edit, so no head) | Dojo G6a with the G6d export (#21): prepare gold gate rounds (the dev-only cell list from the rc.19 queue, the seeded, stratified audit sample, the blind packet written outside the repository; `mailroom_dojo/gold_gate/`). Retargeted from `main`; `develop` at `882d85c` is merged in | The owner's three sampler decisions and merge go-ahead |
-| #82 | `cursor/review-feedback-nits-f3a6` (`9dd545b`) | Governance: refuse an exact repeat in the review-feedback log | Its own description recommends closing it: `main` already holds the newer text; conflicts in 7 files |
-| #80 | `cursor/release-tag-fetch-f3a6` (`a65e185`) | CI: skip the release suggestion when the tag fetch fails | Carried by #111, released in v0.1.0; close once the owner agrees |
+| #126 | `claude/project-thread-9esajb` (base `develop`; this page's own edit, so no head) | Release: cuts v0.2.0 in `CHANGELOG.md` before `develop` is promoted to `staging` | The owner's go-ahead |
+| #113 | `claude/project-thread-vw00az` (`261860c`, base `develop`) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07); two pre-PR reviews and the bot threads handled | The #21 live-work row that makes the evidence report hash only field types ("unblocks #113"), and the owner confirming the provisional cut-off |
 | #17 | `claude/review-gateway-mcp-design` (`b49ded2`) | A draft design for an MCP review gateway in front of the desk | The owner settling its section 10; marked not for merge yet |
+
+## On `develop`, cut as v0.2.0
+
+Squash-merged into `develop` since v0.1.0 and cut as v0.2.0 by #126: #117 (`9d0b19a`), #118
+(`224de8b`), #119 (`63b7708`), #120 (`d8eb304`), #121 (`882d85c`), #122 (`21c8528`), #123
+(`c8f737b`), #101 (`40fbb11`), #124 (`bf20460`) and #125 (`109daa3`). Closed unmerged on
+2026-12-08: #80 (carried by #111) and #82.
 
 ## Released in v0.1.0 (2026-12-07)
 
