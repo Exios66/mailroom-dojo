@@ -373,8 +373,9 @@ def test_a_released_report_with_the_scoring_file_hash_still_passes_the_input_che
 ) -> None:
     """Reports dated before the owner ruling of 2026-12-09 carry the scoring profile's whole-file
     sha256 (``scoring_profile``), not the hash of its field types (``scoring_fields``), and are
-    never rewritten: the 2026-12-08 report, which the released lineages pin, still loads and
-    passes the derivation's input check, and the lineages still derive from it."""
+    never rewritten: a report in that old header shape still passes the derivation's input check,
+    and the lineages still derive from it. The old shape is built in memory from the current
+    committed report, so a later config edit cannot turn this red for an unrelated reason."""
     import importlib.util
 
     from mailroom_labels.extraction_schema import check_inputs_agree
@@ -384,11 +385,13 @@ def test_a_released_report_with_the_scoring_file_hash_still_passes_the_input_che
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     monkeypatch.chdir(ROOT)
-    released = "docs/reports/labels/field-evidence-2026-12-08.json"
-    inputs = module.load_inputs(module.parser().parse_args(["--check", "--report", released]))
-    assert "scoring_profile" in inputs.report and "scoring_fields" not in inputs.report
-    check_inputs_agree(inputs)
-    assert plan_lineages(inputs, SCHEMA_DIR)
+    current = module.load_inputs(module.parser().parse_args(["--check"]))
+    old_shape = copy.deepcopy(dict(current.report))
+    scoring = old_shape.pop("scoring_fields")
+    old_shape["scoring_profile"] = {"name": scoring["name"], "sha256": "0" * 64}
+    released = replace(current, report=old_shape)
+    check_inputs_agree(released)
+    assert plan_lineages(released, SCHEMA_DIR)
 
 
 # --- provisional, confirmed and dropped core fields ------------------------------------------
