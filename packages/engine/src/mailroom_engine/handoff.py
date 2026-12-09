@@ -49,6 +49,7 @@ from pydantic import (
 )
 from pydantic_core import InitErrorDetails, core_schema
 
+from mailroom_common.errors import IntegrityError
 from mailroom_engine.policy.schema import NODE_NAME, START
 from mailroom_record import BlobRef, Event
 
@@ -58,6 +59,7 @@ __all__ = [
     "Attempts",
     "DocState",
     "Handoff",
+    "MalformedHandoff",
     "NodeResult",
     "StateUpdate",
     "Violation",
@@ -77,6 +79,12 @@ Sender = Annotated[str, StringConstraints(pattern=rf"^({NODE_NAME.pattern}|{STAR
 #: How the receiver of an edge was chosen: a policy rule, a route's default, or a plain edge.
 RouteVia = Literal["rule", "default", "edge"]
 ROUTE_VIA: tuple[RouteVia, ...] = ("rule", "default", "edge")
+
+
+class MalformedHandoff(IntegrityError):
+    """A stored event is not a well-formed ``handoff`` event (:func:`handoff_from_event`)."""
+
+    code = "malformed_handoff"
 
 
 def _finite(value: float | None) -> float | None:
@@ -277,21 +285,36 @@ class Handoff(_Report):
 
 
 def handoff_from_event(event: Event) -> tuple[Handoff, str]:
-    """The envelope a ``handoff`` event carries, and its receiver (``to``)."""
+    """The envelope a ``handoff`` event carries, and its receiver (``to``).
+
+    Raises :class:`MalformedHandoff` when the event is not a ``handoff`` event or its payload is
+    not a well-formed envelope (a key missing, a value of the wrong type, a string that is not a
+    token); the error names the event and the problem's type, never a payload value.
+    """
+    where = {"doc_id": event.doc_id, "seq": event.seq}
     if event.kind != "handoff":
-        raise ValueError(f"not a handoff event: kind {event.kind!r}")
-    payload = dict(event.payload)
-    receiver = payload.pop("to")
-    for key in ("via", "rule"):
-        payload.pop(key)
-    handoff = Handoff.model_validate(
-        {
-            **payload,
-            "requested_fields": tuple(payload["requested_fields"]),
-            "violations": tuple(Violation(**v) for v in payload["violations"]),
-            "sender": event.node,
-            "attempt": event.attempt,
-            "blobs": tuple(event.outputs),
-        }
-    )
+        raise MalformedHandoff("not a handoff event", kind=event.kind, **where)
+    try:
+        payload = dict(event.payload)
+        receiver = payload.pop("to")
+        for key in ("via", "rule"):
+            payload.pop(key)
+        handoff = Handoff.model_validate(
+            {
+                **payload,
+                "requested_fields": tuple(payload["requested_fields"]),
+                "violations": tuple(Violation(**v) for v in payload["violations"]),
+                "sender": event.node,
+                "attempt": event.attempt,
+                "blobs": tuple(event.outputs),
+            }
+        )
+    except KeyError as exc:
+        raise MalformedHandoff("a handoff event lacks a key", key=str(exc.args[0]), **where) from None
+    except (TypeError, ValueError) as exc:  # ValidationError is a ValueError, its input hidden
+        raise MalformedHandoff(
+            "a handoff event's payload is not a valid envelope", problem=type(exc).__name__, **where
+        ) from exc
+    if not isinstance(receiver, str):
+        raise MalformedHandoff("a handoff event's receiver is not a node name", **where)
     return handoff, receiver

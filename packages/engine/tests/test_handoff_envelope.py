@@ -19,11 +19,12 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 from pydantic import ValidationError
 
+from mailroom_common.errors import MailroomError
 from mailroom_engine import DocState, Handoff, NodeResult, StateUpdate, Violation, handoff_from_event
-from mailroom_engine.handoff import ROUTE_VIA, TOKEN_MAX_LENGTH, Attempts
+from mailroom_engine.handoff import ROUTE_VIA, TOKEN_MAX_LENGTH, Attempts, MalformedHandoff
 from mailroom_engine.policy import HANDOFF_FIELDS, FieldKind
 from mailroom_engine.policy.schema import NODE_NAME, START
-from mailroom_record import BlobRef
+from mailroom_record import BlobRef, Event
 from node_testkit import Record
 
 _EXAMPLES = itertools.count()
@@ -234,3 +235,50 @@ def test_an_envelope_written_as_an_event_reads_back_equal(tmp_path: Path, data: 
     stored = next(iter(record.log.iter_events(record.run_id, "d")))
     assert stored == event
     assert handoff_from_event(stored) == (handoff, "judge")
+
+
+def _stored_handoff(tmp_path: Path) -> Event:
+    record = Record(tmp_path)
+    handoff = Handoff(sender="extract", attempt=1, requested_fields=("amount",))
+    with record.log.open_writer(record.run_id, "w") as writer:
+        return writer.append(
+            doc_id="d",
+            node="extract",
+            kind="handoff",
+            attempt=1,
+            payload=handoff.event_payload(to="judge", via="default", rule=None),
+        )
+
+
+@pytest.mark.parametrize(
+    ("kind", "change"),
+    [
+        pytest.param("error", {}, id="wrong_kind"),
+        pytest.param("handoff", {"drop": "to"}, id="missing_receiver"),
+        pytest.param("handoff", {"drop": "via"}, id="missing_via"),
+        pytest.param("handoff", {"drop": "requested_fields"}, id="missing_requested_fields"),
+        pytest.param("handoff", {"requested_fields": 5}, id="requested_fields_not_a_list"),
+        pytest.param("handoff", {"violations": ["amount"]}, id="violation_not_a_mapping"),
+        pytest.param("handoff", {"violations": [{"field": "amount"}]}, id="violation_without_rule"),
+        pytest.param("handoff", {"confidence": "high"}, id="confidence_not_a_number"),
+        pytest.param("handoff", {"verdict": "Not A Token"}, id="verdict_not_a_token"),
+        pytest.param("handoff", {"to": 5}, id="receiver_not_a_string"),
+    ],
+)
+def test_a_malformed_stored_event_is_refused_with_a_named_error(
+    tmp_path: Path, kind: str, change: dict[str, Any]
+) -> None:
+    """A stored event that is not a well-formed handoff raises ``MalformedHandoff`` (a
+    ``MailroomError``), never a bare ``KeyError``, ``TypeError`` or ``ValueError``, and the error
+    does not echo the payload's values."""
+    event = _stored_handoff(tmp_path)
+    payload = dict(event.payload)
+    if "drop" in change:
+        del payload[change["drop"]]
+    else:
+        payload.update(change)
+    malformed = event.model_copy(update={"kind": kind, "payload": payload})
+    with pytest.raises(MalformedHandoff) as refused:
+        handoff_from_event(malformed)
+    assert isinstance(refused.value, MailroomError)
+    assert "Not A Token" not in str(refused.value)
