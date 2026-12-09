@@ -79,7 +79,11 @@ class DocumentPath:
 
 
 class GraphRunner:
-    """Runs documents through one compiled, runnable policy with its bound nodes."""
+    """Runs documents through one compiled, runnable policy with its bound nodes.
+
+    The caller must pass the nodes :meth:`~mailroom_engine.nodes.NodeRegistry.bind` returned for
+    ``compiled``, so the registry is closed before the first document runs (G3).
+    """
 
     def __init__(
         self, compiled: CompiledPolicy, nodes: Mapping[str, Node], thresholds: ThresholdResolver

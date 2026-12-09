@@ -42,7 +42,8 @@ class NodeError(MailroomError):
 
 @dataclass(frozen=True)
 class NodeContext:
-    """What a node may touch besides its inputs: the blob store, for one document."""
+    """What a node may touch besides its inputs: the run's blob store (``doc_id`` names the
+    document being walked; reads are not limited to its blobs)."""
 
     doc_id: str
     blobs: BlobStore

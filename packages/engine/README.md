@@ -29,7 +29,7 @@ queue exists yet (steps E4 to E10).
 | `mailroom_engine.policy.toggles` | The toggle registry `config/policies/toggles.yaml` and its guardrails G5 to G7 on an injected clock |
 | `mailroom_engine.policy.drawing` | The Mermaid flowchart of a compiled policy |
 | `mailroom_engine.handoff` | The typed `Handoff` envelope (sender, `confidence: float \| None`, blob refs, the request to the receiver, the requested-field list, violations as field and rule tokens) whose routing fields equal `HANDOFF_FIELDS`; `NodeResult`; the partial `StateUpdate` of a `DocState` (its `attempts` read-only); `handoff_from_event`, which raises `MalformedHandoff` (an `IntegrityError`) for a stored event that is not a well-formed handoff |
-| `mailroom_engine.nodes` | The `Node` Protocol, `NodeContext` (blob reads and writes for one document) and `NodeRegistry`: factories by name, plug-ins through the `mailroom.nodes` entry-point group, frozen when a policy is bound (G3) |
+| `mailroom_engine.nodes` | The `Node` Protocol, `NodeContext` (blob reads and writes in the run's blob store) and `NodeRegistry`: factories by name, plug-ins through the `mailroom.nodes` entry-point group, frozen when a policy is bound (G3) |
 | `mailroom_engine.runner` | `GraphRunner`: walks a document from `START` to `END`, `decide` picking each receiver, one `handoff` event per edge through the record's writer, flushed before the optional index; the policy's `document.rounds` budget caps a walk (`RoundsExhausted`) |
 | `mailroom_engine.cli` | `mailroom-engine graph --policy <name>` and `mailroom-engine check --policy <name>` |
 
