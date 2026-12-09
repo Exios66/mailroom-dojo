@@ -43,19 +43,20 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 
 ## Open pull requests
 
-Heads as GitHub listed them on 2026-12-07 at about 08:30 UTC. Since 2026-12-07 the ADR-0021
-pipeline is live: `develop`, `staging` and `main` all start at the v0.1.0 release commit
-`47e5f17`, and feature pull requests target `develop`. The pull requests below still target
-`main` and need retargeting to `develop` (or a decision) before they can merge. `make docs-sync DOCS_SYNC_ARGS=--github` compares this table
+Heads as GitHub listed them on 2026-12-09. Since 2026-12-07 the ADR-0021 pipeline is live:
+`develop`, `staging` and `main` all start at the v0.1.0 release commit `47e5f17`, and every open
+pull request below targets `develop`. `make docs-sync DOCS_SYNC_ARGS=--github` compares this table
 with GitHub's open list.
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| #127 | `claude/evidence-report-scoring-types-hash` (base `develop`; this page's own edit, so no head) | Labels: the field evidence report and the label EDA digest hash only the scoring field types they read (`scoring_fields`), not `scoring.yaml`'s whole file (owner ruling 2026-12-09), so a scoring-only edit re-versions no lineage; its report step writes the 2026-12-09 reports and re-versions the 62 lineages once with no field changed | The bots and the merge into `develop`; then #113 drops its own re-derivation and re-runs its report step on top |
-| #113 | `claude/project-thread-vw00az` (`261860c`, base `develop`) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07) | Its review fixes and the 2026-12-09 cut-off re-fit; after #127 merges, it drops its own re-derivation and re-runs the report step on top |
-| #82 | `cursor/review-feedback-nits-f3a6` (`9dd545b`) | Governance: refuse an exact repeat in the review-feedback log | Its own description recommends closing it: `main` already holds the newer text; conflicts in 7 files |
-| #80 | `cursor/release-tag-fetch-f3a6` (`a65e185`) | CI: skip the release suggestion when the tag fetch fails | Carried by #111, released in v0.1.0; close once the owner agrees |
-| #17 | `claude/review-gateway-mcp-design` (`b49ded2`) | A draft design for an MCP review gateway in front of the desk | The owner settling its section 10; marked not for merge yet |
+| (PR to open) | `claude/evidence-report-scoring-types-hash` (base `develop`; this page's own edit, so no head) | Labels: the field evidence report hashes only the scoring field types and offering subclasses it reads (`scoring_fields`), and the label EDA digest records the same hash, not `scoring.yaml`'s whole file (owner ruling 2026-12-09), so a scoring-only edit re-versions no lineage; its report step writes the 2026-12-09 reports and re-versions the 62 lineages once with no field changed | The bots and the merge into `develop`; then #113 drops its own re-derivation and re-runs its report step on top |
+| #113 | `claude/project-thread-vw00az` (`261860c`, base `develop`) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07) | Its review fixes and the 2026-12-09 cut-off re-fit; after the evidence-report hash PR merges, it drops its own re-derivation and re-runs the report step on top |
+| #126 | `claude/project-thread-9esajb` (`5a236d9`, draft, base `develop`) | Docs: the v0.2.0 cut in the changelog | Its owner thread and the owner |
+| #17 | `claude/review-gateway-mcp-design` (`b49ded2`, base `develop`) | A draft design for an MCP review gateway in front of the desk | The owner settling its section 10; marked not for merge yet |
+
+Closed unmerged on 2026-12-08: #82 (the review-feedback repeat check, which `main` already held)
+and #80 (the release tag-fetch skip, carried by #111 into v0.1.0).
 
 ## Released in v0.1.0 (2026-12-07)
 
