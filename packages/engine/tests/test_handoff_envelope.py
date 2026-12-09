@@ -226,6 +226,7 @@ def test_an_envelope_written_as_an_event_reads_back_equal(tmp_path: Path, data: 
     _, ref = record.document(b"a synthetic document")
     handoff = data.draw(handoffs(st.sampled_from([(), (ref,)])))
     via = data.draw(st.sampled_from(ROUTE_VIA))
+    rule = data.draw(st.integers(0, 9)) if via == "rule" else None
     with record.log.open_writer(record.run_id, "w") as writer:
         event = writer.append(
             doc_id="d",
@@ -233,7 +234,7 @@ def test_an_envelope_written_as_an_event_reads_back_equal(tmp_path: Path, data: 
             kind="handoff",
             attempt=handoff.attempt,
             outputs=handoff.blobs,
-            payload=handoff.event_payload(to="judge", via=via, rule=None),
+            payload=handoff.event_payload(to="judge", via=via, rule=rule),
         )
     stored = next(iter(record.log.iter_events(record.run_id, "d")))
     assert stored == event
@@ -266,6 +267,19 @@ def _stored_handoff(tmp_path: Path) -> Event:
         pytest.param("handoff", {"confidence": "high"}, id="confidence_not_a_number"),
         pytest.param("handoff", {"verdict": "Not A Token"}, id="verdict_not_a_token"),
         pytest.param("handoff", {"to": 5}, id="receiver_not_a_string"),
+        pytest.param("handoff", {"to": KEY_TEXT}, id="receiver_free_text"),
+        pytest.param("handoff", {"to": START}, id="receiver_start"),
+        pytest.param("handoff", {"to": "a" * (TOKEN_MAX_LENGTH + 1)}, id="receiver_too_long"),
+        pytest.param("handoff", {"via": KEY_TEXT}, id="via_not_a_route_kind"),
+        pytest.param("handoff", {"via": "rule", "rule": "first"}, id="rule_not_an_int"),
+        pytest.param("handoff", {"via": "rule", "rule": True}, id="rule_a_bool"),
+        pytest.param("handoff", {"via": "rule", "rule": -1}, id="rule_negative"),
+        pytest.param("handoff", {"rule": 0}, id="rule_without_via_rule"),
+        pytest.param("handoff", {"via": "rule"}, id="via_rule_without_rule"),
+        pytest.param("handoff", {"requested_fields": "amount"}, id="requested_fields_a_string"),
+        pytest.param("handoff", {"sender": "judge"}, id="payload_sender"),
+        pytest.param("handoff", {"attempt": 9}, id="payload_attempt"),
+        pytest.param("handoff", {"blobs": []}, id="payload_blobs"),
         pytest.param("handoff", {KEY_TEXT: 1}, id="extra_text_key"),
         pytest.param(
             "handoff", {"violations": [{"field": "a", "rule": "b", KEY_TEXT: 1}]}, id="violation_text_key"

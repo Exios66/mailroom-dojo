@@ -33,6 +33,7 @@ how the route was chosen. :func:`handoff_from_event` reads the envelope back fro
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Iterator, Mapping
 from typing import Annotated, Any, Literal, NoReturn, Self
 
@@ -48,7 +49,7 @@ from pydantic import (
 from pydantic_core import InitErrorDetails, core_schema
 
 from mailroom_common.errors import IntegrityError
-from mailroom_engine.policy.schema import NODE_NAME, START
+from mailroom_engine.policy.schema import END, NODE_NAME, START
 from mailroom_record import BlobRef, Event
 
 __all__ = [
@@ -325,6 +326,16 @@ class Handoff(_Report):
         }
 
 
+#: The envelope fields a ``handoff`` event carries in its own fields, never in its payload.
+_EVENT_OWNED = frozenset({"sender", "attempt", "blobs"})
+#: A receiver: a policy node name, or ``END``.
+_RECEIVER = re.compile(rf"{NODE_NAME.pattern}|{END}")
+
+
+def _is_index(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
 #: Every field name of the models here: the ``loc`` parts a scrubbed refusal keeps.
 _FIELD_NAMES = frozenset(
     name
@@ -337,33 +348,50 @@ def handoff_from_event(event: Event) -> tuple[Handoff, str]:
     """The envelope a ``handoff`` event carries, and its receiver (``to``).
 
     Raises :class:`MalformedHandoff` when the event is not a ``handoff`` event or its payload is
-    not a well-formed envelope (a key missing, a value of the wrong type, a string that is not a
-    token); the error names the event and the problem's type, never a payload value.
+    not a well-formed envelope: a key missing; a receiver that is not a policy node name or
+    ``END``; a route kind not in :data:`ROUTE_VIA`; a ``rule`` that is not a rule index exactly
+    when the route kind is ``"rule"``; field lists that are not lists; ``sender``, ``attempt`` or
+    ``blobs`` in the payload (the event's own fields carry them); a value of the wrong type or a
+    string that is not a token. The error names the event and the problem, never a payload value
+    or key, and chains no exception.
     """
     where = {"doc_id": event.doc_id, "seq": event.seq}
     if event.kind != "handoff":
         raise MalformedHandoff("not a handoff event", kind=event.kind, **where)
+    payload = dict(event.payload)
     try:
-        payload = dict(event.payload)
-        receiver = payload.pop("to")
-        for key in ("via", "rule"):
-            payload.pop(key)
+        receiver, via, rule = payload.pop("to"), payload.pop("via"), payload.pop("rule")
+        requested, violations = payload.pop("requested_fields"), payload.pop("violations")
+    except KeyError as exc:
+        raise MalformedHandoff("a handoff event lacks a key", key=str(exc.args[0]), **where) from None
+    owned = sorted(_EVENT_OWNED & payload.keys())
+    if owned:
+        raise MalformedHandoff(
+            "a handoff event's payload repeats a field the event owns", key=owned[0], **where
+        )
+    if not (
+        isinstance(receiver, str) and len(receiver) <= TOKEN_MAX_LENGTH and _RECEIVER.fullmatch(receiver)
+    ):
+        raise MalformedHandoff("a handoff event's receiver is not a node name or END", **where)
+    if via not in ROUTE_VIA:
+        raise MalformedHandoff("a handoff event's route kind is not one of ROUTE_VIA", **where)
+    if (via == "rule") != (rule is not None) or not (rule is None or _is_index(rule)):
+        raise MalformedHandoff("a handoff event's rule is not the index of the rule it names", **where)
+    if not (isinstance(requested, list) and isinstance(violations, list)):
+        raise MalformedHandoff("a handoff event's field lists are not lists", **where)
+    try:
         handoff = Handoff.model_validate(
             {
                 **payload,
-                "requested_fields": tuple(payload["requested_fields"]),
-                "violations": tuple(Violation(**v) for v in payload["violations"]),
+                "requested_fields": tuple(requested),
+                "violations": tuple(Violation(**v) for v in violations),
                 "sender": event.node,
                 "attempt": event.attempt,
                 "blobs": tuple(event.outputs),
             }
         )
-    except KeyError as exc:
-        raise MalformedHandoff("a handoff event lacks a key", key=str(exc.args[0]), **where) from None
-    except (TypeError, ValueError) as exc:  # ValidationError is a ValueError, its input hidden
+    except (TypeError, ValueError) as exc:  # a ValidationError here is already scrubbed
         raise MalformedHandoff(
             "a handoff event's payload is not a valid envelope", problem=type(exc).__name__, **where
         ) from None
-    if not isinstance(receiver, str):
-        raise MalformedHandoff("a handoff event's receiver is not a node name", **where)
     return handoff, receiver
