@@ -11,8 +11,9 @@ from __future__ import annotations
 import hashlib
 import itertools
 import math
+import traceback
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from hypothesis import HealthCheck, given, settings
@@ -78,6 +79,8 @@ def test_routing_fields_are_exactly_the_e2_catalog_with_its_kinds(handoff: Hando
 
 
 SENTINEL = "Zq9 SENTINEL text from a document"
+KEY_TEXT = "Zq9 SENTINEL key from a document"
+TEXT_KEYED: dict[str, Any] = {KEY_TEXT: 1}
 
 
 @pytest.mark.parametrize(
@@ -263,6 +266,10 @@ def _stored_handoff(tmp_path: Path) -> Event:
         pytest.param("handoff", {"confidence": "high"}, id="confidence_not_a_number"),
         pytest.param("handoff", {"verdict": "Not A Token"}, id="verdict_not_a_token"),
         pytest.param("handoff", {"to": 5}, id="receiver_not_a_string"),
+        pytest.param("handoff", {KEY_TEXT: 1}, id="extra_text_key"),
+        pytest.param(
+            "handoff", {"violations": [{"field": "a", "rule": "b", KEY_TEXT: 1}]}, id="violation_text_key"
+        ),
     ],
 )
 def test_a_malformed_stored_event_is_refused_with_a_named_error(
@@ -270,7 +277,7 @@ def test_a_malformed_stored_event_is_refused_with_a_named_error(
 ) -> None:
     """A stored event that is not a well-formed handoff raises ``MalformedHandoff`` (a
     ``MailroomError``), never a bare ``KeyError``, ``TypeError`` or ``ValueError``, and the error
-    does not echo the payload's values."""
+    echoes neither the payload's values nor its keys, in its message or its traceback."""
     event = _stored_handoff(tmp_path)
     payload = dict(event.payload)
     if "drop" in change:
@@ -281,4 +288,58 @@ def test_a_malformed_stored_event_is_refused_with_a_named_error(
     with pytest.raises(MalformedHandoff) as refused:
         handoff_from_event(malformed)
     assert isinstance(refused.value, MailroomError)
-    assert "Not A Token" not in str(refused.value)
+    assert _echoes(refused.value, "Not A Token") == [] and _echoes(refused.value, KEY_TEXT) == []
+    assert refused.value.__cause__ is None  # nothing chained: the traceback shows only this error
+
+
+@settings(max_examples=60)
+@given(handoffs(st.sampled_from([(), (REF,)])), st.sets(st.sampled_from(["sort", "extract"])))
+def test_every_model_loads_its_own_json(handoff: Handoff, ran: set[str]) -> None:
+    """Regression (E3 second review): strict validation still loads each model's own
+    ``model_dump_json()`` (JSON lists into tuples, the attempts mapping), so scrubbing a refusal
+    does not change what validation accepts."""
+    result = NodeResult(
+        **handoff.model_dump(include=set(NodeResult.model_fields) - {"update"}),
+        update=StateUpdate(doc_class=handoff.doc_class),
+    )
+    state = DocState(doc_id="d", original=REF, doc_class=handoff.doc_class)
+    for node in sorted(ran):
+        state = state.after_run(node, result)
+    for model in (handoff, result, state):
+        assert type(model).model_validate_json(model.model_dump_json()) == model
+
+
+def _echoes(error: BaseException, text: str) -> list[str]:
+    """Where a refusal shows ``text``: its message, its error list, its JSON and its traceback."""
+    shown = {"str": str(error), "traceback": "".join(traceback.format_exception(error))}
+    if isinstance(error, ValidationError):
+        shown |= {"errors": repr(error.errors()), "json": error.json()}
+    return sorted(where for where, value in shown.items() if text in value)
+
+
+@pytest.mark.parametrize(
+    "build",
+    [
+        pytest.param(lambda: NodeResult(**TEXT_KEYED), id="extra_keyword"),
+        pytest.param(lambda: NodeResult.model_validate({KEY_TEXT: 1}), id="extra_key"),
+        pytest.param(lambda: StateUpdate.model_validate({"doc_class": "a", KEY_TEXT: 1}), id="update_key"),
+        pytest.param(
+            lambda: NodeResult(violations=cast(Any, ({"field": "a", "rule": "b", **TEXT_KEYED},))),
+            id="nested_key",
+        ),
+        pytest.param(
+            lambda: DocState(doc_id="d", original=REF, attempts=cast(Any, {KEY_TEXT: -1})), id="attempts_key"
+        ),
+        pytest.param(lambda: Handoff.model_validate_json(f'{{"{KEY_TEXT}": 1}}'), id="json_key"),
+        pytest.param(lambda: Handoff.model_validate_json(f'{{"sender": "{KEY_TEXT}'), id="json_invalid"),
+        pytest.param(lambda: NodeResult.model_validate_strings({KEY_TEXT: "1"}), id="strings_key"),
+    ],
+)
+def test_a_refusal_echoes_no_refused_key_or_value(build: Any) -> None:
+    """Regression (E3 second review): a refused mapping key (an extra key, an attempts key) and the
+    raw text of invalid JSON appear in neither ``str()``, ``errors()``, ``json()`` nor the
+    traceback, chained exceptions included."""
+    with pytest.raises(ValidationError) as refused:
+        build()
+    assert _echoes(refused.value, KEY_TEXT) == []
+    assert refused.value.__context__ is None and refused.value.__cause__ is None

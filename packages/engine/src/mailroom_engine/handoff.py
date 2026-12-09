@@ -34,7 +34,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Iterator, Mapping
-from typing import Annotated, Any, Literal, NoReturn
+from typing import Annotated, Any, Literal, NoReturn, Self
 
 from pydantic import (
     AfterValidator,
@@ -42,10 +42,8 @@ from pydantic import (
     ConfigDict,
     Field,
     GetCoreSchemaHandler,
-    ModelWrapValidatorHandler,
     StringConstraints,
     ValidationError,
-    model_validator,
 )
 from pydantic_core import InitErrorDetails, core_schema
 
@@ -148,28 +146,71 @@ class Attempts(Mapping[str, int]):
         )
 
 
+def _scrubbed(exc: ValidationError) -> ValidationError:
+    """``exc`` with nothing from the refused input: each error's ``input`` is ``None`` and each
+    ``loc`` element that is not an index or one of this module's own field names (an extra key, an
+    attempts key, a schema branch tag) is the fixed token ``"<key>"``."""
+    details: list[InitErrorDetails] = []
+    for error in exc.errors(include_url=False, include_input=False):
+        loc = tuple(
+            part if isinstance(part, int) or part in _FIELD_NAMES else "<key>" for part in error["loc"]
+        )
+        detail = InitErrorDetails(type=error["type"], loc=loc, input=None)
+        if "ctx" in error:
+            detail["ctx"] = error["ctx"]
+        details.append(detail)
+    return ValidationError.from_exception_data(exc.title, details)
+
+
 class _Frozen(BaseModel):
     """Every model here: frozen, strict, no extra keys, and a refusal that never echoes its input.
 
-    ``hide_input_in_errors`` keeps the input out of ``str()``; the wrap validator also replaces
-    each error's ``input`` with ``None``, so ``errors()`` cannot carry document text either.
+    Validation itself is pydantic's, unchanged (so each model loads its own JSON). Each entry point
+    (the constructor, ``model_validate``, ``model_validate_json``, ``model_validate_strings``)
+    catches the ``ValidationError`` and raises :func:`_scrubbed` in its place, outside the handler,
+    so no chained exception carries the original. A nested model's refusal is scrubbed by the
+    outermost entry point. Calling ``__pydantic_validator__`` or a ``TypeAdapter`` directly
+    bypasses this; nothing in the engine does.
     """
 
-    model_config = ConfigDict(frozen=True, extra="forbid", strict=True, hide_input_in_errors=True)
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
-    @model_validator(mode="wrap")
-    @classmethod
-    def _refuse_without_input(cls, data: Any, handler: ModelWrapValidatorHandler[Any]) -> Any:
+    def __init__(self, /, **data: Any) -> None:
         try:
-            return handler(data)
+            super().__init__(**data)
+            return
         except ValidationError as exc:
-            details: list[InitErrorDetails] = []
-            for error in exc.errors(include_url=False):
-                detail = InitErrorDetails(type=error["type"], loc=error["loc"], input=None)
-                if "ctx" in error:
-                    detail["ctx"] = error["ctx"]
-                details.append(detail)
-            raise ValidationError.from_exception_data(exc.title, details, hide_input=True) from None
+            refused = _scrubbed(exc)
+        raise refused
+
+    # This __init__ only validates, as pydantic's own does, so pydantic must not route nested and
+    # JSON validation through it (it would re-validate parsed JSON lists in Python mode and refuse
+    # them for tuples). The flag is how pydantic's ``RootModel`` marks the same kind of __init__.
+    __init__.__pydantic_base_init__ = True  # type: ignore[attr-defined]
+
+    @classmethod
+    def model_validate(cls, obj: Any, **options: Any) -> Self:
+        try:
+            return super().model_validate(obj, **options)
+        except ValidationError as exc:
+            refused = _scrubbed(exc)
+        raise refused
+
+    @classmethod
+    def model_validate_json(cls, json_data: str | bytes | bytearray, **options: Any) -> Self:
+        try:
+            return super().model_validate_json(json_data, **options)
+        except ValidationError as exc:
+            refused = _scrubbed(exc)
+        raise refused
+
+    @classmethod
+    def model_validate_strings(cls, obj: Any, **options: Any) -> Self:
+        try:
+            return super().model_validate_strings(obj, **options)
+        except ValidationError as exc:
+            refused = _scrubbed(exc)
+        raise refused
 
 
 class Violation(_Frozen):
@@ -284,6 +325,14 @@ class Handoff(_Report):
         }
 
 
+#: Every field name of the models here: the ``loc`` parts a scrubbed refusal keeps.
+_FIELD_NAMES = frozenset(
+    name
+    for model in (Violation, StateUpdate, NodeResult, DocState, Handoff, BlobRef)
+    for name in model.model_fields
+)
+
+
 def handoff_from_event(event: Event) -> tuple[Handoff, str]:
     """The envelope a ``handoff`` event carries, and its receiver (``to``).
 
@@ -314,7 +363,7 @@ def handoff_from_event(event: Event) -> tuple[Handoff, str]:
     except (TypeError, ValueError) as exc:  # ValidationError is a ValueError, its input hidden
         raise MalformedHandoff(
             "a handoff event's payload is not a valid envelope", problem=type(exc).__name__, **where
-        ) from exc
+        ) from None
     if not isinstance(receiver, str):
         raise MalformedHandoff("a handoff event's receiver is not a node name", **where)
     return handoff, receiver
