@@ -89,7 +89,9 @@ def _phrase_grounded(
     tokens, or None when the field keeps token coverage.
 
     An item with no content tokens (stopwords only, such as "of the") or a document with no tokens is never
-    grounded, whatever the cut-off, as with token coverage, so the phrase rule is never the looser one.
+    grounded, whatever the cut-off, as with token coverage: on those values the phrase rule is never the
+    looser one. On other values it can be either: a near-spelling inside an exact name may reach the cut-off
+    while under ``token_coverage`` of its tokens are in the document.
     """
     if field_name is None or field_name not in profile.audit.phrase_fields:
         return None

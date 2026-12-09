@@ -1117,10 +1117,13 @@ below is a port from that description, not a checked parity. The rules that deci
   `status`, `governing_law`, undeclared keys under `unmapped_fields: heuristic`) do not move.
 - What moves: `verified_in_doc`, `true_items`, `verified_precision`, `hallucinated` and
   `hallucination_rate` of those seven fields' audits, and so `audit_support` and
-  `overall_verified_precision`, when a prediction neither matches the label nor appears as a
-  phrase. Field scores do not move.
-- Never looser than token coverage: a value with no content tokens (stopwords only, such as
-  "of the") is not grounded, as under token coverage. A value of more than 32 tokens
+  `overall_verified_precision`, for a prediction that does not match the label. They can move
+  either way: down when its words are in the document but not as a phrase, up when a
+  near-spelling inside a name reaches the cut-off while under 70% of its tokens are in the
+  document (`Acme Mutal Insurance` in a text naming `Acme Mutual Insurance Company`). Field
+  scores do not move.
+- Never looser than token coverage on a value with no content tokens (stopwords only, such as
+  "of the"): it is not grounded, as under token coverage. A value of more than 32 tokens
   (`audit.phrase_max_tokens`) or 256 characters (`audit.phrase_max_chars`) is grounded only as an
   exact phrase, which bounds the work.
 - **Every number of the rule is in the profile** (PR #113 bot review). The search limits were

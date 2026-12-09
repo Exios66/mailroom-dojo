@@ -225,7 +225,7 @@ def test_the_phrase_rule_never_grounds_in_a_document_without_tokens():
 def test_the_phrase_rule_never_grounds_a_value_of_stopwords_only(mailroom_profile):
     """Regression (PR #113 pre-PR review, finding 4): the phrase rule tokenized with stopwords kept, so "The"
     or "of the" on an entity-name field was an exact phrase of almost any document; token coverage, which
-    drops stopwords, never grounds them, and the phrase rule must not be looser."""
+    drops stopwords, never grounds them, and here the phrase rule must not be looser."""
     text = "The board of the Acme Corporation met."
     for value in ("The", "of the"):
         assert (
@@ -239,6 +239,24 @@ def test_the_phrase_rule_never_grounds_a_value_of_stopwords_only(mailroom_profil
                 "verified_in_doc"
             ]
             == 0
+        )
+
+
+def test_the_phrase_rule_grounds_a_near_spelling_that_token_coverage_refuses(mailroom_profile):
+    """The phrase rule is not stricter on every value (PR #113 final review, F1): a misspelled word inside an
+    otherwise exact name scores over the 0.94 cut-off, while only 2 of its 3 tokens (under 0.7) are in the
+    document, so ``verified_in_doc`` can move either way between the two rules."""
+    text = "The policy is issued by Acme Mutual Insurance Company to the holder."
+    value = "Acme Mutal Insurance"
+    token_only = _mailroom_with(audit={"phrase_fields": []})
+    for profile, grounded in ((mailroom_profile, 1), (token_only, 0)):
+        assert (
+            audit_scalar_field(profile, "name", value, None, text, field_name="insurer")["verified_in_doc"]
+            == grounded
+        )
+        assert (
+            audit_list_field(profile, "name", [value], [], text, field_name="parties")["verified_in_doc"]
+            == grounded
         )
 
 
