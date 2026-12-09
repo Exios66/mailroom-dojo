@@ -216,6 +216,26 @@ def test_the_phrase_rule_never_grounds_in_a_document_without_tokens():
     assert audit_list_field(zero, "name", ["..."], [], "Acme", field_name="parties")["verified_in_doc"] == 0
 
 
+def test_the_phrase_rule_never_grounds_a_value_of_stopwords_only(mailroom_profile):
+    """Regression (PR #113 pre-PR review, finding 4): the phrase rule tokenized with stopwords kept, so "The"
+    or "of the" on an entity-name field was an exact phrase of almost any document; token coverage, which
+    drops stopwords, never grounds them, and the phrase rule must not be looser."""
+    text = "The board of the Acme Corporation met."
+    for value in ("The", "of the"):
+        assert (
+            audit_scalar_field(mailroom_profile, "name", value, None, text, field_name="insurer")[
+                "verified_in_doc"
+            ]
+            == 0
+        )
+        assert (
+            audit_list_field(mailroom_profile, "name", [value], [], text, field_name="parties")[
+                "verified_in_doc"
+            ]
+            == 0
+        )
+
+
 def test_audit_support_votes_per_field_and_fails_on_a_malformed_counted_audit():
     """Fields with predictions vote once; an empty audit set is None; a counted audit missing a rate
     raises."""

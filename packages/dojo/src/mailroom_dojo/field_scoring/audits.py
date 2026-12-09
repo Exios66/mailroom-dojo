@@ -21,11 +21,11 @@ An audit is a plain dict with ``n_predicted``, ``matched_gt``, ``verified_in_doc
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from typing import TYPE_CHECKING, Any
 
 from ..normalization.dates import MONTH_NAMES, DateParts, parse_date_parts
-from ..normalization.text import containment_tokens, phrase_support, tokenize
+from ..normalization.text import containment_tokens, phrase_support_in_tokens, tokenize
 from ..values.summation import compensated_sum
 from .entity_lists import as_list, element_scorer, element_similarity
 from .scalar_scorers import date_match_similarity
@@ -82,17 +82,19 @@ def _covered(item_tokens: set[str], document_tokens: set[str], token_coverage: f
 
 
 def _phrase_grounded(
-    profile: ScoringProfile, field_name: str | None, item: str, doc_text: str
+    profile: ScoringProfile, field_name: str | None, item: str, doc_tokens: Sequence[str]
 ) -> bool | None:
-    """The phrase rule's verdict for an item of ``field_name``, or None when the field keeps token coverage.
+    """The phrase rule's verdict for an item of ``field_name`` against the document's :func:`tokenize`
+    tokens, or None when the field keeps token coverage.
 
-    An item or a document with no tokens is never grounded, whatever the cut-off (as with token coverage).
+    An item with no content tokens (stopwords only, such as "of the") or a document with no tokens is never
+    grounded, whatever the cut-off, as with token coverage, so the phrase rule is never the looser one.
     """
     if field_name is None or field_name not in profile.audit.phrase_fields:
         return None
-    if not tokenize(item) or not tokenize(doc_text):
+    if not containment_tokens(item) or not doc_tokens:
         return False
-    return phrase_support(item, doc_text) >= profile.audit.phrase_cutoff
+    return phrase_support_in_tokens(item, doc_tokens) >= profile.audit.phrase_cutoff
 
 
 def verify_list_items(items: Iterable[object] | None, doc_text: object, token_coverage: float) -> list[bool]:
@@ -138,6 +140,8 @@ def audit_list_field(
     match_threshold = profile.thresholds.list_match_threshold
     document_tokens = containment_tokens(str(doc_text or ""))
     coverage = profile.audit.token_coverage if token_coverage is None else token_coverage
+    # the document's phrase-rule tokens, once per field rather than once per item
+    phrase_tokens = tokenize(str(doc_text or "")) if field_name in profile.audit.phrase_fields else []
 
     def matches(item: str, expected: str) -> bool:
         """True when ``item`` matches ``expected``; an expected item the scorer cannot read matches
@@ -153,7 +157,7 @@ def audit_list_field(
     matched_gt = verified = true_items = 0
     for item in predicted_texts:
         hit = any(matches(item, expected) for expected in expected_texts)
-        phrase = _phrase_grounded(profile, field_name, item, str(doc_text or "")) if doc_text else None
+        phrase = _phrase_grounded(profile, field_name, item, phrase_tokens) if doc_text else None
         grounded = (
             phrase if phrase is not None else _covered(containment_tokens(item), document_tokens, coverage)
         )
@@ -260,7 +264,8 @@ def audit_scalar_field(
         if field_type == "date":
             grounded = date_grounded_in_document(parse_date_parts(predicted_text), doc_text)
         else:
-            phrase = _phrase_grounded(profile, field_name, predicted_text, doc_text)
+            phrase_tokens = tokenize(doc_text) if field_name in profile.audit.phrase_fields else []
+            phrase = _phrase_grounded(profile, field_name, predicted_text, phrase_tokens)
             grounded = (
                 phrase
                 if phrase is not None
