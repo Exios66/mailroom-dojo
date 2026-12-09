@@ -98,9 +98,9 @@ PRICE_SHEET_SCHEMA = "mailroom.token-prices/v1"
 PRICE_SHEET_SCHEMA_V2 = "mailroom.token-prices/v2"
 #: Why a v2 sheet lists a catalog model under ``skipped`` instead of pricing it: no per-token
 #: price (``free``: prompt and completion both 0, no paid cache rate and no paid prompt-size
-#: tier; its cost is reported missing, never zero), a per-request price and no token price (``per_request_price``),
-#: a price the router sets per
-#: call (``variable_price``: a negative catalog price), rates that
+#: tier; its cost is reported missing, never zero), a per-request price and no token price
+#: (``per_request_price``), a price the router sets per call (``variable_price``: a negative
+#: catalog price), rates that
 #: change with the time of day (``time_of_day_pricing``: the sheet has no clock), or a price
 #: that is not a finite number (``unreadable_price``).
 SKIP_REASONS: tuple[str, ...] = (
