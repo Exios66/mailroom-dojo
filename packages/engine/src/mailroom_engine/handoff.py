@@ -5,9 +5,13 @@ sender, numbers (``confidence``, ``score``), counts (``attempt``), flags (``refu
 tokens (a class, a verdict, a decision, a failure kind, the request to the receiver), the
 schema field ids the receiver is asked for, the schema violations as ``(field, rule)`` tokens
 (HF-047: rule tokens, never values), and blob refs. Document and model text lives only in the
-blob store and is reached through a blob's sha256. Every string field is checked against the
-token pattern, so free text is refused when the envelope is built, before anything can write
-it to the record (the E3 leak test).
+blob store and is reached through a blob's sha256. Every string field must be a short token
+(lower-case letters, digits and ``_``, at most :data:`TOKEN_MAX_LENGTH` characters; a field id
+may be dotted), so anything else (spaces, capitals, punctuation, a longer run) is refused when
+the envelope is built, before anything can write it to the record (the E3 leak test), and a
+refusal never echoes the refused input. A lower-case word copied from a document is still
+token-shaped and would pass: that is a known gap, which closed vocabularies for the token
+fields would close.
 
 The routing fields (:meth:`Handoff.routing_fields`) are exactly the E2 catalog
 :data:`~mailroom_engine.policy.conditions.HANDOFF_FIELDS`, with the kinds it names (a test
@@ -50,6 +54,7 @@ from mailroom_record import BlobRef, Event
 
 __all__ = [
     "ROUTE_VIA",
+    "TOKEN_MAX_LENGTH",
     "Attempts",
     "DocState",
     "Handoff",
@@ -59,10 +64,14 @@ __all__ = [
     "handoff_from_event",
 ]
 
+#: The longest token or field id the envelope admits (a sha256 hex digest is 64 characters).
+TOKEN_MAX_LENGTH = 64
 #: One of our own tokens: a class, a verdict, a decision, a failure kind, a rule, a request.
-Token = Annotated[str, StringConstraints(pattern=r"^[a-z0-9_]+$")]
+Token = Annotated[str, StringConstraints(pattern=r"^[a-z0-9_]+$", max_length=TOKEN_MAX_LENGTH)]
 #: A schema field id, dotted for a nested field (``parties.name``).
-FieldId = Annotated[str, StringConstraints(pattern=r"^[a-z0-9_]+(\.[a-z0-9_]+)*$")]
+FieldId = Annotated[
+    str, StringConstraints(pattern=r"^[a-z0-9_]+(\.[a-z0-9_]+)*$", max_length=TOKEN_MAX_LENGTH)
+]
 #: A policy node name (the compiler's own ``NODE_NAME``), or ``START`` for the handoff that enters the graph.
 Sender = Annotated[str, StringConstraints(pattern=rf"^({NODE_NAME.pattern}|{START})$")]
 #: How the receiver of an edge was chosen: a policy rule, a route's default, or a plain edge.

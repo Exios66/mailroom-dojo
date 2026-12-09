@@ -68,7 +68,7 @@ need more than a runner that writes handoffs, so they move to the step that buil
 
 | Fault or claim | Expected behaviour | Planned test |
 |:---|:---|:---|
-| A contract violation before a write (MCP gateway design, 3.2 and 3.3) | the write is refused; the failure carries the rule's class, the stage and the reason token. Needs the `engine` stage contract lineage under `config/contracts/stages/` (not written yet; only `legacy` is there today). E3's runner writes only `handoff` events, whose envelope already refuses free text; the check belongs with the first node that writes model output | `test_engine_contracts.py` (planned, E4 or E6) |
+| A contract violation before a write (MCP gateway design, 3.2 and 3.3) | the write is refused; the failure carries the rule's class, the stage and the reason token. Needs the `engine` stage contract lineage under `config/contracts/stages/` (not written yet; only `legacy` is there today). E3's runner writes only `handoff` events, whose envelope already refuses anything that is not a short token; the check belongs with the first node that writes model output | `test_engine_contracts.py` (planned, E4 or E6) |
 | The judge band in a new arm (integration section 11, S5; on `main` since #68) | the compiled policy reads `route.judge_band` per (class, subclass); a `decision` event at the band carries the subclass, the judge's verdict and its spend. The compiler already accepts the registry id; resolving a per-subclass fitted value and writing the event is node work | `test_decision_events.py` (planned, E6c) |
 | Policy hash beside the registry and fitted hashes (ADR-0013) | the run header stores `policy_hash` with `thresholds_registry_hash` and `thresholds_fitted_hash`. The record's `Run` model has no field for the two registry hashes yet (a record follow-up); E3's tests create the run header themselves | with the run header writer (planned, E4 or the launcher) |
 
@@ -246,7 +246,7 @@ shown to fail:
 | A sentinel planted in a synthetic document never reaches an event (the E3 leak gate) | `test_handoff_leak.py`: nodes read the document and write a transcript, an extraction with a quote and a verdict note into blobs; the sentinel (and its upper-case form) is in no file of the run's folder and no event, while the store holds it in the original, extraction and verdict blobs (the control that the text went through the run) |
 | The leak scan can fail | same file, positive controls: an event planted with the sentinel in its payload is reported by the same scan; a node passing the document text through any string field of its result (verdict, decision, failure, request, requested fields, class) is refused before anything is written, and the edges walked before it verify |
 | The envelope's routing fields are E2's catalog, unchanged | `test_handoff_envelope.py`, `hypothesis`: `routing_fields()` has exactly the keys of `HANDOFF_FIELDS`, each of the kind it names |
-| Free text never enters an envelope | same file: text is refused in every string field and in a violation's field and rule; any string a field accepts is token-shaped (`hypothesis`); a confidence must be finite (no NaN, infinity or bool); a sender is exactly what the compiler admits as a node name (E2's `NODE_NAME`) or `START` (`hypothesis`) |
+| Only short tokens enter an envelope | same file: text is refused in every string field and in a violation's field and rule, and the refusal echoes it in neither `str()` nor `errors()`; a token or field id of 64 characters is accepted and one of 65 refused; any string a field accepts is token-shaped (`hypothesis`); a confidence must be finite (no NaN, infinity or bool); a sender is exactly what the compiler admits as a node name (E2's `NODE_NAME`) or `START` (`hypothesis`) |
 | Absent confidence is not 0.0 (HF-006) | same file: the runner keeps 0.0 and `None` apart; an envelope written as an event reads back equal, `None` and 0.0 included (`hypothesis`, 60 examples) |
 | A partial update changes only what it sets | same file, `hypothesis`: applying a `StateUpdate` replaces exactly the keys it set, a key set to `None` clears; an update cannot name the runner's `attempts`, `doc_id` or `blobs`; the runner stamps the sender, its attempt and the state's class |
 | Nodes load through `mailroom.nodes` and the registry closes on bind (G3) | `test_node_registry.py`: nodes published under the real group by an installed-looking distribution load and run a document that verifies; after `bind` a registration and a plug-in load are refused; a taken name is refused, never replaced; a missing node and a factory that builds no node are named |
@@ -286,8 +286,9 @@ and the sender's pattern is widened past E2's `NODE_NAME`
 
 - The policy layer (E2) and the handoff layer (E3) exist; every planned row above is unproven
   until its step lands. E3's nodes are synthetic; no real node exists before E6.
-- The envelope refuses free text but not a copied token: a node could still put one
-  lower-case word of a document into a token field. Closed vocabularies for the verdict,
+- The envelope refuses anything that is not a short token (spaces, capitals, punctuation, more
+  than 64 characters) but not a copied token: a node could still put one lower-case word of a
+  document into a token field. Closed vocabularies for the verdict,
   decision and failure tokens (dictionaries) would close that; until then the E3 leak test uses
   a sentinel that is not token-shaped.
 - When a walk exhausts its `document.rounds` budget the runner stops with `RoundsExhausted`

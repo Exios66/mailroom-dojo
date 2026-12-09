@@ -12,8 +12,10 @@ Status: step E3, node registry and typed handoffs, on top of step E2's policy sc
 compiler. A policy under `config/policies/` loads, validates, compiles against the threshold
 registry, the toggle registry and the review causes, and hashes; one condition evaluator routes
 a handoff through it; `mailroom-engine graph` draws it. Nodes load by name through the
-`mailroom.nodes` entry-point group, pass a typed handoff that admits no free text, and the
-runner writes one `handoff` event per edge through `mailroom_record`. The `legacy` policy is a
+`mailroom.nodes` entry-point group, pass a typed handoff whose string fields admit only short
+tokens (no spaces, capitals or punctuation, at most 64 characters; a lower-case word copied from
+a document would still pass, a known gap that closed vocabularies would close), and the runner
+writes one `handoff` event per edge through `mailroom_record`. The `legacy` policy is a
 skeleton (the vendored route table only); its rules are step E7. No real node, model client or
 queue exists yet (steps E4 to E10).
 

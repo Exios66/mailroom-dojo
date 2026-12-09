@@ -20,7 +20,7 @@ from hypothesis import strategies as st
 from pydantic import ValidationError
 
 from mailroom_engine import DocState, Handoff, NodeResult, StateUpdate, Violation, handoff_from_event
-from mailroom_engine.handoff import ROUTE_VIA, Attempts
+from mailroom_engine.handoff import ROUTE_VIA, TOKEN_MAX_LENGTH, Attempts
 from mailroom_engine.policy import HANDOFF_FIELDS, FieldKind
 from mailroom_engine.policy.schema import NODE_NAME, START
 from mailroom_record import BlobRef
@@ -111,6 +111,25 @@ def test_free_text_is_refused_in_every_string_field(field: str) -> None:
         refusals.append(refused)
     for caught in refusals:  # the refusal does not echo the text (str() would, for a short input)
         assert SENTINEL not in str(caught.value) and SENTINEL not in repr(caught.value.errors())
+
+
+@pytest.mark.parametrize(
+    "build",
+    [
+        pytest.param(lambda text: NodeResult(verdict=text), id="token"),
+        pytest.param(lambda text: StateUpdate(doc_subclass=text), id="state_token"),
+        pytest.param(lambda text: Violation(field="amount", rule=text), id="violation_rule"),
+        pytest.param(lambda text: NodeResult(requested_fields=(text,)), id="field_id"),
+        pytest.param(lambda text: NodeResult(requested_fields=(f"x.{text[2:]}",)), id="dotted"),
+    ],
+)
+def test_a_token_is_at_most_the_cap_long(build: Any) -> None:
+    """A token-shaped string longer than ``TOKEN_MAX_LENGTH`` (64) is refused, so a long run of
+    lower-case document text cannot pass as a token; 64 characters still fit a sha256 hex."""
+    assert TOKEN_MAX_LENGTH == 64
+    build("a" * TOKEN_MAX_LENGTH)
+    with pytest.raises(ValidationError):
+        build("a" * (TOKEN_MAX_LENGTH + 1))
 
 
 @given(st.text(min_size=1, max_size=40))
