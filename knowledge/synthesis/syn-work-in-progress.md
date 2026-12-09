@@ -108,6 +108,8 @@ generator makes one per config folder).
 - **G6a with the G6d export (#101, merged into `develop` as `40fbb11`):** the Dojo package page
   picks up `mailroom_dojo/gold_gate/` at the next ingest.
 - **#125 (merged into `develop` as `109daa3`):** no wiki page names the docs-sync placeholder rule.
+- **#127 (merged into `develop` as `aa8f9fd`):** no new folder; the Dojo package page picks up the
+  price loaders' walk budget at the next ingest.
 - **The others:** their new docs and package changes appear at the next ingest; no synthesis
   page names them yet.
 
