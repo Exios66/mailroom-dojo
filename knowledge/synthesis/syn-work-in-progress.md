@@ -51,8 +51,7 @@ with GitHub's open list.
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| #118 | `claude/dojo-d6-outcomes` (base `develop`) | Dojo D6, first part (#50, tracker #52): document outcomes, cause codes and utility per label slice, and the archive gate's review, correct-archive and wrong-archive rates with exact intervals; bars and utility weights as provisional threshold registry entries | Bots and merge |
-| #117 | `claude/vigilant-pascal-0ls6pq` (base `develop`; this page's own edit, so no head) | The v0.1.0 release records: wiki ingest at `47e5f17`, this page, the project memory, the release plan's outcome, and the documentation gaps the release's combined review found | The one review and the owner's merge go-ahead |
+| #123 | `claude/maud-cuad-t2-scorers` (base `develop`; this page's own edit, so no head) | MAUD and CUAD build plan Task 2: the Dojo's `ratio` and `matching_right_period_ordinal` scorer plug-ins, `unscorable_label_fields` (the plan's `unscored_fields`), the exact term `no_matching_right` (the design's `none`, renamed by owner ruling 2026-12-08), the vocabulary fold for closed plug-in types; claimed on #21 | The bots and the merge into `develop` |
 | #113 | `claude/project-thread-vw00az` (`dcff062`, draft, base `main`) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07) | Its owner thread; retarget to `develop` (feature PRs no longer merge into `main`) |
 | #101 | `claude/gold-gate-cells-sampler-packet` (`c0612e9`) | Dojo: prepare gold gate rounds (cells, the audit sample, the blind packet) | The owner's three sampler decisions and merge go-ahead |
 | #82 | `cursor/review-feedback-nits-f3a6` (`9dd545b`) | Governance: refuse an exact repeat in the review-feedback log | Its own description recommends closing it: `main` already holds the newer text; conflicts in 7 files |
@@ -81,8 +80,7 @@ are on `main`; 0027 (#104) and 0028 (#109) reached `main` in v0.1.0.
 
 | Branch (head) | What it holds | State |
 |:---|:---|:---|
-| `claude/engine-e2-policy-compiler` (local, base `develop` `224de8b`) | Engine step E2 (engine plan, section 3): the policy schema `mailroom.policy/v1`, the compiler, the condition evaluator, the toggle registry (`config/policies/toggles.yaml`, G5 to G7), `mailroom-engine graph` and `check`, and the `legacy` skeleton (`config/policies/legacy.yaml`) held equal to a capture of the vendored route table (pin provisional, open question 1) | Not pushed; awaits the orchestrator's review and push |
-| `claude/engine-e3-handoffs` (local, stacked on `claude/engine-e2-policy-compiler` `064db83`) | Engine step E3 (engine plan, section 3): the typed handoff envelope (`mailroom_engine.handoff`; its routing fields equal E2's `HANDOFF_FIELDS`), partial state updates, the node Protocol and the node registry loaded through the `mailroom.nodes` entry-point group and frozen on bind (G3), and the runner that writes one `handoff` event per edge through `mailroom_record` (leak test with positive controls) | Not pushed, stacked on E2 |
+| `claude/engine-e3-handoffs` (local, base `develop` `c8f737b`; E2 merged in as #122, `21c8528`) | Engine step E3 (engine plan, section 3): the typed handoff envelope (`mailroom_engine.handoff`; its routing fields equal E2's `HANDOFF_FIELDS`), partial state updates, the node Protocol and the node registry loaded through the `mailroom.nodes` entry-point group and frozen on bind (G3), and the runner that writes one `handoff` event per edge through `mailroom_record` (leak test with positive controls) | Not pushed; awaits its one review and a PR into `develop` |
 | `claude/affectionate-noether-h53ah7-thresholds` (`8d52d05`) | The first cut of threshold method task 1 | Superseded by #61, merged as `b325bb7` (inferred: #61 says it took this work over) |
 | `claude/project-thread-83eej0` (`0c8bcd2`) | The earlier core specialist prompts checkpoint, built on the superseded G2 branch | Conflicts widely with `main` (`git merge-tree` against `2b94334`: 72 conflicting files, mostly schema files); #32 (merged as `7b5cdef`, ADR-0018 accepted) says its generated set supersedes this branch, and the branch had commits at 05:18 UTC (its owner not asked) |
 | `claude/project-thread-kv1jgg` (`8a2a146`) | #92's branch (merged as `13ae222`, tree equal); #54 says L6 Part B (#91, the offline field risk study) restarts from `main` on it | Claimed on #54; no new commits yet |
@@ -97,9 +95,14 @@ the docs-sync skill, and the config page for `config/docs-sync/` (`cfg-docs-sync
 generator makes one per config folder).
 
 - **#17:** one new source page for the gateway design.
-- **Engine E2** (once pushed and merged): a config page for `config/policies/` at the next
+- **Engine E2 (#122, merged into `develop` as `21c8528`):** a config page for `config/policies/` at the next
   ingest; the engine package page picks up its new modules.
-- **Engine E3** (once pushed and merged, after E2): the engine package page picks up
+- **#121 (merged into `develop` as `882d85c`):** a new source
+  page for ADR-0017; [[syn-core-extraction-schemas]] names the new lineage versions and the
+  2026-12-08 evidence report.
+- **D5 part 1 (`claude/dojo-d5-serving-cost`):** the new config folder `config/prices/` gets a
+  config page at the next ingest (the generator makes one per config folder).
+- **Engine E3** (`claude/engine-e3-handoffs`, no PR yet): the engine package page picks up
   `handoff`, `nodes` and `runner` at the next ingest.
 - **The others:** their new docs and package changes appear at the next ingest; no synthesis
   page names them yet.

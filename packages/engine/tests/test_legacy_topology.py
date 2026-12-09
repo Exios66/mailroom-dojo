@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import os
 import re
 import subprocess
 from functools import cache
@@ -84,7 +85,7 @@ def test_legacy_skeleton_topology_equals_the_vendored_route_table() -> None:
     assert compiled.topology() == _vendored_topology(_capture())
 
 
-def test_the_capture_is_what_the_script_writes_from_its_recorded_source(tmp_path: Path) -> None:
+def test_the_capture_is_what_the_script_writes_from_its_recorded_source() -> None:
     """The script turns a route_spec.py into the committed capture's routes and edges.
 
     The vendored file is not here, so a synthetic source with the same declarations is rebuilt
@@ -132,6 +133,16 @@ def test_the_script_expands_same_and_reads_annotated_assignments() -> None:
         ("ROUTE_SPECS = (RouteSpec(START, r, {**x}),)\nPLAIN_EDGES = ()\n", "a ** expansion"),
         ("ROUTE_SPECS = (RouteSpec(OTHER, r, {}),)\nPLAIN_EDGES = ()\n", "expected a string or START/END"),
         ("ROUTE_SPECS = ()\nPLAIN_EDGES = (('a', 'b', 'c'),)\n", "not a (source, target) pair"),
+        ("ROUTE_SPECS = ()\nPLAIN_EDGES = ()\nROUTE_SPECS = ()\n", "ROUTE_SPECS is assigned more than once"),
+        (
+            "ROUTE_SPECS = ()\nPLAIN_EDGES = ()\nPLAIN_EDGES: tuple = ()\n",
+            "PLAIN_EDGES is assigned more than once",
+        ),
+        ("ROUTE_SPECS = ()\nROUTE_SPECS += (x,)\nPLAIN_EDGES = ()\n", "ROUTE_SPECS is extended by +="),
+        (
+            "ROUTE_SPECS = ()\nPLAIN_EDGES = ()\nPLAIN_EDGES += (('a', END),)\n",
+            "PLAIN_EDGES is extended by +=",
+        ),
     ],
     ids=[
         "no-specs",
@@ -143,6 +154,10 @@ def test_the_script_expands_same_and_reads_annotated_assignments() -> None:
         "expansion",
         "unknown-symbol",
         "triple-edge",
+        "specs-twice",
+        "edges-twice-annotated",
+        "specs-augmented",
+        "edges-augmented",
     ],
 )
 def test_the_script_refuses_a_shape_it_cannot_capture_faithfully(source: str, message: str) -> None:
@@ -172,6 +187,38 @@ def test_the_script_refuses_an_output_inside_the_sandbox_and_a_missing_input(
     assert not out.exists()
 
 
+def _git(cwd: Path, *args: str) -> str:
+    """Run git in a fixture repository, isolated from the user's and the system's git config."""
+    env = {
+        "PATH": os.environ.get("PATH", ""),
+        "HOME": str(cwd),
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_AUTHOR_NAME": "fixture",
+        "GIT_AUTHOR_EMAIL": "fixture@example.invalid",
+        "GIT_COMMITTER_NAME": "fixture",
+        "GIT_COMMITTER_EMAIL": "fixture@example.invalid",
+    }
+    done = subprocess.run(["git", *args], cwd=cwd, env=env, capture_output=True, text=True, check=True)
+    return done.stdout.strip()
+
+
+def test_git_head_refuses_a_folder_inside_another_checkout(tmp_path: Path) -> None:
+    """Regression (PR #122 review): a non-git sandbox folder inside a git repository was read as
+    that enclosing repository's HEAD; only a checkout's own root is accepted."""
+    script = capture_script()
+    outer = tmp_path / "outer"
+    outer.mkdir()
+    _git(outer, "init", "-q")
+    _git(outer, "commit", "-q", "--allow-empty", "-m", "fixture")
+    head = _git(outer, "rev-parse", "HEAD")
+    assert script._git_head(outer) == head
+    plain = outer / "not-a-checkout"
+    plain.mkdir()
+    with pytest.raises(script.CaptureError, match="not the root of a git checkout"):
+        script._git_head(plain)
+
+
 def test_the_script_records_the_pin_and_the_file_hash(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -189,3 +236,68 @@ def test_the_script_records_the_pin_and_the_file_hash(
     assert written["source"]["vendored_commit"] == "ab" * 20
     assert written["source"]["sha256"] == hashlib.sha256(route_file.read_bytes()).hexdigest()
     assert written["counts"] == {"routes": 1, "conditional_routes_excluding_entry": 0, "plain_edges": 1}
+
+
+@pytest.mark.parametrize(
+    ("head", "resolved", "note"),
+    [
+        (
+            "ab" * 20,
+            None,
+            "6cc8f74 is not in the capturing clone, so this capture is taken at the clone's HEAD.",
+        ),
+        ("6cc8f74" + "0" * 33, "6cc8f74" + "0" * 33, "this capture is taken at 6cc8f74."),
+        ("ab" * 20, "6cc8f74" + "0" * 33, "6cc8f74 is in the capturing clone, but this capture is taken at"),
+    ],
+    ids=["pin-absent", "pin-is-head", "pin-present-not-head"],
+)
+def test_the_pin_note_says_whether_the_proposed_sandbox_commit_resolves(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, head: str, resolved: str | None, note: str
+) -> None:
+    """The pin note follows the clone, never a hard-coded claim about it (E2 review)."""
+    script = capture_script()
+    sandbox = tmp_path / "sandbox"
+    route_file = sandbox / script.ROUTE_FILE
+    route_file.parent.mkdir(parents=True)
+    route_file.write_text("ROUTE_SPECS = (RouteSpec(START, r, _same('a')),)\nPLAIN_EDGES = (('a', END),)\n")
+    monkeypatch.setattr(script, "_git_head", lambda _path: head)
+    monkeypatch.setattr(script, "_resolve", lambda _path, _rev: resolved)
+    pin = script.capture(sandbox)["pin_status"]
+    assert pin.startswith("provisional: engine plan open question 1") and note in pin
+
+
+def test_the_committed_capture_keeps_its_recorded_pin_note() -> None:
+    """The fixture is not re-captured: its note is the one the absent-pin case writes."""
+    assert _capture()["pin_status"] == capture_script().pin_status(None, head="ab" * 20)
+
+
+def test_resolve_asks_git_for_a_commit_and_reads_a_miss_as_none(monkeypatch: pytest.MonkeyPatch) -> None:
+    script = capture_script()
+    calls: list[list[str]] = []
+
+    def run(args: list[str], **_kw: object) -> subprocess.CompletedProcess[str]:
+        calls.append(args)
+        found = args[-1].startswith("6cc8f74")
+        return subprocess.CompletedProcess(
+            args, 0 if found else 1, "6cc8f74" + "0" * 33 + "\n" if found else "", ""
+        )
+
+    monkeypatch.setattr(script.subprocess, "run", run)
+    assert script._resolve(Path("clone"), "6cc8f74") == "6cc8f74" + "0" * 33
+    assert script._resolve(Path("clone"), "deadbee") is None
+    assert calls[0] == ["git", "-C", "clone", "rev-parse", "--verify", "--quiet", "6cc8f74^{commit}"]
+
+
+def test_the_script_exits_2_when_the_output_cannot_be_written(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    script = capture_script()
+    sandbox = tmp_path / "sandbox"
+    route_file = sandbox / script.ROUTE_FILE
+    route_file.parent.mkdir(parents=True)
+    route_file.write_text("ROUTE_SPECS = (RouteSpec(START, r, _same('a')),)\nPLAIN_EDGES = (('a', END),)\n")
+    monkeypatch.setattr(script, "_git_head", lambda _path: "cd" * 20)
+    monkeypatch.setattr(script, "_resolve", lambda _path, _rev: None)
+    out = tmp_path / "missing" / "out.json"
+    assert script.main(["--sandbox", str(sandbox), "--output", str(out)]) == 2
+    assert "cannot write the output" in capsys.readouterr().err

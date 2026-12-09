@@ -2,7 +2,9 @@
 
 A policy under ``config/policies/<name>.yaml`` names the graph's nodes, its entry route, each
 node's outgoing edge (a conditional route or one plain edge), the budgets that apply and the
-toggles it switches. Its shape::
+toggles it switches. Its shape, abridged (the lists are cut short, so this sketch shows the keys
+and would not compile as written; ``config/policies/legacy.yaml`` and the engine's test kit hold
+whole policies)::
 
     schema: mailroom.policy/v1
     name: legacy                    # equals the file's stem
@@ -43,9 +45,18 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
+from types import MappingProxyType
 from typing import Annotated, Any, Literal
 
-from pydantic import Field, PlainSerializer, PlainValidator, field_validator, model_validator
+from pydantic import (
+    Field,
+    PlainSerializer,
+    PlainValidator,
+    SerializerFunctionWrapHandler,
+    field_serializer,
+    field_validator,
+    model_validator,
+)
 
 from mailroom_common.config import ConfigModel
 from mailroom_engine.policy.conditions import Condition, condition_to_data, parse_condition
@@ -53,6 +64,7 @@ from mailroom_engine.policy.conditions import Condition, condition_to_data, pars
 __all__ = [
     "END",
     "FORBIDDEN_KEYS",
+    "NODE_NAME",
     "POLICY_SCHEMA",
     "START",
     "Policy",
@@ -73,8 +85,13 @@ FORBIDDEN_KEYS = frozenset(
     {"model", "models", "model_id", "provider", "providers", "backend", "backends", "agent_models"}
 )
 
-_NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
-_TOKEN = re.compile(r"^[a-z0-9_]+$")
+#: A node name: a lower-case snake_case token starting with a letter. The compiler checks a
+#: policy's nodes with it (``bad_node_name``) and the toggle registry each toggle's ``nodes``
+#: (where ``START`` also names the entry route).
+NODE_NAME = re.compile(r"[a-z][a-z0-9_]*")
+
+_NAME = re.compile(r"[a-z0-9][a-z0-9-]*")
+_TOKEN = re.compile(r"[a-z0-9_]+")
 
 
 def _parse_when(value: Any) -> Condition:
@@ -154,10 +171,10 @@ class Policy(ConfigModel):
     review_node: str | None = None
     nodes: tuple[str, ...] = Field(min_length=1)
     entry: Route
-    routes: dict[str, Route] = {}
-    edges: dict[str, str] = {}
-    budgets: dict[str, str] = {}
-    toggles: dict[str, bool] = {}
+    routes: Mapping[str, Route] = Field(default_factory=dict, validate_default=True)
+    edges: Mapping[str, str] = Field(default_factory=dict, validate_default=True)
+    budgets: Mapping[str, str] = Field(default_factory=dict, validate_default=True)
+    toggles: Mapping[str, bool] = Field(default_factory=dict, validate_default=True)
 
     @model_validator(mode="before")
     @classmethod
@@ -170,14 +187,25 @@ class Policy(ConfigModel):
     @field_validator("name", "lineage")
     @classmethod
     def _name_token(cls, value: str) -> str:
-        if not _NAME.match(value):
+        if not _NAME.fullmatch(value):
             raise ValueError("[bad_name] a policy name or lineage is lower-case letters, digits and '-'")
         return value
 
     @field_validator("toggles")
     @classmethod
-    def _toggle_ids(cls, value: dict[str, bool]) -> dict[str, bool]:
+    def _toggle_ids(cls, value: Mapping[str, bool]) -> Mapping[str, bool]:
         for key in value:
-            if not _TOKEN.match(key):
+            if not _TOKEN.fullmatch(key):
                 raise ValueError(f"[bad_toggle_id] toggle id {key[:40]!r} is not a snake_case token")
         return value
+
+    @field_validator("routes", "edges", "budgets", "toggles")
+    @classmethod
+    def _read_only(cls, value: Mapping[str, Any]) -> Mapping[str, Any]:
+        # A frozen model still holds mutable dicts; a read-only view keeps a validated policy
+        # from gaining a route, an edge, a budget or a toggle afterwards.
+        return MappingProxyType(dict(value))
+
+    @field_serializer("routes", "edges", "budgets", "toggles", mode="wrap")
+    def _plain(self, value: Mapping[str, Any], handler: SerializerFunctionWrapHandler) -> Any:
+        return handler(dict(value))  # pydantic serializes a dict, not a read-only view

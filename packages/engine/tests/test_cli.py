@@ -7,15 +7,13 @@ policy that does not compile and an unreadable file each get their own exit code
 
 from __future__ import annotations
 
-import json
 import re
 import shutil
 from pathlib import Path
-from typing import Any
 
 import pytest
 
-from engine_testkit import POLICIES, WORKSPACE_ROOT, runnable_policy, write_policy
+from engine_testkit import POLICIES, WORKSPACE_ROOT, workspace_policy, write_policy
 from mailroom_engine.cli import main
 from mailroom_engine.policy import CompileContext, compile_policy, load_policy
 
@@ -26,15 +24,6 @@ def _workspace(tmp_path: Path) -> Path:
     shutil.copy(WORKSPACE_ROOT / "config" / "thresholds.yaml", tmp_path / "config" / "thresholds.yaml")
     shutil.copytree(POLICIES, tmp_path / "config" / "policies")
     return tmp_path
-
-
-def _sample_for_the_workspace() -> dict[str, Any]:
-    """The testkit's sample policy with its synthetic threshold ids swapped for registered ones."""
-    text = json.dumps(runnable_policy())
-    for synthetic in ("policy.retry.extract", "policy.governor.calls"):
-        text = text.replace(synthetic, "policy.judge_band_class_pool")
-    data: dict[str, Any] = json.loads(text)
-    return data
 
 
 def _edges(mermaid: str) -> set[tuple[str, str, str]]:
@@ -67,9 +56,9 @@ def test_graph_draws_exactly_the_compiled_legacy_edges(capsys: pytest.CaptureFix
     assert len(expected) == 3 + 3 + sum(len(r.targets) for r in compiled.routes.values())
 
 
-def test_graph_labels_rules_defaults_and_causes(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_graph_labels_rules_defaults_and_causes(tmp_path: Path) -> None:
     root = _workspace(tmp_path)
-    data = _sample_for_the_workspace()
+    data = workspace_policy()
     write_policy(root / "config" / "policies", data)
     out_file = tmp_path / "graph.mmd"
     assert main(["graph", "--policy", "sample", "--root", str(root), "--out", str(out_file)]) == 0
@@ -95,6 +84,14 @@ def test_check_prints_the_hash_and_fails_on_an_expired_toggle(
     assert "G5: toggle old expired on 2020-02-01" in capsys.readouterr().err
 
 
+def test_graph_to_an_unwritable_out_path_exits_2(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Regression (E2 review): ``--out`` into a missing folder raised a traceback."""
+    out = tmp_path / "missing" / "graph.mmd"
+    assert main(["graph", "--policy", "legacy", "--root", str(WORKSPACE_ROOT), "--out", str(out)]) == 2
+    assert "cannot write" in capsys.readouterr().err
+    assert not out.parent.exists()
+
+
 @pytest.mark.parametrize("name", ["../legacy", "legacy.yaml", "/etc/passwd", "Legacy"])
 def test_a_path_or_a_bad_name_is_refused(name: str, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["graph", "--policy", name, "--root", str(WORKSPACE_ROOT)]) == 2
@@ -105,7 +102,7 @@ def test_a_policy_that_does_not_compile_exits_1_and_a_missing_one_exits_2(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     root = _workspace(tmp_path)
-    data = _sample_for_the_workspace()
+    data = workspace_policy()
     data["routes"]["judge"]["default"]["cause"] = "no_such_cause"
     write_policy(root / "config" / "policies", data)
     assert main(["graph", "--policy", "sample", "--root", str(root)]) == 1

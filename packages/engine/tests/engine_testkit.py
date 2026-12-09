@@ -41,13 +41,19 @@ CAUSES = {
 }
 
 
+#: The test id the synthetic toggles name: it runs a toggle condition in both states.
+TOGGLE_BOTH_STATES_TEST = (
+    "packages/engine/tests/test_conditions.py::test_a_toggle_condition_reads_the_policys_toggle_state"
+)
+
+
 def toggle(
     toggle_id: str,
     *,
     nodes: tuple[str, ...] = ("extract",),
     state: str = "experimental",
     expires: date = date(2027, 1, 31),
-    test: str = "packages/engine/tests/test_toggle_registry.py::test_a_toggle_runs_both_states",
+    test: str = TOGGLE_BOTH_STATES_TEST,
 ) -> Toggle:
     return Toggle.model_validate(
         {
@@ -149,6 +155,16 @@ _RUNNABLE: dict[str, Any] = {
     "budgets": {"extract.retries": "policy.retry.extract", "document.calls": "policy.governor.calls"},
     "toggles": {},
 }
+
+
+def workspace_policy() -> dict[str, Any]:
+    """The sample policy with its synthetic threshold ids swapped for ids the committed registry
+    holds, so it compiles against ``CompileContext.from_workspace``."""
+    text = json.dumps(runnable_policy())
+    for synthetic in ("policy.retry.extract", "policy.governor.calls"):
+        text = text.replace(synthetic, "policy.judge_band_class_pool")
+    data: dict[str, Any] = json.loads(text)
+    return data
 
 
 def write_policy(directory: Path, data: dict[str, Any], *, fmt: str = "yaml") -> Path:

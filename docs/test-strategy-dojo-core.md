@@ -31,7 +31,7 @@ tasks B and C and chunk D1 (statistics) add their sections.
 | Every scalar layer gives the old output exactly | `test_differential_scalar_parity.py`: 21,549 cases (2,748 calls captured from the old direct tests, the rest seeded generated inputs, 540 of them through fake embedding backends), 37 functions, compared as canonical JSON |
 | The corpus is what it says | same file: header names the old commit and version; counts per function match the lines; both sources present |
 | The mailroom profile equals the old registry | `test_profile_loading.py`: classes and order, live/retired, field maps (corporate_record's 40 fields), name rules, CMS variant, defaults |
-| Every malformed profile is refused at its path | `test_profile_loading.py`: 80 failure cases (unknown keys at every level, unregistered types, label without vocabulary, duplicate class/variant/token/sorter label, variant fields not in class, NaN/inf/bool/text/out-of-range thresholds, reversed bands, bad aliases and catalogs, duplicate YAML keys, YAML 1.1 booleans as keys, invalid YAML) |
+| Every malformed profile is refused at its path | `test_profile_loading.py`: 84 failure cases (unknown keys at every level, unregistered types, a label or `matching_right_period_ordinal` field without vocabulary, an override to a closed type on a field without one, a vocabulary on a `ratio` field, a list of ratios, duplicate class/variant/token/sorter label, variant fields not in class, NaN/inf/bool/text/out-of-range thresholds, reversed bands, bad aliases and catalogs, duplicate YAML keys, YAML 1.1 booleans as keys, invalid YAML) |
 | A profile is immutable and identified by content | `test_profile_loading.py`: frozen attributes and mappings; hash equal across loads, file vs mapping, any key order (hypothesis); changes with any rule, value or ordered list |
 | Label folding is closed and ordered | `test_label_folding.py`: each fold method, tie order, fixed points of every mailroom token, results inside the vocabulary for any input (hypothesis) |
 | Scorers are bounded and behave as documented | `test_scalar_scorers.py`: documented examples, `[0, 1]` float for any hostile input, self-match, symmetry where it holds, the directional date rules |
@@ -518,7 +518,7 @@ importer's shape, and scores it with the legacy stage contract v2. No model call
 | Accuracy carries its interval | `test_the_accuracy_row_carries_its_wilson_interval`: 2/3 over n 3, 95% Wilson [0.2076, 0.9386] |
 | A header rewritten after verification cannot reopen the run | `test_a_run_turned_into_a_service_period_after_verification_is_refused` (`UnsealedRunError`) |
 | The outcome selectors stay immutable and hashable | `test_outcome_selectors_refuse_mutable_or_non_text_values`: a list in any of the four sequences, a non-string item, a lone surrogate, a list or None scalar is a `TypeError`; `test_equivalent_outcome_selectors_share_one_inputs_hash` (reordered and repeated entries) |
-| A seal changed after verification, without its hash recomputed, is refused (a replacement whose hash is recomputed is not detected: that needs `verify_run` to return the seal it verified) | `test_a_seal_changed_after_verification_is_refused`: a head edited with the stale hash (`seal_mismatch`), not JSON or unreadable (`seal_corrupt`), removed (`seal_missing`) |
+| A seal changed after verification, without its hash recomputed, is refused (a replacement whose hash is recomputed is not detected: that needs `verify_run` to return the seal it verified) | `test_a_record_or_seal_changed_after_verification_is_refused` (its `seal-` cases): a head edited with the stale hash (`seal_mismatch`), not JSON or unreadable (`seal_corrupt`), removed (`seal_missing`) |
 | The accuracy interval contains the exact one | `test_the_accuracy_interval_contains_the_exact_one`: 2/6 gives [0.0967, 0.7001] around the exact [0.096769, 0.700012] |
 
 Mutations, each restored (one targeted test per row, `-n 0`): slices pooled; the prefix ignores
@@ -534,6 +534,101 @@ selectors accept a list (4 failed). After the pre-PR review: the selectors' prov
 (1 failed); the item check and the scalar check each removed (2 failed); the seal's own hash not
 re-checked (1 failed). On the previous commit the new interval, seal, surrogate and equivalence
 tests fail (5 failed).
+
+## MAUD and CUAD Task 2: the `ratio` and `matching_right_period_ordinal` plug-ins
+
+Build plan `docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan.md`, Task 2.
+Both scorers are new (no old-Dojo or sandbox counterpart), so they are pinned by their
+documented tables rather than by a differential corpus.
+
+| Claim | Test |
+|:---|:---|
+| A ratio parses only as one decimal or fraction, never raising, never slow | `test_ratio_scorer.py`: the parse table (decimal, trailing zero, unit words in any case, fraction, float through `repr`, an int through `str`, at the 30-digit cap); the not-a-ratio table (range, collar, NaN, sNaN, Infinity, an exponent of a billion, 10,000 and 31 digits, a sign, a zero denominator, non-ASCII digits, an exponent float, both bools, an int of 31 digits, an int past `str`'s 4,300-digit limit, a negative int, None, a list) gives None, and the whole table parses in under a second |
+| A ratio matches only at the label's precision | `test_ratio_scorer.py`: the score table, half-even ties both ways, a fraction label exact, a whole-number label's half-unit tolerance (`1.4` against `1` is 1, `1.5` is 0); an unreadable label raises `UnscorableExpected`, also against the `NO_PREDICTION` sentinel (the plug-in contract `score_extraction` relies on), which it otherwise scores 0.0 |
+| The ordinal scorer credits step distance and nothing else | `test_ordinal_scorer.py`: the scale, exact terms and credits; every scale pair scores `credits[abs(i - j)]`; exact terms against themselves and every other term; unknown terms 0.0 even against themselves; a credit list that does not fit the scale is refused; the constant and the bundled scorer's credit at every distance equal the registry entry (`test_the_bundled_scorer_gives_the_registered_credits`) |
+| Both are bundled, resolvable and never shadow a built-in | `test_scorer_registry.py`: `test_a_profile_naming_a_bundled_merger_plugin_resolves_it`, `test_no_bundled_plugin_shadows_a_builtin_type` |
+| Closed types need a vocabulary, others refuse one | `test_profile_loading.py`: `test_a_closed_plugin_type_takes_a_vocabulary` and the two failure cases above |
+| An unreadable label is unscored, and a closed plug-in field folds | `test_extraction_scoring.py`: `test_an_unparsable_expected_ratio_is_unscored_not_zero` (out of `field_scores` and the mean, `unscorable_label_fields` serialised only when non-empty, the audit run beside it does not raise), `test_an_unscorable_label_is_unscored_even_with_no_prediction` (the label is judged before the missing-prediction rule), `test_a_list_with_one_unreadable_label_is_unscorable_whatever_the_prediction` (missing, empty and one-item predictions), `test_unscorable_label_fields_are_sorted_whatever_the_label_order`, `test_a_closed_plugin_field_folds_onto_its_vocabulary_before_scoring`, `test_a_closed_plugin_field_audit_is_retried_on_folded_labels` (an unfolded "4 Business Days" matches only after the retry) |
+| The audit reads an unreadable label as unmatched | `test_audits_presence_trace.py`: `test_audit_treats_unscorable_expected_as_unmatched` (grounded in the text: true; not grounded: hallucinated; in a list audit the collar item matches nothing and the readable one still matches); `test_extraction_scoring.py`: `test_a_list_with_one_unreadable_label_is_unscorable_whatever_the_prediction` (the list audit inside `score_extraction` does not raise), `test_the_audit_matches_nothing_against_a_label_the_scoring_found_unscorable` (a `name` field with a `ratio` override: the collar the scoring left unscorable is not matched under `name`; a readable label still is) |
+| The label probe never crashes a plug-in and never depends on the prediction | `test_extraction_scoring.py`: `test_a_text_only_plugin_survives_the_label_probe` (a plug-in calling `predicted.strip()` is scored as before, scalar and list), `test_whether_a_label_is_unscorable_does_not_depend_on_the_prediction` (a `predicted_value_type_override` to `ratio`: a collar label is unscorable for a missing, an "n/a" and a "0.4" prediction), `test_an_override_type_still_scores_a_label_it_reads`; `test_scorer_registry.py`: `test_is_plugin_is_true_only_for_a_plugin_scorer` |
+| The matching-right exact terms are scored end to end | `test_extraction_scoring.py`: `test_the_no_matching_right_term_is_scored_end_to_end` (1.0 against itself, 0.0 against a scale term; the term was `none`, a null word skipped as empty, until the owner ruling of 2026-12-08) |
+| A list of a type that can refuse a label is not a profile type | `test_profile_loading.py`: the `a ratio list` failure case; `test_scorer_registry.py`: `test_the_scalar_only_types_are_the_bundled_plugins_that_refuse_a_label` |
+
+Mutations, each restored (`-n 0`, the named file or `-k`), every one red: every ordinal miss
+scores 0 (the plan's mutation; 2 failed: the whole pair table and the 0.667 fold case); an unknown term matches
+itself (3 failed); the credit-count check removed (1 failed); the credits changed from the
+registry's (4 failed); no rounding to the label's places (5 failed); half-up instead of
+half-even (2 failed); the 30-digit cap removed (1 failed); an int read with no digit bound
+before `str` (2 failed); a zero denominator accepted (2
+failed); unit words dropped (4 failed); an unreadable label scoring 0 instead of raising (1
+failed); the label judged only when a prediction exists, the old behaviour (3 failed) or only
+when none exists (3 failed); `UnscorableExpected` not caught in the scalar audit (1 failed) or the list audit (2 failed);
+`entity_list:ratio` accepted at load (1 failed); `ratio` left out of `SCALAR_ONLY_TYPES` (2
+failed); `unscorable_label_fields` never serialised (1 failed); the fold for `label` only (1 failed); the audit's folded retry for `label` only (1 failed, the whole suite run);
+an ordinal field without vocabulary accepted (1 failed); `matching_right_period_ordinal` left
+out of `CLOSED_TYPES` (1 failed); `ratio` not bundled (2 failed); a bundled plug-in named
+`money` (1 failed). Final review fixes (scratch script, `-n 0`): the probe catching only
+`UnscorableExpected` (2 failed); the label judged on the declared type only (3 failed);
+`is_plugin` as `scorer is not None` (7 failed); the exact term back to `none` (1 failed).
+PR #123 review fixes (`-n 0`, the named file): the registry entry's 0.667 changed to 0.66 (1
+failed), the bundled scorer built from `(1.0, 0.5, 0.25, 0.0)` (2 failed); before each fix, its
+regression test failed on the old code (the closed override accepted at load: 1 failed; the
+audit matching an unscorable label under `name`: 1 failed).
+
+## The run layer: completion, tokens, latency and cost per launch path (issue #49, D5, first chunk)
+
+`test_run_layer.py` writes each synthetic run under `tmp_path` through the record package's
+public writer and reads it back with `open_sealed_run`, so the run layer reads what a sealed
+record holds; the property test uses an in-memory `SealedRun` built from `Event.build`. The
+price sheets are synthetic. No model call, no network.
+
+| Claim | Test |
+|:---|:---|
+| The figures reproduce hand-computed numbers: tokens, latency mean and percentiles, tokens per second, error rate and the token-priced cost with tiers and cached tokens, per run and per (agent, model); the success rate and cost per document per run; the cost per document per class (the class scope holds nothing else) | `test_hand_computed_tokens_latency_completion_and_cost` (worked in the test's comment) |
+| Every launch path goes through one reader; a field a backend does not report is missing with `not_reported_by_backend` (or `no_price_for_model`), never zero or a partial sum | `test_each_launch_path_reports_its_fields_or_says_they_are_missing` (OpenRouter-, Modal/vLLM-, Compose- and local-like runs) |
+| A new backend label needs no code change | `test_a_new_backend_label_scores_with_no_code_change` |
+| A run with no model call has no zero cost | `test_a_run_with_no_model_call_reports_every_call_figure_missing` |
+| The reader keeps the record's fields and reads the prompt hash from the header | `test_the_reader_keeps_record_fields_as_written` |
+| Normal finish reasons count as completed; length and overflow keep their class; another backend's tokens are a selector value | `test_completion_classes_keep_error_signals`, `test_a_backend_with_other_finish_tokens_is_a_selector_value` |
+| A broken price sheet is refused, naming its path; a call the sheet cannot price gets a reason, never 0; the committed sheet loads and lists no unchecked price | `test_the_price_sheet_loader_refuses_a_broken_sheet`, `test_a_call_the_sheet_cannot_price_gets_a_reason_not_a_price`, `test_the_committed_price_sheet_loads_and_lists_no_unchecked_price` |
+| The price sheet and the selectors are in the card hash | `test_the_price_sheet_and_selectors_are_in_the_card_hash` |
+| Per-agent figures add up to the run's | `test_agent_groups_add_up_to_the_run` (hypothesis) |
+| Every input that changes only the provenance (an unused model's rate, the class map, the outcome selectors) changes the card hash | `test_every_input_that_leaves_the_rows_alone_still_changes_the_card_hash` |
+| The card hash and row order follow neither the hash seed nor the input order (None sorts before "") | `test_the_card_hash_does_not_depend_on_the_hash_seed`, `test_rows_tied_but_for_none_against_empty_sort_the_same_whatever_their_input_order` |
+| A blank agent or model is read as none named, and a blank model has no price; a class map value that is not a non-blank string is refused, naming the document | `test_a_blank_agent_or_model_scores_as_none_named`, `test_a_class_map_value_that_is_not_a_class_name_is_refused` |
+| A price too large for a float is missing (`price_out_of_range`), never inf; cached tokens fall back to the input rate | `test_a_price_too_large_for_a_float_is_missing_with_a_reason_not_inf`, `test_cached_tokens_fall_back_to_the_input_rate_when_a_tier_has_none` |
+| A zero latency, or one so small its seconds round to 0, gives no rate (`zero_latency`); a rate, sum or mean too large for a float is missing (`value_out_of_range`, or `price_out_of_range` for cost), never a crash | `test_a_zero_latency_gives_no_tokens_per_second`, `test_a_tiny_positive_latency_gives_a_missing_rate_not_a_crash`, `test_an_aggregate_too_large_for_a_float_is_missing_not_a_crash` |
+| Token counts are summed exactly and rounded once, even near int64 max | `test_token_counts_sum_exactly_before_one_conversion_to_float` |
+| Run-level calls count in the run's cost per document, never a class's | `test_run_level_calls_count_in_the_run_cost_but_in_no_class` |
+| A figure missing for several reasons names one token by fixed priority; a scope with no document says `no_document` | `test_a_figure_missing_for_several_reasons_names_one_by_fixed_priority`, `test_a_run_with_no_document_says_so_in_one_token` |
+| The card cannot be changed after hashing, and pickles | `test_a_run_layer_card_cannot_be_changed_after_hashing_and_pickles` |
+
+Mutations, each restored (the whole file run per mutation): the tier boundary `>=` made `>`; cached
+tokens priced at the input rate; equal tier thresholds accepted; an unreported field read as 0; an
+unpriced call costed at 0; a branch that drops calls for unknown backend labels; a length finish
+counted as completed; an error outcome counted as success; the price sheet left out of the
+provenance; one agent group dropped; the prompt hash not read from the header; a cached count above
+the prompt count priced. Each turned at least one test red.
+
+After the first pre-PR review, each restored (the whole file per mutation): the price sheet's
+content hash, the class map hash and the outcome selectors each left out of the provenance; the
+`zero_latency` reason replaced; cached tokens priced at 0 when a tier has no cached rate;
+run-level calls counted in a class's cost; an unknown root key and a non-mapping `models`
+accepted; groups and row sort keys reading None as ""; a blank agent kept; the price overflow
+check removed; the model key text check removed; the 2**53 count cap removed; reasons joined
+into one string; the priority reversed; a prose reason. Each turned at least one test red. Since
+the second review the reader turns a blank model into None too, so None and "" no longer meet
+among the groups and the group-sort mutation changes no output (it survives as an equivalent
+mutant); the row sort-key mutation is still caught.
+
+After the second pre-PR review, each restored: the seconds-equal-0 check removed; the aggregate
+finiteness check removed (a per-call rate check was dropped as an equivalent mutant: an inf
+rate makes the mean inf, which the aggregate check reports the same way); every out-of-range
+aggregate named `price_out_of_range`; counts turned into floats before the sum; a blank model
+kept; a blank model id accepted in the price sheet; the class map check removed; the provenance
+not frozen; the price sheet provenance stored as a mapping proxy (does not pickle). Each turned
+at least one test red. `test_no_global_state.py` allows the
+frozen `CallSelectors` at module level, as it allows `OutcomeSelectors`.
 
 ## Document outcomes and the archive gate's rates (D6, issue #50)
 

@@ -14,7 +14,8 @@ switches did::
         introduced: 2026-12-08
         expires: 2027-01-08      # an experimental toggle past this date fails the build
         state: experimental      # experimental | promoted
-        nodes: [classify]        # the policy nodes whose routes may read it
+        nodes: [classify]        # the policy nodes whose routes may read it (node names, or
+                                 # START for the entry route)
         test: packages/engine/tests/test_x.py::test_both_states   # runs both states
         description: one line
 
@@ -27,8 +28,9 @@ The rules (:func:`check_registry`):
   compiler refuses it (``promoted_toggle``), so promotion deletes the key from every policy.
 - **G7.** At most ``max_experimental`` experimental toggles, and at most ``max_per_node``
   touching any one node. A cap above the plan's starting point (6 and 3, engine plan open
-  question 8, pending the owner) needs ``caps_adr`` naming an ADR; the workspace test checks
-  that the ADR file exists and states the new caps.
+  question 8, pending the owner) needs ``caps_adr`` naming an ADR; the engine's own test
+  (``packages/engine/tests/test_toggle_registry.py``) checks that the ADR file exists and
+  states the new caps.
 
 Which test ids exist is checked by the engine's tests (the file exists and defines the test
 function), not here: this module reads no source tree.
@@ -37,14 +39,17 @@ function), not here: this module reads no source tree.
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from datetime import date
 from pathlib import Path
+from types import MappingProxyType
 from typing import Literal
 
 from pydantic import Field, field_validator, model_validator
 
 from mailroom_common.clock import Clock
 from mailroom_common.config import ConfigModel, load_config
+from mailroom_engine.policy.schema import NODE_NAME, START
 
 __all__ = [
     "RATCHET_START",
@@ -57,12 +62,12 @@ __all__ = [
 #: The plan's starting caps (engine plan, guardrail G7 and open question 8): raising either
 #: needs an owner-approved ADR named in the file. A guard, not tuning: the tuned caps are the
 #: file's own ``max_experimental`` and ``max_per_node``.
-RATCHET_START = {"max_experimental": 6, "max_per_node": 3}
+RATCHET_START: Mapping[str, int] = MappingProxyType({"max_experimental": 6, "max_per_node": 3})
 
-_TOKEN = re.compile(r"^[a-z0-9_]+$")
-_INITIALS = re.compile(r"^[A-Z]{2,4}$")
-_TEST_ID = re.compile(r"^[A-Za-z0-9_./-]+\.py::test_[A-Za-z0-9_]+$")
-_ADR_ID = re.compile(r"^ADR-[0-9]{4}$")
+_TOKEN = re.compile(r"[a-z0-9_]+")
+_INITIALS = re.compile(r"[A-Z]{2,4}")
+_TEST_ID = re.compile(r"[A-Za-z0-9_./-]+\.py::test_[A-Za-z0-9_]+")
+_ADR_ID = re.compile(r"ADR-[0-9]{4}")
 
 
 class Toggle(ConfigModel):
@@ -80,21 +85,29 @@ class Toggle(ConfigModel):
     @field_validator("id")
     @classmethod
     def _id(cls, value: str) -> str:
-        if not _TOKEN.match(value):
+        if not _TOKEN.fullmatch(value):
             raise ValueError("a toggle id is a snake_case token")
+        return value
+
+    @field_validator("nodes")
+    @classmethod
+    def _nodes(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        for node in value:  # START names the entry route, whose source it is (compiler)
+            if node != START and not NODE_NAME.fullmatch(node):
+                raise ValueError(f"{node[:40]!r} is not a node name (a snake_case token) or START")
         return value
 
     @field_validator("owner")
     @classmethod
     def _owner(cls, value: str) -> str:
-        if not _INITIALS.match(value):
+        if not _INITIALS.fullmatch(value):
             raise ValueError("the owner is a person's initials (2 to 4 capital letters)")
         return value
 
     @field_validator("test")
     @classmethod
     def _test(cls, value: str) -> str:
-        if not _TEST_ID.match(value):
+        if not _TEST_ID.fullmatch(value):
             raise ValueError("the test is a pytest id: <path>.py::test_<name>")
         return value
 
@@ -119,7 +132,7 @@ class ToggleRegistry(ConfigModel):
     @field_validator("caps_adr")
     @classmethod
     def _adr(cls, value: str | None) -> str | None:
-        if value is not None and not _ADR_ID.match(value):
+        if value is not None and not _ADR_ID.fullmatch(value):
             raise ValueError("caps_adr names an ADR as ADR-NNNN")
         return value
 
@@ -144,7 +157,7 @@ def check_registry(registry: ToggleRegistry, clock: Clock) -> list[str]:
     """Every G5 and G7 problem of ``registry`` on the clock's date, one line each, sorted.
 
     An empty list means the registry holds. The ADR named by ``caps_adr`` is checked by the
-    workspace test, which can read ``docs/adr/``.
+    engine's own test (``test_toggle_registry.py``), which can read ``docs/adr/``.
     """
     today = clock.now().date()
     problems: list[str] = []
@@ -171,7 +184,7 @@ def check_registry(registry: ToggleRegistry, clock: Clock) -> list[str]:
     raised = [key for key, start in RATCHET_START.items() if getattr(registry, key) > start]
     if raised and registry.caps_adr is None:
         problems.append(
-            f"G7: {', '.join(raised)} above the plan's start {RATCHET_START} needs caps_adr naming an "
+            f"G7: {', '.join(raised)} above the plan's start {dict(RATCHET_START)} needs caps_adr naming an "
             "owner-approved ADR"
         )
     return sorted(problems)

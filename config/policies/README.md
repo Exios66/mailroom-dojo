@@ -3,8 +3,8 @@
 Routing policies for the engine: one file per policy, plus the toggle registry. A policy is the
 whole graph (ADR-0013): its nodes, the entry route, each node's conditional route or plain edge,
 the ordered rules of each route, the budgets that apply and the toggles it switches. The engine
-compiles it at load and stores its hash on every run; `mailroom-engine graph --policy <name>`
-draws the graph from the same file.
+compiles it at load and will store its hash on every run (with the run header writer, a later
+engine step); `mailroom-engine graph --policy <name>` draws the graph from the same file.
 
 | File | What it is |
 |:--|:--|

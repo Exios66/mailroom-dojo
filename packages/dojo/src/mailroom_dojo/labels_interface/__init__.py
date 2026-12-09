@@ -38,9 +38,18 @@ __all__ = [
 ]
 
 #: Label statuses: the labels package's status words (``STATUS_WORDS``), in its order. The
-#: first four run from least to most trusted; ``staged`` (a staged overlay cut, ADR-0011) was
-#: added last. A label's tier (gold, ground_truth, silver) is not a status.
-LABEL_STATUSES = ("hub", "interim", "near_gold", "gold", "staged")
+#: first four run from least to most trusted; ``staged`` (a staged overlay cut, ADR-0011) came
+#: next, then ``transformed_exact`` and ``transformed_heuristic`` (labels derived from the MAUD
+#: and CUAD expert labels, ADR-0017). A label's tier (gold, ground_truth, silver) is not a status.
+LABEL_STATUSES = (
+    "hub",
+    "interim",
+    "near_gold",
+    "gold",
+    "staged",
+    "transformed_exact",
+    "transformed_heuristic",
+)
 
 
 class PresenceExpectation(TypedDict):
@@ -63,7 +72,8 @@ class FieldLabel(Protocol):
 
     @property
     def status(self) -> str:
-        """``hub``, ``interim``, ``near_gold``, ``gold`` or ``staged``."""
+        """``hub``, ``interim``, ``near_gold``, ``gold``, ``staged``, ``transformed_exact`` or
+        ``transformed_heuristic``."""
 
     @property
     def tier(self) -> str:

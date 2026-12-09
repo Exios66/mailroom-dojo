@@ -9,8 +9,10 @@ the committed policies compile; the public surface has no rule-registration func
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import random
+import shutil
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -20,10 +22,28 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
 import mailroom_engine
-from engine_testkit import POLICIES, WORKSPACE_ROOT, context, runnable_policy, toggle, write_policy
+from engine_testkit import (
+    POLICIES,
+    WORKSPACE_ROOT,
+    context,
+    registry,
+    runnable_policy,
+    toggle,
+    workspace_policy,
+    write_policy,
+)
 from mailroom_common.errors import ConfigError
-from mailroom_engine.policy import CompileContext, PolicyError, compile_policy, load_policy
-from mailroom_engine.policy.conditions import HANDOFF_FIELDS, FieldKind
+from mailroom_engine.cli import main
+from mailroom_engine.policy import (
+    CompileContext,
+    Policy,
+    PolicyError,
+    ToggleRegistry,
+    compile_policy,
+    load_policy,
+)
+from mailroom_engine.policy.conditions import HANDOFF_FIELDS, OPERATORS, Compare, FieldKind, parse_condition
+from mailroom_engine.policy.toggles import RATCHET_START, Toggle
 
 Mutation = Callable[[dict[str, Any]], None]
 
@@ -84,6 +104,11 @@ REFUSALS: list[tuple[str, Mutation, set[tuple[str, str]]]] = [
     ("duplicate_node", lambda d: d["nodes"].append("archive"), {("nodes.5", "duplicate_node")}),
     ("unknown_node", lambda d: d["edges"].update({"ghost": "END"}), {("edges.ghost", "unknown_node")}),
     ("unknown_review_node", _set("review_node", "ghost"), {("review_node", "unknown_node")}),
+    (
+        "unknown_route_source",
+        lambda d: d["routes"].update({"ghost": {"to": ["archive"], "default": {"to": "archive"}}}),
+        {("routes.ghost", "unknown_node")},
+    ),
     ("two_outgoing", lambda d: d["edges"].update({"judge": "archive"}), {("routes.judge", "two_outgoing")}),
     ("no_outgoing", lambda d: d["edges"].pop("archive"), {("nodes.4", "no_outgoing")}),
     (
@@ -96,6 +121,8 @@ REFUSALS: list[tuple[str, Mutation, set[tuple[str, str]]]] = [
         ),
         {("routes.judge.to.2", "unknown_target")},
     ),
+    ("unknown_edge_target", _set("edges/archive", "ghost"), {("edges.archive", "unknown_target")}),
+    ("self_loop", _set("edges/archive", "archive"), {("edges.archive", "self_loop")}),
     (
         "entry_to_end",
         _many(
@@ -161,6 +188,16 @@ REFUSALS: list[tuple[str, Mutation, set[tuple[str, str]]]] = [
         {(f"{_SORT_RULE}.when", "bad_operator")},
     ),
     (
+        "bad_operator_null_on_flag",
+        _set(_LEAF, {"field": "refused", "op": "is_null"}),
+        {(f"{_SORT_RULE}.when", "bad_operator")},
+    ),
+    (
+        "bad_operator_null_on_count",
+        _set(_LEAF, {"field": "attempt", "op": "not_null"}),
+        {(f"{_SORT_RULE}.when", "bad_operator")},
+    ),
+    (
         "bad_value_flag",
         _set(_LEAF, {"field": "refused", "op": "==", "value": "yes"}),
         {(f"{_SORT_RULE}.when", "bad_value")},
@@ -223,6 +260,73 @@ def test_each_compile_time_refusal_names_its_path_and_token(
     assert _problems(tmp_path, data) == expected
 
 
+def test_a_real_oracle_cause_is_refused_against_the_workspace_context(tmp_path: Path) -> None:
+    """``oracle_cause`` from the installed dictionaries, not the testkit's synthetic causes:
+    ``class_miss`` belongs to a family whose ``production_route`` is false, so a route may not
+    park on it."""
+    data = workspace_policy()
+    data["routes"]["judge"]["default"]["cause"] = "class_miss"
+    workspace = CompileContext.from_workspace(WORKSPACE_ROOT)
+    assert _problems(tmp_path, data, workspace) == {("routes.judge.default.cause", "oracle_cause")}
+
+
+def test_the_catalogs_the_context_and_the_compiled_policy_are_read_only(tmp_path: Path) -> None:
+    """Nothing can add a field, an operator, a cause, a route or a cap after import or compile
+    (G4, G7); regression (E2 review): the policy behind a compiled one, a ``replace`` copy and
+    ``RATCHET_START`` were writable."""
+    compiled = compile_policy(load_policy(write_policy(tmp_path, runnable_policy())), context())
+    copied = dataclasses.replace(compiled, edges={"archive": "END"}, routes=dict(compiled.routes))
+    workspace = CompileContext.from_workspace(WORKSPACE_ROOT)
+    bare = runnable_policy()
+    del bare["budgets"], bare["toggles"]
+    defaults = load_policy(write_policy(tmp_path, bare))
+    assert compiled.policy is not None
+    for mapping in (
+        HANDOFF_FIELDS,
+        OPERATORS,
+        RATCHET_START,
+        context().causes,
+        workspace.causes,
+        compiled.routes,
+        compiled.edges,
+        compiled.budgets,
+        compiled.toggles,
+        copied.routes,
+        copied.edges,
+        compiled.policy.routes,
+        compiled.policy.edges,
+        compiled.policy.budgets,
+        compiled.policy.toggles,
+        defaults.budgets,
+        defaults.toggles,
+    ):
+        with pytest.raises(TypeError):
+            mapping["planted"] = True  # type: ignore[index]
+
+
+def test_a_condition_built_in_python_is_checked_like_one_from_a_file(tmp_path: Path) -> None:
+    """Regression (E2 review): a parsed condition passed into a ``Policy`` skipped the language's
+    checks (G11 included), and an unknown operator reached the compiler as a raw ``KeyError``.
+    ``model_validate`` now refuses it with the file's token, and a policy whose condition was
+    swapped in by ``model_copy`` (which skips validation) is refused by the compiler."""
+    data = runnable_policy()
+    data["routes"]["sort"]["rules"][0]["when"] = Compare("confidence", "~", "fitted.route.archive_cutoff")
+    with pytest.raises(ValueError, match=r"\[unknown_operator\]"):
+        Policy.model_validate(data)
+    data["routes"]["sort"]["rules"][0]["when"] = Compare("confidence", ">", 0.85)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match=r"\[bad_threshold_ref\]"):
+        Policy.model_validate(data)
+    policy = load_policy(write_policy(tmp_path, runnable_policy()))
+    sort = policy.routes["sort"]
+    swapped = sort.rules[0].model_copy(update={"when": Compare("confidence", "~", "x")})
+    tampered = policy.model_copy(
+        update={"routes": {**policy.routes, "sort": sort.model_copy(update={"rules": (swapped,)})}}
+    )
+    with pytest.raises(PolicyError) as caught:
+        compile_policy(tampered, context())
+    assert {(p.at, p.rule) for p in caught.value.problems} == {(f"{_SORT_RULE}.when", "bad_condition")}
+
+
 def test_toggle_refusals_need_the_registry(tmp_path: Path) -> None:
     """A promoted toggle (G6), a toggle read on a node its entry does not name, and an unused one."""
     data = runnable_policy()
@@ -237,6 +341,21 @@ def test_toggle_refusals_need_the_registry(tmp_path: Path) -> None:
     data["routes"]["sort"]["rules"][0]["when"] = {"field": "refused", "op": "==", "value": True}
     assert _problems(tmp_path, data, context(toggle("fast", nodes=("sort",)))) == {
         ("toggles.fast", "unused_toggle")
+    }
+
+
+def test_an_entry_rule_reads_a_toggle_that_names_start(tmp_path: Path) -> None:
+    """Regression (PR #122 review): the entry route's source is ``START``; a toggle naming it is
+    accepted there, and one naming only real nodes is still refused with ``toggle_node``."""
+    data = runnable_policy()
+    data["toggles"] = {"fast": True}
+    data["entry"]["rules"][0]["when"] = {"toggle": "fast"}
+    compiled = compile_policy(
+        load_policy(write_policy(tmp_path, data)), context(toggle("fast", nodes=("START",)))
+    )
+    assert compiled.entry.source == "START"
+    assert _problems(tmp_path, data, context(toggle("fast", nodes=("sort",)))) == {
+        ("entry.rules.0.when", "toggle_node")
     }
 
 
@@ -264,6 +383,14 @@ def test_a_name_that_differs_from_the_file_stem_is_refused(tmp_path: Path) -> No
         (_set("entry/to/0", 1), "numeric_literal", "entry.to.0"),
         (_set(_LEAF, {"field": "confidence", "op": "~", "threshold": "x"}), "unknown_operator", "when"),
         (_set(_LEAF, {"field": "verdict", "op": "in", "values": []}), "bad_value", "when"),
+        (_set(_LEAF, {"field": "verdict", "op": "==", "value": ""}), "bad_value", "when"),
+        (_set(_LEAF, {"field": "verdict", "op": "in", "values": ["complete", ""]}), "bad_value", "when"),
+        (_set(_LEAF, {"field": "verdict", "op": "!=", "value": "Not A Token"}), "bad_value", "when"),
+        (
+            _set(_LEAF, {"field": "verdict", "op": "in", "values": ["complete", "complete"]}),
+            "bad_value",
+            "when",
+        ),
         (
             _set(_LEAF, {"field": "verdict", "op": "==", "value": "x", "extra": "y"}),
             "unknown_condition_key",
@@ -287,6 +414,10 @@ def test_a_name_that_differs_from_the_file_stem_is_refused(tmp_path: Path) -> No
         "number-in-a-list",
         "unknown-op",
         "empty-values",
+        "empty-string-value",
+        "empty-string-in-values",
+        "free-text-value",
+        "repeated-values",
         "extra-key",
         "empty-all",
         "expression-string",
@@ -313,25 +444,190 @@ def test_an_unknown_key_anywhere_is_refused(tmp_path: Path) -> None:
         load_policy(write_policy(tmp_path, data))
 
 
-def test_no_committed_policy_names_a_provider_or_a_model() -> None:
-    """R5 name scan over config/policies/ and config/prompts/ (engine plan, R5 row)."""
-    names = (
-        "openrouter",
-        "openai",
-        "anthropic",
-        "gpt-",
-        "claude",
-        "gemini",
-        "llama",
-        "mistral",
-        "deepseek",
-        "qwen",
-    )
+def _refusal(probe: Callable[[], object]) -> str:
+    try:
+        probe()
+    except (ValueError, ConfigError) as error:
+        return str(error)
+    return "accepted"
+
+
+def _cli_refusal(name: str, capsys: pytest.CaptureFixture[str]) -> str:
+    code = main(["check", "--policy", name, "--root", str(WORKSPACE_ROOT)])
+    return f"exit {code}: {capsys.readouterr().err}"
+
+
+def _renamed_node(data: dict[str, Any]) -> None:
+    {name: mutation for name, mutation, _ in REFUSALS}["bad_node_name"](data)
+    text = json.dumps(data).replace('"Archive"', '"archive\\n"')
+    data.clear()
+    data.update(json.loads(text))
+
+
+_TRAILING_NEWLINE: list[tuple[str, Callable[[Path, pytest.CaptureFixture[str]], str], str]] = [
+    (
+        "node",
+        lambda tmp, _c: str(_problems(tmp, _changed(_renamed_node))),
+        "('nodes.4', 'bad_node_name')",
+    ),
+    (
+        "lineage",
+        lambda tmp, _c: _refusal(
+            lambda: load_policy(write_policy(tmp, _changed(_set("lineage", "sample\n"))))
+        ),
+        "[bad_name]",
+    ),
+    (
+        "policy-toggle-id",
+        lambda tmp, _c: _refusal(
+            lambda: load_policy(write_policy(tmp, _changed(_set("toggles", {"fast\n": True}))))
+        ),
+        "[bad_toggle_id]",
+    ),
+    (
+        "condition-field",
+        lambda _t, _c: _refusal(lambda: parse_condition({"field": "verdict\n", "op": "is_null"})),
+        "[bad_field_name]",
+    ),
+    (
+        "condition-toggle",
+        lambda _t, _c: _refusal(lambda: parse_condition({"toggle": "fast\n"})),
+        "[bad_toggle_id]",
+    ),
+    (
+        "equality-value",
+        lambda _t, _c: _refusal(
+            lambda: parse_condition({"field": "verdict", "op": "==", "value": "complete\n"})
+        ),
+        "[bad_value]",
+    ),
+    (
+        "membership-value",
+        lambda _t, _c: _refusal(
+            lambda: parse_condition({"field": "verdict", "op": "in", "values": ["complete\n"]})
+        ),
+        "[bad_value]",
+    ),
+    (
+        "threshold-id",
+        lambda _t, _c: _refusal(lambda: parse_condition({"field": "score", "op": ">", "threshold": "a.b\n"})),
+        "[bad_threshold_ref]",
+    ),
+    (
+        "registry-toggle-id",
+        lambda _t, _c: _refusal(lambda: Toggle.model_validate({**_entry(), "id": "fast\n"}, strict=False)),
+        "snake_case token",
+    ),
+    (
+        "registry-toggle-node",
+        lambda _t, _c: _refusal(
+            lambda: Toggle.model_validate({**_entry(), "nodes": ["extract\n"]}, strict=False)
+        ),
+        "node name",
+    ),
+    (
+        "toggle-owner",
+        lambda _t, _c: _refusal(lambda: Toggle.model_validate({**_entry(), "owner": "ABC\n"}, strict=False)),
+        "initials",
+    ),
+    (
+        "toggle-test-id",
+        lambda _t, _c: _refusal(
+            lambda: Toggle.model_validate({**_entry(), "test": "a.py::test_a\n"}, strict=False)
+        ),
+        "pytest id",
+    ),
+    (
+        "caps-adr",
+        lambda _t, _c: _refusal(
+            lambda: ToggleRegistry.model_validate(
+                {**registry().model_dump(by_alias=True), "caps_adr": "ADR-0001\n"}, strict=False
+            )
+        ),
+        "ADR-NNNN",
+    ),
+    ("cli-policy-name", lambda _t, capsys: _cli_refusal("legacy\n", capsys), "takes a policy name"),
+]
+
+
+def _changed(mutation: Mutation) -> dict[str, Any]:
+    data = runnable_policy()
+    mutation(data)
+    return data
+
+
+def _entry() -> dict[str, Any]:
+    entry: dict[str, Any] = toggle("fast").model_dump(mode="json")
+    return entry
+
+
+@pytest.mark.parametrize(
+    ("probe", "refusal"), [(p, r) for _, p, r in _TRAILING_NEWLINE], ids=[i for i, _, _ in _TRAILING_NEWLINE]
+)
+def test_a_trailing_newline_never_passes_a_name_or_token_check(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    probe: Callable[[Path, pytest.CaptureFixture[str]], str],
+    refusal: str,
+) -> None:
+    """Regression (E2 review): ``re.match`` with ``$`` let ``"x\\n"`` through every name, id and
+    token check; each now uses ``fullmatch``."""
+    assert refusal in probe(tmp_path, capsys)
+
+
+#: Provider and model-family names a policy or a prompt may never carry (R5, G9).
+PROVIDER_AND_MODEL_NAMES = (
+    "openrouter",
+    "openai",
+    "anthropic",
+    "gpt-",
+    "claude",
+    "gemini",
+    "llama",
+    "mistral",
+    "deepseek",
+    "qwen",
+    "grok",
+    "x-ai",
+    "cohere",
+    "azure",
+    "bedrock",
+    "gemma",
+    "phi-",
+    "o3-",
+)
+
+
+def provider_names_under(root: Path) -> dict[str, list[str]]:
+    """Every file under ``config/policies/`` and ``config/prompts/`` of ``root`` that names a
+    provider or a model, with the names it carries. Every file is read as text (prompts are
+    ``.txt``, ``.md`` and ``.yaml``), so no suffix is skipped."""
+    found: dict[str, list[str]] = {}
     for folder in ("policies", "prompts"):
-        for path in sorted((WORKSPACE_ROOT / "config" / folder).rglob("*.yaml")):
+        for path in sorted((root / "config" / folder).rglob("*")):
+            if not path.is_file():
+                continue
             text = path.read_text(encoding="utf-8").lower()
-            found = [name for name in names if name in text]
-            assert found == [], f"{path.relative_to(WORKSPACE_ROOT)} names {found}"
+            names = [name for name in PROVIDER_AND_MODEL_NAMES if name in text]
+            if names:
+                found[path.relative_to(root).as_posix()] = names
+    return found
+
+
+def test_no_committed_policy_or_prompt_names_a_provider_or_a_model() -> None:
+    """R5 name scan over every file in config/policies/ and config/prompts/ (engine plan, R5 row)."""
+    assert provider_names_under(WORKSPACE_ROOT) == {}
+
+
+@pytest.mark.parametrize("suffix", [".txt", ".md", ".yaml"])
+def test_the_name_scan_finds_a_planted_name_in_any_prompt_or_policy_file(tmp_path: Path, suffix: str) -> None:
+    """Positive control: a copy of both folders is clean until one file names a model."""
+    for folder in ("policies", "prompts"):
+        shutil.copytree(WORKSPACE_ROOT / "config" / folder, tmp_path / "config" / folder)
+    assert provider_names_under(tmp_path) == {}
+    planted = next(p for p in sorted((tmp_path / "config" / "prompts").rglob(f"*{suffix}")) if p.is_file())
+    planted.write_text(planted.read_text(encoding="utf-8") + "\nAsk Claude.\n", encoding="utf-8")
+    assert provider_names_under(tmp_path) == {planted.relative_to(tmp_path).as_posix(): ["claude"]}
 
 
 # --- the committed policies ---------------------------------------------------------------------
@@ -498,10 +794,11 @@ def test_random_valid_policies_compile_and_hash_stably(
         compile_policy(load_policy(write_policy(tmp_path, changed)), context()).policy_hash
         != first.policy_hash
     )
-    for route in changed["routes"].values():
-        if len(route["rules"]) >= 2 and route["rules"][0] != route["rules"][-1]:
+    reordered = json.loads(json.dumps(data))  # an unmodified copy: only the rule order differs
+    for route in reordered["routes"].values():
+        if route["rules"] != route["rules"][::-1]:
             route["rules"].reverse()
-            assert compile_policy(load_policy(write_policy(tmp_path, changed)), context()).policy_hash != (
+            assert compile_policy(load_policy(write_policy(tmp_path, reordered)), context()).policy_hash != (
                 first.policy_hash
             )
             break

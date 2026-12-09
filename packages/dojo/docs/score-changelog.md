@@ -815,6 +815,74 @@ table row reads; the classifier is never a prompt input. What can move the numbe
   moves to `mailroom-dojo/intake-classifier/v2`, so a v1 file is refused; the config's schema
   moves to `mailroom-dojo/intake-classifier-config/v2`, since `class_weight` is required.
 
+## New (MAUD and CUAD build plan Task 2: the `ratio` and `matching_right_period_ordinal` plug-ins)
+
+Not a score change for any field today: no profile field has either type yet (build plan
+Task 3 adds them), and no existing field changes type here. Neither scorer exists in the old
+Dojo (llm-dojo-scoring 0.30.1) or in `local-mailroom-sandbox`, so there is no parity to keep;
+both are new and deterministic. What will move numbers once a field uses them:
+
+- **`ratio`** (bundled plug-in, design section 5a). A prediction scores 1.0 when, rounded
+  half-even to the decimal places the label was written with, it equals the label
+  (`0.45123` against `0.4512` is 1.0; `0.4513` and `0.45` are 0.0); a fraction label
+  compares as an exact rational (`0.75` against `3/4` is 1.0, `0.3333` against `1/3` is 0.0).
+  No partial credit. The tolerance follows the label as written: a whole-number label (no
+  decimal places, such as `1` or `1 share`) accepts any prediction within half a unit (`1.4`
+  against `1` is 1.0; `1.5` rounds half-even to 2 and is 0.0, `2.5` against `2` is 1.0), while
+  `1.0000` accepts only `0.99995` to `1.00005`. This is the design's rule (section 5a: round to
+  the label's places), kept on purpose; a label that means more precision than it shows must
+  be written with its places. Only a whole decimal or fraction of at most 30 ASCII digits, with an
+  optional `share`, `shares` or `x`, is read; a range, a collar, a sign, an exponent, NaN or a
+  zero denominator is not a ratio. A float is read through its `repr`, and a non-negative
+  `int` (a JSON whole number) of at most 30 digits through `str`, so `2` scores 1.0 against
+  `"2"` on both sides, as the audit's text comparison already had it; a `bool` and any other
+  non-text are not a ratio. This departs from the build plan's interface (Task 2), where every
+  type but `str` and `float` gave None: there `2` scored 0.0 against `"2"` while the audit
+  counted it matched, and an int label was unscorable (pre-PR review finding 3). Under `id`, a
+  correct `0.45120` would have failed against `0.4512`.
+- **`matching_right_period_ordinal`** (bundled plug-in). Two scale terms
+  (`le_2_business_days` < `3_business_days` < `4_business_days` < `5_business_days`) score
+  `[1.0, 0.667, 0.333, 0.0][distance]` (registered as
+  `measures.contracts.merger_agreement.matching_right_period.credit_by_steps`); `continuous`
+  and `no_matching_right` score 1.0 against themselves and 0.0 against anything else; any other
+  term scores 0.0, even against itself. Under `label`, a 4-day answer against 5 days scored the
+  same as `no_matching_right`. The design named that term `none`; it was renamed by owner ruling
+  2026-12-08, because `none` is a null word and its label would be skipped as empty before any
+  scorer ran (`test_the_no_matching_right_term_is_scored_end_to_end`).
+- **The vocabulary fold covers every closed type.** `score_extraction` folded a value onto its
+  vocabulary for `label` fields only; it now does so for every type in
+  `field_types.CLOSED_TYPES` (`label`, `matching_right_period_ordinal`), and the audit's retry
+  on folded labels follows. The loader requires a vocabulary on those types and refuses one on
+  any other, as it did for `label`. Unchanged for every `label` field.
+- **An unreadable label is unscored, not 0.** A scorer may raise `UnscorableExpected` (only
+  `ratio` does, for a label that is not one ratio: silver `exchange_ratio` labels are free
+  text and can hold a collar). `score_extraction` then leaves the field out of
+  `field_scores`, the mean and the tiers, and lists it in `unscorable_label_fields`, which
+  `to_dict()` writes only when non-empty, so no golden byte moves. The label is judged before
+  the missing-prediction rule, so a missing prediction on such a label is unscorable too, not
+  0.0: `score_extraction` asks a plug-in field's scorer about the label by scoring the
+  `NO_PREDICTION` sentinel against it and keeps only whether it raised (the plug-in stays the
+  only judge; built-in scorers are never asked, as they never raise). Any other error the probe
+  raises (a plug-in written for text, calling `predicted.strip()`) counts as "label readable", so
+  such a plug-in is scored exactly as before this change. A field with a
+  `predicted_value_type_override` has its label judged on both its own type and the override
+  type, so whether it is unscorable never depends on the prediction. A list with one unreadable
+  item is unscorable as a whole, so the loader refuses a list of a scalar-only type
+  (`field_types.SCALAR_ONLY_TYPES`, today `ratio`): `entity_list:ratio` is not a profile type
+  (no planned field needs one). `audit_scalar_field` treats such a label as unmatched, so
+  grounding in the document text alone decides whether the prediction is true, and
+  `audit_list_field` treats such an expected item as matching nothing while the other items
+  still match. The build plan names the result field `unscored_fields`; it ships as
+  `unscorable_label_fields`, so it does not clash with `ExpectedValues.unscored_fields`.
+- **Review fixes (PR #123).** The audit inside `score_extraction` now reads a scalar label it
+  lists in `unscorable_label_fields` as matching nothing, whatever type it compares under: a
+  `name` field with a `ratio` override had its collar label unscorable, yet the audit compared
+  it as a name and could mark the same collar text matched (only grounding decides now). The
+  loader refuses a `predicted_value_type_override` to a closed type (`label`,
+  `matching_right_period_ordinal`) on a field with no vocabulary: scoring folds a closed type
+  onto the field's vocabulary, so with none "4 business days" scored 0.0 against "5 business
+  days" instead of 0.667. No committed profile has either shape, so no current score moves.
+
 ## New (`score_run`: a whole sealed run from the record, #48, #106)
 
 `score_run` is new output: no run was scored by the new Dojo before it, so no earlier score
@@ -850,6 +918,67 @@ later change would have to list again (the module docs of `mailroom_dojo.runs.sc
   document's final outcome is part of `ScorecardProvenance` (`outcome_selectors`), so two
   scorecards read with different selectors never share an `inputs_hash`; the sequences are
   recorded sorted and without repeats, so equivalent selectors share one.
+
+## Intended differences (D5 run layer, #49)
+
+`score_run_layer` is new output: no run had a run layer from the new Dojo before it, so no
+earlier score moves. The rules below differ from, or add to, the `inclusion` and `description`
+text the metric table (`measures/metrics.yaml`) carries from the old registry. The table text is left as
+it is in this change (the D5 metric table update owns it); the code follows the rules below. The
+reason is the same for each: a missing value is never silent and never a made-up number
+(`Measure`, rule 3; the design's "every number carries its sample size, its cost basis and the
+status of the labels behind it"), so a figure whose inputs are not all known is missing with
+one reason token, not a zero and not a partial sum.
+
+- **`estimated_cost_usd` is missing, not 0, when usage is missing.** The table says "0 when
+  usage is missing" (old `cost.estimate_cost`). The run layer sums each call's price only when
+  every call it covers is priced; otherwise the figure is missing with the reason
+  (`not_reported_by_backend`, `no_price_for_model`, `cached_above_input` or
+  `price_out_of_range`). A zero would read as a free run. `cost_per_document` follows the
+  same rule.
+- **`prompt_tokens` and `completion_tokens` are never partial sums.** The table says "None when
+  no observation recorded" them, so the old sum was over the calls that did. The run layer
+  reports the sum only when every call in the scope reports the count; if any one call lacks
+  it, the figure is missing (`not_reported_by_backend`). A partial sum would understate the run
+  and could not be compared across backends that report different shares of calls.
+  `total_tokens` needs both counts on every call.
+- **`error_rate` is the share of model calls not `completed`.** The table describes "serving
+  requests recorded as failed". The run layer counts a call as an error when its completion
+  class (`calls.py`, from the call's `cause` through `CallSelectors`) is `length_finish`,
+  `context_overflow` or `other_error`, so a length cut counts as an error, not a success; with
+  no call the figure is missing (`no_model_call_recorded`), not 0.0. A call that finished by
+  asking for a tool (`tool_calls`, `tool_use`, `function_call`) is `completed`; a filtered,
+  refused or failed call (`content_filter`, `refusal`, `error`) is `other_error` (the mapping
+  is in `calls.py`'s module doc).
+- **`success_rate` is the share of the run's documents the run finished.** The table describes
+  "runs completing without abort/stage failure" and says the old package never computed it. The
+  run layer computes it per run only: a document counts as a success when its final outcome is
+  `ok`, `no_extraction` or `unreadable`, and as a failure when it ended in an error or has no
+  final event; documents on `run_doc_ids` (`_run`) are not documents. With no document it is
+  missing (`no_document`).
+- **The two rates carry an exact interval.** The old figures were bare proportions. The run
+  layer attaches to `success_rate` (finished documents of n) and to every `error_rate` row (calls
+  not completed of n, per run and per (agent, model)) a two-sided 95% exact Clopper-Pearson
+  interval (`statistics.clopper_pearson_interval`, method `clopper_pearson_exact`), its bounds
+  rounded outward to 4 decimals so it contains the exact interval and the value. A proportion
+  with its n but no interval cannot say how far a small run's rate may be from the true one.
+  No other run-layer figure carries an interval in this chunk.
+- **Latency figures need a latency on every call.** The table says `e2e_p50` and `e2e_p95` are
+  "None when no request has e2e", so the old figures were over the requests that had one. The
+  run layer reports `e2e_latency_seconds` (mean), `e2e_p50`, `e2e_p95` and `tokens_per_second`
+  only when every call in the scope reports its latency (`tokens_per_second` also needs
+  `tokens_out`); otherwise each is missing (`not_reported_by_backend`). `tokens_per_second` is
+  the mean over calls of each call's `tokens_out` over its latency in seconds, where the table
+  describes `completion_tokens / e2e latency`; a call whose latency is 0, or so small that its
+  seconds round to 0, has no rate (`zero_latency`), not the table's "None when e2e ≤ 0" for the
+  figure alone.
+- **A value too large for a float is missing, never inf.** A call's rate, or a sum or mean of
+  finite values over the calls, that does not fit a float makes the figure missing:
+  `price_out_of_range` for a cost figure, `value_out_of_range` for any other. Call and token
+  counts are summed as exact integers and turned into a float once.
+- **One reason per figure.** When the calls of a figure miss values for different reasons, the
+  figure names one, the first present in `MISSING_REASON_PRIORITY` (`card.py`), never a joined
+  list, so a reason is always one token a report can count.
 
 ## New (document outcomes and the archive gate's rates, D6, #50)
 

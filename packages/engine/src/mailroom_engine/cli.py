@@ -1,7 +1,8 @@
 """The engine's command line, ``mailroom-engine``.
 
 ``mailroom-engine graph --policy <name>`` compiles ``config/policies/<name>.yaml`` against the
-workspace's threshold registry, toggle registry and review causes, and prints the graph as a
+workspace's threshold registry and toggle registry and the review causes of the installed
+dictionaries data (``mailroom_dictionaries``, not the workspace), and prints the graph as a
 Mermaid flowchart drawn from that compiled policy (ADR-0013: the picture comes from the same
 file the run compiles). ``mailroom-engine check --policy <name>`` compiles it, checks the
 toggle registry (G5 to G7) on today's date and prints the policy's hash::
@@ -9,9 +10,11 @@ toggle registry (G5 to G7) on today's date and prints the policy's hash::
     mailroom-engine graph --policy legacy [--root .] [--out graph.mmd]
     mailroom-engine check --policy legacy [--root .]
 
-Exit status: 0 done, 1 the policy does not compile or the toggle registry fails a guardrail
-(every problem is printed), 2 a bad argument or an unreadable file. ``--root`` is the workspace
-root (default: the working directory). A policy name is lower-case letters, digits and ``-``;
+Exit status: 0 done; 1 the policy does not compile (its name differs from its file's stem
+included) or the toggle registry fails a guardrail, with every problem printed; 2 a bad
+argument, a refusal at load (a policy, threshold registry or toggle registry that cannot be
+read or that its schema refuses) or an ``--out`` that cannot be written. ``--root`` is the
+workspace root (default: the working directory). A policy name is lower-case letters, digits and ``-``;
 anything else, a path included, is refused.
 """
 
@@ -37,7 +40,7 @@ from mailroom_engine.policy.toggles import check_registry
 
 __all__ = ["main"]
 
-_POLICY_NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+_POLICY_NAME = re.compile(r"[a-z0-9][a-z0-9-]*")
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -68,7 +71,7 @@ def _compile(root: Path, name: str) -> tuple[CompiledPolicy, CompileContext]:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
-    if not _POLICY_NAME.match(args.policy):
+    if not _POLICY_NAME.fullmatch(args.policy):
         print(f"mailroom-engine: --policy takes a policy name, not {args.policy[:60]!r}", file=sys.stderr)
         return 2
     root = Path(args.root)
@@ -83,7 +86,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "graph":
         text = to_mermaid(compiled)
         if args.out:
-            Path(args.out).write_text(text, encoding="utf-8")
+            try:
+                Path(args.out).write_text(text, encoding="utf-8")
+            except OSError as exc:
+                print(f"mailroom-engine: cannot write --out: {exc.strerror or exc}", file=sys.stderr)
+                return 2
         else:
             sys.stdout.write(text)
         return 0

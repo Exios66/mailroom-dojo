@@ -29,7 +29,38 @@ Every notable change to this workspace, newest first. The format follows
 ### Added
 
 - **engine:** Typed handoffs and one record event per edge (step E3): nodes pass a typed envelope (sender, a confidence that keeps "absent" apart from zero, blob hashes, the request to the receiver, the fields it is asked for, schema violations as tokens) that refuses free text, so no document or model text can reach an event; nodes load by name through the `mailroom.nodes` plug-in group, which closes once a policy is bound; and a runner walks each document through the compiled policy, writing exactly one `handoff` event per edge through the run record, which verifies ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
-- **engine:** The policy compiler (step E2): a policy file under `config/policies/` is loaded, validated and hashed, every cross-reference is checked at compile time (nodes, destinations, review causes, threshold registry ids, toggles), and one condition evaluator routes a handoff through its ordered rules; a policy that names a provider or a model, or holds a number, is refused; a toggle registry gives every switch an owner, a test and an expiry with capped live experiments; `mailroom-engine graph --policy <name>` draws the graph from the compiled file; and a `legacy` skeleton is held equal to a capture of the vendored llm-mailroom route table ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
+- **dojo:** Two bundled scorer plug-ins for the merger fields built from MAUD (build plan
+  Task 2): `ratio` scores an exchange ratio 1 only when it equals the label at the label's
+  precision (`0.45123` against `0.4512` matches, `0.4513` does not), and
+  `matching_right_period_ordinal` gives credit by step distance on the business-day scale
+  (1, 0.667, 0.333, 0; registered in `config/thresholds.yaml`); `continuous` and
+  `no_matching_right` score 1 only against themselves (the design's `none` was renamed by owner
+  ruling 2026-12-08: `none` is a null word, so its label would be skipped as empty). A label the
+  scorer cannot read, such as a ratio collar, is listed as unscorable instead of counting as 0,
+  whether or not a prediction exists, and whatever type a prediction switches the field to; to
+  decide, every plug-in is now probed with a `NO_PREDICTION` sentinel and may raise
+  `UnscorableExpected` to mark its label unscorable (any other error means the label is
+  readable), and the audit then reads that label as matching nothing. Closed-type fields fold
+  onto their vocabulary before scoring, and a profile may not switch a field without a
+  vocabulary to a closed type. No existing field changes type, so no current score moves. ([#123](https://github.com/Exios66/mailroom-dojo/pull/123))
+- **engine:** The policy compiler (step E2): a policy file under `config/policies/` is loaded, validated and hashed, every cross-reference is checked at compile time (nodes, destinations, review causes, threshold registry ids, toggles), and one condition evaluator routes a handoff through its ordered rules; a provider or model key, or a number, anywhere in a policy is refused at load, and a test scans the committed policies and prompts for provider and model names; a toggle registry gives every switch an owner, a test and an expiry with capped live experiments, and names the nodes whose routes may read it (`START` for the entry route); `mailroom-engine graph --policy <name>` draws the graph from the compiled file; and a `legacy` skeleton is held equal to a capture of the vendored llm-mailroom route table ([#122](https://github.com/Exios66/mailroom-dojo/pull/122))
+- **labels:** Two new label status words for labels derived from the MAUD and CUAD expert
+  label sets: `transformed_exact` (ground truth, ranked just above the staged cut, its
+  documented absences included) and `transformed_heuristic` (silver, ranked last), read from a
+  new `transformed` snapshot kind with a per-cell trace (ADR-0017). Every copy of the status,
+  rank and layer lists (profile, dictionary, glossary, Dojo constants) moves with them; the
+  regenerated profile re-versions every schema lineage with no field changed. ([#121](https://github.com/Exios66/mailroom-dojo/pull/121))
+- **dojo:** The run layer's first chunk (issue #49, D5): `score_run_layer` reads every model
+  call of a sealed run through one reader, whatever the backend, and reports, for the run and
+  for each (agent, model) pair, call counts, tokens, latency (mean and percentiles), tokens per
+  second, error rate, completion classes (length finish and context overflow kept apart; a
+  tool-call finish counts as completed) and
+  token-priced cost from a versioned price sheet in `config/prices/`; for the run only, the
+  share of documents finished (it and the error rates carry an exact 95% interval) and the
+  cost per document, which it also gives per class when the
+  caller passes the classes. A field a backend does not report is missing with one reason,
+  never zero or a partial sum, and a new backend label needs no code change.
+  ([#119](https://github.com/Exios66/mailroom-dojo/pull/119))
 - **dojo:** Document outcomes and the archive gate's rates (D6, first part): every scored document of a run is graded correct, review, unscorable, wrong or crash, per label tier slice, with a cause code and a utility (a class mismatch on an archive counts as a wrong archive; while the class label tier is unpublished it is flagged, counted per slice and per row, and its rows say `mixed` rather than a clean gold status); the review, correct-archive and wrong-archive rates carry exact binomial intervals, and the quality bar and utility weights are provisional entries of the threshold registry, never code ([#118](https://github.com/Exios66/mailroom-dojo/pull/118))
 
 ### Changed
@@ -38,6 +69,14 @@ Every notable change to this workspace, newest first. The format follows
   whole-run scoring, the offline intake classifier and document roles, status lines that match
   what is on `main`, and two promotion steps: check that GitHub did not delete `develop` or
   `staging` on merge, and read changes only on the target when the combined diff is reviewed. ([#117](https://github.com/Exios66/mailroom-dojo/pull/117))
+- **dojo tests:** The Dojo test suite review of 2026-12-08, logged in `docs/test-suite-log.md`:
+  28 deliberate mutations across scorers, tiers, `score_run`, statistics, the judge band,
+  applicability, label folding, fit admission and the intake classifier; new cases or assertions
+  for the four that no test caught (a loss is as significant as a gain, a bound equal to the risk
+  clears it, a review rate at the ceiling is no breach, a short token is not searched inside a
+  label); the work-time budgets read CPU time, so other processes' load no longer counts against
+  them; two near-duplicate tests folded into tables. Scoring
+  code is unchanged. ([#120](https://github.com/Exios66/mailroom-dojo/pull/120))
 
 ## [0.1.0] - 2026-12-07
 

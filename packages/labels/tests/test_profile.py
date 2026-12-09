@@ -214,6 +214,8 @@ def test_every_status_maps_to_exactly_one_tier() -> None:
         "interim": "silver",
         "near_gold": "silver",
         "staged": "silver",
+        "transformed_exact": "ground_truth",
+        "transformed_heuristic": "silver",
     }
     assert "silver" not in STATUS_WORDS  # a tier, never a status word
     assert "staged" in prof.scorable_statuses
@@ -265,3 +267,39 @@ def test_legacy_gold_reviews_is_optional_and_pins_id_to_hash() -> None:
     assert parse_profile(raw()).legacy_gold_reviews == {}
     pinned = parse_profile({**raw(), "legacy_gold_reviews": {"review-x": "a" * 64}})
     assert pinned.legacy_gold_reviews == {"review-x": "a" * 64}
+
+
+# --- MAUD and CUAD Task 1: the transformed ranks and tiers (ADR-0017) ------------------------
+
+COMMITTED_PROFILE = Path(__file__).resolve().parents[3] / "config/clients/mailroom-dataset/profile.yaml"
+
+
+def test_precedence_places_transformed_ranks() -> None:
+    """The generated profile puts an exact transformed label just above the staged cut and below
+    an interim correction, and a heuristic one last, below near_gold (until the rank evaluation
+    and the owner move it)."""
+    assert list(load_profile(COMMITTED_PROFILE).precedence) == [
+        "review:gold",
+        "interim:correction",
+        "transformed:exact",
+        "staged",
+        "hub",
+        "review:near_gold",
+        "interim:gap_fill",
+        "interim:derived",
+        "hub:absent",
+        "near_gold",
+        "transformed:heuristic",
+    ]
+
+
+def test_transformed_tiers() -> None:
+    """An exact transformed label is ground truth, a heuristic one silver (ADR-0011), and both are
+    scorable: the resolver scores only ``scorable_statuses``."""
+    prof = load_profile(COMMITTED_PROFILE)
+    assert dict(prof.tiers) == {
+        "gold": ("gold",),
+        "ground_truth": ("hub", "transformed_exact"),
+        "silver": ("interim", "near_gold", "staged", "transformed_heuristic"),
+    }
+    assert {"transformed_exact", "transformed_heuristic"} <= set(prof.scorable_statuses)

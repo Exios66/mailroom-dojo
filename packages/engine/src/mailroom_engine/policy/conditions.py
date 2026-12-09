@@ -7,9 +7,10 @@ condition over the typed fields of the handoff that reached the edge. The langua
     a number or count field against a registry id (``config/thresholds.yaml``). A numeric
     literal is never accepted (guardrail G11, design integration notes, section 2.1).
 ``{field: F, op: ==|!=, value: V}``
-    a token field against a string, or a flag field against ``true`` or ``false``.
+    a token field against a lower-case snake_case token, or a flag field against ``true`` or
+    ``false``.
 ``{field: F, op: in|not_in, values: [V, ...]}``
-    a token field against a non-empty list of distinct strings.
+    a token field against a non-empty list of distinct lower-case snake_case tokens.
 ``{field: F, op: is_null|not_null}``
     whether a nullable field is absent (``None``). Absent and zero are different values
     (HF-006).
@@ -25,18 +26,23 @@ and toggles exist is checked by the compiler (:mod:`mailroom_engine.policy.compi
 
 Evaluation (:func:`evaluate`) is pure: it reads a mapping of handoff fields, a threshold
 resolver and the policy's toggle states, and writes nothing. An ordered comparison with a
-``None`` field is false (use ``is_null`` to route on absence). A field missing from the
-mapping, or holding a value of the wrong type, is an :class:`EvaluationError`: a typed handoff
-always carries every field, so either is a defect, never a route.
+``None`` number is false (use ``is_null`` to route on absence). Before any leaf is evaluated,
+every field the condition reads is checked (:func:`check_fields`): a field missing from the
+mapping, even one a short-circuit would skip, or a value that does not fit its field's kind
+(a number is a finite ``int`` or ``float`` or ``None``; a count a non-bool ``int``; a token a
+``str`` or ``None``; a flag a ``bool``) is an :class:`EvaluationError`. So is a rule whose
+value's type differs from the field's. A typed handoff always carries every field, so each of
+these is a defect, never a route.
 """
 
 from __future__ import annotations
 
 import math
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from enum import Enum
+from types import MappingProxyType
 from typing import Any, TypeAlias
 
 from mailroom_common.errors import MailroomError
@@ -55,14 +61,16 @@ __all__ = [
     "Member",
     "Not",
     "ToggleOn",
+    "check_fields",
     "condition_to_data",
     "evaluate",
+    "fields_read",
     "parse_condition",
     "walk",
 ]
 
-_ID = re.compile(r"^[a-z0-9_]+(\.[a-z0-9_]+)*$")
-_TOKEN = re.compile(r"^[a-z0-9_]+$")
+_ID = re.compile(r"[a-z0-9_]+(\.[a-z0-9_]+)*")
+_TOKEN = re.compile(r"[a-z0-9_]+")
 
 
 class FieldKind(Enum):
@@ -76,17 +84,19 @@ class FieldKind(Enum):
 
 #: The handoff fields a rule may read, with their kinds. This is the E2 catalog; step E3's
 #: typed handoff envelope must carry exactly these fields (its test checks the two agree).
-HANDOFF_FIELDS: Mapping[str, FieldKind] = {
-    "confidence": FieldKind.NUMBER,  # the sender's own confidence (HF-006: None is not 0.0)
-    "score": FieldKind.NUMBER,  # a verifier's score (the judge's, the arbiter's)
-    "attempt": FieldKind.COUNT,  # how many times the sending node has run for this document
-    "doc_class": FieldKind.TOKEN,  # the class the sorter assigned
-    "doc_subclass": FieldKind.TOKEN,  # the subclass the sorter assigned
-    "verdict": FieldKind.TOKEN,  # a verifier's verdict token
-    "decision": FieldKind.TOKEN,  # an arbiter's or a desk's decision token
-    "failure": FieldKind.TOKEN,  # the typed failure kind of the sending node, None when it succeeded
-    "refused": FieldKind.FLAG,  # the receiver refused the hand-off (HF-028)
-}
+HANDOFF_FIELDS: Mapping[str, FieldKind] = MappingProxyType(
+    {
+        "confidence": FieldKind.NUMBER,  # the sender's own confidence (HF-006: None is not 0.0)
+        "score": FieldKind.NUMBER,  # a verifier's score (the judge's, the arbiter's)
+        "attempt": FieldKind.COUNT,  # how many times the sending node has run for this document
+        "doc_class": FieldKind.TOKEN,  # the class the sorter assigned
+        "doc_subclass": FieldKind.TOKEN,  # the subclass the sorter assigned
+        "verdict": FieldKind.TOKEN,  # a verifier's verdict token
+        "decision": FieldKind.TOKEN,  # an arbiter's or a desk's decision token
+        "failure": FieldKind.TOKEN,  # the typed failure kind of the sending node, None when it succeeded
+        "refused": FieldKind.FLAG,  # the receiver refused the hand-off (HF-028)
+    }
+)
 
 ORDERED_OPS = ("<", "<=", ">", ">=")
 EQUALITY_OPS = ("==", "!=")
@@ -94,12 +104,14 @@ MEMBER_OPS = ("in", "not_in")
 NULL_OPS = ("is_null", "not_null")
 
 #: Every operator the language has, and the field kinds each one accepts.
-OPERATORS: Mapping[str, frozenset[FieldKind]] = {
-    **{op: frozenset({FieldKind.NUMBER, FieldKind.COUNT}) for op in ORDERED_OPS},
-    **{op: frozenset({FieldKind.TOKEN, FieldKind.FLAG}) for op in EQUALITY_OPS},
-    **{op: frozenset({FieldKind.TOKEN}) for op in MEMBER_OPS},
-    **{op: frozenset({FieldKind.NUMBER, FieldKind.TOKEN}) for op in NULL_OPS},
-}
+OPERATORS: Mapping[str, frozenset[FieldKind]] = MappingProxyType(
+    {
+        **{op: frozenset({FieldKind.NUMBER, FieldKind.COUNT}) for op in ORDERED_OPS},
+        **{op: frozenset({FieldKind.TOKEN, FieldKind.FLAG}) for op in EQUALITY_OPS},
+        **{op: frozenset({FieldKind.TOKEN}) for op in MEMBER_OPS},
+        **{op: frozenset({FieldKind.NUMBER, FieldKind.TOKEN}) for op in NULL_OPS},
+    }
+)
 
 
 class EvaluationError(MailroomError):
@@ -187,12 +199,12 @@ def parse_condition(data: Any, where: str = "", depth: int = 0) -> Condition:
     """Parse one condition from its file form (see the module docstring for the grammar).
 
     ``where`` is the dotted path inside the ``when`` value, used in messages. Raises
-    :class:`ValueError` with a bracketed problem token; passes a parsed condition through.
+    :class:`ValueError` with a bracketed problem token. A condition already parsed (a model
+    built in Python) is checked again through its file form, so it meets the same rules (G11
+    included) as one read from a file.
     """
-    if isinstance(
-        data, (Compare, Matches, Member, IsNull, AllOf, AnyOf, Not, ToggleOn)
-    ):  # already parsed (a model built in Python)
-        return data
+    if isinstance(data, (Compare, Matches, Member, IsNull, AllOf, AnyOf, Not, ToggleOn)):
+        return parse_condition(condition_to_data(data), where, depth)
     if depth > _MAX_DEPTH:
         raise _fail("condition_too_deep", where, f"conditions nest at most {_MAX_DEPTH} levels")
     if not isinstance(data, Mapping):
@@ -214,7 +226,7 @@ def parse_condition(data: Any, where: str = "", depth: int = 0) -> Condition:
     if "toggle" in data:
         _keys(data, {"toggle"}, where)
         toggle = data["toggle"]
-        if not isinstance(toggle, str) or not _TOKEN.match(toggle):
+        if not isinstance(toggle, str) or not _TOKEN.fullmatch(toggle):
             raise _fail("bad_toggle_id", where, "a toggle id is a lower-case snake_case token")
         return ToggleOn(toggle)
     if "field" not in data or "op" not in data:
@@ -224,14 +236,14 @@ def parse_condition(data: Any, where: str = "", depth: int = 0) -> Condition:
             "a condition has 'field' and 'op', or one of 'all', 'any', 'not', 'toggle'",
         )
     field, op = data["field"], data["op"]
-    if not isinstance(field, str) or not _TOKEN.match(field):
+    if not isinstance(field, str) or not _TOKEN.fullmatch(field):
         raise _fail("bad_field_name", where, "a field name is a lower-case snake_case token")
     if not isinstance(op, str) or op not in OPERATORS:
         raise _fail("unknown_operator", where, f"operator {str(op)[:40]!r} is not one of {sorted(OPERATORS)}")
     if op in ORDERED_OPS:
         _keys(data, {"field", "op", "threshold"}, where)
         threshold = data["threshold"]
-        if not isinstance(threshold, str) or not _ID.match(threshold):
+        if not isinstance(threshold, str) or not _ID.fullmatch(threshold):
             raise _fail(
                 "bad_threshold_ref",
                 where,
@@ -241,8 +253,8 @@ def parse_condition(data: Any, where: str = "", depth: int = 0) -> Condition:
     if op in EQUALITY_OPS:
         _keys(data, {"field", "op", "value"}, where)
         value = data["value"]
-        if not isinstance(value, (str, bool)):
-            raise _fail("bad_value", where, "'value' is a string token or true or false")
+        if not isinstance(value, bool) and not (isinstance(value, str) and _TOKEN.fullmatch(value)):
+            raise _fail("bad_value", where, "'value' is a lower-case snake_case token or true or false")
         return Matches(field, op, value)
     if op in MEMBER_OPS:
         _keys(data, {"field", "op", "values"}, where)
@@ -250,10 +262,12 @@ def parse_condition(data: Any, where: str = "", depth: int = 0) -> Condition:
         if (
             not isinstance(values, (list, tuple))
             or not values
-            or not all(isinstance(item, str) for item in values)
+            or not all(isinstance(item, str) and _TOKEN.fullmatch(item) for item in values)
             or len(set(values)) != len(values)
         ):
-            raise _fail("bad_value", where, "'values' is a non-empty list of distinct string tokens")
+            raise _fail(
+                "bad_value", where, "'values' is a non-empty list of distinct lower-case snake_case tokens"
+            )
         return Member(field, op, tuple(values))
     _keys(data, {"field", "op"}, where)
     return IsNull(field, op)
@@ -294,18 +308,19 @@ def walk(condition: Condition, where: str = "") -> list[tuple[str, Condition]]:
 ThresholdResolver = Callable[[str], float]
 
 
-def _field_value(fields: Mapping[str, Any], name: str) -> Any:
-    if name not in fields:
-        raise EvaluationError("the handoff lacks a field a rule reads", field=name)
-    return fields[name]
-
-
 def _number(value: Any, what: str, name: str) -> float | None:
     if value is None:
         return None
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
-        raise EvaluationError(f"{what} is not a finite number", field=name, type=type(value).__name__)
-    return float(value)
+    problem = EvaluationError(f"{what} is not a finite number", field=name, type=type(value).__name__)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise problem
+    try:
+        number = float(value)  # an int past the float range raises OverflowError here
+    except OverflowError:
+        raise problem from None
+    if not math.isfinite(number):
+        raise problem
+    return number
 
 
 def _compare(left: float, op: str, right: float) -> bool:
@@ -318,24 +333,73 @@ def _compare(left: float, op: str, right: float) -> bool:
     return left >= right
 
 
+def fields_read(condition: Condition) -> frozenset[str]:
+    """Every handoff field a leaf of ``condition`` reads."""
+    return frozenset(
+        leaf.field for _, leaf in walk(condition) if isinstance(leaf, (Compare, Matches, Member, IsNull))
+    )
+
+
+def _fits(kind: FieldKind, value: Any) -> bool:
+    if kind is FieldKind.COUNT:
+        return isinstance(value, int) and not isinstance(value, bool)
+    if kind is FieldKind.FLAG:
+        return isinstance(value, bool)
+    if kind is FieldKind.TOKEN:
+        return value is None or isinstance(value, str)
+    return True  # a number is checked by _number, which also refuses an infinite or huge value
+
+
+def check_fields(fields: Mapping[str, Any], names: Iterable[str]) -> None:
+    """Raise :class:`EvaluationError` unless ``fields`` carries each of ``names`` with a value
+    that fits its kind in :data:`HANDOFF_FIELDS` (see the module docstring)."""
+    for name in sorted(names):
+        if name not in fields:
+            raise EvaluationError("the handoff lacks a field a rule reads", field=name)
+        kind = HANDOFF_FIELDS.get(name)
+        if kind is None:
+            raise EvaluationError("a rule reads a field the handoff catalog lacks", field=name)
+        value = fields[name]
+        if kind is FieldKind.NUMBER:
+            _number(value, "the field", name)
+        elif not _fits(kind, value):
+            raise EvaluationError(
+                f"a {kind.value} field holds a value of the wrong type", field=name, type=type(value).__name__
+            )
+
+
 def evaluate(
     condition: Condition,
     fields: Mapping[str, Any],
     thresholds: ThresholdResolver,
     toggles: Mapping[str, bool],
 ) -> bool:
-    """Evaluate ``condition`` over ``fields`` (see the module docstring for the semantics)."""
+    """Evaluate ``condition`` over ``fields`` (see the module docstring for the semantics).
+
+    Every field the condition reads is checked first (:func:`check_fields`), so a short-circuit
+    cannot hide a missing or wrong-typed field.
+    """
+    check_fields(fields, fields_read(condition))
+    return _evaluate(condition, fields, thresholds, toggles)
+
+
+def _evaluate(
+    condition: Condition,
+    fields: Mapping[str, Any],
+    thresholds: ThresholdResolver,
+    toggles: Mapping[str, bool],
+) -> bool:
     if isinstance(condition, AllOf):
-        return all(evaluate(item, fields, thresholds, toggles) for item in condition.items)
+        return all(_evaluate(item, fields, thresholds, toggles) for item in condition.items)
     if isinstance(condition, AnyOf):
-        return any(evaluate(item, fields, thresholds, toggles) for item in condition.items)
+        return any(_evaluate(item, fields, thresholds, toggles) for item in condition.items)
     if isinstance(condition, Not):
-        return not evaluate(condition.item, fields, thresholds, toggles)
+        return not _evaluate(condition.item, fields, thresholds, toggles)
     if isinstance(condition, ToggleOn):
         if condition.toggle not in toggles:
             raise EvaluationError("a rule reads a toggle the policy does not set", toggle=condition.toggle)
         return toggles[condition.toggle]
-    value = _field_value(fields, condition.field)
+    value = fields[condition.field]  # checked by check_fields
     if isinstance(condition, IsNull):
         return (value is None) == (condition.op == "is_null")
     if isinstance(condition, Compare):
@@ -352,8 +416,4 @@ def evaluate(
                 type=type(value).__name__,
             )
         return (value == condition.value) == (condition.op == "==")
-    if value is not None and not isinstance(value, str):
-        raise EvaluationError(
-            "a token field holds a non-string", field=condition.field, type=type(value).__name__
-        )
     return (value in condition.values) == (condition.op == "in")

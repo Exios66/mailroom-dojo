@@ -132,24 +132,6 @@ need more than a runner that writes handoffs, so they move to the step that buil
 | Upload and review-resolve keep today's shape | contract tests against the desk's compatibility routes | `test_api_contract.py` (planned) |
 | No trace sink is required | a run with no exporter configured completes and verifies | same (planned) |
 
-## E3: node registry and typed handoffs (tests that exist)
-
-| Claim | Test |
-|:---|:---|
-| Each edge writes exactly one `handoff` event through the record, and the run verifies (the E3 proof gate) | `packages/engine/tests/test_handoffs.py`: the happy path is five edges, `START` to `END`, each event naming sender, receiver and how the route was chosen; a retry loop and a park record the sender's attempt and the review cause; an entry handoff with a desk decision takes the entry rule; `verify_run` is ok after each |
-| Any walk is one event per edge, chained sender to receiver | same file, `hypothesis` (80 walks): every node's outcome is drawn at run time and may write a blob; the events are consecutive `handoff` events from `START`, each one's receiver is the next one's sender, the walk ends at `END` or at the rounds budget, every envelope reads back from its event, and the run verifies |
-| The rounds budget stops a loop with the edges walked durable | same file: a judge and review loop stops at `document.rounds` (12 runs, 13 edges on disk before `RoundsExhausted`); the run verifies |
-| Blob, then event, then index | same file: with an index given, it is updated after the flush and shows no drift from the log; a node writes its blobs before it returns (the record's own tests guard the writer's refusal of an event naming a blob not stored) |
-| The runner refuses what it cannot run | same file: a skeleton, a missing node, a policy without a `document.rounds` budget, a budget that is not a whole number, and a node that returns no `NodeResult` |
-| A sentinel planted in a synthetic document never reaches an event (the E3 leak gate) | `test_handoff_leak.py`: nodes read the document and write a transcript, an extraction with a quote and a verdict note into blobs; the sentinel (and its upper-case form) is in no file of the run's folder and no event, while the store holds it in the original, extraction and verdict blobs (the control that the text went through the run) |
-| The leak scan can fail | same file, positive controls: an event planted with the sentinel in its payload is reported by the same scan; a node passing the document text through any string field of its result (verdict, decision, failure, request, requested fields, class) is refused before anything is written, and the edges walked before it verify |
-| The envelope's routing fields are E2's catalog, unchanged | `test_handoff_envelope.py`, `hypothesis`: `routing_fields()` has exactly the keys of `HANDOFF_FIELDS`, each of the kind it names |
-| Free text never enters an envelope | same file: text is refused in every string field and in a violation's field and rule; any string a field accepts is token-shaped (`hypothesis`); a confidence must be finite (no NaN, infinity or bool) |
-| Absent confidence is not 0.0 (HF-006) | same file: the runner keeps 0.0 and `None` apart; an envelope written as an event reads back equal, `None` and 0.0 included (`hypothesis`, 60 examples) |
-| A partial update changes only what it sets | same file, `hypothesis`: applying a `StateUpdate` replaces exactly the keys it set, a key set to `None` clears; an update cannot name the runner's `attempts`, `doc_id` or `blobs`; the runner stamps the sender, its attempt and the state's class |
-| Nodes load through `mailroom.nodes` and the registry closes on bind (G3) | `test_node_registry.py`: nodes published under the real group by an installed-looking distribution load and run a document that verifies; after `bind` a registration and a plug-in load are refused; a taken name is refused, never replaced; a missing node and a factory that builds no node are named |
-| No engine source passes `replace=True` (G3) | same file: an `ast` scan of `packages/engine/src/` finds none, and a planted call is found (positive control) |
-
 ## What is tested, by risk
 
 Protect first, in the order `.claude/rules/test-suite-upkeep.md` gives: the record's
@@ -167,7 +149,7 @@ run as root; the injected-fault tests cover the same path).
 | Mutation | Test that turned red |
 |:---|:---|
 | `scripts/check_no_patch_layer.py` stops reporting an item store or delete on `sys.modules` (one pattern removed from the scan, the plan's E1 check) | 7 tests: `test_each_planted_g1_pattern_is_reported` for `sys-modules-item`, `sys-modules-alias`, `sys-modules-from`, `sys-modules-del`, `rebound-sys-modules` and `rebound-sys`, and `test_cli_prints_one_line_per_finding_and_exits_1` |
-| `mailroom_engine.__all__` gains a name before E2 | `test_public_surface_is_empty_until_e2` |
+| `mailroom_engine.__all__` gains a name before E2 | `test_public_surface_is_empty_until_e2` (historical: removed at E2, when the package began to export the compiler; `test_the_public_surface_has_no_rule_registration_function` guards the surface now) |
 | `mailroom_engine/__init__.py` imports `mailroom_dojo` | `test_engine_imports_no_forbidden_sibling_package`, `test_engine_imports_only_common_dictionaries_and_record` |
 
 ## E2: the policy schema and compiler (tests that exist)
@@ -175,16 +157,16 @@ run as root; the injected-fault tests cover the same path).
 | Claim | Test |
 |:---|:---|
 | The `legacy` skeleton's topology equals the vendored route table (the E2 proof gate) | `packages/engine/tests/test_legacy_topology.py`: the compiled `legacy` skeleton's nodes, destinations per conditional source and plain edges equal `tests/fixtures/vendored_route_topology.json`, captured from the vendored `ROUTE_SPECS` and `PLAIN_EDGES` (12 routes: the entry route plus 11 conditional ones, and 3 plain edges, at vendored llm-mailroom `8cebcd86`, sandbox `efb11c5`; pin provisional, engine plan open question 1) |
-| The capture script captures faithfully or refuses | same file: the committed capture round-trips through the script's parser; `_same(...)` and annotated assignments are read; every other shape is refused by name; nothing is written inside the sandbox; a missing file or a non-git folder exits 2; the sandbox commit, the vendored commit and the file's sha256 are recorded |
-| Every compile-time refusal names its path and token, and nothing else | `test_policy_compiler.py`: one table row per refusal the compiler documents (unknown, duplicate and unreachable nodes, missing or double outgoing edges, unknown, duplicate, undeclared and unused targets, skeleton with rules, missing default, missing, unknown and label-reading causes, unknown field, wrong operator or value type, unknown threshold, a `reproduced` id outside `legacy`, bad budgets, unknown, undeclared, unused, promoted and wrongly placed toggles, a name that differs from the file) |
-| A policy names no provider or model (R5, G9), holds no number (G11), and its conditions stay in the closed language | same file: a provider, model, backend or `agent_models` key at any depth and in any case, a number anywhere, an unknown operator, an extra key, an empty list and an expression string are refused at load with their token and path; an unknown key anywhere is refused; no committed policy or prompt names a provider or a model |
+| The capture script captures faithfully or refuses | same file: the committed capture round-trips through the script's parser; `_same(...)` and annotated assignments are read; every other shape is refused by name; a second assignment or a `+=` to either declaration is refused; nothing is written inside the sandbox; a missing file, a non-git folder or an unwritable output exits 2; a plain folder inside another checkout is refused rather than read as that checkout's HEAD (`test_git_head_refuses_a_folder_inside_another_checkout`, on a real `git init` repository in `tmp_path`); the sandbox commit, the vendored commit and the file's sha256 are recorded; the pin note says whether sandbox `6cc8f74` resolves in the clone and whether the capture was taken at it, and the committed fixture keeps the absent-pin note |
+| Every compile-time refusal names its path and token, and nothing else | `test_policy_compiler.py`: one table row per refusal the compiler documents (unknown, duplicate and unreachable nodes, missing or double outgoing edges, unknown, duplicate, undeclared and unused targets, skeleton with rules, missing default, missing, unknown and label-reading causes, unknown field, wrong operator or value type, unknown threshold, a `reproduced` id outside `legacy`, bad budgets, unknown, undeclared, unused, promoted and wrongly placed toggles, a name that differs from the file, a route from a non-node, a plain edge to a non-node or back to its own source (`self_loop`), a null operator on a flag or a count); a condition built or copied in Python is checked like one from a file (`bad_condition`); a real label-reading cause (`class_miss`) is refused against the workspace context too |
+| A policy names no provider or model (R5, G9), holds no number (G11), and its conditions stay in the closed language | same file: a provider, model, backend or `agent_models` key at any depth and in any case, a number anywhere, an unknown operator, an extra key, an empty list and an expression string are refused at load with their token and path; an unknown key anywhere is refused; an empty or free-text equality or membership value and repeated membership values are refused; a trailing newline never passes a node, name, lineage, toggle, field, threshold, owner, test or ADR id, an equality or membership value, a registry toggle id or toggle node, or a CLI policy name; no file of any suffix under `config/policies/` or `config/prompts/` names a provider or a model, and a name planted in a `.txt`, `.md` or `.yaml` copy is found |
 | Random valid policies compile and hash stably; random invalid ones are refused with the exact problems | same file, `hypothesis`: random chains of nodes with random extra destinations, random conditions and causes compile; the hash is the same on reload, under any key order and in YAML or JSON, and changes with the description or the rule order; one of six generic mutations gives exactly its expected set of problems |
-| The committed policies compile and no rule can be registered (G4) | same file: every `config/policies/*.yaml` compiles against the workspace registries; `mailroom_engine.__all__` has no registration, rule, patch or hook function |
-| The evaluator is the closed operator set over typed fields | `test_conditions.py`: an ordered comparison equals Python's for any finite numbers (`hypothesis`); a `None` field never passes one, and 0.0 is a value (HF-006); each operator, combinator and toggle; a missing field, a wrong type or a non-finite threshold is an `EvaluationError`; too-deep nesting is refused; the file form round-trips (`hypothesis`) |
-| Rule order is explicit and first match wins | `test_rule_order.py`: HF-034's parking rule before HF-014's archive rule (F13) and HF-055 before HF-011 each give the documented route, and the reverse order a different one; the default applies when nothing matches; a skeleton and a plain edge are refused by the router |
-| Toggles have an owner, a test and an expiry; promotion deletes the key; live experiments are capped (G5 to G7) | `test_toggle_registry.py`: an experimental toggle fails the day after its expiry on an injected clock, a promoted one never; the experimental and per-node caps; a cap above the plan's start needs an ADR; incomplete entries and duplicate ids are refused; the committed registry holds today, its test ids exist, its ADR (if any) states the caps, and it agrees both ways with the committed policies |
+| The committed policies compile and no rule can be registered (G4) | same file: every `config/policies/*.yaml` compiles against the workspace registries; `mailroom_engine.__all__` has no registration, rule, patch or hook function; the field and operator catalogs, a context's causes, `RATCHET_START`, a compiled policy's mappings (a `dataclasses.replace` copy's too) and those of the policy it keeps (defaults included) are read-only |
+| The evaluator is the closed operator set over typed fields | `test_conditions.py`: an ordered comparison equals Python's for any finite numbers (`hypothesis`); a `None` field never passes one, and 0.0 is a value (HF-006); each operator, combinator and toggle; a missing field (even one a short-circuit would skip), a value that does not fit its field's kind (a `None` flag or count, a float or bool count), a rule value of the wrong type, a non-finite threshold or an int past the float range is an `EvaluationError`; too-deep nesting is refused; the file form round-trips (`hypothesis`) |
+| Rule order is explicit and first match wins | `test_rule_order.py`: HF-034's parking rule before HF-014's archive rule (F13) and HF-055 before HF-011 each give the documented route, and the reverse order a different one; `decide` reads the policy's own toggle state, so on and off route apart; the default applies when nothing matches; a skeleton and a plain edge are refused by the router; a handoff missing a field any rule of the policy reads is refused before the first rule runs |
+| Toggles have an owner, a test and an expiry; promotion deletes the key; live experiments are capped (G5 to G7) | `test_toggle_registry.py`: an experimental toggle fails the day after its expiry on an injected clock, a promoted one never; the experimental and per-node caps; a cap above the plan's start needs an ADR; incomplete entries, a toggle node that is neither a node name nor `START` and duplicate ids are refused; the committed registry holds today, its test ids exist, its ADR (if any) states the caps, and it agrees both ways with the committed policies; each of those three checks also runs on a synthetic registry and workspace with a red case, since the committed registry is empty |
 | The toggle caps are registered decision numbers | `tests/test_thresholds_registry.py`: every numeric leaf of `config/policies/*.yaml` is in `config/thresholds.yaml` (`policy.engine.toggles.*`), and a policy has none |
-| The picture comes from the compiled policy | `test_cli.py`: `graph` prints exactly the compiled `legacy` edges and its hash, and labels rules, defaults and causes; `check` prints the hash and exits 1 on an expired toggle; a path or bad name exits 2; a policy that does not compile exits 1 with its problems; a missing one exits 2 |
+| The picture comes from the compiled policy | `test_cli.py`: `graph` prints exactly the compiled `legacy` edges and its hash, and labels rules, defaults and causes; `check` prints the hash and exits 1 on an expired toggle; a path or bad name exits 2; a policy that does not compile exits 1 with its problems; a missing one, and an unwritable `--out`, exit 2 |
 
 ## Mutation check (E2)
 
@@ -203,6 +185,72 @@ next. Baseline: `.venv/bin/python -m pytest packages/engine/tests -q` gave `145 
 | The G5 expiry check is a day late | `test_an_experimental_toggle_fails_the_day_after_it_expires` |
 | The router takes the last matching rule | both rows of `test_the_documented_order_wins_and_the_reverse_routes_differently` |
 | `toggles.yaml`'s `max_experimental` changes without its registry entry | `tests/test_thresholds_registry.py::test_committed_registry_matches_its_sources` |
+
+After the E2 review, on the same date (baseline `179 passed`), the tests added for its
+findings were each shown red. Mutations of correct code:
+
+| Mutation | Test that turned red |
+|:---|:---|
+| `CompileContext.build` marks every cause production-routable (`causes[key] = True`) | `test_a_real_oracle_cause_is_refused_against_the_workspace_context` |
+| `decide` passes every toggle as on (`{k: True for k in compiled.toggles}`) | `test_decide_routes_by_the_policys_own_toggle_state[off]` |
+| The provider and model name scan reads only `*.yaml` | the `.txt` and `.md` rows of `test_the_name_scan_finds_a_planted_name_in_any_prompt_or_policy_file` |
+| `named_test_problems`, `caps_adr_problems` and `policy_agreement_problems` each drop one kind of problem | `test_named_test_problems_finds_a_missing_file_and_a_missing_function`, `test_caps_adr_problems_needs_an_adr_that_states_both_caps`, `test_policy_agreement_problems_finds_unregistered_and_dead_toggles` |
+
+Regressions, red on the code before each fix and green after:
+`test_a_trailing_newline_never_passes_a_name_or_token_check` (ten rows: each value was
+accepted), the `huge-int` row of `test_an_unreadable_handoff_is_an_error_never_a_route`
+(`OverflowError`), `test_graph_to_an_unwritable_out_path_exits_2` (`FileNotFoundError`),
+`test_the_catalogs_the_context_and_the_compiled_policy_are_read_only` (no `TypeError`), the
+four new rows of `test_the_script_refuses_a_shape_it_cannot_capture_faithfully`,
+`test_the_pin_note_says_whether_the_proposed_sandbox_commit_resolves`,
+`test_the_script_exits_2_when_the_output_cannot_be_written`, and the three new value rows of
+`test_a_provider_key_a_number_or_a_condition_outside_the_language_is_refused_at_load`.
+
+After the second E2 review (2026-12-08, baseline `198 passed` at the commit that added the last
+of its tests), each new pinning row was shown red by one mutation of correct code, run on a
+`git archive` copy, each restored before the next (23 of 23 caught):
+
+| Mutation | Test that turned red |
+|:---|:---|
+| The equality value, the membership values, a registry toggle id or a toggle node checked with `match` instead of `fullmatch` | the `equality-value`, `membership-value`, `registry-toggle-id` and `registry-toggle-node` rows of `test_a_trailing_newline_never_passes_a_name_or_token_check` |
+| The distinct-values clause of membership dropped | the `repeated-values` row of `test_a_provider_key_a_number_or_a_condition_outside_the_language_is_refused_at_load` |
+| The route-source `unknown_node` check, the plain-edge `unknown_target` check or the `self_loop` check off; the null operators accept a flag or a count | the `unknown_route_source`, `unknown_edge_target`, `self_loop`, `bad_operator_null_on_flag` and `bad_operator_null_on_count` rows of `test_each_compile_time_refusal_names_its_path_and_token` |
+| The count, flag or token kind check, the rule-value type check or the up-front field check of `evaluate` off | the matching rows of `test_an_unreadable_handoff_is_an_error_never_a_route` |
+| `decide` skips the policy-wide field check | `test_decide_refuses_a_handoff_missing_a_field_any_rule_of_the_policy_reads` |
+| `parse_condition` passes a parsed condition through, or the compiler skips its re-check | `test_a_condition_built_in_python_is_checked_like_one_from_a_file` |
+| `CompiledPolicy` stops wrapping its mappings, `Policy` stops making read-only views or validating its defaults, or `RATCHET_START` is a plain dict | `test_the_catalogs_the_context_and_the_compiled_policy_are_read_only` |
+
+The regressions among them (the kind checks, the policy-wide field check, the Python-built
+condition, the toggle node, the read-only views and `self_loop`) were also red on the code
+before each fix and green after.
+
+After the PR #122 bot review (2026-12-08, baseline `200 passed`), its two regressions were red on
+the code before each fix and green after, and the rule-order check it found unable to fail was
+shown to fail:
+
+| Change | Test |
+|:---|:---|
+| Regression: an entry-route rule could read no toggle (its source is `START`, which a toggle's `nodes` refused) | `test_an_entry_rule_reads_a_toggle_that_names_start` (`test_policy_compiler.py`): red with a `ValidationError` before the fix; it also pins that a toggle naming only real nodes is still refused there with `toggle_node` |
+| Regression: `_git_head` read an enclosing repository's HEAD for a plain folder inside it | `test_git_head_refuses_a_folder_inside_another_checkout` (`test_legacy_topology.py`): red with `DID NOT RAISE CaptureError` before the fix |
+| The rule-order hash check reversed the rules on a copy whose description had already changed, so it held whatever the hash did with rule order | `test_random_valid_policies_compile_and_hash_stably` now reverses them on an unmodified copy. Mutation: `policy_hash` sorts each route's rules before hashing; the new check turned red, the old one stayed green |
+
+## E3: node registry and typed handoffs (tests that exist)
+
+| Claim | Test |
+|:---|:---|
+| Each edge writes exactly one `handoff` event through the record, and the run verifies (the E3 proof gate) | `packages/engine/tests/test_handoffs.py`: the happy path is five edges, `START` to `END`, each event naming sender, receiver and how the route was chosen; a retry loop and a park record the sender's attempt and the review cause; an entry handoff with a desk decision takes the entry rule; `verify_run` is ok after each |
+| Any walk is one event per edge, chained sender to receiver | same file, `hypothesis` (80 walks): every node's outcome is drawn at run time and may write a blob; the events are consecutive `handoff` events from `START`, each one's receiver is the next one's sender, the walk ends at `END` or at the rounds budget, every envelope reads back from its event, and the run verifies |
+| The rounds budget stops a loop with the edges walked durable | same file: a judge and review loop stops at `document.rounds` (12 runs, 13 edges on disk before `RoundsExhausted`); the run verifies |
+| Blob, then event, then index | same file: with an index given, it is updated after the flush and shows no drift from the log; a node writes its blobs before it returns (the record's own tests guard the writer's refusal of an event naming a blob not stored) |
+| The runner refuses what it cannot run | same file: a skeleton, a missing node, a policy without a `document.rounds` budget, a budget that is not a whole number, and a node that returns no `NodeResult` |
+| A sentinel planted in a synthetic document never reaches an event (the E3 leak gate) | `test_handoff_leak.py`: nodes read the document and write a transcript, an extraction with a quote and a verdict note into blobs; the sentinel (and its upper-case form) is in no file of the run's folder and no event, while the store holds it in the original, extraction and verdict blobs (the control that the text went through the run) |
+| The leak scan can fail | same file, positive controls: an event planted with the sentinel in its payload is reported by the same scan; a node passing the document text through any string field of its result (verdict, decision, failure, request, requested fields, class) is refused before anything is written, and the edges walked before it verify |
+| The envelope's routing fields are E2's catalog, unchanged | `test_handoff_envelope.py`, `hypothesis`: `routing_fields()` has exactly the keys of `HANDOFF_FIELDS`, each of the kind it names |
+| Free text never enters an envelope | same file: text is refused in every string field and in a violation's field and rule; any string a field accepts is token-shaped (`hypothesis`); a confidence must be finite (no NaN, infinity or bool) |
+| Absent confidence is not 0.0 (HF-006) | same file: the runner keeps 0.0 and `None` apart; an envelope written as an event reads back equal, `None` and 0.0 included (`hypothesis`, 60 examples) |
+| A partial update changes only what it sets | same file, `hypothesis`: applying a `StateUpdate` replaces exactly the keys it set, a key set to `None` clears; an update cannot name the runner's `attempts`, `doc_id` or `blobs`; the runner stamps the sender, its attempt and the state's class |
+| Nodes load through `mailroom.nodes` and the registry closes on bind (G3) | `test_node_registry.py`: nodes published under the real group by an installed-looking distribution load and run a document that verifies; after `bind` a registration and a plug-in load are refused; a taken name is refused, never replaced; a missing node and a factory that builds no node are named |
+| No engine source passes `replace=True` (G3) | same file: an `ast` scan of `packages/engine/src/` finds none, and a planted call is found (positive control) |
 
 ## Mutation check (E3)
 

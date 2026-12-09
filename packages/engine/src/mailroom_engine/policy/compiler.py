@@ -14,10 +14,11 @@ Its checks:
 ====================== ===========================================================================
 ``bad_node_name``      a node is not a snake_case token
 ``duplicate_node``     a node is listed twice
-``unknown_node``       a route, an edge, a budget or ``review_node`` names a node the policy lacks
+``unknown_node``       a route, an edge or ``review_node`` names a node the policy lacks
 ``two_outgoing``       a node has both a route and a plain edge
 ``no_outgoing``        a node has neither
 ``unknown_target``     a destination is neither a node nor ``END`` (the entry route may not go to END)
+``self_loop``          a plain edge goes back to its own source (a route may loop, by its rules)
 ``duplicate_target``   a route lists a destination twice
 ``undeclared_target``  a rule or default goes somewhere its route's ``to`` does not list
 ``unreachable_node``   no path from the entry route reaches the node
@@ -27,12 +28,14 @@ Its checks:
 ``missing_cause``      a rule or default into ``review_node`` names no review cause (HF-036)
 ``unknown_cause``      a cause is not in the ``review_causes`` dictionary
 ``oracle_cause``       a cause whose family may not route production documents (it reads labels)
+``bad_condition``      a condition outside the closed language (a policy built or copied in Python)
 ``unknown_field``      a condition reads a field the handoff catalog lacks
 ``bad_operator``       an operator the field's kind does not accept
 ``bad_value``          an equality value whose type does not match the field's kind
 ``unknown_threshold``  a threshold or budget names an id the threshold registry lacks
 ``reproduced_outside_legacy`` a ``reproduced.*`` id read by a policy whose lineage is not legacy
-``bad_budget``         a budget slot other than ``<node>.retries`` or ``document.<rounds|calls|spend_usd>``
+``bad_budget``         a budget slot other than ``<node>.retries`` or ``document.<rounds|calls|spend_usd>``,
+                       a ``<node>.retries`` slot whose node the policy lacks included
 ``unknown_toggle``     a toggle the registry does not declare
 ``promoted_toggle``    a toggle the registry marks promoted (G6: its key is deleted on promotion)
 ``undeclared_toggle``  a condition reads a toggle the policy's ``toggles:`` does not set
@@ -43,12 +46,12 @@ Its checks:
 
 The hash (:attr:`CompiledPolicy.policy_hash`) is :func:`mailroom_common.config.config_hash` of
 the validated policy: independent of key order, comments, layout and YAML or JSON. The run
-stores it beside the threshold registry's and the fitted file's hashes (ADR-0013).
+will store it beside the threshold registry's and the fitted file's hashes (ADR-0013), with the
+run header writer, a later engine step.
 """
 
 from __future__ import annotations
 
-import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -69,10 +72,14 @@ from mailroom_engine.policy.conditions import (
     Member,
     ThresholdResolver,
     ToggleOn,
+    check_fields,
+    condition_to_data,
     evaluate,
+    parse_condition,
     walk,
 )
-from mailroom_engine.policy.schema import END, START, Policy, Route, RouteDefault, RouteRule
+from mailroom_engine.policy.conditions import fields_read as condition_fields
+from mailroom_engine.policy.schema import END, NODE_NAME, START, Policy, Route, RouteDefault, RouteRule
 from mailroom_engine.policy.toggles import ToggleRegistry, load_toggles
 
 __all__ = [
@@ -91,7 +98,6 @@ __all__ = [
 #: Per-document budget slots (HF-018's loop governor); a node's own is ``<node>.retries`` (HF-012).
 BUDGET_SLOTS = frozenset({"document.rounds", "document.calls", "document.spend_usd"})
 _REPRODUCED = "reproduced."
-_NODE = re.compile(r"^[a-z][a-z0-9_]*$")
 _LEGACY_LINEAGE = "legacy"
 
 
@@ -126,12 +132,16 @@ class CompileContext:
     """What a policy is checked against: threshold ids, toggles and review causes.
 
     ``causes`` maps each review cause to whether a production policy may park on it (its
-    family's ``production_route``, ``review_cause_families``).
+    family's ``production_route``, ``review_cause_families``). It is copied into a read-only
+    view at construction, so a context cannot gain a cause after it is built.
     """
 
     threshold_ids: frozenset[str]
     toggles: ToggleRegistry
     causes: Mapping[str, bool]
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "causes", MappingProxyType(dict(self.causes)))
 
     @classmethod
     def build(
@@ -181,7 +191,15 @@ class RouteDecision:
 
 @dataclass(frozen=True)
 class CompiledPolicy:
-    """A policy that compiled: its identity, its nodes and every edge, and nothing else."""
+    """A policy that compiled: its identity, its nodes and every edge, and nothing else.
+
+    Its mappings (``routes``, ``edges``, ``budgets``, ``toggles``) are read-only views, made at
+    construction (a :func:`dataclasses.replace` copy included), so a compiled policy cannot gain a
+    route or a rule after the compiler checked it (G4); the :class:`Policy` it keeps holds
+    read-only views too. For the
+    same reason it is not picklable: a worker in another process compiles the policy file again
+    (cheap, and it re-runs every check) rather than receiving a pickled one.
+    """
 
     name: str
     lineage: str
@@ -195,6 +213,15 @@ class CompiledPolicy:
     toggles: Mapping[str, bool]
     review_node: str | None = None
     policy: Policy | None = field(default=None, compare=False, repr=False)
+    #: Every handoff field a rule of any route reads; :func:`decide` checks each is present.
+    fields_read: frozenset[str] = field(init=False, compare=False, repr=False)
+
+    def __post_init__(self) -> None:
+        for name in ("routes", "edges", "budgets", "toggles"):  # also for a dataclasses.replace copy
+            object.__setattr__(self, name, MappingProxyType(dict(getattr(self, name))))
+        rules = [*self.entry.rules, *(rule for route in self.routes.values() for rule in route.rules)]
+        read = frozenset(name for rule in rules for name in condition_fields(rule.when))
+        object.__setattr__(self, "fields_read", read)
 
     @property
     def runnable(self) -> bool:
@@ -248,7 +275,7 @@ class _Checker:
         policy = self.policy
         seen: set[str] = set()
         for index, node in enumerate(policy.nodes):
-            if not _NODE.match(node):
+            if not NODE_NAME.fullmatch(node):
                 self.add(f"nodes.{index}", "bad_node_name", f"node {node[:40]!r} is not a snake_case token")
             if node in seen:
                 self.add(f"nodes.{index}", "duplicate_node", f"node {node!r} is listed twice")
@@ -269,6 +296,8 @@ class _Checker:
                 self.add(at, "unknown_node", f"plain edge from {source!r}, which is not a node")
             if target not in self.nodes and target != END:
                 self.add(at, "unknown_target", f"plain edge to {target!r}, which is not a node or END")
+            if target == source:
+                self.add(at, "self_loop", f"plain edge from {source!r} to itself: it would never end")
         for index, node in enumerate(policy.nodes):
             if node not in policy.routes and node not in policy.edges:
                 self.add(f"nodes.{index}", "no_outgoing", f"node {node!r} has no route and no plain edge")
@@ -296,6 +325,11 @@ class _Checker:
             rule_at = f"{at}.rules.{index}"
             self.target(rule_at, rule.to, rule.cause, declared)
             reached.add(rule.to)
+            try:  # a policy copied with a swapped condition skipped the schema's checks
+                parse_condition(condition_to_data(rule.when))
+            except (ValueError, TypeError, AttributeError) as error:
+                self.add(f"{rule_at}.when", "bad_condition", str(error)[:200])
+                continue
             for where, leaf in walk(rule.when):
                 self.condition(f"{rule_at}.when{('.' + where) if where else ''}", source, leaf)
         if route.default is not None:
@@ -420,12 +454,12 @@ def compile_policy(policy: Policy, context: CompileContext, *, source: str = "<p
         policy_hash=config_hash(policy),
         nodes=tuple(policy.nodes),
         entry=_compiled_route(START, policy.entry),
-        routes=MappingProxyType(
-            {source_node: _compiled_route(source_node, route) for source_node, route in policy.routes.items()}
-        ),
-        edges=MappingProxyType(dict(policy.edges)),
-        budgets=MappingProxyType(dict(policy.budgets)),
-        toggles=MappingProxyType(dict(policy.toggles)),
+        routes={
+            source_node: _compiled_route(source_node, route) for source_node, route in policy.routes.items()
+        },
+        edges=policy.edges,
+        budgets=policy.budgets,
+        toggles=policy.toggles,
         review_node=policy.review_node,
         policy=policy,
     )
@@ -437,13 +471,18 @@ def decide(
     """Route a handoff leaving ``source`` (``START`` for the entry route): the policy's one router.
 
     The first rule whose condition holds wins; otherwise the default. A plain edge needs no
-    decision and is refused here, as is any route of a skeleton policy (it has no rules).
+    decision and is refused here, as is any route of a skeleton policy (it has no rules). Every
+    field any rule of the policy reads is checked before the first rule runs, so a handoff that
+    lacks one, or holds a value that does not fit its kind, is an
+    :class:`~mailroom_engine.policy.conditions.EvaluationError` even when this route's rules
+    would not read it.
     """
     if not compiled.runnable:
         raise ConfigError("a skeleton policy has no rules to route by", policy=compiled.name)
     route = compiled.entry if source == START else compiled.routes.get(source)
     if route is None:
         raise ConfigError("no conditional route leaves this node", policy=compiled.name, node=source)
+    check_fields(fields, compiled.fields_read)
     for index, rule in enumerate(route.rules):
         if evaluate(rule.when, fields, thresholds, compiled.toggles):
             return RouteDecision(target=rule.to, cause=rule.cause, rule=index)

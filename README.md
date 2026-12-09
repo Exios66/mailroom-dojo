@@ -200,7 +200,7 @@ mailroom-dojo/
 │   ├── thresholds.yaml        every decision number, with its reason and where it lives
 │   ├── thresholds-fitted.yaml cutoffs written by mailroom-dojo fit; not in the tree until a fit is run
 │   ├── policies/              one routing policy per file (legacy.yaml, an E2 skeleton) and toggles.yaml, the toggle registry
-│   ├── prices/                the price sheet the cost layers and the spend gate will read (project 3)
+│   ├── prices/                token price sheets the Dojo's run layer reads (token-prices.vN.yaml); the spend gate later
 │   └── prompts/<prompt_set>/  prompt sets. core_v1/ is generated from the schemas and contracts
 ├── labels/                    committed snapshots, one folder each, with a manifest (project 2)
 ├── docs/
