@@ -26,6 +26,13 @@ Every notable change to this workspace, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-09
+
+The release that prices runs: an OpenRouter price sheet v2 with backend profiles, a run
+layer for calls, tokens, latency and cost, document outcomes and the archive gate's rates,
+the engine's policy schema and compiler, ratio and ordinal scorers for the merger fields,
+and the first gold gate round tooling (cells, audit sample and blind packet).
+
 ### Added
 
 - **dojo:** Two bundled scorer plug-ins for the merger fields built from MAUD (build plan
@@ -390,6 +397,7 @@ specialist prompts, and the rules, CI and wiki that hold the work together.
 - **labels:** The evidence counts pool only the pool, calibration and dev splits; held-out
   documents no longer leak into them. ([#78](https://github.com/Exios66/mailroom-dojo/pull/78))
 
-[Unreleased]: https://github.com/Exios66/mailroom-dojo/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Exios66/mailroom-dojo/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Exios66/mailroom-dojo/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Exios66/mailroom-dojo/releases/tag/v0.1.0
 [0.0.1]: https://github.com/Exios66/mailroom-dojo/releases/tag/v0.0.1
