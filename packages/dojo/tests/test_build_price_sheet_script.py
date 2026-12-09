@@ -596,26 +596,40 @@ def test_a_catalog_nested_too_deeply_is_bad_input(tmp_path, capsys):
     assert not list((tmp_path / "prices").iterdir())
 
 
-def test_a_free_base_rate_with_a_paid_cache_read_is_priced(tmp_path):
+@pytest.mark.parametrize(
+    ("pricing", "cached_input"),
+    [
+        pytest.param({"input_cache_read": "0.0000005"}, 0.5, id="paid-cache-read"),
+        pytest.param({"input_cache_read": "0.0"}, None, id="zero-cache-read"),
+        pytest.param({"input_cache_write": "0.000001"}, None, id="paid-cache-write-only"),
+        pytest.param(
+            {"overrides": [{"min_prompt_tokens": 128000, "input_cache_write": "0.000001"}]},
+            None,
+            id="override-paid-cache-write-only",
+        ),
+    ],
+)
+def test_a_free_base_rate_with_a_paid_cache_read_is_priced(tmp_path, pricing, cached_input):
     """Regression (PR #124 bot review): a model whose prompt and completion rates are 0 but whose
     cached prompt tokens cost money was skipped as ``free``, so its cached calls got no estimate.
-    It is priced, with its cache rate; zero side rates leave it ``free``."""
+    It is priced, with its cache-read rate. Regression (PR #124 follow-up review): only rates the
+    sheet applies count, so a paid cache-write rate alone (kept, never applied), at the base or in
+    an override, leaves it ``free``; priced, it would cost exactly 0 per call. A zero cache-read
+    rate leaves it ``free`` too (``cached_input`` None means skipped as ``free``)."""
     catalog = {
         "data": [
-            {
-                "id": "synthetic/free-but-cached",
-                "pricing": {"prompt": "0", "completion": "0", "input_cache_read": "0.0000005"},
-            },
-            {
-                "id": "synthetic/free-with-zero-cache",
-                "pricing": {"prompt": "0", "completion": "0", "input_cache_read": "0.0"},
-            },
+            {"id": "synthetic/anchor", "pricing": {"prompt": "0.000001", "completion": "0.000002"}},
+            {"id": "synthetic/zero-base", "pricing": {"prompt": "0", "completion": "0", **pricing}},
         ]
     }
-    args = setup(tmp_path, ["synthetic/free-but-cached"], catalog, {"data": []})
+    args = setup(tmp_path, ["synthetic/anchor"], catalog, {"data": []})
     assert script().main([*args, "--all"]) == 0
     sheet = load_price_sheet(tmp_path / "prices" / "token-prices.v1.yaml")
-    assert [(t.input, t.output, t.cached_input) for t in sheet.models["synthetic/free-but-cached"]] == [
-        (0, 0, 0.5)
-    ]
-    assert dict(sheet.skipped) == {"synthetic/free-with-zero-cache": "free"}
+    if cached_input is None:
+        assert "synthetic/zero-base" not in sheet.models
+        assert dict(sheet.skipped) == {"synthetic/zero-base": "free"}
+    else:
+        assert [(t.input, t.output, t.cached_input) for t in sheet.models["synthetic/zero-base"]] == [
+            (0, 0, cached_input)
+        ]
+        assert dict(sheet.skipped) == {}
