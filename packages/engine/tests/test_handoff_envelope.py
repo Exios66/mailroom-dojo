@@ -20,7 +20,7 @@ from hypothesis import strategies as st
 from pydantic import ValidationError
 
 from mailroom_engine import DocState, Handoff, NodeResult, StateUpdate, Violation, handoff_from_event
-from mailroom_engine.handoff import ROUTE_VIA
+from mailroom_engine.handoff import ROUTE_VIA, Attempts
 from mailroom_engine.policy import HANDOFF_FIELDS, FieldKind
 from mailroom_engine.policy.schema import NODE_NAME, START
 from mailroom_record import BlobRef
@@ -153,7 +153,9 @@ state_updates = st.builds(
 def test_a_partial_update_changes_exactly_the_keys_it_sets(
     cls: str | None, sub: str | None, update: StateUpdate
 ) -> None:
-    state = DocState(doc_id="d", original=REF, doc_class=cls, doc_subclass=sub, attempts={"sort": 1})
+    state = DocState(
+        doc_id="d", original=REF, doc_class=cls, doc_subclass=sub, attempts=Attempts({"sort": 1})
+    )
     after = state.apply(update)
     for key in ("doc_class", "doc_subclass"):
         expected = getattr(update, key) if key in update.model_fields_set else getattr(state, key)

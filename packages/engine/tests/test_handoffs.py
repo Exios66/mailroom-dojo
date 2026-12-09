@@ -9,7 +9,10 @@ refuses a skeleton, a missing node or a missing budget.
 from __future__ import annotations
 
 import itertools
+import pickle
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
 from hypothesis import HealthCheck, given, settings
@@ -168,6 +171,36 @@ def test_any_walk_writes_one_event_per_edge_chained_sender_to_receiver(
         assert [handoff_from_event(e)[0] for e in events] == [s.handoff for s in path.steps]
     report = verify_run(record.log, record.blobs, record.run_id)
     assert report.ok, report.problems
+
+
+def test_a_node_cannot_reset_its_own_attempt_count(tmp_path: Path) -> None:
+    """Regression (E3 review): ``state.attempts`` was a plain dict the runner handed to the node, so
+    a node clearing it ran until the rounds budget instead of stopping at its retry budget."""
+    tried: list[str] = []
+
+    def resetter(inbound: Handoff, state: DocState, context: NodeContext) -> NodeResult:
+        counts: Any = state.attempts  # what a careless or hostile node would try
+        changes: dict[str, Callable[[], object]] = {
+            "clear": lambda: counts.clear(),
+            "setitem": lambda: counts.__setitem__("extract", 0),
+            "pop": lambda: counts.pop("extract"),
+        }
+        for name, change in changes.items():
+            try:
+                change()
+                tried.append(f"{name} succeeded")
+            except (AttributeError, TypeError):
+                tried.append(f"{name} refused")
+        return NodeResult(failure="transient")
+
+    record = Record(tmp_path)
+    doc_id, original = record.document(b"a synthetic document whose node resets its count")
+    with record.log.open_writer(record.run_id, "w1") as writer:
+        path = runner(extract=ScriptedNode(resetter)).run_document(writer, doc_id, original)
+    assert path.nodes.count("extract") == 2  # policy.retry.extract = 2, as with no reset
+    assert set(tried) == {"clear refused", "setitem refused", "pop refused"}
+    assert path.state.attempts == {"sort": 1, "extract": 2, "judge": 1, "archive": 1}
+    assert pickle.loads(pickle.dumps(path.state)) == path.state  # still a plain value
 
 
 def test_rounds_exhausted_stops_a_loop_with_every_edge_walked_on_disk(tmp_path: Path) -> None:

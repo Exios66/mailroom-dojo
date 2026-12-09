@@ -29,16 +29,18 @@ how the route was chosen. :func:`handoff_from_event` reads the envelope back fro
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
-from typing import Annotated, Any, Literal
+from collections.abc import Iterator, Mapping
+from typing import Annotated, Any, Literal, NoReturn
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, GetCoreSchemaHandler, StringConstraints
+from pydantic_core import core_schema
 
 from mailroom_engine.policy.schema import NODE_NAME, START
 from mailroom_record import BlobRef, Event
 
 __all__ = [
     "ROUTE_VIA",
+    "Attempts",
     "DocState",
     "Handoff",
     "NodeResult",
@@ -65,6 +67,58 @@ def _finite(value: float | None) -> float | None:
 
 
 Number = Annotated[float | None, AfterValidator(_finite)]
+
+
+class Attempts(Mapping[str, int]):
+    """A read-only count of runs per node: no method changes it, so a node handed the state cannot
+    reset its own count. Equal to any mapping with the same items, hashable and picklable."""
+
+    __slots__ = ("_pairs",)
+    _pairs: tuple[tuple[str, int], ...]
+
+    def __init__(self, counts: Mapping[str, int] | None = None) -> None:
+        object.__setattr__(self, "_pairs", tuple(sorted((counts or {}).items())))
+
+    def __getitem__(self, node: str) -> int:
+        for name, count in self._pairs:
+            if name == node:
+                return count
+        raise KeyError(node)
+
+    def __iter__(self) -> Iterator[str]:
+        return (name for name, _ in self._pairs)
+
+    def __len__(self) -> int:
+        return len(self._pairs)
+
+    def __hash__(self) -> int:
+        return hash(self._pairs)
+
+    def __repr__(self) -> str:
+        return f"Attempts({dict(self._pairs)!r})"
+
+    def __setattr__(self, name: str, value: object) -> NoReturn:
+        raise AttributeError("Attempts is read-only")
+
+    def __delattr__(self, name: str) -> NoReturn:
+        raise AttributeError("Attempts is read-only")
+
+    def __reduce__(self) -> tuple[type[Attempts], tuple[dict[str, int]]]:
+        return (Attempts, (dict(self._pairs),))
+
+    def ran(self, node: str) -> Attempts:
+        """A new count with one more run of ``node``."""
+        return Attempts({**self, node: self.get(node, 0) + 1})
+
+    @classmethod
+    def __get_pydantic_core_schema__(
+        cls, source: Any, handler: GetCoreSchemaHandler
+    ) -> core_schema.CoreSchema:
+        counts = core_schema.dict_schema(core_schema.str_schema(), core_schema.int_schema(ge=0))
+        return core_schema.union_schema(
+            [core_schema.is_instance_schema(cls), core_schema.no_info_after_validator_function(cls, counts)],
+            serialization=core_schema.plain_serializer_function_ser_schema(dict),
+        )
 
 
 class _Frozen(BaseModel):
@@ -107,13 +161,13 @@ class NodeResult(_Report):
 
 
 class DocState(_Frozen):
-    """One document's state during a walk. The runner owns ``attempts`` and ``blobs``."""
+    """One document's state during a walk. The runner owns ``attempts`` (read-only) and ``blobs``."""
 
     doc_id: Annotated[str, StringConstraints(min_length=1)]
     original: BlobRef
     doc_class: Token | None = None
     doc_subclass: Token | None = None
-    attempts: Mapping[str, int] = Field(default_factory=dict)
+    attempts: Attempts = Field(default_factory=Attempts)
     blobs: tuple[BlobRef, ...] = ()
 
     def apply(self, update: StateUpdate) -> DocState:
@@ -123,10 +177,10 @@ class DocState(_Frozen):
 
     def after_run(self, node: str, result: NodeResult) -> DocState:
         """The state after ``node`` ran once and returned ``result``."""
-        attempts = dict(self.attempts)
-        attempts[node] = attempts.get(node, 0) + 1
         moved = self.apply(result.update)
-        return moved.model_copy(update={"attempts": attempts, "blobs": (*self.blobs, *result.blobs)})
+        return moved.model_copy(
+            update={"attempts": self.attempts.ran(node), "blobs": (*self.blobs, *result.blobs)}
+        )
 
 
 class Handoff(_Report):
