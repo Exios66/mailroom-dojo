@@ -327,18 +327,19 @@ def test_the_hostile_edits_reach_the_loader(kind):
 
 
 def _self_containing(shape: str) -> Any:
-    """A list or a mapping that holds itself, as a YAML anchor and alias can make one
-    (``a: &x [*x]``)."""
-    if shape == "list":
-        loop: list[Any] = []
-        loop.append(loop)
-        return loop
-    cycle: dict[str, Any] = {}
-    cycle["again"] = cycle
-    return cycle
+    """A list that holds itself, directly (``&x [*x]``) or through a mapping inside it
+    (``&x [{again: *x}]``), as a YAML anchor and alias can make one. A mapping that holds itself
+    directly (``&x {again: *x}``) is not built: the YAML loader refuses it as an unconstructable
+    recursive node. ``yaml-text`` is the mapping-in-list shape parsed from YAML text, the input
+    a loader really meets."""
+    if shape == "yaml-text":
+        return loads_yaml("loop: &x [{again: *x}]\n")["loop"]
+    loop: list[Any] = []
+    loop.append(loop if shape == "list" else {"again": loop})
+    return loop
 
 
-@pytest.mark.parametrize("shape", ["list", "mapping"])
+@pytest.mark.parametrize("shape", ["list", "mapping-in-list", "yaml-text"])
 @pytest.mark.parametrize("kind", sorted(_VALID))
 def test_a_config_that_contains_itself_is_refused(kind, shape):
     """Regression (PR #124 bot review): the loaders' plain-YAML check walked a list or mapping
