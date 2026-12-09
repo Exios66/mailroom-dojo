@@ -275,6 +275,13 @@ Run on 2026-12-08 with the worktree's `.venv`, one mutation at a time, each rest
 | The entry-point group is renamed | `test_nodes_published_under_mailroom_nodes_load_and_run_a_document` |
 | The runner does not stamp the sender's attempt | `test_a_review_route_records_its_cause_and_the_sender_attempts` |
 
+After `develop` (E2's final code, #122) was merged into the E3 branch (2026-12-09, baseline
+`241 passed` under `-n auto`), five mutations were run again on the merged code, each restored
+with `git checkout` before the next, and each turned its test red: `routing_fields()` drops
+`score`, the rounds check is off by one, `bind` does not freeze, the index is never updated,
+and the sender's pattern is widened past E2's `NODE_NAME`
+(`test_a_sender_is_exactly_a_policy_node_name_or_start`, falsified by `1sort`).
+
 ## Gaps left for later steps
 
 - The policy layer (E2) and the handoff layer (E3) exist; every planned row above is unproven
