@@ -79,7 +79,15 @@ audit:
   # (keywords, status, governing law, ...) keep token coverage. Cut-off fitted on calibration
   # ground truth by docs/label-roadmap/2026-12-07/ (see its README for the numbers).
   phrase_fields: [entity_name, insured_party, insurer, parties, recipient, sender, signatories]
+  # 0.94 is the fit's 0.9398 as the owner-facing number; see that README for what lies between them.
   phrase_cutoff: 0.94
+  # How far phrase_support searches for a near match (it scores an exact phrase 1 at any length).
+  # A value of more tokens or characters than these must be an exact phrase; only the runs sharing
+  # the most tokens with the value are compared, each as long as the value give or take run_slack.
+  phrase_max_tokens: 32
+  phrase_max_chars: 256
+  phrase_candidates: 64
+  phrase_run_slack: 1
 
 presence:
   route_by_reasoning: true

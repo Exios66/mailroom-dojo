@@ -1387,15 +1387,55 @@ def test_the_audit_phrase_rule_is_hashed_only_when_used(mailroom_profile):
     off, off_too = load_scoring_profile(unused), load_scoring_profile(explicit_off)
     assert profile_canonical_form(off)["audit"] == {"enabled": True, "token_coverage": 0.7}
     assert off.content_hash == off_too.content_hash != mailroom_profile.content_hash
-    stricter = mailroom_profile_mapping()
-    stricter["audit"]["phrase_cutoff"] = 0.99
-    assert load_scoring_profile(stricter).content_hash != mailroom_profile.content_hash
+    for key, value in (
+        ("phrase_cutoff", 0.99),
+        ("phrase_max_tokens", 31),
+        ("phrase_max_chars", 255),
+        ("phrase_candidates", 63),
+        ("phrase_run_slack", 0),
+    ):
+        changed = mailroom_profile_mapping()
+        changed["audit"][key] = value
+        assert load_scoring_profile(changed).content_hash != mailroom_profile.content_hash, key
+
+
+def test_the_phrase_rule_reads_its_search_limits_from_the_profile(mailroom_profile):
+    """Regression (PR #113 bot review): the search limits were constants in code; the committed profile
+    now sets each one, and the audit uses what it read."""
+    cutoff, limits = mailroom_profile.audit.phrase_rule()
+    assert cutoff == 0.94
+    assert (limits.max_tokens, limits.max_chars, limits.candidates, limits.run_slack) == (32, 256, 64, 1)
+    audit = profile_canonical_form(mailroom_profile)["audit"]
+    assert {key: audit[key] for key in audit if key.startswith("phrase_") and key != "phrase_fields"} == {
+        "phrase_cutoff": 0.94,
+        "phrase_max_tokens": 32,
+        "phrase_max_chars": 256,
+        "phrase_candidates": 64,
+        "phrase_run_slack": 1,
+    }
+
+
+@pytest.mark.parametrize(
+    "key", ["phrase_cutoff", "phrase_max_tokens", "phrase_max_chars", "phrase_candidates", "phrase_run_slack"]
+)
+def test_phrase_fields_need_every_phrase_setting(key):
+    """Regression (PR #113 bot review): the cut-off had a code default of 1.0, so a profile naming
+    phrase_fields without it scored by a number no config held. Every phrase setting is now required."""
+    mapping = mailroom_profile_mapping()
+    del mapping["audit"][key]
+    _expect_error(mapping, f"audit.{key}", "required when phrase_fields is set")
+    mapping["audit"]["phrase_fields"] = []
+    load_scoring_profile(mapping)  # without phrase fields the rule is unused, and nothing is required
 
 
 @pytest.mark.parametrize(
     ("audit", "path", "words"),
     [
         ({"phrase_cutoff": 1.5}, "audit.phrase_cutoff", ""),
+        ({"phrase_max_tokens": 0}, "audit.phrase_max_tokens", "at least 1"),
+        ({"phrase_candidates": 2.5}, "audit.phrase_candidates", "whole number"),
+        ({"phrase_run_slack": -1}, "audit.phrase_run_slack", "at least 0"),
+        ({"phrase_max_chars": True}, "audit.phrase_max_chars", "whole number"),
         ({"phrase_fields": "insurer"}, "audit.phrase_fields", "must be a list"),
         ({"phrase_fields": ["Insurer"]}, "audit.phrase_fields[0]", "snake_case"),
         ({"phrase_fields": ["insurerr"]}, "audit.phrase_fields[0]", "no class declares"),
@@ -1405,6 +1445,10 @@ def test_the_audit_phrase_rule_is_hashed_only_when_used(mailroom_profile):
     ],
     ids=[
         "cutoff-above-one",
+        "no-tokens",
+        "fractional-candidates",
+        "negative-slack",
+        "boolean-chars",
         "fields-not-a-list",
         "field-not-an-identifier",
         "unknown-field",
@@ -1440,3 +1484,11 @@ def test_audit_settings_refuse_a_bare_string_of_fields():
     """A direct caller passing one string gets an error, not a set of its characters."""
     with pytest.raises(TypeError, match="not a string"):
         AuditSettings(phrase_fields="insurer")
+
+
+def test_audit_settings_refuse_phrase_fields_without_their_numbers():
+    """A direct caller naming phrase fields must give the cut-off and the limits: neither has a default."""
+    with pytest.raises(ValueError, match="no default|neither has a default"):
+        AuditSettings(phrase_fields={"insurer"}, phrase_cutoff=0.94)
+    with pytest.raises(ValueError, match="no phrase rule"):
+        AuditSettings().phrase_rule()

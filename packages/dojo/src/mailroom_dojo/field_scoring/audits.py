@@ -6,7 +6,8 @@ source document: at least ``profile.audit.token_coverage`` of its content tokens
 occur in the document text. A value of a field named in ``profile.audit.phrase_fields`` is
 grounded instead when the document holds it as a phrase (its words together and in
 order, :func:`~mailroom_dojo.normalization.text.phrase_support` at least
-``profile.audit.phrase_cutoff``), so one swapped word in a long name is not grounded.
+``profile.audit.phrase_cutoff``, searched within ``profile.audit.phrase_limits``), so one swapped
+word in a long name is not grounded.
 A predicted date is grounded when the document states a date that agrees with every
 component the prediction states, written numerically (day or month first), as
 month-day-year or as a day-of-month phrase. A year-first
@@ -94,7 +95,8 @@ def _phrase_grounded(
         return None
     if not containment_tokens(item) or not doc_tokens:
         return False
-    return phrase_support_in_tokens(item, doc_tokens) >= profile.audit.phrase_cutoff
+    cutoff, limits = profile.audit.phrase_rule()
+    return phrase_support_in_tokens(item, doc_tokens, limits) >= cutoff
 
 
 def verify_list_items(items: Iterable[object] | None, doc_text: object, token_coverage: float) -> list[bool]:

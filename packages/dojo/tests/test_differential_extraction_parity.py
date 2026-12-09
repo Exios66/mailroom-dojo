@@ -91,7 +91,7 @@ def profile_for(settings_text: str) -> ScoringProfile:
     behaviour. ``test_audits_presence_trace.py`` guards the phrase rule itself.
     """
     mapping = mailroom_profile_mapping()
-    for key in ("phrase_fields", "phrase_cutoff"):
+    for key in [key for key in mapping.get("audit", {}) if key.startswith("phrase_")]:
         mapping.get("audit", {}).pop(key, None)
     for name, value in json.loads(settings_text).items():
         section, key = SETTING_PATHS[name]

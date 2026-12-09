@@ -27,6 +27,7 @@ from pairs import REFUSED_SETS, read_jsonl  # noqa: E402
 from sources import MailroomParquetSource  # noqa: E402
 
 from mailroom_dojo.normalization.text import containment_tokens, phrase_support  # noqa: E402
+from mailroom_dojo.profile import load_scoring_profile  # noqa: E402
 
 KINDS = ("near_miss", "cross_doc", "in_doc_swap")
 
@@ -53,6 +54,11 @@ def main() -> None:
     ap.add_argument("--hub-index", required=True)
     ap.add_argument("--pairs", nargs="+", required=True)
     ap.add_argument("--min-precision", type=float, default=0.98)
+    ap.add_argument(
+        "--profile",
+        default="config/clients/mailroom-dataset/scoring.yaml",
+        help="the scoring profile whose audit section sets phrase_support's search limits",
+    )
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     rows = [row for path in a.pairs for row in read_jsonl(path)]
@@ -60,6 +66,7 @@ def main() -> None:
         sys.exit("refused: held-out pairs in input")
     if any(r["set"] == "calibration" and r["tier"] != "ground_truth" for r in rows):
         sys.exit("refused: calibration is read for ground truth only")
+    _, limits = load_scoring_profile(a.profile).audit.phrase_rule()
     source = MailroomParquetSource(a.parquet_dir, "ccd040f6", a.hub_index)
     for r in rows:
         text = source.text(r["doc_id"])
@@ -67,7 +74,7 @@ def main() -> None:
         r["token"] = (
             len(value_tokens & text_tokens) / len(value_tokens) if value_tokens and text_tokens else 0.0
         )
-        r["phrase"] = phrase_support(r["value"], text)
+        r["phrase"] = phrase_support(r["value"], text, limits)
     fit = [
         r
         for r in rows
