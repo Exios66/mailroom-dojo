@@ -104,6 +104,14 @@ Every notable change to this workspace, newest first. The format follows
   the next run. Owner ruling 2026-12-07; the fit is in `docs/label-roadmap/2026-12-07/`.
   ([#113](https://github.com/Exios66/mailroom-dojo/pull/113))
 
+### Fixed
+
+- **scripts:** `make docs-sync DOCS_SYNC_ARGS="--fix --pr N"` no longer gives this pull
+  request's number to an `[Unreleased]` line that an earlier pull request left with its `#PR`
+  placeholder and this branch moved or reworded. It reads the whole diff: a moved line stays the
+  base's, a line filled by hand is accounted for, and when a base placeholder line was reworded
+  or deleted it fills none of the branch's placeholders and reports them instead. ([#125](https://github.com/Exios66/mailroom-dojo/pull/125))
+
 ## [0.1.0] - 2026-12-07
 
 The first release to reach main through staging (ADR-0021). It adds whole-run scoring from
