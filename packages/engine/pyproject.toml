@@ -14,7 +14,12 @@ dependencies = [
     "mailroom-common",
     "mailroom-dictionaries",
     "mailroom-record",
+    "pydantic>=2",
 ]
+
+[project.scripts]
+# `mailroom-engine graph --policy <name>` draws a policy's graph; `check` compiles it (step E2).
+mailroom-engine = "mailroom_engine.cli:main"
 
 [project.optional-dependencies]
 dev = ["pytest", "pytest-xdist", "hypothesis"]
