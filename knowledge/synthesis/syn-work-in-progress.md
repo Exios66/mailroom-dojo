@@ -52,7 +52,7 @@ with GitHub's open list.
 |:--|:--|:--|:--|
 | #129 | `claude/engine-e3-handoffs` (base `develop`; this page's own edit, so no head) | Engine step E3 (engine plan, section 3): the typed handoff envelope (`mailroom_engine.handoff`; its routing fields equal E2's `HANDOFF_FIELDS`; its token fields admit only short tokens and its sender only a policy node name, so text with spaces, capitals or punctuation, or over 64 characters, is refused, while a copied lower-case word is a known gap), partial state updates with read-only attempt counts, the node Protocol and the node registry loaded through the `mailroom.nodes` entry-point group and frozen on bind (G3), and the runner that writes one `handoff` event per edge through `mailroom_record` (leak test with positive controls) | The bots and the merge into `develop` |
 | #113 | `claude/project-thread-vw00az` (`261860c`, base `develop`) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07) | Its review fixes and the 2026-12-09 cut-off re-fit; after the evidence-report hash PR merges, it drops its own re-derivation and re-runs the report step on top |
-| #126 | `claude/project-thread-9esajb` (`5a236d9`, draft, base `develop`) | Docs: the v0.2.0 cut in the changelog | Its owner thread and the owner |
+| #126 | `claude/project-thread-9esajb` (`2fbbb1b`, base `develop`) | Docs: the v0.2.0 cut in the changelog | Its owner thread and the owner |
 | #17 | `claude/review-gateway-mcp-design` (`b49ded2`, base `develop`) | A draft design for an MCP review gateway in front of the desk | The owner settling its section 10; marked not for merge yet |
 
 Closed unmerged on 2026-12-08: #82 (the review-feedback repeat check, which `main` already held)
