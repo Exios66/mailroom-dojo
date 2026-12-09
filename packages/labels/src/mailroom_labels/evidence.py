@@ -3,6 +3,13 @@ label snapshots hold, per experiment set and per subclass (core extraction schem
 section 1). The numbers decide whether a field can be measured; the evidence rules
 (``evidence_rules.py``) read them.
 
+**Two header shapes under one schema id.** A ``mailroom-labels/field-evidence/v1`` report names
+the scoring profile by ``scoring_profile`` (the file name and its whole-file sha256) up to the
+reports dated 2026-12-08, and by ``scoring_fields`` (``scoring_fields_ref``: the hash of the
+field types and offering subclasses the report reads) from 2026-12-09 (owner ruling
+2026-12-09). The id stays ``v1``: dated reports are never rewritten, and the derivation's input
+check (``extraction_schema.check_inputs_agree``) reads neither key, so both shapes stay valid.
+
 Counted over the **verified** documents of a resolved label set only. An unverified document
 is counted and listed by id per class, never used. Every document of the set must have a set
 in the split assignments: a missing one is an error (``ConfigError``), never a skip. A retired

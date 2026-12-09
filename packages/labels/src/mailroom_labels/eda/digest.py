@@ -8,6 +8,13 @@ runs them; ``render_digest_markdown`` renders the result. The digest header name
 by id and hash, the counted tiers, the sets counted and the sets excluded (with the number of
 documents left out), never a local path.
 
+**Two header shapes under one schema id.** A ``mailroom-labels/label-eda-digest/v1`` digest
+names the scoring profile by ``scoring_profile`` (the file name and its whole-file sha256) up to
+the digests dated 2026-12-08, and by ``scoring_fields`` (the same
+``mailroom_labels.evidence.scoring_fields_ref`` hash as the field evidence report) from
+2026-12-09 (owner ruling 2026-12-09). The id stays ``v1``: dated digests are never rewritten,
+and nothing reads either key back.
+
 Per class:
 
 - ``overview``, ``segments`` and the field ``profile`` (``mailroom_labels.eda.profiling``),
