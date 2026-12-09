@@ -33,7 +33,7 @@ def _pairs_module() -> ModuleType:
 
 def _run(script: str, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, "-I", str(FIT / script), *args], capture_output=True, text=True, check=False
+        [sys.executable, "-I", "-B", str(FIT / script), *args], capture_output=True, text=True, check=False
     )
 
 

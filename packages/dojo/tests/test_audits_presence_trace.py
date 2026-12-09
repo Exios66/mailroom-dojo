@@ -212,6 +212,18 @@ def test_the_phrase_cutoff_comes_from_the_profile(mailroom_profile):
     )
 
 
+def test_an_exact_phrase_is_grounded_at_cutoff_one(mailroom_profile):
+    """Boundary: the cut-off is inclusive (support >= cut-off), so at 1.0 an exact phrase is grounded and a
+    near one is not."""
+    strict = _mailroom_with(audit={"phrase_cutoff": 1.0})
+    text = "The policy is issued by Acme Mutual Insurance Company to the holder."
+    for value, grounded in (("Acme Mutual Insurance", 1), ("Acme Mutal Insurance", 0)):
+        assert (
+            audit_scalar_field(strict, "name", value, None, text, field_name="insurer")["verified_in_doc"]
+            == grounded
+        )
+
+
 def test_the_phrase_rule_never_grounds_in_a_document_without_tokens():
     """Like token coverage, a document (or value) with no tokens grounds nothing, even at cut-off 0."""
     zero = _mailroom_with(audit={"phrase_cutoff": 0.0})
