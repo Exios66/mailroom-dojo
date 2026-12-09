@@ -192,6 +192,12 @@ def test_score_extraction_passes_each_field_name_to_the_audit(mailroom_profile):
         token_only, "insurance_claim", {"insurer": "Acme Mutual Fire Company"}, {"insurer": ""}, doc_text=text
     )
     assert result.audit_support["hallucination_rate"] == 0.0
+    # the list path (PR #113 pre-PR review, finding 5): a contract's parties item with one word swapped
+    contract_text = "This agreement is between Acme Mutual Insurance Company and the fire brigade."
+    parties = {"parties": ["Acme Mutual Fire Company"]}
+    for profile, rate in ((mailroom_profile, 1.0), (token_only, 0.0)):
+        result = score_extraction(profile, "contract", parties, {"parties": []}, doc_text=contract_text)
+        assert result.audit_support["hallucination_rate"] == rate
 
 
 def test_the_phrase_cutoff_comes_from_the_profile(mailroom_profile):
