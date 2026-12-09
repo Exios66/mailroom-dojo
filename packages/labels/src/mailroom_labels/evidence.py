@@ -84,10 +84,14 @@ __all__ = [
     "read_scoring_fields",
     "render_evidence_markdown",
     "report_json",
+    "scoring_fields_ref",
     "value_token",
 ]
 
 EVIDENCE_REPORT_SCHEMA = "mailroom-labels/field-evidence/v1"
+#: The canonical form ``scoring_fields_ref`` hashes (its docstring); a change to what it hashes
+#: is a new form id.
+SCORING_FIELDS_FORM = "mailroom-labels/scoring-fields/v1"
 _EMPTY_KEY = "\x00empty"
 _NO_SUBCLASS = "(none)"
 _PLACES = 6
@@ -137,6 +141,39 @@ def read_scoring_fields(path: Path | str) -> dict[str, dict[str, ScoringField]]:
     if problems:
         raise ConfigError(path, problems)
     return out
+
+
+def scoring_fields_ref(
+    name: str, scoring_fields: Mapping[str, Mapping[str, ScoringField]], profile: ClientProfile
+) -> dict[str, str]:
+    """The scoring profile as the field evidence report and the label EDA digest name it: its file
+    name and the sha256 of only what they read from it (owner ruling 2026-12-09), never the
+    whole file's, so an edit to a threshold, an audit or a vocabulary leaves the reports alone.
+
+    Hashed (form ``SCORING_FIELDS_FORM``): the canonical JSON (``mailroom_record.hashing``: keys
+    sorted, no whitespace, UTF-8) of ``{class: {field: {"type": <type>, "subclasses": <sorted,
+    unique subclass names, or null when every subclass offers it>}}}`` over the fields of the
+    client profile's classes that the scoring profile declares (``read_scoring_fields``). A field
+    the client profile lacks is never read and is left out; a profile field the scoring profile
+    does not declare is absent from its class. The key is ``fields_sha256``, never ``sha256``,
+    so a reader cannot take it for a file hash: reports written before the ruling carry the
+    whole-file hash under ``scoring_profile`` instead, and stay as written."""
+    form: dict[str, dict[str, dict[str, Any]]] = {}
+    for cls, spec in profile.classes.items():
+        declared = scoring_fields.get(cls, {})
+        form[cls] = {
+            field: {
+                "type": declared[field][0],
+                "subclasses": None if declared[field][1] is None else sorted(set(declared[field][1])),
+            }
+            for field in spec.fields
+            if field in declared
+        }
+    return {
+        "name": name,
+        "canonical_form": SCORING_FIELDS_FORM,
+        "fields_sha256": sha256(canonical_json(form)).hexdigest(),
+    }
 
 
 def is_empty_value(value: Any) -> bool:
@@ -428,8 +465,10 @@ def evidence_from_files(
     """Load the named label set (strictly: ``QualityGateFailed`` on any error or unknown
     warning), the split and the scoring profile, and return ``field_evidence`` with a header
     naming each input by id and hash: the label set's snapshots and their manifest hashes, the
-    split's manifest hash, the profile's and scoring profile's sha256 and, with
-    ``subclass_names``, that file's (documents are then counted by schema subclass name).
+    split's manifest hash, the profile's sha256, the hash of the scoring profile's field types
+    (``scoring_fields``: ``scoring_fields_ref``, not the file's sha256, so a scoring edit that
+    changes no field type leaves the report byte-identical) and, with ``subclass_names``, that
+    file's sha256 (documents are then counted by schema subclass name).
     ``pooled_exclude_sets`` is the evidence rules' key of that name (``field_evidence``)."""
     from mailroom_labels.labelset import label_set_directories, load_label_set
     from mailroom_labels.profile import load_profile
@@ -438,6 +477,7 @@ def evidence_from_files(
     prof = load_profile(profile_path)
     loaded = load_label_set(label_set_directories(label_sets, label_set, labels_root), prof)
     split = load_splits(splits)
+    scoring_fields = read_scoring_fields(scoring_path)
     header = {
         "label_set": {
             "name": label_set,
@@ -446,7 +486,7 @@ def evidence_from_files(
         },
         "split": {"split_id": split.split_id, "manifest_hash": split.manifest_hash},
         "profile": _file_ref(profile_path),
-        "scoring_profile": _file_ref(scoring_path),
+        "scoring_fields": scoring_fields_ref(scoring_path.name, scoring_fields, prof),
     }
     names = None
     if subclass_names is not None:
@@ -456,7 +496,7 @@ def evidence_from_files(
         loaded.documents(),
         prof,
         split,
-        read_scoring_fields(scoring_path),
+        scoring_fields,
         pooled_exclude_sets=pooled_exclude_sets,
         counted_tiers=counted_tiers,
         header=header,
