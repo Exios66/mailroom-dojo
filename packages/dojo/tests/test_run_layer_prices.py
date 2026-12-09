@@ -11,10 +11,12 @@ import datetime
 from typing import Any
 
 import pytest
+import yaml
 from hypothesis import assume, given
 from hypothesis import strategies as st
 
 from mailroom_common.errors import ConfigError
+from mailroom_common.yamlio import loads_yaml
 from mailroom_dojo.run_layer import parse_backend_profile, parse_evaluated_models, parse_price_sheet
 from mailroom_dojo.run_layer.prices import unreadable
 
@@ -353,6 +355,38 @@ def test_a_config_that_contains_itself_is_refused(kind, shape):
     try:
         with pytest.raises(ConfigError, match="itself"):
             _PARSERS[kind](changed)
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, previous)
+
+
+def _alias_bomb() -> str:
+    """YAML text of under 500 bytes whose aliases reuse each list ten times, nine levels deep: a
+    walk that follows every alias meets about 10**9 values, though the parsed file holds 9 lists."""
+    lines = ["a0: &a0 [1,1,1,1,1,1,1,1,1,1]"]
+    lines += [f"a{i}: &a{i} [" + ",".join([f"*a{i - 1}"] * 10) + "]" for i in range(1, 9)]
+    return "\n".join(lines) + "\n"
+
+
+@pytest.mark.parametrize("kind", sorted(_VALID))
+def test_a_config_that_expands_too_far_is_refused(kind):
+    """Regression (PR #124 follow-up review): the plain-YAML check walked an alias each time it
+    was reused, so a 463-byte alias bomb hung every sheet, profile and roster load. Past a budget
+    of values walked it is refused with ``ConfigError``; a timer turns a regression into a failure."""
+    import signal
+
+    text = yaml.safe_dump(_VALID[kind], sort_keys=False) + _alias_bomb()
+    assert len(_alias_bomb()) < 500
+    raw = loads_yaml(text)
+
+    def stop(signum: int, frame: Any) -> None:
+        raise TimeoutError("the loader never finished on an alias bomb")
+
+    previous = signal.signal(signal.SIGALRM, stop)
+    signal.setitimer(signal.ITIMER_REAL, 5)
+    try:
+        with pytest.raises(ConfigError, match="more than 100000 values"):
+            _PARSERS[kind](raw)
     finally:
         signal.setitimer(signal.ITIMER_REAL, 0)
         signal.signal(signal.SIGALRM, previous)

@@ -275,6 +275,12 @@ def _rate(value: Any, path: str) -> float:
 #: The largest whole number a sheet may hold (``version``, ``per_tokens``, ``from_tokens_in``):
 #: every one up to it is exact as a float, and none is too long to hash.
 _COUNT_MAX = 2**53
+#: The most values :func:`unreadable` walks, counting each value an alias reuses once per place.
+#: A YAML alias bomb (a few hundred bytes, each list repeating an alias of the one before) parses
+#: to a few objects but expands to billions of values, so a walk without a budget never ends. The
+#: largest config the run-layer loaders read, ``config/prices/token-prices.v2.yaml``, held 7,751
+#: values when this was set (2026-12-09); the cap leaves more than ten times that.
+_WALK_MAX = 100_000
 
 
 def _utf8(text: str) -> bool:
@@ -291,7 +297,8 @@ def unreadable(raw: Any) -> tuple[str, str] | None:
     A mapping key that is not a string, a key or string that does not encode as UTF-8 (a lone
     surrogate), a whole number above 2**53 (too long to show or hash), a number that is not
     finite, a value that is not plain YAML (mapping, list, text, number, bool or null), or a
-    mapping or list that holds itself (a YAML alias loop, which no walk would finish). The
+    mapping or list that holds itself (a YAML alias loop, which no walk would finish), or more
+    than :data:`_WALK_MAX` values to walk, an alias counted once per place (a YAML alias bomb). The
     path is dotted from the root (``""``), with ``[i]`` for a list item. ``None`` when there is
     none. The price sheet, backend profile and roster loaders refuse it with a ``ConfigError``
     before anything compares, hashes or prints the value, so none escapes as a raw
@@ -300,8 +307,12 @@ def unreadable(raw: Any) -> tuple[str, str] | None:
     # Each entry carries the ids of the mappings and lists it sits inside, so a value met again in
     # its own walk is a loop; one mapping an alias reuses in two places is walked twice, not refused.
     stack: list[tuple[Any, str, frozenset[int]]] = [(raw, "", frozenset())]
+    walked = 0
     while stack:
         value, path, inside = stack.pop()
+        walked += 1
+        if walked > _WALK_MAX:
+            return path, f"more than {_WALK_MAX} values to walk (a YAML alias bomb, or far too large a file)"
         if isinstance(value, (dict, list)):
             if id(value) in inside:
                 return path, "a mapping or list holds itself (a YAML alias loop)"
