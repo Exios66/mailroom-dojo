@@ -1,0 +1,60 @@
+# The OpenRouter backend: the engine calls the hosted API (design, "The launcher and backends").
+# The default backend (default.yaml). Mirrors local-mailroom-sandbox config/profiles/openrouter.yaml
+# at efb11c55dea4 (provider, base URL, key variable, default and judge model, api_models).
+# The key itself lives only in the environment variable named here, never in a file.
+schema: mailroom.backend-profile/v1
+name: openrouter
+description: Hosted API through OpenRouter; billed per call; the default experimental and deployment backend.
+provider: openrouter
+base_url: https://openrouter.ai/api/v1
+base_url_env: OPENROUTER_BASE_URL
+api_key_env: OPENROUTER_API_KEY
+default_model: qwen/qwen3.5-9b
+judge_model: deepseek/deepseek-v4-flash
+# The models a run may call: null means any model the newest price sheet prices (every model of
+# OpenRouter's chat and Decisions catalogs with a per-token price, token-prices.v2.yaml), not a
+# closed list.
+api_models: null
+# Informational only, never a limit: the 16 models the sandbox evaluated on OpenRouter
+# (local-mailroom-sandbox config/profiles/openrouter.yaml at efb11c55dea4). Each is priced.
+sandbox_considered:
+  - qwen/qwen3.5-9b
+  - qwen/qwen3.7-flash
+  - deepseek/deepseek-v4-flash
+  - deepseek/deepseek-v4.1-flash-1017
+  - qwen/qwen3.7-plus
+  - minimax/minimax-m3
+  - z-ai/glm-5.3-flashx-legal
+  - deepseek/deepseek-v4-pro
+  - mistralai/mistral-large-4-0
+  - google/gemini-3.8-flash
+  - qwen/qwen4-max
+  - anthropic/claude-sonnet-5.5
+  - openai/gpt-6.1-sol
+  - google/gemini-4-carbon
+  - openai/gpt-6-luna
+  - openai/gpt-6-luna-decisions
+# The API paths a run calls (relative to the host), and how each is billed. The Decisions API bills
+# prompt tokens only: the price sheet marks each of its models billing: input_only.
+endpoints:
+  chat: {path: /api/v1/chat/completions, billing: input_output}
+  decisions: {path: /api/alpha/decisions, billing: input_only}
+# The model each role runs by default, from the sandbox's newest configs at efb11c55dea4 (each
+# source names the file and key). The decision reviewer and the extraction gate are Decisions API
+# roles; every other role is chat. Each model is priced in the newest sheet on its endpoint.
+role_models:
+  default: {model: qwen/qwen3.5-9b, endpoint: chat, source: config/profiles/openrouter.yaml default_model}
+  judge: {model: deepseek/deepseek-v4-flash, endpoint: chat, source: config/profiles/openrouter.yaml judge_model}
+  engine: {model: qwen/qwen3.7-flash, endpoint: chat, source: config/autoresearch/mailroom-v2/base.yaml engine}
+  decision_reviewer:
+    model: openai/gpt-6-luna-decisions
+    endpoint: decisions
+    source: config/decisions/LINEAGE.yaml model (production 2.0.0, frontrunner 3.1.0)
+    questions: reviewer_decisions
+    candidates: [typesafe/jev-1.14]
+  extraction_gate:
+    model: openai/gpt-6-luna-decisions
+    endpoint: decisions
+    source: config/autoresearch/levers.yaml extraction-gate-v1.3.0
+    questions: extraction_gate_v1.3.0
+price_sheet: config/prices/token-prices.v2.yaml

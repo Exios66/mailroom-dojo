@@ -497,6 +497,79 @@ Mutations after the final pre-PR review of PR #89, each restored (the first thre
 | `check_for_view` refuses only a valued, labelled measure outside the trusted slice | 1 failed |
 | `label_slice` without its "no tier is `none`" branch | 1 failed |
 
+## G6: gate round cells, the audit sampler and the blind packet
+
+Plan: `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-plan.md`, step G6 (cells and the
+sampler) and the export half of the blind packet; design section 3, "Person review, blind". The
+command-line tests are in `test_gate_round_script.py`.
+
+| Claim | Test |
+|:---|:---|
+| A round draws from `dev` only | `test_gold_gate_cells.py::test_a_round_draws_from_dev_only` (heldout, heldout-retired, calibration, pool) |
+| A held-out or retired document is refused at every step, never dropped | `test_gold_gate_cells.py::test_a_held_out_document_is_refused_whatever_its_row_says`, `test_a_hand_made_cell_file_with_a_held_out_document_is_refused`; `test_gate_round_script.py::test_cells_refuses_a_held_out_document`, `test_sample_and_packet_refuse_a_cell_file_with_a_held_out_document` (sample, packet) |
+| A candidate must agree with its committed split; duplicates and unassigned documents are refused | `test_gold_gate_cells.py::test_a_row_whose_set_differs_from_its_assignment_is_refused`, `test_a_document_without_an_assignment_is_refused`, `test_a_duplicate_document_field_is_refused` |
+| Without `--select`, only selected core and family-add rows become cells | `test_gold_gate_cells.py::test_without_a_selection_only_selected_core_and_family_add_rows_are_kept`, `test_a_queue_without_the_selection_columns_is_refused`; `test_gate_round_script.py::test_without_select_only_selected_core_and_family_add_rows_become_cells` |
+| Other splits and existing gold are left out, and only the gold actually left out is counted | `test_gold_gate_cells.py::test_other_splits_and_existing_gold_are_left_out`, `test_only_gold_cells_that_would_be_kept_are_counted_as_gold_left_out`, `test_the_retired_list_overrides_the_assignment_and_only_human_decisions_are_gold` |
+| Existing gold comes only from the snapshot the client profile pins | `test_gate_round_script.py::test_cells_refuses_a_labels_snapshot_the_profile_does_not_pin` (other hash, other snapshot) |
+| Ids are tokens, checked when a cell is built | `test_gold_gate_cells.py::test_a_round_id_that_is_not_a_token_is_refused`, `test_an_empty_or_odd_id_is_refused_when_the_cell_is_built`; `test_gate_round_script.py::test_a_round_id_that_is_not_a_token_is_refused_by_the_command_line` |
+| A cell names its value by hash only and serialises deterministically | `test_gold_gate_cells.py::test_a_cell_names_its_value_by_hash_only`, `test_cells_serialise_the_same_bytes_whatever_the_input_order`, `test_a_cell_file_carrying_a_value_is_refused` |
+| Source rank and tier follow the documented rule; a selection keeps its order, counts its keys off dev and needs ASCII review orders | `test_gold_gate_cells.py::test_source_rank_follows_the_reason_and_every_cell_is_silver`, `test_a_selection_keeps_its_eligible_rows_in_review_order`, `test_a_selection_key_off_the_split_is_counted_and_order_must_be_ascii_digits`; `test_gate_round_script.py::test_a_selected_key_off_dev_is_counted_in_the_digest` |
+| The audit meets the rate, the per-class minimum, the cap and one per stratum, with small strata pooled per field | `test_gold_gate_sampler.py::test_the_class_target_is_the_rate_or_the_minimum_capped_at_all_cells`, `test_the_allocation_meets_the_rate_the_minimum_and_one_per_stratum` (hypothesis), `test_small_strata_pool_per_field_and_a_small_class_is_taken_whole`, `test_strata_whose_joined_labels_collide_stay_apart_in_the_record` (each stratum records its subclass and field apart, since ids may hold `/`), `test_largest_remainders_and_ties_follow_the_documented_rule`, `test_an_equal_deficit_goes_to_the_larger_stratum`, `test_owed_strata_can_leave_another_stratum_below_its_quota_floor` |
+| The policy comes from the registry, not code; the draw is recorded | `test_gold_gate_sampler.py::test_the_policy_is_read_from_the_threshold_registry`; `test_gate_round_script.py::test_the_sample_manifest_is_written_and_deterministic` (its input and audit hashes equal the files' cell-list hashes) |
+| The draw is seeded and order-free | `test_gold_gate_sampler.py::test_the_draw_does_not_depend_on_input_order` (hypothesis), `test_a_different_seed_gives_a_different_draw` |
+| The packet is blind and never prefilled | `test_gold_gate_packet.py::test_the_packet_is_blind_to_source_tier_rank_verdict_and_queue`, `test_the_person_columns_are_never_prefilled`, `test_the_order_is_seeded_and_ignores_the_input_order` |
+| Packet values match their cells; the manifest holds ids, decisions and hashes only | `test_gold_gate_packet.py::test_each_value_matches_its_cell_hash_and_a_changed_value_is_refused`, `test_a_cell_without_its_value_or_from_another_round_is_refused`, `test_the_manifest_holds_ids_and_hashes_only`, `test_a_manifest_for_a_split_other_than_dev_is_refused` (both manifests record the split; held-out, retired and calibration refused) |
+| The packet is written atomically, manifest last | `test_gold_gate_packet.py::test_a_failed_write_leaves_no_manifest_and_no_temporary_file` (a failing rename injected), `test_a_second_writer_into_the_same_directory_is_refused_while_the_first_writes` (a rival write injected mid-write) |
+| The packet is never written inside a git working tree | `test_gate_round_script.py::test_packet_refuses_an_output_inside_a_working_tree` |
+| A bad input is a one-line refusal with no traceback and no local path | `test_gate_round_script.py::test_an_unreadable_input_is_refused_without_a_traceback_or_a_local_path` (missing file, not UTF-8, short row, field over the csv limit, nested cell line, a bad split row whose error carries its path), `test_a_path_with_spaces_is_cut_to_its_file_name_in_a_refusal`; `test_gold_gate_cells.py::test_a_malformed_queue_row_is_refused_by_line` (short, long, oversized), `test_a_deeply_nested_cell_line_is_refused` |
+| A refusal never echoes an input value | `test_gold_gate_cells.py::test_a_refusal_names_the_key_and_line_never_the_value`, `test_a_cell_file_with_a_non_token_id_is_refused_by_key_and_row`; `test_gate_round_script.py::test_a_free_text_id_is_refused_without_echoing_it`, `test_a_bad_json_line_is_refused_without_echoing_its_text` (a duplicated key) |
+| Outputs never overwrite an input or an earlier output | `test_gate_round_script.py::test_an_existing_output_or_an_input_is_never_overwritten` (cells onto its queue or a file, sample onto a file or its manifest) |
+| The command line runs end to end | `test_gate_round_script.py::test_the_command_line_runs_cells_sample_and_packet_end_to_end` |
+
+Mutation check (G6), each applied by a scratch script that restored the file, over the four G6
+test files (97 tests), measured on the final head:
+
+| Mutation | Result |
+|:---|:---|
+| the per-class minimum dropped from the class target | 8 failed |
+| the held-out refusal in `build_cells` removed | 5 failed |
+| a `reason` column added to the packet | 1 failed |
+| the default round filter (selected, core or family_add) removed | 2 failed |
+| `schema_role` and `selection_status` no longer required in the queue | 1 failed |
+| the gold count taken over every gold key | 2 failed |
+| the round id check skipped | 6 failed |
+| the round id `..` check removed | 1 failed |
+| the token check in `Cell` removed (a hand-made cell file) | 1 failed |
+| owed strata not given one cell first | 3 failed |
+| the allowed decisions left out of the packet manifest | 1 failed |
+| the packet manifest renamed into place before the CSV | 1 failed |
+| the split re-check removed from `sample` | 1 failed |
+| the split re-check removed from `packet` | 1 failed |
+| the profile pin check removed | 2 failed |
+| `OSError` not caught by the script | 1 failed |
+| `UnicodeDecodeError` not caught by the script | 1 failed |
+| the registry hash left out of the sample manifest | 1 failed |
+| the short or long CSV row check removed | 2 failed |
+| `csv.Error` not turned into a refusal | 1 failed |
+| `RecursionError` not turned into a refusal | 1 failed |
+| a token refusal that echoes the value | 2 failed |
+| the candidate token check before any message removed | 1 failed |
+| `without_paths` made the identity | 1 failed |
+| the larger-stratum tie-break removed | 1 failed |
+| the larger-stratum tie-break reversed | 1 failed |
+| the sample manifest's input hash taken over the audit cells | 1 failed |
+| selected keys off the split not counted | 2 failed |
+| the ASCII-digit review_order check removed | 1 failed |
+| existing outputs not refused | 4 failed |
+| the quoted-path scrub removed (a folder with a space) | 1 failed |
+| a bad JSON line passed through with its parser text | 1 failed |
+| a stratum's subclass and field taken from its joined label | 1 failed |
+| the packet directory's lock file created without `O_EXCL` | 1 failed |
+| the split check removed from `audit_manifest` | 3 failed |
+| the split check removed from `build_packet` | 3 failed |
+| the split left out of the sample manifest | 1 failed |
+| the split left out of the packet manifest | 2 failed |
+
 ## `score_run`: a whole sealed run from the record (issue #48)
 
 `test_score_run.py` builds every run under `tmp_path` through the record package's public
@@ -629,6 +702,72 @@ kept; a blank model id accepted in the price sheet; the class map check removed;
 not frozen; the price sheet provenance stored as a mapping proxy (does not pickle). Each turned
 at least one test red. `test_no_global_state.py` allows the
 frozen `CallSelectors` at module level, as it allows `OutcomeSelectors`.
+
+## The run layer: the OpenRouter price log and backend profiles (issue #49, D5 part 2a)
+
+`test_run_layer_prices.py` builds v2 sheets from dicts; `test_run_layer_backends.py` builds
+profiles from dicts and checks the committed `config/backends/` and `config/prices/` files.
+`test_build_price_sheet_script.py` runs `scripts/build_price_sheet.py` on small synthetic chat
+and Decisions catalogs, a profile and a roster under `tmp_path`. `test_evaluated_models.py`
+checks the evaluated-model roster, synthetic and committed. No model call, no network, no real
+price.
+
+| Claim | Test |
+|:---|:---|
+| A v2 sheet states its sources and an ISO date (a real day); a skipped model has a known, non-blank id and reason and no price; v1 takes no v2 key; the cache-write rate and the catalog prices not applied are kept, never applied | `test_a_v2_sheet_states_its_sources_and_v1_stays_strict`, `test_a_v2_cache_write_rate_and_unapplied_prices_are_kept_but_not_applied` |
+| A Decisions API model (`billing: input_only`) is priced on input tokens alone and needs no output count; a chat model still needs both; an `input_only` model charging output, a `decisions` model billed `input_output` (regression, PR #124 review), an unknown endpoint and a zero limit are refused; with no output count, an unlisted or unrecorded model reads `not_reported_by_backend` (develop's order, `MISSING_REASON_PRIORITY`) on v1 and v2 sheets | `test_a_decisions_model_is_priced_on_its_input_tokens_only`, `test_a_v2_sheet_states_its_sources_and_v1_stays_strict`, `test_a_missing_output_count_is_named_before_an_unknown_model` |
+| The run layer prices a chat call on both counts and a Decisions call on its input alone, per run and per (agent, model), also when the decisions call records no output count | `test_run_layer.py::test_a_v2_sheet_prices_chat_calls_on_both_counts_and_decisions_calls_on_input_only` |
+| Broken profiles and profile folders are refused, naming the path (a `default.yaml` default that is a list or a mapping included); a key variable holds a name, never a key | `test_the_profile_loader_refuses_a_broken_profile`, `test_a_profile_folder_is_checked_whole` |
+| Every run-layer config loader (sheet, profile, roster) fails only with a `ConfigError` whose message encodes as UTF-8: mixed or non-string keys, a list where a word belongs, a lone surrogate, a number too long to show or too large for a float (regression rows), and any single hostile value or key in a valid file (property, with a positive control that its edits change the file and reach the loader) | `test_a_config_loader_fails_only_with_a_config_error`, `test_the_hostile_edits_reach_the_loader`, the regression rows of `test_the_profile_loader_refuses_a_broken_profile`, `test_the_roster_loader_refuses_a_broken_entry`, `test_the_roster_loader_refuses_an_unreadable_model_id` and `test_a_v2_sheet_states_its_sources_and_v1_stays_strict` |
+| A loaded profile keeps what the launcher will read (key and base URL variable names, base URL, judge model, price sheet); `get` finds a profile by backend label and `provenance` follows each file's content | `test_a_profile_keeps_what_the_launcher_will_read_and_the_folder_finds_it_by_label` |
+| A profile's endpoints use the sheet's vocabularies (a `decisions` endpoint bills `input_only` only, regression, PR #124 review), a role routes only to a declared endpoint, `default` and `judge` agree with `default_model` and `judge_model`; an empty `api_models` list, which would allow no model, is refused (regression, PR #124 review) | `test_the_profile_loader_refuses_a_broken_deployment_default` |
+| The committed config agrees: OpenRouter is the default and its `price_sheet` names the newest sheet in `config/prices/` (`newest_price_sheet`); its models are open (`api_models: null`, as are Compose's, which calls the models its run spec names), the sandbox's 16 are informational and priced, and the newest sheet prices the whole catalog (over 400 models) with no model both priced and skipped; each committed role default and candidate is priced on its endpoint, billed as that endpoint bills | `test_the_committed_backends_and_newest_sheet_agree`, `test_a_profile_may_leave_its_models_open_and_name_the_considered_ones` |
+| Every evaluated or configured model in the committed roster is priced, skipped for the sheet's reason or flagged `not_in_catalog` against the newest sheet (coverage), including each role default; each way a roster can disagree with a sheet is named; broken roster entries (a repeated role, an impossible date, a blank id included) are refused | the four tests of `test_evaluated_models.py` |
+| The script reads both catalogs and turns per-token strings into exact per-million rates and overrides into tiers that inherit unstated rates, writes each model's endpoint, billing, slug and limits, refuses a model in both catalogs (or twice in one, named as a repeat) and an unpriced named model (a broken catalog price included), never overwrites (a sheet that appears after any check included; the write is atomic and a failed one leaves nothing behind) and reports drift (a rate, a slug or an unapplied side price), exiting 1; with `--all` it prices every catalog model with a token price, skips the rest with their reason (free, per request, variable, time of day, unreadable), never writes an unsafe id, and `--check` names models added and removed and, with `--roster`, a roster model that left the catalog | `test_build_price_sheet_script.py` from `test_a_sheet_is_written_from_both_catalogs_with_tiers_details_and_billing` to `test_check_reports_a_roster_model_that_left_the_catalog` |
+| The script survives a hostile catalog: a price that overflows Decimal, underflows it, or becomes inf or 0 as a float, a tier threshold above 2**53, or overrides that are not a list, skip that model as `unreadable_price`; a catalog nested too deeply is bad input (exit 2); a limit above 2**53 is null; a "0.0" side price is no price; only `provider/model` ids are written (no URL, email address or `..`); a broken newest sheet under `--check` and `--roster` without `--all` are bad input (exit 2); each catalog's SHA-256 is in the sheet's source; `--check --roster` raises each drift alarm (a changed skip reason, a roster model's skip reason or endpoint); a Decisions catalog row with a completion price is bad input (exit 2, nothing written; regression, PR #124 review) | `test_a_hostile_catalog_price_skips_that_model_and_the_rest_is_written`, `test_a_decisions_model_with_a_completion_price_is_refused`, `test_an_id_that_is_not_provider_slash_model_is_never_written`, `test_check_against_a_broken_newest_sheet_is_bad_input`, `test_a_roster_without_all_is_refused`, `test_check_raises_each_drift_alarm`, `test_a_catalog_nested_too_deeply_is_bad_input`, `test_a_sheet_is_written_from_both_catalogs_with_tiers_details_and_billing` |
+
+Mutations on this branch, each restored (the five test files above run per mutation), 22 red:
+input-only billing ignored in `price()` (red in the card test too); an `input_only` model with an
+output rate accepted; a v2 date not checked; the cache-write rate applied; a model both priced
+and skipped accepted; an environment value accepted as a variable name; a profile's name not
+checked against its file; `api_models: null` refused; a `default` role disagreeing with
+`default_model` accepted; a role on an undeclared endpoint accepted; each of the three roster
+mismatches (priced but gone, wrong endpoint, flagged but listed) not found; an unknown roster
+role accepted; an override not inheriting rates; an existing sheet overwritten; the script
+billing decisions models `input_output`; a per-request price read as free; a model in both
+catalogs accepted; the drift exit code forced to 0; roster drift never found; slug, endpoint and
+limit drift ignored. Earlier mutations of the same script, recorded when it was first built
+(a free model priced at 0, time-of-day pricing not skipped, a negative price not read as
+variable, an unsafe id written, `--all` ignored, an added or removed model not reported, an
+unpriced model written), were each red then. One stays green: removing the script's own
+negative-rate check in `_per_million`, because a negative prompt or completion is classified
+`variable_price` first and any other negative rate is refused by the sheet validator the script
+runs before writing. (Charging an input-only model's output stayed green because such a model's
+output rate is 0 by validation; the dead branch was removed.)
+
+Mutations of the pre-PR review fixes, each restored (the five test files above, or the
+mutated code's own test file), 23 red:
+the shared `unreadable` check finding nothing; a list accepted as a roster status or a role's
+endpoint; a date checked by its pattern only; a blank skipped id and a repeated roster role
+accepted; a profile dropping `price_sheet`; a sheet dropping `not_applied`; `--roster` allowed
+without `--all`; only `InvalidOperation` trapped; a price that is inf as a float accepted;
+overrides defaulted on any falsy value; a "0.0" side price counted; the old plain-token id
+rule; the catalog hash not written; a limit above 2**53 written; the newest sheet's validation
+dropped, and the newest sheet read outside the error handling, as before; a changed skip reason,
+a roster model's skip reason and a roster model's endpoint not reported; the judge left out of
+the role agreement check; a newer sheet the OpenRouter profile does not name (a copy of v2 as
+v3).
+
+Mutations of the second pre-PR review's fixes, each restored (the mutated code's own test file,
+and `test_run_layer.py` for the price order), 11 red: `price()` naming an unlisted model before a
+missing output count (4 rows red); a `default.yaml` default not type-checked; a tier threshold
+above 2**53 accepted; `RecursionError` not caught; the underflow check made on the scaled price;
+a repeat within one catalog not named; the sheet moved into place with `os.replace` (3 red: it
+overwrites); the temporary file not removed (6 red); `not_applied` left out of the drift keys;
+`_changed` returning its input (the property and its control, 6 red); `price()` dropping the
+output term, against the committed default model's own rates. One stays green: pricing the
+committed default model on its last tier, because that model has one tier (tier choice is
+guarded by the v1 tier tests).
 
 ## Document outcomes and the archive gate's rates (D6, issue #50)
 

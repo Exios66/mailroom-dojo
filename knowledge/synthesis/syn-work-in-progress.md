@@ -51,9 +51,9 @@ with GitHub's open list.
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| #123 | `claude/maud-cuad-t2-scorers` (base `develop`; this page's own edit, so no head) | MAUD and CUAD build plan Task 2: the Dojo's `ratio` and `matching_right_period_ordinal` scorer plug-ins, `unscorable_label_fields` (the plan's `unscored_fields`), the exact term `no_matching_right` (the design's `none`, renamed by owner ruling 2026-12-08), the vocabulary fold for closed plug-in types; claimed on #21 | The bots and the merge into `develop` |
+| #124 | `claude/dojo-d5-openrouter-prices` (base `develop`; this page's own edit, so no head) | Dojo D5 part 2a (#49, tracker #52): the OpenRouter price log (`config/prices/token-prices.v2.yaml`, chat and decision models, decisions priced on input only, each saved catalog pinned by its SHA-256), the evaluated-model roster, the price sheet script with `--check` drift tracking, and the backend profiles in `config/backends/` with each role's default model | The bots and the merge into `develop` |
 | #113 | `claude/project-thread-vw00az` (`dcff062`, draft, base `main`) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07) | Its owner thread; retarget to `develop` (feature PRs no longer merge into `main`) |
-| #101 | `claude/gold-gate-cells-sampler-packet` (`c0612e9`) | Dojo: prepare gold gate rounds (cells, the audit sample, the blind packet) | The owner's three sampler decisions and merge go-ahead |
+| #101 | `claude/gold-gate-cells-sampler-packet` (base `develop`; this page's own edit, so no head) | Dojo G6a with the G6d export (#21): prepare gold gate rounds (the dev-only cell list from the rc.19 queue, the seeded, stratified audit sample, the blind packet written outside the repository; `mailroom_dojo/gold_gate/`). Retargeted from `main`; `develop` at `882d85c` is merged in | The owner's three sampler decisions and merge go-ahead |
 | #82 | `cursor/review-feedback-nits-f3a6` (`9dd545b`) | Governance: refuse an exact repeat in the review-feedback log | Its own description recommends closing it: `main` already holds the newer text; conflicts in 7 files |
 | #80 | `cursor/release-tag-fetch-f3a6` (`a65e185`) | CI: skip the release suggestion when the tag fetch fails | Carried by #111, released in v0.1.0; close once the owner agrees |
 | #17 | `claude/review-gateway-mcp-design` (`b49ded2`) | A draft design for an MCP review gateway in front of the desk | The owner settling its section 10; marked not for merge yet |
@@ -97,11 +97,15 @@ generator makes one per config folder).
 - **#17:** one new source page for the gateway design.
 - **Engine E2 (#122, merged into `develop` as `21c8528`):** a config page for `config/policies/` at the next
   ingest; the engine package page picks up its new modules.
+- **#123 (merged into `develop` as `c8f737b`):** the Dojo scorer plug-ins page picks up `ratio` and
+  `matching_right_period_ordinal` at the next ingest.
 - **#121 (merged into `develop` as `882d85c`):** a new source
   page for ADR-0017; [[syn-core-extraction-schemas]] names the new lineage versions and the
   2026-12-08 evidence report.
-- **D5 part 1 (`claude/dojo-d5-serving-cost`):** the new config folder `config/prices/` gets a
-  config page at the next ingest (the generator makes one per config folder).
+- **D5 part 1 (#119, merged into `develop` as `63b7708`):** the new config folder `config/prices/`
+  gets a config page at the next ingest from `main` (the generator makes one per config folder).
+- **D5 part 2a (#124):** the new config folder `config/backends/`
+  gets a config page at the next ingest.
 - **Engine E3** (`claude/engine-e3-handoffs`, no PR yet): the engine package page picks up
   `handoff`, `nodes` and `runner` at the next ingest.
 - **The others:** their new docs and package changes appear at the next ingest; no synthesis

@@ -980,6 +980,20 @@ one reason token, not a zero and not a partial sum.
   figure names one, the first present in `MISSING_REASON_PRIORITY` (`card.py`), never a joined
   list, so a reason is always one token a report can count.
 
+## Intended difference: a Decisions API call is priced on its input tokens only (#49)
+
+`estimated_cost_usd` for a model the v2 price sheet marks `billing: input_only` (every priced
+model of OpenRouter's Decisions API catalog, called through `/api/alpha/decisions`) is its prompt
+tokens times the input rate. Its output count is neither charged nor needed: a decisions call
+whose record lacks `tokens_out` is priced, where a chat call is missing with
+`not_reported_by_backend`. The sandbox's sheet already priced these models input only (output
+rate 0), so no number changes for a call that reports both counts; only the missing-output case
+does. A v1 sheet bills input and output as before. With no output count and a model the sheet
+does not list (or none recorded), the reason stays `not_reported_by_backend`, as on develop and in
+`MISSING_REASON_PRIORITY`: an earlier draft of this change named `no_price_for_model` there, and
+the second review of D5 part 2a restored develop's order (pinned by
+`test_a_missing_output_count_is_named_before_an_unknown_model`).
+
 ## New (document outcomes and the archive gate's rates, D6, #50)
 
 `grade_run` is new output; no earlier score moves. It ports the sandbox archive gate's outcomes
