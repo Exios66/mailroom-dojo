@@ -2,7 +2,7 @@
 title: Work in progress
 type: synthesis
 created: '2026-12-04'
-updated: '2026-12-08'
+updated: '2026-12-09'
 status: draft
 author: llm
 summary: Every open pull request and unmerged branch, what it holds, what it waits on, and which wiki pages change when it merges.
@@ -53,9 +53,9 @@ compares this table with GitHub's open list.
 | #113 | `claude/project-thread-vw00az` (`261860c`, base `develop`) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07); two pre-PR reviews and the bot threads handled | The #21 live-work row that makes the evidence report hash only field types ("unblocks #113"), and the owner confirming the provisional cut-off |
 | #17 | `claude/review-gateway-mcp-design` (`b49ded2`) | A draft design for an MCP review gateway in front of the desk | The owner settling its section 10; marked not for merge yet |
 
-## On `develop`, cut as v0.2.0
+## On `develop`, to be cut as v0.2.0
 
-Squash-merged into `develop` since v0.1.0 and cut as v0.2.0 by #126: #117 (`9d0b19a`), #118
+Squash-merged into `develop` since v0.1.0, and cut as v0.2.0 once #126 merges: #117 (`9d0b19a`), #118
 (`224de8b`), #119 (`63b7708`), #120 (`d8eb304`), #121 (`882d85c`), #122 (`21c8528`), #123
 (`c8f737b`), #101 (`40fbb11`), #124 (`bf20460`) and #125 (`109daa3`). Closed unmerged on
 2026-12-08: #80 (carried by #111) and #82.
