@@ -92,8 +92,8 @@ def test_positive_control_the_scan_finds_a_sentinel_planted_in_a_payload(tmp_pat
 def test_a_node_passing_document_text_in_its_result_is_refused_before_any_write(
     tmp_path: Path, field: str
 ) -> None:
-    """Positive control at the envelope: the hostile result is refused, the walk stops, nothing
-    leaks, and the edges walked before it still verify."""
+    """Positive control at the envelope: the hostile result is refused without echoing the text in
+    its error, the walk stops, nothing leaks, and the edges walked before it still verify."""
 
     def hostile(inbound: Handoff, state: DocState, context: NodeContext) -> NodeResult:
         text = _text(state, context)
@@ -103,8 +103,11 @@ def test_a_node_passing_document_text_in_its_result_is_refused_before_any_write(
         return NodeResult(**reported)
 
     record = Record(tmp_path)
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError) as refused:
         _run(record, extract=ScriptedNode(hostile))
+    # The refusal itself must not echo the text into a log line or a traceback (E3 review).
+    assert SENTINEL not in str(refused.value)
+    assert SENTINEL not in repr(refused.value.errors())
     assert files_holding(SENTINEL.encode(), list(stored_files(tmp_path, record.run_id))) == []
     assert [e.node for e in record.log.iter_events(record.run_id)] == ["START", "sort"]
     assert verify_run(record.log, record.blobs, record.run_id).ok

@@ -97,15 +97,20 @@ def test_free_text_is_refused_in_every_string_field(field: str) -> None:
     value: Any = SENTINEL
     if field == "requested_fields":
         value = (SENTINEL,)
+    refusals: list[pytest.ExceptionInfo[ValidationError]] = []
     if field == "violations":
-        with pytest.raises(ValidationError):
+        with pytest.raises(ValidationError) as on_rule:
             Violation(field="amount", rule=SENTINEL)
-        with pytest.raises(ValidationError):
+        with pytest.raises(ValidationError) as on_field:
             Violation(field=SENTINEL, rule="required")
-        return
-    target = StateUpdate if field in ("doc_class", "doc_subclass") else NodeResult
-    with pytest.raises(ValidationError):
-        target(**{field: value})
+        refusals += [on_rule, on_field]
+    else:
+        target = StateUpdate if field in ("doc_class", "doc_subclass") else NodeResult
+        with pytest.raises(ValidationError) as refused:
+            target(**{field: value})
+        refusals.append(refused)
+    for caught in refusals:  # the refusal does not echo the text (str() would, for a short input)
+        assert SENTINEL not in str(caught.value) and SENTINEL not in repr(caught.value.errors())
 
 
 @given(st.text(min_size=1, max_size=40))

@@ -32,8 +32,18 @@ import math
 from collections.abc import Iterator, Mapping
 from typing import Annotated, Any, Literal, NoReturn
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, GetCoreSchemaHandler, StringConstraints
-from pydantic_core import core_schema
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    GetCoreSchemaHandler,
+    ModelWrapValidatorHandler,
+    StringConstraints,
+    ValidationError,
+    model_validator,
+)
+from pydantic_core import InitErrorDetails, core_schema
 
 from mailroom_engine.policy.schema import NODE_NAME, START
 from mailroom_record import BlobRef, Event
@@ -122,7 +132,27 @@ class Attempts(Mapping[str, int]):
 
 
 class _Frozen(BaseModel):
-    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+    """Every model here: frozen, strict, no extra keys, and a refusal that never echoes its input.
+
+    ``hide_input_in_errors`` keeps the input out of ``str()``; the wrap validator also replaces
+    each error's ``input`` with ``None``, so ``errors()`` cannot carry document text either.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True, hide_input_in_errors=True)
+
+    @model_validator(mode="wrap")
+    @classmethod
+    def _refuse_without_input(cls, data: Any, handler: ModelWrapValidatorHandler[Any]) -> Any:
+        try:
+            return handler(data)
+        except ValidationError as exc:
+            details: list[InitErrorDetails] = []
+            for error in exc.errors(include_url=False):
+                detail = InitErrorDetails(type=error["type"], loc=error["loc"], input=None)
+                if "ctx" in error:
+                    detail["ctx"] = error["ctx"]
+                details.append(detail)
+            raise ValidationError.from_exception_data(exc.title, details, hide_input=True) from None
 
 
 class Violation(_Frozen):
