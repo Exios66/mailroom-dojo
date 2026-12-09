@@ -60,6 +60,18 @@ Every notable change to this workspace, newest first. The format follows
   caller passes the classes. A field a backend does not report is missing with one reason,
   never zero or a partial sum, and a new backend label needs no code change.
   ([#119](https://github.com/Exios66/mailroom-dojo/pull/119))
+- **dojo, config:** One OpenRouter price log for the run layer (issue #49, D5 part 2a):
+  `config/prices/token-prices.v2.yaml` prices every chat and decision model in OpenRouter's two
+  catalogs with a token price (438 chat, 40 decision; free, per-request, router-priced and
+  time-of-day-priced models are listed as skipped with their reason), each with its endpoint,
+  billing (decision models are priced on input tokens only; one billed on output is refused), dated snapshot slug, context and
+  output limits, source and date, written by a script from saved catalogs (each pinned in the
+  sheet by its SHA-256) whose `--check` reports price drift; a roster of the 59 models the sandbox evaluated or configured
+  (`config/prices/evaluated-models.yaml`), each priced, skipped with a reason or flagged as no
+  longer listed; and one backend profile per launch path in `config/backends/`, with OpenRouter
+  the default, its endpoints (chat and Decisions API) and each role's default model, so a run may
+  use any priced model, not only the sandbox's 16.
+  ([#124](https://github.com/Exios66/mailroom-dojo/pull/124))
 - **dojo:** Document outcomes and the archive gate's rates (D6, first part): every scored document of a run is graded correct, review, unscorable, wrong or crash, per label tier slice, with a cause code and a utility (a class mismatch on an archive counts as a wrong archive; while the class label tier is unpublished it is flagged, counted per slice and per row, and its rows say `mixed` rather than a clean gold status); the review, correct-archive and wrong-archive rates carry exact binomial intervals, and the quality bar and utility weights are provisional entries of the threshold registry, never code ([#118](https://github.com/Exios66/mailroom-dojo/pull/118))
 - **dojo:** Gold gate rounds can be prepared: `gate_round.py` builds a round's cell list from
   the rc.19 promotion queue (dev only, held-out documents refused, values named by hash), draws

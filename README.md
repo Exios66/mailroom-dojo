@@ -194,13 +194,14 @@ mailroom-dojo/
 │   │       └── splits/        one folder per split (runbook-v2/ holds the assignments)
 │   ├── intake-classifier.yaml the offline intake classifier's settings and the cross-check's floor (issue #79)
 │   ├── docs-sync/             claims.json: facts more than one file states, each with its source (scripts/docs_sync.py)
+│   ├── backends/              one profile per launch path (OpenRouter, the default; Modal with vLLM; Compose; local) and default.yaml
 │   ├── contracts/stages/<lineage>/  what each pipeline stage must hand on (legacy/ for runs imported from the old stack)
 │   ├── release/               policy.json: when a release is suggested and which commit types bump what (ADR-0024)
 │   ├── review/                review-desk rules (default.yaml) and the reviewer roster (reviewers.yaml)
 │   ├── thresholds.yaml        every decision number, with its reason and where it lives
 │   ├── thresholds-fitted.yaml cutoffs written by mailroom-dojo fit; not in the tree until a fit is run
 │   ├── policies/              one routing policy per file (legacy.yaml, an E2 skeleton) and toggles.yaml, the toggle registry
-│   ├── prices/                token price sheets the Dojo's run layer reads (token-prices.vN.yaml); the spend gate later
+│   ├── prices/                token price sheets the Dojo's run layer reads (token-prices.vN.yaml) and the evaluated-model roster; the spend gate later
 │   └── prompts/<prompt_set>/  prompt sets. core_v1/ is generated from the schemas and contracts
 ├── labels/                    committed snapshots, one folder each, with a manifest (project 2)
 ├── docs/
