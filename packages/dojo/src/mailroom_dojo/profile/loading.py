@@ -989,11 +989,17 @@ def _class_aliases(value: Any, path: str, class_keys: list[str]) -> dict[str, st
 def _check_phrase_fields(phrase_fields: tuple[str, ...], classes: tuple[ClassSpec, ...]) -> None:
     """Raise when ``audit.phrase_fields``, in the profile's order, names a field no class declares (a typo
     would silently leave the field on token coverage) or a date field (dates keep their own grounding
-    rule)."""
+    rule). A field a row variant adds counts as declared, and every type a field can take (a variant's
+    type override included) is checked for a date."""
     types: dict[str, set[str]] = {}
     for spec in classes:
-        for field_spec in spec.fields:
+        for field_spec in spec.fields + tuple(added for v in spec.variants for added in v.added_fields):
             types.setdefault(field_spec.name, set()).add(field_spec.field_type)
+    for spec in classes:
+        for variant in spec.variants:
+            for name, field_type in variant.field_type_overrides.items():
+                if name in types:
+                    types[name].add(field_type)
     for index, name in enumerate(phrase_fields):
         if name not in types:
             raise ProfileError(f"audit.phrase_fields[{index}]", f"no class declares a field {name!r}")

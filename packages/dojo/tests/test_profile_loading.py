@@ -1420,6 +1420,22 @@ def test_a_malformed_audit_phrase_rule_is_refused(audit, path, words):
     _expect_error(mapping, path, words)
 
 
+def test_a_variant_only_field_may_be_a_phrase_field_unless_it_is_a_date():
+    """Regression (PR #113 bot review): a field only a row variant adds is a scoring field, but the check
+    looked at class fields only, so naming one in phrase_fields refused a valid profile. A variant-only
+    date field, and a field a variant overrides to a date, are still refused."""
+    mapping = mailroom_profile_mapping()
+    _cms_variant(mapping)["added_fields"].update(payer_name="name", paid_on="date")
+    mapping["audit"]["phrase_fields"].append("payer_name")
+    assert "payer_name" in load_scoring_profile(mapping).audit.phrase_fields
+    mapping["audit"]["phrase_fields"].append("paid_on")
+    _expect_error(mapping, f"audit.phrase_fields[{len(mapping['audit']['phrase_fields']) - 1}]", "date field")
+    overridden = mailroom_profile_mapping()
+    _cms_variant(overridden)["field_type_overrides"]["insurer"] = "date"
+    index = overridden["audit"]["phrase_fields"].index("insurer")
+    _expect_error(overridden, f"audit.phrase_fields[{index}]", "date field")
+
+
 def test_audit_settings_refuse_a_bare_string_of_fields():
     """A direct caller passing one string gets an error, not a set of its characters."""
     with pytest.raises(TypeError, match="not a string"):
