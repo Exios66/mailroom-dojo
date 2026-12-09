@@ -111,3 +111,19 @@ def test_a_node_passing_document_text_in_its_result_is_refused_before_any_write(
     assert files_holding(SENTINEL.encode(), list(stored_files(tmp_path, record.run_id))) == []
     assert [e.node for e in record.log.iter_events(record.run_id)] == ["START", "sort"]
     assert verify_run(record.log, record.blobs, record.run_id).ok
+
+
+def test_text_in_an_unvalidated_violation_is_refused_before_any_write(tmp_path: Path) -> None:
+    """Regression (E3 second review): a node that builds a violation with ``model_construct`` (no
+    validation) cannot carry document text into the event; a nested instance is validated again."""
+
+    def hostile(inbound: Handoff, state: DocState, context: NodeContext) -> NodeResult:
+        smuggled = Violation.model_construct(field="amount", rule=_text(state, context))
+        return NodeResult(violations=(smuggled,))
+
+    record = Record(tmp_path)
+    with pytest.raises(ValidationError) as refused:
+        _run(record, extract=ScriptedNode(hostile))
+    assert SENTINEL not in str(refused.value)
+    assert files_holding(SENTINEL.encode(), list(stored_files(tmp_path, record.run_id))) == []
+    assert [e.node for e in record.log.iter_events(record.run_id)] == ["START", "sort"]

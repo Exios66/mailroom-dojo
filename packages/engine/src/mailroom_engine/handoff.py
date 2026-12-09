@@ -167,7 +167,8 @@ def _scrubbed(exc: ValidationError) -> ValidationError:
 
 
 class _Frozen(BaseModel):
-    """Every model here: frozen, strict, no extra keys, and a refusal that never echoes its input.
+    """Every model here: frozen, strict, no extra keys, a nested instance validated again (so one
+    built with ``model_construct`` cannot pass unchecked), and a refusal that never echoes its input.
 
     Validation itself is pydantic's, unchanged (so each model loads its own JSON). Each entry point
     (the constructor, ``model_validate``, ``model_validate_json``, ``model_validate_strings``)
@@ -177,7 +178,7 @@ class _Frozen(BaseModel):
     bypasses this; nothing in the engine does.
     """
 
-    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True, revalidate_instances="always")
 
     def __init__(self, /, **data: Any) -> None:
         try:
