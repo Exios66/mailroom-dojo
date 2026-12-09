@@ -16,6 +16,7 @@ from hypothesis import strategies as st
 
 from mailroom_common.errors import ConfigError
 from mailroom_dojo.run_layer import parse_backend_profile, parse_evaluated_models, parse_price_sheet
+from mailroom_dojo.run_layer.prices import unreadable
 
 MODEL = "synthetic/model-a"
 
@@ -321,3 +322,44 @@ def test_the_hostile_edits_reach_the_loader(kind):
         assert repr(changed) != repr(raw)
         with pytest.raises(ConfigError):
             _PARSERS[kind](changed)
+
+
+def _self_containing(shape: str) -> Any:
+    """A list or a mapping that holds itself, as a YAML anchor and alias can make one
+    (``a: &x [*x]``)."""
+    if shape == "list":
+        loop: list[Any] = []
+        loop.append(loop)
+        return loop
+    cycle: dict[str, Any] = {}
+    cycle["again"] = cycle
+    return cycle
+
+
+@pytest.mark.parametrize("shape", ["list", "mapping"])
+@pytest.mark.parametrize("kind", sorted(_VALID))
+def test_a_config_that_contains_itself_is_refused(kind, shape):
+    """Regression (PR #124 bot review): the loaders' plain-YAML check walked a list or mapping
+    that holds itself forever, so one alias loop in a sheet, profile or roster hung every load.
+    It is refused with ``ConfigError``; a timer stops the walk, so a regression fails, not hangs."""
+    import signal
+
+    def stop(signum: int, frame: Any) -> None:
+        raise TimeoutError("the loader never finished on a config that holds itself")
+
+    changed = _changed(_VALID[kind], ("schema",), _self_containing(shape), False)
+    previous = signal.signal(signal.SIGALRM, stop)
+    signal.setitimer(signal.ITIMER_REAL, 2)
+    try:
+        with pytest.raises(ConfigError, match="itself"):
+            _PARSERS[kind](changed)
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, previous)
+
+
+def test_the_same_mapping_twice_is_not_a_loop():
+    """Positive control for the test above: a YAML alias may reuse one mapping in two places
+    (``a: &x {...}`` then ``b: *x``) without a loop; only a value inside its own walk is refused."""
+    shared = {"input": 1.0}
+    assert unreadable({"a": shared, "b": [shared, shared]}) is None

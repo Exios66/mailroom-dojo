@@ -290,15 +290,22 @@ def unreadable(raw: Any) -> tuple[str, str] | None:
 
     A mapping key that is not a string, a key or string that does not encode as UTF-8 (a lone
     surrogate), a whole number above 2**53 (too long to show or hash), a number that is not
-    finite, or a value that is not plain YAML (mapping, list, text, number, bool or null). The
+    finite, a value that is not plain YAML (mapping, list, text, number, bool or null), or a
+    mapping or list that holds itself (a YAML alias loop, which no walk would finish). The
     path is dotted from the root (``""``), with ``[i]`` for a list item. ``None`` when there is
     none. The price sheet, backend profile and roster loaders refuse it with a ``ConfigError``
     before anything compares, hashes or prints the value, so none escapes as a raw
     ``TypeError``, ``UnicodeEncodeError``, ``OverflowError`` or ``ValueError``.
     """
-    stack: list[tuple[Any, str]] = [(raw, "")]
+    # Each entry carries the ids of the mappings and lists it sits inside, so a value met again in
+    # its own walk is a loop; one mapping an alias reuses in two places is walked twice, not refused.
+    stack: list[tuple[Any, str, frozenset[int]]] = [(raw, "", frozenset())]
     while stack:
-        value, path = stack.pop()
+        value, path, inside = stack.pop()
+        if isinstance(value, (dict, list)):
+            if id(value) in inside:
+                return path, "a mapping or list holds itself (a YAML alias loop)"
+            inside = inside | {id(value)}
         if isinstance(value, dict):
             children = []
             for key, child in value.items():
@@ -311,10 +318,10 @@ def unreadable(raw: Any) -> tuple[str, str] | None:
                     return path, f"every key must be a string, got {shown}"
                 if not _utf8(key):
                     return path, f"key {key!r} does not encode as UTF-8"
-                children.append((child, f"{path}.{key}" if path else key))
+                children.append((child, f"{path}.{key}" if path else key, inside))
             stack.extend(reversed(children))
         elif isinstance(value, list):
-            stack.extend(reversed([(child, f"{path}[{index}]") for index, child in enumerate(value)]))
+            stack.extend(reversed([(child, f"{path}[{index}]", inside) for index, child in enumerate(value)]))
         elif isinstance(value, str):
             if not _utf8(value):
                 return path, "does not encode as UTF-8"
