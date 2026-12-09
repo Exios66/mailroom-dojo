@@ -22,6 +22,7 @@ from pydantic import ValidationError
 from mailroom_engine import DocState, Handoff, NodeResult, StateUpdate, Violation, handoff_from_event
 from mailroom_engine.handoff import ROUTE_VIA
 from mailroom_engine.policy import HANDOFF_FIELDS, FieldKind
+from mailroom_engine.policy.schema import NODE_NAME, START
 from mailroom_record import BlobRef
 from node_testkit import Record
 
@@ -116,6 +117,17 @@ def test_any_string_an_envelope_accepts_is_token_shaped(text: str) -> None:
     assert result.verdict is not None and all(
         c in "abcdefghijklmnopqrstuvwxyz0123456789_" for c in result.verdict
     )
+
+
+@given(st.sampled_from(["START", "sort", "a1_b", "1sort", "_sort", "Sort", "sort\n", "start", ""]) | st.text(max_size=12))
+def test_a_sender_is_exactly_a_policy_node_name_or_start(text: str) -> None:
+    """The envelope's sender admits what E2's compiler admits as a node name (``NODE_NAME``), and ``START``."""
+    try:
+        Handoff(sender=text)
+        accepted = True
+    except ValidationError:
+        accepted = False
+    assert accepted == (text == START or NODE_NAME.fullmatch(text) is not None)
 
 
 @pytest.mark.parametrize("value", [math.nan, math.inf, -math.inf, True])

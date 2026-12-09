@@ -34,7 +34,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
-from mailroom_engine.policy.schema import START
+from mailroom_engine.policy.schema import NODE_NAME, START
 from mailroom_record import BlobRef, Event
 
 __all__ = [
@@ -51,8 +51,8 @@ __all__ = [
 Token = Annotated[str, StringConstraints(pattern=r"^[a-z0-9_]+$")]
 #: A schema field id, dotted for a nested field (``parties.name``).
 FieldId = Annotated[str, StringConstraints(pattern=r"^[a-z0-9_]+(\.[a-z0-9_]+)*$")]
-#: A policy node name, or ``START`` for the handoff that enters the graph.
-Sender = Annotated[str, StringConstraints(pattern=rf"^([a-z][a-z0-9_]*|{START})$")]
+#: A policy node name (the compiler's own ``NODE_NAME``), or ``START`` for the handoff that enters the graph.
+Sender = Annotated[str, StringConstraints(pattern=rf"^({NODE_NAME.pattern}|{START})$")]
 #: How the receiver of an edge was chosen: a policy rule, a route's default, or a plain edge.
 RouteVia = Literal["rule", "default", "edge"]
 ROUTE_VIA: tuple[RouteVia, ...] = ("rule", "default", "edge")
