@@ -9,7 +9,7 @@ schemas, prompts, thresholds, labels) in files rather than in code.
 The Dojo is the only place a run is scored. It reads a record and the committed labels and
 returns field scores, comparisons and fitted cutoffs. It never calls a model. Pipeline runs
 will be written by the engine and the launcher; the desk already appends review events to
-the record. The engine compiles its policy files (step E2) and runs no document yet. The launcher is not built
+the record. The engine compiles its policy files (step E2) and walks a document through a policy with synthetic nodes, one `handoff` event per edge (step E3); no real node exists yet. The launcher is not built
 yet; [ADR-0025](docs/adr/0025-one-command-surface-for-the-launcher-cli-tui-and-agents.md)
 says its CLI, TUI and agent surface will be one `mailroom` command.
 
@@ -116,7 +116,7 @@ Each package README has its own install line and, for most packages, a test comm
 | `labels` | `mailroom_labels` | Snapshots, precedence, the quality gate, schema lineages, prompt generation | [`packages/labels/README.md`](packages/labels/README.md) |
 | `desk` | `mailroom_desk` | The review queue as a fold over record events. API only, so far | [`packages/desk/README.md`](packages/desk/README.md) |
 | `dojo` | `mailroom_dojo` | Field scoring, classification metrics, the threshold fit and the judge band, whole-run scoring from the record (`score_run`), and the offline intake classifier | [`packages/dojo/README.md`](packages/dojo/README.md) |
-| `engine` | `mailroom_engine` | Step E2: the policy schema and compiler, the condition evaluator, the toggle registry and `mailroom-engine graph`; no nodes yet | [`packages/engine/README.md`](packages/engine/README.md) |
+| `engine` | `mailroom_engine` | Steps E2 and E3: the policy schema and compiler, the condition evaluator, the toggle registry and `mailroom-engine graph`; typed handoffs, the node registry (`mailroom.nodes`) and the runner, one `handoff` event per edge; no real node yet | [`packages/engine/README.md`](packages/engine/README.md) |
 
 `launcher` is project 6 and has no folder yet. When it arrives it is the only package
 allowed to import all of the others.
@@ -183,7 +183,7 @@ mailroom-dojo/
 │   ├── labels/                mailroom_labels: snapshots, schema lineages, generated prompts (project 2)
 │   ├── desk/                  mailroom_desk: review queue on the record; API only so far (project 7)
 │   ├── dojo/                  mailroom_dojo: scoring, the threshold fit, the judge band (project 3)
-│   ├── engine/                mailroom_engine: the policy schema, compiler and mailroom-engine graph (E2); nodes later (project 5)
+│   ├── engine/                mailroom_engine: the policy compiler and graph (E2); handoffs, node registry, runner (E3)
 │   └── launcher/              mailroom_launcher: one mailroom command, backends, TUI (project 6)
 │       (each package: pyproject.toml, README.md, src/<module>/, tests/, scripts/)
 ├── config/                    tuning, versioned and hashed into each run (from project 2 on)
