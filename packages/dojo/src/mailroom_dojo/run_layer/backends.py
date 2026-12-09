@@ -23,9 +23,10 @@ Format (unknown keys, and any value :func:`~.prices.unreadable` names, are refus
     api_key_env: OPENROUTER_API_KEY     # a variable name, or null; never a key
     default_model: ...             # or null
     judge_model: ...               # or null
-    api_models: [...]              # the models a run may call, never empty; null: no closed list
-                                   # (any model the price sheet prices, or with no sheet, any
-                                   # model the run spec names)
+    api_models: [...]              # the models a run may call, never empty; it must hold
+                                   # default_model, judge_model and every role_models model
+                                   # that is set; null: no closed list (any model the price
+                                   # sheet prices, or with no sheet, any model the run spec names)
     sandbox_considered: [...]      # optional, informational only: models the sandbox evaluated
     endpoints:                     # optional: the API paths a run calls, and how each is billed
                                    # (decisions must bill input_only: prices.ENDPOINT_BILLING)
@@ -193,13 +194,21 @@ def parse_backend_profile(raw: Any, *, where: str = "<profile>") -> BackendProfi
     for role, key in (("default", "default_model"), ("judge", "judge_model")):
         if role in role_models and role_models[role].model != raw[key]:
             raise _fail(f"{where}.role_models.{role}.model", f"must equal {key} {raw[key]!r}")
+    default_model = _text(raw, "default_model", where, nullable=True)
+    api_models = _api_models(raw["api_models"], f"{where}.api_models")
+    if api_models is not None:  # a closed list must allow the profile's own models
+        named = [(f"{where}.default_model", default_model), (f"{where}.judge_model", texts["judge_model"])]
+        named += [(f"{where}.role_models.{role}.model", spec.model) for role, spec in role_models.items()]
+        for at, model in named:
+            if model is not None and model not in api_models:
+                raise _fail(at, f"{model!r} is not in api_models {list(api_models)}")
     return BackendProfile(
         endpoints=MappingProxyType(endpoints),
         role_models=MappingProxyType(role_models),
         name=name,
         provider=provider,
-        default_model=_text(raw, "default_model", where, nullable=True),
-        api_models=_api_models(raw["api_models"], f"{where}.api_models"),
+        default_model=default_model,
+        api_models=api_models,
         sandbox_considered=_names(raw.get("sandbox_considered", []), f"{where}.sandbox_considered"),
         content_hash=hash_obj(raw),
         api_key_env=texts["api_key_env"],

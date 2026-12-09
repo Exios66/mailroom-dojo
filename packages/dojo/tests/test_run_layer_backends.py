@@ -118,6 +118,7 @@ def test_a_profile_keeps_what_the_launcher_will_read_and_the_folder_finds_it_by_
         "base_url": "https://example.invalid/api",
         "base_url_env": "A_BASE_URL",
         "judge_model": "s/judge",
+        "api_models": ["s/model", "s/judge", "s/other"],
         "price_sheet": "config/prices/token-prices.v9.yaml",
     }
     (tmp_path / "default.yaml").write_text(
@@ -146,6 +147,35 @@ def test_a_profile_may_leave_its_models_open_and_name_the_considered_ones():
     """``api_models: null`` means any priced model; ``sandbox_considered`` is kept but never a limit."""
     profile = parse_backend_profile({**profile_raw("p"), "api_models": None, "sandbox_considered": ["m"]})
     assert (profile.api_models, profile.sandbox_considered) == (None, ("m",))
+
+
+_CHAT = {"chat": {"path": "/x", "billing": "input_output"}}
+
+
+@pytest.mark.parametrize(
+    ("change", "path"),
+    [
+        ({"default_model": "s/other"}, r"<profile>\.default_model: .*not in api_models"),
+        ({"judge_model": "s/other"}, r"<profile>\.judge_model: .*not in api_models"),
+        (
+            {
+                "endpoints": _CHAT,
+                "role_models": {"reviewer": {"model": "s/other", "endpoint": "chat", "source": "s"}},
+            },
+            r"<profile>\.role_models\.reviewer\.model: .*not in api_models",
+        ),
+    ],
+    ids=["default-model", "judge-model", "role-model"],
+)
+def test_a_closed_model_list_must_allow_the_profiles_own_models(change, path):
+    """Regression (PR #124 bot review): with ``api_models`` a closed list, a default, judge or role
+    model outside it was accepted, so a profile could name a model it forbids. Each is refused with
+    its path; the same models under ``api_models: null``, and listed ones, load."""
+    with pytest.raises(ConfigError, match=path):
+        parse_backend_profile({**profile_raw("p"), **change})
+    assert parse_backend_profile({**profile_raw("p"), **change, "api_models": None}).api_models is None
+    listed = parse_backend_profile({**profile_raw("p"), **change, "api_models": ["s/model", "s/other"]})
+    assert listed.api_models == ("s/model", "s/other")
 
 
 @pytest.mark.parametrize(
