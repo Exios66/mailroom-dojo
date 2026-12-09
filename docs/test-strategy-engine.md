@@ -246,10 +246,13 @@ shown to fail:
 | Blob, then event, then index | same file: with an index given, it is updated after the flush and shows no drift from the log; a node writes its blobs before it returns (the record's own tests guard the writer's refusal of an event naming a blob not stored) |
 | The runner refuses what it cannot run | same file: a skeleton, a missing node, a policy without a `document.rounds` budget, a budget that is not a whole number, and a node that returns no `NodeResult` |
 | A sentinel planted in a synthetic document never reaches an event (the E3 leak gate) | `test_handoff_leak.py`: nodes read the document and write a transcript, an extraction with a quote and a verdict note into blobs; the sentinel (and its upper-case form) is in no file of the run's folder and no event, while the store holds it in the original, extraction and verdict blobs (the control that the text went through the run) |
-| The leak scan can fail | same file, positive controls: an event planted with the sentinel in its payload is reported by the same scan; a node passing the document text through any string field of its result (verdict, decision, failure, request, requested fields, class) is refused before anything is written, and the edges walked before it verify |
+| The leak scan can fail | same file, positive controls: an event planted with the sentinel in its payload is reported by the same scan; a node passing the document text through any string field of its result (verdict, decision, failure, request, requested fields, class) is refused before anything is written, and the edges walked before it verify; a violation built with `model_construct` (no validation) carrying the text is refused too, because a nested instance is validated again |
 | The envelope's routing fields are E2's catalog, unchanged | `test_handoff_envelope.py`, `hypothesis`: `routing_fields()` has exactly the keys of `HANDOFF_FIELDS`, each of the kind it names |
-| Only short tokens enter an envelope | same file: text is refused in every string field and in a violation's field and rule, and the refusal echoes it in neither `str()` nor `errors()`; a token or field id of 64 characters is accepted and one of 65 refused; any string a field accepts is token-shaped (`hypothesis`); a confidence must be finite (no NaN, infinity or bool); a sender is exactly what the compiler admits as a node name (E2's `NODE_NAME`) or `START` (`hypothesis`) |
-| A malformed stored event is refused by name | same file: a wrong kind, a missing key, a value of the wrong type or a non-token string makes `handoff_from_event` raise `MalformedHandoff` (a `MailroomError`), never a bare `KeyError`, `TypeError` or `ValueError` |
+| Only short tokens enter an envelope | same file: text is refused in every string field and in a violation's field and rule, and the refusal echoes it in neither `str()` nor `errors()`; a token, field id or sender of 64 characters is accepted and one of 65 refused; any string a field accepts is token-shaped (`hypothesis`); a confidence must be finite (no NaN, infinity or bool); a sender is exactly what the compiler admits as a node name (E2's `NODE_NAME`) of at most 64 characters, or `START` (`hypothesis`) |
+| A refusal echoes no refused key or value | same file: an extra key (by keyword, through `model_validate`, `model_validate_json` and `model_validate_strings`, and nested in a violation), an attempts key and invalid JSON are refused, and the text shows in none of `str()`, `errors()`, `json()` and the formatted traceback, with no chained exception |
+| Each model loads its own JSON | same file, `hypothesis`: `Handoff`, `NodeResult` and `DocState` (with attempts and blobs) read back equal from their `model_dump_json()` (regression: a mode-blind wrap validator refused JSON lists for tuples) |
+| Attempts hold only node names and counts of at least 0 | same file: a text, capitalised, 65-character or int key, a negative, bool or float count are refused when `Attempts` is built directly and through `DocState`, without echoing the key |
+| A malformed stored event is refused by name | same file: a wrong kind, a missing key, a value of the wrong type or a non-token string makes `handoff_from_event` raise `MalformedHandoff` (a `MailroomError`), never a bare `KeyError`, `TypeError` or `ValueError`; so do a receiver that is not a node name or `END` (free text, `START`, 65 characters), a route kind outside `ROUTE_VIA`, a rule that is not a non-negative int exactly when the route kind is `rule` (text, a bool, -1, a rule on a default route, a rule route without one), a string `requested_fields`, and a payload carrying `sender`, `attempt` or `blobs`; the error echoes no payload key or value and chains no exception |
 | Absent confidence is not 0.0 (HF-006) | same file: the runner keeps 0.0 and `None` apart; an envelope written as an event reads back equal, `None` and 0.0 included (`hypothesis`, 60 examples) |
 | A partial update changes only what it sets | same file, `hypothesis`: applying a `StateUpdate` replaces exactly the keys it set, a key set to `None` clears; an update cannot name the runner's `attempts`, `doc_id` or `blobs`; the runner stamps the sender, its attempt and the state's class |
 | Nodes load through `mailroom.nodes` and the registry closes on bind (G3) | `test_node_registry.py`: nodes published under the real group by an installed-looking distribution load and run a document that verifies; after `bind` a registration and a plug-in load are refused; a taken name is refused, never replaced; a missing node and a factory that builds no node are named |
@@ -296,6 +299,22 @@ plumbing test existed all five survived the full suite. Baseline `248 passed` un
 | `Handoff.from_result` sets `doc_subclass=None` | same |
 | `DocState.after_run` does not accumulate `blobs` | same |
 | `run_document` returns an empty final state | same, and `test_a_node_cannot_reset_its_own_attempt_count` |
+
+After the second pre-PR review (2026-12-09), each fix's test was shown red on the code before
+the fix, then these mutations were run on the fixed code, one at a time, each restored with
+`git checkout` before the next (a scratch script; the tree was clean afterwards). Baseline
+`291 passed` under `-n auto`.
+
+| Mutation | Test that turned red |
+|:---|:---|
+| The scrub keeps every `loc` part | `test_a_refusal_echoes_no_refused_key_or_value[extra_keyword]` |
+| `handoff_from_event` chains the error (`from exc`) | `test_a_malformed_stored_event_is_refused_with_a_named_error[extra_text_key]` |
+| The receiver check is removed | same test, `[receiver_free_text]` |
+| The payload's `sender`, `attempt` and `blobs` are not refused | same test, `[payload_sender]` |
+| `revalidate_instances` is off | `test_text_in_an_unvalidated_violation_is_refused_before_any_write` |
+| `_Frozen.__init__` is not flagged as a base init | `test_every_model_loads_its_own_json` and `test_a_nodes_report_reaches_the_next_event_the_receiver_and_the_final_state` |
+| `Attempts` does not check its keys | `test_attempts_hold_only_node_names_and_counts_of_at_least_zero[text_key]` |
+| The sender has no length cap | `test_a_token_is_at_most_the_cap_long[sender]` |
 
 ## Gaps left for later steps
 
