@@ -2,7 +2,7 @@
 title: Work in progress
 type: synthesis
 created: '2026-12-04'
-updated: '2026-12-08'
+updated: '2026-12-09'
 status: draft
 author: llm
 summary: Every open pull request and unmerged branch, what it holds, what it waits on, and which wiki pages change when it merges.
@@ -52,6 +52,7 @@ with GitHub's open list.
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
 | #124 | `claude/dojo-d5-openrouter-prices` (base `develop`; this page's own edit, so no head) | Dojo D5 part 2a (#49, tracker #52): the OpenRouter price log (`config/prices/token-prices.v2.yaml`, chat and decision models, decisions priced on input only, each saved catalog pinned by its SHA-256), the evaluated-model roster, the price sheet script with `--check` drift tracking, and the backend profiles in `config/backends/` with each role's default model | The bots and the merge into `develop` |
+| #128 | `claude/engine-e3-handoffs` (base `develop`; this page's own edit, so no head) | Engine step E3 (engine plan, section 3): the typed handoff envelope (`mailroom_engine.handoff`; its routing fields equal E2's `HANDOFF_FIELDS`; its string fields admit only short tokens, so text with spaces, capitals or punctuation, or over 64 characters, is refused, while a copied lower-case word is a known gap), partial state updates with read-only attempt counts, the node Protocol and the node registry loaded through the `mailroom.nodes` entry-point group and frozen on bind (G3), and the runner that writes one `handoff` event per edge through `mailroom_record` (leak test with positive controls) | The bots and the merge into `develop` |
 | #113 | `claude/project-thread-vw00az` (`dcff062`, draft, base `main`) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07) | Its owner thread; retarget to `develop` (feature PRs no longer merge into `main`) |
 | #101 | `claude/gold-gate-cells-sampler-packet` (base `develop`; this page's own edit, so no head) | Dojo G6a with the G6d export (#21): prepare gold gate rounds (the dev-only cell list from the rc.19 queue, the seeded, stratified audit sample, the blind packet written outside the repository; `mailroom_dojo/gold_gate/`). Retargeted from `main`; `develop` at `882d85c` is merged in | The owner's three sampler decisions and merge go-ahead |
 | #82 | `cursor/review-feedback-nits-f3a6` (`9dd545b`) | Governance: refuse an exact repeat in the review-feedback log | Its own description recommends closing it: `main` already holds the newer text; conflicts in 7 files |
@@ -80,7 +81,6 @@ are on `main`; 0027 (#104) and 0028 (#109) reached `main` in v0.1.0.
 
 | Branch (head) | What it holds | State |
 |:---|:---|:---|
-| `claude/engine-e3-handoffs` (local, base `develop` `c8f737b`; E2 merged in as #122, `21c8528`) | Engine step E3 (engine plan, section 3): the typed handoff envelope (`mailroom_engine.handoff`; its routing fields equal E2's `HANDOFF_FIELDS`), partial state updates, the node Protocol and the node registry loaded through the `mailroom.nodes` entry-point group and frozen on bind (G3), and the runner that writes one `handoff` event per edge through `mailroom_record` (leak test with positive controls) | Not pushed; awaits its one review and a PR into `develop` |
 | `claude/affectionate-noether-h53ah7-thresholds` (`8d52d05`) | The first cut of threshold method task 1 | Superseded by #61, merged as `b325bb7` (inferred: #61 says it took this work over) |
 | `claude/project-thread-83eej0` (`0c8bcd2`) | The earlier core specialist prompts checkpoint, built on the superseded G2 branch | Conflicts widely with `main` (`git merge-tree` against `2b94334`: 72 conflicting files, mostly schema files); #32 (merged as `7b5cdef`, ADR-0018 accepted) says its generated set supersedes this branch, and the branch had commits at 05:18 UTC (its owner not asked) |
 | `claude/project-thread-kv1jgg` (`8a2a146`) | #92's branch (merged as `13ae222`, tree equal); #54 says L6 Part B (#91, the offline field risk study) restarts from `main` on it | Claimed on #54; no new commits yet |
@@ -106,7 +106,7 @@ generator makes one per config folder).
   gets a config page at the next ingest from `main` (the generator makes one per config folder).
 - **D5 part 2a (#124):** the new config folder `config/backends/`
   gets a config page at the next ingest.
-- **Engine E3** (`claude/engine-e3-handoffs`, no PR yet): the engine package page picks up
+- **Engine E3** (#128, `claude/engine-e3-handoffs`): the engine package page picks up
   `handoff`, `nodes` and `runner` at the next ingest.
 - **The others:** their new docs and package changes appear at the next ingest; no synthesis
   page names them yet.
