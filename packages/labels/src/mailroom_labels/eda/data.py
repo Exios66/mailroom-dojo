@@ -45,7 +45,7 @@ from types import MappingProxyType
 from typing import Any
 
 from mailroom_labels.errors import ConfigError, LabelsError
-from mailroom_labels.evidence import ScoringField, is_empty_value, read_scoring_fields
+from mailroom_labels.evidence import ScoringField, is_empty_value, read_scoring_fields, scoring_fields_ref
 from mailroom_labels.models import TIERS, DocumentLabels
 from mailroom_labels.profile import ClientProfile
 from mailroom_labels.splits import RETIRED_SUFFIX, SplitAssignments
@@ -400,8 +400,9 @@ def load_revision(
 ) -> EdaData:
     """Load a revision (see the module docstring) from the committed configuration under
     ``root``. The header names every input by id and hash: the revision's snapshots and their
-    manifest hashes, the split, the profile, the scoring profile, the evidence rules, the
-    subclass names, and the counted tiers, counted sets and excluded sets. ``strict=False``
+    manifest hashes, the split, the profile, the scoring profile's field types (``scoring_fields``:
+    ``mailroom_labels.evidence.scoring_fields_ref``, never the file's sha256), the evidence rules,
+    the subclass names, and the counted tiers, counted sets and excluded sets. ``strict=False``
     loads a set with an unreviewed warning, for inspection only."""
     from mailroom_labels.evidence_rules import load_evidence_rules
     from mailroom_labels.labelset import load_label_set
@@ -419,6 +420,7 @@ def load_revision(
     loaded = load_label_set(dirs, profile, strict=strict)
     split = load_splits(paths.splits)
     names = load_subclass_names(paths.subclass_names, profile, required=True)
+    scoring_fields = read_scoring_fields(paths.scoring)
     header = {
         "revision": {
             "kind": kind,
@@ -429,7 +431,7 @@ def load_revision(
         },
         "split": {"split_id": split.split_id, "manifest_hash": split.manifest_hash},
         "profile": file_ref(paths.profile),
-        "scoring_profile": file_ref(paths.scoring),
+        "scoring_fields": scoring_fields_ref(paths.scoring.name, scoring_fields, profile),
         "evidence_rules": rules.header() | {"pooled_exclude_sets": list(rules.pooled_exclude_sets)},
         "subclass_names": dict(names.ref),
         "counted_tiers": list(rules.count_tiers),
@@ -442,7 +444,7 @@ def load_revision(
         counted_tiers=rules.count_tiers,
         sets=sets,
         subclass_names=names,
-        scoring_fields=read_scoring_fields(paths.scoring),
+        scoring_fields=scoring_fields,
         header=header,
     )
     full = dict(header) | {

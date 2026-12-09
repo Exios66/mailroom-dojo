@@ -430,7 +430,7 @@ def render_digest_markdown(digest: Mapping[str, Any]) -> str:
         "revision",
         "split",
         "profile",
-        "scoring_profile",
+        "scoring_fields",
         "evidence_rules",
         "subclass_names",
         "eda_config",
