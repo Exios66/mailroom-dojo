@@ -17,7 +17,7 @@ holds counts and rates only.
 | Silver | `labels/near-gold-2026-11-30-r4/` (pool and dev only) |
 | Splits | `config/clients/mailroom-dataset/splits/runbook-v2/assignments.jsonl` |
 | Name fields | `schema_map.json`: the 22 effective schema fields per class with their types; the 10 typed `name` or `entity_list:name` are paired |
-| Code | this repository at the commit that adds this folder (`phrase_support` in `packages/dojo/src/mailroom_dojo/normalization/text.py`) |
+| Code | this repository at commit `dcff062f` (`phrase_support` in `packages/dojo/src/mailroom_dojo/normalization/text.py`). The later 256-character bound (`PHRASE_MAX_CHARS`, PR #113's review fixes) makes a longer value exact-only; the fit was not re-run after it (it needs the Hub download), and an entity name that long is not expected |
 
 ## Splits and tiers read
 
@@ -27,7 +27,9 @@ holds counts and rates only.
 - **pool and dev**: ground truth and silver, for the report only.
 - **held-out and retired held-out**: never read. `pairs.check_sets` raises on either,
   `calibrate_phrase.py` and `build_swaps.py` refuse a held-out row, and
-  `tests/test_grounding_fit_refuses_heldout.py` checks the refusals.
+  `tests/test_grounding_fit_refuses_heldout.py` checks the refusals. That test imports and runs
+  these dated scripts because `.claude/rules/label-work.md` requires every sampling or fit script to
+  carry a test that a held-out document is refused, and these scripts are not in a package.
 
 ## Commands (from the repository root, `.venv` from `make install`; no model, no network beyond the download)
 
@@ -61,21 +63,26 @@ normalized value is not a phrase of the document (except role swaps, which are):
 ## Result
 
 The cut-off is the lowest `phrase_support` value whose precision on calibration ground truth
-(role swaps left out) reaches 98%: **0.9398**, set as 0.94. Per set, tier and field, recall and the
-share of each negative kind accepted, from `phrase_calibration.json`:
+(role swaps left out) reaches 98%: **0.9398**, set as 0.94 in the profile; the rows below are
+measured at 0.9398, as `phrase_calibration.json` records them. Per set, tier and field, recall and
+the share of each negative kind accepted, from that file:
 
 | Set and tier | Rule | Pairs | True | Kept | Near miss accepted | Cross doc accepted | Role swap accepted |
 |:--|:--|--:|--:|--:|--:|--:|--:|
 | calibration, ground truth (fit) | 70% tokens | 3,337 | 880 | 96.8% | 17.3% | 0.8% | 100% |
-| calibration, ground truth (fit) | phrase >= 0.94 | 3,337 | 880 | 95.7% | 1.8% | 0.0% | 100% |
+| calibration, ground truth (fit) | phrase >= 0.9398 | 3,337 | 880 | 95.7% | 1.8% | 0.0% | 100% |
 | dev, ground truth | 70% tokens | 2,347 | 604 | 93.4% | 19.1% | 0.7% | 100% |
-| dev, ground truth | phrase >= 0.94 | 2,347 | 604 | 90.6% | 1.2% | 0.0% | 100% |
+| dev, ground truth | phrase >= 0.9398 | 2,347 | 604 | 90.6% | 1.2% | 0.0% | 100% |
 | dev, silver | 70% tokens | 5,143 | 1,482 | 87.7% | 15.7% | 3.0% | 81.6% |
-| dev, silver | phrase >= 0.94 | 5,143 | 1,482 | 85.2% | 0.3% | 0.0% | 76.7% |
+| dev, silver | phrase >= 0.9398 | 5,143 | 1,482 | 85.2% | 0.3% | 0.0% | 76.7% |
 
 Read with care:
 
 - The pair counts include role swaps; "True" counts positives.
+- Ground truth covers 3 of the 7 phrase fields: `phrase_calibration.json` has ground-truth groups
+  only for `corporate_record.entity_name`, `insurance_claim.insured_party` and
+  `insurance_claim.insurer`, so the fitted cut-off rests on those three. `parties`, `signatories`,
+  `sender` and `recipient` have silver groups only (dev, and pool for `sender` and `recipient`).
 - The recall drop on ground truth is `corporate_record.entity_name` (dev: 61.0% kept against
   74.7%), whose Hub values are often not written verbatim in the text; the token rule's extra
   recall there comes with 24.8% of near misses accepted.

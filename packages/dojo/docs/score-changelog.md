@@ -1102,7 +1102,7 @@ below is a port from that description, not a checked parity. The rules that deci
   run folders, which are not in this repository, and the label snapshot the sandbox scored
   them against. It is the follow-up chunk of #50; every difference it finds goes here.
 
-## Intended difference: entity names are grounded as phrases (owner ruling 2026-12-07)
+## Intended difference: entity names are grounded as phrases (owner ruling 2026-12-07, #113)
 
 - **The factuality audit grounds an entity name only as a phrase.** The old Dojo grounded every
   predicted value whose content tokens were at least `audit.token_coverage` (0.7) present
@@ -1116,8 +1116,13 @@ below is a port from that description, not a checked parity. The rules that deci
   ground truth by `docs/label-roadmap/2026-12-07/`. Other `name`-typed fields (`keywords`,
   `status`, `governing_law`, undeclared keys under `unmapped_fields: heuristic`) do not move.
 - What moves: `verified_in_doc`, `true_items`, `verified_precision`, `hallucinated` and
-  `hallucination_rate` of those seven fields' audits, and so `audit_support`, when a prediction
-  neither matches the label nor appears as a phrase. Field scores do not move.
+  `hallucination_rate` of those seven fields' audits, and so `audit_support` and
+  `overall_verified_precision`, when a prediction neither matches the label nor appears as a
+  phrase. Field scores do not move.
+- Never looser than token coverage: a value with no content tokens (stopwords only, such as
+  "of the") is not grounded, as under token coverage. A value of more than 32 tokens
+  (`PHRASE_MAX_TOKENS`) or 256 characters (`PHRASE_MAX_CHARS`) is grounded only as an exact
+  phrase, which bounds the work.
 - Parity: the differential extraction corpus pins the old Dojo, so
   `tests/test_differential_extraction_parity.py` takes `phrase_fields` and `phrase_cutoff` out of
   its profile variant; with them in, `score_extraction` cases move. No golden case moves.

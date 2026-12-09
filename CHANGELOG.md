@@ -97,7 +97,8 @@ Every notable change to this workspace, newest first. The format follows
 - **dojo:** The factuality audit grounds an entity name (`entity_name`, `insured_party`,
   `insurer`, `parties`, `recipient`, `sender`, `signatories`) only when the document holds it as
   a phrase (its words together and in order, `phrase_support` at least 0.94), not when 70% of
-  its words appear anywhere; every other field keeps token coverage. On mailroom-dataset dev
+  its words appear anywhere; every other field keeps token coverage. A value of stopwords only
+  is never grounded, and one over 256 characters must be an exact phrase. On mailroom-dataset dev
   ground truth this cuts the share of one-word-swapped names accepted from 19.1% to 1.2% while
   keeping 90.6% of true names (93.4% before). Hallucination rates on those fields change from
   the next run. Owner ruling 2026-12-07; the fit is in `docs/label-roadmap/2026-12-07/`.

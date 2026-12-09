@@ -823,6 +823,20 @@ that slice's label status and tiers turns `test_rates_over_every_document_need_n
 slice-100 r2 reproductions are not tested here: the stored runs are not in this repository
 (`packages/dojo/docs/score-changelog.md`, D6).
 
+## The audit's phrase rule for entity names (owner ruling 2026-12-07, #113)
+
+A field named in the profile's `audit.phrase_fields` is grounded only when the document holds the
+value as a phrase (`phrase_support` at least `audit.phrase_cutoff`); every other field keeps token
+coverage (`packages/dojo/docs/score-changelog.md`).
+
+| Claim | Test |
+|:---|:---|
+| A phrase scores 1, a swapped or scattered word well below the cut-off; scores stay in [0, 1]; long values and long tokens stay cheap | `test_normalization.py`: `test_phrase_support_needs_the_words_together_and_in_order`, `test_phrase_support_is_bounded_and_exact_on_its_own_text` (hypothesis), `test_a_value_over_the_token_bound_must_be_an_exact_phrase`, `test_phrase_support_stays_cheap_on_a_long_document_of_common_words`, `test_phrase_support_stays_cheap_on_long_tokens` (CPU time; red at 13 s before the character bound) |
+| Only the listed fields use the rule, scalar and list alike, through `score_extraction` too; the cut-off comes from the profile | `test_audits_presence_trace.py`: `test_entity_names_are_grounded_by_the_phrase_rule_and_other_fields_by_token_coverage`, `test_score_extraction_passes_each_field_name_to_the_audit` (red when the list call drops `field_name`), `test_the_phrase_cutoff_comes_from_the_profile` |
+| The rule is never looser than token coverage: no tokens, or stopwords only, ground nothing | `test_audits_presence_trace.py`: `test_the_phrase_rule_never_grounds_in_a_document_without_tokens`, `test_the_phrase_rule_never_grounds_a_value_of_stopwords_only` |
+| A malformed rule is refused at its index; a profile without it hashes as before | `test_profile_loading.py`: `test_a_malformed_audit_phrase_rule_is_refused`, `test_the_audit_phrase_rule_is_hashed_only_when_used`, `test_audit_settings_refuse_a_bare_string_of_fields` |
+| The cut-off fit never reads held-out documents and reads calibration for ground truth only | `tests/test_grounding_fit_refuses_heldout.py` |
+
 ## Running
 
 ```bash
