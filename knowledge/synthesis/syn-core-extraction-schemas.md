@@ -2,7 +2,7 @@
 title: Core extraction schemas
 type: synthesis
 created: '2026-12-04'
-updated: '2026-12-07'
+updated: '2026-12-09'
 status: draft
 author: llm
 summary: The core and subclass extraction schemas per document class, where each version lives, and the rollout steps still ahead.
@@ -120,6 +120,16 @@ In flight on branch `claude/maud-cuad-t1-transformed`, not on `develop` yet: the
 build's Task 1 (the `transformed_exact` and `transformed_heuristic` status words, ADR-0017). Its
 report step writes the 2026-12-08 field evidence, label EDA and schema calibration reports and
 re-versions 62 lineages with no field changed (only the profile hash moved).
+
+In flight on branch `claude/evidence-report-scoring-types-hash`, not on `develop` yet (owner
+ruling 2026-12-09): the field evidence report and the label EDA digest record `scoring_fields`,
+the sha256 of only the scoring field types and offering subclasses they read
+(`mailroom_labels.evidence.scoring_fields_ref`, form `mailroom-labels/scoring-fields/v1`), in
+place of the scoring profile's whole-file sha256 (`scoring_profile`, which reports before
+2026-12-09 keep). A scoring edit that changes no field type then leaves the report, and every
+lineage that pins it, unchanged. Its report step writes the 2026-12-09 field evidence and label
+EDA reports and re-versions the 62 lineages once with no field changed (5 cores pin the report,
+57 family and subclass files their base), the last re-version a scoring-only edit causes.
 
 PR #20 also lists the sandbox's own steps (S1 to S6); they are tracked in
 `local-mailroom-sandbox` and are not verified from here.

@@ -112,6 +112,9 @@ committed `current` set.
 | The committed report is a fresh build; its header names the set, snapshot and split hashes | `test_the_committed_report_matches_a_fresh_build`, `test_the_report_header_names_the_current_set_and_every_input_hash` |
 | The design's worked cases on the committed data | `test_the_design_worked_cases_on_the_committed_data` |
 | Every reported type equals the scoring profile's where it declares the field | `test_every_reported_type_equals_the_scoring_profiles_type` |
+| The report hashes only the scoring field types and offering subclasses it reads: an audit edit, a reorder or a field outside the profile leaves the hash; a type, subclass or declaration change moves it (owner ruling 2026-12-09) | `test_the_scoring_fields_hash_moves_only_with_what_the_report_reads` |
+| Regression (PR #113: a scoring-only edit re-versioned 62 lineages): an audit edit to `scoring.yaml` leaves the committed report byte-identical | `test_a_scoring_edit_that_changes_no_field_type_leaves_the_report_byte_identical` |
+| A released report with the old whole-file `scoring_profile` hash still passes the derivation's input check | `test_a_released_report_with_the_scoring_file_hash_still_passes_the_input_check` |
 | The pooled counts (labelled, valued, by tier, shares) leave the `pooled_exclude_sets` out, held-out among them, while their per-set columns and the replication check still read held-out (regression: MAUD and CUAD plan, Task 0) | `test_heldout_documents_never_enter_the_pooled_counts`, `test_the_replication_test_still_reads_heldout` |
 | An excluded set the split does not have is refused, not silently ignored | `test_an_excluded_set_the_split_does_not_have_is_an_error` |
 | The Markdown subclass table shows each subclass's documents over every set and in the pooled sets, which its bars are sized on (review of the pooled-bars branch) | `test_the_subclass_table_shows_the_pooled_documents_the_bars_are_sized_on` |
