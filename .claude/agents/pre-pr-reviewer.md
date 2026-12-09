@@ -211,3 +211,4 @@ each one. The orchestrator adds a line when a new one gets through
 - A config type check after `value or default` (`body.get("x") or []`): a falsy wrong type
   (YAML `false`, `0`, `""`) becomes the default and passes. Default only on `None`, and
   test a falsy non-list too.
+- A refusal is scrubbed of paths and values: probe a path with a space in it, and a malformed JSON line whose parser message quotes its text (a duplicated key); a joined label (`a/b`) is not a key when its parts may hold the separator (#101).

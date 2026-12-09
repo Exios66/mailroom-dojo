@@ -57,11 +57,13 @@ from .scalar_scorers import (
 )
 from .scorer_registry import (
     BUILTIN_SCORERS,
+    NO_PREDICTION,
     FieldScorerRegistry,
     ResolvedFieldType,
     ScalarScorer,
     ScorerResultError,
     UnknownFieldTypeError,
+    UnscorableExpected,
     heuristic_field_type,
     is_entity_list,
 )
@@ -91,6 +93,7 @@ __all__ = [
     "ExtractionScoreResult",
     "FieldScorerRegistry",
     "MissingTierError",
+    "NO_PREDICTION",
     "PlaceholderSchemaError",
     "PresenceSimilarity",
     "ResolvedFieldType",
@@ -104,6 +107,7 @@ __all__ = [
     "ScorerResultError",
     "UnknownFieldTypeError",
     "UnmappedFieldError",
+    "UnscorableExpected",
     "active_row_variant",
     "as_list",
     "audit_list_field",

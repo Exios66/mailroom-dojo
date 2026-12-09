@@ -51,12 +51,9 @@ with GitHub's open list.
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| #121 | `claude/maud-cuad-t1-transformed` (base `develop`; this page's own edit, so no head) | MAUD and CUAD plan Task 1 (tracker #21): the `transformed_exact` (ground truth) and `transformed_heuristic` (silver) status words, their ranks and the `transformed` layer reader in every copy, ADR-0017, the regenerated profile, the 2026-12-08 reports and 62 re-versioned lineages | The bots and the merge into `develop` |
-| #120 | `claude/dojo-suite-review-2026-12-08` (base `develop`; this page's own edit, so no head) | The Dojo test-suite review of 2026-12-08: CPU-time work budgets, four mutation gaps closed, two folds, the log entry in `docs/test-suite-log.md` | The bots and the merge into `develop` |
-| #119 | `claude/dojo-d5-serving-cost` (base `develop`) | Dojo D5 part 1 (#49, tracker #52): the run layer, `score_run_layer` with one reader of model calls for every launch path, and the token price sheet in `config/prices/` | The one review and the owner's merge go-ahead |
-| #117 | `claude/vigilant-pascal-0ls6pq` (base `develop`; this page's own edit, so no head) | The v0.1.0 release records: wiki ingest at `47e5f17`, this page, the project memory, the release plan's outcome, and the documentation gaps the release's combined review found | The one review and the owner's merge go-ahead |
+| #124 | `claude/dojo-d5-openrouter-prices` (base `develop`; this page's own edit, so no head) | Dojo D5 part 2a (#49, tracker #52): the OpenRouter price log (`config/prices/token-prices.v2.yaml`, chat and decision models, decisions priced on input only, each saved catalog pinned by its SHA-256), the evaluated-model roster, the price sheet script with `--check` drift tracking, and the backend profiles in `config/backends/` with each role's default model | The bots and the merge into `develop` |
 | #113 | `claude/project-thread-vw00az` (`dcff062`, draft, base `main`) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07) | Its owner thread; retarget to `develop` (feature PRs no longer merge into `main`) |
-| #101 | `claude/gold-gate-cells-sampler-packet` (`c0612e9`) | Dojo: prepare gold gate rounds (cells, the audit sample, the blind packet) | The owner's three sampler decisions and merge go-ahead |
+| #101 | `claude/gold-gate-cells-sampler-packet` (base `develop`; this page's own edit, so no head) | Dojo G6a with the G6d export (#21): prepare gold gate rounds (the dev-only cell list from the rc.19 queue, the seeded, stratified audit sample, the blind packet written outside the repository; `mailroom_dojo/gold_gate/`). Retargeted from `main`; `develop` at `882d85c` is merged in | The owner's three sampler decisions and merge go-ahead |
 | #82 | `cursor/review-feedback-nits-f3a6` (`9dd545b`) | Governance: refuse an exact repeat in the review-feedback log | Its own description recommends closing it: `main` already holds the newer text; conflicts in 7 files |
 | #80 | `cursor/release-tag-fetch-f3a6` (`a65e185`) | CI: skip the release suggestion when the tag fetch fails | Carried by #111, released in v0.1.0; close once the owner agrees |
 | #17 | `claude/review-gateway-mcp-design` (`b49ded2`) | A draft design for an MCP review gateway in front of the desk | The owner settling its section 10; marked not for merge yet |
@@ -97,11 +94,17 @@ the docs-sync skill, and the config page for `config/docs-sync/` (`cfg-docs-sync
 generator makes one per config folder).
 
 - **#17:** one new source page for the gateway design.
-- **`claude/maud-cuad-t1-transformed` (once it has a pull request and merges):** a new source
+- **Engine E2 (#122, merged into `develop` as `21c8528`):** a config page for `config/policies/` at the next
+  ingest; the engine package page picks up its new modules.
+- **#123 (merged into `develop` as `c8f737b`):** the Dojo scorer plug-ins page picks up `ratio` and
+  `matching_right_period_ordinal` at the next ingest.
+- **#121 (merged into `develop` as `882d85c`):** a new source
   page for ADR-0017; [[syn-core-extraction-schemas]] names the new lineage versions and the
   2026-12-08 evidence report.
-- **D5 part 1 (`claude/dojo-d5-serving-cost`):** the new config folder `config/prices/` gets a
-  config page at the next ingest (the generator makes one per config folder).
+- **D5 part 1 (#119, merged into `develop` as `63b7708`):** the new config folder `config/prices/`
+  gets a config page at the next ingest from `main` (the generator makes one per config folder).
+- **D5 part 2a (#124):** the new config folder `config/backends/`
+  gets a config page at the next ingest.
 - **The others:** their new docs and package changes appear at the next ingest; no synthesis
   page names them yet.
 

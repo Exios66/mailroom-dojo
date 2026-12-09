@@ -30,6 +30,9 @@ TUNED_FILES = (
     "config/clients/mailroom-dataset/overlay-import.yaml",
     "config/release/policy.json",
     "config/intake-classifier.yaml",
+    # Every policy and the toggle registry (engine plan, G11: a policy holds no number, so a
+    # policy's numeric leaves are none; the toggle caps are registered).
+    *sorted(f"config/policies/{path.name}" for path in (ROOT / "config" / "policies").glob("*.yaml")),
 )
 
 _DERIVATION = "config/clients/mailroom-dataset/extraction-schema/derivation-rules.yaml"

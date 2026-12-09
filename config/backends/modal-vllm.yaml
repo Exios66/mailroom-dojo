@@ -1,0 +1,15 @@
+# Modal with vLLM: the engine or a specialist-only job on a Modal worker, models served by vLLM
+# (design, "The launcher and backends"). Mirrors local-mailroom-sandbox
+# config/profiles/modal-vllm.yaml at efb11c55dea4. Billed per serving window (GPU time, cold
+# starts included), not per call, so the token price sheet lists none of its models.
+schema: mailroom.backend-profile/v1
+name: modal-vllm
+description: vLLM served on Modal GPUs; billed per serving window, GPU seconds and cold starts recorded.
+provider: vllm
+base_url: http://localhost:8000/v1
+base_url_env: VLLM_BASE_URL
+api_key_env: VLLM_API_KEY
+default_model: Qwen/Qwen3.5-9B
+judge_model: Qwen/Qwen3.5-9B
+api_models: [Qwen/Qwen3.5-9B]
+price_sheet: null

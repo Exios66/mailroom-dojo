@@ -345,7 +345,7 @@ def _sheet(**change: Any) -> dict[str, Any]:
         (_sheet(models={1: SHEET["models"][MODEL], "a": SHEET["models"][MODEL]}), "models: .*1"),
         (_sheet(models={"\ud800": SHEET["models"][MODEL]}), "models: .*UTF-8"),
         ({**SHEET, 1: 1, "extra": 1}, "<root>: .*1"),
-        (_sheet(version=10**5000), "version: must be a whole number"),
+        (_sheet(version=10**5000), r"version: .*2\*\*53"),
         (_sheet(tiers=[{"from_tokens_in": 0, "input": 1, "output": 1, 7: 1, "z": 1}]), r"tiers\[0\]: .*7"),
         (_sheet(models={"": SHEET["models"][MODEL]}), "models: .*blank"),
         (_sheet(models={" ": SHEET["models"][MODEL]}), "models: .*blank"),
@@ -410,6 +410,57 @@ def test_the_committed_price_sheet_loads_and_lists_no_unchecked_price():
     sheet = load_price_sheet(REPOSITORY_ROOT / "config" / "prices" / "token-prices.v1.yaml")
     assert (sheet.version, dict(sheet.models)) == (1, {})
     assert sheet.price(MODEL, 10, 10, None) == (None, "no_price_for_model")
+
+
+def test_a_v2_sheet_prices_chat_calls_on_both_counts_and_decisions_calls_on_input_only():
+    """The run layer prices a chat call on its prompt and output tokens and a Decisions API call
+    (``billing: input_only``) on its prompt tokens alone, also when its record has no output count;
+    a chat call with no output count stays missing."""
+    decider = "synthetic/decider"
+    details = {
+        "canonical_slug": None,
+        "context_length": None,
+        "max_completion_tokens": None,
+        "source": "synthetic catalog",
+        "checked": "2026-12-07",
+    }
+    sheet = parse_price_sheet(
+        {
+            "schema": "mailroom.token-prices/v2",
+            "version": 2,
+            "currency": "USD",
+            "per_tokens": 1_000_000,
+            "source": "synthetic catalog",
+            "checked": "2026-12-07",
+            "models": {
+                MODEL: {
+                    **details,
+                    "endpoint": "chat",
+                    "billing": "input_output",
+                    "tiers": [{"from_tokens_in": 0, "input": 1.0, "output": 2.0}],
+                },
+                decider: {
+                    **details,
+                    "endpoint": "decisions",
+                    "billing": "input_only",
+                    "tiers": [{"from_tokens_in": 0, "input": 0.1, "output": 0}],
+                },
+            },
+        }
+    )
+    calls = [
+        (A, "sorter", MODEL, 1000, 100, 500.0, None),
+        (A, "reviewer", decider, 2000, None, 500.0, None),
+        (A, "reviewer", decider, 3000, 40, 500.0, None),
+    ]
+    card = score_run_layer(MemoryRun(memory_header([A]), memory_events(calls)), TABLE, sheet)
+    chat, decisions = (1000 * 1.0 + 100 * 2.0) / 1e6, (2000 + 3000) * 0.1 / 1e6
+    assert card.row("estimated_cost_usd").measure.value == pytest.approx(chat + decisions)
+    reviewer = card.row("estimated_cost_usd", "agent_model", agent="reviewer", model=decider)
+    assert reviewer.measure.value == pytest.approx(decisions)
+    unreported = [(A, "sorter", MODEL, 1000, None, 500.0, None)]
+    card = score_run_layer(MemoryRun(memory_header([A]), memory_events(unreported)), TABLE, sheet)
+    assert card.row("estimated_cost_usd").measure.reason == "not_reported_by_backend"
 
 
 def test_the_price_sheet_and_selectors_are_in_the_card_hash(tmp_path):

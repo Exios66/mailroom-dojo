@@ -815,6 +815,74 @@ table row reads; the classifier is never a prompt input. What can move the numbe
   moves to `mailroom-dojo/intake-classifier/v2`, so a v1 file is refused; the config's schema
   moves to `mailroom-dojo/intake-classifier-config/v2`, since `class_weight` is required.
 
+## New (MAUD and CUAD build plan Task 2: the `ratio` and `matching_right_period_ordinal` plug-ins)
+
+Not a score change for any field today: no profile field has either type yet (build plan
+Task 3 adds them), and no existing field changes type here. Neither scorer exists in the old
+Dojo (llm-dojo-scoring 0.30.1) or in `local-mailroom-sandbox`, so there is no parity to keep;
+both are new and deterministic. What will move numbers once a field uses them:
+
+- **`ratio`** (bundled plug-in, design section 5a). A prediction scores 1.0 when, rounded
+  half-even to the decimal places the label was written with, it equals the label
+  (`0.45123` against `0.4512` is 1.0; `0.4513` and `0.45` are 0.0); a fraction label
+  compares as an exact rational (`0.75` against `3/4` is 1.0, `0.3333` against `1/3` is 0.0).
+  No partial credit. The tolerance follows the label as written: a whole-number label (no
+  decimal places, such as `1` or `1 share`) accepts any prediction within half a unit (`1.4`
+  against `1` is 1.0; `1.5` rounds half-even to 2 and is 0.0, `2.5` against `2` is 1.0), while
+  `1.0000` accepts only `0.99995` to `1.00005`. This is the design's rule (section 5a: round to
+  the label's places), kept on purpose; a label that means more precision than it shows must
+  be written with its places. Only a whole decimal or fraction of at most 30 ASCII digits, with an
+  optional `share`, `shares` or `x`, is read; a range, a collar, a sign, an exponent, NaN or a
+  zero denominator is not a ratio. A float is read through its `repr`, and a non-negative
+  `int` (a JSON whole number) of at most 30 digits through `str`, so `2` scores 1.0 against
+  `"2"` on both sides, as the audit's text comparison already had it; a `bool` and any other
+  non-text are not a ratio. This departs from the build plan's interface (Task 2), where every
+  type but `str` and `float` gave None: there `2` scored 0.0 against `"2"` while the audit
+  counted it matched, and an int label was unscorable (pre-PR review finding 3). Under `id`, a
+  correct `0.45120` would have failed against `0.4512`.
+- **`matching_right_period_ordinal`** (bundled plug-in). Two scale terms
+  (`le_2_business_days` < `3_business_days` < `4_business_days` < `5_business_days`) score
+  `[1.0, 0.667, 0.333, 0.0][distance]` (registered as
+  `measures.contracts.merger_agreement.matching_right_period.credit_by_steps`); `continuous`
+  and `no_matching_right` score 1.0 against themselves and 0.0 against anything else; any other
+  term scores 0.0, even against itself. Under `label`, a 4-day answer against 5 days scored the
+  same as `no_matching_right`. The design named that term `none`; it was renamed by owner ruling
+  2026-12-08, because `none` is a null word and its label would be skipped as empty before any
+  scorer ran (`test_the_no_matching_right_term_is_scored_end_to_end`).
+- **The vocabulary fold covers every closed type.** `score_extraction` folded a value onto its
+  vocabulary for `label` fields only; it now does so for every type in
+  `field_types.CLOSED_TYPES` (`label`, `matching_right_period_ordinal`), and the audit's retry
+  on folded labels follows. The loader requires a vocabulary on those types and refuses one on
+  any other, as it did for `label`. Unchanged for every `label` field.
+- **An unreadable label is unscored, not 0.** A scorer may raise `UnscorableExpected` (only
+  `ratio` does, for a label that is not one ratio: silver `exchange_ratio` labels are free
+  text and can hold a collar). `score_extraction` then leaves the field out of
+  `field_scores`, the mean and the tiers, and lists it in `unscorable_label_fields`, which
+  `to_dict()` writes only when non-empty, so no golden byte moves. The label is judged before
+  the missing-prediction rule, so a missing prediction on such a label is unscorable too, not
+  0.0: `score_extraction` asks a plug-in field's scorer about the label by scoring the
+  `NO_PREDICTION` sentinel against it and keeps only whether it raised (the plug-in stays the
+  only judge; built-in scorers are never asked, as they never raise). Any other error the probe
+  raises (a plug-in written for text, calling `predicted.strip()`) counts as "label readable", so
+  such a plug-in is scored exactly as before this change. A field with a
+  `predicted_value_type_override` has its label judged on both its own type and the override
+  type, so whether it is unscorable never depends on the prediction. A list with one unreadable
+  item is unscorable as a whole, so the loader refuses a list of a scalar-only type
+  (`field_types.SCALAR_ONLY_TYPES`, today `ratio`): `entity_list:ratio` is not a profile type
+  (no planned field needs one). `audit_scalar_field` treats such a label as unmatched, so
+  grounding in the document text alone decides whether the prediction is true, and
+  `audit_list_field` treats such an expected item as matching nothing while the other items
+  still match. The build plan names the result field `unscored_fields`; it ships as
+  `unscorable_label_fields`, so it does not clash with `ExpectedValues.unscored_fields`.
+- **Review fixes (PR #123).** The audit inside `score_extraction` now reads a scalar label it
+  lists in `unscorable_label_fields` as matching nothing, whatever type it compares under: a
+  `name` field with a `ratio` override had its collar label unscorable, yet the audit compared
+  it as a name and could mark the same collar text matched (only grounding decides now). The
+  loader refuses a `predicted_value_type_override` to a closed type (`label`,
+  `matching_right_period_ordinal`) on a field with no vocabulary: scoring folds a closed type
+  onto the field's vocabulary, so with none "4 business days" scored 0.0 against "5 business
+  days" instead of 0.667. No committed profile has either shape, so no current score moves.
+
 ## New (`score_run`: a whole sealed run from the record, #48, #106)
 
 `score_run` is new output: no run was scored by the new Dojo before it, so no earlier score
@@ -911,6 +979,20 @@ one reason token, not a zero and not a partial sum.
 - **One reason per figure.** When the calls of a figure miss values for different reasons, the
   figure names one, the first present in `MISSING_REASON_PRIORITY` (`card.py`), never a joined
   list, so a reason is always one token a report can count.
+
+## Intended difference: a Decisions API call is priced on its input tokens only (#49)
+
+`estimated_cost_usd` for a model the v2 price sheet marks `billing: input_only` (every priced
+model of OpenRouter's Decisions API catalog, called through `/api/alpha/decisions`) is its prompt
+tokens times the input rate. Its output count is neither charged nor needed: a decisions call
+whose record lacks `tokens_out` is priced, where a chat call is missing with
+`not_reported_by_backend`. The sandbox's sheet already priced these models input only (output
+rate 0), so no number changes for a call that reports both counts; only the missing-output case
+does. A v1 sheet bills input and output as before. With no output count and a model the sheet
+does not list (or none recorded), the reason stays `not_reported_by_backend`, as on develop and in
+`MISSING_REASON_PRIORITY`: an earlier draft of this change named `no_price_for_model` there, and
+the second review of D5 part 2a restored develop's order (pinned by
+`test_a_missing_output_count_is_named_before_an_unknown_model`).
 
 ## New (document outcomes and the archive gate's rates, D6, #50)
 

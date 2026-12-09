@@ -31,7 +31,14 @@ import yaml
 
 from ..normalization.text import compact_label
 from ..values.emptiness import is_empty_value
-from .field_types import BUILTIN_SCALAR_TYPES, ENTITY_LIST_PREFIX, element_type, is_entity_list
+from .field_types import (
+    BUILTIN_SCALAR_TYPES,
+    CLOSED_TYPES,
+    ENTITY_LIST_PREFIX,
+    SCALAR_ONLY_TYPES,
+    element_type,
+    is_entity_list,
+)
 from .frozen import FrozenMapping
 from .label_folding import FOLD_METHODS, CatalogEntry, LabelVocabulary
 from .models import (
@@ -304,7 +311,8 @@ def _string_map(
 
 
 def _field_type_reader(scalar_types: tuple[str, ...]) -> Callable[[Any, str], str]:
-    """A reader for a field type registered among ``scalar_types`` (or an entity list of one)."""
+    """A reader for a field type registered among ``scalar_types`` (or an entity list of one that is
+    not in ``SCALAR_ONLY_TYPES``)."""
 
     def read(value: Any, path: str) -> str:
         """Return the field type when it is registered."""
@@ -313,6 +321,12 @@ def _field_type_reader(scalar_types: tuple[str, ...]) -> Callable[[Any, str], st
             return text
         if is_entity_list(text):
             element = element_type(text)
+            if element in SCALAR_ONLY_TYPES:
+                raise ProfileError(
+                    path,
+                    f"{element!r} is a scalar-only type: its scorer can refuse a label, and one "
+                    f"unreadable item would leave a whole {text!r} unscored",
+                )
             if element in scalar_types:
                 return text
             raise ProfileError(
@@ -460,11 +474,20 @@ def _field(name: str, value: Any, path: str, context: _ProfileContext) -> FieldS
     section.finish(
         ("type", "compare", "coverage", "vocabulary", "predicted_value_type_override", "subclasses")
     )
-    if field_type == "label" and vocabulary is None:
-        raise ProfileError(path, "a label field needs a vocabulary")
-    if vocabulary is not None and field_type != "label":
+    if field_type in CLOSED_TYPES and vocabulary is None:
+        raise ProfileError(path, f"a {field_type} field needs a vocabulary")
+    if vocabulary is not None and field_type not in CLOSED_TYPES:
         raise ProfileError(
-            _join(path, "vocabulary"), f"only label fields fold labels; this field is {field_type!r}"
+            _join(path, "vocabulary"),
+            f"only closed types ({', '.join(CLOSED_TYPES)}) take a vocabulary; this field is {field_type!r}",
+        )
+    if override is not None and override.field_type in CLOSED_TYPES and vocabulary is None:
+        # Scoring folds a closed type onto the field's vocabulary; without one, a readable label
+        # such as "4 business days" would reach the scorer unfolded and score 0.0.
+        raise ProfileError(
+            _join(path, "predicted_value_type_override"),
+            f"an override to the closed type {override.field_type!r} needs the field's vocabulary, "
+            f"and this {field_type!r} field has none",
         )
     if coverage == "recall" and not is_entity_list(field_type) and section.has("coverage"):
         raise ProfileError(
