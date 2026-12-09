@@ -183,7 +183,7 @@ mailroom-dojo/
 │   ├── labels/                mailroom_labels: snapshots, schema lineages, generated prompts (project 2)
 │   ├── desk/                  mailroom_desk: review queue on the record; API only so far (project 7)
 │   ├── dojo/                  mailroom_dojo: scoring, the threshold fit, the judge band (project 3)
-│   ├── engine/                mailroom_engine: the policy compiler and graph (E2); handoffs, node registry, runner (E3)
+│   ├── engine/                mailroom_engine: the policy compiler and graph (E2); handoffs, node registry, runner (E3) (project 5)
 │   └── launcher/              mailroom_launcher: one mailroom command, backends, TUI (project 6)
 │       (each package: pyproject.toml, README.md, src/<module>/, tests/, scripts/)
 ├── config/                    tuning, versioned and hashed into each run (from project 2 on)
