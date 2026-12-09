@@ -51,9 +51,8 @@ with GitHub's open list.
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| #124 | `claude/dojo-d5-openrouter-prices` (base `develop`; this page's own edit, so no head) | Dojo D5 part 2a (#49, tracker #52): the OpenRouter price log (`config/prices/token-prices.v2.yaml`, chat and decision models, decisions priced on input only, each saved catalog pinned by its SHA-256), the evaluated-model roster, the price sheet script with `--check` drift tracking, and the backend profiles in `config/backends/` with each role's default model | The bots and the merge into `develop` |
-| #113 | `claude/project-thread-vw00az` (`dcff062`, draft, base `main`) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07) | Its owner thread; retarget to `develop` (feature PRs no longer merge into `main`) |
-| #101 | `claude/gold-gate-cells-sampler-packet` (base `develop`; this page's own edit, so no head) | Dojo G6a with the G6d export (#21): prepare gold gate rounds (the dev-only cell list from the rc.19 queue, the seeded, stratified audit sample, the blind packet written outside the repository; `mailroom_dojo/gold_gate/`). Retargeted from `main`; `develop` at `882d85c` is merged in | The owner's three sampler decisions and merge go-ahead |
+| #127 | `claude/evidence-report-scoring-types-hash` (base `develop`; this page's own edit, so no head) | Labels: the field evidence report and the label EDA digest hash only the scoring field types they read (`scoring_fields`), not `scoring.yaml`'s whole file (owner ruling 2026-12-09), so a scoring-only edit re-versions no lineage; its report step writes the 2026-12-09 reports and re-versions the 62 lineages once with no field changed | The bots and the merge into `develop`; then #113 drops its own re-derivation and re-runs its report step on top |
+| #113 | `claude/project-thread-vw00az` (`261860c`, base `develop`) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07) | Its review fixes and the 2026-12-09 cut-off re-fit; after #127 merges, it drops its own re-derivation and re-runs the report step on top |
 | #82 | `cursor/review-feedback-nits-f3a6` (`9dd545b`) | Governance: refuse an exact repeat in the review-feedback log | Its own description recommends closing it: `main` already holds the newer text; conflicts in 7 files |
 | #80 | `cursor/release-tag-fetch-f3a6` (`a65e185`) | CI: skip the release suggestion when the tag fetch fails | Carried by #111, released in v0.1.0; close once the owner agrees |
 | #17 | `claude/review-gateway-mcp-design` (`b49ded2`) | A draft design for an MCP review gateway in front of the desk | The owner settling its section 10; marked not for merge yet |
@@ -80,7 +79,6 @@ are on `main`; 0027 (#104) and 0028 (#109) reached `main` in v0.1.0.
 
 | Branch (head) | What it holds | State |
 |:---|:---|:---|
-| `claude/evidence-report-scoring-types-hash` (local, not pushed; this page's own edit, so no head) | Labels: the field evidence report and the label EDA digest hash only the scoring field types they read (`scoring_fields`), not `scoring.yaml`'s whole file (owner ruling 2026-12-09), so a scoring-only edit re-versions no lineage; its report step writes the 2026-12-09 reports and re-versions the 62 lineages once with no field changed | Local commits for its orchestrator to review and open as a PR into `develop`; PR #113 then re-runs its report step on top |
 | `claude/affectionate-noether-h53ah7-thresholds` (`8d52d05`) | The first cut of threshold method task 1 | Superseded by #61, merged as `b325bb7` (inferred: #61 says it took this work over) |
 | `claude/project-thread-83eej0` (`0c8bcd2`) | The earlier core specialist prompts checkpoint, built on the superseded G2 branch | Conflicts widely with `main` (`git merge-tree` against `2b94334`: 72 conflicting files, mostly schema files); #32 (merged as `7b5cdef`, ADR-0018 accepted) says its generated set supersedes this branch, and the branch had commits at 05:18 UTC (its owner not asked) |
 | `claude/project-thread-kv1jgg` (`8a2a146`) | #92's branch (merged as `13ae222`, tree equal); #54 says L6 Part B (#91, the offline field risk study) restarts from `main` on it | Claimed on #54; no new commits yet |
@@ -104,8 +102,11 @@ generator makes one per config folder).
   2026-12-08 evidence report.
 - **D5 part 1 (#119, merged into `develop` as `63b7708`):** the new config folder `config/prices/`
   gets a config page at the next ingest from `main` (the generator makes one per config folder).
-- **D5 part 2a (#124):** the new config folder `config/backends/`
+- **D5 part 2a (#124, merged into `develop` as `bf20460`):** the new config folder `config/backends/`
   gets a config page at the next ingest.
+- **G6a with the G6d export (#101, merged into `develop` as `40fbb11`):** the Dojo package page
+  picks up `mailroom_dojo/gold_gate/` at the next ingest.
+- **#125 (merged into `develop` as `109daa3`):** no wiki page names the docs-sync placeholder rule.
 - **The others:** their new docs and package changes appear at the next ingest; no synthesis
   page names them yet.
 
