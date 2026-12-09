@@ -17,6 +17,7 @@ from dataclasses import asdict, dataclass
 from dataclasses import field as dfield
 
 REFUSED_SETS = {"heldout", "heldout-retired"}
+TIERS = ("silver", "ground_truth")
 PAIR_SCHEMA = "mailroom.grounding_pair/v1"
 
 
@@ -62,6 +63,24 @@ def check_sets(sets) -> None:
     bad = set(sets) & REFUSED_SETS
     if bad:
         raise ValueError(f"refused: held-out sets are never read for pairs: {sorted(bad)}")
+
+
+def check_tiers(tiers) -> None:
+    """Refuse an empty tier list or a tier name this build does not know (a typo would drop it silently)."""
+    unknown = set(tiers) - set(TIERS)
+    if unknown or not tiers:
+        raise ValueError(f"refused: --tiers takes a non-empty subset of {list(TIERS)}, got {sorted(tiers)}")
+
+
+def select_positives(tiers, near_gold_rows, hub_rows, split, sets, schema_fields, source_name) -> list:
+    """The positives of the asked tiers only: silver from near-gold rows, ground truth from Hub rows."""
+    check_tiers(tiers)
+    out: list = []
+    if "silver" in tiers:
+        out += positives_from_near_gold(near_gold_rows, split, sets, schema_fields, source_name)
+    if "ground_truth" in tiers:
+        out += positives_from_hub(hub_rows, split, sets, schema_fields, source_name)
+    return out
 
 
 def positives_from_near_gold(rows, split, sets, schema_fields, source_name):
@@ -123,19 +142,22 @@ def negatives(positives: list[Pair], text_of, rng: random.Random, per_positive: 
 
     Negatives keep the positive's cited evidence span: the case of a wrong value citing a real span.
     cross_doc: the same field's value from another document of the class (a plausible wrong entity).
-    near_miss: the true value with one token swapped for a token of another document's value
-               (the case a 70% token-coverage rule lets through on long names).
+    near_miss: the true value with one token swapped for a different token of another document's value
+               (the case a 70% token-coverage rule lets through on long names); a swap that gives back the
+               true value is not made.
+    Donors come from documents of the positive's own split only, so a reporting split never feeds the
+    calibration fit.
     """
     by_key = collections.defaultdict(list)
     for p in positives:
-        by_key[(p.doc_class, p.field)].append(p.value)
+        by_key[(p.set, p.doc_class, p.field)].append(p.value)
     out = []
     for p in positives:
         text = text_of(p.doc_id)
         if not text:
             continue
         ntext = " " + _norm(text) + " "
-        pool = [v for v in by_key[(p.doc_class, p.field)] if _norm(v) and _norm(v) != _norm(p.value)]
+        pool = [v for v in by_key[(p.set, p.doc_class, p.field)] if _norm(v) and _norm(v) != _norm(p.value)]
         made = 0
         for v in rng.sample(pool, min(len(pool), 20)):
             if made >= per_positive // 2 or f" {_norm(v)} " in ntext:
@@ -145,10 +167,11 @@ def negatives(positives: list[Pair], text_of, rng: random.Random, per_positive: 
         toks = p.value.split()
         if len(toks) >= 2:
             donors = [t for v in pool for t in v.split() if len(t) > 2 and f" {_norm(t)} " not in ntext]
+            i = rng.randrange(len(toks)) if donors else 0
+            donors = [t for t in donors if _norm(t) != _norm(toks[i])]
             if donors:
-                i = rng.randrange(len(toks))
                 swapped = " ".join(toks[:i] + [rng.choice(donors)] + toks[i + 1 :])
-                if f" {_norm(swapped)} " not in ntext:
+                if _norm(swapped) != _norm(p.value) and f" {_norm(swapped)} " not in ntext:
                     out.append(Pair(**{**asdict(p), "value": swapped, "label": 0, "kind": "near_miss"}))
     return out
 

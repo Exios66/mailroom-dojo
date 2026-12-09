@@ -19,11 +19,11 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pairs import (
     check_sets,
+    check_tiers,
     load_assignments,
     negatives,
-    positives_from_hub,
-    positives_from_near_gold,
     read_jsonl,
+    select_positives,
     write_jsonl,
 )
 from sources import MailroomParquetSource
@@ -52,28 +52,33 @@ def main():
     sets = set(a.sets.split(","))
     check_sets(sets)
     tiers = set(a.tiers.split(","))
+    check_tiers(tiers)
     if "calibration" in sets and tiers != {"ground_truth"}:
         sys.exit("refused: calibration is read for ground truth only (--tiers ground_truth)")
     split = load_assignments(f"{a.repo}/config/clients/mailroom-dataset/splits/runbook-v2/assignments.jsonl")
     fields = schema_name_fields(a.schema_map)
-    src = MailroomParquetSource(a.parquet_dir, a.revision, f"{a.repo}/labels/hub-ccd040f6/documents.jsonl")
+    # only the asked splits' documents are loaded: no other document's text is hashed or kept
+    wanted = {doc_id for doc_id, s in split.items() if s in sets}
+    src = MailroomParquetSource(
+        a.parquet_dir, a.revision, f"{a.repo}/labels/hub-ccd040f6/documents.jsonl", doc_ids=wanted
+    )
     # silver (near-gold) labels are read only when asked for, so calibration never reads them
     ng = (
         [row for f in sorted(glob.glob(f"{a.repo}/{a.near_gold}/*.jsonl")) for row in read_jsonl(f)]
         if "silver" in tiers
         else []
     )
-    hub = read_jsonl(f"{a.repo}/labels/hub-ccd040f6/documents.jsonl")
-    pos = list(positives_from_near_gold(ng, split, sets, fields, src.name)) + list(
-        positives_from_hub(hub, split, sets, fields, src.name)
-    )
+    # ground truth (Hub) pairs only when asked for, so --tiers silver writes silver only
+    hub = read_jsonl(f"{a.repo}/labels/hub-ccd040f6/documents.jsonl") if "ground_truth" in tiers else []
+    pos = select_positives(tiers, ng, hub, split, sets, fields, src.name)
     pos = [p for p in pos if src.text(p.doc_id)]
     neg = negatives(pos, src.text, random.Random(a.seed))
     allp = pos + neg
     write_jsonl(allp, a.out)
     c = collections.Counter((p.doc_class, p.field, p.tier, p.kind) for p in allp)
     print(
-        f"documents with text: {len(src._texts)}; text unverified: {len(src.unverified)}; pairs: {len(allp)}"
+        f"documents with text: {len(src._texts)}; asked without text: {len(src.missing)}; "
+        f"text unverified: {len(src.unverified)}; pairs: {len(allp)}"
     )
     for k, v in sorted(c.items()):
         print(*k, v)

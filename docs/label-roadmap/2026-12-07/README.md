@@ -17,15 +17,18 @@ holds counts and rates only.
 | Silver | `labels/near-gold-2026-11-30-r4/` (pool and dev only) |
 | Splits | `config/clients/mailroom-dataset/splits/runbook-v2/assignments.jsonl` |
 | Name fields | `schema_map.json`: the 22 effective schema fields per class with their types; the 10 typed `name` or `entity_list:name` are paired |
-| Code | this repository at commit `dcff062f` (`phrase_support` in `packages/dojo/src/mailroom_dojo/normalization/text.py`). The later 256-character bound (`PHRASE_MAX_CHARS`, PR #113's review fixes) makes a longer value exact-only; the fit was not re-run after it (it needs the Hub download), and an entity name that long is not expected |
+| Code | this repository at commit `dcff062f` (`phrase_support` in `packages/dojo/src/mailroom_dojo/normalization/text.py`), with 32 tokens, 64 candidate runs and runs one token shorter or longer than the value. Those search limits now live in the profile's audit section (`phrase_max_tokens`, `phrase_candidates`, `phrase_run_slack`, at the same values), and `calibrate_phrase.py` reads them from `--profile`. The later 256-character bound (`phrase_max_chars`, PR #113's review fixes) makes a longer value exact-only; the fit was not re-run after it, and an entity name that long is not expected |
 
 ## Splits and tiers read
 
 - **calibration**: ground truth only. `build_pairs.py` refuses `--sets calibration` unless
   `--tiers ground_truth`, and then never opens the silver snapshot; `calibrate_phrase.py` refuses a
-  calibration row of another tier. The cut-off is fitted here.
+  calibration row of another tier. The cut-off is fitted here. `--tiers` takes `silver`,
+  `ground_truth` or both, and writes only the tiers it names.
 - **pool and dev**: ground truth and silver, for the report only.
-- **held-out and retired held-out**: never read. `pairs.check_sets` raises on either,
+- **held-out and retired held-out**: never read. The text source loads only the documents of the
+  asked splits (or, in the fit, of the input pairs), filtered by the Hub index's filename before any
+  text is hashed or kept; `pairs.check_sets` raises on either held-out set,
   `calibrate_phrase.py` and `build_swaps.py` refuse a held-out row, and
   `tests/test_grounding_fit_refuses_heldout.py` checks the refusals. That test imports and runs
   these dated scripts because `.claude/rules/label-work.md` requires every sampling or fit script to
@@ -55,16 +58,32 @@ Positives are populated values on the name fields: Hub ground truth, and silver 
 with an evidence span. Three kinds of negatives are built from each positive, each checked so its
 normalized value is not a phrase of the document (except role swaps, which are):
 
-- **near miss**: the true value with one word swapped for a word of another document's value;
-- **cross document**: the same field's value from another document of the class;
+- **near miss**: the true value with one word swapped for a different word of another document's
+  value, never giving back the true value;
+- **cross document**: the same field's value from another document of the class.
+
+Donor values for both come from documents of the positive's own split, so a reporting split never
+feeds the calibration fit;
 - **role swap** (`build_swaps.py`): another name field's value from the same document, such as the
   insured party given as the insurer.
 
 ## Result
 
+**Re-run before the owner confirms 0.94.** `phrase_calibration.json` predates the PR #113 bot-review
+fixes to these scripts: the fit then compared rounded candidates (4 places) and rounded precision
+(3 places), a near miss could give back the true value (labelled not grounded), and a combined
+`--sets` run mixed donors across splits. The documented commands ran one split per invocation, so
+the last did not apply; the first two may have moved the fitted value and its rates slightly. The
+fit needs the Hub download, so it was not re-run here: the numbers below are as recorded, and the
+cut-off stays provisional (`config/thresholds.yaml`) until the commands above are re-run with these
+scripts.
+
 The cut-off is the lowest `phrase_support` value whose precision on calibration ground truth
 (role swaps left out) reaches 98%: **0.9398**, set as 0.94 in the profile; the rows below are
-measured at 0.9398, as `phrase_calibration.json` records them. Per set, tier and field, recall and
+measured at 0.9398, as `phrase_calibration.json` records them. 0.94 is kept as the owner-facing
+number: a pair scoring in [0.9398, 0.94) passes the fit and fails the deployed audit. Whether any
+pair lies there needs the pair files, which stay outside the repository; the re-run above reports
+its rows at the deployed value and settles it. Per set, tier and field, recall and
 the share of each negative kind accepted, from that file:
 
 | Set and tier | Rule | Pairs | True | Kept | Near miss accepted | Cross doc accepted | Role swap accepted |
@@ -93,3 +112,11 @@ Read with care:
   a check against the value's own cited span catches them; the Dojo's predictions carry no spans
   yet, so that half of the ruling is a follow-up.
 - Precision depends on the 1:2 mix of synthetic negatives; the accepted shares do not.
+- **Known limitation: a swapped short word in a long name.** The ratio counts characters, so on a
+  long name a two-letter swap barely moves it: "First National Bank of the West Coast Region"
+  against a document holding "... Bank in the West Coast Region" scores 0.955 and is grounded at
+  0.94 (probe with `phrase_support` and the profile's limits, PR #113 bot review). Shorter names
+  stay below the cut-off ("University of Chicago" against "University in Chicago": 0.905). The near
+  misses above swap a donor word of three letters or more, so they do not measure this case; no
+  re-fit was made for it. A rule that also requires every word of the value, short ones included,
+  to be in the matched run would catch it, and needs its own fit.
