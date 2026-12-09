@@ -51,10 +51,7 @@ with GitHub's open list.
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| #121 | `claude/maud-cuad-t1-transformed` (base `develop`; this page's own edit, so no head) | MAUD and CUAD plan Task 1 (tracker #21): the `transformed_exact` (ground truth) and `transformed_heuristic` (silver) status words, their ranks and the `transformed` layer reader in every copy, ADR-0017, the regenerated profile, the 2026-12-08 reports and 62 re-versioned lineages | The bots and the merge into `develop` |
-| #120 | `claude/dojo-suite-review-2026-12-08` (base `develop`; this page's own edit, so no head) | The Dojo test-suite review of 2026-12-08: CPU-time work budgets, four mutation gaps closed, two folds, the log entry in `docs/test-suite-log.md` | The bots and the merge into `develop` |
-| #119 | `claude/dojo-d5-serving-cost` (base `develop`) | Dojo D5 part 1 (#49, tracker #52): the run layer, `score_run_layer` with one reader of model calls for every launch path, and the token price sheet in `config/prices/` | The one review and the owner's merge go-ahead |
-| #117 | `claude/vigilant-pascal-0ls6pq` (base `develop`; this page's own edit, so no head) | The v0.1.0 release records: wiki ingest at `47e5f17`, this page, the project memory, the release plan's outcome, and the documentation gaps the release's combined review found | The one review and the owner's merge go-ahead |
+| #122 | `claude/engine-e2-policy-compiler` (base `develop`; this page's own edit, so no head) | Engine step E2 (engine plan, section 3): the policy schema `mailroom.policy/v1`, the compiler, the condition evaluator, the toggle registry (`config/policies/toggles.yaml`, G5 to G7), `mailroom-engine graph` and `check`, and the `legacy` skeleton (`config/policies/legacy.yaml`) held equal to a capture of the vendored route table (pin provisional, open question 1) | The bots and the merge into `develop` |
 | #113 | `claude/project-thread-vw00az` (`dcff062`, draft, base `main`) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07) | Its owner thread; retarget to `develop` (feature PRs no longer merge into `main`) |
 | #101 | `claude/gold-gate-cells-sampler-packet` (`c0612e9`) | Dojo: prepare gold gate rounds (cells, the audit sample, the blind packet) | The owner's three sampler decisions and merge go-ahead |
 | #82 | `cursor/review-feedback-nits-f3a6` (`9dd545b`) | Governance: refuse an exact repeat in the review-feedback log | Its own description recommends closing it: `main` already holds the newer text; conflicts in 7 files |
@@ -97,7 +94,9 @@ the docs-sync skill, and the config page for `config/docs-sync/` (`cfg-docs-sync
 generator makes one per config folder).
 
 - **#17:** one new source page for the gateway design.
-- **`claude/maud-cuad-t1-transformed` (once it has a pull request and merges):** a new source
+- **Engine E2** (once pushed and merged): a config page for `config/policies/` at the next
+  ingest; the engine package page picks up its new modules.
+- **#121 (merged into `develop` as `882d85c`):** a new source
   page for ADR-0017; [[syn-core-extraction-schemas]] names the new lineage versions and the
   2026-12-08 evidence report.
 - **D5 part 1 (`claude/dojo-d5-serving-cost`):** the new config folder `config/prices/` gets a

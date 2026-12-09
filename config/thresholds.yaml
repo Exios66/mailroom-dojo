@@ -130,6 +130,14 @@ policy:
   intake_cross_check.min_confidence:
     {value: 0.0, provisional: true, reason: "0 flags every disagreement; the class mass of a subclass model is a ranking threshold, not a calibrated probability; set after the dev check on real sorter answers", source: config/intake-classifier.yaml, key: check.min_confidence}
 
+  # The engine's toggle ratchet (engine plan, guardrail G7): live experimental toggles at most, in
+  # all and on one node. Raising either above the plan's start needs an owner-approved ADR named
+  # in the toggle registry (caps_adr).
+  engine.toggles.max_experimental:
+    {value: 6, provisional: true, reason: "the plan's proposed start (engine plan, open question 8, pending the owner)", source: config/policies/toggles.yaml, key: max_experimental}
+  engine.toggles.max_per_node:
+    {value: 3, provisional: true, reason: "the plan's proposed start (engine plan, open question 8, pending the owner)", source: config/policies/toggles.yaml, key: max_per_node}
+
   # Core extraction: the evidence rules (core extraction schema design, section 2, as scaled by
   # the owner's rulings of 2026-12-03). They live in the evidence rules file; ids follow its keys,
   # with `rules.` dropped.
