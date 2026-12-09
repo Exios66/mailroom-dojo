@@ -1374,7 +1374,8 @@ def test_a_replaced_profile_gets_the_hash_of_its_own_rules(mailroom_profile):
 
 def test_the_audit_phrase_rule_is_hashed_only_when_used(mailroom_profile):
     """The phrase rule's keys enter the content hash only when phrase_fields is set, so a profile that does
-    not use the rule keeps the hash it had before the rule existed; changing the cut-off changes the hash."""
+    not use the rule keeps the hash it had before the rule existed; changing the cut-off, a limit or the set
+    of phrase fields changes the hash, and reordering the fields does not (PR #113 final review, F2)."""
     unused = mailroom_profile_mapping()
     unused["audit"] = {"enabled": True, "token_coverage": 0.7}
     explicit_off = mailroom_profile_mapping()
@@ -1397,6 +1398,13 @@ def test_the_audit_phrase_rule_is_hashed_only_when_used(mailroom_profile):
         changed = mailroom_profile_mapping()
         changed["audit"][key] = value
         assert load_scoring_profile(changed).content_hash != mailroom_profile.content_hash, key
+    fewer = mailroom_profile_mapping()
+    fewer["audit"]["phrase_fields"] = sorted(fewer["audit"]["phrase_fields"])[1:]
+    assert load_scoring_profile(fewer).content_hash != mailroom_profile.content_hash
+    reordered = mailroom_profile_mapping()
+    reordered["audit"]["phrase_fields"] = sorted(reordered["audit"]["phrase_fields"], reverse=True)
+    assert reordered["audit"]["phrase_fields"] != mailroom_profile_mapping()["audit"]["phrase_fields"]
+    assert load_scoring_profile(reordered).content_hash == mailroom_profile.content_hash
 
 
 def test_the_phrase_rule_reads_its_search_limits_from_the_profile(mailroom_profile):
