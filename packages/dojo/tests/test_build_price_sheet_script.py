@@ -594,3 +594,28 @@ def test_a_catalog_nested_too_deeply_is_bad_input(tmp_path, capsys):
         err = capsys.readouterr().err
         assert "build_price_sheet: an input is nested too deeply or too large (RecursionError)" in err
     assert not list((tmp_path / "prices").iterdir())
+
+
+def test_a_free_base_rate_with_a_paid_cache_read_is_priced(tmp_path):
+    """Regression (PR #124 bot review): a model whose prompt and completion rates are 0 but whose
+    cached prompt tokens cost money was skipped as ``free``, so its cached calls got no estimate.
+    It is priced, with its cache rate; zero side rates leave it ``free``."""
+    catalog = {
+        "data": [
+            {
+                "id": "synthetic/free-but-cached",
+                "pricing": {"prompt": "0", "completion": "0", "input_cache_read": "0.0000005"},
+            },
+            {
+                "id": "synthetic/free-with-zero-cache",
+                "pricing": {"prompt": "0", "completion": "0", "input_cache_read": "0.0"},
+            },
+        ]
+    }
+    args = setup(tmp_path, ["synthetic/free-but-cached"], catalog, {"data": []})
+    assert script().main([*args, "--all"]) == 0
+    sheet = load_price_sheet(tmp_path / "prices" / "token-prices.v1.yaml")
+    assert [(t.input, t.output, t.cached_input) for t in sheet.models["synthetic/free-but-cached"]] == [
+        (0, 0, 0.5)
+    ]
+    assert dict(sheet.skipped) == {"synthetic/free-with-zero-cache": "free"}
