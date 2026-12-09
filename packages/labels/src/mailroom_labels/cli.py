@@ -1,6 +1,7 @@
 """The ``mailroom-labels`` command line.
 
-``verify``   load and check snapshots against a client profile; print every finding.
+``verify``   load and check snapshots against a client profile (and, with
+             ``--document-roles``, its document roles); print every finding.
              Exit 0 with no error, 1 with any error. Warnings fail it only with
              ``--strict``, and then only those its snapshot's known_warnings do not accept.
 ``coverage`` verify, then resolve and write the coverage report (JSON and Markdown).
@@ -48,6 +49,7 @@ import yaml
 
 from mailroom_labels.coverage import coverage as build_coverage
 from mailroom_labels.coverage import render_markdown
+from mailroom_labels.document_roles import NO_DOCUMENT_ROLES, DocumentRoles, load_document_roles
 from mailroom_labels.errors import ConfigError, LabelsError, ProfileError
 from mailroom_labels.evidence import render_evidence_markdown, report_json
 from mailroom_labels.evidence_rules import judged_evidence_from_files
@@ -79,6 +81,24 @@ app = typer.Typer(add_completion=False, no_args_is_help=True, help="Label snapsh
 
 SnapshotArgs = Annotated[list[Path], typer.Argument(help="Snapshot directories (each holds manifest.json).")]
 ProfileOpt = Annotated[Path, typer.Option("--profile", help="Client profile.yaml.")]
+RolesOpt = Annotated[
+    Path | None,
+    typer.Option(
+        "--document-roles",
+        help="The client's document-roles.yaml (ADR-0027). Without it, any document with a group role "
+        "is an unknown_group_role error.",
+    ),
+]
+
+
+def _roles(path: Path | None) -> DocumentRoles:
+    if path is None:
+        return NO_DOCUMENT_ROLES
+    try:
+        return load_document_roles(path)
+    except ConfigError as exc:
+        typer.echo(f"document roles error: {exc}", err=True)
+        raise typer.Exit(2) from exc
 
 
 def _profile(path: Path) -> ClientProfile:
@@ -101,6 +121,7 @@ def _print_report(report: QualityReport) -> None:
 def verify(
     snapshots: SnapshotArgs,
     profile: ProfileOpt,
+    document_roles: RolesOpt = None,
     strict: Annotated[
         bool,
         typer.Option(
@@ -110,7 +131,7 @@ def verify(
 ) -> None:
     """Check snapshots; exit 1 on any error (and, with --strict, on any unknown warning)."""
     prof = _profile(profile)
-    report, _ = check_dirs(snapshots, prof)
+    report, _ = check_dirs(snapshots, prof, _roles(document_roles))
     _print_report(report)
     if strict and report.unknown_warnings:
         typer.echo(
@@ -125,10 +146,11 @@ def coverage(
     profile: ProfileOpt,
     json_out: Annotated[Path, typer.Option("--json-out", help="Where to write the JSON report.")],
     md_out: Annotated[Path, typer.Option("--md-out", help="Where to write the Markdown report.")],
+    document_roles: RolesOpt = None,
 ) -> None:
     """Verify, then write the coverage report; exit 1 (writing nothing) on any error."""
     prof = _profile(profile)
-    report, loaded = check_dirs(snapshots, prof)
+    report, loaded = check_dirs(snapshots, prof, _roles(document_roles))
     if not report.ok:
         _print_report(report)
         typer.echo("coverage not written: fix the errors first", err=True)

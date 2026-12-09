@@ -139,7 +139,9 @@ def write_dataset(
         rel = f"parquet/{config}/{split}/{split}-00000-of-00001.parquet"
         path = root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
-        pq.write_table(pa.Table.from_pylist(rows), path)
+        # from_pylist takes its columns from the first row: list every row's keys
+        columns = list(dict.fromkeys(key for row in rows for key in row))
+        pq.write_table(pa.Table.from_pydict({key: [row.get(key) for row in rows] for key in columns}), path)
         files[rel] = path.read_bytes()
     listed = {rel: sha(data) for rel, data in files.items()}
     if unlisted:
@@ -179,6 +181,28 @@ def hub_build(out: Path, data: Path, *, default: bool = True, **kw):
 
 def hub_rows(directory: Path) -> dict[str, dict]:
     return {r.data["document_id"]: r.data for r in load_snapshot(directory).rows()}
+
+
+def test_hub_import_keeps_the_routing_columns(tmp_path: Path) -> None:
+    """ADR-0027: the dataset's source corpus, group role and matter id are written to the Hub
+    snapshot as they are, an empty string as null, and a row without them reads as standalone."""
+    routed = {"source_corpus": "example/generator", "group_role": "police_report", "matter_id": "M-1"}
+    extra = [
+        {**gt_row("A1", "letter", "email", "train", {"sender": "Cy"}, {"sender": "populated"}), **routed},
+        {
+            **gt_row("A2", "letter", "email", "train", {"sender": "Di"}, {"sender": "populated"}),
+            **dict.fromkeys(routed, ""),
+        },
+    ]
+    texts = [{"filename": f"{d}.txt", "doc_text": f"text-{d}"} for d in ("A1", "A2")]
+    data = write_dataset(tmp_path / "data", extra=extra, extra_text=texts)
+    hub_build(tmp_path / "hub-x", data)
+    rows = hub_rows(tmp_path / "hub-x")
+    assert {key: rows["A1"][key] for key in routed} == routed
+    assert {key: rows["A2"][key] for key in routed} == dict.fromkeys(routed)
+    assert {key: rows["D1"][key] for key in routed} == dict.fromkeys(routed)
+    entry = corpus_index(read_layer(load_snapshot(tmp_path / "hub-x")).corpus)["A1"]
+    assert (entry.source_corpus, entry.group_role, entry.matter_id) == tuple(routed.values())
 
 
 def test_hub_mapping_reproduces_the_sandbox_rules(tmp_path: Path) -> None:
@@ -2016,3 +2040,29 @@ def test_a_decision_line_that_carries_a_gate_block_is_rejected(tmp_path: Path) -
     }
     with pytest.raises(ImportRefused):
         review(tmp_path, [gated], [])
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [("group_role", " police_report"), ("matter_id", "M-1 "), ("source_corpus", 7), ("subclass", " email")],
+    ids=["padded_role", "padded_matter", "number_corpus", "padded_subclass"],
+)
+def test_hub_row_whose_name_the_reader_refuses_refuses_the_import(
+    tmp_path: Path, key: str, value: Any
+) -> None:
+    """A routing key, subclass or other name the Hub reader would refuse (a number, a padded
+    string) is never written: otherwise the import succeeds and the label-set gate fails later
+    on the written row. It is listed in ``unparseable_gt_fields`` and the import refused."""
+    raw_key = "expected_subclass" if key == "subclass" else key
+    bad = {
+        **gt_row("D9", "letter", "email", "train", {"sender": "Zed"}, {"sender": "populated"}),
+        raw_key: value,
+    }
+    data = write_dataset(tmp_path / "data", extra=[bad])
+    with pytest.raises(ImportRefused, match="unparseable_gt_fields 1"):
+        hub_build(tmp_path / "hub-x", data)
+    manifest = hub_build(tmp_path / "hub-x", data, allow_rejected=True)
+    assert manifest.source["unparseable_gt_fields"] == [
+        {"document_id": "D9", "reason": f"{key} must be a name or null"}
+    ]
+    assert "D9" not in hub_rows(tmp_path / "hub-x")

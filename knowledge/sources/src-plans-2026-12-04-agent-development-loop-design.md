@@ -15,7 +15,7 @@ repo_path: docs/plans/2026-12-04-agent-development-loop-design.md
 
 # The agent development loop: plan, build, review, learn
 
-Repository path: `docs/plans/2026-12-04-agent-development-loop-design.md` (at `e58e3018`).
+Repository path: `docs/plans/2026-12-04-agent-development-loop-design.md` (at `47e5f17e`).
 
 Status line: draft; all five decisions (D1 to D5, section 12) decided by the owner on 2026-12-05**,
 
@@ -28,6 +28,7 @@ First paragraph: **Decision records:** none yet. ADR-0022 records D1 and D2 (the
 - [[req-r3]] (requirement reference)
 - [[req-r8]] (requirement reference)
 - [[src-adr-0021-development-staging-main-promotion]] (mentions ADR-0021)
+- [[src-adr-0023-review-feedback-drives-bot-rules-and-project-memory]] (mentions ADR-0023)
 - [[src-agents]] (backticked repo path)
 - [[src-claude]] (backticked repo path)
 - [[src-claude-agents-adversarial-reviewer]] (backticked repo path)
@@ -39,6 +40,7 @@ First paragraph: **Decision records:** none yet. ADR-0022 records D1 and D2 (the
 - [[src-claude-rules-parallel-work]] (backticked repo path)
 - [[src-claude-rules-pr-flow]] (backticked repo path)
 - [[src-claude-rules-promotion-flow]] (backticked repo path)
+- [[src-claude-rules-review-feedback]] (backticked repo path)
 - [[src-claude-rules-roadmap-trackers]] (backticked repo path)
 - [[src-github-pull-request-template]] (backticked repo path)
 - [[src-github-pull-request-template-docs]] (backticked repo path)

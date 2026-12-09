@@ -20,7 +20,7 @@ relations:
 
 # mailroom-record
 
-Repository path: `packages/record/README.md` (at `e58e3018`).
+Repository path: `packages/record/README.md` (at `47e5f17e`).
 
 First paragraph: The `mailroom_record` package: one append-only, hash-chained run record with a content-addressed blob store and a rebuildable index. It imports nothing from the other workspace packages.
 

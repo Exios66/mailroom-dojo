@@ -2,7 +2,7 @@
 title: 'Plan: merger and contract schemas built from MAUD and CUAD'
 type: source
 created: '2026-12-04'
-updated: '2026-12-05'
+updated: '2026-12-06'
 status: draft
 author: llm
 generated: true
@@ -15,7 +15,7 @@ repo_path: docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan
 
 # Plan: merger and contract schemas built from MAUD and CUAD
 
-Repository path: `docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan.md` (at `e58e3018`).
+Repository path: `docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan.md` (at `47e5f17e`).
 
 First paragraph: **Decision records:** ADR-0010 (this plan's family layer extends it for contract and merger), ADR-0011. ADR-0017 (the transform layer) is pending: Task 1 writes it.
 
@@ -31,6 +31,7 @@ First paragraph: **Decision records:** ADR-0010 (this plan's family layer extend
 - [[src-adr-0011-label-tiers-gold-ground-truth-silver]] (markdown link, mentions ADR-0011)
 - [[src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts]] (mentions ADR-0018)
 - [[src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback]] (mentions ADR-0019)
+- [[src-adr-0026-label-tier-is-a-key-of-each-result]] (markdown link, mentions ADR-0026)
 - [[src-adr-readme]] (backticked repo path)
 - [[src-claude-rules-label-work]] (backticked repo path)
 - [[src-claude-rules-parallel-work]] (backticked repo path)

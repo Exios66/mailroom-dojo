@@ -2,7 +2,7 @@
 title: Seal
 type: concept
 created: '2026-11-18'
-updated: '2026-12-04'
+updated: '2026-12-07'
 status: draft
 author: llm
 generated: true

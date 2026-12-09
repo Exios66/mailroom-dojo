@@ -1,0 +1,63 @@
+# The `legacy` policy, step E2 skeleton: the topology only (engine plan, section 3).
+#
+# Its nodes, entry route, conditional routes and plain edges equal the vendored llm-mailroom
+# route table (ROUTE_SPECS and PLAIN_EDGES at vendored commit 8cebcd86, captured from sandbox
+# efb11c5 in packages/engine/tests/fixtures/vendored_route_topology.json); the test
+# packages/engine/tests/test_legacy_topology.py holds them equal. The pin is provisional until
+# the owner answers the engine plan's open question 1.
+#
+# A skeleton carries no rules, defaults, budgets or toggles and cannot route a document. Step
+# E7 writes the routing-family rows as ordered rules and makes it runnable. The vendored router
+# value `failed` of `human_review` maps to END here: a policy names targets, not router values.
+schema: mailroom.policy/v1
+name: legacy
+lineage: legacy
+status: skeleton
+description: >-
+  The vendored llm-mailroom graph plus the hotfixes that are on by default (engine plan, "What
+  legacy means"). Skeleton: the route table only, compared with the vendored declaration.
+review_node: human_review
+nodes:
+  - intake
+  - classify
+  - retry_classify
+  - review_classify
+  - classification_arbiter
+  - extract
+  - retry_extract
+  - judge_verify
+  - arbiter
+  - boss_escalation
+  - human_review
+  - compile_report
+  - catalog_write
+  - archive
+entry:
+  to: [intake, extract, compile_report]
+routes:
+  classify:
+    to: [classify, retry_classify, review_classify, extract, human_review]
+  retry_classify:
+    to: [retry_classify, review_classify, extract, human_review]
+  review_classify:
+    to: [review_classify, extract, classification_arbiter, human_review]
+  classification_arbiter:
+    to: [extract, human_review]
+  extract:
+    to: [extract, retry_extract, compile_report, judge_verify, human_review, boss_escalation]
+  retry_extract:
+    to: [retry_extract, compile_report, judge_verify, human_review, boss_escalation]
+  judge_verify:
+    to: [judge_verify, compile_report, arbiter, human_review]
+  arbiter:
+    to: [arbiter, compile_report, retry_extract, human_review]
+  boss_escalation:
+    to: [boss_escalation, compile_report, human_review]
+  human_review:
+    to: [extract, compile_report, END]
+  compile_report:
+    to: [catalog_write, human_review]
+edges:
+  intake: classify
+  catalog_write: archive
+  archive: END

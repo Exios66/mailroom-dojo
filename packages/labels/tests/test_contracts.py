@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[3]
 CLIENT = ROOT / "config/clients/mailroom-dataset"
 CONTRACTS_FILE = CLIENT / "extraction-schema/contracts.yaml"
 RULES_FILE = CLIENT / "extraction-schema/evidence-rules.yaml"
-REPORT_JSON = ROOT / "docs/reports/labels/field-evidence-2026-12-05.json"
+REPORT_JSON = ROOT / "docs/reports/labels/field-evidence-2026-12-08.json"
 
 #: The fields the approved designs propose for each class core, and the add-on candidates they
 #: name (core extraction schema design, section 3; gold gate design, section 6), less

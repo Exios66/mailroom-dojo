@@ -49,6 +49,7 @@ from typing import Any
 
 import yaml
 
+from mailroom_labels.document_roles import NO_DOCUMENT_ROLES, DocumentRoles
 from mailroom_labels.errors import ConfigError, LabelsError, ManifestMismatch
 from mailroom_labels.findings import finding
 from mailroom_labels.layers import corpus_index, read_layers
@@ -71,8 +72,9 @@ __all__ = [
 
 LABEL_SETS_SCHEMA = "mailroom-labels/label-sets/v1"
 #: Layers a named set may hold at most one snapshot of: two overlay imports of one layer would
-#: label the same (document, field) twice at the same rank.
-SINGLE_SNAPSHOT_KINDS: tuple[str, ...] = ("hub", "interim", "near_gold", "subclass_correction")
+#: label the same (document, field) twice at the same rank. Two ``transformed`` snapshots would
+#: be two transform versions of one Hub snapshot (ADR-0017).
+SINGLE_SNAPSHOT_KINDS: tuple[str, ...] = ("hub", "interim", "near_gold", "transformed", "subclass_correction")
 
 
 class QualityGateFailed(LabelsError):
@@ -175,7 +177,11 @@ class LabelSet:
 
 
 def load_label_set(
-    directories: Iterable[Path | str], profile: ClientProfile, *, strict: bool = True
+    directories: Iterable[Path | str],
+    profile: ClientProfile,
+    *,
+    strict: bool = True,
+    roles: DocumentRoles = NO_DOCUMENT_ROLES,
 ) -> LabelSet:
     """Load, check and resolve snapshot directories; raise ``QualityGateFailed`` on any error.
     A snapshot that fails to load when the gate runs is a finding in ``exc.report`` (the
@@ -183,8 +189,9 @@ def load_label_set(
     raises ``QualityGateFailed`` with the ``ManifestMismatch`` as its ``__cause__``. With
     ``strict`` (the default, what ``mailroom-labels verify --strict`` checks) a warning that
     the snapshot raising it does not list in its ``known_warnings`` fails the gate too;
-    ``strict=False`` is for inspection, never for scoring."""
-    report, loaded = check_dirs(list(directories), profile)
+    ``strict=False`` is for inspection, never for scoring. ``roles`` are the client's document
+    roles (ADR-0027); without them a set holding any document with a role fails the gate."""
+    report, loaded = check_dirs(list(directories), profile, roles)
     if verify(report, strict=strict) != 0:
         raise QualityGateFailed(report, strict=strict)
     try:

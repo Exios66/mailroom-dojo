@@ -15,7 +15,7 @@ repo_path: docs/handoff/2026-12-04-field-contracts.md
 
 # Hand-off: field contracts (gold gate plan step G5, part one)
 
-Repository path: `docs/handoff/2026-12-04-field-contracts.md` (at `e58e3018`).
+Repository path: `docs/handoff/2026-12-04-field-contracts.md` (at `47e5f17e`).
 
 First paragraph: Plan: `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-plan.md`, step G5. This part writes the field contracts and their loader. The generated labeler and reviewer prompts (the rest of G5) wait for G2's effective schemas.
 

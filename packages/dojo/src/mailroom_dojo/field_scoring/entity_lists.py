@@ -240,7 +240,12 @@ def score_entity_list(
 
     ``registry`` defaults to the profile's (built-ins plus its plug-ins). An
     unregistered element type raises :class:`UnknownFieldTypeError` unless
-    ``unknown_type_as`` names a type to score it as.
+    ``unknown_type_as`` names a type to score it as. When the element scorer cannot read an
+    expected item it compares, :class:`~.scorer_registry.UnscorableExpected` propagates: the
+    whole list is unscorable, never scored without that item (``score_extraction`` checks every
+    item first, so it holds whatever the prediction). A profile cannot type a list of a bundled
+    type that refuses (the loader refuses ``entity_list:<type>`` for the ``SCALAR_ONLY_TYPES``); a
+    code-supplied plug-in can refuse a label, and a list of it is then unscorable as a whole.
     """
     if matcher not in ("hungarian", "greedy"):
         raise ValueError(f"matcher must be 'hungarian' or 'greedy', got {matcher!r}")

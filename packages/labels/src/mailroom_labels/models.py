@@ -4,17 +4,20 @@ Vocabulary used everywhere in this package:
 
 - A **layer** is one kind of label source: ``hub`` (the dataset's own labels and corpus
   index), ``interim`` (gate-backed fills and corrections), ``near_gold`` (Claude two-pass or
-  Opus-reviewed labels), ``review`` (review-desk, audit and gate-round decisions) and
-  ``staged`` (a staged overlay cut, such as the sandbox's rc.19, imported whole).
+  Opus-reviewed labels), ``review`` (review-desk, audit and gate-round decisions),
+  ``staged`` (a staged overlay cut, such as the sandbox's rc.19, imported whole) and
+  ``transformed`` (labels a versioned transform derives from an expert label set the Hub
+  publishes, such as MAUD answers and CUAD annotations; ADR-0017).
 - A **rank** names what a label is within its layer, because precedence is finer than the
   layer: an interim ``correction`` outranks the Hub while an interim ``gap_fill`` does not.
   ``RANKS`` lists them; the client profile orders them (highest first).
 - A **status word** is what a resolved label tells a scorer about its trust: ``hub``,
-  ``interim``, ``near_gold``, ``gold`` or ``staged``.
+  ``interim``, ``near_gold``, ``gold``, ``staged``, ``transformed_exact`` (a transform rule
+  that needs no judgement) or ``transformed_heuristic`` (a parser's guess).
 - A **tier** groups status words (ADR-0011): ``gold`` (passed a signed gold gate round),
-  ``ground_truth`` (the published Hub value) and ``silver`` (everything else). The client
-  profile's ``tiers`` maps every status word to exactly one tier. "silver" is a tier, never a
-  status word.
+  ``ground_truth`` (the published Hub value or an exact transformed label, ADR-0017) and
+  ``silver`` (everything else). The client profile's ``tiers`` maps every status word to
+  exactly one tier. "silver" is a tier, never a status word.
 
 No class or field name appears here (R4): classes and fields are open strings that the
 client profile defines.
@@ -51,14 +54,18 @@ __all__ = [
     "SubclassCorrection",
 ]
 
-Layer = Literal["hub", "interim", "near_gold", "review", "staged"]
+Layer = Literal["hub", "interim", "near_gold", "review", "staged", "transformed"]
 LAYERS: tuple[str, ...] = Layer.__args__  # type: ignore[attr-defined]
 #: Every snapshot kind: the label layers, and ``subclass_correction`` (reviewed subclass
 #: decisions, which yield no label).
-SnapshotKind = Literal["hub", "interim", "near_gold", "review", "staged", "subclass_correction"]
+SnapshotKind = Literal[
+    "hub", "interim", "near_gold", "review", "staged", "transformed", "subclass_correction"
+]
 SNAPSHOT_KINDS: tuple[str, ...] = SnapshotKind.__args__  # type: ignore[attr-defined]
 
-StatusWord = Literal["hub", "interim", "near_gold", "gold", "staged"]
+StatusWord = Literal[
+    "hub", "interim", "near_gold", "gold", "staged", "transformed_exact", "transformed_heuristic"
+]
 STATUS_WORDS: tuple[str, ...] = StatusWord.__args__  # type: ignore[attr-defined]
 
 Tier = Literal["gold", "ground_truth", "silver"]
@@ -95,10 +102,15 @@ SNAPSHOT_ID_PATTERN = r"^[a-z0-9][a-z0-9._-]*$"
 #: ``not_applicable``, because the sandbox lets interim ``gap_fill`` / ``derived`` replace a
 #: Hub absence (``interim_labels.apply_overlay`` skips only a populated Hub field) while a
 #: near_gold label never does (``gold_labels.apply_near_gold``). ``staged`` is a staged overlay
-#: cut's value (ADR-0011): one rank, just above ``hub``.
+#: cut's value (ADR-0011): one rank, just above ``hub``. A ``transformed`` label has two ranks
+#: (ADR-0017): ``transformed:exact`` (status ``transformed_exact``, tier ground truth), just above
+#: ``staged``, and ``transformed:heuristic`` (``transformed_heuristic``, silver), last until the
+#: rank evaluation and the owner move it. An exact absence keeps the exact rank: a CUAD absence is
+#: an exhaustive expert annotation, unlike a Hub absence.
 RANK_STATUS: dict[str, str] = {
     "review:gold": "gold",
     "interim:correction": "interim",
+    "transformed:exact": "transformed_exact",
     "staged": "staged",
     "hub": "hub",
     "review:near_gold": "near_gold",
@@ -106,6 +118,7 @@ RANK_STATUS: dict[str, str] = {
     "interim:derived": "interim",
     "hub:absent": "hub",
     "near_gold": "near_gold",
+    "transformed:heuristic": "transformed_heuristic",
 }
 RANKS: tuple[str, ...] = tuple(RANK_STATUS)
 
@@ -181,6 +194,13 @@ class CorpusEntry(BaseModel):
 
     ``text_verified`` is False when the importer found that the Hub text does not hash to
     ``content_sha256`` (recorded once at import time; never re-fetched by tests).
+
+    ``source_corpus``, ``group_role`` and ``matter_id`` are the dataset's routing columns
+    (ADR-0027): the corpus the document comes from, its place in a claim file or package and
+    the matter that file belongs to. ``None`` means the dataset did not say (every v1 Hub
+    snapshot): a standalone document, which is read as speaking for its whole matter. Their
+    values are the dataset's own tokens; which roles are attachments or packages is client
+    configuration, never named here.
     """
 
     model_config = _FROZEN
@@ -191,6 +211,9 @@ class CorpusEntry(BaseModel):
     split: str | None = None
     content_sha256: str | None = None
     text_verified: bool = True
+    source_corpus: str | None = None
+    group_role: str | None = None
+    matter_id: str | None = None
 
 
 class SubclassCorrection(BaseModel):

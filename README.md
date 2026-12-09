@@ -9,7 +9,7 @@ schemas, prompts, thresholds, labels) in files rather than in code.
 The Dojo is the only place a run is scored. It reads a record and the committed labels and
 returns field scores, comparisons and fitted cutoffs. It never calls a model. Pipeline runs
 will be written by the engine and the launcher; the desk already appends review events to
-the record. The engine is in the tree and is still a scaffold. The launcher is not built
+the record. The engine compiles its policy files (step E2) and runs no document yet. The launcher is not built
 yet; [ADR-0025](docs/adr/0025-one-command-surface-for-the-launcher-cli-tui-and-agents.md)
 says its CLI, TUI and agent surface will be one `mailroom` command.
 
@@ -52,6 +52,17 @@ What you can actually do with the tree on `main`:
   only) and writes `config/thresholds-fitted.yaml` with the hash of every input. That
   fitted file is not in the tree until a fit is run. `mailroom-dojo fit --check` names a
   stale input and does not refit.
+- **Score a whole run.** `mailroom_dojo.runs.score_run` reads one sealed run from the record,
+  verifies it first, applies the stage-contract gate, scores each document on its effective
+  schema and returns a frozen scorecard whose rows are keyed by label slice (trusted: gold and
+  ground truth; silver), never pooled. It is a Python API; there is no command for it yet.
+- **Sort the intake offline.** `mailroom-dojo intake-classifier train|diagnose|disagree` trains
+  the offline intake classifier (training reads `pool` and `calibration`, the checks `dev`
+  only), scores it on one split and flags where it disagrees with a sorter run. It is a second
+  opinion beside the sorter, never a prompt input, and makes no model call.
+- **Check document roles.** `mailroom-labels verify --document-roles` and `coverage
+  --document-roles` read a client's `document-roles.yaml`: what each `group_role` token means
+  (claim-level, attachment or package; ADR-0027).
 - **Review a case in Python.** `mailroom_desk` folds review events on the record into a
   queue: enqueue, claim, resolve, and a case view. The human-review node and the desk CLI
   are not built yet.
@@ -104,8 +115,8 @@ Each package README has its own install line and, for most packages, a test comm
 | `record` | `mailroom_record` | The run record, blob store, verify, replay, pack | [`packages/record/README.md`](packages/record/README.md) |
 | `labels` | `mailroom_labels` | Snapshots, precedence, the quality gate, schema lineages, prompt generation | [`packages/labels/README.md`](packages/labels/README.md) |
 | `desk` | `mailroom_desk` | The review queue as a fold over record events. API only, so far | [`packages/desk/README.md`](packages/desk/README.md) |
-| `dojo` | `mailroom_dojo` | Field scoring, classification metrics, the threshold fit and the judge band | [`packages/dojo/README.md`](packages/dojo/README.md) |
-| `engine` | `mailroom_engine` | Installed and boundary-tested. Step E1, the scaffold: no compiler and no public names yet | [`packages/engine/README.md`](packages/engine/README.md) |
+| `dojo` | `mailroom_dojo` | Field scoring, classification metrics, the threshold fit and the judge band, whole-run scoring from the record (`score_run`), and the offline intake classifier | [`packages/dojo/README.md`](packages/dojo/README.md) |
+| `engine` | `mailroom_engine` | Step E2: the policy schema and compiler, the condition evaluator, the toggle registry and `mailroom-engine graph`; no nodes yet | [`packages/engine/README.md`](packages/engine/README.md) |
 
 `launcher` is project 6 and has no folder yet. When it arrives it is the only package
 allowed to import all of the others.
@@ -129,6 +140,7 @@ allowed to import all of the others.
 | `make no-patch-layer` | No runtime monkeypatching and no hotfix or patch modules in any package's `src/` (ADR-0014); in CI, the `test` job runs the same scan through `tests/test_no_patch_layer.py` |
 | `make layout` | This README's layout map against the real folders |
 | `make release-check` | The changes since the last release tag, the suggested next version once a threshold in `config/release/policy.json` is met, and any squash-merged PR `CHANGELOG.md` misses; merge commits (promotions, back-merges) are not counted or checked, since the squash commits they carry are (ADR-0024) |
+| `make docs-sync` | The wiki's last ingest and work-in-progress rows against `main`, `CHANGELOG.md`'s coverage, sections and links, and every fact in `config/docs-sync/claims.json` against its source; `DOCS_SYNC_ARGS=--fix` applies the mechanical fixes, `--github` also checks the open PRs. The procedure is the `docs-sync` skill (`.claude/skills/docs-sync/SKILL.md`) |
 | `make session-links` | No session links in tracked files or in commit messages since `origin/main` |
 | `make hooks` | Install the pre-commit and commit-msg hooks (ruff, codespell, file hygiene, no session links) |
 | `make wiki` | Regenerate the knowledge wiki from `origin/main` as fetched (`git fetch origin main` first; `WIKI_REF=` for another ref), lint it and rebuild its graph |
@@ -171,23 +183,25 @@ mailroom-dojo/
 │   ├── labels/                mailroom_labels: snapshots, schema lineages, generated prompts (project 2)
 │   ├── desk/                  mailroom_desk: review queue on the record; API only so far (project 7)
 │   ├── dojo/                  mailroom_dojo: scoring, the threshold fit, the judge band (project 3)
-│   ├── engine/                mailroom_engine: E1 scaffold; the policy compiler is later (project 5)
+│   ├── engine/                mailroom_engine: the policy schema, compiler and mailroom-engine graph (E2); nodes later (project 5)
 │   └── launcher/              mailroom_launcher: one mailroom command, backends, TUI (project 6)
 │       (each package: pyproject.toml, README.md, src/<module>/, tests/, scripts/)
 ├── config/                    tuning, versioned and hashed into each run (from project 2 on)
 │   ├── clients/<client>/      one client's classes, schemas, scoring profile and label sets
-│   │   └── mailroom-dataset/  profile.yaml, scoring.yaml, label-sets.yaml, label-eda.yaml, known-warnings.yaml, hub-revisions.yaml, overlay-import.yaml, profile-extensions.yaml
+│   │   └── mailroom-dataset/  profile.yaml, scoring.yaml, label-sets.yaml, label-eda.yaml, known-warnings.yaml, hub-revisions.yaml, overlay-import.yaml, profile-extensions.yaml, document-roles.yaml
 │   │       ├── extraction-schema/  evidence rules, field contracts, selection, derivation rules, subclass names, the admission log
 │   │       │   └── <class>/        core.vN.yaml, families/<family>.vN.yaml, <subclass>.vN.yaml, written by derive_schemas.py
 │   │       └── splits/        one folder per split (runbook-v2/ holds the assignments)
 │   ├── intake-classifier.yaml the offline intake classifier's settings and the cross-check's floor (issue #79)
+│   ├── docs-sync/             claims.json: facts more than one file states, each with its source (scripts/docs_sync.py)
+│   ├── backends/              one profile per launch path (OpenRouter, the default; Modal with vLLM; Compose; local) and default.yaml
 │   ├── contracts/stages/<lineage>/  what each pipeline stage must hand on (legacy/ for runs imported from the old stack)
 │   ├── release/               policy.json: when a release is suggested and which commit types bump what (ADR-0024)
 │   ├── review/                review-desk rules (default.yaml) and the reviewer roster (reviewers.yaml)
 │   ├── thresholds.yaml        every decision number, with its reason and where it lives
 │   ├── thresholds-fitted.yaml cutoffs written by mailroom-dojo fit; not in the tree until a fit is run
-│   ├── policies/              one routing policy per file; the folder is not created yet (project 5)
-│   ├── prices/                the price sheet the cost layers and the spend gate will read (project 3)
+│   ├── policies/              one routing policy per file (legacy.yaml, an E2 skeleton) and toggles.yaml, the toggle registry
+│   ├── prices/                token price sheets the Dojo's run layer reads (token-prices.vN.yaml) and the evaluated-model roster; the spend gate later
 │   └── prompts/<prompt_set>/  prompt sets. core_v1/ is generated from the schemas and contracts
 ├── labels/                    committed snapshots, one folder each, with a manifest (project 2)
 ├── docs/
@@ -205,8 +219,8 @@ mailroom-dojo/
 │   ├── notebooks/             Jupyter notebooks over the committed data, committed without outputs (label-eda/)
 │   └── reports/               gate reports, written by scripts
 │       └── labels/            data-quality, coverage, field evidence, label EDA digest and cross-check reports
-├── scripts/                   workspace checks: boundaries, no patch layer, this map, session links, dictionaries, stage contracts, promotion path, release suggestion, the review-feedback log
-├── tests/                     workspace tests, including those checks, the wiki generator and the review-feedback log
+├── scripts/                   workspace checks: boundaries, no patch layer, this map, session links, dictionaries, stage contracts, promotion path, release suggestion, the review-feedback log, docs sync
+├── tests/                     workspace tests, including those checks, the wiki generator, the review-feedback log and docs sync
 ├── knowledge/                 the wiki and its graph (rules: knowledge/_meta/SCHEMA.md)
 │   ├── sources/               one generated page per committed Markdown document
 │   ├── entities/              generated pages for packages, config areas and snapshots
@@ -242,7 +256,7 @@ copy of one package inside another.
 | `labels` | `common`, `dictionaries`, `record` | |
 | `desk` | `common`, `dictionaries`, `record`, `labels` | |
 | `dojo` | `common`, `dictionaries`, `record`, `labels` | The Dojo never imports the engine or the desk. |
-| `engine` | `common`, `dictionaries`, `record` | It reads client profiles from `config/`. |
+| `engine` | `common`, `dictionaries`, `record` | It reads policies, the threshold registry and client profiles from `config/`. |
 | `launcher` | all of them | The only package that composes the others. |
 
 ## Commits

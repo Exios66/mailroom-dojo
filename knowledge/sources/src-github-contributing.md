@@ -2,7 +2,7 @@
 title: Contributing
 type: source
 created: '2026-11-18'
-updated: '2026-12-05'
+updated: '2026-12-06'
 status: draft
 author: llm
 generated: true
@@ -15,7 +15,7 @@ repo_path: .github/CONTRIBUTING.md
 
 # Contributing
 
-Repository path: `.github/CONTRIBUTING.md` (at `e58e3018`).
+Repository path: `.github/CONTRIBUTING.md` (at `47e5f17e`).
 
 First paragraph: This workspace replaces three older repositories with packages around one run record. `CLAUDE.md` is the short version of the rules, `AGENTS.md` the manual, and `.claude/rules/` the binding detail. This page is the pull request guidance.
 

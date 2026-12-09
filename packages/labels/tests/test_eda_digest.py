@@ -33,7 +33,7 @@ from mailroom_labels.evidence import report_json
 ROOT = Path(__file__).resolve().parents[3]
 PATHS = client_paths(ROOT)
 SUBCLASSES = schema_subclasses(PATHS)
-DATE = "2026-12-05"
+DATE = "2026-12-08"
 DIGEST_JSON = PATHS.reports / f"label-eda-{DATE}.json"
 DIGEST_MD = PATHS.reports / f"label-eda-{DATE}.md"
 

@@ -2,7 +2,7 @@
 title: config/clients/mailroom-dataset
 type: entity
 created: '2026-11-18'
-updated: '2026-12-05'
+updated: '2026-12-07'
 status: draft
 author: llm
 generated: true
@@ -14,9 +14,10 @@ lifecycle: built
 
 # config/clients/mailroom-dataset
 
-Repository path: `config/clients/mailroom-dataset/` at `e58e3018`.
+Repository path: `config/clients/mailroom-dataset/` at `47e5f17e`.
 
-Files (224):
+Files (225):
+- `config/clients/mailroom-dataset/document-roles.yaml`
 - `config/clients/mailroom-dataset/extraction-schema/admission-log.jsonl`
 - `config/clients/mailroom-dataset/extraction-schema/contract/affiliate.v1.yaml`
 - `config/clients/mailroom-dataset/extraction-schema/contract/affiliate.v2.yaml`
@@ -56,5 +57,4 @@ Files (224):
 - `config/clients/mailroom-dataset/extraction-schema/contract/ip.v3.yaml`
 - `config/clients/mailroom-dataset/extraction-schema/contract/joint_venture.v1.yaml`
 - `config/clients/mailroom-dataset/extraction-schema/contract/joint_venture.v2.yaml`
-- `config/clients/mailroom-dataset/extraction-schema/contract/joint_venture.v3.yaml`
 - ...

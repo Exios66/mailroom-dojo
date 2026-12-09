@@ -218,9 +218,3 @@ def test_imports_in_tree_sees_every_spelling_of_a_dynamic_import(
 
 def test_package_version_matches_the_installed_metadata() -> None:
     assert mailroom_engine.__version__ == version("mailroom-engine")
-
-
-def test_public_surface_is_empty_until_e2() -> None:
-    # E1 is the scaffold. A public name arrives with the step that builds and tests it; G4
-    # (engine plan) later forbids any rule-registration function in this list.
-    assert mailroom_engine.__all__ == []

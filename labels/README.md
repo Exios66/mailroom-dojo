@@ -27,15 +27,16 @@ snapshot stays committed, unchanged. The rest of this section describes the `202
 
 Use them together: `load_label_set` over the four directories of a set with
 `config/clients/mailroom-dataset/profile.yaml` resolves one label per document field by
-the profile's precedence (`review:gold`, `interim:correction`, `staged`, `hub`,
-`review:near_gold`, `interim:gap_fill`, `interim:derived`, `hub:absent`, `near_gold`; no
-`staged` snapshot is committed yet). A run records the set as `label_snapshot_ids()`
+the profile's precedence (`review:gold`, `interim:correction`, `transformed:exact`, `staged`,
+`hub`, `review:near_gold`, `interim:gap_fill`, `interim:derived`, `hub:absent`, `near_gold`,
+`transformed:heuristic`; no `staged` or `transformed` snapshot is committed yet). A run records the set as `label_snapshot_ids()`
 (`<snapshot_id>@<manifest_hash>` per snapshot).
 
 Every resolved label carries a tier (ADR-0011), from the profile's `tiers`: `gold` (status
 `gold`: a decision of a signed gold gate round, or one of the 8 earlier human desk decisions
 in the review snapshot the profile pins under `legacy_gold_reviews`),
-`ground_truth` (status `hub`) and `silver` (statuses `interim`, `near_gold` and `staged`).
+`ground_truth` (statuses `hub` and `transformed_exact`) and `silver` (statuses `interim`,
+`near_gold`, `staged` and `transformed_heuristic`; ADR-0017).
 Until gold gate step G6 adds signed round files, a review row's `gate` block (round id, basis,
 signer initials) is taken as written: nothing yet checks it against a signed round.
 Silver is a tier, not a status word, and stays scorable; the coverage report counts each

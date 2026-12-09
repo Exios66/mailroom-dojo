@@ -1,0 +1,22 @@
+# Document roles of the mailroom-dataset client (ADR-0027): what each `group_role` token of a
+# class means. Read by mailroom_labels.document_roles.load_document_roles and passed to the label
+# quality gate (`mailroom-labels verify --document-roles`). A document with no role (every Hub
+# claim and CMS record, and all but 23 Hub emails) is standalone and reads as claim_level, so no
+# claim is assumed to carry attachments. A role token not listed for its class is an
+# `unknown_group_role` error, and a label set that holds a package beside a document of the same
+# matter is a `package_beside_its_documents` error (packages are their own dataset revision).
+# Tokens: the ideal-claims-machine generator's roles (its handoff for this workspace, item 6),
+# and the one role the Hub itself publishes (23 correspondence rows at revisions ccd040f6 and
+# cb1e8c98, members of an email thread that share a matter_id).
+schema: mailroom-labels/document-roles/v1
+classes:
+  insurance_claim:
+    # Speaks for the whole claim: carries the class core.
+    claim_level: [claim_form, determination_letter, adjuster_report, reservation_of_rights]
+    # Values only what it prints; its absences are labelled, never guessed.
+    attachment: [cover_letter, police_report, medical_bill, repair_estimate, contractor_estimate, receipts]
+    # Several documents of one claim read as one input.
+    package: [claim_submission, claim_file]
+  correspondence:
+    # A message of an email thread: it speaks for itself, as a standalone message does.
+    claim_level: [correspondence]

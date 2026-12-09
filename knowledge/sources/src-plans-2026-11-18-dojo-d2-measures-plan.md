@@ -2,7 +2,7 @@
 title: 'Plan: Dojo D2, `Measure` and the metric table'
 type: source
 created: '2026-11-19'
-updated: '2026-12-05'
+updated: '2026-12-06'
 status: draft
 author: llm
 generated: true
@@ -20,9 +20,9 @@ relations:
 
 # Plan: Dojo D2, `Measure` and the metric table
 
-Repository path: `docs/plans/2026-11-18-dojo-d2-measures-plan.md` (at `e58e3018`).
+Repository path: `docs/plans/2026-11-18-dojo-d2-measures-plan.md` (at `47e5f17e`).
 
-First paragraph: **Decision records:** ADR-0011 (amends this plan), ADR-0012 (amends this plan).
+First paragraph: **Decision records:** ADR-0011 (amends this plan), ADR-0012 (amends this plan), ADR-0026 (amends this plan: the tier is a key of each result).
 
 ## Links (evidence in the repository)
 
@@ -30,6 +30,7 @@ First paragraph: **Decision records:** ADR-0011 (amends this plan), ADR-0012 (am
 - [[req-r2]] (requirement reference)
 - [[src-adr-0011-label-tiers-gold-ground-truth-silver]] (markdown link, mentions ADR-0011)
 - [[src-adr-0012-the-gold-gate-and-the-labeling-benchmark]] (markdown link, mentions ADR-0012)
+- [[src-adr-0026-label-tier-is-a-key-of-each-result]] (markdown link, mentions ADR-0026)
 - [[src-plans-2026-11-18-workspace-port-design]] (backticked repo path)
 - [[src-plans-2026-12-03-core-extraction-schema-design]] (backticked repo path)
 - [[src-plans-2026-12-03-core-extraction-schema-plan]] (backticked repo path)
