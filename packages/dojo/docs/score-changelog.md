@@ -1121,13 +1121,29 @@ below is a port from that description, not a checked parity. The rules that deci
   phrase. Field scores do not move.
 - Never looser than token coverage: a value with no content tokens (stopwords only, such as
   "of the") is not grounded, as under token coverage. A value of more than 32 tokens
-  (`PHRASE_MAX_TOKENS`) or 256 characters (`PHRASE_MAX_CHARS`) is grounded only as an exact
-  phrase, which bounds the work.
+  (`audit.phrase_max_tokens`) or 256 characters (`audit.phrase_max_chars`) is grounded only as an
+  exact phrase, which bounds the work.
+- **Every number of the rule is in the profile** (PR #113 bot review). The search limits were
+  constants in code: the token and character caps, the 64 runs compared
+  (`audit.phrase_candidates`) and the runs one token shorter or longer than the value
+  (`audit.phrase_run_slack`: 1). They are audit keys now, at the values the code held, so no
+  score moves; each enters the content hash, and each is registered as provisional in
+  `config/thresholds.yaml`. The cut-off lost its code default of 1.0: a profile naming
+  `phrase_fields` must set `phrase_cutoff` and every limit, or it is refused. A field only a row
+  variant adds may now be named in `phrase_fields` (it was refused as undeclared), and a field a
+  variant overrides to a date is refused like any date field.
+- **Known limitation.** The ratio counts characters, so on a long name a swapped two-letter word
+  can stay above 0.94 ("First National Bank of the West Coast Region" against "... Bank in the
+  West Coast Region": 0.955). The fit's near misses swap words of three letters or more, so the
+  rates in `docs/label-roadmap/2026-12-07/README.md` do not measure it; that README names the fix
+  that would need its own fit.
 - Parity: the differential extraction corpus pins the old Dojo, so
-  `tests/test_differential_extraction_parity.py` takes `phrase_fields` and `phrase_cutoff` out of
-  its profile variant; with them in, `score_extraction` cases move. No golden case moves.
-- A profile without `phrase_fields` hashes as before (the keys enter the canonical form only
-  when set).
+  `tests/test_differential_extraction_parity.py` takes every `phrase_*` audit key out of its
+  profile variant; with them in, `score_extraction` cases move. No golden case moves.
+- A profile without `phrase_fields` hashes as before (the phrase keys enter the canonical form
+  only when it is set).
 - Scoring profile `version` `2026-12-03` to `2026-12-07`; content hash
   `afe8350d668d6289e1ac180d4b6482be5b430188e76c51811daec4d8da913199` before,
-  `c8378779dcc291479a7315169662c20ee1a1d9eec7805983c9b6ca6bde16ca47` after.
+  `1055aa14a3247ed3b671f28ace93c35302421675e049f9c45132b01297dfb889` after (the phrase cut-off
+  and the four search limits; `c8378779dcc291479a7315169662c20ee1a1d9eec7805983c9b6ca6bde16ca47`
+  before the limits moved into the profile, earlier in #113).
