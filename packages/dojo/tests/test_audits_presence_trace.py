@@ -25,6 +25,8 @@ from mailroom_dojo.field_scoring.category_presence import (
     disaggregate_clause_spans,
     score_category_presence,
 )
+from mailroom_dojo.field_scoring.plugins.ratio import score_ratio
+from mailroom_dojo.field_scoring.scorer_registry import FieldScorerRegistry
 from mailroom_dojo.field_scoring.trace_capture import (
     TRACE_KEYS,
     capture_trace,
@@ -369,3 +371,30 @@ def test_an_enormous_integer_confidence_is_no_confidence_instead_of_a_crash():
     assert parse_confidence(10**400) is None
     assert parse_confidence({"confidence": -(10**400)}) is None
     assert parse_confidence(0.5) == 0.5
+
+
+def test_audit_treats_unscorable_expected_as_unmatched(mailroom_profile):
+    """MAUD and CUAD Task 2: an expected ratio the ``ratio`` scorer cannot read (a collar) does not
+    raise out of the scalar or the list audit (regression, pre-PR review finding 2); it matches
+    nothing, and grounding in the document decides."""
+    registry = FieldScorerRegistry.builtin().with_plugin("ratio", score_ratio)
+    profile = mailroom_profile
+    grounded = audit_scalar_field(
+        profile,
+        "ratio",
+        "0.4512",
+        "0.40 to 0.45",
+        "each share converts into 0.4512 shares",
+        registry=registry,
+    )
+    assert (grounded["matched_gt"], grounded["verified_in_doc"], grounded["true_items"]) == (0, 1, 1)
+    invented = audit_scalar_field(
+        profile, "ratio", "0.4512", "0.40 to 0.45", "each share converts into cash", registry=registry
+    )
+    assert (invented["matched_gt"], invented["verified_in_doc"], invented["true_items"]) == (0, 0, 0)
+    # A list audit (a code-supplied list of ratios): the collar item matches nothing, the readable
+    # one still matches, and nothing raises.
+    listed = audit_list_field(
+        profile, "ratio", ["0.4", "0.5"], ["0.40 to 0.45", "0.4"], "no ratio here", registry=registry
+    )
+    assert (listed["matched_gt"], listed["verified_in_doc"], listed["true_items"]) == (1, 0, 1)

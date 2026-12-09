@@ -23,6 +23,11 @@ what the large majority of a class shares. The owner also asked that every subcl
 validated and justified before it enters (section 2, "What each level must show"). Everything else
 changed since approval is a correction of counts or wording.
 
+**Amended 2026-12-08 (owner ruling).** The `matching_right_period` exact term `none` is renamed
+`no_matching_right` (section 5a): `none` is a null word, so a label holding it was skipped as
+empty before any scorer ran. The build plan's Task 2 and the Dojo's
+`MATCHING_RIGHT_PERIOD_EXACT_TERMS` follow; the scale and its credits are unchanged.
+
 It extends
 `2026-12-03-core-extraction-schema-design.md` and `2026-12-03-gold-gate-and-subclass-schemas-design.md`
 and, where it differs from them for `contract` and `merger_agreement`, amends them
@@ -544,8 +549,10 @@ a score-changelog entry:
 - **`ordinal`** for `matching_right_period`, whose business-day values are ordered
   (`le_2_business_days` < `3_business_days` < `4_business_days` < `5_business_days`). A near miss
   earns distance-based partial credit, 1 minus the step distance over the scale's three steps, as
-  the owner ruled for urgency; `continuous` and `none` sit outside the scale and score exactly.
-  Under `label`, a 4-day answer against 5 days scores the same as `none`.
+  the owner ruled for urgency; `continuous` and `no_matching_right` sit outside the scale and score
+  exactly. Under `label`, a 4-day answer against 5 days scores the same as `no_matching_right`.
+  (That term was `none` until the owner ruling of 2026-12-08 renamed it: `none` is a null word, so
+  its label would be skipped as empty.)
 
 `no_shop_standard`, `fiduciary_out_standard` and the `has_*` presence flags are unordered labels
 and stay on `label`; dates, money, names and parties keep their scorers. A field added later is

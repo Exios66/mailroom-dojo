@@ -5,7 +5,7 @@ off the code: the owner's standing preferences, rulings and their status, gotcha
 to find the open work. Read it at the start of any task here, alongside the knowledge wiki. It is a memory, not a source of truth: the docs, ADRs, issues and code it
 points to win, so check a line against its source before you act on it.
 
-Last updated: 2026-12-07, at `origin/main` 47e5f17 (the v0.1.0 release commit; records PR).
+Last updated: 2026-12-08, at `origin/main` 47e5f17 (the v0.1.0 release commit; records PR); the 2026-12-08 ruling row from `develop` work.
 
 ## Goal
 
@@ -75,6 +75,9 @@ tracker (#25), and feed the results into the core entity extraction schema desig
 | Review tiers for agent work (D1 to D5, owner, 2026-12-05): a Sonnet first pass on every code PR and on docs or rule PRs over about 500 lines; `adversarial-reviewer` is the one required Opus review on every PR, fed the first pass's PASS or FAIL per checklist item with its probe (Opus spot-checks one PASS item per PR); raw agent telemetry in the project's private files, recomputable aggregates in the repository; two weeks of measuring before any alarm band; ADR-0022 for D1 and D2 | Decided; not built (rollout A1 to A6 on #70); today's rules still apply until A2 lands | PR #72, `docs/plans/2026-12-04-agent-development-loop-design.md` section 12 |
 | Synthetic claims from `ideal-claims-machine` (owner, 2026-12-06, three rulings asked in the work thread): their labels are ground truth from a dataset of their own; they may feed calibration and schema evidence, always reported by source corpus; packages are their own revision and attachments route as `insurance_claim` by `group_role`, with no role meaning a standalone document (no claim is assumed to carry attachments) | Decided; ADR-0027; steps S1 (#104) and S2 (#105) on `main` since v0.1.0; R0 (the header re-pin) and S9 to S11 designed; S3 to S8 not started | `docs/adr/0027-synthetic-claims-are-ground-truth-reported-by-source-corpus.md`, `docs/plans/2026-12-06-synthetic-claims-source-design.md` |
 | Field risk routing (owner, 2026-12-05): the design is approved with the staged, reviewer-minutes-first approach, and every field of the effective condensed schema counts as a key field | Settled; Part A is PR #92, Part B (the offline study) follows; any paid run needs the owner's approval | #91 on #54, `docs/plans/2026-12-05-field-risk-routing-design.md` |
+| OpenRouter is the default provider (owner, 2026-12-07): a run spec that names no backend gets the `openrouter` profile; the Dojo still scores a run by the backend label its header records | Decided; on the D5 part 2a branch (`claude/dojo-d5-openrouter-prices`), not on `develop` yet | `config/backends/default.yaml`, `config/backends/openrouter.yaml` |
+| The price log covers every evaluated model and every decision model (owner, during D5 part 2a; the date 2026-12-07 is inferred from the branch): every chat and Decisions API model the sandbox evaluated or configured is priced, skipped with a reason or flagged `not_in_catalog`, never dropped | Decided; on the D5 part 2a branch, not on `develop` yet | `config/prices/evaluated-models.yaml`, `config/prices/token-prices.v2.yaml` |
+| The matching-right period's exact term `none` is renamed `no_matching_right` (owner, 2026-12-08): `none` is a null word, so its label was skipped as empty and never scored | Settled; MAUD and CUAD plan Task 2's PR; Task 3's vocabulary and Task 9's contract use the new term | `packages/dojo/src/mailroom_dojo/field_scoring/plugins/ordinal.py`, `packages/dojo/docs/score-changelog.md` |
 
 ## Gotchas
 

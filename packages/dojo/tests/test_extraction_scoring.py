@@ -767,6 +767,284 @@ def test_a_plugin_scorer_result_inside_zero_to_one_passes_through_as_a_float(mai
     assert isinstance(result.field_scores["vin"], float)
 
 
+def _merger_profile(*, audit: bool = False):
+    """A one-class profile with the two MAUD and CUAD plug-in fields (Task 2) and one plain field."""
+    mapping = minimal_profile_mapping(
+        scorer_plugins=["ratio", "matching_right_period_ordinal"],
+        classes=[
+            {
+                "key": "merger_agreement",
+                "status": "live",
+                "fields": {
+                    "target": "name",
+                    "exchange_ratio": "ratio",
+                    "matching_right_period": {
+                        "type": "matching_right_period_ordinal",
+                        "vocabulary": {
+                            "tokens": [
+                                "le_2_business_days",
+                                "3_business_days",
+                                "4_business_days",
+                                "5_business_days",
+                                "continuous",
+                                "no_matching_right",
+                            ],
+                            "fold": "exact",
+                        },
+                    },
+                },
+            }
+        ],
+    )
+    if audit:
+        mapping["audit"] = {"enabled": True, "token_coverage": 0.7}
+    return load_scoring_profile(mapping)
+
+
+def test_an_unparsable_expected_ratio_is_unscored_not_zero():
+    """A collar label ("0.40 to 0.45") cannot be scored: the field is listed in ``unscorable_label_fields``,
+    left out of ``field_scores`` and the mean, and serialised only because it is non-empty."""
+    profile = _merger_profile()
+    predicted = {"target": "Acme Corporation", "exchange_ratio": "0.4"}
+    result = score_extraction(
+        profile,
+        "merger_agreement",
+        predicted,
+        {"target": "Acme Corporation", "exchange_ratio": "0.40 to 0.45"},
+    )
+    assert result.unscorable_label_fields == ("exchange_ratio",)
+    assert result.field_scores == {"target": 1.0} and result.overall_score == 1.0
+    assert result.to_dict()["unscorable_label_fields"] == ["exchange_ratio"]
+    scorable = score_extraction(
+        profile, "merger_agreement", predicted, {"target": "Acme Corporation", "exchange_ratio": "0.4"}
+    )
+    assert scorable.field_scores["exchange_ratio"] == 1.0 and scorable.unscorable_label_fields == ()
+    assert "unscorable_label_fields" not in scorable.to_dict()
+    audited = score_extraction(
+        _merger_profile(audit=True),
+        "merger_agreement",
+        predicted,
+        {"target": "Acme Corporation", "exchange_ratio": "0.40 to 0.45"},
+        doc_text="Acme Corporation; each share converts into 0.4 shares",
+    )
+    assert audited.unscorable_label_fields == ("exchange_ratio",)
+    assert audited.entity_list_audit["exchange_ratio"]["matched_gt"] == 0
+    assert audited.entity_list_audit["exchange_ratio"]["true_items"] == 1
+
+
+def test_a_closed_plugin_field_folds_onto_its_vocabulary_before_scoring():
+    """Both sides of a ``matching_right_period_ordinal`` field fold onto vocabulary tokens first, as a
+    ``label`` field's do, so "4 Business Days" earns the one-step credit against ``5_business_days``."""
+    result = score_extraction(
+        _merger_profile(),
+        "merger_agreement",
+        {"matching_right_period": "4 Business Days"},
+        {"matching_right_period": "5 business days"},
+    )
+    assert result.field_scores == {"matching_right_period": 0.667}
+
+
+def test_a_closed_plugin_field_audit_is_retried_on_folded_labels():
+    """Pre-PR review finding 4: the audit's folded-label retry covers every closed type, not only
+    ``label``. An unfolded "4 Business Days" is no scale term, so the first audit fails; folded onto
+    ``4_business_days`` it matches the label. The document does not ground it, so only the retry
+    can make it matched."""
+    result = score_extraction(
+        _merger_profile(audit=True),
+        "merger_agreement",
+        {"matching_right_period": "4 Business Days"},
+        {"matching_right_period": "4_business_days"},
+        doc_text="the board may change its recommendation",
+    )
+    audit = result.entity_list_audit["matching_right_period"]
+    assert (audit["matched_gt"], audit["verified_in_doc"], audit["true_items"]) == (1, 0, 1)
+
+
+def test_an_unscorable_label_is_unscored_even_with_no_prediction():
+    """Regression (Task 2 pre-PR review, finding 1): a missing prediction on a collar label scored
+    0.0, because the scorer was never asked about the label; it is unscorable, as it is when a
+    prediction exists. A readable label with no prediction still scores 0.0."""
+    result = score_extraction(
+        _merger_profile(),
+        "merger_agreement",
+        {"target": "Acme Corporation"},
+        {"target": "Acme Corporation", "exchange_ratio": "0.40 to 0.45"},
+    )
+    assert result.unscorable_label_fields == ("exchange_ratio",)
+    assert result.field_scores == {"target": 1.0} and result.overall_score == 1.0
+    readable = score_extraction(_merger_profile(), "merger_agreement", {}, {"exchange_ratio": "0.40"})
+    assert readable.field_scores == {"exchange_ratio": 0.0} and readable.unscorable_label_fields == ()
+
+
+@pytest.mark.parametrize("predicted", [None, [], ["0.4"]], ids=["missing", "empty list", "one item"])
+def test_a_list_with_one_unreadable_label_is_unscorable_whatever_the_prediction(predicted):
+    """A code-supplied plug-in that refuses a label, used as a list element type (the loader refuses
+    ``entity_list:ratio`` in a profile): one collar item leaves the whole list unscorable, a missing
+    or empty prediction does not turn it into 0.0, and the list audit does not raise."""
+    from mailroom_dojo.field_scoring.plugins.ratio import score_ratio
+
+    result = score_extraction(
+        _merger_profile(audit=True),
+        "merger_agreement",
+        {} if predicted is None else {"ratios": predicted},
+        {"ratios": ["0.40 to 0.45", "0.4"]},
+        field_types={"ratios": "entity_list:ratio"},
+        registry=FieldScorerRegistry.builtin().with_plugin("ratio", score_ratio),
+        doc_text="each share converts into cash",
+    )
+    assert result.unscorable_label_fields == ("ratios",) and result.field_scores == {}
+    # The audit beside it does not raise (pre-PR review finding 2): the readable item still matches.
+    if predicted:
+        assert result.entity_list_audit["ratios"]["matched_gt"] == 1
+
+
+def test_unscorable_label_fields_are_sorted_whatever_the_label_order():
+    """Pre-PR review finding 6: the list is sorted, so the serialised result does not depend on the
+    order the label's keys arrived in."""
+    types = {"b_ratio": "ratio", "a_ratio": "ratio"}
+    labels = {"b_ratio": "1 to 2", "a_ratio": "3 to 4"}
+    for expected in (labels, dict(reversed(labels.items()))):
+        result = score_extraction(_merger_profile(), "merger_agreement", {}, expected, field_types=types)
+        assert result.unscorable_label_fields == ("a_ratio", "b_ratio")
+
+
+@pytest.mark.parametrize("shape", ["scalar", "list_element"])
+def test_a_text_only_plugin_survives_the_label_probe(mailroom_profile, shape):
+    """Regression (Task 2 final review, finding 1): the label probe calls every plug-in with
+    ``NO_PREDICTION``; a plug-in written for text (``predicted.strip()``) raised AttributeError there
+    and crashed ``score_extraction``. Any error other than ``UnscorableExpected`` from the probe now
+    means "label readable", so the field is scored as before: 1.0 on a match, 0.0 when missing."""
+
+    def text_only(predicted, expected, rescue=None):
+        return float(predicted.strip() == expected.strip())
+
+    registry = FieldScorerRegistry.builtin().with_plugin("vin", text_only)
+    field_type = "vin" if shape == "scalar" else "entity_list:vin"
+
+    def shaped(value):
+        return value if shape == "scalar" else [value]
+
+    result = score_extraction(
+        mailroom_profile,
+        "audit",
+        {"vin": shaped(" 1HGCM82633A004352 ")},
+        {"vin": shaped("1HGCM82633A004352")},
+        field_types={"vin": field_type},
+        registry=registry,
+    )
+    assert result.field_scores == {"vin": 1.0} and result.unscorable_label_fields == ()
+    missing = score_extraction(
+        mailroom_profile,
+        "audit",
+        {},
+        {"vin": shaped("1HGCM82633A004352")},
+        field_types={"vin": field_type},
+        registry=registry,
+    )
+    assert missing.field_scores == {"vin": 0.0} and missing.unscorable_label_fields == ()
+
+
+@pytest.mark.parametrize(
+    ("predicted", "score"),
+    [("no_matching_right", 1.0), ("5_business_days", 0.0)],
+    ids=["itself", "a scale term"],
+)
+def test_the_no_matching_right_term_is_scored_end_to_end(predicted, score):
+    """Owner ruling 2026-12-08 (Task 2 final review, finding 2): the exact term was ``none``, a null
+    word, so its label was skipped as empty before any scorer ran. Renamed ``no_matching_right``, it
+    scores 1.0 against itself and 0.0 against a scale term through ``score_extraction``."""
+    result = score_extraction(
+        _merger_profile(),
+        "merger_agreement",
+        {"matching_right_period": predicted},
+        {"matching_right_period": "no_matching_right"},
+    )
+    assert result.field_scores == {"matching_right_period": score}
+    assert result.unscorable_label_fields == ()
+
+
+def _override_to_ratio_profile_mapping():
+    """The mapping of a profile whose ``name`` field a prediction of "n/a" switches to ``ratio``."""
+    return minimal_profile_mapping(
+        scorer_plugins=["ratio"],
+        classes=[
+            {
+                "key": "merger_agreement",
+                "status": "live",
+                "fields": {
+                    "target": "name",
+                    "consideration": {
+                        "type": "name",
+                        "predicted_value_type_override": {"tokens": ["n/a"], "type": "ratio"},
+                    },
+                },
+            }
+        ],
+    )
+
+
+def _override_to_ratio_profile():
+    """A ``name`` field that a prediction of "n/a" switches to the ``ratio`` scorer."""
+    return load_scoring_profile(_override_to_ratio_profile_mapping())
+
+
+@pytest.mark.parametrize("predicted", [{}, {"consideration": "n/a"}, {"consideration": "0.4"}], ids=repr)
+def test_whether_a_label_is_unscorable_does_not_depend_on_the_prediction(predicted):
+    """Regression (Task 2 final review, finding 4): a ``predicted_value_type_override`` switched the
+    field to ``ratio`` only when the prediction was "n/a", so the same collar label was unscorable for
+    one prediction and scored 0.0 for another. The label is judged on every type the field can be
+    scored as, so a collar label is unscorable whatever the prediction."""
+    result = score_extraction(
+        _override_to_ratio_profile(),
+        "merger_agreement",
+        {"target": "Acme Corporation", **predicted},
+        {"target": "Acme Corporation", "consideration": "0.40 to 0.45"},
+    )
+    assert result.unscorable_label_fields == ("consideration",)
+    assert result.field_scores == {"target": 1.0}
+
+
+def test_the_audit_matches_nothing_against_a_label_the_scoring_found_unscorable():
+    """Regression (PR #123 review): a ``name`` field with a ``ratio`` override has a collar label
+    unscorable, yet the audit compared under ``name`` alone and marked the same collar text matched.
+    The audit now reads an unscorable label as matching nothing, so only grounding can make the
+    prediction true; a readable label still matches."""
+    mapping = _override_to_ratio_profile_mapping()
+    mapping["audit"] = {"enabled": True, "token_coverage": 0.7}
+    profile = load_scoring_profile(mapping)
+    collar = "0.40 to 0.45"
+    result = score_extraction(
+        profile,
+        "merger_agreement",
+        {"consideration": collar},
+        {"consideration": collar},
+        doc_text="the board may change its recommendation",
+    )
+    assert result.unscorable_label_fields == ("consideration",)
+    audit = result.entity_list_audit["consideration"]
+    assert (audit["matched_gt"], audit["verified_in_doc"], audit["true_items"]) == (0, 0, 0)
+    readable = score_extraction(
+        profile,
+        "merger_agreement",
+        {"consideration": "0.4"},
+        {"consideration": "0.4"},
+        doc_text="the board may change its recommendation",
+    )
+    assert readable.entity_list_audit["consideration"]["matched_gt"] == 1
+
+
+def test_an_override_type_still_scores_a_label_it_reads():
+    """The override still applies to scoring when every type reads the label: "n/a" is scored by the
+    ratio scorer (0.0 against 0.4), a matching name by the name scorer."""
+    profile = _override_to_ratio_profile()
+    switched = score_extraction(
+        profile, "merger_agreement", {"consideration": "n/a"}, {"consideration": "0.4"}
+    )
+    assert switched.field_scores == {"consideration": 0.0} and switched.unscorable_label_fields == ()
+    plain = score_extraction(profile, "merger_agreement", {"consideration": "0.4"}, {"consideration": "0.4"})
+    assert plain.field_scores == {"consideration": 1.0}
+
+
 def test_transformed_exact_reports_as_ground_truth(mailroom_profile):
     """Approval condition A (MAUD and CUAD plan, Task 1; ADR-0017): on the committed client
     profile, a ``transformed_exact`` label is ground truth and a ``transformed_heuristic`` one

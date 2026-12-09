@@ -1,0 +1,15 @@
+# The local variant: Ollama or a local vLLM server (design, "The launcher and backends": the same
+# serving fields where the server reports them). Mirrors local-mailroom-sandbox
+# config/profiles/ollama.yaml at efb11c55dea4. Not billed, and no GPU meter: an unbilled local
+# GPU's seconds are not recorded. Proposed for the owner to confirm.
+schema: mailroom.backend-profile/v1
+name: local
+description: Ollama or a local vLLM server; not billed, no GPU meter.
+provider: ollama
+base_url: http://localhost:11434/v1
+base_url_env: OLLAMA_BASE_URL
+api_key_env: null
+default_model: qwen3:8b
+judge_model: qwen3:8b
+api_models: [qwen3:8b]
+price_sheet: null

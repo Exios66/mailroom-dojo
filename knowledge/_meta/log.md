@@ -358,6 +358,12 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   were not re-checked in this merge. `make wiki-check` result is in #98's evidence. Then #89
   merged (`78f5dc7`): its row gone too.
 
+## [2026-12-06] lint | #101 merged with main at `94be7f7`
+
+- [[syn-work-in-progress]]: the #101 row kept; rows for pull requests already on `main` (#88,
+  #89, #95, #98, #99, #100) left out of the conflict. The other open rows were not re-checked
+  in this merge. `make wiki-check` result is in #101's evidence.
+
 ## [2026-12-06] lint | open pull requests refreshed from GitHub at `94be7f7`
 
 - Regular check: the last ingest is at `e58e301`; `origin/main` is at `94be7f7` (#100, #73,
@@ -405,3 +411,9 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   feature work targets `develop`.
 - [[syn-dojo]]: the Dojo imports the record package since #106 (found by the release's combined
   review).
+
+## [2026-12-08] lint | #101 retargeted to develop and merged with it at `882d85c`
+
+- [[syn-work-in-progress]]: the #101 row says its base is `develop` and that `develop` at
+  `882d85c` is merged in; the other rows were taken from `develop` and not re-checked in this
+  merge. `make wiki-check` result is in #101's evidence.
