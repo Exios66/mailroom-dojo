@@ -28,6 +28,21 @@ Every notable change to this workspace, newest first. The format follows
 
 ### Added
 
+- **dojo:** Two bundled scorer plug-ins for the merger fields built from MAUD (build plan
+  Task 2): `ratio` scores an exchange ratio 1 only when it equals the label at the label's
+  precision (`0.45123` against `0.4512` matches, `0.4513` does not), and
+  `matching_right_period_ordinal` gives credit by step distance on the business-day scale
+  (1, 0.667, 0.333, 0; registered in `config/thresholds.yaml`); `continuous` and
+  `no_matching_right` score 1 only against themselves (the design's `none` was renamed by owner
+  ruling 2026-12-08: `none` is a null word, so its label would be skipped as empty). A label the
+  scorer cannot read, such as a ratio collar, is listed as unscorable instead of counting as 0,
+  whether or not a prediction exists, and whatever type a prediction switches the field to; to
+  decide, every plug-in is now probed with a `NO_PREDICTION` sentinel and may raise
+  `UnscorableExpected` to mark its label unscorable (any other error means the label is
+  readable), and the audit then reads that label as matching nothing. Closed-type fields fold
+  onto their vocabulary before scoring, and a profile may not switch a field without a
+  vocabulary to a closed type. No existing field changes type, so no current score moves. ([#123](https://github.com/Exios66/mailroom-dojo/pull/123))
+- **engine:** The policy compiler (step E2): a policy file under `config/policies/` is loaded, validated and hashed, every cross-reference is checked at compile time (nodes, destinations, review causes, threshold registry ids, toggles), and one condition evaluator routes a handoff through its ordered rules; a provider or model key, or a number, anywhere in a policy is refused at load, and a test scans the committed policies and prompts for provider and model names; a toggle registry gives every switch an owner, a test and an expiry with capped live experiments, and names the nodes whose routes may read it (`START` for the entry route); `mailroom-engine graph --policy <name>` draws the graph from the compiled file; and a `legacy` skeleton is held equal to a capture of the vendored llm-mailroom route table ([#122](https://github.com/Exios66/mailroom-dojo/pull/122))
 - **labels:** Two new label status words for labels derived from the MAUD and CUAD expert
   label sets: `transformed_exact` (ground truth, ranked just above the staged cut, its
   documented absences included) and `transformed_heuristic` (silver, ranked last), read from a

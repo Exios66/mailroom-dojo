@@ -5,7 +5,7 @@ off the code: the owner's standing preferences, rulings and their status, gotcha
 to find the open work. Read it at the start of any task here, alongside the knowledge wiki. It is a memory, not a source of truth: the docs, ADRs, issues and code it
 points to win, so check a line against its source before you act on it.
 
-Last updated: 2026-12-07, at `origin/main` 47e5f17 (the v0.1.0 release commit; records PR).
+Last updated: 2026-12-08, at `origin/main` 47e5f17 (the v0.1.0 release commit; records PR); the 2026-12-08 ruling row from `develop` work.
 
 ## Goal
 
@@ -77,6 +77,7 @@ tracker (#25), and feed the results into the core entity extraction schema desig
 | Field risk routing (owner, 2026-12-05): the design is approved with the staged, reviewer-minutes-first approach, and every field of the effective condensed schema counts as a key field | Settled; Part A is PR #92, Part B (the offline study) follows; any paid run needs the owner's approval | #91 on #54, `docs/plans/2026-12-05-field-risk-routing-design.md` |
 | OpenRouter is the default provider (owner, 2026-12-07): a run spec that names no backend gets the `openrouter` profile; the Dojo still scores a run by the backend label its header records | Decided; on the D5 part 2a branch (`claude/dojo-d5-openrouter-prices`), not on `develop` yet | `config/backends/default.yaml`, `config/backends/openrouter.yaml` |
 | The price log covers every evaluated model and every decision model (owner, during D5 part 2a; the date 2026-12-07 is inferred from the branch): every chat and Decisions API model the sandbox evaluated or configured is priced, skipped with a reason or flagged `not_in_catalog`, never dropped | Decided; on the D5 part 2a branch, not on `develop` yet | `config/prices/evaluated-models.yaml`, `config/prices/token-prices.v2.yaml` |
+| The matching-right period's exact term `none` is renamed `no_matching_right` (owner, 2026-12-08): `none` is a null word, so its label was skipped as empty and never scored | Settled; MAUD and CUAD plan Task 2's PR; Task 3's vocabulary and Task 9's contract use the new term | `packages/dojo/src/mailroom_dojo/field_scoring/plugins/ordinal.py`, `packages/dojo/docs/score-changelog.md` |
 
 ## Gotchas
 

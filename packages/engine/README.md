@@ -8,8 +8,27 @@ client, and the run record as its only state. It imports `mailroom_common`,
 `mailroom_dictionaries` and `mailroom_record` and nothing else of the workspace, and it has no
 patch layer (ADR-0014).
 
-Status: step E1, the scaffold. The package installs and its boundary test runs; it has no public
-names yet. The policy schema and compiler are step E2.
+Status: step E2, the policy schema and compiler. A policy under `config/policies/` loads,
+validates, compiles against the threshold registry, the toggle registry and the review causes,
+and hashes; one condition evaluator routes a handoff through it; `mailroom-engine graph` draws
+it. The `legacy` policy is a skeleton (the vendored route table only); its rules are step E7.
+No node, model client or queue exists yet (steps E3 to E10).
+
+## Modules
+
+| Module | What it owns |
+|:--|:--|
+| `mailroom_engine.policy.schema` | The policy file's schema `mailroom.policy/v1`: closed keys, no provider or model key (R5, G9), no numeric literal (G11) |
+| `mailroom_engine.policy.conditions` | The closed condition language over typed handoff fields (`HANDOFF_FIELDS`, the E2 catalog that E3's handoff must match) and its one evaluator |
+| `mailroom_engine.policy.compiler` | `load_policy`, `compile_policy` (every cross-reference checked, every problem named by path and token), `CompiledPolicy` with its `policy_hash`, and `decide`, the one router (G4) |
+| `mailroom_engine.policy.toggles` | The toggle registry `config/policies/toggles.yaml` and its guardrails G5 to G7 on an injected clock |
+| `mailroom_engine.policy.drawing` | The Mermaid flowchart of a compiled policy |
+| `mailroom_engine.cli` | `mailroom-engine graph --policy <name>` and `mailroom-engine check --policy <name>` |
+
+`scripts/capture_vendored_routes.py` captures the vendored llm-mailroom route table from a
+sandbox checkout with `ast` (never importing it) into `tests/fixtures/vendored_route_topology.json`,
+which `tests/test_legacy_topology.py` compares with the `legacy` skeleton. Run it by hand, never in
+CI; its docstring has the command.
 
 ## Install and test
 
@@ -19,10 +38,11 @@ and what it needs, editable, because the workspace packages are not published on
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -e packages/common -e packages/dictionaries -e packages/record -e "packages/engine[dev]"
 .venv/bin/python -m pytest packages/engine/tests -q
+.venv/bin/mailroom-engine graph --policy legacy      # from the workspace root
 ```
 
-The test strategy is `docs/test-strategy-engine.md`: the tests that exist at E1, with their
-mutation check, and the planned failure matrix for the compiler, the model client, replay,
+The test strategy is `docs/test-strategy-engine.md`: the tests that exist at E1 and E2, with
+their mutation checks, and the planned failure matrix for the nodes, the model client, replay,
 the queue and the API.
 
 ## Rules worth knowing
@@ -36,4 +56,7 @@ the queue and the API.
   patch (G2). An engine finding is never allowlisted: fix the node that owns the behaviour,
   with a test.
 - **Tuning is configuration.** Classes, thresholds, routes, prompts and models live in
-  `config/`, never in this package's code.
+  `config/`, never in this package's code. A policy names registry ids, never numbers, and
+  never a provider or a model.
+- **Routing is data** (G4). Every conditional edge is decided by `decide` from the policy's
+  ordered rules; there is no function that registers a route or a rule.

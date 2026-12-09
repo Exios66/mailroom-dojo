@@ -94,6 +94,10 @@ the docs-sync skill, and the config page for `config/docs-sync/` (`cfg-docs-sync
 generator makes one per config folder).
 
 - **#17:** one new source page for the gateway design.
+- **Engine E2 (#122, merged into `develop` as `21c8528`):** a config page for `config/policies/` at the next
+  ingest; the engine package page picks up its new modules.
+- **#123 (merged into `develop` as `c8f737b`):** the Dojo scorer plug-ins page picks up `ratio` and
+  `matching_right_period_ordinal` at the next ingest.
 - **#121 (merged into `develop` as `882d85c`):** a new source
   page for ADR-0017; [[syn-core-extraction-schemas]] names the new lineage versions and the
   2026-12-08 evidence report.
