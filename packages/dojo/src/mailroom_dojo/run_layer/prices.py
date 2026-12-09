@@ -308,12 +308,16 @@ def unreadable(raw: Any) -> tuple[str, str] | None:
     # its own walk is a loop; one mapping an alias reuses in two places is walked twice, not refused.
     stack: list[tuple[Any, str, frozenset[int]]] = [(raw, "", frozenset())]
     walked = 0
+    too_many = f"more than {_WALK_MAX} values to walk (a YAML alias bomb, or far too large a file)"
     while stack:
         value, path, inside = stack.pop()
         walked += 1
         if walked > _WALK_MAX:
-            return path, f"more than {_WALK_MAX} values to walk (a YAML alias bomb, or far too large a file)"
+            return path, too_many
         if isinstance(value, (dict, list)):
+            # Counted before its items are queued, so one very wide node cannot fill the queue.
+            if walked + len(stack) + len(value) > _WALK_MAX:
+                return path, too_many
             if id(value) in inside:
                 return path, "a mapping or list holds itself (a YAML alias loop)"
             inside = inside | {id(value)}

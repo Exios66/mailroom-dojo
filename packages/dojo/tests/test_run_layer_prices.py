@@ -398,3 +398,13 @@ def test_the_same_mapping_twice_is_not_a_loop():
     (``a: &x {...}`` then ``b: *x``) without a loop; only a value inside its own walk is refused."""
     shared = {"input": 1.0}
     assert unreadable({"a": shared, "b": [shared, shared]}) is None
+
+
+def test_a_node_too_wide_to_walk_is_refused_before_its_items_are_queued():
+    """Regression (PR #127 review): the walk queued every item of a mapping or list before it
+    counted them against the budget, so one very wide node filled the queue first. A node whose
+    items would pass the budget is refused at its own path, before any item is queued."""
+    found = unreadable({"wide": [0] * 100_001})
+    assert found is not None
+    assert found[0] == "wide"
+    assert "more than 100000 values" in found[1]
