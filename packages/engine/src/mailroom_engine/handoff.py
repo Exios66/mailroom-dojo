@@ -98,15 +98,36 @@ def _finite(value: float | None) -> float | None:
 Number = Annotated[float | None, AfterValidator(_finite)]
 
 
+def _is_index(value: object) -> bool:
+    """A whole number of at least 0 (a count or a rule index), never a bool."""
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def _is_sender(value: object) -> bool:
+    """A policy node name of at most :data:`TOKEN_MAX_LENGTH` characters, or ``START``."""
+    return isinstance(value, str) and len(value) <= TOKEN_MAX_LENGTH and bool(_SENDER.fullmatch(value))
+
+
+_SENDER = re.compile(rf"{NODE_NAME.pattern}|{START}")
+
+
 class Attempts(Mapping[str, int]):
     """A read-only count of runs per node: no method changes it, so a node handed the state cannot
-    reset its own count. Equal to any mapping with the same items, hashable and picklable."""
+    reset its own count. Each key is a sender name and each count an int of at least 0 (checked
+    here, so direct construction cannot skip it). Equal to any mapping with the same items,
+    hashable and picklable."""
 
     __slots__ = ("_pairs",)
     _pairs: tuple[tuple[str, int], ...]
 
     def __init__(self, counts: Mapping[str, int] | None = None) -> None:
-        object.__setattr__(self, "_pairs", tuple(sorted((counts or {}).items())))
+        pairs = dict(counts or {})
+        for node, count in pairs.items():  # ValueError, so pydantic reports it as a value_error
+            if not _is_sender(node):
+                raise ValueError("an attempts key is not a node name")
+            if not _is_index(count):
+                raise ValueError("an attempts count is not a whole number of at least 0")
+        object.__setattr__(self, "_pairs", tuple(sorted(pairs.items())))
 
     def __getitem__(self, node: str) -> int:
         for name, count in self._pairs:
@@ -334,10 +355,6 @@ class Handoff(_Report):
 _EVENT_OWNED = frozenset({"sender", "attempt", "blobs"})
 #: A receiver: a policy node name, or ``END``.
 _RECEIVER = re.compile(rf"{NODE_NAME.pattern}|{END}")
-
-
-def _is_index(value: object) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
 
 
 #: Every field name of the models here: the ``loc`` parts a scrubbed refusal keeps.

@@ -361,3 +361,27 @@ def test_a_refusal_echoes_no_refused_key_or_value(build: Any) -> None:
         build()
     assert _echoes(refused.value, KEY_TEXT) == []
     assert refused.value.__context__ is None and refused.value.__cause__ is None
+
+
+@pytest.mark.parametrize(
+    "counts",
+    [
+        pytest.param({KEY_TEXT: 1}, id="text_key"),
+        pytest.param({"Sort": 1}, id="capital_key"),
+        pytest.param({"a" * (TOKEN_MAX_LENGTH + 1): 1}, id="long_key"),
+        pytest.param({5: 1}, id="int_key"),
+        pytest.param({"sort": -1}, id="negative"),
+        pytest.param({"sort": True}, id="bool_count"),
+        pytest.param({"sort": 1.0}, id="float_count"),
+    ],
+)
+def test_attempts_hold_only_node_names_and_counts_of_at_least_zero(counts: dict[Any, Any]) -> None:
+    """Regression (E3 second review): an attempts key must be a sender name and a count a
+    non-negative int, whether the mapping is built directly or through ``DocState``, and the
+    refusal does not echo the key."""
+    with pytest.raises(ValueError) as direct:
+        Attempts(counts)
+    with pytest.raises(ValidationError) as through_state:
+        DocState(doc_id="d", original=REF, attempts=cast(Any, counts))
+    assert _echoes(direct.value, KEY_TEXT) == [] and _echoes(through_state.value, KEY_TEXT) == []
+    assert Attempts({"sort": 0, START: 1, "a" * TOKEN_MAX_LENGTH: 2})["sort"] == 0
