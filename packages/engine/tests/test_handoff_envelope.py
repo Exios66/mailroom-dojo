@@ -125,11 +125,13 @@ def test_free_text_is_refused_in_every_string_field(field: str) -> None:
         pytest.param(lambda text: Violation(field="amount", rule=text), id="violation_rule"),
         pytest.param(lambda text: NodeResult(requested_fields=(text,)), id="field_id"),
         pytest.param(lambda text: NodeResult(requested_fields=(f"x.{text[2:]}",)), id="dotted"),
+        pytest.param(lambda text: Handoff(sender=text), id="sender"),
     ],
 )
 def test_a_token_is_at_most_the_cap_long(build: Any) -> None:
     """A token-shaped string longer than ``TOKEN_MAX_LENGTH`` (64) is refused, so a long run of
-    lower-case document text cannot pass as a token; 64 characters still fit a sha256 hex."""
+    lower-case document text cannot pass as a token; 64 characters still fit a sha256 hex. The
+    sender (a policy node name) has the same cap (regression, E3 second review)."""
     assert TOKEN_MAX_LENGTH == 64
     build("a" * TOKEN_MAX_LENGTH)
     with pytest.raises(ValidationError):
@@ -147,18 +149,20 @@ def test_any_string_an_envelope_accepts_is_token_shaped(text: str) -> None:
     )
 
 
-SENDER_EDGES = ["START", "sort", "a1_b", "1sort", "_sort", "Sort", "sort\n", "start", ""]
+SENDER_EDGES = ["START", "sort", "a1_b", "1sort", "_sort", "Sort", "sort\n", "start", "", "a" * 65]
 
 
 @given(st.sampled_from(SENDER_EDGES) | st.text(max_size=12))
 def test_a_sender_is_exactly_a_policy_node_name_or_start(text: str) -> None:
-    """A sender is accepted exactly when E2's compiler admits it as a node name, or it is ``START``."""
+    """A sender is accepted exactly when E2's compiler admits it as a node name of at most
+    ``TOKEN_MAX_LENGTH`` characters, or it is ``START``."""
     try:
         Handoff(sender=text)
         accepted = True
     except ValidationError:
         accepted = False
-    assert accepted == (text == START or NODE_NAME.fullmatch(text) is not None)
+    named = NODE_NAME.fullmatch(text) is not None and len(text) <= TOKEN_MAX_LENGTH
+    assert accepted == (text == START or named)
 
 
 @pytest.mark.parametrize("value", [math.nan, math.inf, -math.inf, True])
