@@ -21,11 +21,13 @@ bills prompt tokens only), ``input_output`` for a chat model. A Decisions model 
 with a completion price contradicts that: the input is refused (exit 2), nothing is written.
 
 **The rule for each catalog model** (one rule, :func:`classify`): it is priced when its prompt and
-completion prices are finite numbers, neither negative, not both 0 unless an override carries a
-non-zero rate (a free base tier with a paid prompt-size tier is priced, both tiers kept), and its
-overrides are only prompt-size tiers. Otherwise it goes under the sheet's ``skipped`` with its
-reason: ``free`` (prompt and completion both 0, no override with a non-zero rate and no other
-price: its cost is reported missing, never zero), ``per_request_price`` (token prices 0, no paid
+completion prices are finite numbers, neither negative, not both 0 unless a paid cache-read rate
+or an override carries a non-zero applied rate (a free base tier with a paid cache-read rate or a
+paid prompt-size tier is priced, every tier kept; a cache-write rate alone does not count, since
+the sheet keeps it but never applies it), and its overrides are only prompt-size tiers. Otherwise
+it goes under the sheet's ``skipped`` with its reason: ``free`` (prompt and completion both 0, no
+paid cache-read rate or override with a non-zero applied rate and no other price: its cost is
+reported missing, never zero), ``per_request_price`` (token prices 0, no paid
 override, but a price per request or per feature, which the sheet cannot apply per token),
 ``variable_price`` (a negative price: the router prices each call),
 ``time_of_day_pricing`` (an override with ``utc_start``/``utc_end``: the sheet has no clock) or
@@ -84,6 +86,10 @@ PER_TOKENS = 1_000_000
 #: Catalog pricing keys and the tier keys they become.
 RATE_KEYS = (("prompt", "input"), ("completion", "output"), ("input_cache_read", "cached_input"),
              ("input_cache_write", "cache_write"))  # fmt: skip
+#: The catalog rates a sheet applies to a call. ``input_cache_write`` is kept as ``cache_write`` but
+#: never applied (the record carries no cache-write token count), so it cannot make a zero base
+#: priced: that model would cost exactly 0 per call instead of being reported missing.
+APPLIED_RATE_KEYS = ("prompt", "completion", "input_cache_read")
 #: The per-model keys besides the tiers that ``--check`` compares.
 DETAIL_KEYS = (
     "endpoint",
@@ -191,9 +197,14 @@ def classify(pricing: Any, model: str) -> tuple[list[dict[str, Any]] | None, str
         return None, "variable_price"
     overrides = pricing.get("overrides")
     overrides = [] if overrides is None else overrides
-    paid_tier = isinstance(overrides, list) and any(
-        isinstance(item, dict) and any(_is_price(item.get(source)) for source, _ in RATE_KEYS)
-        for item in overrides
+    # A zero base is free only if no applied side rate (cached prompt tokens) and no prompt-size
+    # tier costs money; a cache-write rate is kept but never applied, so it does not count.
+    paid_tier = any(_is_price(pricing.get(source)) for source in APPLIED_RATE_KEYS) or (
+        isinstance(overrides, list)
+        and any(
+            isinstance(item, dict) and any(_is_price(item.get(source)) for source in APPLIED_RATE_KEYS)
+            for item in overrides
+        )
     )
     if prompt == 0 and completion == 0 and not paid_tier:
         return None, "per_request_price" if not_applied(pricing) else "free"
