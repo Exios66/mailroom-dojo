@@ -296,6 +296,40 @@ def test_all_prices_every_catalog_model_and_skips_the_rest_with_a_reason(tmp_pat
     assert "unsafe ids 1" in capsys.readouterr().out
 
 
+def test_a_free_base_tier_with_a_paid_prompt_size_tier_is_priced(tmp_path):
+    """Regression (PR #124 bot review): a model whose base prompt and completion rates are 0 but
+    whose larger prompts cost money was skipped as ``free``, so its larger calls got no estimate.
+    It is priced with both tiers; a zero base whose overrides are all 0 is still ``free``."""
+    catalog = {
+        "data": [
+            {
+                "id": "synthetic/free-then-paid",
+                "pricing": {
+                    "prompt": "0",
+                    "completion": "0",
+                    "overrides": [
+                        {"min_prompt_tokens": 128000, "prompt": "0.000001", "completion": "0.000002"}
+                    ],
+                },
+            },
+            {
+                "id": "synthetic/free-throughout",
+                "pricing": {
+                    "prompt": "0",
+                    "completion": "0",
+                    "overrides": [{"min_prompt_tokens": 128000, "prompt": "0", "completion": "0.0"}],
+                },
+            },
+        ]
+    }
+    args = setup(tmp_path, ["synthetic/free-then-paid"], catalog, {"data": []})
+    assert script().main([*args, "--all"]) == 0
+    sheet = load_price_sheet(tmp_path / "prices" / "token-prices.v1.yaml")
+    tiers = sheet.models["synthetic/free-then-paid"]
+    assert [(t.from_tokens_in, t.input, t.output) for t in tiers] == [(0, 0, 0), (128000, 1.0, 2.0)]
+    assert dict(sheet.skipped) == {"synthetic/free-throughout": "free"}
+
+
 def test_check_all_reports_models_added_and_removed(tmp_path, capsys):
     """--check --all is clean on the sheet it built and names a model added to or gone from the catalog."""
     args = [*setup(tmp_path, ["synthetic/flat"], EVERY), "--all"]

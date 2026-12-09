@@ -21,11 +21,13 @@ bills prompt tokens only), ``input_output`` for a chat model. A Decisions model 
 with a completion price contradicts that: the input is refused (exit 2), nothing is written.
 
 **The rule for each catalog model** (one rule, :func:`classify`): it is priced when its prompt and
-completion prices are finite numbers, neither negative, not both 0, and its overrides are only
-prompt-size tiers. Otherwise it goes under the sheet's ``skipped`` with its reason: ``free``
-(prompt and completion both 0 and no other price: its cost is reported missing, never zero),
-``per_request_price`` (token prices 0 but a price per request or per feature, which the sheet
-cannot apply per token), ``variable_price`` (a negative price: the router prices each call),
+completion prices are finite numbers, neither negative, not both 0 unless an override carries a
+non-zero rate (a free base tier with a paid prompt-size tier is priced, both tiers kept), and its
+overrides are only prompt-size tiers. Otherwise it goes under the sheet's ``skipped`` with its
+reason: ``free`` (prompt and completion both 0, no override with a non-zero rate and no other
+price: its cost is reported missing, never zero), ``per_request_price`` (token prices 0, no paid
+override, but a price per request or per feature, which the sheet cannot apply per token),
+``variable_price`` (a negative price: the router prices each call),
 ``time_of_day_pricing`` (an override with ``utc_start``/``utc_end``: the sheet has no clock) or
 ``unreadable_price``. Catalog prices that are not per token (web search, images, audio, reasoning,
 request) are listed under the model's ``not_applied``.
@@ -187,10 +189,14 @@ def classify(pricing: Any, model: str) -> tuple[list[dict[str, Any]] | None, str
         return None, "unreadable_price"
     if prompt < 0 or completion < 0:
         return None, "variable_price"
-    if prompt == 0 and completion == 0:
-        return None, "per_request_price" if not_applied(pricing) else "free"
     overrides = pricing.get("overrides")
     overrides = [] if overrides is None else overrides
+    paid_tier = isinstance(overrides, list) and any(
+        isinstance(item, dict) and any(_is_price(item.get(source)) for source, _ in RATE_KEYS)
+        for item in overrides
+    )
+    if prompt == 0 and completion == 0 and not paid_tier:
+        return None, "per_request_price" if not_applied(pricing) else "free"
     if isinstance(overrides, list) and any(
         isinstance(item, dict) and ("utc_start" in item or "utc_end" in item) for item in overrides
     ):
