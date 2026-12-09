@@ -10,6 +10,7 @@ from __future__ import annotations
 import heapq
 import re
 from collections import Counter
+from collections.abc import Sequence
 from difflib import SequenceMatcher
 
 import jellyfish
@@ -24,6 +25,7 @@ __all__ = [
     "jaro_winkler",
     "normalize_text",
     "phrase_support",
+    "phrase_support_in_tokens",
     "sequence_ratio",
     "token_f1",
     "token_set_ratio",
@@ -215,6 +217,11 @@ def jaro_winkler(first: str, second: str) -> float:
 #: The longest value :func:`phrase_support` scores by near match; a longer one must be an exact phrase.
 PHRASE_MAX_TOKENS = 32
 
+#: The longest value, in characters of its joined tokens, :func:`phrase_support` scores by near match; a
+#: longer one must be an exact phrase. difflib's ratio is quadratic in characters, so this bounds the
+#: work on values of long tokens (an entity name is far shorter).
+PHRASE_MAX_CHARS = 256
+
 #: How many runs of the document :func:`phrase_support` compares character by character: the runs
 #: sharing the most tokens with the value. Bounds the work on long documents and common words.
 PHRASE_CANDIDATES = 64
@@ -231,17 +238,26 @@ def phrase_support(value: object, text: object) -> float:
     word found elsewhere in the document scores well below 1.
 
     0.0 when either side has no tokens, when no run shares half the value's tokens, and for a value of
-    more than :data:`PHRASE_MAX_TOKENS` tokens that is not an exact phrase. The work is one pass over the
-    document's tokens per run length plus at most :data:`PHRASE_CANDIDATES` ratios.
+    more than :data:`PHRASE_MAX_TOKENS` tokens or :data:`PHRASE_MAX_CHARS` characters (its tokens joined
+    by single spaces) that is not an exact phrase. The work is one pass over the document's tokens per run
+    length plus at most :data:`PHRASE_CANDIDATES` ratios; a run whose difflib upper bounds
+    (``real_quick_ratio``, then ``quick_ratio``) cannot beat the best ratio so far is skipped, which
+    changes no result.
     """
-    value_tokens, text_tokens = tokenize(value), tokenize(text)
+    return phrase_support_in_tokens(value, tokenize(text))
+
+
+def phrase_support_in_tokens(value: object, text_tokens: Sequence[str]) -> float:
+    """:func:`phrase_support` against text already split by :func:`tokenize`, so a caller scoring many
+    values against one document tokenizes it once."""
+    value_tokens = tokenize(value)
     if not value_tokens or not text_tokens:
         return 0.0
     phrase = " ".join(value_tokens)
     if f" {phrase} " in f" {' '.join(text_tokens)} ":
         return 1.0
     size = len(value_tokens)
-    if size > PHRASE_MAX_TOKENS:
+    if size > PHRASE_MAX_TOKENS or len(phrase) > PHRASE_MAX_CHARS:
         return 0.0
     wanted = Counter(value_tokens)
     slot = {token: number for number, token in enumerate(wanted)}
@@ -273,5 +289,7 @@ def phrase_support(value: object, text: object) -> float:
     for _, negative_start, length in heapq.nlargest(PHRASE_CANDIDATES, candidates):
         start = -negative_start
         matcher.set_seq1(" ".join(text_tokens[start : start + length]))
+        if matcher.real_quick_ratio() <= best or matcher.quick_ratio() <= best:
+            continue
         best = max(best, matcher.ratio())
     return best

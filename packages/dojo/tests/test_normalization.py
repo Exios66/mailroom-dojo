@@ -367,3 +367,30 @@ def test_phrase_support_stays_cheap_on_a_long_document_of_common_words():
     for size in (4, 12, 32):
         phrase_support(" ".join(vocabulary[3 : 3 + size]), document)
     assert time.process_time() - started < 5.0
+
+
+def test_phrase_support_stays_cheap_on_long_tokens():
+    """Regression (PR #113 pre-PR review, finding 3): the ratio is quadratic in characters, so a
+    3,000-character value of 100-character tokens near a phrase of the document took about 78 s of CPU.
+    Over PHRASE_MAX_CHARS characters only an exact phrase scores, and a short value beside very long
+    tokens in the document stays cheap; the margin allows for slow machines."""
+    import random
+    import time
+
+    rng = random.Random(7)
+
+    def word(length: int) -> str:
+        return "".join(rng.choice("abcdefghij") for _ in range(length))
+
+    value_tokens = [word(100) for _ in range(30)]
+    value = " ".join(value_tokens)
+    document_tokens = list(value_tokens)
+    document_tokens[15] = word(100)
+    document = " ".join(document_tokens * 3)
+    short_document = " ".join(["acme", word(5000), "holdings", word(5000), "corp"] * 40)
+    started = time.process_time()
+    near = phrase_support(value, document)
+    phrase_support("acme widget holdings corp", short_document)
+    assert time.process_time() - started < 1.0
+    assert near == 0.0  # one token changed, over the character bound: not an exact phrase
+    assert phrase_support(value, " ".join(value_tokens)) == 1.0  # an exact phrase still scores
