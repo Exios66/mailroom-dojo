@@ -240,6 +240,8 @@ shown to fail:
 |:---|:---|
 | Each edge writes exactly one `handoff` event through the record, and the run verifies (the E3 proof gate) | `packages/engine/tests/test_handoffs.py`: the happy path is five edges, `START` to `END`, each event naming sender, receiver and how the route was chosen; a retry loop and a park record the sender's attempt and the review cause; an entry handoff with a desk decision takes the entry rule; `verify_run` is ok after each |
 | Any walk is one event per edge, chained sender to receiver | same file, `hypothesis` (80 walks): every node's outcome is drawn at run time and may write a blob; the events are consecutive `handoff` events from `START`, each one's receiver is the next one's sender, the walk ends at `END` or at the rounds budget, every envelope reads back from its event, and the run verifies |
+| What a node reports reaches the next edge and the final state | same file: a node's requested fields, violations, request, subclass update and blob land on the next `handoff` event and on the receiver's inbound handoff, and the returned state carries the class, subclass, attempts and every blob |
+| A node cannot reset its own attempt count | same file: a node that tries to clear, set or pop `state.attempts` is refused (the mapping is read-only), stops at its retry budget, and the state still pickles equal |
 | The rounds budget stops a loop with the edges walked durable | same file: a judge and review loop stops at `document.rounds` (12 runs, 13 edges on disk before `RoundsExhausted`); the run verifies |
 | Blob, then event, then index | same file: with an index given, it is updated after the flush and shows no drift from the log; a node writes its blobs before it returns (the record's own tests guard the writer's refusal of an event naming a blob not stored) |
 | The runner refuses what it cannot run | same file: a skeleton, a missing node, a policy without a `document.rounds` budget, a budget that is not a whole number, and a node that returns no `NodeResult` |
@@ -281,6 +283,18 @@ with `git checkout` before the next, and each turned its test red: `routing_fiel
 `score`, the rounds check is off by one, `bind` does not freeze, the index is never updated,
 and the sender's pattern is widened past E2's `NODE_NAME`
 (`test_a_sender_is_exactly_a_policy_node_name_or_start`, falsified by `1sort`).
+
+After the pre-PR review (2026-12-09), the plumbing a node's report travels through was
+mutated, one change at a time, each restored with `git checkout` before the next; before the
+plumbing test existed all five survived the full suite. Baseline `248 passed` under `-n auto`.
+
+| Mutation | Test that turned red |
+|:---|:---|
+| `Handoff.from_result` sets `violations=()` | `test_a_nodes_report_reaches_the_next_event_the_receiver_and_the_final_state` |
+| `Handoff.from_result` drops `requested_fields` | same |
+| `Handoff.from_result` sets `doc_subclass=None` | same |
+| `DocState.after_run` does not accumulate `blobs` | same |
+| `run_document` returns an empty final state | same, and `test_a_node_cannot_reset_its_own_attempt_count` |
 
 ## Gaps left for later steps
 

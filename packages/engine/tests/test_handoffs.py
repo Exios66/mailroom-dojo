@@ -8,6 +8,7 @@ refuses a skeleton, a missing node or a missing budget.
 
 from __future__ import annotations
 
+import hashlib
 import itertools
 import pickle
 from collections.abc import Callable
@@ -32,6 +33,7 @@ from mailroom_engine import (
     NodeResult,
     RoundsExhausted,
     StateUpdate,
+    Violation,
     compile_policy,
     handoff_from_event,
     load_policy,
@@ -201,6 +203,62 @@ def test_a_node_cannot_reset_its_own_attempt_count(tmp_path: Path) -> None:
     assert set(tried) == {"clear refused", "setitem refused", "pop refused"}
     assert path.state.attempts == {"sort": 1, "extract": 2, "judge": 1, "archive": 1}
     assert pickle.loads(pickle.dumps(path.state)) == path.state  # still a plain value
+
+
+def test_a_nodes_report_reaches_the_next_event_the_receiver_and_the_final_state(tmp_path: Path) -> None:
+    """Plumbing (E3 review): what a node reports (requested fields, violations, a subclass update
+    and a blob) lands on the next event, reaches the receiver's inbound handoff, and the final
+    state carries the class, subclass, attempts and every blob."""
+    record = Record(tmp_path)
+    doc_id, original = record.document(b"a synthetic contract with a subclass")
+
+    def extractor(inbound: Handoff, state: DocState, context: NodeContext) -> NodeResult:
+        extraction = context.put(b"synthetic extraction", "extraction")
+        return NodeResult(
+            confidence=0.95,
+            request="check_amount",
+            requested_fields=("amount", "parties.name"),
+            violations=(Violation(field="amount", rule="missing_currency"),),
+            blobs=(extraction,),
+            update=StateUpdate(doc_subclass="license"),
+        )
+
+    sort = ScriptedNode(NodeResult(confidence=0.9, update=StateUpdate(doc_class="contract")))
+    judge = ScriptedNode(NodeResult(verdict="complete", score=0.9))
+    with record.log.open_writer(record.run_id, "w1") as writer:
+        path = runner(sort=sort, extract=ScriptedNode(extractor), judge=judge).run_document(
+            writer, doc_id, original
+        )
+    extraction = BlobRef(
+        sha256=hashlib.sha256(b"synthetic extraction").hexdigest(), role="extraction", size=20
+    )
+    event = next(e for e in record.log.iter_events(record.run_id, doc_id) if e.node == "extract")
+    sent = (event.outputs, event.payload["doc_class"], event.payload["doc_subclass"])
+    assert sent == ([extraction], "contract", "license")
+    assert (event.payload["request"], event.payload["requested_fields"], event.payload["violations"]) == (
+        "check_amount",
+        ["amount", "parties.name"],
+        [{"field": "amount", "rule": "missing_currency"}],
+    )
+    (received,) = judge.calls
+    assert (received.blobs, received.doc_class, received.doc_subclass, received.request) == (
+        (extraction,),
+        "contract",
+        "license",
+        "check_amount",
+    )
+    assert received.requested_fields == ("amount", "parties.name")
+    assert received.violations == (Violation(field="amount", rule="missing_currency"),)
+    final = path.state
+    assert (final.doc_id, final.original, final.doc_class, final.doc_subclass) == (
+        doc_id,
+        original,
+        "contract",
+        "license",
+    )
+    assert final.attempts == {"sort": 1, "extract": 1, "judge": 1, "archive": 1}
+    assert final.blobs == (extraction,)
+    assert verify_run(record.log, record.blobs, record.run_id).ok
 
 
 def test_rounds_exhausted_stops_a_loop_with_every_edge_walked_on_disk(tmp_path: Path) -> None:
