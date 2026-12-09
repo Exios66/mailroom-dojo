@@ -90,9 +90,18 @@ and blind packet).
 
 ### Changed
 
-- **docs:** Cuts v0.2.0: the eleven pull requests merged into `develop` since v0.1.0 move under
+- **docs:** Cuts v0.2.0: the twelve pull requests merged into `develop` since v0.1.0 move under
   this heading, ahead of the promotion of `develop` to `staging`.
   ([#126](https://github.com/Exios66/mailroom-dojo/pull/126))
+- **labels:** The field evidence report and the label EDA digest no longer record the scoring
+  profile's whole-file sha256. The report records `scoring_fields`, the sha256 of only what it
+  reads from it (each profile field's type and offering subclasses, canonical JSON, form
+  `mailroom-labels/scoring-fields/v1`); the digest records the same `scoring_fields` hash, so
+  the two stay in step. An edit to a threshold, an audit or a vocabulary in
+  `scoring.yaml` now leaves both reports byte-identical and re-versions no schema lineage (owner
+  ruling 2026-12-09). Changing the header re-ran the report step once: the 2026-12-09 reports
+  and 62 lineages re-versioned with no field changed, the last re-version a scoring-only edit
+  causes; the 2026-12-08 reports stay as written. ([#128](https://github.com/Exios66/mailroom-dojo/pull/128))
 - **docs:** The records of the v0.1.0 release: the release plan's outcome, a README that lists
   whole-run scoring, the offline intake classifier and document roles, status lines that match
   what is on `main`, and two promotion steps: check that GitHub did not delete `develop` or

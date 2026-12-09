@@ -50,15 +50,14 @@ compares this table with GitHub's open list.
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
 | #126 | `claude/project-thread-9esajb` (base `develop`; this page's own edit, so no head) | Release: cuts v0.2.0 in `CHANGELOG.md` before `develop` is promoted to `staging` | The owner's go-ahead |
-| #128 | `claude/evidence-report-scoring-types-hash` (`54406e0`, base `develop`) | Labels (#21): evidence reports hash only the scoring-profile field types they read, so a scoring edit that changes no field type no longer re-versions every lineage; re-derives the lineages | Its owner thread's review and the owner's go-ahead; unblocks #113 |
-| #113 | `claude/project-thread-vw00az` (`261860c`, base `develop`) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07); two pre-PR reviews and the bot threads handled | The #21 live-work row that makes the evidence report hash only field types ("unblocks #113"), and the owner confirming the provisional cut-off |
+| #113 | `claude/project-thread-vw00az` (`261860c`, base `develop`) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07); two pre-PR reviews and the bot threads handled | The owner: the provisional cut-off and its go-ahead (#128, which it waited on, merged as `fd06cb7`) |
 | #17 | `claude/review-gateway-mcp-design` (`b49ded2`) | A draft design for an MCP review gateway in front of the desk | The owner settling its section 10; marked not for merge yet |
 
 ## On `develop`, to be cut as v0.2.0
 
 Squash-merged into `develop` since v0.1.0, and cut as v0.2.0 once #126 merges: #117 (`9d0b19a`), #118
 (`224de8b`), #119 (`63b7708`), #120 (`d8eb304`), #121 (`882d85c`), #122 (`21c8528`), #123
-(`c8f737b`), #101 (`40fbb11`), #124 (`bf20460`), #125 (`109daa3`) and #127 (`aa8f9fd`). Closed unmerged on
+(`c8f737b`), #101 (`40fbb11`), #124 (`bf20460`), #125 (`109daa3`), #127 (`aa8f9fd`) and #128 (`fd06cb7`). Closed unmerged on
 2026-12-08: #80 (carried by #111) and #82.
 
 ## Released in v0.1.0 (2026-12-07)
@@ -111,6 +110,8 @@ generator makes one per config folder).
 - **G6a with the G6d export (#101, merged into `develop` as `40fbb11`):** the Dojo package page
   picks up `mailroom_dojo/gold_gate/` at the next ingest.
 - **#125 (merged into `develop` as `109daa3`):** no wiki page names the docs-sync placeholder rule.
+- **#127 (merged into `develop` as `aa8f9fd`):** no new folder; the Dojo package page picks up the
+  price loaders' walk budget at the next ingest.
 - **The others:** their new docs and package changes appear at the next ingest; no synthesis
   page names them yet.
 
