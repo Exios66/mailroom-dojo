@@ -43,22 +43,20 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 
 ## Open pull requests
 
-Heads as GitHub listed them on 2026-12-07 at about 08:30 UTC. Since 2026-12-07 the ADR-0021
-pipeline is live: `develop`, `staging` and `main` all start at the v0.1.0 release commit
-`47e5f17`, and feature pull requests target `develop`. The pull requests below still target
-`main` and need retargeting to `develop` (or a decision) before they can merge. `make docs-sync DOCS_SYNC_ARGS=--github` compares this table
+Heads as GitHub listed them on 2026-12-09. Since 2026-12-07 the ADR-0021 pipeline is live:
+`develop`, `staging` and `main` all start at the v0.1.0 release commit `47e5f17`, and every open
+pull request below targets `develop`. `make docs-sync DOCS_SYNC_ARGS=--github` compares this table
 with GitHub's open list.
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
 | #129 | `claude/engine-e3-handoffs` (base `develop`; this page's own edit, so no head) | Engine step E3 (engine plan, section 3): the typed handoff envelope (`mailroom_engine.handoff`; its routing fields equal E2's `HANDOFF_FIELDS`; its token fields admit only short tokens and its sender only a policy node name, so text with spaces, capitals or punctuation, or over 64 characters, is refused, while a copied lower-case word is a known gap), partial state updates with read-only attempt counts, the node Protocol and the node registry loaded through the `mailroom.nodes` entry-point group and frozen on bind (G3), and the runner that writes one `handoff` event per edge through `mailroom_record` (leak test with positive controls) | The bots and the merge into `develop` |
-| #128 | `claude/evidence-report-scoring-types-hash` (base `develop`) | The evidence reports hash only the scoring field types | The bots and the merge into `develop` |
-| #127 | `claude/dojo-d5-price-fixes` (base `develop`) | Dojo D5 part 2a follow-up: price fixes | The bots and the merge into `develop` |
-| #126 | `claude/project-thread-9esajb` (draft, base `develop`) | The v0.2.0 changelog cut | Its owner thread |
-| #113 | `claude/project-thread-vw00az` (`261860c`, base `develop`) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07) | Its owner thread and the merge into `develop` |
-| #17 | `claude/review-gateway-mcp-design` (`b49ded2`) | A draft design for an MCP review gateway in front of the desk | The owner settling its section 10; marked not for merge yet |
+| #113 | `claude/project-thread-vw00az` (`261860c`, base `develop`) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07) | Its review fixes and the 2026-12-09 cut-off re-fit; after the evidence-report hash PR merges, it drops its own re-derivation and re-runs the report step on top |
+| #126 | `claude/project-thread-9esajb` (`5a236d9`, draft, base `develop`) | Docs: the v0.2.0 cut in the changelog | Its owner thread and the owner |
+| #17 | `claude/review-gateway-mcp-design` (`b49ded2`, base `develop`) | A draft design for an MCP review gateway in front of the desk | The owner settling its section 10; marked not for merge yet |
 
-#82 and #80 closed unmerged on 2026-12-08 (`main` already held their changes), so they have no row.
+Closed unmerged on 2026-12-08: #82 (the review-feedback repeat check, which `main` already held)
+and #80 (the release tag-fetch skip, carried by #111 into v0.1.0).
 
 ## Released in v0.1.0 (2026-12-07)
 
@@ -107,12 +105,15 @@ generator makes one per config folder).
   gets a config page at the next ingest from `main` (the generator makes one per config folder).
 - **D5 part 2a (#124, merged into `develop` as `bf20460`):** the new config folder `config/backends/`
   gets a config page at the next ingest.
-- **#101 (merged into `develop` as `40fbb11`):** the Dojo package page picks up
-  `mailroom_dojo/gold_gate/` at the next ingest.
-- **#125 (merged into `develop` as `109daa3`):** no wiki page changes; the docs-sync script's
-  fix appears at the next ingest.
+- **G6a with the G6d export (#101, merged into `develop` as `40fbb11`):** the Dojo package page
+  picks up `mailroom_dojo/gold_gate/` at the next ingest.
+- **#125 (merged into `develop` as `109daa3`):** no wiki page names the docs-sync placeholder rule.
+- **#127 (merged into `develop` as `aa8f9fd`):** no new folder; the Dojo package page picks up the
+  price loaders' walk budget at the next ingest.
 - **Engine E3** (#129, `claude/engine-e3-handoffs`): the engine package page picks up
   `handoff`, `nodes` and `runner` at the next ingest.
+- **#128 (merged into `develop` as `fd06cb7`):** [[syn-core-extraction-schemas]] names the 2026-12-09
+  evidence report and the re-versioned lineages at the next ingest.
 - **The others:** their new docs and package changes appear at the next ingest; no synthesis
   page names them yet.
 
