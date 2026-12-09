@@ -31,7 +31,7 @@ tasks B and C and chunk D1 (statistics) add their sections.
 | Every scalar layer gives the old output exactly | `test_differential_scalar_parity.py`: 21,549 cases (2,748 calls captured from the old direct tests, the rest seeded generated inputs, 540 of them through fake embedding backends), 37 functions, compared as canonical JSON |
 | The corpus is what it says | same file: header names the old commit and version; counts per function match the lines; both sources present |
 | The mailroom profile equals the old registry | `test_profile_loading.py`: classes and order, live/retired, field maps (corporate_record's 40 fields), name rules, CMS variant, defaults |
-| Every malformed profile is refused at its path | `test_profile_loading.py`: 80 failure cases (unknown keys at every level, unregistered types, label without vocabulary, duplicate class/variant/token/sorter label, variant fields not in class, NaN/inf/bool/text/out-of-range thresholds, reversed bands, bad aliases and catalogs, duplicate YAML keys, YAML 1.1 booleans as keys, invalid YAML) |
+| Every malformed profile is refused at its path | `test_profile_loading.py`: 84 failure cases (unknown keys at every level, unregistered types, a label or `matching_right_period_ordinal` field without vocabulary, an override to a closed type on a field without one, a vocabulary on a `ratio` field, a list of ratios, duplicate class/variant/token/sorter label, variant fields not in class, NaN/inf/bool/text/out-of-range thresholds, reversed bands, bad aliases and catalogs, duplicate YAML keys, YAML 1.1 booleans as keys, invalid YAML) |
 | A profile is immutable and identified by content | `test_profile_loading.py`: frozen attributes and mappings; hash equal across loads, file vs mapping, any key order (hypothesis); changes with any rule, value or ordered list |
 | Label folding is closed and ordered | `test_label_folding.py`: each fold method, tie order, fixed points of every mailroom token, results inside the vocabulary for any input (hypothesis) |
 | Scorers are bounded and behave as documented | `test_scalar_scorers.py`: documented examples, `[0, 1]` float for any hostile input, self-match, symmetry where it holds, the directional date rules |
@@ -534,6 +534,46 @@ selectors accept a list (4 failed). After the pre-PR review: the selectors' prov
 (1 failed); the item check and the scalar check each removed (2 failed); the seal's own hash not
 re-checked (1 failed). On the previous commit the new interval, seal, surrogate and equivalence
 tests fail (5 failed).
+
+## MAUD and CUAD Task 2: the `ratio` and `matching_right_period_ordinal` plug-ins
+
+Build plan `docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan.md`, Task 2.
+Both scorers are new (no old-Dojo or sandbox counterpart), so they are pinned by their
+documented tables rather than by a differential corpus.
+
+| Claim | Test |
+|:---|:---|
+| A ratio parses only as one decimal or fraction, never raising, never slow | `test_ratio_scorer.py`: the parse table (decimal, trailing zero, unit words in any case, fraction, float through `repr`, an int through `str`, at the 30-digit cap); the not-a-ratio table (range, collar, NaN, sNaN, Infinity, an exponent of a billion, 10,000 and 31 digits, a sign, a zero denominator, non-ASCII digits, an exponent float, both bools, an int of 31 digits, an int past `str`'s 4,300-digit limit, a negative int, None, a list) gives None, and the whole table parses in under a second |
+| A ratio matches only at the label's precision | `test_ratio_scorer.py`: the score table, half-even ties both ways, a fraction label exact, a whole-number label's half-unit tolerance (`1.4` against `1` is 1, `1.5` is 0); an unreadable label raises `UnscorableExpected`, also against the `NO_PREDICTION` sentinel (the plug-in contract `score_extraction` relies on), which it otherwise scores 0.0 |
+| The ordinal scorer credits step distance and nothing else | `test_ordinal_scorer.py`: the scale, exact terms and credits; every scale pair scores `credits[abs(i - j)]`; exact terms against themselves and every other term; unknown terms 0.0 even against themselves; a credit list that does not fit the scale is refused; the constant and the bundled scorer's credit at every distance equal the registry entry (`test_the_bundled_scorer_gives_the_registered_credits`) |
+| Both are bundled, resolvable and never shadow a built-in | `test_scorer_registry.py`: `test_a_profile_naming_a_bundled_merger_plugin_resolves_it`, `test_no_bundled_plugin_shadows_a_builtin_type` |
+| Closed types need a vocabulary, others refuse one | `test_profile_loading.py`: `test_a_closed_plugin_type_takes_a_vocabulary` and the two failure cases above |
+| An unreadable label is unscored, and a closed plug-in field folds | `test_extraction_scoring.py`: `test_an_unparsable_expected_ratio_is_unscored_not_zero` (out of `field_scores` and the mean, `unscorable_label_fields` serialised only when non-empty, the audit run beside it does not raise), `test_an_unscorable_label_is_unscored_even_with_no_prediction` (the label is judged before the missing-prediction rule), `test_a_list_with_one_unreadable_label_is_unscorable_whatever_the_prediction` (missing, empty and one-item predictions), `test_unscorable_label_fields_are_sorted_whatever_the_label_order`, `test_a_closed_plugin_field_folds_onto_its_vocabulary_before_scoring`, `test_a_closed_plugin_field_audit_is_retried_on_folded_labels` (an unfolded "4 Business Days" matches only after the retry) |
+| The audit reads an unreadable label as unmatched | `test_audits_presence_trace.py`: `test_audit_treats_unscorable_expected_as_unmatched` (grounded in the text: true; not grounded: hallucinated; in a list audit the collar item matches nothing and the readable one still matches); `test_extraction_scoring.py`: `test_a_list_with_one_unreadable_label_is_unscorable_whatever_the_prediction` (the list audit inside `score_extraction` does not raise), `test_the_audit_matches_nothing_against_a_label_the_scoring_found_unscorable` (a `name` field with a `ratio` override: the collar the scoring left unscorable is not matched under `name`; a readable label still is) |
+| The label probe never crashes a plug-in and never depends on the prediction | `test_extraction_scoring.py`: `test_a_text_only_plugin_survives_the_label_probe` (a plug-in calling `predicted.strip()` is scored as before, scalar and list), `test_whether_a_label_is_unscorable_does_not_depend_on_the_prediction` (a `predicted_value_type_override` to `ratio`: a collar label is unscorable for a missing, an "n/a" and a "0.4" prediction), `test_an_override_type_still_scores_a_label_it_reads`; `test_scorer_registry.py`: `test_is_plugin_is_true_only_for_a_plugin_scorer` |
+| The matching-right exact terms are scored end to end | `test_extraction_scoring.py`: `test_the_no_matching_right_term_is_scored_end_to_end` (1.0 against itself, 0.0 against a scale term; the term was `none`, a null word skipped as empty, until the owner ruling of 2026-12-08) |
+| A list of a type that can refuse a label is not a profile type | `test_profile_loading.py`: the `a ratio list` failure case; `test_scorer_registry.py`: `test_the_scalar_only_types_are_the_bundled_plugins_that_refuse_a_label` |
+
+Mutations, each restored (`-n 0`, the named file or `-k`), every one red: every ordinal miss
+scores 0 (the plan's mutation; 2 failed: the whole pair table and the 0.667 fold case); an unknown term matches
+itself (3 failed); the credit-count check removed (1 failed); the credits changed from the
+registry's (4 failed); no rounding to the label's places (5 failed); half-up instead of
+half-even (2 failed); the 30-digit cap removed (1 failed); an int read with no digit bound
+before `str` (2 failed); a zero denominator accepted (2
+failed); unit words dropped (4 failed); an unreadable label scoring 0 instead of raising (1
+failed); the label judged only when a prediction exists, the old behaviour (3 failed) or only
+when none exists (3 failed); `UnscorableExpected` not caught in the scalar audit (1 failed) or the list audit (2 failed);
+`entity_list:ratio` accepted at load (1 failed); `ratio` left out of `SCALAR_ONLY_TYPES` (2
+failed); `unscorable_label_fields` never serialised (1 failed); the fold for `label` only (1 failed); the audit's folded retry for `label` only (1 failed, the whole suite run);
+an ordinal field without vocabulary accepted (1 failed); `matching_right_period_ordinal` left
+out of `CLOSED_TYPES` (1 failed); `ratio` not bundled (2 failed); a bundled plug-in named
+`money` (1 failed). Final review fixes (scratch script, `-n 0`): the probe catching only
+`UnscorableExpected` (2 failed); the label judged on the declared type only (3 failed);
+`is_plugin` as `scorer is not None` (7 failed); the exact term back to `none` (1 failed).
+PR #123 review fixes (`-n 0`, the named file): the registry entry's 0.667 changed to 0.66 (1
+failed), the bundled scorer built from `(1.0, 0.5, 0.25, 0.0)` (2 failed); before each fix, its
+regression test failed on the old code (the closed override accepted at load: 1 failed; the
+audit matching an unscorable label under `name`: 1 failed).
 
 ## The run layer: completion, tokens, latency and cost per launch path (issue #49, D5, first chunk)
 

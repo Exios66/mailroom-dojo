@@ -8,14 +8,17 @@ from dojo_testkit import minimal_profile_mapping
 from mailroom_dojo.field_scoring import scalar_scorers
 from mailroom_dojo.field_scoring.plugins import BUNDLED_PLUGINS
 from mailroom_dojo.field_scoring.plugins.cms_identifiers import score_cms_doc_ref
+from mailroom_dojo.field_scoring.plugins.ratio import score_ratio
 from mailroom_dojo.field_scoring.scorer_registry import (
     BUILTIN_SCORERS,
+    NO_PREDICTION,
     FieldScorerRegistry,
     UnknownFieldTypeError,
+    UnscorableExpected,
     heuristic_field_type,
 )
 from mailroom_dojo.profile import load_scoring_profile
-from mailroom_dojo.profile.field_types import BUILTIN_SCALAR_TYPES
+from mailroom_dojo.profile.field_types import BUILTIN_SCALAR_TYPES, SCALAR_ONLY_TYPES
 
 
 def _exact_text(predicted: object, expected: object, rescue=None) -> float:
@@ -145,3 +148,73 @@ def test_a_supplied_scorer_that_is_falsy_still_overrides_the_bundled_one(mailroo
     scorer = FalsyScorer()
     registry = FieldScorerRegistry.for_profile(mailroom_profile, {"cms_doc_ref": scorer})
     assert registry.scalar_scorer("cms_doc_ref").__wrapped__ is scorer
+
+
+@pytest.mark.parametrize(
+    ("name", "scorer"),
+    [
+        ("ratio", score_ratio),
+        ("matching_right_period_ordinal", BUNDLED_PLUGINS["matching_right_period_ordinal"]),
+    ],
+)
+def test_a_profile_naming_a_bundled_merger_plugin_resolves_it(name, scorer):
+    """MAUD and CUAD Task 2: ``ratio`` and ``matching_right_period_ordinal`` ship bundled; a profile that
+    declares one gets it, checked like any plug-in, and the built-in registry does not know it."""
+    profile = load_scoring_profile(minimal_profile_mapping(scorer_plugins=[name]))
+    resolved = FieldScorerRegistry.for_profile(profile).resolve(name)
+    assert not resolved.fell_back and resolved.scorer.__wrapped__ is scorer
+    assert not FieldScorerRegistry.builtin().knows(name)
+
+
+def test_no_bundled_plugin_shadows_a_builtin_type():
+    """A bundled plug-in name is never a built-in name, so declaring it cannot replace a built-in scorer."""
+    assert set(BUNDLED_PLUGINS) >= {"cms_doc_ref", "ratio", "matching_right_period_ordinal"}
+    assert not set(BUNDLED_PLUGINS) & set(BUILTIN_SCORERS)
+
+
+def test_the_scalar_only_types_are_the_bundled_plugins_that_refuse_a_label():
+    """Pre-PR review finding 2: the loader refuses a list of a type in ``SCALAR_ONLY_TYPES``; that
+    tuple names exactly the bundled plug-ins that raise ``UnscorableExpected`` on some label, so a
+    new refusing plug-in cannot slip into a list unnoticed."""
+    labels = [
+        "0.40 to 0.45",
+        "",
+        "text",
+        "none",
+        "no_matching_right",
+        "continuous",
+        "5_business_days",
+        "0.4",
+        None,
+        7,
+        [1],
+    ]
+
+    def refuses_some_label(scorer):
+        for label in labels:
+            try:
+                scorer(NO_PREDICTION, label, None)
+            except UnscorableExpected:
+                return True
+        return False
+
+    refusing = {name for name, scorer in BUNDLED_PLUGINS.items() if refuses_some_label(scorer)}
+    assert refusing == set(SCALAR_ONLY_TYPES) == {"ratio"}
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        *((builtin, False) for builtin in sorted(BUILTIN_SCORERS)),
+        ("no_such_type", False),
+        ("ratio", True),
+        ("vin", True),
+    ],
+    ids=str,
+)
+def test_is_plugin_is_true_only_for_a_plugin_scorer(name, expected):
+    """Task 2 final review, finding 6: ``is_plugin`` decides which fields get the label probe, so it is
+    False for every built-in and for an unknown name, True for a bundled plug-in and a supplied one."""
+    profile = load_scoring_profile(minimal_profile_mapping(scorer_plugins=["ratio", "vin"]))
+    registry = FieldScorerRegistry.for_profile(profile, {"vin": _exact_text})
+    assert registry.is_plugin(name) is expected

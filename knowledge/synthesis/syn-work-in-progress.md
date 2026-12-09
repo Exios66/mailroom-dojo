@@ -51,7 +51,7 @@ with GitHub's open list.
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| #122 | `claude/engine-e2-policy-compiler` (base `develop`; this page's own edit, so no head) | Engine step E2 (engine plan, section 3): the policy schema `mailroom.policy/v1`, the compiler, the condition evaluator, the toggle registry (`config/policies/toggles.yaml`, G5 to G7), `mailroom-engine graph` and `check`, and the `legacy` skeleton (`config/policies/legacy.yaml`) held equal to a capture of the vendored route table (pin provisional, open question 1) | The bots and the merge into `develop` |
+| #123 | `claude/maud-cuad-t2-scorers` (base `develop`; this page's own edit, so no head) | MAUD and CUAD build plan Task 2: the Dojo's `ratio` and `matching_right_period_ordinal` scorer plug-ins, `unscorable_label_fields` (the plan's `unscored_fields`), the exact term `no_matching_right` (the design's `none`, renamed by owner ruling 2026-12-08), the vocabulary fold for closed plug-in types; claimed on #21 | The bots and the merge into `develop` |
 | #113 | `claude/project-thread-vw00az` (`dcff062`, draft, base `main`) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07) | Its owner thread; retarget to `develop` (feature PRs no longer merge into `main`) |
 | #101 | `claude/gold-gate-cells-sampler-packet` (`c0612e9`) | Dojo: prepare gold gate rounds (cells, the audit sample, the blind packet) | The owner's three sampler decisions and merge go-ahead |
 | #82 | `cursor/review-feedback-nits-f3a6` (`9dd545b`) | Governance: refuse an exact repeat in the review-feedback log | Its own description recommends closing it: `main` already holds the newer text; conflicts in 7 files |
@@ -94,7 +94,7 @@ the docs-sync skill, and the config page for `config/docs-sync/` (`cfg-docs-sync
 generator makes one per config folder).
 
 - **#17:** one new source page for the gateway design.
-- **Engine E2** (once pushed and merged): a config page for `config/policies/` at the next
+- **Engine E2 (#122, merged into `develop` as `21c8528`):** a config page for `config/policies/` at the next
   ingest; the engine package page picks up its new modules.
 - **#121 (merged into `develop` as `882d85c`):** a new source
   page for ADR-0017; [[syn-core-extraction-schemas]] names the new lineage versions and the

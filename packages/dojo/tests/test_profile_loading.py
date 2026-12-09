@@ -336,7 +336,55 @@ FAILURES: list[tuple[str, Callable[[dict[str, Any]], None], str, str]] = [
         "vocabulary on a non-label field",
         lambda m: _insurance(m)["fields"].update(insurer={"type": "name", "vocabulary": {"tokens": ["a"]}}),
         f"{INSURANCE}.fields.insurer.vocabulary",
-        "only label fields",
+        "only closed types (label, matching_right_period_ordinal) take a vocabulary",
+    ),
+    (
+        "vocabulary on a ratio field",
+        lambda m: (
+            m.update(scorer_plugins=["cms_doc_ref", "ratio"]),
+            _insurance(m)["fields"].update(
+                payout_ratio={"type": "ratio", "vocabulary": {"tokens": ["half"]}}
+            ),
+        ),
+        f"{INSURANCE}.fields.payout_ratio.vocabulary",
+        "only closed types (label, matching_right_period_ordinal) take a vocabulary",
+    ),
+    (
+        "a ratio list",
+        lambda m: (
+            m.update(scorer_plugins=["cms_doc_ref", "ratio"]),
+            _insurance(m)["fields"].update(payout_ratios="entity_list:ratio"),
+        ),
+        f"{INSURANCE}.fields.payout_ratios.type",
+        "'ratio' is a scalar-only type",
+    ),
+    (
+        "ordinal field without vocabulary",
+        lambda m: (
+            m.update(scorer_plugins=["cms_doc_ref", "matching_right_period_ordinal"]),
+            _insurance(m)["fields"].update(review_period="matching_right_period_ordinal"),
+        ),
+        f"{INSURANCE}.fields.review_period",
+        "needs a vocabulary",
+    ),
+    (
+        # Regression (PR #123 review): with no vocabulary, "4 business days" was never folded onto
+        # a scale term and scored 0.0 against "5 business days" instead of the one-step credit.
+        "closed override without vocabulary",
+        lambda m: (
+            m.update(scorer_plugins=["cms_doc_ref", "matching_right_period_ordinal"]),
+            _insurance(m)["fields"].update(
+                insurer={
+                    "type": "name",
+                    "predicted_value_type_override": {
+                        "tokens": ["4 business days"],
+                        "type": "matching_right_period_ordinal",
+                    },
+                }
+            ),
+        ),
+        f"{INSURANCE}.fields.insurer.predicted_value_type_override",
+        "an override to the closed type 'matching_right_period_ordinal' needs the field's vocabulary",
     ),
     (
         "recall on a scalar",
@@ -696,6 +744,27 @@ FAILURES: list[tuple[str, Callable[[dict[str, Any]], None], str, str]] = [
 def test_malformed_profile_is_refused_naming_its_path(case, edit, path, words):
     """Each malformed profile raises ProfileError at exactly the offending YAML path."""
     _expect_error(_mutate(edit), path, words)
+
+
+def test_a_closed_plugin_type_takes_a_vocabulary():
+    """MAUD and CUAD Task 2: a ``matching_right_period_ordinal`` field carries its closed vocabulary,
+    as a ``label`` field does."""
+    mapping = mailroom_profile_mapping()
+    mapping["scorer_plugins"] = ["cms_doc_ref", "matching_right_period_ordinal"]
+    tokens = [
+        "le_2_business_days",
+        "3_business_days",
+        "4_business_days",
+        "5_business_days",
+        "continuous",
+        "no_matching_right",
+    ]
+    _insurance(mapping)["fields"]["review_period"] = {
+        "type": "matching_right_period_ordinal",
+        "vocabulary": {"tokens": tokens, "fold": "exact"},
+    }
+    profile = load_scoring_profile(mapping)
+    assert profile.label_vocabulary("insurance_claim", "review_period").tokens == tuple(tokens)
 
 
 def test_insurance_claim_is_the_seventh_class():
