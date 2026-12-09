@@ -885,7 +885,9 @@ def load_scoring_profile(source: str | os.PathLike[str] | Mapping[str, Any]) -> 
     aliases = root.take("class_aliases", lambda raw, path: _class_aliases(raw, path, class_keys), {})
     root.finish(_TOP_LEVEL_KEYS)
     _check_inventory_alias_targets(classes)
-    _check_phrase_fields(audit, classes)
+    # the profile's own order of phrase_fields (read and checked above), so an error names its index
+    phrase_order = tuple(data["audit"]["phrase_fields"]) if audit.phrase_fields else ()
+    _check_phrase_fields(phrase_order, classes)
 
     full_match_order = tuple(match_order) + tuple(key for key in class_keys if key not in match_order)
     _check_classifier_labels(classes, full_match_order)
@@ -984,14 +986,15 @@ def _class_aliases(value: Any, path: str, class_keys: list[str]) -> dict[str, st
     return aliases
 
 
-def _check_phrase_fields(audit: AuditSettings, classes: tuple[ClassSpec, ...]) -> None:
-    """Raise when ``audit.phrase_fields`` names a field no class declares (a typo would silently leave
-    the field on token coverage) or a date field (dates keep their own grounding rule)."""
+def _check_phrase_fields(phrase_fields: tuple[str, ...], classes: tuple[ClassSpec, ...]) -> None:
+    """Raise when ``audit.phrase_fields``, in the profile's order, names a field no class declares (a typo
+    would silently leave the field on token coverage) or a date field (dates keep their own grounding
+    rule)."""
     types: dict[str, set[str]] = {}
     for spec in classes:
         for field_spec in spec.fields:
             types.setdefault(field_spec.name, set()).add(field_spec.field_type)
-    for index, name in enumerate(sorted(audit.phrase_fields)):
+    for index, name in enumerate(phrase_fields):
         if name not in types:
             raise ProfileError(f"audit.phrase_fields[{index}]", f"no class declares a field {name!r}")
         if types[name] & {"date", "entity_list:date"}:

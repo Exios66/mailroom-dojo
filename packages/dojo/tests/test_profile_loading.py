@@ -1400,8 +1400,17 @@ def test_the_audit_phrase_rule_is_hashed_only_when_used(mailroom_profile):
         ({"phrase_fields": ["Insurer"]}, "audit.phrase_fields[0]", "snake_case"),
         ({"phrase_fields": ["insurerr"]}, "audit.phrase_fields[0]", "no class declares"),
         ({"phrase_fields": ["agreement_date"]}, "audit.phrase_fields[0]", "date field"),
+        # the index is the profile's own order, not sorted (PR #113 pre-PR review, finding 13)
+        ({"phrase_fields": ["insurer", "aaa_unknown"]}, "audit.phrase_fields[1]", "no class declares"),
     ],
-    ids=["cutoff-above-one", "fields-not-a-list", "field-not-an-identifier", "unknown-field", "date-field"],
+    ids=[
+        "cutoff-above-one",
+        "fields-not-a-list",
+        "field-not-an-identifier",
+        "unknown-field",
+        "date-field",
+        "index-in-profile-order",
+    ],
 )
 def test_a_malformed_audit_phrase_rule_is_refused(audit, path, words):
     """The phrase cut-off is a number in [0, 1]; the fields are declared, non-date field names, so a typo
