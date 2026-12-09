@@ -119,9 +119,12 @@ def test_any_string_an_envelope_accepts_is_token_shaped(text: str) -> None:
     )
 
 
-@given(st.sampled_from(["START", "sort", "a1_b", "1sort", "_sort", "Sort", "sort\n", "start", ""]) | st.text(max_size=12))
+SENDER_EDGES = ["START", "sort", "a1_b", "1sort", "_sort", "Sort", "sort\n", "start", ""]
+
+
+@given(st.sampled_from(SENDER_EDGES) | st.text(max_size=12))
 def test_a_sender_is_exactly_a_policy_node_name_or_start(text: str) -> None:
-    """The envelope's sender admits what E2's compiler admits as a node name (``NODE_NAME``), and ``START``."""
+    """A sender is accepted exactly when E2's compiler admits it as a node name, or it is ``START``."""
     try:
         Handoff(sender=text)
         accepted = True
