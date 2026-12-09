@@ -375,7 +375,7 @@ def test_a_value_over_the_token_bound_must_be_an_exact_phrase(max_tokens):
         # the earlier run shares as many tokens but is a worse match; one candidate compares only it
         (
             "alpha beta gamma delta",
-            "alpha beta gamma qqqqqqqqqqqq x alpha beta gamma delt",
+            "alpha beta gamma qqqqqqqqqqqq x alpha beta gamma deltas",
             {"candidates": 1},
             {},
         ),
