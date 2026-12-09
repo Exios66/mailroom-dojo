@@ -8,6 +8,8 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+from types import ModuleType
+from typing import Any
 
 import pytest
 
@@ -15,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 FIT = ROOT / "docs" / "label-roadmap" / "2026-12-07"
 
 
-def _pairs_module():
+def _pairs_module() -> ModuleType:
     spec = importlib.util.spec_from_file_location("grounding_fit_pairs", FIT / "pairs.py")
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -34,7 +36,7 @@ def _run(script: str, *args: str) -> subprocess.CompletedProcess[str]:
 
 
 @pytest.mark.parametrize("held_out", ["heldout", "heldout-retired"])
-def test_pair_building_refuses_a_held_out_set(held_out):
+def test_pair_building_refuses_a_held_out_set(held_out: str) -> None:
     """check_sets raises on either held-out bucket, alone or beside an allowed set."""
     pairs = _pairs_module()
     with pytest.raises(ValueError, match="held-out"):
@@ -42,7 +44,7 @@ def test_pair_building_refuses_a_held_out_set(held_out):
     pairs.check_sets({"pool", "dev", "calibration"})
 
 
-def test_positives_skip_a_document_outside_the_asked_sets():
+def test_positives_skip_a_document_outside_the_asked_sets() -> None:
     """A held-out document's ground truth never becomes a pair, even on a schema name field."""
     pairs = _pairs_module()
     row = {
@@ -55,7 +57,7 @@ def test_positives_skip_a_document_outside_the_asked_sets():
     assert len(list(pairs.positives_from_hub([row], {"DOC-1": "dev"}, {"dev"}, fields, "test"))) == 1
 
 
-def test_calibration_is_built_for_ground_truth_only(tmp_path):
+def test_calibration_is_built_for_ground_truth_only(tmp_path: Path) -> None:
     """build_pairs.py refuses calibration with silver before it reads any label."""
     result = _run(
         "build_pairs.py",
@@ -73,7 +75,7 @@ def test_calibration_is_built_for_ground_truth_only(tmp_path):
     ],
     ids=["held-out-row", "calibration-silver-row"],
 )
-def test_the_fit_refuses_a_forbidden_row(tmp_path, row, words):
+def test_the_fit_refuses_a_forbidden_row(tmp_path: Path, row: dict[str, Any], words: str) -> None:
     """calibrate_phrase.py refuses a held-out row and a calibration row that is not ground truth."""
     pairs = tmp_path / "pairs.jsonl"
     pairs.write_text(json.dumps({**row, "doc_id": "DOC-1", "kind": "positive", "label": 1}) + "\n")
@@ -85,7 +87,7 @@ def test_the_fit_refuses_a_forbidden_row(tmp_path, row, words):
     assert result.returncode == 1 and words in result.stderr
 
 
-def test_role_swaps_refuse_held_out_pairs(tmp_path):
+def test_role_swaps_refuse_held_out_pairs(tmp_path: Path) -> None:
     """build_swaps.py refuses an input that holds a held-out pair."""
     pairs = tmp_path / "pairs.jsonl"
     pairs.write_text(json.dumps({"set": "heldout", "kind": "positive", "doc_id": "DOC-1"}) + "\n")
