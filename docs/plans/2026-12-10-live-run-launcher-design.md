@@ -80,19 +80,19 @@ bars, governor budgets, prompts) comes from the named sandbox base spec at the p
 launcher writes the merged `sandbox.run/v1` spec into the run store, and preflight refuses a base
 spec that names a model the dojo spec does not route.
 
-### Commands (ADR-0025's `run` group, plus one `score` command)
+### Commands (ADR-0025's `run` group, plus its `score compare`)
 
 | Command | Effect class | What it does |
 |:--|:--|:--|
 | `mailroom run spec check <file>` | `read` | validates the spec and prints its hash |
-| `mailroom run preflight <file>` | `write-local` | runs every offline check and writes the lock |
+| `mailroom run preflight <file>` | `read` | runs every offline check, writes nothing and returns a receipt hash that `run start` recomputes and compares (ADR-0025) |
 | `mailroom run probe <file>` | `network-read` | checks the provider key and the catalogue prices over the network (tests use fixtures) |
 | `mailroom run estimate <file>` | `read` | the expected cost from price sheet v2 and the draw size |
-| `mailroom run start <file> --initials <XX>` | `spend` | the spend gate, then execution |
+| `mailroom run start <file> --initials <XX>` | `spend` | recomputes the preflight receipt, writes the lock, passes the spend gate, then executes |
 | `mailroom run status <run_id>` / `run list` | `read` | progress, spend so far, state |
 | `mailroom run resume <run_id> --initials <XX>` | `spend` | continues from the checkpoint under the original lock |
 | `mailroom run cancel <run_id>` | `write-local` | stops after the current document and checkpoints |
-| `mailroom score pair <run_a> <run_b>` | `read` | the paired comparison, a call into the Dojo |
+| `mailroom score compare <run_a> <run_b>` | `read` | the paired comparison, a call into the Dojo (#51) |
 
 Agents may run `read` and `write-local` commands (ADR-0025, owner decision 3) but never sign a
 `spend` command.
@@ -137,7 +137,7 @@ every step whose result is recorded.
 
 ### Pair report
 
-`mailroom score pair` is a thin call into the Dojo's run comparison, which is Dojo step D7's
+`mailroom score compare` is a thin call into the Dojo's run comparison, which is Dojo step D7's
 first item (#51, tracker #52): two scorecards paired by document over their shared draw, with
 bootstrap intervals (`mailroom_dojo.statistics.paired`), gold and ground truth in the headline
 and silver in its own rows. The launcher adds only the lock check (the two locks match apart
@@ -155,10 +155,10 @@ fake `sandbox` executable, never the network or a real model.
 | LR0 | none (docs) | this design, ADR-0029, the README rows | the owner's route (given) | every path and command named exists or is marked planned |
 | LR1 | C1 | `packages/launcher/` scaffold; the `mailroom` Typer entry point mounting `record`, `labels` and `dojo`; the command registry with effect classes and the `--json` envelope; boundary test | LR0 | boundary test green; a command without an effect class is refused (mutation shown) |
 | LR2 | C3 (part 1) | `mailroom.run/v1` schema, loader and hash; `run spec check`; the smoke spec | LR1 | valid specs hash stably (property test); a model named outside the agent map is refused |
-| LR3 | C3 (part 2) | preflight and lock (the checks above); `run estimate` | LR2 | one test per refusal, each shown red by a planted fault |
+| LR3 | C3 (part 2) | preflight and its receipt hash (the checks above); `run estimate` | LR2 | one test per refusal, each shown red by a planted fault |
 | LR4 | C3 (part 3) | spend gate and run store: `start`, `status`, `list`, `cancel`, `resume`, on the fake backend | LR3 | a mock run records, seals and verifies; a cap reached mid-run checkpoints; a killed process resumes without repeating a document |
 | LR5 | C4 (bridge) | the `sandbox-bridge` backend: spec merge, subprocess driver, status tail, import and seal | LR4 | tests against a fake `sandbox` executable; the merged spec equals the sandbox's step-1 spec field by field |
-| LR6 | C2 (part) | `mailroom score pair`: the lock check and a thin call into the Dojo's comparison | LR4; #51 (Dojo D7, tracker #52) | on a committed synthetic pair, the command's deltas equal the Dojo comparison's; mismatched locks are refused |
+| LR6 | C2 (part) | `mailroom score compare`: the lock check and a thin call into the Dojo's comparison | LR4; #51 (Dojo D7, tracker #52) | on a committed synthetic pair, the command's deltas equal the Dojo comparison's; mismatched locks are refused |
 
 **First live run:** after LR5, the owner runs `mailroom run preflight`, `mailroom run probe` and
 `mailroom run start --initials <XX>` on their own machine for the smoke spec; keys stay in the local environment
