@@ -64,7 +64,7 @@ backend: openrouter              # a profile in config/backends/
 policy: legacy
 agents:                          # the agent-to-model map (R5)
   default: {provider: openrouter, model: qwen/qwen3.7-flash}
-  reviewer: {provider: openrouter, model: openai/gpt-6-luna-decisions, backend: decisions}
+  reviewer: {provider: openrouter, model: openai/gpt-6-luna-decisions, endpoint: decisions}
 extraction: {core_fields: v2}
 draw: {split: dev, ids: <committed id list>}   # heldout and heldout-retired are refused
 caps: {max_wall_seconds: 3600, api_cost_usd: 3.0}
@@ -91,7 +91,7 @@ spec that names a model the dojo spec does not route.
 | `mailroom run start <file> --initials <XX>` | `spend` | recomputes the preflight receipt, writes the lock, passes the spend gate, then executes |
 | `mailroom run status <run_id>` / `run list` | `read` | progress, spend so far, state |
 | `mailroom run resume <run_id> --initials <XX>` | `spend` | continues from the checkpoint under the original lock |
-| `mailroom run cancel <run_id>` | `write-local` | stops after the current document and checkpoints |
+| `mailroom run cancel <run_id>` | `write-local` | stops after the current document and checkpoints (a bridged run is not imported until it finishes) |
 | `mailroom score compare <run_a> <run_b>` | `read` | the paired comparison, a call into the Dojo (#51) |
 
 Agents may run `read` and `write-local` commands (ADR-0025, owner decision 3) but never sign a
@@ -131,8 +131,12 @@ package, with no change to the record schema.
 
 ### Resume, cancel and checkpoints
 
-The bridge relies on the sandbox's `RunStore` checkpoint and imports the folder when the run
-finishes or is cancelled. The native backend resumes from the record (`doc_head_seqs`), skipping
+The bridge relies on the sandbox's `RunStore` checkpoint and imports the folder once, when the
+run finishes. A cancelled bridged run is checkpointed but not imported: the importer seals a pure
+function of the folder and refuses a later import whose events differ (`ImportConflict`), so
+importing a cancelled run would block its resume. `run status` reads a cancelled bridged run from
+the sandbox folder until it finishes; a run that will never resume is imported with
+`mailroom record import sandbox-run` by hand. The native backend resumes from the record (`doc_head_seqs`), skipping
 every step whose result is recorded.
 
 ### Pair report
