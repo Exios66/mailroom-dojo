@@ -2,13 +2,15 @@
 
 The registry is data, ``config/commands/registry.v1.yaml``, loaded through
 :func:`mailroom_common.config.load_config` and checked here. The command line resolves each
-invocation to its entry before anything runs (:func:`resolve`), so a gate can never be
-skipped by calling a command another way.
+invocation to its entry before anything runs (:func:`resolve`). The registry's location is
+fixed (``config/commands/`` above this package), so a caller cannot swap in another file with
+other effect classes. The gate covers the ``mailroom`` command only: the packages' own entry
+points (``mailroom-record``, ``mailroom-labels``, ``mailroom-dojo``, ``mailroom-engine``) stay
+ungated until the agent permission lists deny them (ADR-0025, decision 2).
 """
 
 from __future__ import annotations
 
-import os
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -22,7 +24,6 @@ from mailroom_common.errors import ConfigError
 __all__ = [
     "EFFECTS",
     "GATED_EFFECTS",
-    "REGISTRY_ENV",
     "CommandEntry",
     "Registry",
     "Variant",
@@ -51,7 +52,6 @@ GATED_EFFECTS: frozenset[str] = frozenset({"spend", "write-config", "hosted-writ
 #: Effects that are never MCP gateway tools (ADR-0025, decision 9).
 _NEVER_GATEWAY: frozenset[str] = frozenset({"write-config", "hosted-write", "destructive"})
 #: Environment variable naming another registry file (tests, a checkout elsewhere).
-REGISTRY_ENV = "MAILROOM_COMMAND_REGISTRY"
 _REGISTRY_RELATIVE = Path("config") / "commands" / "registry.v1.yaml"
 
 
@@ -128,15 +128,17 @@ class Registry(ConfigModel):
 
 
 def default_registry_path() -> Path:
-    """Where the registry lives: ``$MAILROOM_COMMAND_REGISTRY``, else ``config/commands/`` above this file."""
-    override = os.environ.get(REGISTRY_ENV)
-    if override:
-        return Path(override)
+    """Where the registry lives: ``config/commands/registry.v1.yaml`` above this file.
+
+    There is deliberately no environment override: the effect classes are what the gate reads,
+    so whoever runs a command must not be able to point it at another file. Tests replace this
+    function.
+    """
     for parent in Path(__file__).resolve().parents:
         candidate = parent / _REGISTRY_RELATIVE
         if candidate.is_file():
             return candidate
-    raise ConfigError(f"no {_REGISTRY_RELATIVE} above the launcher package; set {REGISTRY_ENV}")
+    raise ConfigError(f"no {_REGISTRY_RELATIVE} above the launcher package")
 
 
 def load_registry(path: Path | None = None) -> Registry:
@@ -205,14 +207,24 @@ def resolve(argv: Sequence[str], registry: Registry) -> Resolution | None:
     return None
 
 
-def effective_effect(entry: CommandEntry, rest: Sequence[str]) -> Effect:
+def effective_effect(
+    entry: CommandEntry, rest: Sequence[str], parsed: frozenset[str] | None = None
+) -> Effect:
     """The effect class of one invocation: a variant's when its flag is given, else the entry's.
 
-    With several variant flags given, the most consequential effect wins, so a flag can never
-    lower the class another flag raised. ``--flag=value`` counts as the flag.
+    The gate fails closed. A variant that raises the class applies when its flag appears among
+    the raw tokens at all (``--flag=value`` counts). A variant that lowers it (``--check``) applies
+    only when ``parsed``, the flags the command's own parser read as given, names it: a raw
+    token can be another option's value, and must not lower the class. With several variants
+    given, the most consequential effect wins.
     """
-    given = {token.split("=", 1)[0] for token in rest if token.startswith("--")}
-    effects = [v.effect for v in entry.variants if v.flag in given]
-    if not effects:
-        return entry.effect
-    return max(effects, key=EFFECTS.index)
+    base = EFFECTS.index(entry.effect)
+    raw = {token.split("=", 1)[0] for token in rest if token.startswith("--")}
+    given = raw | (parsed or frozenset())
+    raising = [v.effect for v in entry.variants if EFFECTS.index(v.effect) > base and v.flag in given]
+    if raising:
+        return max(raising, key=EFFECTS.index)
+    lowering = [v.effect for v in entry.variants if parsed is not None and v.flag in parsed]
+    if lowering:
+        return max(lowering, key=EFFECTS.index)
+    return entry.effect

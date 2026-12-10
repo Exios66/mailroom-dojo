@@ -83,7 +83,10 @@ def check_gate(
                     action="name the target as the command's first argument, after the command's name",
                 )
             )
-        answer = ask(f"{command} removes data. Type the target ({target}) to confirm: ")
+        try:
+            answer = ask(f"{command} removes data. Type the target ({target}) to confirm: ")
+        except (EOFError, KeyboardInterrupt):
+            answer = ""  # end of input or Ctrl-C at the prompt is a refusal, not a traceback
         if answer.strip() != target:
             return Refusal(
                 ErrorRow(

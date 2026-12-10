@@ -19,8 +19,10 @@ mounted command keeps its package's own codes, which use the same table.
 
 from __future__ import annotations
 
+import contextlib
+import io
 import sys
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Any
@@ -29,13 +31,14 @@ import typer
 import typer.main
 
 from mailroom_common.errors import ConfigError
+from mailroom_dojo.cli import build_parser as dojo_parser
 from mailroom_dojo.cli import main as dojo_main
 from mailroom_labels.cli import app as labels_app
 from mailroom_record.cli import app as record_app
 
 from .envelope import EXIT_FAILED, EXIT_GATE, EXIT_OK, EXIT_PIPE, EXIT_USAGE, Envelope, ErrorRow
 from .gate import check_gate, is_interactive
-from .registry import Registry, default_registry_path, effective_effect, load_registry, resolve
+from .registry import CommandEntry, Registry, default_registry_path, effective_effect, load_registry, resolve
 from .surface import compare, live_commands, render_reference
 
 __all__ = ["app", "main"]
@@ -107,9 +110,9 @@ def commands_show(
     try:
         entry = registry.entry(wanted)
     except KeyError:
-        row = ErrorRow(kind="usage", reason="unknown_command", message=f"no registered command {wanted!r}")
+        row = ErrorRow(kind="usage", reason="unknown_command", message="no registered command by that name")
         _emit(Envelope("commands show", "read", False, errors=(row,)), as_json, f"error: {row.message}")
-        raise typer.Exit(EXIT_FAILED) from None
+        raise typer.Exit(EXIT_USAGE) from None
     data = entry.model_dump(by_alias=True, mode="json")
     text = "\n".join(f"{key}: {value}" for key, value in data.items() if value not in (None, [], ()))
     _emit(Envelope("commands show", "read", True, data, read={"registry": registry.hash}), as_json, text)
@@ -177,25 +180,54 @@ def _report(command: str, effect: str, row: ErrorRow, as_json: bool) -> None:
         print(f"refused: {row.message}.{action}", file=sys.stderr)
 
 
-def _target(words: Sequence[str], rest: Sequence[str]) -> str | None:
-    """The command's first positional argument, parsed by the command's own parser, or ``None``.
+_HELP = frozenset({"-h", "--help"})
 
-    Only Typer commands can be read this way; any other command (the Dojo's argparse group)
-    gives ``None``, so a destructive command there is refused until it can be read.
-    """
+
+def _leading_words(args: Sequence[str]) -> list[str]:
+    words: list[str] = []
+    for token in args:
+        if token.startswith("-"):
+            break
+        words.append(token)
+    return words
+
+
+def _click_command(words: Sequence[str]) -> Any:
+    """The Typer (click) command the words name, or ``None`` when they do not name one."""
     command: Any = typer.main.get_command(app)
     for word in words:
         subcommands = getattr(command, "commands", None)
         if not subcommands or word not in subcommands:
             return None
         command = subcommands[word]
+    return command
+
+
+def _click_params(words: Sequence[str], rest: Sequence[str]) -> tuple[Any, dict[str, Any]] | None:
+    """The command and its parameters as its own parser reads ``rest``, or ``None``."""
+    command = _click_command(words)
+    if command is None:
+        return None
     try:
         context = command.make_context(" ".join(words), list(rest), resilient_parsing=True)
-    except Exception:  # noqa: BLE001 - an unreadable target is refused, never guessed
+    except Exception:  # noqa: BLE001 - unreadable input is refused, never guessed
         return None
+    return command, dict(context.params)
+
+
+def _target(words: Sequence[str], rest: Sequence[str]) -> str | None:
+    """The command's first positional argument, parsed by the command's own parser, or ``None``.
+
+    Only Typer commands can be read this way; any other command (the Dojo's argparse group)
+    gives ``None``, so a destructive command there is refused until it can be read.
+    """
+    read = _click_params(words, rest)
+    if read is None:
+        return None
+    command, params = read
     for parameter in command.params:
         if getattr(parameter, "param_type_name", "") == "argument":
-            value = context.params.get(parameter.name)
+            value = params.get(parameter.name)
             if isinstance(value, str):
                 return value
             if isinstance(value, (list, tuple)) and value and isinstance(value[0], str):
@@ -204,10 +236,83 @@ def _target(words: Sequence[str], rest: Sequence[str]) -> str | None:
     return None
 
 
+def _given(value: Any) -> bool:
+    return value not in (None, False, "", (), [])
+
+
+def _parsed_flags(entry: CommandEntry, rest: Sequence[str]) -> frozenset[str] | None:
+    """The entry's variant flags that the command's own parser reads as given, or ``None``.
+
+    ``None`` (the input could not be read) means no variant may lower the effect class.
+    """
+    flags = [variant.flag for variant in entry.variants]
+    if not flags:
+        return frozenset()
+    if entry.group == "dojo":
+        try:
+            with contextlib.redirect_stderr(io.StringIO()):
+                namespace, _ = dojo_parser().parse_known_args([*entry.words[1:], *rest])
+        except SystemExit:
+            return None
+        return frozenset(
+            f for f in flags if _given(getattr(namespace, f.lstrip("-").replace("-", "_"), None))
+        )
+    read = _click_params(entry.words, rest)
+    if read is None:
+        return None
+    command, params = read
+    given = {
+        flag
+        for parameter in command.params
+        for flag in flags
+        if flag in getattr(parameter, "opts", ()) and _given(params.get(parameter.name))
+    }
+    return frozenset(given)
+
+
+class _ReaderGone(Exception):
+    """Standard output's reader went away (EPIPE); raised past click so the exit can be 141."""
+
+
+class _PipeGuard(io.TextIOBase):
+    """Wraps standard output: a broken pipe becomes :class:`_ReaderGone` instead of click's exit 1."""
+
+    def __init__(self, stream: Any) -> None:
+        self._stream = stream
+
+    def write(self, text: str) -> int:
+        try:
+            return int(self._stream.write(text))
+        except BrokenPipeError as error:
+            raise _ReaderGone from error
+
+    def flush(self) -> None:
+        try:
+            self._stream.flush()
+        except BrokenPipeError as error:
+            raise _ReaderGone from error
+
+    def isatty(self) -> bool:
+        return bool(self._stream.isatty())
+
+
+@contextlib.contextmanager
+def _guarded_stdout() -> Iterator[None]:
+    original = sys.stdout
+    sys.stdout = _PipeGuard(original)
+    try:
+        yield
+    finally:
+        sys.stdout = original
+
+
 def _run(argv: Sequence[str]) -> int:
     command = typer.main.get_command(app)
     try:
-        command.main(args=list(argv), prog_name="mailroom", standalone_mode=True)
+        with _guarded_stdout():
+            command.main(args=list(argv), prog_name="mailroom", standalone_mode=True)
+    except _ReaderGone:
+        return EXIT_PIPE
     except SystemExit as stop:
         code = stop.code
         if code is None:
@@ -220,8 +325,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Resolve, gate, then run one ``mailroom`` invocation; returns the exit status."""
     args = list(sys.argv[1:] if argv is None else argv)
     as_json = "--json" in args
-    if not args or "--help" in args or "-h" in args:
-        return _run(args)  # help reads nothing and runs nothing
+    if not args:
+        return _run(args)
+    if _HELP & set(args):
+        # Help never runs a command: only the leading words and the help flag reach the parser,
+        # so a help token given as an option's value cannot carry the command past the gate.
+        return _run([*_leading_words(args), "--help"])
     try:
         registry = _registry()
     except ConfigError as error:
@@ -229,15 +338,24 @@ def main(argv: Sequence[str] | None = None) -> int:
         return EXIT_USAGE
     found = resolve(args, registry)
     if found is None:
-        groups = {e.group for e in registry.commands}
+        live = live_commands(app)
+        groups = {leaf.split(" ")[0] for leaf in live} | {e.group for e in registry.commands}
         if args[0] not in groups or len(args) == 1:
             return _run(args)  # no group (the parser reports it), or a bare group (its help)
         # Fail closed: a group followed by anything that is not a registered command never runs,
         # so an option placed before the command's name cannot slip past the gate.
-        words = " ".join(a for a in args if not a.startswith("-"))
-        if any(words == leaf or words.startswith(leaf + " ") for leaf in live_commands(app)):
-            row = ErrorRow(kind="internal", reason="unregistered", message=f"{words!r} has no registry entry")
-            _report(words, "read", row, as_json)
+        words = " ".join(_leading_words(args))
+        leaf = next(
+            (
+                name
+                for name in sorted(live, key=len, reverse=True)
+                if words == name or words.startswith(name + " ")
+            ),
+            None,
+        )
+        if leaf is not None:
+            row = ErrorRow(kind="internal", reason="unregistered", message=f"{leaf!r} has no registry entry")
+            _report(leaf, "read", row, as_json)
             return EXIT_FAILED
         row = ErrorRow(
             kind="usage",
@@ -251,17 +369,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         row = ErrorRow(kind="usage", reason="planned", message=f"{entry.name!r} is planned and not built yet")
         _report(entry.name, entry.effect, row, as_json)
         return EXIT_USAGE
-    effect = effective_effect(entry, found.rest)
+    effect = effective_effect(entry, found.rest, _parsed_flags(entry, found.rest))
     refusal = check_gate(
         entry.name, effect, _target(entry.words, found.rest), interactive=is_interactive(), ask=input
     )
     if refusal is not None:
         _report(entry.name, effect, refusal.row, as_json)
         return EXIT_GATE
-    try:
-        return _run(args)
-    except BrokenPipeError:
-        return EXIT_PIPE
+    return _run(args)
 
 
 def entry_point() -> None:  # pragma: no cover - console script

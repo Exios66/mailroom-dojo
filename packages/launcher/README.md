@@ -30,8 +30,14 @@ mailroom record ... | mailroom labels ... | mailroom dojo ...   # the packages' 
   the command runs. A person at a terminal types a destructive command's target back (as the
   command's own parser reads it). `spend` and `hosted-write` stay refused until their gates are
   built (C3, C4). A group followed by anything that is not a registered command never runs, so an
-  option put before the command's name cannot skip the gate; a live command with no registry
-  entry never runs either.
+  option put before the command's name cannot skip the gate; a live command or group with no
+  registry entry never runs either. The gate reads variant flags and the target as the command's
+  own parser reads them, so a flag given as another option's value can neither lower the effect
+  nor hide the target, and a help request reaches the parser with only the command's leading
+  words. The registry's path is fixed (no environment override). The gate covers the `mailroom`
+  command only: the packages' own entry points (`mailroom-record`, `mailroom-labels`,
+  `mailroom-dojo`, `mailroom-engine`) stay ungated until the agent permission lists deny them
+  (ADR-0025, decision 2).
 - **`--json`** on a launcher command prints one `mailroom.cli/v1` envelope (command, `ok`,
   effect, data, errors, the registry hash). A refusal prints the envelope too when `--json` is
   given. Mounted commands keep their packages' own output for now (`output: package-native` in
@@ -68,4 +74,6 @@ python3 -m venv .venv && .venv/bin/pip install -e packages/common -e packages/di
 The `run` group (spec, preflight, probe, estimate, start, status, resume, cancel, list), the
 `score` and `contracts` groups, the `mailroom.cli/v1` envelope around mounted commands, the agent
 permission lists generated from the registry, and the check against the sandbox's command groups
-(ADR-0025, decision 7) are later steps on #75.
+(ADR-0025, decision 7) are later steps on #75. The engine's command line (`mailroom-engine graph`
+and `check`) is not mounted yet: it joins as `mailroom engine …` with the run group (C3), once the
+launcher depends on the engine. The package has no `scripts/` folder: it has no scripts yet.

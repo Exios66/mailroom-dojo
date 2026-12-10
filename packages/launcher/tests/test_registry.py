@@ -59,6 +59,16 @@ def _entry(**fields: Any) -> dict[str, Any]:
             id="gateway-tool-whose-variant-is-person-only",
         ),
         pytest.param(
+            lambda c: c.extend([_entry(name="x y", gateway_tool="t"), _entry(name="x z", gateway_tool="t")]),
+            "named twice",
+            id="duplicate-gateway-tool",
+        ),
+        pytest.param(
+            lambda c: c.append(_entry(variants=[{"flag": "--a", "effect": "read"}] * 2)),
+            "variant flag twice",
+            id="duplicate-variant-flag",
+        ),
+        pytest.param(
             lambda c: c.append(_entry(name="record")), "both a command and a group", id="group-and-leaf"
         ),
         pytest.param(
@@ -91,18 +101,26 @@ def test_resolve_takes_the_longest_registered_name_before_the_first_option() -> 
 
 
 @pytest.mark.parametrize(
-    ("argv", "effect"),
+    ("argv", "parsed", "effect"),
     [
-        (["dojo", "fit", "--rows", "r"], "write-config"),
-        (["dojo", "fit", "--rows", "r", "--check"], "read"),
-        (["dojo", "intake-classifier", "diagnose", "--out=report.json"], "write-local"),
-        (["dojo", "intake-classifier", "diagnose"], "read"),
+        (["dojo", "fit", "--rows", "r"], frozenset(), "write-config"),
+        (["dojo", "fit", "--rows", "r", "--check"], frozenset({"--check"}), "read"),
+        # Fail closed: a lowering flag the parser did not read as given (another option's value,
+        # or unreadable input) never lowers the class.
+        (["dojo", "fit", "--rows", "--check"], frozenset(), "write-config"),
+        (["dojo", "fit", "--rows", "r", "--check"], None, "write-config"),
+        # A raising flag counts as a raw token even when the parser could not read the input.
+        (["dojo", "intake-classifier", "diagnose", "--out=report.json"], None, "write-local"),
+        (["dojo", "intake-classifier", "diagnose"], frozenset(), "read"),
     ],
+    ids=["base", "lowered", "lowering-flag-as-value", "unreadable", "raising-raw", "no-flag"],
 )
-def test_a_variant_flag_sets_the_effect_of_that_invocation(argv: list[str], effect: str) -> None:
+def test_a_variant_flag_sets_the_effect_of_that_invocation(
+    argv: list[str], parsed: frozenset[str] | None, effect: str
+) -> None:
     found = resolve(argv, load_registry())
     assert found is not None
-    assert effective_effect(found.entry, found.rest) == effect
+    assert effective_effect(found.entry, found.rest, parsed) == effect
 
 
 def test_with_two_variant_flags_the_most_consequential_effect_wins(tmp_path: Path) -> None:
@@ -113,4 +131,4 @@ def test_with_two_variant_flags_the_most_consequential_effect_wins(tmp_path: Pat
     registry = load_registry(write_registry(tmp_path, _with(lambda c: c.append(entry))))
     found = resolve(["x", "y", "--dry", "--push"], registry)
     assert found is not None
-    assert effective_effect(found.entry, found.rest) == "hosted-write"
+    assert effective_effect(found.entry, found.rest, frozenset({"--dry", "--push"})) == "hosted-write"

@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import copy
+import errno
 import json
+import types
 from pathlib import Path
 from typing import Any
 
@@ -11,7 +13,7 @@ import pytest
 
 from launcher_testkit import committed_registry_data, write_registry
 from mailroom_launcher import cli
-from mailroom_launcher.envelope import ENVELOPE_SCHEMA, EXIT_FAILED, EXIT_GATE, EXIT_OK, EXIT_USAGE
+from mailroom_launcher.envelope import ENVELOPE_SCHEMA, EXIT_FAILED, EXIT_GATE, EXIT_OK, EXIT_PIPE, EXIT_USAGE
 
 
 @pytest.fixture
@@ -93,7 +95,9 @@ def test_a_command_the_registry_does_not_list_never_runs(
     commands[:] = [c for c in commands if c["name"] != "record verify"]
     use_registry(write_registry(tmp_path, data))
     assert cli.main(["record", "verify", "run-1", "--root", str(tmp_path)]) == EXIT_FAILED
-    assert "has no registry entry" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "'record verify' has no registry entry" in err
+    assert str(tmp_path) not in err and "run-1" not in err  # our own tokens only, never argv values
 
 
 def test_a_planned_command_is_a_usage_error(agent: None, capsys: pytest.CaptureFixture[str]) -> None:
@@ -142,3 +146,106 @@ def test_the_reference_is_written_and_then_current(
     assert cli.main(["commands", "reference", "--out", str(out)]) == EXIT_OK
     assert cli.main(["commands", "reference", "--out", str(out), "--check"]) == EXIT_OK
     assert "`mailroom record prune` | `destructive`" in out.read_text(encoding="utf-8")
+
+
+@pytest.fixture
+def pruned(monkeypatch: pytest.MonkeyPatch) -> list[object]:
+    """Replace the record's prune with a recorder, so a test sees whether it ran."""
+    import mailroom_record.cli as record_cli
+
+    calls: list[object] = []
+    monkeypatch.setattr(record_cli, "_Store", lambda root: types.SimpleNamespace(log=None))
+    monkeypatch.setattr(record_cli, "require_run", lambda log, run_id: run_id)
+    monkeypatch.setattr(record_cli, "prune_run", lambda *a, **k: calls.append((a, k)))
+    return calls
+
+
+@pytest.mark.parametrize("token", ["-h", "--help"])
+def test_regression_a_help_token_as_an_option_value_cannot_skip_the_gate(
+    token: str, agent: None, pruned: list[object], capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Before the fix, any -h or --help skipped the gate and click read it as --root's value.
+    cli.main(["record", "prune", "run-1", "--root", token])
+    capsys.readouterr()
+    assert pruned == []
+
+
+def test_regression_a_lowering_flag_as_an_option_value_does_not_lower_the_gate(
+    agent: None, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Click reads `--check` here as --snapshot-id's value: the import would run for real.
+    argv = ["labels", "import-hub", "--out", "snap", "--snapshot-id", "--check", "--json"]
+    assert cli.main(argv) == EXIT_GATE
+    assert _envelope(capsys.readouterr().out)["effect"] == "write-config"
+
+
+def test_a_live_group_with_no_registry_entries_never_runs(
+    tmp_path: Path, use_registry: Any, agent: None, pruned: list[object], capsys: pytest.CaptureFixture[str]
+) -> None:
+    data = copy.deepcopy(committed_registry_data())
+    commands = data["commands"]
+    assert isinstance(commands, list)
+    commands[:] = [c for c in commands if not c["name"].startswith("record ")]
+    use_registry(write_registry(tmp_path, data))
+    assert cli.main(["record", "prune", "run-1", "--root", "store"]) == EXIT_FAILED
+    assert pruned == []
+    assert "'record prune' has no registry entry" in capsys.readouterr().err
+
+
+def test_end_of_input_at_the_confirmation_prompt_is_a_refusal(
+    person: None, monkeypatch: pytest.MonkeyPatch, pruned: list[object], capsys: pytest.CaptureFixture[str]
+) -> None:
+    def closed(_prompt: str) -> str:
+        raise EOFError
+
+    monkeypatch.setattr("builtins.input", closed)
+    assert cli.main(["record", "prune", "run-1"]) == EXIT_GATE
+    assert pruned == []
+    assert "did not match" in capsys.readouterr().err
+
+
+def test_a_reader_that_goes_away_exits_141(monkeypatch: pytest.MonkeyPatch) -> None:
+    class Closed:
+        def write(self, _text: str) -> int:
+            raise BrokenPipeError(errno.EPIPE, "Broken pipe")
+
+        def flush(self) -> None:
+            raise BrokenPipeError(errno.EPIPE, "Broken pipe")
+
+        def isatty(self) -> bool:
+            return False
+
+    monkeypatch.setattr("sys.stdout", Closed())
+    assert cli.main(["commands", "list"]) == EXIT_PIPE
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        pytest.param(
+            "planned", "record verify: registered as planned but already exists", id="planned-but-live"
+        ),
+        pytest.param(None, "cli-reference.md: out of date", id="stale-reference"),
+    ],
+)
+def test_check_fails_on_a_planned_entry_that_exists_and_on_a_stale_reference(
+    change: str | None, message: str, tmp_path: Path, use_registry: Any, capsys: pytest.CaptureFixture[str]
+) -> None:
+    data = copy.deepcopy(committed_registry_data())
+    commands = data["commands"]
+    assert isinstance(commands, list)
+    if change:
+        for command in commands:
+            if command["name"] == "record verify":
+                command["status"] = change
+    use_registry(write_registry(tmp_path, data))
+    reference = tmp_path / "packages" / "launcher" / "docs" / "cli-reference.md"
+    reference.parent.mkdir(parents=True)
+    assert cli.main(["commands", "reference", "--out", str(reference)]) == EXIT_OK
+    if not change:
+        reference.write_text(reference.read_text(encoding="utf-8") + "stale\n", encoding="utf-8")
+    capsys.readouterr()
+    assert cli.main(["commands", "check"]) == EXIT_FAILED
+    out = capsys.readouterr().out
+    assert message in out
+    assert ("out of date" in out) is (change is None)

@@ -8,8 +8,8 @@ from pathlib import Path
 import pytest
 
 from mailroom_common.yamlio import load_yaml, loads_yaml
-from mailroom_launcher import cli
-from mailroom_launcher.registry import REGISTRY_ENV, default_registry_path
+from mailroom_launcher import cli, registry
+from mailroom_launcher.registry import default_registry_path
 
 __all__ = ["committed_registry_data", "use_registry", "write_registry"]
 
@@ -37,7 +37,8 @@ def use_registry(monkeypatch: pytest.MonkeyPatch) -> Iterator[object]:
     """Point the launcher at a registry file; the cached registry is dropped before and after."""
 
     def point(path: Path) -> None:
-        monkeypatch.setenv(REGISTRY_ENV, str(path))
+        monkeypatch.setattr(registry, "default_registry_path", lambda: path)
+        monkeypatch.setattr(cli, "default_registry_path", lambda: path)
         cli._registry.cache_clear()
 
     cli._registry.cache_clear()

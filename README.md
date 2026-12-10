@@ -133,7 +133,7 @@ Each package README has its own install line and, for most packages, a test comm
 | `make prompts` | Compare the generated specialist prompts with the schemas and contracts. Writes nothing |
 | `make lint` | `ruff check` and `ruff format --check` (no changes made) |
 | `make format` | Apply ruff's safe fixes and formatting |
-| `make typecheck` | `mypy --strict` over `common`, `dictionaries`, `engine`, `scripts/` and `tests/` (`[tool.mypy]` in `pyproject.toml`). A clean run is not a claim about `labels`, `dojo` or `desk` |
+| `make typecheck` | `mypy --strict` over `common`, `dictionaries`, `engine`, `launcher`, `scripts/` and `tests/` (`[tool.mypy]` in `pyproject.toml`). A clean run is not a claim about `labels`, `dojo` or `desk` |
 | `make spell` | `codespell` over the tracked text (config in `pyproject.toml`) |
 | `make boundaries` | The one-way dependency rule between packages |
 | `make no-patch-layer` | No runtime monkeypatching and no hotfix or patch modules in any package's `src/` (ADR-0014); in CI, the `test` job runs the same scan through `tests/test_no_patch_layer.py` |

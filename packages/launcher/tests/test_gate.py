@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from mailroom_launcher.gate import NONINTERACTIVE_ENV, check_gate, is_interactive
-from mailroom_launcher.registry import EFFECTS, GATED_EFFECTS
+from mailroom_launcher.registry import EFFECTS
 
 
 def _never_asked(prompt: str) -> str:
@@ -20,10 +20,6 @@ def test_without_a_terminal_exactly_the_person_only_effects_are_refused(effect: 
         assert (refusal.row.kind, refusal.row.reason, refusal.row.gate) == ("gate", "person_only", effect)
     else:
         assert refusal is None
-
-
-def test_the_gated_set_is_the_four_person_only_effects() -> None:
-    assert frozenset({"spend", "write-config", "hosted-write", "destructive"}) == GATED_EFFECTS
 
 
 def test_a_destructive_command_runs_only_when_the_person_types_its_target_back() -> None:
