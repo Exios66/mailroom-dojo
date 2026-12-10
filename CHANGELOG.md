@@ -31,7 +31,7 @@ Every notable change to this workspace, newest first. The format follows
 - **docs:** The live-run launcher design and ADR-0029 (proposed): the `mailroom run` commands, run
   spec, preflight and spend gate are built before the engine, and live runs start through a
   temporary `sandbox-bridge` backend that drives a pinned sandbox checkout until the engine's
-  `native` backend replaces it (#PR).
+  `native` backend replaces it ([#130](https://github.com/Exios66/mailroom-dojo/pull/130)).
 - **dojo:** Two bundled scorer plug-ins for the merger fields built from MAUD (build plan
   Task 2): `ratio` scores an exchange ratio 1 only when it equals the label at the label's
   precision (`0.45123` against `0.4512` matches, `0.4513` does not), and
