@@ -50,9 +50,9 @@ with GitHub's open list.
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| #128 | `claude/evidence-report-scoring-types-hash` (base `develop`; this page's own edit, so no head) | Labels: the field evidence report hashes only the scoring field types and offering subclasses it reads (`scoring_fields`), and the label EDA digest records the same hash, not `scoring.yaml`'s whole file (owner ruling 2026-12-09), so a scoring-only edit re-versions no lineage; its report step writes the 2026-12-09 reports and re-versions the 62 lineages once with no field changed | The bots and the merge into `develop`; then #113 drops its own re-derivation and re-runs its report step on top |
+| #129 | `claude/engine-e3-handoffs` (base `develop`; this page's own edit, so no head) | Engine step E3 (engine plan, section 3): the typed handoff envelope (`mailroom_engine.handoff`; its routing fields equal E2's `HANDOFF_FIELDS`; its token fields admit only short tokens and its sender only a policy node name, so text with spaces, capitals or punctuation, or over 64 characters, is refused, while a copied lower-case word is a known gap), partial state updates with read-only attempt counts, the node Protocol and the node registry loaded through the `mailroom.nodes` entry-point group and frozen on bind (G3), and the runner that writes one `handoff` event per edge through `mailroom_record` (leak test with positive controls) | The bots and the merge into `develop` |
 | #113 | `claude/project-thread-vw00az` (`261860c`, base `develop`) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07) | Its review fixes and the 2026-12-09 cut-off re-fit; after the evidence-report hash PR merges, it drops its own re-derivation and re-runs the report step on top |
-| #126 | `claude/project-thread-9esajb` (`5a236d9`, draft, base `develop`) | Docs: the v0.2.0 cut in the changelog | Its owner thread and the owner |
+| #126 | `claude/project-thread-9esajb` (`2fbbb1b`, base `develop`) | Docs: the v0.2.0 cut in the changelog | Its owner thread and the owner |
 | #17 | `claude/review-gateway-mcp-design` (`b49ded2`, base `develop`) | A draft design for an MCP review gateway in front of the desk | The owner settling its section 10; marked not for merge yet |
 
 Closed unmerged on 2026-12-08: #82 (the review-feedback repeat check, which `main` already held)
@@ -110,6 +110,10 @@ generator makes one per config folder).
 - **#125 (merged into `develop` as `109daa3`):** no wiki page names the docs-sync placeholder rule.
 - **#127 (merged into `develop` as `aa8f9fd`):** no new folder; the Dojo package page picks up the
   price loaders' walk budget at the next ingest.
+- **Engine E3** (#129, `claude/engine-e3-handoffs`): the engine package page picks up
+  `handoff`, `nodes` and `runner` at the next ingest.
+- **#128 (merged into `develop` as `fd06cb7`):** [[syn-core-extraction-schemas]] names the 2026-12-09
+  evidence report and the re-versioned lineages at the next ingest.
 - **The others:** their new docs and package changes appear at the next ingest; no synthesis
   page names them yet.
 

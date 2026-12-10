@@ -28,6 +28,17 @@ Every notable change to this workspace, newest first. The format follows
 
 ### Added
 
+- **engine:** Typed handoffs and one record event per edge (step E3): nodes pass a typed
+  envelope (sender, a confidence that keeps "absent" apart from zero, blob hashes, the request to
+  the receiver, the fields it is asked for, schema violations as tokens) whose token fields
+  accept only short tokens (no spaces, capitals or punctuation, at most 64 characters) and whose
+  sender is a policy node name under the same cap, so document and model text stays in blobs (a
+  lower-case word copied from a document still passes, a known gap that closed vocabularies
+  would close); a refusal echoes neither a refused value nor a refused key; nodes load by name
+  through the `mailroom.nodes` plug-in group, which closes once a policy is bound; and a runner
+  walks each document through the compiled policy, writing exactly one `handoff` event per edge
+  through the run record, which verifies
+  ([#129](https://github.com/Exios66/mailroom-dojo/pull/129))
 - **dojo:** Two bundled scorer plug-ins for the merger fields built from MAUD (build plan
   Task 2): `ratio` scores an exchange ratio 1 only when it equals the label at the label's
   precision (`0.45123` against `0.4512` matches, `0.4513` does not), and

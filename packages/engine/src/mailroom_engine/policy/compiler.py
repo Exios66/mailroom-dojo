@@ -84,6 +84,7 @@ from mailroom_engine.policy.toggles import ToggleRegistry, load_toggles
 
 __all__ = [
     "BUDGET_SLOTS",
+    "ROUNDS_BUDGET",
     "CompileContext",
     "CompiledPolicy",
     "CompiledRoute",
@@ -95,8 +96,10 @@ __all__ = [
     "load_policy",
 ]
 
+#: The budget slot that caps node runs per document (the runner's loop governor).
+ROUNDS_BUDGET = "document.rounds"
 #: Per-document budget slots (HF-018's loop governor); a node's own is ``<node>.retries`` (HF-012).
-BUDGET_SLOTS = frozenset({"document.rounds", "document.calls", "document.spend_usd"})
+BUDGET_SLOTS = frozenset({ROUNDS_BUDGET, "document.calls", "document.spend_usd"})
 _REPRODUCED = "reproduced."
 _LEGACY_LINEAGE = "legacy"
 
