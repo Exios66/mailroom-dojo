@@ -12,7 +12,7 @@ Last updated: 2026-12-10.
 
 | Design | Status | Decides | Records |
 |:--|:--|:--|:--|
-| `2026-12-10-live-run-launcher-design.md` | **Approved route** 2026-12-10 (bridge first, then native); steps LR1 to LR6 not started; tracker #75 | The `mailroom run` commands, the `mailroom.run/v1` spec, preflight with launch freshness, the spend gate, a temporary `sandbox-bridge` backend before the engine's `native` one, and `score pair`; amends owner decision 5 of the workspace port design | [ADR-0029](../adr/0029-live-runs-start-through-a-sandbox-bridge-before-the-engine.md), [ADR-0025](../adr/0025-one-command-surface-for-the-launcher-cli-tui-and-agents.md) |
+| `2026-12-10-live-run-launcher-design.md` | **Draft**; route chosen by the owner 2026-12-10 (bridge first, then native), ADR-0029 proposed; steps LR1 to LR6 not started; tracker #75 | The `mailroom run` commands, the `mailroom.run/v1` spec, preflight with launch freshness, the spend gate, a temporary `sandbox-bridge` backend before the engine's `native` one, and `score pair`; amends owner decision 5 of the workspace port design, the engine plan's section 3 and the launcher inventory's finding 4 | [ADR-0029](../adr/0029-live-runs-start-through-a-sandbox-bridge-before-the-engine.md), [ADR-0025](../adr/0025-one-command-surface-for-the-launcher-cli-tui-and-agents.md) |
 | `2026-12-06-synthetic-claims-source-design.md` | **Draft**, for the owner's review; rulings taken 2026-12-06 (ADR-0027); steps S1 (#104) and S2 (#105) on `main` since v0.1.0, S3 to S8 not started; trackers #21, #25, #52 | How the `ideal-claims-machine` synthetic claims enter as a second source of insurance ground truth: provenance on the corpus index, document roles (attachments, packages; no role means standalone), the new lines' subclasses, splits by matter, results by source corpus | [ADR-0027](../adr/0027-synthetic-claims-are-ground-truth-reported-by-source-corpus.md) |
 | `2026-12-06-digital-forensics-expert-design.md` | **Draft**, for the owner's review; step DFE-1 (this design and ADR-0028, #109) on `main` since v0.1.0, DFE-2 to DFE-6 not started; trackers #21, #25, #52 | The Digital Forensics Expert as a toggled expert, off by default: attachment triage by document role, archive packages, the `other` bin, idle panning; the overlay and `scope()`, the `out_of_scope_expert_off` bucket in `score_run`, the generator's role tokens beyond `document-roles.yaml` | [ADR-0028](../adr/0028-the-digital-forensics-expert-is-a-toggled-expert.md) |
 | `2026-12-05-field-risk-routing-design.md` | **Approved** 2026-12-05; plan `2026-12-05-field-risk-routing-plan.md` (Parts A and B detailed, Part C after the study); Part A (AURC in the Dojo) on `main` since #92, issue #91; Part B not started | A per-field risk score from signals a run already records (after arXiv 2606.24420), offered to the existing fits as a second score `field_risk`; routing-quality measures (AURC) in the Dojo; a desk view ordered by field risk to cut reviewer minutes; a paid agreement call only if the evidence asks | none yet |
@@ -39,6 +39,14 @@ Last updated: 2026-12-10.
 | Master design R6 and the labels section; labels plan | "Precedence does not change"; gold is any decision a person made; every layer counts as gold for scoring | One rank, `staged`, is added above the Hub; gold is a label that passed a signed gate round; labels carry a tier (section 2) |
 | Review desk plan | Decisions export as gold | A desk decision is gold only inside a signed gate round; a field-level label-review run is a new follow-up (section 3) |
 | Dojo D2 measures plan and `measures/metrics.yaml` | `*_vs_gold` rows rest on every layer | Rows are computed per tier and state it; the benchmark has its own `labeling_*` rows (sections 2 and 5) |
+
+## What ADR-0029 changes (proposed 2026-12-10, route chosen by the owner)
+
+| Older document | What no longer holds | What holds now |
+|:--|:--|:--|
+| Workspace port design, owner decision 5 | The run driver waits for the engine; no legacy driver for llm-mailroom 0.30 | The launcher's run commands start before the engine through a temporary `sandbox-bridge` backend that drives a pinned sandbox checkout through its command line (live-run launcher design) |
+| Engine plan, section 3 | The launcher project starts after E10 | The run commands, spec, preflight and spend gate start now; only the `native` backend waits for E7 |
+| Launcher inventory, finding 4 | Decided as "no legacy driver" | Its option a returns as the temporary bridge |
 
 ## What ADR-0018 and ADR-0019 changed (accepted 2026-12-05)
 

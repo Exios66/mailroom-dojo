@@ -304,6 +304,11 @@ After E10 the launcher project starts (run spec, preflight, spend gate, backends
 belongs to cutover: the owner starts the paid parity runs through the spend gate with their own
 initials.
 
+**Amended 2026-12-10 (ADR-0029, proposed; the owner chose the route):** the launcher's run
+commands, spec, preflight and spend gate start before E10, with a temporary `sandbox-bridge`
+backend; the `native` backend still waits for this plan's E7
+(`2026-12-10-live-run-launcher-design.md`).
+
 ## 4. What the engine reads from and writes to the record
 
 Dependency direction: `engine` imports `mailroom_common`, `mailroom_dictionaries` and

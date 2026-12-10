@@ -2,8 +2,9 @@
 
 **Decision records:** [ADR-0029](../adr/0029-live-runs-start-through-a-sandbox-bridge-before-the-engine.md) (proposed with this design: live runs start through a temporary sandbox bridge before the engine runs documents), [ADR-0025](../adr/0025-one-command-surface-for-the-launcher-cli-tui-and-agents.md) (the command surface this design fills in)
 
-Date: 2026-12-10. Status: **Approved route** (the owner chose "bridge first, then native" on
-2026-12-10); the build steps below are open. Serves R5 (providers), R7 (CLI) and R10 (decision
+Date: 2026-12-10. Status: **Draft**; the owner chose the route ("bridge first, then native") on
+2026-12-10, and ADR-0029 is proposed. The spec keys and the open questions below are not settled,
+and the build steps are open. Serves R5 (providers), R7 (CLI) and R10 (decision
 experiments) of `docs/specs/2026-11-18-lean-rewrite-design.md`. Package: `packages/launcher/`
 (`mailroom_launcher`, planned, project 6). Tracker: #75 (steps C1 to C6). Nothing is built yet.
 
@@ -22,7 +23,7 @@ gets two backends behind one command and one run spec:
    `import_sandbox_run` (ADR-0006), and the Dojo scores it. Nothing of the sandbox is copied into
    this repository or patched from it.
 2. **`native`, later.** The engine graph runs in-process (engine E3 to E7), with the OpenRouter
-   adapter in the launcher (engine plan, open question 5). Same spec, same commands, same gate.
+   adapter in the launcher (recommended by the engine plan, open question 5, not yet answered). Same spec, same commands, same gate.
    The bridge is retired once native runs pass the engine's router replay gate (E7).
 
 ## What exists today
@@ -43,30 +44,38 @@ gets two backends behind one command and one run spec:
 ### The run spec: `mailroom.run/v1`
 
 A YAML file under `config/runs/` (planned), loaded and hashed through `mailroom_common.config`
-and written into the run header. It names a backend, a policy and the agent-to-model map; no
-agent, prompt or policy names a model (R5). The smoke spec the owner's run rule requires (every
-experiment first runs as a `qwen/qwen3.7-flash` smoke test of the full pipeline, with
-`openai/gpt-6-luna-decisions` as the decision reviewer, the rc.19 labels and core fields v2):
+and written into the run header. It names an executor, a backend profile, a policy and the
+agent-to-model map; no agent, prompt or policy names a model (R5). Two keys are kept apart:
+`executor` says what runs the pipeline (`sandbox-bridge` or `native`), and `backend` keeps its
+meaning in this workspace, a profile in `config/backends/` (`openrouter` when a spec names none,
+owner ruling 2026-12-07), which is the run header's backend label. A bridged record is labelled
+by the importer from the sandbox lock's `engine.kind`, which is `openrouter` for these runs.
+
+The smoke spec follows the owner's run rule (2026-12-09, recorded in the sandbox's
+`config/runs/core-only-step1-dev.yaml`): every experiment first runs as a `qwen/qwen3.7-flash`
+smoke test of the full pipeline, with `openai/gpt-6-luna-decisions` as the decision reviewer, the
+newest staged labels (rc.19, silver) and core fields v2:
 
 ```yaml
 schema: mailroom.run/v1
 run_id: core-v2-smoke-dev
-backend: sandbox-bridge          # later: native
+executor: sandbox-bridge         # later: native
+backend: openrouter              # a profile in config/backends/
 policy: legacy
 agents:                          # the agent-to-model map (R5)
   default: {provider: openrouter, model: qwen/qwen3.7-flash}
   reviewer: {provider: openrouter, model: openai/gpt-6-luna-decisions, backend: decisions}
-labels: {snapshot: 9.3.1-rc.19}
 extraction: {core_fields: v2}
 draw: {split: dev, ids: <committed id list>}   # heldout and heldout-retired are refused
 caps: {max_wall_seconds: 3600, api_cost_usd: 3.0}
 bridge:                          # sandbox-bridge only
-  sandbox_commit: <pinned sha>
+  sandbox_commit: <pinned sha>   # must contain the sandbox's origin/main (see Preflight)
   base_spec: config/runs/core-only-step1-dev.yaml   # a path in the sandbox checkout
+  staged_overlay: 9.3.1-rc.19    # the sandbox's label cut (silver); not a snapshot under labels/
 ```
 
 For the bridge, the dojo spec owns what this workspace decides (run id, agent-to-model map,
-labels, core field version, draw, caps). Everything else the sandbox's pipeline needs (confidence
+staged label cut, core field version, draw, caps). Everything else the sandbox's pipeline needs (confidence
 bars, governor budgets, prompts) comes from the named sandbox base spec at the pinned commit. The
 launcher writes the merged `sandbox.run/v1` spec into the run store, and preflight refuses a base
 spec that names a model the dojo spec does not route.
@@ -76,7 +85,8 @@ spec that names a model the dojo spec does not route.
 | Command | Effect class | What it does |
 |:--|:--|:--|
 | `mailroom run spec check <file>` | `read` | validates the spec and prints its hash |
-| `mailroom run preflight <file> [--live]` | `write-local` | runs every check and writes the lock; `--live` also probes the provider key and prices |
+| `mailroom run preflight <file>` | `write-local` | runs every offline check and writes the lock |
+| `mailroom run probe <file>` | `network-read` | checks the provider key and the catalogue prices over the network (tests use fixtures) |
 | `mailroom run estimate <file>` | `read` | the expected cost from price sheet v2 and the draw size |
 | `mailroom run start <file> --initials <XX>` | `spend` | the spend gate, then execution |
 | `mailroom run status <run_id>` / `run list` | `read` | progress, spend so far, state |
@@ -90,23 +100,34 @@ Agents may run `read` and `write-local` commands (ADR-0025, owner decision 3) bu
 ### Preflight
 
 - The spec is valid; the policy compiles (engine E2); every agent is routed.
-- Labels: the snapshot is the newest pinned cut, as the sandbox's launch gate requires.
+- Labels: for the bridge, the staged label cut is the newest the sandbox pins
+  (`config/staged_overlays.yaml` at the pinned commit), as the sandbox's launch gate requires;
+  the native backend's rule follows the labels package's snapshots and is set with LR3.
 - Draw: never from `heldout` or `heldout-retired` (`.claude/rules/label-work.md`).
 - Core fields: the named version exists and is frozen by its sha.
 - Prices: every model in the spec has a row in price sheet v2; the estimate is under the cap. For
   the bridge, the sandbox's `config/api_prices.yaml` row must agree with it.
 - Caps: `max_wall_seconds` and `api_cost_usd` are set on every paid run.
 - `code_freshness`: a clean tree whose checkout contains `origin/staging` (`develop` holds
-  unpromoted work); for the bridge, the sandbox checkout is clean and at `sandbox_commit`.
+  unpromoted work). For the bridge, the sandbox checkout is also clean, at `sandbox_commit`, and
+  that commit contains the sandbox's `origin/main`: the sandbox's own launch gate
+  (`job/launch_gate.py`) refuses a paid run from a checkout that lacks it, and the bridge never
+  sets its `SANDBOX_ALLOW_STALE_CHECKOUT` opt-out. So the pin moves forward with the sandbox's
+  `main` (the owner's practice: experiments run from the sandbox's `jjb-staging` with `main`
+  merged in), and a spec bump records each move.
 - Key: `OPENROUTER_API_KEY` is present in the environment; it is never printed or stored.
 
 ### Spend gate
 
-`start` and `resume` refuse without initials (two to six capital letters). The receipt (initials,
-time, lock hash, caps) is the run header's `signed_by`. The native backend checks the record's
-running total against `api_cost_usd` before each model call and the wall clock against
-`max_wall_seconds`; reaching either checkpoints and stops. The bridge passes both caps to the
-sandbox, whose own gate enforces them, and records the sandbox's receipt.
+`start` and `resume` refuse without initials (two to six capital letters). The run header's
+`signed_by` holds the initials only (`Run.signed_by` is a string); the rest of the receipt (time,
+lock hash) is kept in the launcher's lock in the run store, and the caps go in the header's
+`caps`. The native backend checks the record's running total against `api_cost_usd` before each
+model call and the wall clock against `max_wall_seconds`; reaching either checkpoints and stops.
+The bridge passes both caps to the sandbox, whose own gate enforces them. Today the importer
+keeps only the receipt's initials and writes `caps={}` for an imported run, so LR5 also maps the
+sandbox lock's caps into `caps` in `import_sandbox_run`: an importer change in the record
+package, with no change to the record schema.
 
 ### Resume, cancel and checkpoints
 
@@ -116,10 +137,13 @@ every step whose result is recorded.
 
 ### Pair report
 
-`mailroom score pair` reads two records, checks that their locks match apart from the declared
-arm difference (as the sandbox's `spec_mismatch` does), and prints per-class and per-field paired
-deltas with bootstrap intervals from `mailroom_dojo.statistics.paired`: gold and ground truth in
-the headline, silver in its own rows, imported and native runs never pooled.
+`mailroom score pair` is a thin call into the Dojo's run comparison, which is Dojo step D7's
+first item (#51, tracker #52): two scorecards paired by document over their shared draw, with
+bootstrap intervals (`mailroom_dojo.statistics.paired`), gold and ground truth in the headline
+and silver in its own rows. The launcher adds only the lock check (the two locks match apart
+from the declared arm difference, as the sandbox's `spec_mismatch` does). Keeping imported and
+native runs apart in one headline is proposed to #52 as part of that comparison; this design
+builds no scoring.
 
 ## Build steps
 
@@ -134,10 +158,10 @@ fake `sandbox` executable, never the network or a real model.
 | LR3 | C3 (part 2) | preflight and lock (the checks above); `run estimate` | LR2 | one test per refusal, each shown red by a planted fault |
 | LR4 | C3 (part 3) | spend gate and run store: `start`, `status`, `list`, `cancel`, `resume`, on the fake backend | LR3 | a mock run records, seals and verifies; a cap reached mid-run checkpoints; a killed process resumes without repeating a document |
 | LR5 | C4 (bridge) | the `sandbox-bridge` backend: spec merge, subprocess driver, status tail, import and seal | LR4 | tests against a fake `sandbox` executable; the merged spec equals the sandbox's step-1 spec field by field |
-| LR6 | C2 (part) | `score pair` in the Dojo and `mailroom score pair` | LR4 | paired deltas equal the sandbox's `pair_report` on a committed synthetic pair |
+| LR6 | C2 (part) | `mailroom score pair`: the lock check and a thin call into the Dojo's comparison | LR4; #51 (Dojo D7, tracker #52) | on a committed synthetic pair, the command's deltas equal the Dojo comparison's; mismatched locks are refused |
 
-**First live run:** after LR5, the owner runs `mailroom run preflight --live` and `mailroom run
-start --initials <XX>` on their own machine for the smoke spec; keys stay in the local environment
+**First live run:** after LR5, the owner runs `mailroom run preflight`, `mailroom run probe` and
+`mailroom run start --initials <XX>` on their own machine for the smoke spec; keys stay in the local environment
 and no agent starts a paid run.
 
 **Native track:** engine E3 to E7 as the engine plan orders them, then the OpenRouter adapter in
@@ -149,10 +173,16 @@ backend.
 - **Which branch experiments run from.** Recommended above: `code_freshness` requires the
   checkout to contain `origin/staging`. The owner may pick `develop` instead.
 - **The bridge pin.** A sandbox change needs a spec bump (`sandbox_commit`), which keeps runs
-  reproducible but adds a step.
+  reproducible but adds a step, and because the sandbox's launch gate requires its `origin/main`,
+  the pin must be bumped whenever the sandbox's `main` moves before a paid run.
 - **Two price sheets.** The sandbox caps on its own sheet; preflight refuses a mismatch with price
   sheet v2 rather than trusting either.
-- **Scores while bridged.** Imported runs carry `policy_name=legacy` with no policy hash, and the
-  Dojo reports them as imported; bridged and native runs are never pooled in one headline.
+- **Scores while bridged.** Imported runs carry `origin="imported_sandbox"` and `policy_name=legacy`
+  with no policy hash. The Dojo keys nothing by origin today; keeping bridged and native runs out of
+  one headline is proposed to #52 (D7, #51).
 - **Parallel work.** Engine E3 is in progress (#129); the launcher only reads the engine's public
-  API, so the two tracks do not share files beyond the README map and the changelog.
+  API, so the two tracks share only `README.md`, `docs/plans/README.md` and `CHANGELOG.md`.
+- **This reverses an earlier choice.** Owner decision 5 (workspace port design, section 10) chose
+  "no legacy driver for llm-mailroom 0.30" over a temporary legacy driver backend (the launcher
+  inventory's finding 4, option a). The bridge is that temporary driver, reached through the
+  sandbox's command line rather than by importing llm-mailroom (ADR-0029).
