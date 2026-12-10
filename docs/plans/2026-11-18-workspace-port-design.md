@@ -1,6 +1,10 @@
 # Workspace port: system design for the remaining packages
 
-**Decision records:** [ADR-0006](../adr/0006-importing-sandbox-runs.md), [ADR-0007](../adr/0007-shared-leaf-packages.md).
+**Decision records:** [ADR-0006](../adr/0006-importing-sandbox-runs.md), [ADR-0007](../adr/0007-shared-leaf-packages.md); amended by [ADR-0029](../adr/0029-live-runs-start-through-a-sandbox-bridge-before-the-engine.md).
+
+**Amended 2026-12-10 (owner, ADR-0029):** owner decision 5 below no longer holds the launcher's run
+commands back: they start runs before the engine through a temporary `sandbox-bridge` backend that
+drives a pinned sandbox checkout and imports its folder (`2026-12-10-live-run-launcher-design.md`).
 
 Date: 2026-11-18. Status: proposed, for the owner's review. Serves the master design
 `docs/specs/2026-11-18-lean-rewrite-design.md` (R1 to R10, "Build order and proof gates",
