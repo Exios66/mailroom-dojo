@@ -22,7 +22,7 @@ from __future__ import annotations
 import contextlib
 import io
 import sys
-from collections.abc import Iterator, Sequence
+from collections.abc import Sequence
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Any
@@ -296,20 +296,10 @@ class _PipeGuard(io.TextIOBase):
         return bool(self._stream.isatty())
 
 
-@contextlib.contextmanager
-def _guarded_stdout() -> Iterator[None]:
-    original = sys.stdout
-    sys.stdout = _PipeGuard(original)
-    try:
-        yield
-    finally:
-        sys.stdout = original
-
-
 def _run(argv: Sequence[str]) -> int:
     command = typer.main.get_command(app)
     try:
-        with _guarded_stdout():
+        with contextlib.redirect_stdout(_PipeGuard(sys.stdout)):
             command.main(args=list(argv), prog_name="mailroom", standalone_mode=True)
     except _ReaderGone:
         return EXIT_PIPE
