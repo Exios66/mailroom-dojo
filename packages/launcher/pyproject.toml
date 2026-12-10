@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mailroom-launcher"
+version = "0.1.0"
+description = "The Mailroom launcher: one mailroom command over every package, run specs, the spend gate and backends."
+readme = "README.md"
+requires-python = ">=3.11"
+# The launcher is the only package that may import every other workspace package
+# (scripts/check_boundaries.py, row launcher). It never imports the sandbox (ADR-0029).
+dependencies = [
+    "mailroom-common",
+    "mailroom-record",
+    "mailroom-labels",
+    "mailroom-dojo",
+    "pydantic>=2",
+    "typer",
+]
+
+[project.scripts]
+# `mailroom commands list|show|check|reference`, and the mounted record, labels and dojo groups.
+mailroom = "mailroom_launcher.cli:entry_point"
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-xdist", "hypothesis"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+mailroom_launcher = ["py.typed"]

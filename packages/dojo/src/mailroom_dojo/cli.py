@@ -35,7 +35,7 @@ from . import fit as fitting
 from .fit_report import render_report
 from .intake_classifier import command as intake_command
 
-__all__ = ["main"]
+__all__ = ["build_parser", "main"]
 
 DEFAULT_REGISTRY = "config/thresholds.yaml"
 DEFAULT_FITTED = "config/thresholds-fitted.yaml"
@@ -61,6 +61,11 @@ def _parser() -> argparse.ArgumentParser:
     command.add_argument("--report", help="also write the fit report (markdown) here")
     intake_command.add_parser(commands, DEFAULT_SPLITS)
     return parser
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """The command line's parser, for callers that list or mount its commands (the launcher)."""
+    return _parser()
 
 
 def _refuse_overwriting_a_named_file(arguments: argparse.Namespace) -> None:

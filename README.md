@@ -9,9 +9,10 @@ schemas, prompts, thresholds, labels) in files rather than in code.
 The Dojo is the only place a run is scored. It reads a record and the committed labels and
 returns field scores, comparisons and fitted cutoffs. It never calls a model. Pipeline runs
 will be written by the engine and the launcher; the desk already appends review events to
-the record. The engine compiles its policy files (step E2) and runs no document yet. The launcher is not built
-yet; [ADR-0025](docs/adr/0025-one-command-surface-for-the-launcher-cli-tui-and-agents.md)
-says its CLI, TUI and agent surface will be one `mailroom` command.
+the record. The engine compiles its policy files (step E2) and runs no document yet. The launcher has its
+first step: one `mailroom` command over the packages, with every command registered and gated by
+its effect class ([ADR-0025](docs/adr/0025-one-command-surface-for-the-launcher-cli-tui-and-agents.md));
+run specs and live runs follow ([ADR-0029](docs/adr/0029-live-runs-start-through-a-sandbox-bridge-before-the-engine.md)).
 
 The master design is `docs/specs/2026-11-18-lean-rewrite-design.md` (requirements R1 to R10).
 `docs/plans/README.md` says which later design wins when two disagree. Decision records are
@@ -117,9 +118,7 @@ Each package README has its own install line and, for most packages, a test comm
 | `desk` | `mailroom_desk` | The review queue as a fold over record events. API only, so far | [`packages/desk/README.md`](packages/desk/README.md) |
 | `dojo` | `mailroom_dojo` | Field scoring, classification metrics, the threshold fit and the judge band, whole-run scoring from the record (`score_run`), and the offline intake classifier | [`packages/dojo/README.md`](packages/dojo/README.md) |
 | `engine` | `mailroom_engine` | Step E2: the policy schema and compiler, the condition evaluator, the toggle registry and `mailroom-engine graph`; no nodes yet | [`packages/engine/README.md`](packages/engine/README.md) |
-
-`launcher` is project 6 and has no folder yet. When it arrives it is the only package
-allowed to import all of the others.
+| `launcher` | `mailroom_launcher` | Step C1: the `mailroom` command, which mounts the record, labels and Dojo commands, and the command registry with its effect-class gate; run specs and backends later. The only package allowed to import all of the others | [`packages/launcher/README.md`](packages/launcher/README.md) |
 
 ## Development
 
@@ -184,7 +183,7 @@ mailroom-dojo/
 │   ├── desk/                  mailroom_desk: review queue on the record; API only so far (project 7)
 │   ├── dojo/                  mailroom_dojo: scoring, the threshold fit, the judge band (project 3)
 │   ├── engine/                mailroom_engine: the policy schema, compiler and mailroom-engine graph (E2); nodes later (project 5)
-│   └── launcher/              mailroom_launcher: one mailroom command, backends, TUI (project 6)
+│   └── launcher/              mailroom_launcher: the mailroom command and its registry (C1); run specs, backends, TUI later (project 6)
 │       (each package: pyproject.toml, README.md, src/<module>/, tests/, scripts/)
 ├── config/                    tuning, versioned and hashed into each run (from project 2 on)
 │   ├── clients/<client>/      one client's classes, schemas, scoring profile and label sets
@@ -194,6 +193,7 @@ mailroom-dojo/
 │   │       └── splits/        one folder per split (runbook-v2/ holds the assignments)
 │   ├── intake-classifier.yaml the offline intake classifier's settings and the cross-check's floor (issue #79)
 │   ├── docs-sync/             claims.json: facts more than one file states, each with its source (scripts/docs_sync.py)
+│   ├── commands/              registry.v1.yaml: every mailroom command and its effect class (ADR-0025)
 │   ├── backends/              one profile per launch path (OpenRouter, the default; Modal with vLLM; Compose; local) and default.yaml
 │   ├── contracts/stages/<lineage>/  what each pipeline stage must hand on (legacy/ for runs imported from the old stack)
 │   ├── release/               policy.json: when a release is suggested and which commit types bump what (ADR-0024)

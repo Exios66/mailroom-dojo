@@ -1,0 +1,139 @@
+# The command registry (ADR-0025, decision 2): every `mailroom` command, its one effect class,
+# its output schema and whether it is built. The command line, the TUI shell and the MCP gateway
+# read this file; `mailroom commands check` compares it with the commands that really exist.
+#
+# Fields per command:
+#   name          the words after `mailroom` (the first word is the group)
+#   owner         the package whose public function the command calls (launcher, record, labels,
+#                 dojo, engine, desk, gateway)
+#   purpose       one line, shown in `mailroom commands list` and the generated reference
+#   effect        read | network-read | write-local | spend | write-config | hosted-write | destructive
+#   variants      a flag that changes the effect when given, e.g. `--check` makes a writer read-only
+#   output        the id of the command's output schema (the data inside the mailroom.cli/v1 envelope);
+#                 `package-native` for a mounted command that still prints its package's own output
+#   status        built (it exists and is checked against the live surface) or planned
+#   gateway_tool  the MCP gateway tool it also is, or omitted (never for write-config, hosted-write
+#                 or destructive commands)
+#
+# A new command, or a change of effect class, is a change to this file in the same pull request;
+# the generated reference is `packages/launcher/docs/cli-reference.md` (`mailroom commands reference`).
+schema: mailroom.commands/v1
+commands:
+  # --- commands: the registry itself (launcher) ---
+  - {name: commands list, owner: launcher, effect: read, status: built, output: mailroom.commands.list/v1,
+     purpose: "List the registered commands with their effect class and status."}
+  - {name: commands show, owner: launcher, effect: read, status: built, output: mailroom.commands.entry/v1,
+     purpose: "Show one registered command: owner, effect, variants, output schema, gateway tool."}
+  - {name: commands check, owner: launcher, effect: read, status: built, output: mailroom.commands.check/v1,
+     purpose: "Compare the registry with the commands that exist; exit 1 on any difference."}
+  - {name: commands reference, owner: launcher, effect: write-local, status: built,
+     output: mailroom.commands.reference/v1, variants: [{flag: --check, effect: read}],
+     purpose: "Write the generated command reference, or with --check compare it and write nothing."}
+
+  # --- record (mounted from mailroom-record) ---
+  - {name: record verify, owner: record, effect: read, status: built, output: package-native,
+     purpose: "Verify a run's chains, seals, column files and blobs."}
+  - {name: record seal, owner: record, effect: write-local, status: built, output: package-native,
+     purpose: "Seal every flushed event of a run not yet sealed."}
+  - {name: record reindex, owner: record, effect: write-local, status: built, output: package-native,
+     purpose: "Rebuild the store's index from the log."}
+  - {name: record versions, owner: record, effect: read, status: built, output: package-native,
+     purpose: "A document's version chain in one run."}
+  - {name: record pack, owner: record, effect: write-local, status: built, output: package-native,
+     purpose: "Pack a sealed run and the blobs it names into a new archive."}
+  - {name: record unpack, owner: record, effect: write-local, status: built, output: package-native,
+     purpose: "Restore a packed run under the store root after checking it whole."}
+  - {name: record prune, owner: record, effect: destructive, status: built, output: package-native,
+     purpose: "Remove a packed run's segments and seals and the blobs no other run names."}
+  - {name: record trace run, owner: record, effect: read, status: built, output: package-native,
+     purpose: "Every document of a run: nodes visited, attempts, last decision and cause, review."}
+  - {name: record trace doc, owner: record, effect: read, status: built, output: package-native,
+     purpose: "Every run that touched a document, with its steps and version chain in each."}
+  - {name: record import sandbox-run, owner: record, effect: write-local, status: built, output: package-native,
+     purpose: "Import a sandbox run folder into the store."}
+  - {name: record audit sandbox-run, owner: record, effect: read, status: built, output: package-native,
+     purpose: "Report which routing inputs a sandbox run folder carries."}
+
+  # --- labels (mounted from mailroom-labels) ---
+  - {name: labels verify, owner: labels, effect: read, status: built, output: package-native,
+     purpose: "Check label snapshots."}
+  - {name: labels coverage, owner: labels, effect: write-local, status: built, output: package-native,
+     purpose: "Verify, then write the label coverage report."}
+  - {name: labels import-hub, owner: labels, effect: write-config, status: built, output: package-native,
+     variants: [{flag: --check, effect: read}],
+     purpose: "Import the Hub ground_truth config as a label snapshot."}
+  - {name: labels import-interim, owner: labels, effect: write-config, status: built, output: package-native,
+     variants: [{flag: --check, effect: read}],
+     purpose: "Import the sandbox interim overlay as a label snapshot."}
+  - {name: labels import-near-gold, owner: labels, effect: write-config, status: built, output: package-native,
+     variants: [{flag: --check, effect: read}],
+     purpose: "Import the sandbox near-gold overlay as a label snapshot."}
+  - {name: labels check-full-spans, owner: labels, effect: read, status: built, output: package-native,
+     purpose: "Re-derive every concise excerpt from its full span pointer."}
+  - {name: labels import-review, owner: labels, effect: write-config, status: built, output: package-native,
+     variants: [{flag: --check, effect: read}],
+     purpose: "Import review decisions as a label snapshot."}
+  - {name: labels import-subclass-corrections, owner: labels, effect: write-config, status: built,
+     output: package-native, variants: [{flag: --check, effect: read}],
+     purpose: "Import reviewed subclass corrections as a label snapshot."}
+  - {name: labels evidence, owner: labels, effect: write-local, status: built, output: package-native,
+     purpose: "Write the field evidence report."}
+  - {name: labels import-splits, owner: labels, effect: write-config, status: built, output: package-native,
+     variants: [{flag: --check, effect: read}],
+     purpose: "Import split assignments."}
+
+  # --- dojo (mounted from mailroom-dojo) ---
+  - {name: dojo fit, owner: dojo, effect: write-config, status: built, output: package-native,
+     variants: [{flag: --check, effect: read}],
+     purpose: "Fit the registry's cutoffs and write the fitted file, or with --check name moved inputs."}
+  - {name: dojo intake-classifier train, owner: dojo, effect: write-local, status: built, output: package-native,
+     purpose: "Train the offline intake classifier on pool and calibration."}
+  - {name: dojo intake-classifier diagnose, owner: dojo, effect: read, status: built, output: package-native,
+     variants: [{flag: --out, effect: write-local}],
+     purpose: "Score the intake classifier on one split."}
+  - {name: dojo intake-classifier disagree, owner: dojo, effect: read, status: built, output: package-native,
+     variants: [{flag: --out, effect: write-local}],
+     purpose: "Flag where the intake classifier disagrees with a sorter run."}
+
+  # --- run (launcher; live-run launcher design, LR2 to LR5) ---
+  - {name: run spec check, owner: launcher, effect: read, status: planned, output: mailroom.run.spec/v1,
+     purpose: "Validate a run spec and print its hash."}
+  - {name: run spec derive, owner: launcher, effect: write-local, status: planned, output: mailroom.run.spec/v1,
+     purpose: "Write a new run spec from a base with one setting changed (ADR-0025, decision 6)."}
+  - {name: run preflight, owner: launcher, effect: read, status: planned, output: mailroom.run.preflight/v1,
+     gateway_tool: run_preflight,
+     purpose: "Run every offline check and return the receipt hash run start recomputes."}
+  - {name: run probe, owner: launcher, effect: network-read, status: planned, output: mailroom.run.probe/v1,
+     purpose: "Check the provider key and catalogue prices over the network."}
+  - {name: run estimate, owner: launcher, effect: read, status: planned, output: mailroom.run.estimate/v1,
+     purpose: "The expected cost from the price sheet and the draw size."}
+  - {name: run start, owner: launcher, effect: spend, status: planned, output: mailroom.run.status/v1,
+     gateway_tool: run_start,
+     purpose: "Pass the spend gate with a person's initials, then execute the run."}
+  - {name: run resume, owner: launcher, effect: spend, status: planned, output: mailroom.run.status/v1,
+     gateway_tool: run_resume,
+     purpose: "Continue an interrupted run from its checkpoint under the original lock."}
+  - {name: run cancel, owner: launcher, effect: write-local, status: planned, output: mailroom.run.status/v1,
+     purpose: "Stop a run after the current document and checkpoint it."}
+  - {name: run status, owner: launcher, effect: read, status: planned, output: mailroom.run.status/v1,
+     gateway_tool: run_status,
+     purpose: "Progress, errors and spend for a run."}
+  - {name: run list, owner: launcher, effect: read, status: planned, output: mailroom.run.list/v1,
+     gateway_tool: runs_list,
+     purpose: "The runs in a store and their states."}
+
+  # --- score (launcher; thin calls into the Dojo) ---
+  - {name: score run, owner: dojo, effect: read, status: planned, output: mailroom.score.run/v1,
+     gateway_tool: score_run,
+     purpose: "Score a run with the stage contract checker (Dojo score_run, #48)."}
+  - {name: score compare, owner: dojo, effect: read, status: planned, output: mailroom.score.compare/v1,
+     gateway_tool: score_compare,
+     purpose: "Compare two runs paired by document (Dojo D7, #51)."}
+
+  # --- contracts (launcher; mailroom_common.contracts) ---
+  - {name: contracts check, owner: launcher, effect: read, status: planned, output: mailroom.contracts.check/v1,
+     gateway_tool: contracts_check_run,
+     purpose: "Check a stored run against its stage contracts."}
+  - {name: contracts list, owner: launcher, effect: read, status: planned, output: mailroom.contracts.list/v1,
+     gateway_tool: contracts_list,
+     purpose: "List the stage contract lineages."}
