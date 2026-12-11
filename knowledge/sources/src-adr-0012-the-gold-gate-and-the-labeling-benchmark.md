@@ -15,7 +15,7 @@ repo_path: docs/adr/0012-the-gold-gate-and-the-labeling-benchmark.md
 
 # ADR-0012: The gold gate: model review, a person on every disagreement, a stratified blind audit, and a published benchmark
 
-Repository path: `docs/adr/0012-the-gold-gate-and-the-labeling-benchmark.md` (at `47e5f17e`).
+Repository path: `docs/adr/0012-the-gold-gate-and-the-labeling-benchmark.md` (at `d52856f1`).
 
 Status line: Accepted
 

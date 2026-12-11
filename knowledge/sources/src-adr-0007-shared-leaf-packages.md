@@ -15,7 +15,7 @@ repo_path: docs/adr/0007-shared-leaf-packages.md
 
 # ADR-0007: Shared leaf packages: `common` and `dictionaries`
 
-Repository path: `docs/adr/0007-shared-leaf-packages.md` (at `47e5f17e`).
+Repository path: `docs/adr/0007-shared-leaf-packages.md` (at `d52856f1`).
 
 Status line: Accepted
 

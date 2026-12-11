@@ -2,7 +2,7 @@
 title: 'Promotion flow: develop, then staging, then main'
 type: source
 created: '2026-12-05'
-updated: '2026-12-05'
+updated: '2026-12-07'
 status: draft
 author: llm
 generated: true
@@ -15,7 +15,7 @@ repo_path: .claude/rules/promotion-flow.md
 
 # Promotion flow: develop, then staging, then main
 
-Repository path: `.claude/rules/promotion-flow.md` (at `47e5f17e`).
+Repository path: `.claude/rules/promotion-flow.md` (at `d52856f1`).
 
 First paragraph: Changes land on `develop`, are promoted to `staging` as a release candidate, and reach `main` (production) only after the merged whole has been checked and the owner agrees (ADR-0021). This rule binds every agent that opens, merges or promotes a pull request. It adds to `.claude/rules/pr-flow.md` and loosens nothing there.
 

@@ -15,7 +15,7 @@ repo_path: docs/reports/labels/schema-calibration-2026-12-04.md
 
 # Schema calibration, 2026-12-04
 
-Repository path: `docs/reports/labels/schema-calibration-2026-12-04.md` (at `47e5f17e`).
+Repository path: `docs/reports/labels/schema-calibration-2026-12-04.md` (at `d52856f1`).
 
 First paragraph: Written by `packages/labels/scripts/derive_schemas.py --calibrate`; do not edit by hand. The JSON file of the same name holds every setting.
 

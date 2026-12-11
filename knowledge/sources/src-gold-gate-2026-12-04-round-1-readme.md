@@ -15,7 +15,7 @@ repo_path: docs/gold-gate/2026-12-04-round-1/README.md
 
 # Gold gate round one: review packet (draft), 2026-12-04
 
-Repository path: `docs/gold-gate/2026-12-04-round-1/README.md` (at `47e5f17e`).
+Repository path: `docs/gold-gate/2026-12-04-round-1/README.md` (at `d52856f1`).
 
 Status line: draft, not run
 

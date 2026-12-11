@@ -15,7 +15,7 @@ repo_path: docs/plans/2026-12-04-judge-band-per-class-design.md
 
 # Judge band per class and subclass: design
 
-Repository path: `docs/plans/2026-12-04-judge-band-per-class-design.md` (at `47e5f17e`).
+Repository path: `docs/plans/2026-12-04-judge-band-per-class-design.md` (at `d52856f1`).
 
 Status line: proposed (2026-12-04); the owner settled its open choices the same day (see "Owner decisions"), and the design as a whole awaits approval with PR #68
 

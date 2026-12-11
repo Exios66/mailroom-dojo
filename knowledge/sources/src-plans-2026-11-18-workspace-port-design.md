@@ -2,7 +2,7 @@
 title: 'Workspace port: system design for the remaining packages'
 type: source
 created: '2026-11-19'
-updated: '2026-12-05'
+updated: '2026-12-08'
 status: draft
 author: llm
 generated: true
@@ -56,7 +56,7 @@ relations:
 
 # Workspace port: system design for the remaining packages
 
-Repository path: `docs/plans/2026-11-18-workspace-port-design.md` (at `47e5f17e`).
+Repository path: `docs/plans/2026-11-18-workspace-port-design.md` (at `d52856f1`).
 
 Status line: proposed, for the owner's review
 
@@ -65,6 +65,8 @@ First paragraph: **Decision records:** ADR-0006, ADR-0007.
 ## Links (evidence in the repository)
 
 - [[cfg-clients-mailroom-dataset]] (backticked repo path)
+- [[cfg-policies]] (backticked repo path)
+- [[cfg-prices]] (backticked repo path)
 - [[cfg-prompts]] (backticked repo path)
 - [[pkg-common]] (names the package)
 - [[pkg-dictionaries]] (names the package)

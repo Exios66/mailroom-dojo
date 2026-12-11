@@ -2,7 +2,7 @@
 title: 'Test strategy: `mailroom_labels` (project 2)'
 type: source
 created: '2026-11-18'
-updated: '2026-12-06'
+updated: '2026-12-09'
 status: draft
 author: llm
 generated: true
@@ -20,7 +20,7 @@ relations:
 
 # Test strategy: `mailroom_labels` (project 2)
 
-Repository path: `docs/test-strategy-labels.md` (at `47e5f17e`).
+Repository path: `docs/test-strategy-labels.md` (at `d52856f1`).
 
 First paragraph: What the labels package must prove and how each claim is tested. The plan is `docs/plans/2026-11-18-labels-plan.md`; the tests are in `packages/labels/tests/`.
 

@@ -15,7 +15,7 @@ repo_path: tools/governance/README.md
 
 # tools/governance
 
-Repository path: `tools/governance/README.md` (at `47e5f17e`).
+Repository path: `tools/governance/README.md` (at `d52856f1`).
 
 First paragraph: Tests for the repository's own guard rails: the session-link guard and the agent hooks. They are not a package: nothing here is installed or imported by `packages/`.
 

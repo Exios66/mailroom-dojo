@@ -20,7 +20,7 @@ relations:
 
 # First production release (v0.1.0) Implementation Plan
 
-Repository path: `docs/plans/2026-12-07-first-production-release-plan.md` (at `47e5f17e`).
+Repository path: `docs/plans/2026-12-07-first-production-release-plan.md` (at `d52856f1`).
 
 First paragraph: **Goal:** Get the work that is on `staging` onto `main` (production) as the tagged pre-release `v0.1.0`, then finish the ADR-0021 cutover so later work follows one documented path.
 

@@ -15,7 +15,7 @@ repo_path: .claude/rules/roadmap-trackers.md
 
 # Roadmap trackers: read them first, claim live work, record what shipped
 
-Repository path: `.claude/rules/roadmap-trackers.md` (at `47e5f17e`).
+Repository path: `.claude/rules/roadmap-trackers.md` (at `d52856f1`).
 
 First paragraph: Tracker issues are the roadmap of this repository's work, and the place where the owner and the sandbox maintainers see progress. Their bodies are the source of truth for status; the wiki's status pages summarise them and point at them. As of 2026-12-04:
 

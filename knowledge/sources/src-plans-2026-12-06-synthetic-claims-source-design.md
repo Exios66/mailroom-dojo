@@ -15,11 +15,11 @@ repo_path: docs/plans/2026-12-06-synthetic-claims-source-design.md
 
 # Synthetic claims as a second source of insurance ground truth: design and plan
 
-Repository path: `docs/plans/2026-12-06-synthetic-claims-source-design.md` (at `47e5f17e`).
+Repository path: `docs/plans/2026-12-06-synthetic-claims-source-design.md` (at `d52856f1`).
 
 Status line: Draft, for the owner's review
 
-First paragraph: **Status:** Draft, for the owner's review. The three rulings it rests on were taken on 2026-12-06 (ADR-0027); step S1 is built with this document and S2 on the branch stacked on it; sections 3.8 to 3.10 (the header revision, the larger corpus and the correspondence swap) were added on 2026-12-06 at the owner's request; the rest is not started. **Decision records:** ADR-0027; builds on...
+First paragraph: **Status:** Draft, for the owner's review. The three rulings it rests on were taken on 2026-12-06 (ADR-0027); step S1 (#104) and S2 (#105) are on `main` since v0.1.0; sections 3.8 to 3.10 (the header revision, the larger corpus and the correspondence swap) were added on 2026-12-06 at the owner's request; the rest is not started. **Decision records:** ADR-0027; builds on...
 
 ## Links (evidence in the repository)
 
