@@ -43,21 +43,24 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 
 ## Open pull requests
 
-Heads as GitHub listed them on 2026-12-09. Since 2026-12-07 the ADR-0021 pipeline is live:
-`develop`, `staging` and `main` all start at the v0.1.0 release commit `47e5f17`, and every open
-pull request below targets `develop`. `make docs-sync DOCS_SYNC_ARGS=--github` compares this table
-with GitHub's open list.
+Heads as GitHub listed them on 2026-12-09 at about 19:30 UTC. Since 2026-12-07 the ADR-0021
+pipeline is live and feature pull requests target `develop`. `make docs-sync DOCS_SYNC_ARGS=--github`
+compares this table with GitHub's open list.
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| #130 | `claude/project-thread-ez39mn` (base `develop`; this page's own edit, so no head) | Docs: the live-run launcher design and ADR-0029 (proposed): the `mailroom run` commands, spec, preflight and spend gate are built before the engine, with a temporary `sandbox-bridge` backend; steps LR1 to LR6 on #75 | The review and the owner; then LR1 (launcher scaffold) |
-| #131 | `claude/project-thread-ez39mn-lr1` (stacked on `claude/project-thread-ez39mn`; this page's own edit, so no head) | Launcher step C1 on #75 (LR1): the `mailroom-launcher` package, the one `mailroom` command, the command registry with effect classes, the agent gate, the `mailroom.cli/v1` envelope and `mailroom commands check` | The LR0 design PR, then the review and the owner |
-| #113 | `claude/project-thread-vw00az` (base `develop`; this page's own edit, so no head) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07), with the review fixes (the rule's search limits in the profile); `develop` at `fd06cb7` (#128) is merged in, so it carries no report or lineage change of its own | The owner's confirmation of the provisional cut-off and the merge go-ahead |
-| #126 | `claude/project-thread-9esajb` (`2fbbb1b`, base `develop`) | Docs: the v0.2.0 cut in the changelog | Its owner thread and the owner |
+| #126 | `claude/project-thread-9esajb` (base `develop`; this page's own edit, so no head) | Release: cuts v0.2.0 in `CHANGELOG.md` before `develop` is promoted to `staging` | The owner's go-ahead |
+| #129 | `claude/engine-e3-handoffs` (`1128e71`, base `develop`) | Engine step E3: typed handoffs and one record event per edge | Its owner thread and the owner |
+| #130 | `claude/project-thread-ez39mn` (`26a3632`, base `develop`) | Launcher design, bridge first (ADR-0029, proposed) | Its owner thread and the owner |
+| #131 | `claude/project-thread-ez39mn-lr1` (`6a6c5a2`, stacked on #130) | Launcher step C1: the `mailroom` command, its registry and the agent gate | #130, then its owner thread and the owner |
 | #17 | `claude/review-gateway-mcp-design` (`b49ded2`, base `develop`) | A draft design for an MCP review gateway in front of the desk | The owner settling its section 10; marked not for merge yet |
 
-Closed unmerged on 2026-12-08: #82 (the review-feedback repeat check, which `main` already held)
-and #80 (the release tag-fetch skip, carried by #111 into v0.1.0).
+## On `develop`, to be cut as v0.2.0
+
+Squash-merged into `develop` since v0.1.0, and cut as v0.2.0 once #126 merges: #117 (`9d0b19a`), #118
+(`224de8b`), #119 (`63b7708`), #120 (`d8eb304`), #121 (`882d85c`), #122 (`21c8528`), #123
+(`c8f737b`), #101 (`40fbb11`), #124 (`bf20460`), #125 (`109daa3`), #127 (`aa8f9fd`), #128 (`fd06cb7`) and #113 (`e2d2b82`). Closed unmerged on
+2026-12-08: #80 (carried by #111) and #82.
 
 ## Released in v0.1.0 (2026-12-07)
 

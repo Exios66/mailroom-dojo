@@ -417,3 +417,10 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
 - [[syn-work-in-progress]]: the #101 row says its base is `develop` and that `develop` at
   `882d85c` is merged in; the other rows were taken from `develop` and not re-checked in this
   merge. `make wiki-check` result is in #101's evidence.
+
+## [2026-12-09] lint | work-in-progress page checked against GitHub for the v0.2.0 cut
+
+- [[syn-work-in-progress]]: #101, #124 and #125 merged into `develop` and #80 and #82 closed
+  unmerged, so their rows are gone; a section lists what `develop` holds for v0.2.0 with the
+  squash shas; a row for the cut (#126, no head); #113's row moved to `261860c`, base
+  `develop`. `make docs-sync DOCS_SYNC_ARGS=--github` is the check.
