@@ -15,7 +15,7 @@ repo_path: config/prompts/README.md
 
 # Prompt sets
 
-Repository path: `config/prompts/README.md` (at `47e5f17e`).
+Repository path: `config/prompts/README.md` (at `d52856f1`).
 
 First paragraph: One folder per prompt set. A run names its prompt set and any overlays, and every model call records the id and sha256 of the prompt that ran (master design, "Prompt optimization").
 

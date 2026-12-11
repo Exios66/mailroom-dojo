@@ -15,7 +15,7 @@ repo_path: docs/adr/0013-the-policy-file-is-the-graph.md
 
 # ADR-0013: The policy file is the graph
 
-Repository path: `docs/adr/0013-the-policy-file-is-the-graph.md` (at `47e5f17e`).
+Repository path: `docs/adr/0013-the-policy-file-is-the-graph.md` (at `d52856f1`).
 
 Status line: Proposed
 
@@ -23,6 +23,7 @@ First paragraph: **Status:** Proposed **Date:** 2026-12-02 **Deciders:** JJB (re
 
 ## Links (evidence in the repository)
 
+- [[cfg-policies]] (backticked repo path)
 - [[pkg-common]] (names the package)
 - [[req-r10]] (requirement reference)
 - [[req-r5]] (requirement reference)

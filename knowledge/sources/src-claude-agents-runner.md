@@ -15,6 +15,6 @@ repo_path: .claude/agents/runner.md
 
 # .claude/agents/runner.md
 
-Repository path: `.claude/agents/runner.md` (at `47e5f17e`).
+Repository path: `.claude/agents/runner.md` (at `d52856f1`).
 
 First paragraph: --- name: runner description: Basic, well-specified tasks in mailroom-dojo - run a command or test suite and return its output, fetch or search for files and data, collect results, or make a small mechanical edit (rename, add a line, fix a typo). Not for anything that needs design judgement or debugging. model: haiku effort: high tools: Read, Grep, Glob, Bash, Edit, Write ---

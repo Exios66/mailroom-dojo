@@ -15,7 +15,7 @@ repo_path: docs/adr/0026-label-tier-is-a-key-of-each-result.md
 
 # ADR-0026: The label tier is a key of each result; views and gates read gold and ground truth
 
-Repository path: `docs/adr/0026-label-tier-is-a-key-of-each-result.md` (at `47e5f17e`).
+Repository path: `docs/adr/0026-label-tier-is-a-key-of-each-result.md` (at `d52856f1`).
 
 Status line: Accepted
 

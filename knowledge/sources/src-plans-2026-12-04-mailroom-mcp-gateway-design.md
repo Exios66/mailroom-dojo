@@ -44,7 +44,7 @@ relations:
 
 # Mailroom MCP gateway: pipeline, scoring and archive integration, and stage contracts
 
-Repository path: `docs/plans/2026-12-04-mailroom-mcp-gateway-design.md` (at `47e5f17e`).
+Repository path: `docs/plans/2026-12-04-mailroom-mcp-gateway-design.md` (at `d52856f1`).
 
 Status line: draft**; the owner settled scope, checker placement, the first lineage and the read-time policy on 2026-12-04 (below)
 

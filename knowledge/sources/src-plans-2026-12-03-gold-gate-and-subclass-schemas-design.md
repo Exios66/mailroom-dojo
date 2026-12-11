@@ -15,7 +15,7 @@ repo_path: docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md
 
 # Subclass schemas, gold and silver labels, the gold gate and the labeling benchmark: design
 
-Repository path: `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md` (at `47e5f17e`).
+Repository path: `docs/plans/2026-12-03-gold-gate-and-subclass-schemas-design.md` (at `d52856f1`).
 
 Status line: approved by the owner (2026-12-03), after a builder check and the owner's answers to it
 

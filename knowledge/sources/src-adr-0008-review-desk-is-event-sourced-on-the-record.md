@@ -15,7 +15,7 @@ repo_path: docs/adr/0008-review-desk-is-event-sourced-on-the-record.md
 
 # ADR-0008: The review desk is event-sourced on the run record
 
-Repository path: `docs/adr/0008-review-desk-is-event-sourced-on-the-record.md` (at `47e5f17e`).
+Repository path: `docs/adr/0008-review-desk-is-event-sourced-on-the-record.md` (at `d52856f1`).
 
 Status line: Accepted; amended 2026-12-03 by ADR-0011 and ADR-0012 (a desk decision is gold only
 

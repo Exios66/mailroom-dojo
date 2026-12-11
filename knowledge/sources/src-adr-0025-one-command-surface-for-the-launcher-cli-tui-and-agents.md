@@ -15,7 +15,7 @@ repo_path: docs/adr/0025-one-command-surface-for-the-launcher-cli-tui-and-agents
 
 # ADR-0025: One command surface for the launcher's CLI, its TUI and agents
 
-Repository path: `docs/adr/0025-one-command-surface-for-the-launcher-cli-tui-and-agents.md` (at `47e5f17e`).
+Repository path: `docs/adr/0025-one-command-surface-for-the-launcher-cli-tui-and-agents.md` (at `d52856f1`).
 
 Status line: Accepted (the owner accepted the four recommendations under "Owner decisions" on 2026-12-05)
 

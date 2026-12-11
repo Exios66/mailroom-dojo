@@ -51,8 +51,8 @@ compares this table with GitHub's open list.
 |:--|:--|:--|:--|
 | #134 | `claude/project-thread-9esajb` (base `develop`; this page's own edit, so no head) | Records of the v0.2.0 release: this page and the project memory | The owner's go-ahead |
 | #129 | `claude/engine-e3-handoffs` (`1128e71`, base `develop`) | Engine step E3: typed handoffs and one record event per edge | Its owner thread and the owner |
-| #130 | `claude/project-thread-ez39mn` (`26a3632`, base `develop`) | Launcher design, bridge first (ADR-0029, proposed) | Its owner thread and the owner |
-| #131 | `claude/project-thread-ez39mn-lr1` (`6a6c5a2`, stacked on #130) | Launcher step C1: the `mailroom` command, its registry and the agent gate | #130, then its owner thread and the owner |
+| #130 | `claude/project-thread-ez39mn` (`afdce0d`, base `develop`) | Launcher design, bridge first (ADR-0029, proposed) | Its owner thread and the owner |
+| #131 | `claude/project-thread-ez39mn-lr1` (`b1df15a`, stacked on #130) | Launcher step C1: the `mailroom` command, its registry and the agent gate | #130, then its owner thread and the owner |
 | #17 | `claude/review-gateway-mcp-design` (`b49ded2`, base `develop`) | A draft design for an MCP review gateway in front of the desk | The owner settling its section 10; marked not for merge yet |
 
 ## Released in v0.2.0 (2026-12-11)
