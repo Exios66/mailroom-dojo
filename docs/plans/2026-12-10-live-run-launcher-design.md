@@ -164,8 +164,8 @@ fake `sandbox` executable, never the network or a real model.
 | LR5 | C4 (bridge) | the `sandbox-bridge` backend: spec merge, subprocess driver, status tail, import and seal | LR4 | tests against a fake `sandbox` executable; the merged spec equals the sandbox's step-1 spec field by field |
 | LR6 | C2 (part) | `mailroom score compare`: the lock check and a thin call into the Dojo's comparison | LR4; #51 (Dojo D7, tracker #52) | on a committed synthetic pair, the command's deltas equal the Dojo comparison's; mismatched locks are refused |
 
-**First live run:** after LR5, the owner runs `mailroom run preflight`, `mailroom run probe` and
-`mailroom run start --initials <XX>` on their own machine for the smoke spec; keys stay in the local environment
+**First live run:** after LR5, the owner runs `mailroom run preflight <spec>`, `mailroom run probe <spec>` and
+`mailroom run start <spec> --initials <XX>` on their own machine for the smoke spec; keys stay in the local environment
 and no agent starts a paid run.
 
 **Native track:** engine E3 to E7 as the engine plan orders them, then the OpenRouter adapter in
