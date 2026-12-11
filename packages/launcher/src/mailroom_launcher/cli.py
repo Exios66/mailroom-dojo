@@ -270,8 +270,13 @@ def _parsed_flags(entry: CommandEntry, rest: Sequence[str]) -> frozenset[str] | 
     return frozenset(given)
 
 
-class _ReaderGone(Exception):
-    """Standard output's reader went away (EPIPE); raised past click so the exit can be 141."""
+class _ReaderGone(BrokenPipeError):
+    """Standard output's reader went away; raised past click so the exit can be 141.
+
+    It is still a ``BrokenPipeError``, so a mounted package's own pipe handler (the record's
+    ``_guard`` exits 141) sees it before its broad error handler. It carries no ``errno``, so
+    click's standalone handler, which turns an ``EPIPE`` error into exit 1, lets it through.
+    """
 
 
 class _PipeGuard(io.TextIOBase):

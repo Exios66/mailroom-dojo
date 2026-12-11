@@ -204,7 +204,12 @@ def test_end_of_input_at_the_confirmation_prompt_is_a_refusal(
     assert "did not match" in capsys.readouterr().err
 
 
-def test_a_reader_that_goes_away_exits_141(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("mounted", [False, True], ids=["launcher", "mounted-record"])
+def test_a_reader_that_goes_away_exits_141(
+    mounted: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Regression (#131 review): a mounted package's broad error handler turned the closed pipe
+    # into "error" and exit 1; the record's own pipe handler must see it as a broken pipe.
     class Closed:
         def write(self, _text: str) -> int:
             raise BrokenPipeError(errno.EPIPE, "Broken pipe")
@@ -215,8 +220,9 @@ def test_a_reader_that_goes_away_exits_141(monkeypatch: pytest.MonkeyPatch) -> N
         def isatty(self) -> bool:
             return False
 
+    argv = ["record", "reindex", "--root", str(tmp_path)] if mounted else ["commands", "list"]
     monkeypatch.setattr("sys.stdout", Closed())
-    assert cli.main(["commands", "list"]) == EXIT_PIPE
+    assert cli.main(argv) == EXIT_PIPE
 
 
 @pytest.mark.parametrize(
