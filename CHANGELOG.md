@@ -26,6 +26,13 @@ Every notable change to this workspace, newest first. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **docs:** The live-run launcher design and ADR-0029 (proposed): the `mailroom run` commands, run
+  spec, preflight and spend gate are to be built before the engine, and live runs start through a
+  temporary `sandbox-bridge` backend that drives a pinned sandbox checkout until the engine's
+  `native` backend replaces it ([#130](https://github.com/Exios66/mailroom-dojo/pull/130)).
+
 ### Changed
 
 - **docs:** The records of the v0.2.0 release: the project memory's rulings that shipped in

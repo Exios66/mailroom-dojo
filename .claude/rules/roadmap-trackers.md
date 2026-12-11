@@ -10,6 +10,7 @@ wiki's status pages summarise them and point at them. As of 2026-12-04:
 | **#25** Label repair and revision | Label repair, silver gaps and gold gate rounds: the roadmap, pending owner rulings |
 | **#52** Scoring engine (Dojo) refactor | The Dojo's refactor steps, one feature issue each |
 | **#37** Mailroom MCP gateway | The gateway and stage contract phases, one issue each |
+| **#75** Launcher CLI and TUI | The `mailroom` command surface (ADR-0025) and the live-run launcher (ADR-0029): steps C1 to C6 |
 | **#70** Agent development loop | The plan, build and review loop of the agents that develop this repository (not the production pipeline): steps A0 to A6 |
 | **#45** Evidence map | Not a roadmap: one row per piece of shipped work with its PR and squash commit, and per piece of open work with its owner |
 

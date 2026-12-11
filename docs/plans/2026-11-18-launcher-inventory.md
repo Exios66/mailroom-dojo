@@ -9,7 +9,10 @@ here; Dojo rows map onto D3b, D4, D5, D6 and D7.
 verdicts, chunk order and module names. Since this was written: finding 4 is decided (owner decision 5:
 the run driver L7 waits for the engine, no legacy driver); finding 3 is answered (the per-class noise
 guard exists; D7 adds R2's per-field guard); every OPEN row and the R7 retirements are listed in the
-design, sections 7 and 10, for the owner to confirm.
+design, sections 7 and 10, for the owner to confirm. **Amended 2026-12-10 (ADR-0029, proposed;
+the owner chose the route):** finding 4's option a returns as a temporary `sandbox-bridge` backend
+that drives a pinned sandbox checkout through its command line
+(`2026-12-10-live-run-launcher-design.md`).
 
 **Operator surfaces refreshed (2026-12-02):** `2026-12-02-launcher-operator-tools-plan.md` re-inventories the TUI, floor, logger and watcher at sandbox `d6d3b61` and wins over this file for them.
 

@@ -6,12 +6,13 @@ each design and plan names its records on a **Decision records** line under its 
 record names its design on a **Design** line (`docs/adr/README.md`, "Links between records and
 designs"). Documents that no longer guide any work are in `archive/` (below).
 
-Last updated: 2026-12-08.
+Last updated: 2026-12-10.
 
 ## Current designs (newest first)
 
 | Design | Status | Decides | Records |
 |:--|:--|:--|:--|
+| `2026-12-10-live-run-launcher-design.md` | **Draft**; route chosen by the owner 2026-12-10 (bridge first, then native), ADR-0029 proposed; steps LR1 to LR6 not started; tracker #75 | The `mailroom run` commands, the `mailroom.run/v1` spec, preflight with launch freshness, the spend gate, a temporary `sandbox-bridge` backend before the engine's `native` one, and `score compare`; amends owner decision 5 of the workspace port design, the engine plan's section 3 and the launcher inventory's finding 4 | [ADR-0029](../adr/0029-live-runs-start-through-a-sandbox-bridge-before-the-engine.md), [ADR-0025](../adr/0025-one-command-surface-for-the-launcher-cli-tui-and-agents.md) |
 | `2026-12-06-synthetic-claims-source-design.md` | **Draft**, for the owner's review; rulings taken 2026-12-06 (ADR-0027); steps S1 (#104) and S2 (#105) on `main` since v0.1.0, S3 to S8 not started; trackers #21, #25, #52 | How the `ideal-claims-machine` synthetic claims enter as a second source of insurance ground truth: provenance on the corpus index, document roles (attachments, packages; no role means standalone), the new lines' subclasses, splits by matter, results by source corpus | [ADR-0027](../adr/0027-synthetic-claims-are-ground-truth-reported-by-source-corpus.md) |
 | `2026-12-06-digital-forensics-expert-design.md` | **Draft**, for the owner's review; step DFE-1 (this design and ADR-0028, #109) on `main` since v0.1.0, DFE-2 to DFE-6 not started; trackers #21, #25, #52 | The Digital Forensics Expert as a toggled expert, off by default: attachment triage by document role, archive packages, the `other` bin, idle panning; the overlay and `scope()`, the `out_of_scope_expert_off` bucket in `score_run`, the generator's role tokens beyond `document-roles.yaml` | [ADR-0028](../adr/0028-the-digital-forensics-expert-is-a-toggled-expert.md) |
 | `2026-12-05-field-risk-routing-design.md` | **Approved** 2026-12-05; plan `2026-12-05-field-risk-routing-plan.md` (Parts A and B detailed, Part C after the study); Part A (AURC in the Dojo) on `main` since #92, issue #91; Part B not started | A per-field risk score from signals a run already records (after arXiv 2606.24420), offered to the existing fits as a second score `field_risk`; routing-quality measures (AURC) in the Dojo; a desk view ordered by field risk to cut reviewer minutes; a paid agreement call only if the evidence asks | none yet |
@@ -25,7 +26,7 @@ Last updated: 2026-12-08.
 | `2026-12-03-core-extraction-schema-design.md` | Approved 2026-12-03, **amended** by the gold gate design and, for contract and merger, by the MAUD and CUAD design; plan `2026-12-03-core-extraction-schema-plan.md` | Core fields per class, evidence rules, field contracts, the admission gate and log | [ADR-0009](../adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md), [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md); [ADR-0018](../adr/0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts.md) (section 4), [ADR-0019](../adr/0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback.md) |
 | `2026-12-03-design-integration.md` | Every call decided by the owner (Q2, Q3, Q9 and Q10 on 2026-12-03; Q1 and Q4 to Q8 on 2026-12-04); section 11 (2026-12-04) lists the later scoring requirements and the later call on where the fit reads (decided 2026-12-04: `calibration`) | Reconciles the engine go with the core extraction schema and threshold method: policies name registry ids, the `legacy` reproduced section, preflight, R-H fields, the `decision` event contract, the critical path to the first calibrated run; review findings F13 to F21 | [ADR-0013](../adr/0013-the-policy-file-is-the-graph.md), [ADR-0014](../adr/0014-no-patch-layer.md) |
 | `2026-12-03-archive-integration-design.md` | **Draft**, for the owner; Q1 and Q3 decided 2026-12-03 | The replicated record (copy cycle, anchor, restore, erasure ledger) and the client archive hand-off (keys, versions, in-doubt attempts) | none yet (ADR-0015 and ADR-0016 planned) |
-| `2026-11-18-workspace-port-design.md` | Current | What is ported from the older repositories and in what order | [ADR-0006](../adr/0006-importing-sandbox-runs.md), [ADR-0007](../adr/0007-shared-leaf-packages.md) |
+| `2026-11-18-workspace-port-design.md` | Current; owner decision 5 amended 2026-12-10 by ADR-0029 (the launcher's run commands start before the engine) | What is ported from the older repositories and in what order | [ADR-0006](../adr/0006-importing-sandbox-runs.md), [ADR-0007](../adr/0007-shared-leaf-packages.md) |
 | `docs/specs/2026-11-18-lean-rewrite-design.md` | The master design, amended 2026-12-03 | Requirements R1 to R10 and the package layout | ADR-0001 to ADR-0008; amended by [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md) and [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md); [ADR-0018](../adr/0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts.md) ("Prompt optimization") |
 
 ## What the 2026-12-03 gold gate design changed in older documents
@@ -38,6 +39,14 @@ Last updated: 2026-12-08.
 | Master design R6 and the labels section; labels plan | "Precedence does not change"; gold is any decision a person made; every layer counts as gold for scoring | One rank, `staged`, is added above the Hub; gold is a label that passed a signed gate round; labels carry a tier (section 2) |
 | Review desk plan | Decisions export as gold | A desk decision is gold only inside a signed gate round; a field-level label-review run is a new follow-up (section 3) |
 | Dojo D2 measures plan and `measures/metrics.yaml` | `*_vs_gold` rows rest on every layer | Rows are computed per tier and state it; the benchmark has its own `labeling_*` rows (sections 2 and 5) |
+
+## What ADR-0029 changes (proposed 2026-12-10, route chosen by the owner)
+
+| Older document | What no longer holds | What holds now |
+|:--|:--|:--|
+| Workspace port design, owner decision 5 | The run driver waits for the engine; no legacy driver for llm-mailroom 0.30 | The launcher's run commands start before the engine through a temporary `sandbox-bridge` backend that drives a pinned sandbox checkout through its command line (live-run launcher design) |
+| Engine plan, section 3 | The launcher project starts after E10 | The run commands, spec, preflight and spend gate start now; only the `native` backend waits for E7 |
+| Launcher inventory, finding 4 | Decided as "no legacy driver" | Its option a returns as the temporary bridge |
 
 ## What ADR-0018 and ADR-0019 changed (accepted 2026-12-05)
 
@@ -64,7 +73,7 @@ overrides one:
 | `2026-12-03-gold-gate-and-subclass-schemas-plan.md` | `labels`, `dojo` (G3 amended 2026-12-04 by its build note, owner-confirmed: the Dojo takes the effective schema as an argument and `scoring.yaml` is unchanged) | [ADR-0009](../adr/0009-this-workspace-is-the-source-of-truth-for-schemas-and-scoring.md), [ADR-0010](../adr/0010-core-schema-per-class-and-derived-schema-per-subclass.md), [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md), [ADR-0012](../adr/0012-the-gold-gate-and-the-labeling-benchmark.md) |
 | `2026-12-03-threshold-method-plan.md` | `common`, `dojo` | [ADR-0011](../adr/0011-label-tiers-gold-ground-truth-silver.md), [ADR-0012](../adr/0012-the-gold-gate-and-the-labeling-benchmark.md) |
 | `2026-12-02-engine-plan.md` | `engine` (E1 scaffold built in PR #16; E2, the policy compiler, in progress on branch `claude/engine-e2-policy-compiler`, not merged; E0 to E10) | [ADR-0013](../adr/0013-the-policy-file-is-the-graph.md), [ADR-0014](../adr/0014-no-patch-layer.md) |
-| `2026-12-02-launcher-operator-tools-plan.md` | `launcher` (planned, project 6) | [ADR-0025](../adr/0025-one-command-surface-for-the-launcher-cli-tui-and-agents.md) |
+| `2026-12-02-launcher-operator-tools-plan.md` | `launcher` (planned, project 6; the run commands and backends follow `2026-12-10-live-run-launcher-design.md`) | [ADR-0025](../adr/0025-one-command-surface-for-the-launcher-cli-tui-and-agents.md) |
 | `2026-12-07-first-production-release-plan.md` | none (the release: `staging` to `main` as `v0.1.0`, then the rest of the cutover) | [ADR-0021](../adr/0021-development-staging-main-promotion.md), [ADR-0024](../adr/0024-semantic-versioning-and-a-changelog.md) |
 | `2026-11-18-workspace-port-inventory.md` | reference inventory for the engine and launcher chunks (the workspace port design wins where they differ) | none |
 | `2026-11-18-launcher-inventory.md` | reference inventory for the launcher chunks (the workspace port design wins where they differ) | none |
