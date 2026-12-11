@@ -62,9 +62,9 @@ run_id: core-v2-smoke-dev
 executor: sandbox-bridge         # later: native
 backend: openrouter              # a profile in config/backends/
 policy: legacy
-agents:                          # the agent-to-model map (R5)
-  default: {provider: openrouter, model: qwen/qwen3.7-flash}
-  reviewer: {provider: openrouter, model: openai/gpt-6-luna-decisions, endpoint: decisions}
+agents:                          # agent -> model alias (R5; ADR-0025, decision 6)
+  default: smoke-flash
+  reviewer: luna-decisions
 extraction: {core_fields: v2}
 draw: {split: dev, ids: <committed id list>}   # heldout and heldout-retired are refused
 caps: {max_wall_seconds: 3600, api_cost_usd: 3.0}
@@ -73,6 +73,12 @@ bridge:                          # sandbox-bridge only
   base_spec: config/runs/core-only-step1-dev.yaml   # a path in the sandbox checkout
   staged_overlay: 9.3.1-rc.19    # the sandbox's label cut (silver); not a snapshot under labels/
 ```
+
+The spec names model aliases only. Each alias resolves through the client profile
+(`config/clients/<client>/profile.yaml`, a model map that LR2 adds), so no spec or command names a
+provider or a model (ADR-0025, decision 6). For the smoke run the profile maps `smoke-flash` to
+`qwen/qwen3.7-flash` and `luna-decisions` to `openai/gpt-6-luna-decisions` on the OpenRouter
+decisions endpoint (`config/backends/openrouter.yaml`, `endpoints.decisions`).
 
 For the bridge, the dojo spec owns what this workspace decides (run id, agent-to-model map,
 staged label cut, core field version, draw, caps). Everything else the sandbox's pipeline needs (confidence
