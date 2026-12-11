@@ -28,7 +28,10 @@ Every notable change to this workspace, newest first. The format follows
 
 ### Changed
 
-- **docs:** The records of the v0.2.0 release: the project memory's rulings that shipped in it say so, a gotcha records that GitHub deletes `develop` and `staging` when a promotion merges, and the work-in-progress page lists what v0.2.0 released. ([#134](https://github.com/Exios66/mailroom-dojo/pull/134))
+- **docs:** The records of the v0.2.0 release: the project memory's rulings that shipped in
+  it say so, its branch auto-delete gotcha covers 2026-12-11 and a tag gotcha is added, the
+  wiki is re-ingested from `main` at `d52856f`, and the synthesis pages say what v0.2.0
+  released. ([#134](https://github.com/Exios66/mailroom-dojo/pull/134))
 
 ## [0.2.0] - 2026-12-09
 

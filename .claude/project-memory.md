@@ -77,12 +77,11 @@ tracker (#25), and feed the results into the core entity extraction schema desig
 | Field risk routing (owner, 2026-12-05): the design is approved with the staged, reviewer-minutes-first approach, and every field of the effective condensed schema counts as a key field | Settled; Part A is PR #92, Part B (the offline study) follows; any paid run needs the owner's approval | #91 on #54, `docs/plans/2026-12-05-field-risk-routing-design.md` |
 | OpenRouter is the default provider (owner, 2026-12-07): a run spec that names no backend gets the `openrouter` profile; the Dojo still scores a run by the backend label its header records | Decided; on `main` in v0.2.0 (#124, `bf20460`) | `config/backends/default.yaml`, `config/backends/openrouter.yaml` |
 | The price log covers every evaluated model and every decision model (owner, during D5 part 2a; the date 2026-12-07 is inferred from the branch): every chat and Decisions API model the sandbox evaluated or configured is priced, skipped with a reason or flagged `not_in_catalog`, never dropped | Decided; on `main` in v0.2.0 (#124, `bf20460`) | `config/prices/evaluated-models.yaml`, `config/prices/token-prices.v2.yaml` |
-| The matching-right period's exact term `none` is renamed `no_matching_right` (owner, 2026-12-08): `none` is a null word, so its label was skipped as empty and never scored | Settled; MAUD and CUAD plan Task 2's PR; Task 3's vocabulary and Task 9's contract use the new term | `packages/dojo/src/mailroom_dojo/field_scoring/plugins/ordinal.py`, `packages/dojo/docs/score-changelog.md` |
+| The matching-right period's exact term `none` is renamed `no_matching_right` (owner, 2026-12-08): `none` is a null word, so its label was skipped as empty and never scored | Settled; on `main` in v0.2.0 (#123, `c8f737b`); Task 3's vocabulary and Task 9's contract use the new term | `packages/dojo/src/mailroom_dojo/field_scoring/plugins/ordinal.py`, `packages/dojo/docs/score-changelog.md` |
 | Grounding in the Dojo audit (owner, 2026-12-07, decision card): the span-first exact rule replaces "70% of tokens anywhere": a value with a cited span must appear in that span; others need an exact or close phrase match. Fine-tuning a grounding model may train on pool and dev silver spans; calibration fits cut-offs on gold and ground truth only; held-out stays out | Document-level half built for the seven entity-name fields (`audit.phrase_fields`, cut-off 0.94 and its search limits in the profile, provisional; the fit is to be re-run with the corrected scripts before the owner confirms 0.94) on `main` in v0.2.0 (#113, `e2d2b82`); the span half waits until predictions carry evidence spans; the fine-tuned model is measured outside the repository | `config/clients/mailroom-dataset/scoring.yaml`, `docs/label-roadmap/2026-12-07/`, #52 |
 
 ## Gotchas
 
-- **GitHub deletes `develop` and `staging` when a promotion merges.** The repository's "Automatically delete head branches" setting deleted `develop` minutes after #132 and `staging` after #133 (2026-12-11), and moved the open PRs based on `develop` to `staging`. Check `git ls-remote` and the open PRs' bases a minute after every promotion merge, recreate a deleted branch at its last head, and retarget the PRs (`.claude/rules/promotion-flow.md`). Tags and releases cannot be created from a cloud session (HTTP 403): the owner tags.
 - **The pinned Hub text lacks the email headers.** `profile.yaml` pins `ccd040f6`; the Hub
   branch `correspondence-headers-v9.3` (`cb1e8c98`, untagged) puts the header back on the 1,000
   emails and changes nothing else but their hashes and token estimates (measured 2026-12-06).
@@ -109,9 +108,14 @@ tracker (#25), and feed the results into the core entity extraction schema desig
   section 12).
 - **Merging a promotion PR deletes its source branch** while the repository setting
   "Automatically delete head branches" is on (seen 2026-12-07: merging #115 deleted `develop`,
-  merging #116 deleted `staging`; both were recreated at `47e5f17`). Until the owner turns
-  that setting off, check `git ls-remote origin refs/heads/develop refs/heads/staging` right
-  after every promotion merge and recreate a deleted branch at its last head.
+  merging #116 deleted `staging`; both were recreated at `47e5f17`; again 2026-12-11:
+  seconds after #132 and #133). Deleting `develop` also moved the open PRs based on it to
+  `staging`. Until the owner turns that setting off, check
+  `git ls-remote origin refs/heads/develop refs/heads/staging` and the open PRs' bases right
+  after every promotion merge, recreate a deleted branch at its last head and move the PRs
+  back to `develop`.
+- **Tags and GitHub releases cannot be made from a cloud session** (HTTP 403, seen
+  2026-12-11): the owner tags the release merge commit and publishes the release.
 - **Inputs outside this repository**: the rc.19 label table is not in this repository; it
   lives in `mailroom-issues` at the commit `docs/label-roadmap/2026-12-04/README.md` pins.
   Say so rather than guess its contents (`.claude/rules/label-work.md`, "Snapshots and dated

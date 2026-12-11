@@ -43,7 +43,7 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 
 ## Open pull requests
 
-Heads as GitHub listed them on 2026-12-09 at about 19:30 UTC. Since 2026-12-07 the ADR-0021
+Heads as GitHub listed them on 2026-12-11 at about 15:45 UTC. Since 2026-12-07 the ADR-0021
 pipeline is live and feature pull requests target `develop`. `make docs-sync DOCS_SYNC_ARGS=--github`
 compares this table with GitHub's open list.
 
@@ -55,14 +55,14 @@ compares this table with GitHub's open list.
 | #131 | `claude/project-thread-ez39mn-lr1` (`b1df15a`, stacked on #130) | Launcher step C1: the `mailroom` command, its registry and the agent gate | #130, then its owner thread and the owner |
 | #17 | `claude/review-gateway-mcp-design` (`b49ded2`, base `develop`) | A draft design for an MCP review gateway in front of the desk | The owner settling its section 10; marked not for merge yet |
 
-## Released in v0.2.0 (2026-12-11)
+## Released in v0.2.0 (cut 2026-12-09, released 2026-12-11)
 
 On `main` since the release merge commit `d52856f` (#133, `staging` into `main`), tagged
 `v0.2.0`: #117 (`9d0b19a`), #118 (`224de8b`), #119 (`63b7708`), #120 (`d8eb304`), #121
 (`882d85c`), #122 (`21c8528`), #123 (`c8f737b`), #101 (`40fbb11`), #124 (`bf20460`), #125
 (`109daa3`), #127 (`aa8f9fd`), #128 (`fd06cb7`), #113 (`e2d2b82`) and #126 (`dc75d60`, the
 v0.2.0 cut), promoted to `staging` by #132 (`6a63d56`). `make check` on the released tree
-exit 0 (7704 passed, 18 skipped). Closed unmerged on 2026-12-08: #80 (carried by #111) and #82.
+(`03ff2615`) exit 0 (7704 passed, 18 skipped). Closed unmerged on 2026-12-08: #80 (carried by #111) and #82.
 
 ## Released in v0.1.0 (2026-12-07)
 
@@ -100,26 +100,10 @@ the docs-sync skill, and the config page for `config/docs-sync/` (`cfg-docs-sync
 generator makes one per config folder).
 
 - **#17:** one new source page for the gateway design.
-- **Engine E2 (#122, merged into `develop` as `21c8528`):** a config page for `config/policies/` at the next
-  ingest; the engine package page picks up its new modules.
-- **#123 (merged into `develop` as `c8f737b`):** the Dojo scorer plug-ins page picks up `ratio` and
-  `matching_right_period_ordinal` at the next ingest.
-- **#121 (merged into `develop` as `882d85c`):** a new source
-  page for ADR-0017; [[syn-core-extraction-schemas]] names the new lineage versions and the
-  2026-12-08 evidence report.
-- **D5 part 1 (#119, merged into `develop` as `63b7708`):** the new config folder `config/prices/`
-  gets a config page at the next ingest from `main` (the generator makes one per config folder).
-- **D5 part 2a (#124, merged into `develop` as `bf20460`):** the new config folder `config/backends/`
-  gets a config page at the next ingest.
-- **G6a with the G6d export (#101, merged into `develop` as `40fbb11`):** the Dojo package page
-  picks up `mailroom_dojo/gold_gate/` at the next ingest.
-- **#125 (merged into `develop` as `109daa3`):** no wiki page names the docs-sync placeholder rule.
-- **#127 (merged into `develop` as `aa8f9fd`):** no new folder; the Dojo package page picks up the
-  price loaders' walk budget at the next ingest.
-- **#128 (merged into `develop` as `fd06cb7`):** [[syn-core-extraction-schemas]] names the
-  re-versioned lineages and the 2026-12-09 reports with their `scoring_fields` hash.
-- **The others:** their new docs and package changes appear at the next ingest; no synthesis
-  page names them yet.
+- **Released in v0.2.0:** the ingest from `main` at `d52856f` carried the config pages for
+  `config/policies/`, `config/prices/` and `config/backends/`, the source page for ADR-0017, the
+  2026-12-07 label-roadmap README and the 2026-12-08 and 2026-12-09 label reports. The generator
+  lists no scorer plug-in types, so no page names `ratio` or `matching_right_period_ordinal`.
 
 After any of these merges: `git fetch origin`, `make wiki`, update the synthesis pages
 named above, move the row out of this page, and append an `ingest` entry to
