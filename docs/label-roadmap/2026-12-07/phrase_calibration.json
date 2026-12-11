@@ -1,0 +1,471 @@
+{
+ "fit": {
+  "min_precision": 0.98,
+  "pairs": 2587,
+  "set": "calibration",
+  "tier": "ground_truth"
+ },
+ "groups": {
+  "calibration|ground_truth|ALL": {
+   "phrase@0.9398": {
+    "accepted_cross_doc": 0.0,
+    "accepted_in_doc_swap": 1.0,
+    "accepted_near_miss": 0.018,
+    "n": 3337,
+    "precision_without_swaps": 0.982,
+    "recall": 0.957,
+    "true": 880
+   },
+   "token@0.7": {
+    "accepted_cross_doc": 0.008,
+    "accepted_in_doc_swap": 1.0,
+    "accepted_near_miss": 0.173,
+    "n": 3337,
+    "precision_without_swaps": 0.85,
+    "recall": 0.968,
+    "true": 880
+   }
+  },
+  "calibration|ground_truth|corporate_record.entity_name": {
+   "phrase@0.9398": {
+    "accepted_cross_doc": 0.0,
+    "accepted_in_doc_swap": null,
+    "accepted_near_miss": 0.009,
+    "n": 342,
+    "precision_without_swaps": 0.987,
+    "recall": 0.667,
+    "true": 114
+   },
+   "token@0.7": {
+    "accepted_cross_doc": 0.009,
+    "accepted_in_doc_swap": null,
+    "accepted_near_miss": 0.184,
+    "n": 342,
+    "precision_without_swaps": 0.805,
+    "recall": 0.798,
+    "true": 114
+   }
+  },
+  "calibration|ground_truth|insurance_claim.insured_party": {
+   "phrase@0.9398": {
+    "accepted_cross_doc": 0.0,
+    "accepted_in_doc_swap": 1.0,
+    "accepted_near_miss": 0.003,
+    "n": 1524,
+    "precision_without_swaps": 0.997,
+    "recall": 1.0,
+    "true": 383
+   },
+   "token@0.7": {
+    "accepted_cross_doc": 0.0,
+    "accepted_in_doc_swap": 1.0,
+    "accepted_near_miss": 0.0,
+    "n": 1524,
+    "precision_without_swaps": 1.0,
+    "recall": 1.0,
+    "true": 383
+   }
+  },
+  "calibration|ground_truth|insurance_claim.insurer": {
+   "phrase@0.9398": {
+    "accepted_cross_doc": 0.0,
+    "accepted_in_doc_swap": 1.0,
+    "accepted_near_miss": 0.039,
+    "n": 1471,
+    "precision_without_swaps": 0.967,
+    "recall": 1.0,
+    "true": 383
+   },
+   "token@0.7": {
+    "accepted_cross_doc": 0.016,
+    "accepted_in_doc_swap": 1.0,
+    "accepted_near_miss": 0.37,
+    "n": 1471,
+    "precision_without_swaps": 0.747,
+    "recall": 0.987,
+    "true": 383
+   }
+  },
+  "dev|ground_truth|ALL": {
+   "phrase@0.9398": {
+    "accepted_cross_doc": 0.0,
+    "accepted_in_doc_swap": 1.0,
+    "accepted_near_miss": 0.012,
+    "n": 2347,
+    "precision_without_swaps": 0.987,
+    "recall": 0.906,
+    "true": 604
+   },
+   "token@0.7": {
+    "accepted_cross_doc": 0.007,
+    "accepted_in_doc_swap": 1.0,
+    "accepted_near_miss": 0.191,
+    "n": 2347,
+    "precision_without_swaps": 0.833,
+    "recall": 0.934,
+    "true": 604
+   }
+  },
+  "dev|ground_truth|corporate_record.entity_name": {
+   "phrase@0.9398": {
+    "accepted_cross_doc": 0.0,
+    "accepted_in_doc_swap": 1.0,
+    "accepted_near_miss": 0.007,
+    "n": 554,
+    "precision_without_swaps": 0.989,
+    "recall": 0.61,
+    "true": 146
+   },
+   "token@0.7": {
+    "accepted_cross_doc": 0.0,
+    "accepted_in_doc_swap": 1.0,
+    "accepted_near_miss": 0.248,
+    "n": 554,
+    "precision_without_swaps": 0.752,
+    "recall": 0.747,
+    "true": 146
+   }
+  },
+  "dev|ground_truth|insurance_claim.insured_party": {
+   "phrase@0.9398": {
+    "accepted_cross_doc": 0.0,
+    "accepted_in_doc_swap": 1.0,
+    "accepted_near_miss": 0.0,
+    "n": 912,
+    "precision_without_swaps": 1.0,
+    "recall": 1.0,
+    "true": 229
+   },
+   "token@0.7": {
+    "accepted_cross_doc": 0.0,
+    "accepted_in_doc_swap": 1.0,
+    "accepted_near_miss": 0.0,
+    "n": 912,
+    "precision_without_swaps": 1.0,
+    "recall": 1.0,
+    "true": 229
+   }
+  },
+  "dev|ground_truth|insurance_claim.insurer": {
+   "phrase@0.9398": {
+    "accepted_cross_doc": 0.0,
+    "accepted_in_doc_swap": 1.0,
+    "accepted_near_miss": 0.03,
+    "n": 881,
+    "precision_without_swaps": 0.974,
+    "recall": 1.0,
+    "true": 229
+   },
+   "token@0.7": {
+    "accepted_cross_doc": 0.017,
+    "accepted_in_doc_swap": 1.0,
+    "accepted_near_miss": 0.369,
+    "n": 881,
+    "precision_without_swaps": 0.746,
+    "recall": 0.987,
+    "true": 229
+   }
+  },
+  "dev|silver|ALL": {
+   "phrase@0.9398": {
+    "accepted_cross_doc": 0.0,
+    "accepted_in_doc_swap": 0.767,
+    "accepted_near_miss": 0.003,
+    "n": 5143,
+    "precision_without_swaps": 0.997,
+    "recall": 0.852,
+    "true": 1482
+   },
+   "token@0.7": {
+    "accepted_cross_doc": 0.03,
+    "accepted_in_doc_swap": 0.816,
+    "accepted_near_miss": 0.157,
+    "n": 5143,
+    "precision_without_swaps": 0.845,
+    "recall": 0.877,
+    "true": 1482
+   }
+  },
+  "dev|silver|contract.parties": {
+   "phrase@0.9398": {
+    "accepted_cross_doc": 0.0,
+    "accepted_in_doc_swap": 1.0,
+    "accepted_near_miss": 0.011,
+    "n": 695,
+    "precision_without_swaps": 0.989,
+    "recall": 1.0,
+    "true": 188
+   },
+   "token@0.7": {
+    "accepted_cross_doc": 0.043,
+    "accepted_in_doc_swap": 1.0,
+    "accepted_near_miss": 0.487,
+    "n": 695,
+    "precision_without_swaps": 0.655,
+    "recall": 1.0,
+    "true": 188
+   }
+  },
+  "dev|silver|contract.signatories": {
+   "phrase@0.9398": {
+    "accepted_cross_doc": 0.0,
+    "accepted_in_doc_swap": 1.0,
+    "accepted_near_miss": 0.0,
+    "n": 1211,
+    "precision_without_swaps": 1.0,
+    "recall": 1.0,
+    "true": 371
+   },
+   "token@0.7": {
+    "accepted_cross_doc": 0.003,
+    "accepted_in_doc_swap": 1.0,
+    "accepted_near_miss": 0.022,
+    "n": 1211,
+    "precision_without_swaps": 0.976,
+    "recall": 1.0,
+    "true": 371
+   }
+  },
+  "dev|silver|corporate_record.entity_name": {
+   "phrase@0.9398": {
+    "accepted_cross_doc": 0.0,
+    "accepted_in_doc_swap": 1.0,
+    "accepted_near_miss": 0.0,
+    "n": 64,
+    "precision_without_swaps": 1.0,
+    "recall": 1.0,
+    "true": 16
+   },
+   "token@0.7": {
+    "accepted_cross_doc": 0.0,
+    "accepted_in_doc_swap": 1.0,
+    "accepted_near_miss": 0.125,
+    "n": 64,
+    "precision_without_swaps": 0.889,
+    "recall": 1.0,
+    "true": 16
+   }
+  },
+  "dev|silver|corporate_record.jurisdiction": {
+   "phrase@0.9398": {
+    "accepted_cross_doc": 0.0,
+    "accepted_in_doc_swap": 0.918,
+    "accepted_near_miss": 0.0,
+    "n": 376,
+    "precision_without_swaps": 1.0,
+    "recall": 1.0,
+    "true": 126
+   },
+   "token@0.7": {
+    "accepted_cross_doc": 0.0,
+    "accepted_in_doc_swap": 0.934,
+    "accepted_near_miss": 0.0,
+    "n": 376,
+    "precision_without_swaps": 1.0,
+    "recall": 1.0,
+    "true": 126
+   }
+  },
+  "dev|silver|corporate_record.signatories": {
+   "phrase@0.9398": {
+    "accepted_cross_doc": 0.0,
+    "accepted_in_doc_swap": 0.925,
+    "accepted_near_miss": 0.0,
+    "n": 904,
+    "precision_without_swaps": 1.0,
+    "recall": 1.0,
+    "true": 226
+   },
+   "token@0.7": {
+    "accepted_cross_doc": 0.0,
+    "accepted_in_doc_swap": 0.982,
+    "accepted_near_miss": 0.049,
+    "n": 904,
+    "precision_without_swaps": 0.954,
+    "recall": 1.0,
+    "true": 226
+   }
+  },
+  "dev|silver|correspondence.recipient": {
+   "phrase@0.9398": {
+    "accepted_cross_doc": 0.0,
+    "accepted_in_doc_swap": 0.528,
+    "accepted_near_miss": 0.0,
+    "n": 702,
+    "precision_without_swaps": 1.0,
+    "recall": 0.369,
+    "true": 198
+   },
+   "token@0.7": {
+    "accepted_cross_doc": 0.0,
+    "accepted_in_doc_swap": 0.601,
+    "accepted_near_miss": 0.031,
+    "n": 702,
+    "precision_without_swaps": 0.96,
+    "recall": 0.48,
+    "true": 198
+   }
+  },
+  "dev|silver|correspondence.sender": {
+   "phrase@0.9398": {
+    "accepted_cross_doc": 0.0,
+    "accepted_in_doc_swap": 0.382,
+    "accepted_near_miss": 0.0,
+    "n": 721,
+    "precision_without_swaps": 1.0,
+    "recall": 0.525,
+    "true": 200
+   },
+   "token@0.7": {
+    "accepted_cross_doc": 0.0,
+    "accepted_in_doc_swap": 0.483,
+    "accepted_near_miss": 0.014,
+    "n": 721,
+    "precision_without_swaps": 0.984,
+    "recall": 0.6,
+    "true": 200
+   }
+  },
+  "dev|silver|merger_agreement.parties": {
+   "phrase@0.9398": {
+    "accepted_cross_doc": 0.0,
+    "accepted_in_doc_swap": null,
+    "accepted_near_miss": 0.013,
+    "n": 470,
+    "precision_without_swaps": 0.987,
+    "recall": 1.0,
+    "true": 157
+   },
+   "token@0.7": {
+    "accepted_cross_doc": 0.229,
+    "accepted_in_doc_swap": null,
+    "accepted_near_miss": 0.481,
+    "n": 470,
+    "precision_without_swaps": 0.586,
+    "recall": 1.0,
+    "true": 157
+   }
+  },
+  "pool|ground_truth|ALL": {
+   "phrase@0.9398": {
+    "accepted_cross_doc": 0.0,
+    "accepted_in_doc_swap": 1.0,
+    "accepted_near_miss": 0.015,
+    "n": 1626,
+    "precision_without_swaps": 0.986,
+    "recall": 1.0,
+    "true": 416
+   },
+   "token@0.7": {
+    "accepted_cross_doc": 0.007,
+    "accepted_in_doc_swap": 0.995,
+    "accepted_near_miss": 0.17,
+    "n": 1626,
+    "precision_without_swaps": 0.856,
+    "recall": 0.983,
+    "true": 416
+   }
+  },
+  "pool|ground_truth|insurance_claim.insured_party": {
+   "phrase@0.9398": {
+    "accepted_cross_doc": 0.0,
+    "accepted_in_doc_swap": 1.0,
+    "accepted_near_miss": 0.005,
+    "n": 827,
+    "precision_without_swaps": 0.995,
+    "recall": 1.0,
+    "true": 208
+   },
+   "token@0.7": {
+    "accepted_cross_doc": 0.0,
+    "accepted_in_doc_swap": 0.99,
+    "accepted_near_miss": 0.0,
+    "n": 827,
+    "precision_without_swaps": 1.0,
+    "recall": 1.0,
+    "true": 208
+   }
+  },
+  "pool|ground_truth|insurance_claim.insurer": {
+   "phrase@0.9398": {
+    "accepted_cross_doc": 0.0,
+    "accepted_in_doc_swap": 1.0,
+    "accepted_near_miss": 0.028,
+    "n": 799,
+    "precision_without_swaps": 0.977,
+    "recall": 1.0,
+    "true": 208
+   },
+   "token@0.7": {
+    "accepted_cross_doc": 0.014,
+    "accepted_in_doc_swap": 1.0,
+    "accepted_near_miss": 0.367,
+    "n": 799,
+    "precision_without_swaps": 0.744,
+    "recall": 0.966,
+    "true": 208
+   }
+  },
+  "pool|silver|ALL": {
+   "phrase@0.9398": {
+    "accepted_cross_doc": 0.003,
+    "accepted_in_doc_swap": 0.444,
+    "accepted_near_miss": 0.0,
+    "n": 1358,
+    "precision_without_swaps": 0.994,
+    "recall": 0.45,
+    "true": 382
+   },
+   "token@0.7": {
+    "accepted_cross_doc": 0.003,
+    "accepted_in_doc_swap": 0.571,
+    "accepted_near_miss": 0.025,
+    "n": 1358,
+    "precision_without_swaps": 0.969,
+    "recall": 0.571,
+    "true": 382
+   }
+  },
+  "pool|silver|correspondence.recipient": {
+   "phrase@0.9398": {
+    "accepted_cross_doc": 0.0,
+    "accepted_in_doc_swap": 0.525,
+    "accepted_near_miss": 0.0,
+    "n": 662,
+    "precision_without_swaps": 1.0,
+    "recall": 0.367,
+    "true": 188
+   },
+   "token@0.7": {
+    "accepted_cross_doc": 0.0,
+    "accepted_in_doc_swap": 0.667,
+    "accepted_near_miss": 0.018,
+    "n": 662,
+    "precision_without_swaps": 0.978,
+    "recall": 0.479,
+    "true": 188
+   }
+  },
+  "pool|silver|correspondence.sender": {
+   "phrase@0.9398": {
+    "accepted_cross_doc": 0.005,
+    "accepted_in_doc_swap": 0.362,
+    "accepted_near_miss": 0.0,
+    "n": 696,
+    "precision_without_swaps": 0.99,
+    "recall": 0.531,
+    "true": 194
+   },
+   "token@0.7": {
+    "accepted_cross_doc": 0.005,
+    "accepted_in_doc_swap": 0.475,
+    "accepted_near_miss": 0.031,
+    "n": 696,
+    "precision_without_swaps": 0.962,
+    "recall": 0.66,
+    "true": 194
+   }
+  }
+ },
+ "phrase_cutoff": 0.9398
+}

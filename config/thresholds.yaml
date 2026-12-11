@@ -57,6 +57,36 @@ measures:
     reason: "carried from llm-dojo-scoring 0.30.1; set by hand before the threshold method; review at the baseline"
     source: config/clients/mailroom-dataset/scoring.yaml
     key: audit.token_coverage
+  scoring.audit.phrase_cutoff:
+    value: 0.94
+    provisional: true
+    reason: "owner ruling 2026-12-07 chose the phrase rule; value from a one-off fit on calibration ground truth at 98% precision (docs/label-roadmap/2026-12-07/), not the threshold method; provisional until the owner confirms the value"
+    source: config/clients/mailroom-dataset/scoring.yaml
+    key: audit.phrase_cutoff
+  scoring.audit.phrase_max_tokens:
+    value: 32
+    provisional: true
+    reason: "phrase rule search limit (PR #113): a longer value must be an exact phrase; bounds the work; the 2026-12-07 fit ran with it; provisional until the owner confirms"
+    source: config/clients/mailroom-dataset/scoring.yaml
+    key: audit.phrase_max_tokens
+  scoring.audit.phrase_max_chars:
+    value: 256
+    provisional: true
+    reason: "phrase rule search limit (PR #113 review): a longer value must be an exact phrase; bounds the quadratic ratio; added after the 2026-12-07 fit; provisional until the owner confirms"
+    source: config/clients/mailroom-dataset/scoring.yaml
+    key: audit.phrase_max_chars
+  scoring.audit.phrase_candidates:
+    value: 64
+    provisional: true
+    reason: "phrase rule search limit (PR #113): runs compared per value; bounds the work on long documents; the 2026-12-07 fit ran with it; provisional until the owner confirms"
+    source: config/clients/mailroom-dataset/scoring.yaml
+    key: audit.phrase_candidates
+  scoring.audit.phrase_run_slack:
+    value: 1
+    provisional: true
+    reason: "phrase rule search limit (PR #113): compared runs are the value length give or take this many tokens; the 2026-12-07 fit ran with it; provisional until the owner confirms"
+    source: config/clients/mailroom-dataset/scoring.yaml
+    key: audit.phrase_run_slack
   scoring.presence.embedding_threshold:
     value: 0.7
     provisional: true

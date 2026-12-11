@@ -1,0 +1,332 @@
+[
+ {
+  "cls": "contract",
+  "field": "agreement_date",
+  "type": "date",
+  "subclasses": 25,
+  "origin": [
+   "core"
+  ],
+  "status": [
+   "provisional"
+  ],
+  "spans": 88,
+  "absent": 28,
+  "hub_valued": 0
+ },
+ {
+  "cls": "contract",
+  "field": "parties",
+  "type": "entity_list:name",
+  "subclasses": 25,
+  "origin": [
+   "core"
+  ],
+  "status": [
+   "provisional"
+  ],
+  "spans": 65,
+  "absent": 0,
+  "hub_valued": 0
+ },
+ {
+  "cls": "contract",
+  "field": "signatories",
+  "type": "entity_list:name",
+  "subclasses": 25,
+  "origin": [
+   "core"
+  ],
+  "status": [
+   "provisional"
+  ],
+  "spans": 224,
+  "absent": 82,
+  "hub_valued": 0
+ },
+ {
+  "cls": "corporate_record",
+  "field": "effective_date",
+  "type": "date",
+  "subclasses": 8,
+  "origin": [
+   "family"
+  ],
+  "status": [
+   "provisional"
+  ],
+  "spans": 167,
+  "absent": 111,
+  "hub_valued": 0
+ },
+ {
+  "cls": "corporate_record",
+  "field": "entity_name",
+  "type": "name",
+  "subclasses": 10,
+  "origin": [
+   "core"
+  ],
+  "status": [
+   "confirmed"
+  ],
+  "spans": 23,
+  "absent": 3,
+  "hub_valued": 260
+ },
+ {
+  "cls": "corporate_record",
+  "field": "jurisdiction",
+  "type": "name",
+  "subclasses": 8,
+  "origin": [
+   "family"
+  ],
+  "status": [
+   "provisional"
+  ],
+  "spans": 222,
+  "absent": 16,
+  "hub_valued": 33
+ },
+ {
+  "cls": "corporate_record",
+  "field": "signatories",
+  "type": "entity_list:name",
+  "subclasses": 8,
+  "origin": [
+   "family"
+  ],
+  "status": [
+   "provisional"
+  ],
+  "spans": 167,
+  "absent": 72,
+  "hub_valued": 33
+ },
+ {
+  "cls": "correspondence",
+  "field": "communication_date",
+  "type": "date",
+  "subclasses": 8,
+  "origin": [
+   "core"
+  ],
+  "status": [
+   "provisional"
+  ],
+  "spans": 750,
+  "absent": 0,
+  "hub_valued": 0
+ },
+ {
+  "cls": "correspondence",
+  "field": "recipient",
+  "type": "name",
+  "subclasses": 8,
+  "origin": [
+   "core"
+  ],
+  "status": [
+   "provisional"
+  ],
+  "spans": 728,
+  "absent": 23,
+  "hub_valued": 0
+ },
+ {
+  "cls": "correspondence",
+  "field": "sender",
+  "type": "name",
+  "subclasses": 8,
+  "origin": [
+   "core"
+  ],
+  "status": [
+   "provisional"
+  ],
+  "spans": 750,
+  "absent": 1,
+  "hub_valued": 0
+ },
+ {
+  "cls": "insurance_claim",
+  "field": "claim_number",
+  "type": "id",
+  "subclasses": 6,
+  "origin": [
+   "core"
+  ],
+  "status": [
+   "confirmed"
+  ],
+  "spans": 0,
+  "absent": 0,
+  "hub_valued": 820
+ },
+ {
+  "cls": "insurance_claim",
+  "field": "claimed_amount",
+  "type": "money",
+  "subclasses": 6,
+  "origin": [
+   "core"
+  ],
+  "status": [
+   "confirmed"
+  ],
+  "spans": 0,
+  "absent": 0,
+  "hub_valued": 820
+ },
+ {
+  "cls": "insurance_claim",
+  "field": "date_filed",
+  "type": "date",
+  "subclasses": 6,
+  "origin": [
+   "core"
+  ],
+  "status": [
+   "confirmed"
+  ],
+  "spans": 0,
+  "absent": 0,
+  "hub_valued": 820
+ },
+ {
+  "cls": "insurance_claim",
+  "field": "date_of_loss",
+  "type": "date",
+  "subclasses": 6,
+  "origin": [
+   "core"
+  ],
+  "status": [
+   "confirmed"
+  ],
+  "spans": 0,
+  "absent": 0,
+  "hub_valued": 820
+ },
+ {
+  "cls": "insurance_claim",
+  "field": "insured_party",
+  "type": "name",
+  "subclasses": 6,
+  "origin": [
+   "core"
+  ],
+  "status": [
+   "confirmed"
+  ],
+  "spans": 0,
+  "absent": 0,
+  "hub_valued": 820
+ },
+ {
+  "cls": "insurance_claim",
+  "field": "insurer",
+  "type": "name",
+  "subclasses": 6,
+  "origin": [
+   "core"
+  ],
+  "status": [
+   "confirmed"
+  ],
+  "spans": 0,
+  "absent": 0,
+  "hub_valued": 820
+ },
+ {
+  "cls": "insurance_claim",
+  "field": "policy_number",
+  "type": "id",
+  "subclasses": 6,
+  "origin": [
+   "core"
+  ],
+  "status": [
+   "confirmed"
+  ],
+  "spans": 0,
+  "absent": 0,
+  "hub_valued": 820
+ },
+ {
+  "cls": "merger_agreement",
+  "field": "agreement_date",
+  "type": "date",
+  "subclasses": 5,
+  "origin": [
+   "core"
+  ],
+  "status": [
+   "provisional"
+  ],
+  "spans": 43,
+  "absent": 0,
+  "hub_valued": 0
+ },
+ {
+  "cls": "merger_agreement",
+  "field": "outside_date",
+  "type": "date",
+  "subclasses": 5,
+  "origin": [
+   "core"
+  ],
+  "status": [
+   "provisional"
+  ],
+  "spans": 31,
+  "absent": 0,
+  "hub_valued": 0
+ },
+ {
+  "cls": "merger_agreement",
+  "field": "parties",
+  "type": "entity_list:name",
+  "subclasses": 5,
+  "origin": [
+   "core"
+  ],
+  "status": [
+   "provisional"
+  ],
+  "spans": 50,
+  "absent": 0,
+  "hub_valued": 0
+ },
+ {
+  "cls": "merger_agreement",
+  "field": "per_share_cash_amount",
+  "type": "money",
+  "subclasses": 4,
+  "origin": [
+   "core"
+  ],
+  "status": [
+   "provisional"
+  ],
+  "spans": 30,
+  "absent": 18,
+  "hub_valued": 0
+ },
+ {
+  "cls": "merger_agreement",
+  "field": "target_termination_fee",
+  "type": "money",
+  "subclasses": 5,
+  "origin": [
+   "core"
+  ],
+  "status": [
+   "provisional"
+  ],
+  "spans": 43,
+  "absent": 0,
+  "hub_valued": 0
+ }
+]

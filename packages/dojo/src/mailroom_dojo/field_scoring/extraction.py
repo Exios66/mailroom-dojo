@@ -591,6 +591,7 @@ def score_extraction(
                     rescue=rescue,
                     registry=registry,
                     unknown_type_as=unknown_type_as,
+                    field_name=key,
                 )
                 continue
             # A label the scoring found unscorable (judged on every type the field can be scored
@@ -606,6 +607,7 @@ def score_extraction(
                 rescue=rescue,
                 registry=registry,
                 unknown_type_as=unknown_type_as,
+                field_name=key,
             )
             if field_type in CLOSED_TYPES and class_key and not audit["true_items"]:
                 folded_predicted = profile.canonical_label(class_key, key, predicted_value) or predicted_value
@@ -620,6 +622,7 @@ def score_extraction(
                         rescue=rescue,
                         registry=registry,
                         unknown_type_as=unknown_type_as,
+                        field_name=key,
                     )
                     if folded["true_items"]:
                         audit = folded

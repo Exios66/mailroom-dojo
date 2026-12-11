@@ -84,8 +84,15 @@ def extraction_corpus() -> tuple[dict[str, Any], tuple[dict[str, Any], ...]]:
 
 @cache
 def profile_for(settings_text: str) -> ScoringProfile:
-    """The mailroom profile with a case's old settings applied (cached per distinct settings)."""
+    """The mailroom profile with a case's old settings applied (cached per distinct settings).
+
+    The audit's phrase rule (owner ruling 2026-12-07) is a deliberate departure from the old Dojo, which
+    grounded every field by token coverage; it is taken out here so the corpus keeps pinning the old
+    behaviour. ``test_audits_presence_trace.py`` guards the phrase rule itself.
+    """
     mapping = mailroom_profile_mapping()
+    for key in [key for key in mapping.get("audit", {}) if key.startswith("phrase_")]:
+        mapping.get("audit", {}).pop(key, None)
     for name, value in json.loads(settings_text).items():
         section, key = SETTING_PATHS[name]
         mapping.setdefault(section, {})[key] = value
