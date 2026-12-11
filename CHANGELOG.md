@@ -32,6 +32,17 @@ Every notable change to this workspace, newest first. The format follows
   spec, preflight and spend gate are to be built before the engine, and live runs start through a
   temporary `sandbox-bridge` backend that drives a pinned sandbox checkout until the engine's
   `native` backend replaces it ([#130](https://github.com/Exios66/mailroom-dojo/pull/130)).
+
+## [0.2.0] - 2026-12-09
+
+The release that prices runs: an OpenRouter price sheet v2 with backend profiles, a run
+layer for calls, tokens, latency and cost, document outcomes and the archive gate's rates,
+the engine's policy schema and compiler, ratio and ordinal scorers for the merger fields,
+transformed label status words, phrase grounding of entity names in the factuality audit,
+and the first gold gate round tooling (cells, audit sample and blind packet).
+
+### Added
+
 - **dojo:** Two bundled scorer plug-ins for the merger fields built from MAUD (build plan
   Task 2): `ratio` scores an exchange ratio 1 only when it equals the label at the label's
   precision (`0.45123` against `0.4512` matches, `0.4513` does not), and
@@ -86,6 +97,9 @@ Every notable change to this workspace, newest first. The format follows
 
 ### Changed
 
+- **docs:** Cuts v0.2.0: the thirteen pull requests merged into `develop` since v0.1.0 move under
+  this heading, ahead of the promotion of `develop` to `staging`.
+  ([#126](https://github.com/Exios66/mailroom-dojo/pull/126))
 - **labels:** The field evidence report and the label EDA digest no longer record the scoring
   profile's whole-file sha256. The report records `scoring_fields`, the sha256 of only what it
   reads from it (each profile field's type and offering subclasses, canonical JSON, form
@@ -422,6 +436,7 @@ specialist prompts, and the rules, CI and wiki that hold the work together.
 - **labels:** The evidence counts pool only the pool, calibration and dev splits; held-out
   documents no longer leak into them. ([#78](https://github.com/Exios66/mailroom-dojo/pull/78))
 
-[Unreleased]: https://github.com/Exios66/mailroom-dojo/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Exios66/mailroom-dojo/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Exios66/mailroom-dojo/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Exios66/mailroom-dojo/releases/tag/v0.1.0
 [0.0.1]: https://github.com/Exios66/mailroom-dojo/releases/tag/v0.0.1
