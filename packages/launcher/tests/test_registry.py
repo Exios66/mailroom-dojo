@@ -11,6 +11,7 @@ import pytest
 from launcher_testkit import committed_registry_data, write_registry
 from mailroom_common.errors import ConfigError
 from mailroom_launcher.registry import EFFECTS, effective_effect, load_registry, resolve
+from mailroom_launcher.surface import render_reference
 
 
 def test_the_committed_registry_loads_and_every_effect_is_from_the_closed_list() -> None:
@@ -132,3 +133,12 @@ def test_with_two_variant_flags_the_most_consequential_effect_wins(tmp_path: Pat
     found = resolve(["x", "y", "--dry", "--push"], registry)
     assert found is not None
     assert effective_effect(found.entry, found.rest, frozenset({"--dry", "--push"})) == "hosted-write"
+
+
+def test_regression_a_purpose_with_a_pipe_or_newline_keeps_its_table_row() -> None:
+    # Regression (#131 review): a "|" or newline in a purpose split the reference's table row.
+    registry = load_registry()
+    entry = registry.commands[0].model_copy(update={"purpose": "a | b\nc"})
+    text = render_reference(registry.model_copy(update={"commands": (entry, *registry.commands[1:])}))
+    row = next(line for line in text.splitlines() if line.startswith(f"| `mailroom {entry.name}`"))
+    assert row.endswith("| a \\| b c |")

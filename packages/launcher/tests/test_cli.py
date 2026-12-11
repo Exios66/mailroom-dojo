@@ -255,3 +255,34 @@ def test_check_fails_on_a_planned_entry_that_exists_and_on_a_stale_reference(
     out = capsys.readouterr().out
     assert message in out
     assert ("out of date" in out) is (change is None)
+
+
+def test_regression_reference_never_overwrites_a_file_it_did_not_generate(
+    tmp_path: Path, use_registry: Any, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Regression (#131 review): --out could name the registry, replacing the effect policy.
+    registry = write_registry(tmp_path, committed_registry_data())
+    use_registry(registry)
+    before = registry.read_bytes()
+    other = tmp_path / "notes.md"
+    other.write_text("hand-written\n", encoding="utf-8")
+    for target in (registry, other):
+        assert cli.main(["commands", "reference", "--out", str(target)]) == EXIT_USAGE
+    assert registry.read_bytes() == before
+    assert other.read_text(encoding="utf-8") == "hand-written\n"
+    assert "not a generated command reference" in capsys.readouterr().err
+
+
+def test_regression_a_json_refusal_to_a_closed_reader_exits_141(
+    agent: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Regression (#131 review): refusals printed outside the pipe guard escaped main.
+    class Closed:
+        def write(self, _text: str) -> int:
+            raise BrokenPipeError(errno.EPIPE, "Broken pipe")
+
+        def flush(self) -> None:
+            raise BrokenPipeError(errno.EPIPE, "Broken pipe")
+
+    monkeypatch.setattr("sys.stdout", Closed())
+    assert cli.main(["record", "prune", "run-1", "--json"]) == EXIT_PIPE

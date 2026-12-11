@@ -18,7 +18,10 @@ import typer.main
 
 from .registry import CommandEntry, Registry
 
-__all__ = ["SurfaceDiff", "compare", "live_commands", "render_reference"]
+REFERENCE_TITLE = "# The `mailroom` command reference"
+"""The first line of every generated reference; only a file starting with it is replaced."""
+
+__all__ = ["REFERENCE_TITLE", "SurfaceDiff", "compare", "live_commands", "render_reference"]
 
 #: Groups mounted through an adapter rather than as Typer apps: their leaves come from argparse.
 _ARGPARSE_MOUNTS = ("dojo",)
@@ -95,10 +98,15 @@ def _effect_cell(entry: CommandEntry) -> str:
     return cell
 
 
+def _cell(text: str) -> str:
+    """Text safe inside one Markdown table cell: pipes escaped, line breaks joined."""
+    return " ".join(text.replace("|", "\\|").split())
+
+
 def render_reference(registry: Registry) -> str:
     """The generated command reference (``packages/launcher/docs/cli-reference.md``)."""
     lines = [
-        "# The `mailroom` command reference",
+        REFERENCE_TITLE,
         "",
         "Generated from `config/commands/registry.v1.yaml` by `mailroom commands reference`; do not",
         "edit by hand. `mailroom commands reference --check` fails when this file is out of date.",
@@ -121,6 +129,6 @@ def render_reference(registry: Registry) -> str:
             tool = f"`{entry.gateway_tool}`" if entry.gateway_tool else ""
             lines.append(
                 f"| `mailroom {entry.name}` | {_effect_cell(entry)} | {entry.status} | {entry.owner} "
-                f"| {tool} | {entry.purpose} |"
+                f"| {tool} | {_cell(entry.purpose)} |"
             )
     return "\n".join(lines) + "\n"

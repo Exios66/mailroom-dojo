@@ -39,7 +39,7 @@ from mailroom_record.cli import app as record_app
 from .envelope import EXIT_FAILED, EXIT_GATE, EXIT_OK, EXIT_PIPE, EXIT_USAGE, Envelope, ErrorRow
 from .gate import check_gate, is_interactive
 from .registry import CommandEntry, Registry, default_registry_path, effective_effect, load_registry, resolve
-from .surface import compare, live_commands, render_reference
+from .surface import REFERENCE_TITLE, compare, live_commands, render_reference
 
 __all__ = ["app", "main"]
 
@@ -153,7 +153,13 @@ def commands_reference(
     registry = _registry()
     target = out or _repository_root() / _REFERENCE_RELATIVE
     text = render_reference(registry)
-    current = target.is_file() and target.read_text(encoding="utf-8") == text
+    existing = target.read_text(encoding="utf-8") if target.is_file() else None
+    if existing is not None and not check and not existing.startswith(REFERENCE_TITLE):
+        # Only ever replace a reference this command wrote: --out must not clobber the
+        # registry (the effect policy the gate reads) or any other file.
+        print(f"error: {target.name} is not a generated command reference; not overwritten", file=sys.stderr)
+        raise typer.Exit(EXIT_USAGE)
+    current = existing == text
     effect = "read" if check else "write-local"
     if check:
         message = "current" if current else "out of date"
@@ -318,7 +324,13 @@ def _run(argv: Sequence[str]) -> int:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Resolve, gate, then run one ``mailroom`` invocation; returns the exit status."""
-    args = list(sys.argv[1:] if argv is None else argv)
+    try:
+        return _main(list(sys.argv[1:] if argv is None else argv))
+    except BrokenPipeError:  # a refusal or report printed to a reader that went away
+        return EXIT_PIPE
+
+
+def _main(args: list[str]) -> int:
     as_json = "--json" in args
     if not args:
         return _run(args)
