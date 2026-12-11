@@ -2,7 +2,7 @@
 title: Work in progress
 type: synthesis
 created: '2026-12-04'
-updated: '2026-12-09'
+updated: '2026-12-11'
 status: draft
 author: llm
 summary: Every open pull request and unmerged branch, what it holds, what it waits on, and which wiki pages change when it merges.
@@ -49,18 +49,20 @@ compares this table with GitHub's open list.
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| #126 | `claude/project-thread-9esajb` (base `develop`; this page's own edit, so no head) | Release: cuts v0.2.0 in `CHANGELOG.md` before `develop` is promoted to `staging` | The owner's go-ahead |
+| #PR | `claude/project-thread-9esajb` (base `develop`; this page's own edit, so no head) | Records of the v0.2.0 release: this page and the project memory | The owner's go-ahead |
 | #129 | `claude/engine-e3-handoffs` (`1128e71`, base `develop`) | Engine step E3: typed handoffs and one record event per edge | Its owner thread and the owner |
 | #130 | `claude/project-thread-ez39mn` (`26a3632`, base `develop`) | Launcher design, bridge first (ADR-0029, proposed) | Its owner thread and the owner |
 | #131 | `claude/project-thread-ez39mn-lr1` (`6a6c5a2`, stacked on #130) | Launcher step C1: the `mailroom` command, its registry and the agent gate | #130, then its owner thread and the owner |
 | #17 | `claude/review-gateway-mcp-design` (`b49ded2`, base `develop`) | A draft design for an MCP review gateway in front of the desk | The owner settling its section 10; marked not for merge yet |
 
-## On `develop`, to be cut as v0.2.0
+## Released in v0.2.0 (2026-12-11)
 
-Squash-merged into `develop` since v0.1.0, and cut as v0.2.0 once #126 merges: #117 (`9d0b19a`), #118
-(`224de8b`), #119 (`63b7708`), #120 (`d8eb304`), #121 (`882d85c`), #122 (`21c8528`), #123
-(`c8f737b`), #101 (`40fbb11`), #124 (`bf20460`), #125 (`109daa3`), #127 (`aa8f9fd`), #128 (`fd06cb7`) and #113 (`e2d2b82`). Closed unmerged on
-2026-12-08: #80 (carried by #111) and #82.
+On `main` since the release merge commit `d52856f` (#133, `staging` into `main`), tagged
+`v0.2.0`: #117 (`9d0b19a`), #118 (`224de8b`), #119 (`63b7708`), #120 (`d8eb304`), #121
+(`882d85c`), #122 (`21c8528`), #123 (`c8f737b`), #101 (`40fbb11`), #124 (`bf20460`), #125
+(`109daa3`), #127 (`aa8f9fd`), #128 (`fd06cb7`), #113 (`e2d2b82`) and #126 (`dc75d60`, the
+v0.2.0 cut), promoted to `staging` by #132 (`6a63d56`). `make check` on the released tree
+exit 0 (7704 passed, 18 skipped). Closed unmerged on 2026-12-08: #80 (carried by #111) and #82.
 
 ## Released in v0.1.0 (2026-12-07)
 

@@ -26,6 +26,10 @@ Every notable change to this workspace, newest first. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **docs:** The records of the v0.2.0 release: the project memory's rulings that shipped in it say so, a gotcha records that GitHub deletes `develop` and `staging` when a promotion merges, and the work-in-progress page lists what v0.2.0 released. ([#PR](https://github.com/Exios66/mailroom-dojo/pull/PR))
+
 ## [0.2.0] - 2026-12-09
 
 The release that prices runs: an OpenRouter price sheet v2 with backend profiles, a run
