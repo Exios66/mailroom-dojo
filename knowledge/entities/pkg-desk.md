@@ -28,6 +28,6 @@ relations:
 
 # mailroom_desk (packages/desk)
 
-Built package at `packages/desk/` (`47e5f17e`). Distribution `mailroom-desk`, import name `mailroom_desk`.
+Built package at `packages/desk/` (`d52856f1`). Distribution `mailroom-desk`, import name `mailroom_desk`.
 
 Description (pyproject): The human review desk of the Mailroom: review rules, queue and audit, event-sourced on the run record.

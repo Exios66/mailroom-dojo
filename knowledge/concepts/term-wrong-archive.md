@@ -2,7 +2,7 @@
 title: Wrong archive
 type: concept
 created: '2026-11-18'
-updated: '2026-12-07'
+updated: '2026-12-08'
 status: draft
 author: llm
 generated: true

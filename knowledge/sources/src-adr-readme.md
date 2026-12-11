@@ -2,7 +2,7 @@
 title: Architecture decision records
 type: source
 created: '2026-11-18'
-updated: '2026-12-07'
+updated: '2026-12-08'
 status: draft
 author: llm
 generated: true
@@ -24,9 +24,9 @@ relations:
 
 # Architecture decision records
 
-Repository path: `docs/adr/README.md` (at `47e5f17e`).
+Repository path: `docs/adr/README.md` (at `d52856f1`).
 
-First paragraph: Each record (ADR) explains one decision behind this workspace. It states the context, the options weighed, the decision and its consequences. 0001 to 0006 cover the `mailroom_record` package, 0007 the shared leaf packages, 0008 the review desk, 0009 to 0012 the design pivots of 2026-12-03 (source of truth, schema lineages, label tiers and the gold gate), 0013 and 0014 the engine (project 5), 0018 and 0019 the specialist prompts built from the core schemas, 0021 the development, staging and...
+First paragraph: Each record (ADR) explains one decision behind this workspace. It states the context, the options weighed, the decision and its consequences. 0001 to 0006 cover the `mailroom_record` package, 0007 the shared leaf packages, 0008 the review desk, 0009 to 0012 the design pivots of 2026-12-03 (source of truth, schema lineages, label tiers and the gold gate), 0013 and 0014 the engine (project 5), 0017 the transformed labels derived from the MAUD and CUAD expert label sets, 0018 and 0019 the...
 
 ## Links (evidence in the repository)
 
@@ -45,6 +45,7 @@ First paragraph: Each record (ADR) explains one decision behind this workspace. 
 - [[src-adr-0012-the-gold-gate-and-the-labeling-benchmark]] (markdown link)
 - [[src-adr-0013-the-policy-file-is-the-graph]] (markdown link)
 - [[src-adr-0014-no-patch-layer]] (markdown link)
+- [[src-adr-0017-transformed-labels-from-expert-label-sets]] (markdown link)
 - [[src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts]] (markdown link)
 - [[src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback]] (markdown link)
 - [[src-adr-0021-development-staging-main-promotion]] (markdown link)
@@ -66,7 +67,8 @@ First paragraph: Each record (ADR) explains one decision behind this workspace. 
 - [[src-plans-2026-12-03-gold-gate-and-subclass-schemas-design]] (markdown link)
 - [[src-plans-2026-12-04-agent-development-loop-design]] (backticked repo path)
 - [[src-plans-2026-12-04-mailroom-mcp-gateway-design]] (backticked repo path)
-- [[src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design]] (backticked repo path)
+- [[src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-design]] (markdown link)
+- [[src-plans-2026-12-04-merger-and-contract-schemas-from-maud-cuad-plan]] (markdown link)
 - [[src-plans-2026-12-06-digital-forensics-expert-design]] (markdown link)
 - [[src-plans-2026-12-06-synthetic-claims-source-design]] (markdown link)
 - [[src-plans-archive-2026-11-18-record-and-store-plan]] (markdown link)

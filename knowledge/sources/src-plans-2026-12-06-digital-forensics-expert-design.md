@@ -15,7 +15,7 @@ repo_path: docs/plans/2026-12-06-digital-forensics-expert-design.md
 
 # The Digital Forensics Expert, a toggled expert: design and plan
 
-Repository path: `docs/plans/2026-12-06-digital-forensics-expert-design.md` (at `47e5f17e`).
+Repository path: `docs/plans/2026-12-06-digital-forensics-expert-design.md` (at `d52856f1`).
 
 Status line: Draft, for the owner's review
 

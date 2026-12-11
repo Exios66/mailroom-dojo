@@ -2,7 +2,7 @@
 title: Core extraction schemas
 type: synthesis
 created: '2026-12-04'
-updated: '2026-12-09'
+updated: '2026-12-11'
 status: draft
 author: llm
 summary: The core and subclass extraction schemas per document class, where each version lives, and the rollout steps still ahead.
@@ -116,12 +116,12 @@ benchmark, admission on gold, round one); core plan steps 4 to 7; the MAUD and C
 which replace the merger and contract placeholders. The full checklist is in tracking issue
 #21.
 
-On `develop` since #121 (`882d85c`): the MAUD and CUAD
+On `main` in v0.2.0 (release `d52856f`) since #121 (`882d85c`): the MAUD and CUAD
 build's Task 1 (the `transformed_exact` and `transformed_heuristic` status words, ADR-0017). Its
 report step writes the 2026-12-08 field evidence, label EDA and schema calibration reports and
 re-versions 62 lineages with no field changed (only the profile hash moved).
 
-In flight on branch `claude/evidence-report-scoring-types-hash`, not on `develop` yet (owner
+On `main` in v0.2.0 since #128 (`fd06cb7`; owner
 ruling 2026-12-09): the field evidence report records `scoring_fields`, the sha256 of only the
 scoring field types and offering subclasses it reads (`mailroom_labels.evidence.scoring_fields_ref`,
 form `mailroom-labels/scoring-fields/v1`), and the label EDA digest records the same hash, in

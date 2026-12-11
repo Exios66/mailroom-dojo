@@ -15,7 +15,7 @@ repo_path: docs/review-feedback/rounds.md
 
 # Review-feedback rounds
 
-Repository path: `docs/review-feedback/rounds.md` (at `47e5f17e`).
+Repository path: `docs/review-feedback/rounds.md` (at `d52856f1`).
 
 First paragraph: One entry per round of the self-improvement loop (`.claude/rules/review-feedback.md`), newest last. Every count comes from `scripts/check_review_feedback.py --digest` on the named commit.
 

@@ -15,7 +15,7 @@ repo_path: docs/adr/0028-the-digital-forensics-expert-is-a-toggled-expert.md
 
 # ADR-0028: The Digital Forensics Expert is a toggled expert that adds to the claim pipeline and owns the `other` bin
 
-Repository path: `docs/adr/0028-the-digital-forensics-expert-is-a-toggled-expert.md` (at `47e5f17e`).
+Repository path: `docs/adr/0028-the-digital-forensics-expert-is-a-toggled-expert.md` (at `d52856f1`).
 
 Status line: Proposed
 

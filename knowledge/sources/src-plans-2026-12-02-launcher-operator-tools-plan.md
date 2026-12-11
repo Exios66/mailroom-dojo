@@ -32,12 +32,13 @@ relations:
 
 # Launcher operator tools: refreshed inventory and port plan
 
-Repository path: `docs/plans/2026-12-02-launcher-operator-tools-plan.md` (at `47e5f17e`).
+Repository path: `docs/plans/2026-12-02-launcher-operator-tools-plan.md` (at `d52856f1`).
 
 First paragraph: **Decision records:** ADR-0025 (accepted 2026-12-05: one `mailroom` command over a registry of declared effects, shared by the CLI, the TUI shell and the MCP gateway).
 
 ## Links (evidence in the repository)
 
+- [[cfg-prices]] (backticked repo path)
 - [[pkg-common]] (names the package)
 - [[pkg-desk]] (backticked repo path, names the package)
 - [[pkg-record]] (backticked repo path, names the package)

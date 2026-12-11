@@ -14,7 +14,7 @@ lifecycle: built
 
 # config/docs-sync
 
-Repository path: `config/docs-sync/` at `47e5f17e`.
+Repository path: `config/docs-sync/` at `d52856f1`.
 
 Files (1):
 - `config/docs-sync/claims.json`

@@ -2,7 +2,7 @@
 title: mailroom-dojo
 type: source
 created: '2026-11-18'
-updated: '2026-12-07'
+updated: '2026-12-11'
 status: draft
 author: llm
 generated: true
@@ -16,17 +16,23 @@ relations:
   type: documents
   confidence: extracted
   because: doc lives in packages/dojo/
+- target: planned-launcher
+  type: mentions
+  confidence: inferred
+  because: phrase 'the launcher' appears 1 time(s); no import name
 ---
 
 # mailroom-dojo
 
-Repository path: `packages/dojo/README.md` (at `47e5f17e`).
+Repository path: `packages/dojo/README.md` (at `d52856f1`).
 
 First paragraph: The `mailroom_dojo` package: the pure scoring layers of the Mailroom Dojo, driven by a per-client **scoring profile**. It decides what "correct" means for one extracted field, one label or one document class. It holds no global state, reads no environment variable or clock, and opens no network connection. It imports `mailroom_common` (the threshold registry, strict YAML and JSON Lines, hashing) and `mailroom_record` (read only, by `runs/record_reader.py` alone), may import `mailroom_labels`...
 
 ## Links (evidence in the repository)
 
+- [[cfg-backends]] (backticked repo path)
 - [[cfg-clients-mailroom-dataset]] (backticked repo path)
+- [[cfg-prices]] (backticked repo path)
 - [[pkg-common]] (names the package)
 - [[pkg-dojo]] (backticked repo path, names the package)
 - [[pkg-labels]] (names the package)
