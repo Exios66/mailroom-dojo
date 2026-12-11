@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal
 
+from ..normalization.text import PhraseLimits
 from .field_types import is_entity_list
 from .frozen import FrozenMapping
 from .label_folding import LabelVocabulary
@@ -264,11 +265,39 @@ class Thresholds:
 
 @dataclass(frozen=True)
 class AuditSettings:
-    """The factuality audit: whether predicted items are checked against the document text, and the token
-    coverage that counts as grounded."""
+    """The factuality audit: whether predicted items are checked against the document text, and what counts
+    as grounded.
+
+    A value of a field named in ``phrase_fields`` (a scalar, or each item of a list) is grounded when its
+    :func:`~mailroom_dojo.normalization.text.phrase_support` in the text reaches ``phrase_cutoff``: its
+    words must sit together, in order, searched within ``phrase_limits``. Every other field keeps
+    ``token_coverage`` of its content tokens found anywhere in the text (dates keep their own rule). With
+    no ``phrase_fields`` (the default) the audit is the old one.
+
+    The phrase rule's numbers change scores, so they have no code default: ``phrase_fields`` needs both
+    ``phrase_cutoff`` and ``phrase_limits``, from the profile. Without ``phrase_fields`` they are unused.
+    """
 
     enabled: bool = True
     token_coverage: float = 0.7
+    phrase_fields: frozenset[str] = frozenset()
+    phrase_cutoff: float | None = None
+    phrase_limits: PhraseLimits | None = None
+
+    def __post_init__(self) -> None:
+        """Freeze the field set; a bare string is refused rather than split into characters, and phrase
+        fields without a cut-off or limits are refused."""
+        if isinstance(self.phrase_fields, str):
+            raise TypeError("phrase_fields must be a collection of field names, not a string")
+        object.__setattr__(self, "phrase_fields", frozenset(self.phrase_fields))
+        if self.phrase_fields and (self.phrase_cutoff is None or self.phrase_limits is None):
+            raise ValueError("phrase_fields needs phrase_cutoff and phrase_limits; neither has a default")
+
+    def phrase_rule(self) -> tuple[float, PhraseLimits]:
+        """The phrase rule's cut-off and search limits; raises when the rule is not configured."""
+        if self.phrase_cutoff is None or self.phrase_limits is None:
+            raise ValueError("the audit has no phrase rule: phrase_cutoff and phrase_limits are unset")
+        return self.phrase_cutoff, self.phrase_limits
 
 
 @dataclass(frozen=True)
