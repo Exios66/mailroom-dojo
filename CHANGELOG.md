@@ -34,7 +34,7 @@ Every notable change to this workspace, newest first. The format follows
   `destructive` commands to callers with no terminal (exit 3) before they run; `mailroom commands
   check` compares the registry with the live commands and the generated reference ([#131](https://github.com/Exios66/mailroom-dojo/pull/131)).
 - **docs:** The live-run launcher design and ADR-0029 (proposed): the `mailroom run` commands, run
-  spec, preflight and spend gate are built before the engine, and live runs start through a
+  spec, preflight and spend gate are to be built before the engine, and live runs start through a
   temporary `sandbox-bridge` backend that drives a pinned sandbox checkout until the engine's
   `native` backend replaces it ([#130](https://github.com/Exios66/mailroom-dojo/pull/130)).
 - **dojo:** Two bundled scorer plug-ins for the merger fields built from MAUD (build plan
