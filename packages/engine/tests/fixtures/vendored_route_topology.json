@@ -1,0 +1,156 @@
+{
+  "what": "the vendored llm-mailroom route table (ROUTE_SPECS and PLAIN_EDGES), captured as data",
+  "generated_by": "packages/engine/scripts/capture_vendored_routes.py",
+  "source": {
+    "repository": "local-mailroom-sandbox",
+    "commit": "efb11c55dea497bb1a402ab3201395f3fd945b68",
+    "file": "vendor/llm-mailroom/src/graph/route_spec.py",
+    "sha256": "388dcf459cbff24991e87e58f648efd54b179d30ead0cbb7dc1751597bc75eb1",
+    "vendored_repository": "llm-mailroom",
+    "vendored_commit": "8cebcd86521755a8b77502f7c1e22609ef19ae21",
+    "vendored_commit_from": "vendor/llm-mailroom/VENDOR.md"
+  },
+  "pin_status": "provisional: engine plan open question 1 proposes vendored llm-mailroom 8cebcd86 plus the default-on hotfixes at sandbox 6cc8f74; the owner has not answered. 6cc8f74 is not in the capturing clone, so this capture is taken at the clone's HEAD.",
+  "symbols": {
+    "START": "langgraph.graph.START",
+    "END": "langgraph.graph.END"
+  },
+  "counts": {
+    "routes": 12,
+    "conditional_routes_excluding_entry": 11,
+    "plain_edges": 3
+  },
+  "routes": [
+    {
+      "source": "START",
+      "router": "entry_route",
+      "destinations": {
+        "intake": "intake",
+        "extract": "extract",
+        "compile_report": "compile_report"
+      }
+    },
+    {
+      "source": "classify",
+      "router": "after_classify",
+      "destinations": {
+        "classify": "classify",
+        "retry_classify": "retry_classify",
+        "review_classify": "review_classify",
+        "extract": "extract",
+        "human_review": "human_review"
+      }
+    },
+    {
+      "source": "retry_classify",
+      "router": "after_retry_classify",
+      "destinations": {
+        "retry_classify": "retry_classify",
+        "review_classify": "review_classify",
+        "extract": "extract",
+        "human_review": "human_review"
+      }
+    },
+    {
+      "source": "review_classify",
+      "router": "after_review_classify",
+      "destinations": {
+        "review_classify": "review_classify",
+        "extract": "extract",
+        "classification_arbiter": "classification_arbiter",
+        "human_review": "human_review"
+      }
+    },
+    {
+      "source": "classification_arbiter",
+      "router": "after_classification_arbiter",
+      "destinations": {
+        "extract": "extract",
+        "human_review": "human_review"
+      }
+    },
+    {
+      "source": "extract",
+      "router": "after_extraction_gated",
+      "destinations": {
+        "extract": "extract",
+        "retry_extract": "retry_extract",
+        "compile_report": "compile_report",
+        "judge_verify": "judge_verify",
+        "human_review": "human_review",
+        "boss_escalation": "boss_escalation"
+      }
+    },
+    {
+      "source": "retry_extract",
+      "router": "after_retry_extraction_gated",
+      "destinations": {
+        "retry_extract": "retry_extract",
+        "compile_report": "compile_report",
+        "judge_verify": "judge_verify",
+        "human_review": "human_review",
+        "boss_escalation": "boss_escalation"
+      }
+    },
+    {
+      "source": "judge_verify",
+      "router": "after_judge",
+      "destinations": {
+        "judge_verify": "judge_verify",
+        "compile_report": "compile_report",
+        "arbiter": "arbiter",
+        "human_review": "human_review"
+      }
+    },
+    {
+      "source": "arbiter",
+      "router": "after_arbiter",
+      "destinations": {
+        "arbiter": "arbiter",
+        "compile_report": "compile_report",
+        "retry_extract": "retry_extract",
+        "human_review": "human_review"
+      }
+    },
+    {
+      "source": "boss_escalation",
+      "router": "after_boss",
+      "destinations": {
+        "boss_escalation": "boss_escalation",
+        "compile_report": "compile_report",
+        "human_review": "human_review"
+      }
+    },
+    {
+      "source": "human_review",
+      "router": "after_human_review",
+      "destinations": {
+        "extract": "extract",
+        "compile_report": "compile_report",
+        "failed": "END"
+      }
+    },
+    {
+      "source": "compile_report",
+      "router": "after_report",
+      "destinations": {
+        "catalog_write": "catalog_write",
+        "human_review": "human_review"
+      }
+    }
+  ],
+  "plain_edges": [
+    [
+      "intake",
+      "classify"
+    ],
+    [
+      "catalog_write",
+      "archive"
+    ],
+    [
+      "archive",
+      "END"
+    ]
+  ]
+}

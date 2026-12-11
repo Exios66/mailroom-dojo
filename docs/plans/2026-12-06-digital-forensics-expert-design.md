@@ -199,7 +199,7 @@ version bump is designed, the nesting travels in the event payload.
 
 | Step | What | Tracker | Depends on | State |
 |:--|:--|:--|:--|:--|
-| DFE-1 | ADR-0028 and this design | #21 | S2 (#105) | **This branch** |
+| DFE-1 | ADR-0028 and this design | #21 | S2 (#105) | **Built** (#109, on `main` since v0.1.0) |
 | DFE-2 | `experts.yaml`, the overlay, the shared reader, the two `policy.dfe.*` threshold entries, `load_scoring_profile(experts=)`, `scope()`, the labels profile's composition, the overlay's role groups in the gate's `DocumentRoles`, the gate holding back a disabled overlay's class (`held_back_expert_off`), the role additions of section 3; tests that with the expert off the loaded profiles and label set are equal to today's and that both states run | #21 | DFE-1, S2 | not started |
 | DFE-3 | The `toggled` status, the roster entry, the design rows and their reader; the toggle state in `default_view` and `view_measures`; the metric table version, its fixtures and a score changelog entry | #52 | DFE-1 | not started |
 | DFE-4 | `other` and attachment triage schemas, lineages and prompts | #21 | S4, S7, DFE-2 | not started |

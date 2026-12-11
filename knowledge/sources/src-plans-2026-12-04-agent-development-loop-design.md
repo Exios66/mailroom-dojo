@@ -15,7 +15,7 @@ repo_path: docs/plans/2026-12-04-agent-development-loop-design.md
 
 # The agent development loop: plan, build, review, learn
 
-Repository path: `docs/plans/2026-12-04-agent-development-loop-design.md` (at `94be7f7b`).
+Repository path: `docs/plans/2026-12-04-agent-development-loop-design.md` (at `47e5f17e`).
 
 Status line: draft; all five decisions (D1 to D5, section 12) decided by the owner on 2026-12-05**,
 

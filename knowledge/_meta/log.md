@@ -358,6 +358,12 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   were not re-checked in this merge. `make wiki-check` result is in #98's evidence. Then #89
   merged (`78f5dc7`): its row gone too.
 
+## [2026-12-06] lint | #101 merged with main at `94be7f7`
+
+- [[syn-work-in-progress]]: the #101 row kept; rows for pull requests already on `main` (#88,
+  #89, #95, #98, #99, #100) left out of the conflict. The other open rows were not re-checked
+  in this merge. `make wiki-check` result is in #101's evidence.
+
 ## [2026-12-06] lint | open pull requests refreshed from GitHub at `94be7f7`
 
 - Regular check: the last ingest is at `e58e301`; `origin/main` is at `94be7f7` (#100, #73,
@@ -393,3 +399,28 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   "On `staging`" list; heads from GitHub at about 05:45 UTC. Found by
   `make docs-sync DOCS_SYNC_ARGS=--github` (2 findings: #112's changelog line, #113's row).
   The generated pages still describe `main` at `94be7f7`.
+
+## [2026-12-07] ingest | main at the v0.1.0 release commit
+
+- Ref `main` at `47e5f17` (`release: 2026-12-07 (#116)`, tagged `v0.1.0`); `git fetch origin
+  main`, then `make wiki`; a second `make wiki` left `git status --short` empty.
+- `make wiki`: source pages for ADR-0027, ADR-0028, the synthetic claims and Digital Forensics
+  Expert designs, the release plan and the docs-sync skill; the config page for `docs-sync`.
+- [[syn-work-in-progress]]: the "On `staging`" section became "Released in v0.1.0"; #114's row
+  gone (merged as `feb613b`); a row for this records PR (no head); the open rows now say that
+  feature work targets `develop`.
+- [[syn-dojo]]: the Dojo imports the record package since #106 (found by the release's combined
+  review).
+
+## [2026-12-08] lint | #101 retargeted to develop and merged with it at `882d85c`
+
+- [[syn-work-in-progress]]: the #101 row says its base is `develop` and that `develop` at
+  `882d85c` is merged in; the other rows were taken from `develop` and not re-checked in this
+  merge. `make wiki-check` result is in #101's evidence.
+
+## [2026-12-09] lint | work-in-progress page checked against GitHub for the v0.2.0 cut
+
+- [[syn-work-in-progress]]: #101, #124 and #125 merged into `develop` and #80 and #82 closed
+  unmerged, so their rows are gone; a section lists what `develop` holds for v0.2.0 with the
+  squash shas; a row for the cut (#126, no head); #113's row moved to `261860c`, base
+  `develop`. `make docs-sync DOCS_SYNC_ARGS=--github` is the check.

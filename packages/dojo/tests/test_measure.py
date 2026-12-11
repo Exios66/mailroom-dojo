@@ -603,7 +603,14 @@ def test_measures_on_different_tiers_are_not_comparable() -> None:
 
 @pytest.mark.parametrize(
     ("status", "tiers"),
-    [("hub", {"gold"}), ("near_gold", {"gold"}), ("gold", {"gold", "silver"}), ("staged", {"ground_truth"})],
+    [
+        ("hub", {"gold"}),
+        ("near_gold", {"gold"}),
+        ("gold", {"gold", "silver"}),
+        ("staged", {"ground_truth"}),
+        ("transformed_heuristic", {"ground_truth"}),
+        ("transformed_exact", {"silver"}),
+    ],
 )
 def test_one_status_word_states_only_its_own_tier(status: str, tiers: set[str]) -> None:
     """Labels that all carry one status word cannot claim another tier, so silver cannot be passed
@@ -628,3 +635,33 @@ def test_combined_label_tier_refuses_a_word_outside_the_tier_vocabulary(tiers):
     """Regression (#53 review): a status word or a typo is never reported as a tier."""
     with pytest.raises(ValueError, match="label tier"):
         combined_label_tier(tiers)
+
+
+# The transformed status words (MAUD and CUAD plan, Task 1; ADR-0017)
+
+
+def test_exact_and_heuristic_transformed_cells_make_a_mixed_measure() -> None:
+    """A field with exact and heuristic transformed cells reports ``mixed``, never either word,
+    and its tiers are ground truth and silver together."""
+    assert combined_label_status(["transformed_exact", "transformed_heuristic"]) == "mixed"
+    assert (
+        combined_label_tier([STATUS_TIER["transformed_exact"], STATUS_TIER["transformed_heuristic"]])
+        == "mixed"
+    )
+
+
+def test_transformed_heuristic_never_reaches_a_headline() -> None:
+    """A measure over heuristic transformed cells rests on silver: the headline view refuses it
+    (approval condition A, ADR-0026), while an exact transformed measure is a headline."""
+    from mailroom_dojo.measures import SilverInHeadlineError, load_metric_table
+
+    table = load_metric_table()
+    heuristic = _measure(
+        label_status="transformed_heuristic", label_tiers=frozenset({STATUS_TIER["transformed_heuristic"]})
+    )
+    with pytest.raises(SilverInHeadlineError, match="accuracy"):
+        table.check_for_view(heuristic)
+    exact = _measure(
+        label_status="transformed_exact", label_tiers=frozenset({STATUS_TIER["transformed_exact"]})
+    )
+    assert table.check_for_view(exact).headline

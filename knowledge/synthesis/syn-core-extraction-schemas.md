@@ -2,7 +2,7 @@
 title: Core extraction schemas
 type: synthesis
 created: '2026-12-04'
-updated: '2026-12-06'
+updated: '2026-12-09'
 status: draft
 author: llm
 summary: The core and subclass extraction schemas per document class, where each version lives, and the rollout steps still ahead.
@@ -105,7 +105,7 @@ tiers, #53, `abc20b2`), and the MAUD and CUAD build plan (#35, `2b94334`; no tas
 `main` (#61, `b325bb7`), and tasks 2 to 6, the fit on the `calibration` set (#67, `fcb8a0e`); the
 core specialist prompts generated from the v1 cores and field contracts are on `main` (#32,
 `7b5cdef`, ADR-0018 and ADR-0019, `config/prompts/`). The judge band per class and
-subclass (#68, `bb8414b`, registry schema `mailroom.thresholds/v2`) is on `main` too.
+subclass (#68, `bb8414b`, registry schema `mailroom.thresholds/v2`) is on `main` too. Released in v0.1.0 (merge commit `47e5f17`, 2026-12-07): synthetic claims step S1, the Hub layer v2 with `source_corpus`, `group_role` and `matter_id` on the corpus index (#104, `36e9a49`, ADR-0027), step S2, the per-client `document-roles.yaml` and its quality checks (#105, `9ce9d14`), and DFE-1, ADR-0028 and the Digital Forensics Expert design (#109, `14391aa`).
 
 The evidence rules count only `pool`, `calibration` and `dev` since #78 (`463aea1`, the MAUD
 and CUAD plan's Task 0), and the evidence bars are sized on those sets too since #93 (`fbabda0`,
@@ -115,6 +115,21 @@ part 2 (generated labeler and reviewer prompts); G6 to G9 (gate rounds, the labe
 benchmark, admission on gold, round one); core plan steps 4 to 7; the MAUD and CUAD build,
 which replace the merger and contract placeholders. The full checklist is in tracking issue
 #21.
+
+On `develop` since #121 (`882d85c`): the MAUD and CUAD
+build's Task 1 (the `transformed_exact` and `transformed_heuristic` status words, ADR-0017). Its
+report step writes the 2026-12-08 field evidence, label EDA and schema calibration reports and
+re-versions 62 lineages with no field changed (only the profile hash moved).
+
+In flight on branch `claude/evidence-report-scoring-types-hash`, not on `develop` yet (owner
+ruling 2026-12-09): the field evidence report records `scoring_fields`, the sha256 of only the
+scoring field types and offering subclasses it reads (`mailroom_labels.evidence.scoring_fields_ref`,
+form `mailroom-labels/scoring-fields/v1`), and the label EDA digest records the same hash, in
+place of the scoring profile's whole-file sha256 (`scoring_profile`, which reports before
+2026-12-09 keep). A scoring edit that changes no field type then leaves the report, and every
+lineage that pins it, unchanged. Its report step writes the 2026-12-09 field evidence, label
+EDA and schema calibration reports (the calibration's chosen policy unchanged) and re-versions the 62 lineages once with no field changed (5 cores pin the report,
+57 family and subclass files their base), the last re-version a scoring-only edit causes.
 
 PR #20 also lists the sandbox's own steps (S1 to S6); they are tracked in
 `local-mailroom-sandbox` and are not verified from here.

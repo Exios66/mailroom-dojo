@@ -14,7 +14,7 @@ lifecycle: built
 
 # config/release
 
-Repository path: `config/release/` at `94be7f7b`.
+Repository path: `config/release/` at `47e5f17e`.
 
 Files (1):
 - `config/release/policy.json`

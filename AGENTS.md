@@ -179,8 +179,12 @@ that adds a synthetic document type this way end to end; keep it passing.
 ### Adding a policy or an experiment arm
 
 A routing policy is one file in `config/policies/`: nodes, edges and their conditions,
-thresholds, decision-slot settings with caps, retry budgets. Its hash is stored on every
-run. `legacy` reproduces today's routing exactly. An experiment arm is a named policy plus
+decision-slot settings with caps, retry budgets. Thresholds and budgets are named by their id
+in `config/thresholds.yaml`, never written as numbers, and every switch is declared in
+`config/policies/toggles.yaml` with an owner, a test and an expiry (`config/policies/README.md`;
+check one with `mailroom-engine check --policy <name>`). Its hash will be stored on every run
+(with the run header writer, a later engine step). `legacy` will reproduce today's routing
+exactly at step E7; today it is a topology skeleton. An experiment arm is a named policy plus
 config; the eight decision slots are off by default and switched on per policy or run spec
 (R10). A policy cannot change schemas or prompts.
 
@@ -478,8 +482,8 @@ The owner sets, in the service settings:
 - a **read-only `GITHUB_TOKEN`** in the CircleCI project, so the PR check can read PRs
   without rate limits (with the token set, an unreadable PR fails the job; without it, the
   job only warns);
-- the ADR-0021 cutover: `develop` and `staging` created from `main`, `develop` made the
-  default branch, the `hotfix` label, rebase merging off, and a ruleset on `main`,
+- the rest of the ADR-0021 cutover (`develop` and `staging` exist since 2026-12-07, both at
+  `47e5f17`): `develop` made the default branch, the `hotfix` label, rebase merging off, and a ruleset on `main`,
   `staging` and `develop` (pull request required, no force push or deletion, and the CI
   contexts required once they report: `lint`, `no-session-links`, `promotion-path` and the
   `test` matrix; unverified: CircleCI may report one `test` context per Python version, so

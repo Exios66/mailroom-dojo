@@ -19,6 +19,7 @@ from hypothesis import strategies as st
 
 from dojo_testkit import MAILROOM_PROFILE_PATH, mailroom_profile_mapping, minimal_profile_mapping
 from mailroom_dojo.profile import (
+    AuditSettings,
     ClassSpec,
     FieldSpec,
     FrozenMapping,
@@ -336,7 +337,55 @@ FAILURES: list[tuple[str, Callable[[dict[str, Any]], None], str, str]] = [
         "vocabulary on a non-label field",
         lambda m: _insurance(m)["fields"].update(insurer={"type": "name", "vocabulary": {"tokens": ["a"]}}),
         f"{INSURANCE}.fields.insurer.vocabulary",
-        "only label fields",
+        "only closed types (label, matching_right_period_ordinal) take a vocabulary",
+    ),
+    (
+        "vocabulary on a ratio field",
+        lambda m: (
+            m.update(scorer_plugins=["cms_doc_ref", "ratio"]),
+            _insurance(m)["fields"].update(
+                payout_ratio={"type": "ratio", "vocabulary": {"tokens": ["half"]}}
+            ),
+        ),
+        f"{INSURANCE}.fields.payout_ratio.vocabulary",
+        "only closed types (label, matching_right_period_ordinal) take a vocabulary",
+    ),
+    (
+        "a ratio list",
+        lambda m: (
+            m.update(scorer_plugins=["cms_doc_ref", "ratio"]),
+            _insurance(m)["fields"].update(payout_ratios="entity_list:ratio"),
+        ),
+        f"{INSURANCE}.fields.payout_ratios.type",
+        "'ratio' is a scalar-only type",
+    ),
+    (
+        "ordinal field without vocabulary",
+        lambda m: (
+            m.update(scorer_plugins=["cms_doc_ref", "matching_right_period_ordinal"]),
+            _insurance(m)["fields"].update(review_period="matching_right_period_ordinal"),
+        ),
+        f"{INSURANCE}.fields.review_period",
+        "needs a vocabulary",
+    ),
+    (
+        # Regression (PR #123 review): with no vocabulary, "4 business days" was never folded onto
+        # a scale term and scored 0.0 against "5 business days" instead of the one-step credit.
+        "closed override without vocabulary",
+        lambda m: (
+            m.update(scorer_plugins=["cms_doc_ref", "matching_right_period_ordinal"]),
+            _insurance(m)["fields"].update(
+                insurer={
+                    "type": "name",
+                    "predicted_value_type_override": {
+                        "tokens": ["4 business days"],
+                        "type": "matching_right_period_ordinal",
+                    },
+                }
+            ),
+        ),
+        f"{INSURANCE}.fields.insurer.predicted_value_type_override",
+        "an override to the closed type 'matching_right_period_ordinal' needs the field's vocabulary",
     ),
     (
         "recall on a scalar",
@@ -696,6 +745,27 @@ FAILURES: list[tuple[str, Callable[[dict[str, Any]], None], str, str]] = [
 def test_malformed_profile_is_refused_naming_its_path(case, edit, path, words):
     """Each malformed profile raises ProfileError at exactly the offending YAML path."""
     _expect_error(_mutate(edit), path, words)
+
+
+def test_a_closed_plugin_type_takes_a_vocabulary():
+    """MAUD and CUAD Task 2: a ``matching_right_period_ordinal`` field carries its closed vocabulary,
+    as a ``label`` field does."""
+    mapping = mailroom_profile_mapping()
+    mapping["scorer_plugins"] = ["cms_doc_ref", "matching_right_period_ordinal"]
+    tokens = [
+        "le_2_business_days",
+        "3_business_days",
+        "4_business_days",
+        "5_business_days",
+        "continuous",
+        "no_matching_right",
+    ]
+    _insurance(mapping)["fields"]["review_period"] = {
+        "type": "matching_right_period_ordinal",
+        "vocabulary": {"tokens": tokens, "fold": "exact"},
+    }
+    profile = load_scoring_profile(mapping)
+    assert profile.label_vocabulary("insurance_claim", "review_period").tokens == tuple(tokens)
 
 
 def test_insurance_claim_is_the_seventh_class():
@@ -1300,3 +1370,133 @@ def test_a_replaced_profile_gets_the_hash_of_its_own_rules(mailroom_profile):
     # Python 3.11 and 3.12 refuse an init=False field with ValueError, 3.13 with TypeError.
     with pytest.raises((TypeError, ValueError)):
         dataclasses.replace(mailroom_profile, content_hash="0" * 64)
+
+
+def test_the_audit_phrase_rule_is_hashed_only_when_used(mailroom_profile):
+    """The phrase rule's keys enter the content hash only when phrase_fields is set, so a profile that does
+    not use the rule keeps the hash it had before the rule existed; changing the cut-off, a limit or the set
+    of phrase fields changes the hash, and reordering the fields does not (PR #113 final review, F2)."""
+    unused = mailroom_profile_mapping()
+    unused["audit"] = {"enabled": True, "token_coverage": 0.7}
+    explicit_off = mailroom_profile_mapping()
+    explicit_off["audit"] = {
+        "enabled": True,
+        "token_coverage": 0.7,
+        "phrase_fields": [],
+        "phrase_cutoff": 0.5,
+    }
+    off, off_too = load_scoring_profile(unused), load_scoring_profile(explicit_off)
+    assert profile_canonical_form(off)["audit"] == {"enabled": True, "token_coverage": 0.7}
+    assert off.content_hash == off_too.content_hash != mailroom_profile.content_hash
+    for key, value in (
+        ("phrase_cutoff", 0.99),
+        ("phrase_max_tokens", 31),
+        ("phrase_max_chars", 255),
+        ("phrase_candidates", 63),
+        ("phrase_run_slack", 0),
+    ):
+        changed = mailroom_profile_mapping()
+        changed["audit"][key] = value
+        assert load_scoring_profile(changed).content_hash != mailroom_profile.content_hash, key
+    fewer = mailroom_profile_mapping()
+    fewer["audit"]["phrase_fields"] = sorted(fewer["audit"]["phrase_fields"])[1:]
+    assert load_scoring_profile(fewer).content_hash != mailroom_profile.content_hash
+    reordered = mailroom_profile_mapping()
+    reordered["audit"]["phrase_fields"] = sorted(reordered["audit"]["phrase_fields"], reverse=True)
+    assert reordered["audit"]["phrase_fields"] != mailroom_profile_mapping()["audit"]["phrase_fields"]
+    assert load_scoring_profile(reordered).content_hash == mailroom_profile.content_hash
+
+
+def test_the_phrase_rule_reads_its_search_limits_from_the_profile(mailroom_profile):
+    """Regression (PR #113 bot review): the search limits were constants in code; the committed profile
+    now sets each one, and the audit uses what it read."""
+    cutoff, limits = mailroom_profile.audit.phrase_rule()
+    assert cutoff == 0.94
+    assert (limits.max_tokens, limits.max_chars, limits.candidates, limits.run_slack) == (32, 256, 64, 1)
+    audit = profile_canonical_form(mailroom_profile)["audit"]
+    assert {key: audit[key] for key in audit if key.startswith("phrase_") and key != "phrase_fields"} == {
+        "phrase_cutoff": 0.94,
+        "phrase_max_tokens": 32,
+        "phrase_max_chars": 256,
+        "phrase_candidates": 64,
+        "phrase_run_slack": 1,
+    }
+
+
+@pytest.mark.parametrize(
+    "key", ["phrase_cutoff", "phrase_max_tokens", "phrase_max_chars", "phrase_candidates", "phrase_run_slack"]
+)
+def test_phrase_fields_need_every_phrase_setting(key):
+    """Regression (PR #113 bot review): the cut-off had a code default of 1.0, so a profile naming
+    phrase_fields without it scored by a number no config held. Every phrase setting is now required."""
+    mapping = mailroom_profile_mapping()
+    del mapping["audit"][key]
+    _expect_error(mapping, f"audit.{key}", "required when phrase_fields is set")
+    mapping["audit"]["phrase_fields"] = []
+    load_scoring_profile(mapping)  # without phrase fields the rule is unused, and nothing is required
+
+
+@pytest.mark.parametrize(
+    ("audit", "path", "words"),
+    [
+        ({"phrase_cutoff": 1.5}, "audit.phrase_cutoff", ""),
+        ({"phrase_max_tokens": 0}, "audit.phrase_max_tokens", "at least 1"),
+        ({"phrase_candidates": 2.5}, "audit.phrase_candidates", "whole number"),
+        ({"phrase_run_slack": -1}, "audit.phrase_run_slack", "at least 0"),
+        ({"phrase_max_chars": True}, "audit.phrase_max_chars", "whole number"),
+        ({"phrase_fields": "insurer"}, "audit.phrase_fields", "must be a list"),
+        ({"phrase_fields": ["Insurer"]}, "audit.phrase_fields[0]", "snake_case"),
+        ({"phrase_fields": ["insurerr"]}, "audit.phrase_fields[0]", "no class declares"),
+        ({"phrase_fields": ["agreement_date"]}, "audit.phrase_fields[0]", "date field"),
+        # the index is the profile's own order, not sorted (PR #113 pre-PR review, finding 13)
+        ({"phrase_fields": ["insurer", "aaa_unknown"]}, "audit.phrase_fields[1]", "no class declares"),
+    ],
+    ids=[
+        "cutoff-above-one",
+        "no-tokens",
+        "fractional-candidates",
+        "negative-slack",
+        "boolean-chars",
+        "fields-not-a-list",
+        "field-not-an-identifier",
+        "unknown-field",
+        "date-field",
+        "index-in-profile-order",
+    ],
+)
+def test_a_malformed_audit_phrase_rule_is_refused(audit, path, words):
+    """The phrase cut-off is a number in [0, 1]; the fields are declared, non-date field names, so a typo
+    cannot silently leave a field on token coverage."""
+    mapping = mailroom_profile_mapping()
+    mapping["audit"].update(audit)
+    _expect_error(mapping, path, words)
+
+
+def test_a_variant_only_field_may_be_a_phrase_field_unless_it_is_a_date():
+    """Regression (PR #113 bot review): a field only a row variant adds is a scoring field, but the check
+    looked at class fields only, so naming one in phrase_fields refused a valid profile. A variant-only
+    date field, and a field a variant overrides to a date, are still refused."""
+    mapping = mailroom_profile_mapping()
+    _cms_variant(mapping)["added_fields"].update(payer_name="name", paid_on="date")
+    mapping["audit"]["phrase_fields"].append("payer_name")
+    assert "payer_name" in load_scoring_profile(mapping).audit.phrase_fields
+    mapping["audit"]["phrase_fields"].append("paid_on")
+    _expect_error(mapping, f"audit.phrase_fields[{len(mapping['audit']['phrase_fields']) - 1}]", "date field")
+    overridden = mailroom_profile_mapping()
+    _cms_variant(overridden)["field_type_overrides"]["insurer"] = "date"
+    index = overridden["audit"]["phrase_fields"].index("insurer")
+    _expect_error(overridden, f"audit.phrase_fields[{index}]", "date field")
+
+
+def test_audit_settings_refuse_a_bare_string_of_fields():
+    """A direct caller passing one string gets an error, not a set of its characters."""
+    with pytest.raises(TypeError, match="not a string"):
+        AuditSettings(phrase_fields="insurer")
+
+
+def test_audit_settings_refuse_phrase_fields_without_their_numbers():
+    """A direct caller naming phrase fields must give the cut-off and the limits: neither has a default."""
+    with pytest.raises(ValueError, match="no default|neither has a default"):
+        AuditSettings(phrase_fields={"insurer"}, phrase_cutoff=0.94)
+    with pytest.raises(ValueError, match="no phrase rule"):
+        AuditSettings().phrase_rule()

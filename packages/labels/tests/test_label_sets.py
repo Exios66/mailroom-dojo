@@ -72,13 +72,16 @@ def test_directories_are_resolved_under_the_labels_root(tmp_path: Path) -> None:
         label_set_directories(path, "latest", root)
 
 
-def test_a_set_with_two_near_gold_snapshots_is_refused(tmp_path: Path) -> None:
+@pytest.mark.parametrize("kind", ["near_gold", "transformed"])
+def test_a_set_with_two_snapshots_of_a_single_layer_is_refused(tmp_path: Path, kind: str) -> None:
+    """Two near_gold, or two transformed (MAUD and CUAD Task 1), snapshots would label the same
+    (document, field) twice at the same rank: a set holds one of each."""
     path = _write(tmp_path, GOOD.replace("[hub-a, near-gold-b]", "[hub-a, near-gold-a, near-gold-b]"))
     root = tmp_path / "labels"
     _snapshot(root, "hub-a", "hub")
-    _snapshot(root, "near-gold-a", "near_gold")
-    _snapshot(root, "near-gold-b", "near_gold")
-    with pytest.raises(ConfigError, match="two near_gold snapshots"):
+    _snapshot(root, "near-gold-a", kind)
+    _snapshot(root, "near-gold-b", kind)
+    with pytest.raises(ConfigError, match=f"two {kind} snapshots"):
         label_set_directories(path, "current", root)
 
 

@@ -2,7 +2,7 @@
 title: config/prompts
 type: entity
 created: '2026-12-05'
-updated: '2026-12-05'
+updated: '2026-12-07'
 status: draft
 author: llm
 generated: true
@@ -14,7 +14,7 @@ lifecycle: built
 
 # config/prompts
 
-Repository path: `config/prompts/` at `94be7f7b`.
+Repository path: `config/prompts/` at `47e5f17e`.
 
 Files (30):
 - `config/prompts/README.md`

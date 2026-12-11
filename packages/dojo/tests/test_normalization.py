@@ -15,6 +15,18 @@ from hypothesis import strategies as st
 from mailroom_dojo.field_scoring.scalar_scorers import score_date_field
 from mailroom_dojo.normalization import dates, money, text
 from mailroom_dojo.normalization.dates import DateParts, parse_date, parse_date_parts
+from mailroom_dojo.normalization.text import PhraseLimits, tokenize
+from mailroom_dojo.normalization.text import phrase_support as _phrase_support
+
+#: The mailroom profile's phrase search limits (its audit section); test_profile_loading.py checks the
+#: committed profile reads them, and the tests below that need other limits pass their own.
+LIMITS = PhraseLimits(max_tokens=32, max_chars=256, candidates=64, run_slack=1)
+
+
+def phrase_support(value: object, text: object, limits: PhraseLimits = LIMITS) -> float:
+    """phrase_support under the mailroom profile's limits unless a test passes its own."""
+    return _phrase_support(value, text, limits)
+
 
 MONTHS = [
     "January",
@@ -277,13 +289,13 @@ from mailroom_dojo.normalization import money, text
 from mailroom_dojo.normalization.dates import parse_date_parts
 huge_words = "1 " + "word " * 40_000
 huge_digits = "1-" * 100_000
-started = time.perf_counter()
+started = time.process_time()  # CPU time: other processes' work does not count
 for value in (huge_words, huge_digits, "August " * 30_000):
     parse_date_parts(value)
     score_date_field(value, "August 18, 2014")
     text.normalize_text(value)
     money.parse_money(value)
-print(time.perf_counter() - started)
+print(time.process_time() - started)
 """
 
 
@@ -301,3 +313,143 @@ def test_huge_inputs_finish_quickly():
         pytest.fail("the huge inputs did not finish within 60 seconds")
     assert result.returncode == 0, result.stderr
     assert float(result.stdout) < 20.0
+
+
+@pytest.mark.parametrize(
+    ("value", "text", "low", "high"),
+    [
+        ("Acme Mutual Insurance Company", "claim filed with acme mutual insurance company today", 1.0, 1.0),
+        ("Acme Mutual Insurance Co.", "ACME MUTUAL INSURANCE CO, the insurer", 1.0, 1.0),
+        # one word of a long name swapped for a word found elsewhere: the 70% token rule accepts this
+        ("Acme Mutual Fire Company", "acme mutual insurance company; the fire department", 0.0, 0.93),
+        # every word present but scattered through the document
+        ("Acme Mutual Insurance", "acme said that mutual aid and insurance rose", 0.0, 0.93),
+        # a middle initial the document leaves out still scores high
+        ("John Q. Smith", "From: John Smith", 0.9, 0.95),
+        ("", "anything", 0.0, 0.0),
+        ("Acme", "", 0.0, 0.0),
+    ],
+    ids=[
+        "exact",
+        "punctuation-and-case",
+        "one-word-swapped",
+        "scattered",
+        "initial-dropped",
+        "empty-value",
+        "empty-text",
+    ],
+)
+def test_phrase_support_needs_the_words_together_and_in_order(value, text, low, high):
+    """phrase_support is 1 only for a contiguous phrase, and well below the audit's 0.94 cut-off for a swapped
+    word or scattered words, which token coverage cannot tell apart from a real mention."""
+    assert low <= phrase_support(value, text) <= high
+
+
+@given(st.text(max_size=40), st.text(max_size=200))
+def test_phrase_support_is_bounded_and_exact_on_its_own_text(value, text):
+    """Always in [0, 1]; a value is a full phrase of any text that contains it."""
+    assert 0.0 <= phrase_support(value, text) <= 1.0
+    if tokenize(value):
+        assert phrase_support(value, f"before {value} after") == 1.0
+
+
+@pytest.mark.parametrize("max_tokens", [32, 5])
+def test_a_value_over_the_token_bound_must_be_an_exact_phrase(max_tokens):
+    """Over limits.max_tokens tokens only an exact phrase scores; a one-word change scores 0. The bound is
+    the caller's (the profile's), not a constant in code."""
+    limits = PhraseLimits(max_tokens=max_tokens, max_chars=256, candidates=64, run_slack=1)
+    words = [f"w{i}" for i in range(max_tokens + 1)]
+    text = " ".join(words)
+    assert phrase_support(text, f"x {text} y", limits) == 1.0
+    assert phrase_support(" ".join([*words[:-1], "other"]), text, limits) == 0.0
+    shorter = words[:max_tokens]
+    near = phrase_support(" ".join([*shorter[:-1], "other"]), " ".join(shorter), limits)
+    assert near > 0.5  # within the bound: scored by near match
+
+
+@pytest.mark.parametrize(
+    ("value", "text", "tight", "loose"),
+    [
+        # a run one token longer than the value is compared only with run_slack of at least 1
+        ("acme mutual insurance company", "acme mutual big insurance company", {"run_slack": 0}, {}),
+        # the earlier run shares as many tokens but is a worse match; one candidate compares only it
+        (
+            "alpha beta gamma delta",
+            "alpha beta gamma qqqqqqqqqqqq x alpha beta gamma deltas",
+            {"candidates": 1},
+            {},
+        ),
+        # a value over max_chars that is not an exact phrase scores 0
+        ("acmeholdings incorporated", "acmeholdings incorporatedd", {"max_chars": 10}, {}),
+    ],
+    ids=["run-slack", "candidates", "max-chars"],
+)
+def test_each_phrase_search_limit_comes_from_the_caller(value, text, tight, loose):
+    """Regression (PR #113 bot review): the search limits were constants in code, outside the hashed
+    profile. Each is the caller's: a tighter limit lowers the score of the same value and text."""
+    base = {"max_tokens": 32, "max_chars": 256, "candidates": 64, "run_slack": 1}
+    tight_score = phrase_support(value, text, PhraseLimits(**{**base, **tight}))
+    loose_score = phrase_support(value, text, PhraseLimits(**{**base, **loose}))
+    assert tight_score < loose_score < 1.0
+
+
+@pytest.mark.parametrize(
+    "limits",
+    [
+        {"max_tokens": 0},
+        {"max_chars": 0},
+        {"candidates": 0},
+        {"run_slack": -1},
+        {"candidates": 2.5},
+        {"max_tokens": True},
+    ],
+    ids=["no-tokens", "no-chars", "no-candidates", "negative-slack", "fraction", "boolean"],
+)
+def test_phrase_limits_refuse_a_value_that_is_not_a_usable_count(limits):
+    """A direct caller cannot pass a limit that would make every value exact-only or none comparable."""
+    with pytest.raises(ValueError, match="whole number"):
+        PhraseLimits(**{**{"max_tokens": 32, "max_chars": 256, "candidates": 64, "run_slack": 1}, **limits})
+
+
+def test_phrase_support_stays_cheap_on_a_long_document_of_common_words():
+    """Regression (pre-PR review): the first version compared every run around every anchor, so a 32-token
+    value of common words took about two minutes of CPU on a 60,000-token document. The candidate bound
+    keeps it far under a second; the margin allows for slow machines."""
+    import random
+    import time
+
+    rng = random.Random(1)
+    vocabulary = [f"w{i}" for i in range(3000)]
+    weights = [1 / (i + 1) for i in range(3000)]
+    document = " ".join(rng.choices(vocabulary, weights, k=60_000))
+    started = time.process_time()
+    for size in (4, 12, 32):
+        phrase_support(" ".join(vocabulary[3 : 3 + size]), document)
+    assert time.process_time() - started < 5.0
+
+
+def test_phrase_support_stays_cheap_on_long_tokens():
+    """Regression (PR #113 pre-PR review, finding 3): the ratio is quadratic in characters, so a
+    3,000-character value of 100-character tokens near a phrase of the document took about 78 s of CPU.
+    Over limits.max_chars characters only an exact phrase scores, and a short value beside very long
+    tokens in the document stays cheap; the margin allows for slow machines."""
+    import random
+    import time
+
+    rng = random.Random(7)
+
+    def word(length: int) -> str:
+        return "".join(rng.choice("abcdefghij") for _ in range(length))
+
+    value_tokens = [word(100) for _ in range(30)]
+    value = " ".join(value_tokens)
+    document_tokens = list(value_tokens)
+    document_tokens[15] = word(100)
+    document = " ".join(document_tokens * 3)
+    short_document = " ".join(["acme", word(5000), "holdings", word(5000), "corp"] * 40)
+    started = time.process_time()
+    near = phrase_support(value, document)
+    phrase_support("acme widget holdings corp", short_document)
+    assert time.process_time() - started < 1.0
+    assert near == 0.0  # one token changed, over the character bound: not an exact phrase
+    assert phrase_support(value, " ".join(value_tokens)) == 1.0  # an exact phrase still scores

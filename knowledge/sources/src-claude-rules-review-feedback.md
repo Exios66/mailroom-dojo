@@ -15,7 +15,7 @@ repo_path: .claude/rules/review-feedback.md
 
 # Review feedback: the self-improvement loop
 
-Repository path: `.claude/rules/review-feedback.md` (at `94be7f7b`).
+Repository path: `.claude/rules/review-feedback.md` (at `47e5f17e`).
 
 First paragraph: Review bots (CodeRabbit, CodeAnt, Cursor Bugbot), the pre-PR reviewer, CI and the owner all tell us something about how agents work here: which mistakes keep getting through, which bot rules keep firing on things the owner already decided, and which bot never ran. This rule turns those signals into a record, and the record into small, evidenced refinements of the bot rules, the reviewer's lessons and the project memory. It binds every agent that handles a bot finding or opens a pull request....
 

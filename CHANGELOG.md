@@ -26,6 +26,122 @@ Every notable change to this workspace, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-09
+
+The release that prices runs: an OpenRouter price sheet v2 with backend profiles, a run
+layer for calls, tokens, latency and cost, document outcomes and the archive gate's rates,
+the engine's policy schema and compiler, ratio and ordinal scorers for the merger fields,
+transformed label status words, phrase grounding of entity names in the factuality audit,
+and the first gold gate round tooling (cells, audit sample and blind packet).
+
+### Added
+
+- **dojo:** Two bundled scorer plug-ins for the merger fields built from MAUD (build plan
+  Task 2): `ratio` scores an exchange ratio 1 only when it equals the label at the label's
+  precision (`0.45123` against `0.4512` matches, `0.4513` does not), and
+  `matching_right_period_ordinal` gives credit by step distance on the business-day scale
+  (1, 0.667, 0.333, 0; registered in `config/thresholds.yaml`); `continuous` and
+  `no_matching_right` score 1 only against themselves (the design's `none` was renamed by owner
+  ruling 2026-12-08: `none` is a null word, so its label would be skipped as empty). A label the
+  scorer cannot read, such as a ratio collar, is listed as unscorable instead of counting as 0,
+  whether or not a prediction exists, and whatever type a prediction switches the field to; to
+  decide, every plug-in is now probed with a `NO_PREDICTION` sentinel and may raise
+  `UnscorableExpected` to mark its label unscorable (any other error means the label is
+  readable), and the audit then reads that label as matching nothing. Closed-type fields fold
+  onto their vocabulary before scoring, and a profile may not switch a field without a
+  vocabulary to a closed type. No existing field changes type, so no current score moves. ([#123](https://github.com/Exios66/mailroom-dojo/pull/123))
+- **engine:** The policy compiler (step E2): a policy file under `config/policies/` is loaded, validated and hashed, every cross-reference is checked at compile time (nodes, destinations, review causes, threshold registry ids, toggles), and one condition evaluator routes a handoff through its ordered rules; a provider or model key, or a number, anywhere in a policy is refused at load, and a test scans the committed policies and prompts for provider and model names; a toggle registry gives every switch an owner, a test and an expiry with capped live experiments, and names the nodes whose routes may read it (`START` for the entry route); `mailroom-engine graph --policy <name>` draws the graph from the compiled file; and a `legacy` skeleton is held equal to a capture of the vendored llm-mailroom route table ([#122](https://github.com/Exios66/mailroom-dojo/pull/122))
+- **labels:** Two new label status words for labels derived from the MAUD and CUAD expert
+  label sets: `transformed_exact` (ground truth, ranked just above the staged cut, its
+  documented absences included) and `transformed_heuristic` (silver, ranked last), read from a
+  new `transformed` snapshot kind with a per-cell trace (ADR-0017). Every copy of the status,
+  rank and layer lists (profile, dictionary, glossary, Dojo constants) moves with them; the
+  regenerated profile re-versions every schema lineage with no field changed. ([#121](https://github.com/Exios66/mailroom-dojo/pull/121))
+- **dojo:** The run layer's first chunk (issue #49, D5): `score_run_layer` reads every model
+  call of a sealed run through one reader, whatever the backend, and reports, for the run and
+  for each (agent, model) pair, call counts, tokens, latency (mean and percentiles), tokens per
+  second, error rate, completion classes (length finish and context overflow kept apart; a
+  tool-call finish counts as completed) and
+  token-priced cost from a versioned price sheet in `config/prices/`; for the run only, the
+  share of documents finished (it and the error rates carry an exact 95% interval) and the
+  cost per document, which it also gives per class when the
+  caller passes the classes. A field a backend does not report is missing with one reason,
+  never zero or a partial sum, and a new backend label needs no code change.
+  ([#119](https://github.com/Exios66/mailroom-dojo/pull/119))
+- **dojo, config:** One OpenRouter price log for the run layer (issue #49, D5 part 2a):
+  `config/prices/token-prices.v2.yaml` prices every chat and decision model in OpenRouter's two
+  catalogs with a token price (438 chat, 40 decision; free, per-request, router-priced and
+  time-of-day-priced models are listed as skipped with their reason), each with its endpoint,
+  billing (decision models are priced on input tokens only; one billed on output is refused), dated snapshot slug, context and
+  output limits, source and date, written by a script from saved catalogs (each pinned in the
+  sheet by its SHA-256) whose `--check` reports price drift; a roster of the 59 models the sandbox evaluated or configured
+  (`config/prices/evaluated-models.yaml`), each priced, skipped with a reason or flagged as no
+  longer listed; and one backend profile per launch path in `config/backends/`, with OpenRouter
+  the default, its endpoints (chat and Decisions API) and each role's default model, so a run may
+  use any priced model, not only the sandbox's 16.
+  ([#124](https://github.com/Exios66/mailroom-dojo/pull/124))
+- **dojo:** Document outcomes and the archive gate's rates (D6, first part): every scored document of a run is graded correct, review, unscorable, wrong or crash, per label tier slice, with a cause code and a utility (a class mismatch on an archive counts as a wrong archive; while the class label tier is unpublished it is flagged, counted per slice and per row, and its rows say `mixed` rather than a clean gold status); the review, correct-archive and wrong-archive rates carry exact binomial intervals, and the quality bar and utility weights are provisional entries of the threshold registry, never code ([#118](https://github.com/Exios66/mailroom-dojo/pull/118))
+- **dojo:** Gold gate rounds can be prepared: `gate_round.py` builds a round's cell list from
+  the rc.19 promotion queue (dev only, held-out documents refused, values named by hash), draws
+  the seeded, stratified audit sample from the registry's `gold_gate` policy, and writes the blind
+  review packet a person fills in, which never shows a candidate's source, tier or queue and is
+  refused inside the repository
+  ([#101](https://github.com/Exios66/mailroom-dojo/pull/101)).
+
+### Changed
+
+- **docs:** Cuts v0.2.0: the thirteen pull requests merged into `develop` since v0.1.0 move under
+  this heading, ahead of the promotion of `develop` to `staging`.
+  ([#126](https://github.com/Exios66/mailroom-dojo/pull/126))
+- **labels:** The field evidence report and the label EDA digest no longer record the scoring
+  profile's whole-file sha256. The report records `scoring_fields`, the sha256 of only what it
+  reads from it (each profile field's type and offering subclasses, canonical JSON, form
+  `mailroom-labels/scoring-fields/v1`); the digest records the same `scoring_fields` hash, so
+  the two stay in step. An edit to a threshold, an audit or a vocabulary in
+  `scoring.yaml` now leaves both reports byte-identical and re-versions no schema lineage (owner
+  ruling 2026-12-09). Changing the header re-ran the report step once: the 2026-12-09 reports
+  and 62 lineages re-versioned with no field changed, the last re-version a scoring-only edit
+  causes; the 2026-12-08 reports stay as written. ([#128](https://github.com/Exios66/mailroom-dojo/pull/128))
+- **docs:** The records of the v0.1.0 release: the release plan's outcome, a README that lists
+  whole-run scoring, the offline intake classifier and document roles, status lines that match
+  what is on `main`, and two promotion steps: check that GitHub did not delete `develop` or
+  `staging` on merge, and read changes only on the target when the combined diff is reviewed. ([#117](https://github.com/Exios66/mailroom-dojo/pull/117))
+- **dojo tests:** The Dojo test suite review of 2026-12-08, logged in `docs/test-suite-log.md`:
+  28 deliberate mutations across scorers, tiers, `score_run`, statistics, the judge band,
+  applicability, label folding, fit admission and the intake classifier; new cases or assertions
+  for the four that no test caught (a loss is as significant as a gain, a bound equal to the risk
+  clears it, a review rate at the ceiling is no breach, a short token is not searched inside a
+  label); the work-time budgets read CPU time, so other processes' load no longer counts against
+  them; two near-duplicate tests folded into tables. Scoring
+  code is unchanged. ([#120](https://github.com/Exios66/mailroom-dojo/pull/120))
+- **dojo:** The factuality audit grounds an entity name (`entity_name`, `insured_party`,
+  `insurer`, `parties`, `recipient`, `sender`, `signatories`) only when the document holds it as
+  a phrase (its words together and in order, `phrase_support` at least 0.94), not when 70% of
+  its words appear anywhere; every other field keeps token coverage. A value of stopwords only
+  is never grounded, and one over 256 characters must be an exact phrase. Every number of the
+  rule (the cut-off and its search limits) is set in the profile's audit section and hashed into
+  it; none has a code default. On mailroom-dataset dev
+  ground truth this cuts the share of one-word-swapped names accepted from 19.1% to 1.2% while
+  keeping 90.6% of true names (93.4% before). Hallucination rates on those fields change from
+  the next run. Owner ruling 2026-12-07; the fit is in `docs/label-roadmap/2026-12-07/`.
+  ([#113](https://github.com/Exios66/mailroom-dojo/pull/113))
+
+### Fixed
+
+- **dojo:** the OpenRouter price sheet builder prices a model whose prompt and completion
+  rates are 0 but whose cached prompt tokens cost money (a paid cache-read rate), instead of
+  skipping it as `free`; a paid cache-write rate alone, which the sheet keeps but never applies,
+  still leaves it `free`. The price sheet, backend profile and roster loaders refuse with a
+  `ConfigError`, instead of hanging, a file whose mapping or list holds itself (a YAML alias loop)
+  and a file that expands past 100,000 values (a YAML alias bomb). The committed sheet is
+  unchanged.
+  ([#127](https://github.com/Exios66/mailroom-dojo/pull/127))
+- **scripts:** `make docs-sync DOCS_SYNC_ARGS="--fix --pr N"` no longer gives this pull
+  request's number to an `[Unreleased]` line that an earlier pull request left with its `#PR`
+  placeholder and this branch moved or reworded. It reads the whole diff: a moved line stays the
+  base's, a line filled by hand is accounted for, and when a base placeholder line was reworded
+  or deleted it fills none of the branch's placeholders and reports them instead. ([#125](https://github.com/Exios66/mailroom-dojo/pull/125))
+
 ## [0.1.0] - 2026-12-07
 
 The first release to reach main through staging (ADR-0021). It adds whole-run scoring from
@@ -313,6 +429,7 @@ specialist prompts, and the rules, CI and wiki that hold the work together.
 - **labels:** The evidence counts pool only the pool, calibration and dev splits; held-out
   documents no longer leak into them. ([#78](https://github.com/Exios66/mailroom-dojo/pull/78))
 
-[Unreleased]: https://github.com/Exios66/mailroom-dojo/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Exios66/mailroom-dojo/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Exios66/mailroom-dojo/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Exios66/mailroom-dojo/releases/tag/v0.1.0
 [0.0.1]: https://github.com/Exios66/mailroom-dojo/releases/tag/v0.0.1
