@@ -73,7 +73,11 @@ PROFILE: dict[str, Any] = {
     # package reads it as silver (``near_gold``, rank ``review:near_gold``; ADR-0011).
     "precedence": ["review:near_gold", "hub"],
     "scorable_statuses": ["hub", "near_gold"],
-    "tiers": {"gold": ["gold"], "ground_truth": ["hub"], "silver": ["interim", "near_gold", "staged"]},
+    "tiers": {
+        "gold": ["gold"],
+        "ground_truth": ["hub", "transformed_exact"],
+        "silver": ["interim", "near_gold", "staged", "transformed_heuristic"],
+    },
     "vocabularies": {"yes_no": ["yes", "no"]},
     "classes": {
         "kind_a": {

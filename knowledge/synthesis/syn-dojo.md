@@ -63,10 +63,10 @@ behaviour kept on purpose, is listed in [[src-packages-dojo-docs-score-changelog
 test matrix is [[src-test-strategy-dojo-core]].
 
 **Inputs.** By the design, the Dojo scores records ([[syn-run-record]]) against label
-snapshots ([[term-label-snapshot]], [[term-label-status]]). Today the package depends on no
-other workspace package: it may import [[pkg-record]] and [[pkg-labels]], but the label
-interface is structural, so no import is needed ([[src-packages-dojo-readme]]; the graph has
-no `depends-on` edge from [[pkg-dojo]]). It never imports the engine or the desk
+snapshots ([[term-label-snapshot]], [[term-label-status]]). The package imports `mailroom_common`
+and, since #106, [[pkg-record]]: `runs/record_reader.py` is its only module that imports
+`mailroom_record`, to open and verify a sealed run for `score_run`. The label interface is
+structural, so it does not import [[pkg-labels]] ([[src-packages-dojo-readme]]). It never imports the engine or the desk
 ([[syn-package-architecture]]).
 
 Out of scope of the scoring-core chunk, by its plan: suites, serving, cost, calibration,

@@ -2,7 +2,7 @@
 title: mailroom-dojo
 type: source
 created: '2026-11-18'
-updated: '2026-12-06'
+updated: '2026-12-07'
 status: draft
 author: llm
 generated: true
@@ -20,9 +20,9 @@ relations:
 
 # mailroom-dojo
 
-Repository path: `packages/dojo/README.md` (at `94be7f7b`).
+Repository path: `packages/dojo/README.md` (at `47e5f17e`).
 
-First paragraph: The `mailroom_dojo` package: the pure scoring layers of the Mailroom Dojo, driven by a per-client **scoring profile**. It decides what "correct" means for one extracted field, one label or one document class. It holds no global state, reads no environment variable or clock, and opens no network connection. It imports `mailroom_common` (the threshold registry, strict YAML and JSON Lines, hashing), may import `mailroom_record` and `mailroom_labels` (the label interface is structural, so no...
+First paragraph: The `mailroom_dojo` package: the pure scoring layers of the Mailroom Dojo, driven by a per-client **scoring profile**. It decides what "correct" means for one extracted field, one label or one document class. It holds no global state, reads no environment variable or clock, and opens no network connection. It imports `mailroom_common` (the threshold registry, strict YAML and JSON Lines, hashing) and `mailroom_record` (read only, by `runs/record_reader.py` alone), may import `mailroom_labels`...
 
 ## Links (evidence in the repository)
 

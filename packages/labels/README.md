@@ -39,12 +39,12 @@ profile errors exit 2. The importers read parquet, so they need the `import` ext
 | `snapshot.py` | `write_snapshot`, `build_manifest`, `load_snapshot` (verifies before reading), `load_snapshot_set`, `snapshot_refs`, `label_snapshot_ids`; `LabelSnapshot.rows()` streams the raw native rows |
 | `document_roles.py` | `load_document_roles`, `DocumentRoles`: what each `group_role` token of a class means (claim-level, attachment or package; no role reads as claim-level), from the client's `document-roles.yaml` (ADR-0027) |
 | `labelset.py` | `load_label_set`, `LabelSet`, `QualityGateFailed`: the set-level surface a scorer uses; `load_label_set_names` and `label_set_directories` read the client's named sets (`label-sets.yaml`) |
-| `layers.py` | Readers for the five native snapshot kinds (`hub`, `interim`, `near_gold`, `review`, `staged`), read-time upgrades (review v1 to v2, hub v1 to v2) and the gate-only gold rule |
+| `layers.py` | Readers for the six native label snapshot kinds (`hub`, `interim`, `near_gold`, `review`, `staged`, `transformed`), read-time upgrades (review v1 to v2, hub v1 to v2) and the gate-only gold rule |
 | `resolve.py` | `resolve`: the precedence, staleness and scorability rules; a reviewed subclass correction that fits the index (`layers.corrected_subclasses`) is the document's subclass, and a label made for it is not stale |
 | `quality.py` | `check`, `check_dirs`, `verify`: typed findings for every data-quality check, with the client's document roles when given (`unknown_group_role`, `package_beside_its_documents`) |
 | `findings.py` | Finding kinds and their severities |
 | `coverage.py` | Scorable documents and fields per class, by status, rank and tier; JSON and Markdown |
-| `evidence.py` | `field_evidence`, `evidence_from_files`, `render_evidence_markdown`: per profile field, labelled and valued documents per set and tier, dominant and within-subclass shares (pooled counts leave out the sets named by `pooled_exclude_sets`, which count only per set), scope from the scoring profile (verified documents of a named label set only) |
+| `evidence.py` | `field_evidence`, `evidence_from_files`, `render_evidence_markdown`, `scoring_fields_ref` (the hash of the scoring field types and offering subclasses the field evidence report reads; the EDA digest records the same hash): per profile field, labelled and valued documents per set and tier, dominant and within-subclass shares (pooled counts leave out the sets named by `pooled_exclude_sets`, which count only per set), scope from the scoring profile (verified documents of a named label set only) |
 | `splits.py` | `load_splits`, `build_splits`, `SplitAssignments`: committed split assignments with their manifest and retired lists (`is_retired`, `retired()`), checked against the corpus index (every document exactly one set) |
 | `importers/` | `hub.py`, `interim.py`, `near_gold.py` (both on `overlay.py`; value-centred concise excerpts and their `full_span` pointers in `excerpts.py`), `review.py`, `subclass_corrections.py` (reviewed subclass decisions only, never their evidence text or notes), `common.py`: pure, deterministic builders from files already on disk |
 | `evidence_rules.py` | `load_evidence_rules`, `load_contract_scales`, `scope_measures`, `failing_rules`, `judge_report`, `judged_evidence_from_files`: the client's `extraction-schema/evidence-rules.yaml` (schema v2: the sets left out of the pooled counts, every threshold, bar scaled to the scope's documents in the pooled sets (`pooled_documents`), tier weight, simple type, descriptive field and field that needs a contract; `status: provisional`) applied to the field evidence report, each field passing or naming its failing rules from a closed set, with the measures and bars; per class `passing_fields` and `unconfirmed_only_fields` |
@@ -78,10 +78,10 @@ a short sha256, never as text); `field_evidence_report.py --date <date>` writes 
 `docs/reports/labels/` for the `current` label set, counted on the evidence rules'
 `count_tiers` by schema subclass name (`--subclass-names`), with the sets the rules name under
 `pooled_exclude_sets` (`heldout`, `heldout-retired`) left out of every pooled count and of the
-documents the bars are sized on, listed in the report's header, and judged by them (`--check` compares);
+documents the bars are sized on, listed in the report's header, and judged by them (`--check` compares); the header names the scoring profile by `scoring_fields`, the sha256 of only the field types and offering subclasses it reads (`evidence.scoring_fields_ref`, owner ruling 2026-12-09), so a scoring edit that changes no field type leaves the report byte-identical and re-versions no lineage (the schema id stays `mailroom-labels/field-evidence/v1` for both header shapes: a v1 report names the scoring profile by `scoring_profile`, the whole-file sha256, up to 2026-12-08 and by `scoring_fields` from 2026-12-09, and dated reports stay as written);
 `derive_schemas.py --date <date>` derives the extraction schema lineages from `schema-selection.yaml`, `derivation-rules.yaml`, `subclass-names.yaml`, the evidence rules, `contracts.yaml` (read through `contracts.py`) and the committed field evidence report, writing only the next version of a lineage whose derivation changed, with its log entry (`--check` compares, verifies the log chain and every file's logged sha256); `derive_schemas.py --calibrate --date <date>` writes `docs/reports/labels/schema-calibration-<date>.json` and `.md` (with `--check`, compares);
 `build_specialist_prompts.py` writes the specialist prompt set `config/prompts/core_v1/` from its `prompt-set.yaml`, the schema lineages and `contracts.yaml` (`--check` compares, `make prompts`);
-`label_eda_report.py --date <date> [--revision <set or snapshot>]` writes the label EDA digest `docs/reports/labels/label-eda-<date>.json` and `.md` (`mailroom_labels.eda.digest`; every count leaves out the evidence rules' `pooled_exclude_sets`; `--check` compares);
+`label_eda_report.py --date <date> [--revision <set or snapshot>]` writes the label EDA digest `docs/reports/labels/label-eda-<date>.json` and `.md` (`mailroom_labels.eda.digest`; every count leaves out the evidence rules' `pooled_exclude_sets`; its header names the scoring profile by the same `scoring_fields` hash as the field evidence report from 2026-12-09 and by the whole-file `scoring_profile` sha256 up to 2026-12-08, both under `mailroom-labels/label-eda-digest/v1`; `--check` compares);
 `derive_review_snapshot.py` derives a new review snapshot whose
 notes name the reviewing role instead of a person's initials (`--check` compares; see
 "Rebuild the committed snapshots" below).
@@ -95,13 +95,17 @@ notes name the reviewing role instead of a person's initials (`--check` compares
 | `near_gold` | `mailroom-interim-labels/v1` (sandbox near-gold overlay, `basis: near_gold:<how>`) | `near_gold` | `near_gold` |
 | `review` | `mailroom-labels/review/v2` (current; v1 is read through an upgrade): one decision per line | `review:gold` (only a decision whose `gate` names a round and its signer, taken as written until G6 checks it against a signed round file, or a v1 human decision), `review:near_gold` (any other) | `gold`, `near_gold` |
 | `staged` | `mailroom-labels/staged/v1`: one row per document of a staged overlay cut (rc.19), with `fields.<f>.{value, presence}` | `staged` | `staged` |
+| `transformed` | `mailroom-labels/transformed/v1`: one row per (document, field) a versioned transform derives from the MAUD and CUAD expert labels, with `status` and a `trace` of hashes and offsets (no tier key; a trace grade that contradicts the status, or any other status, is a `malformed_record`; ADR-0017) | `transformed:exact`, `transformed:heuristic` | `transformed_exact`, `transformed_heuristic` |
 
 The Hub has two ranks because the sandbox treats them differently: interim `gap_fill` and
 `derived` replace a Hub documented absence or `not_applicable` (`apply_overlay` skips only
 a populated Hub field), while a near_gold label never replaces any Hub presence code
-(`apply_near_gold`). The mailroom precedence is `review:gold`, `interim:correction`, `staged`,
-`hub`, `review:near_gold`, `interim:gap_fill`, `interim:derived`, `hub:absent`, `near_gold`:
-`staged` sits just above `hub` and the older ranks keep their order (ADR-0011).
+(`apply_near_gold`). The mailroom precedence is `review:gold`, `interim:correction`,
+`transformed:exact`, `staged`, `hub`, `review:near_gold`, `interim:gap_fill`, `interim:derived`,
+`hub:absent`, `near_gold`, `transformed:heuristic`: `staged` sits just above `hub` and the older
+ranks keep their order (ADR-0011); an exact transformed label sits just above `staged`, its
+documented absences included (a CUAD absence is an exhaustive expert annotation), and a heuristic
+one is last until its rank evaluation (ADR-0017).
 
 **Review rows v2 and the gate.** A v2 decision is a v1 decision plus `reviewer.id` and
 `reviewer.initials` (id a name or null, initials 2 to 6 capital letters or null) and a `gate`
@@ -129,7 +133,8 @@ label resolves as that Hub label (status `hub`, tier ground truth, the staged ro
 `layers_seen`), so only a cell where the staged value differs from the Hub becomes silver.
 
 **Tiers.** The profile's `tiers` puts every status word in exactly one label tier: `gold`
-(`gold`), `ground_truth` (`hub`) and `silver` (`interim`, `near_gold`, `staged`). A status in
+(`gold`), `ground_truth` (`hub`, `transformed_exact`) and `silver` (`interim`, `near_gold`, `staged`,
+`transformed_heuristic`). A status in
 no tier or in two fails the profile load. Every `FieldLabel` carries its `tier`;
 `scorable_fields` ignores it, so silver stays scorable. "silver" is never a status word. The
 label `tiers` map is not a field's own `tier` key (`tier1`, `tier2` under `classes.<c>.fields`),

@@ -44,6 +44,7 @@ __all__ = [
     "ContractFailureRow",
     "DocumentCounts",
     "DocumentResult",
+    "FrozenMapping",
     "ScoreRow",
     "Scorecard",
     "ScorecardProvenance",
@@ -66,8 +67,11 @@ DOCUMENT_BUCKETS: tuple[str, ...] = (
 )
 
 
-class _FrozenMapping(Mapping[str, Any]):
-    """A read-only mapping: no item assignment or deletion (``TypeError``), and it pickles."""
+class FrozenMapping(Mapping[str, Any]):
+    """A read-only mapping: no item assignment or deletion (``TypeError``), and it pickles.
+
+    Public so other Dojo subpackages (``outcome``) reuse it; ``_FrozenMapping`` stays an alias.
+    """
 
     __slots__ = ("_items",)
 
@@ -85,6 +89,10 @@ class _FrozenMapping(Mapping[str, Any]):
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}({self._items!r})"
+
+
+#: The earlier private name, kept so existing imports and pickles still resolve.
+_FrozenMapping = FrozenMapping
 
 
 def _freeze(value: Any) -> Any:

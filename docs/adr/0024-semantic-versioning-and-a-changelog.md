@@ -58,7 +58,7 @@ said when a release was due: releases would happen when someone remembered.
    `HEAD`'s history, because after the cutover the tag sits on the merge commit into `main`,
    which `develop` never contains. After every merge, the orchestrator runs it on the
    updated branch and puts a `RELEASE SUGGESTED` result to the owner
-   (`.claude/rules/pr-flow.md`, step 7).    CI also runs it on every build, as a passive notice
+   (`.claude/rules/pr-flow.md`, step 7). CI also runs it on every build, as a passive notice
    that never fails the build, so one thread's missing line cannot turn another thread's
    build red; the release step runs it strictly. The CI job fetches tags first and skips
    the count when that fetch fails, rather than counting from whatever tags the checkout

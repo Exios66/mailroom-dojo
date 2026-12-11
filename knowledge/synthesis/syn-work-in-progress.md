@@ -2,7 +2,7 @@
 title: Work in progress
 type: synthesis
 created: '2026-12-04'
-updated: '2026-12-07'
+updated: '2026-12-09'
 status: draft
 author: llm
 summary: Every open pull request and unmerged branch, what it holds, what it waits on, and which wiki pages change when it merges.
@@ -43,28 +43,33 @@ owns which step and branch; #45 is the evidence map ([[src-claude-rules-roadmap-
 
 ## Open pull requests
 
-Heads as GitHub listed them on 2026-12-07 at about 05:45 UTC. The `staging` branch exists since
-2026-12-07 (cut from `main` at `94be7f7` on the owner's go-ahead); "Merges cleanly" is
-`git merge-tree` against `staging`. `make docs-sync DOCS_SYNC_ARGS=--github` compares this table
-with GitHub's open list.
+Heads as GitHub listed them on 2026-12-09 at about 19:30 UTC. Since 2026-12-07 the ADR-0021
+pipeline is live and feature pull requests target `develop`. `make docs-sync DOCS_SYNC_ARGS=--github`
+compares this table with GitHub's open list.
 
 | PR | Branch (head) | What it holds | Waits on |
 |:--|:--|:--|:--|
-| #114 | `claude/vigilant-pascal-0ls6pq` (draft, base `staging`; this page's own edit, so no head) | Release: cut v0.1.0 in the changelog on `staging`, and the plan for the first production release (`docs/plans/2026-12-07-first-production-release-plan.md`) | The owner's merge go-ahead; then the plan's Tasks 2 to 5 (`main`'s linear-history rule blocks the promotion's merge commit until the owner turns it off) |
-| #113 | `claude/project-thread-vw00az` (`dcff062`, draft, base `main`) | Dojo: ground entity names by phrase, not token coverage (owner ruling 2026-12-07) | Its owner thread. It targets `main`: merged there before the v0.1.0 promotion, `main` would no longer be an ancestor of `staging` |
-| #101 | `claude/gold-gate-cells-sampler-packet` (`c0612e9`) | Dojo: prepare gold gate rounds (cells, the audit sample, the blind packet) | The owner's three sampler decisions and merge go-ahead |
-| #82 | `cursor/review-feedback-nits-f3a6` (`9dd545b`) | Governance: refuse an exact repeat in the review-feedback log | Its own description recommends closing it: `main` already holds the newer text; conflicts in 7 files |
-| #80 | `cursor/release-tag-fetch-f3a6` (`a65e185`) | CI: skip the release suggestion when the tag fetch fails | Carried into `staging` by #111 (GitHub would not retarget #80); close once the owner agrees |
-| #17 | `claude/review-gateway-mcp-design` (`b49ded2`) | A draft design for an MCP review gateway in front of the desk | The owner settling its section 10; marked not for merge yet |
+| #126 | `claude/project-thread-9esajb` (base `develop`; this page's own edit, so no head) | Release: cuts v0.2.0 in `CHANGELOG.md` before `develop` is promoted to `staging` | The owner's go-ahead |
+| #129 | `claude/engine-e3-handoffs` (`1128e71`, base `develop`) | Engine step E3: typed handoffs and one record event per edge | Its owner thread and the owner |
+| #130 | `claude/project-thread-ez39mn` (`26a3632`, base `develop`) | Launcher design, bridge first (ADR-0029, proposed) | Its owner thread and the owner |
+| #131 | `claude/project-thread-ez39mn-lr1` (`6a6c5a2`, stacked on #130) | Launcher step C1: the `mailroom` command, its registry and the agent gate | #130, then its owner thread and the owner |
+| #17 | `claude/review-gateway-mcp-design` (`b49ded2`, base `develop`) | A draft design for an MCP review gateway in front of the desk | The owner settling its section 10; marked not for merge yet |
 
-## On `staging`, not on `main` yet
+## On `develop`, to be cut as v0.2.0
 
-Squash-merged into `staging` on 2026-12-07, each with `staging` merged into its branch first;
-`make check` on `staging` at `3cbc0d0` exit 0 (6897 passed, 18 skipped). They reach `main` with the
-next `staging` to `main` promotion, which needs the owner's go-ahead:
-#107 (`0b1626f`), #86 (`36e10a5`), #103 (`1e60f9c`), #106 with #110 (`b9cc8ce`), #108 (`586d11b`),
-#104 (`36e9a49`), #105 (`9ce9d14`), #109 (`14391aa`), #111, carrying #80 (`3cbc0d0`), and #112
-(`e69dd93`, the earlier refresh of this page).
+Squash-merged into `develop` since v0.1.0, and cut as v0.2.0 once #126 merges: #117 (`9d0b19a`), #118
+(`224de8b`), #119 (`63b7708`), #120 (`d8eb304`), #121 (`882d85c`), #122 (`21c8528`), #123
+(`c8f737b`), #101 (`40fbb11`), #124 (`bf20460`), #125 (`109daa3`), #127 (`aa8f9fd`), #128 (`fd06cb7`) and #113 (`e2d2b82`). Closed unmerged on
+2026-12-08: #80 (carried by #111) and #82.
+
+## Released in v0.1.0 (2026-12-07)
+
+On `main` since the release merge commit `47e5f17` (#116, `staging` into `main`), tagged
+`v0.1.0`: #107 (`0b1626f`), #86 (`36e10a5`), #103 (`1e60f9c`), #106 with #110 (`b9cc8ce`),
+#108 (`586d11b`), #104 (`36e9a49`), #105 (`9ce9d14`), #109 (`14391aa`), #111, carrying #80
+(`3cbc0d0`), #112 (`e69dd93`), and #114 (`feb613b`, the v0.1.0 cut and the release plan, on
+`develop`), promoted to `staging` by #115 (`e1f0d6a`). `make check` on the released tree
+(`feb613b`) exit 0 (6897 passed, 18 skipped).
 
 Merged into `main` before that (from `e58e301` to `94be7f7`): #100 (`6ba5e04`,
 the README and wiki refresh, which carried #87's README), #73 (`159500e`, the review-feedback
@@ -73,7 +78,7 @@ queue), #89 (`78f5dc7`), #98 (`80cbf1d`, the core-field review list) and #88 (`9
 offline intake classifier). Earlier: #96, #74, #69, #93, #92, #97, #71, #72, #76, #77, #78 (with
 #84) and #90. Closed unmerged: #87 (its README carried by #100) and #94. ADR numbers: 0013 and
 0014 (#16), 0018 and 0019 (#32), 0021 (#63), 0023 (#73), 0024 (#74), 0025 (#77) and 0026 (#89)
-are on `main`; 0027 (#104) and 0028 (#109) are on `staging`.
+are on `main`; 0027 (#104) and 0028 (#109) reached `main` in v0.1.0.
 
 ## Branches with no pull request yet
 
@@ -86,17 +91,31 @@ are on `main`; 0027 (#104) and 0028 (#109) are on `staging`.
 
 ## What changes in the wiki when each merges
 
-The ingest from `main` at `94be7f7` carried every merged item this section listed (#73, #74,
-#78, #88, #90 and #93): their source pages are written, and [[pkg-dojo]] lists the
-`intake_classifier` subpackage. `config/intake-classifier.yaml` is a single file, so it gets no
-config page of its own (the generator makes one per config folder).
+The ingest from `main` at `47e5f17` (v0.1.0) carried every item this section listed before the
+release: source pages for ADR-0027, ADR-0028, the two 2026-12-06 designs, the release plan and
+the docs-sync skill, and the config page for `config/docs-sync/` (`cfg-docs-sync`).
+`config/intake-classifier.yaml` is a single file, so it gets no config page of its own (the
+generator makes one per config folder).
 
 - **#17:** one new source page for the gateway design.
-- **#107:** none (a test-only change in `tools/governance/tests/`).
-- **#108:** the next ingest adds a config page for `config/docs-sync/` (`cfg-docs-sync`) and a
-  source page for the skill (`.claude/skills/docs-sync/SKILL.md`), and refreshes the pages of
-  the docs it touches (`CLAUDE.md`, `AGENTS.md`, `README.md`, `CHANGELOG.md`, `pr-flow.md`,
-  `wiki-upkeep.md`).
+- **Engine E2 (#122, merged into `develop` as `21c8528`):** a config page for `config/policies/` at the next
+  ingest; the engine package page picks up its new modules.
+- **#123 (merged into `develop` as `c8f737b`):** the Dojo scorer plug-ins page picks up `ratio` and
+  `matching_right_period_ordinal` at the next ingest.
+- **#121 (merged into `develop` as `882d85c`):** a new source
+  page for ADR-0017; [[syn-core-extraction-schemas]] names the new lineage versions and the
+  2026-12-08 evidence report.
+- **D5 part 1 (#119, merged into `develop` as `63b7708`):** the new config folder `config/prices/`
+  gets a config page at the next ingest from `main` (the generator makes one per config folder).
+- **D5 part 2a (#124, merged into `develop` as `bf20460`):** the new config folder `config/backends/`
+  gets a config page at the next ingest.
+- **G6a with the G6d export (#101, merged into `develop` as `40fbb11`):** the Dojo package page
+  picks up `mailroom_dojo/gold_gate/` at the next ingest.
+- **#125 (merged into `develop` as `109daa3`):** no wiki page names the docs-sync placeholder rule.
+- **#127 (merged into `develop` as `aa8f9fd`):** no new folder; the Dojo package page picks up the
+  price loaders' walk budget at the next ingest.
+- **#128 (merged into `develop` as `fd06cb7`):** [[syn-core-extraction-schemas]] names the
+  re-versioned lineages and the 2026-12-09 reports with their `scoring_fields` hash.
 - **The others:** their new docs and package changes appear at the next ingest; no synthesis
   page names them yet.
 

@@ -2,7 +2,7 @@
 title: 'Label work: tiers, the gold gate, splits and trackers'
 type: source
 created: '2026-12-04'
-updated: '2026-12-06'
+updated: '2026-12-07'
 status: draft
 author: llm
 generated: true
@@ -15,7 +15,7 @@ repo_path: .claude/rules/label-work.md
 
 # Label work: tiers, the gold gate, splits and trackers
 
-Repository path: `.claude/rules/label-work.md` (at `94be7f7b`).
+Repository path: `.claude/rules/label-work.md` (at `47e5f17e`).
 
 First paragraph: Most open work in this repository feeds the core and subclass extraction schemas: label repair, gold gate rounds, field contracts and admission evidence. A wrong tier or a leaked split here becomes a wrong number in every score built on it, so this rule binds every agent that reads, builds, reviews or reports on labels. It restates decisions recorded elsewhere so an agent finds them in one place; where it and a source differ, the source wins and this file gets fixed.
 
@@ -26,6 +26,7 @@ First paragraph: Most open work in this repository feeds the core and subclass e
 - [[pkg-labels]] (backticked repo path, names the package)
 - [[src-adr-0011-label-tiers-gold-ground-truth-silver]] (mentions ADR-0011)
 - [[src-adr-0012-the-gold-gate-and-the-labeling-benchmark]] (mentions ADR-0012)
+- [[src-adr-0027-synthetic-claims-are-ground-truth-reported-by-source-corpus]] (mentions ADR-0027)
 - [[src-claude-rules-file-organization]] (backticked repo path)
 - [[src-claude-rules-parallel-work]] (backticked repo path)
 - [[src-claude-rules-pr-flow]] (backticked repo path)

@@ -139,11 +139,11 @@ Source: docs/specs/2026-11-18-lean-rewrite-design.md (R6, "Labels package")
 
 ## Label status
 
-The status every ground-truth label keeps, with its source: gold, staged, hub, interim or near_gold. Gold gate decisions sit on top, the staged overlay cut just above the Hub, then Hub, interim and near_gold (ADR-0011). Each status belongs to one label tier: gold, ground truth (hub) or silver (staged, interim, near_gold). The label_statuses dictionary ranks them.
+The status every ground-truth label keeps, with its source: gold, transformed_exact, staged, hub, interim, near_gold or transformed_heuristic. Gold gate decisions sit on top, then exact transformed labels (derived with no judgement from the MAUD and CUAD expert labels, ADR-0017), the staged overlay cut just above the Hub, then Hub, interim and near_gold (ADR-0011), and heuristic transformed labels last. Each status belongs to one label tier: gold, ground truth (hub, transformed_exact) or silver (staged, interim, near_gold, transformed_heuristic). The label_statuses dictionary ranks them.
 
 See also: [Hub](#hub), [Interim](#interim), [Near-gold](#near-gold), [Gold](#gold).
 
-Source: docs/specs/2026-11-18-lean-rewrite-design.md (R6, "Labels package"); docs/adr/0011-label-tiers-gold-ground-truth-silver.md
+Source: docs/specs/2026-11-18-lean-rewrite-design.md (R6, "Labels package"); docs/adr/0011-label-tiers-gold-ground-truth-silver.md; docs/adr/0017-transformed-labels-from-expert-label-sets.md
 
 ## Near-gold
 

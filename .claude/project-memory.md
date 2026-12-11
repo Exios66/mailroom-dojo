@@ -5,7 +5,7 @@ off the code: the owner's standing preferences, rulings and their status, gotcha
 to find the open work. Read it at the start of any task here, alongside the knowledge wiki. It is a memory, not a source of truth: the docs, ADRs, issues and code it
 points to win, so check a line against its source before you act on it.
 
-Last updated: 2026-12-06, at `origin/main` 94be7f7 (S2 branch, after its review).
+Last updated: 2026-12-08, at `origin/main` 47e5f17 (the v0.1.0 release commit; records PR); the 2026-12-08 ruling row from `develop` work.
 
 ## Goal
 
@@ -38,8 +38,9 @@ tracker (#25), and feed the results into the core entity extraction schema desig
   #52 Dojo refactor, #70 agent development loop), by editing the body (`.claude/rules/roadmap-trackers.md`).
   The tool footer a body write leaves is handled as that rule says (see "Gotchas").
 - **Hand-write every squash message** (title ending in `(#N)`, a short body); never take
-  GitHub's default. Squash is the rule today; merge commits come only with the promotion
-  pipeline, after PR #63 merges and the owner's cutover creates `develop` (see "In flight").
+  GitHub's default. Feature PRs are squash-merged into `develop`; promotions (`develop` to
+  `staging` to `main`) and hotfix back-merges use a hand-written merge commit (ADR-0021,
+  `.claude/rules/promotion-flow.md`).
 - **Ask before pushing or opening a PR** unless the owner's request already says to
   (`.claude/rules/pr-flow.md`, opening paragraph).
 - **Fallback work** when every open step is owned by another thread (owner, 2026-12-04,
@@ -48,7 +49,7 @@ tracker (#25), and feed the results into the core entity extraction schema desig
   (tracker #37 and its live-work table; designs in PR #17 and, on `main`,
   `docs/plans/2026-12-04-mailroom-mcp-gateway-design.md`).
 - **The Digital Forensics Expert is a toggle, off by default** (owner, 2026-12-06, project
-  chat; ADR-0028, proposed, and its design, on the PR stacked on #105): with it off, the
+  chat; ADR-0028, proposed, and its design, on `main` since #109, released in v0.1.0): with it off, the
   synthetic claims and correspondence are processed and scored without it, and evaluation covers
   only the documents of the schemas switched on; `other` enters as a client-declared class;
   attachments route by document role.
@@ -72,8 +73,12 @@ tracker (#25), and feed the results into the core entity extraction schema desig
 | Label tier as a key of each result (owner, 2026-12-05, design consult on #47): a trusted (gold, ground truth) and a silver slice per metric, never pooled; no `_vs_silver` twin rows; headlines, default views and the archive gate read the trusted slice; calibration never on silver; every labelled measure states its tier; label ranking unchanged, overridden values to be flagged in the label data with a silver agreement report (follow-up); evidence-span checks in `score_run` only on request | Decided; on `main` since #89 (`78f5dc7`); the overridden flag is a follow-up | `docs/adr/0026-label-tier-is-a-key-of-each-result.md` |
 | A dedicated changelog under semantic versioning, an automatic release suggestion from a count of changes since the last release, and v0.0.1 as the first pre-release (owner, 2026-12-05) | Settled; ADR-0024 | `CHANGELOG.md`, `config/release/policy.json`, `scripts/suggest_release.py` |
 | Review tiers for agent work (D1 to D5, owner, 2026-12-05): a Sonnet first pass on every code PR and on docs or rule PRs over about 500 lines; `adversarial-reviewer` is the one required Opus review on every PR, fed the first pass's PASS or FAIL per checklist item with its probe (Opus spot-checks one PASS item per PR); raw agent telemetry in the project's private files, recomputable aggregates in the repository; two weeks of measuring before any alarm band; ADR-0022 for D1 and D2 | Decided; not built (rollout A1 to A6 on #70); today's rules still apply until A2 lands | PR #72, `docs/plans/2026-12-04-agent-development-loop-design.md` section 12 |
-| Synthetic claims from `ideal-claims-machine` (owner, 2026-12-06, three rulings asked in the work thread): their labels are ground truth from a dataset of their own; they may feed calibration and schema evidence, always reported by source corpus; packages are their own revision and attachments route as `insurance_claim` by `group_role`, with no role meaning a standalone document (no claim is assumed to carry attachments) | Decided; ADR-0027; step S1 in draft #104 (`claude/zealous-euler-i86qh0`), S2 built on `claude/zealous-euler-i86qh0-s2-document-roles` (stacked on #104); R0 (the header re-pin) and S9 to S11 designed; S3 to S8 not started | `docs/adr/0027-synthetic-claims-are-ground-truth-reported-by-source-corpus.md`, `docs/plans/2026-12-06-synthetic-claims-source-design.md` |
+| Synthetic claims from `ideal-claims-machine` (owner, 2026-12-06, three rulings asked in the work thread): their labels are ground truth from a dataset of their own; they may feed calibration and schema evidence, always reported by source corpus; packages are their own revision and attachments route as `insurance_claim` by `group_role`, with no role meaning a standalone document (no claim is assumed to carry attachments) | Decided; ADR-0027; steps S1 (#104) and S2 (#105) on `main` since v0.1.0; R0 (the header re-pin) and S9 to S11 designed; S3 to S8 not started | `docs/adr/0027-synthetic-claims-are-ground-truth-reported-by-source-corpus.md`, `docs/plans/2026-12-06-synthetic-claims-source-design.md` |
 | Field risk routing (owner, 2026-12-05): the design is approved with the staged, reviewer-minutes-first approach, and every field of the effective condensed schema counts as a key field | Settled; Part A is PR #92, Part B (the offline study) follows; any paid run needs the owner's approval | #91 on #54, `docs/plans/2026-12-05-field-risk-routing-design.md` |
+| OpenRouter is the default provider (owner, 2026-12-07): a run spec that names no backend gets the `openrouter` profile; the Dojo still scores a run by the backend label its header records | Decided; on the D5 part 2a branch (`claude/dojo-d5-openrouter-prices`), not on `develop` yet | `config/backends/default.yaml`, `config/backends/openrouter.yaml` |
+| The price log covers every evaluated model and every decision model (owner, during D5 part 2a; the date 2026-12-07 is inferred from the branch): every chat and Decisions API model the sandbox evaluated or configured is priced, skipped with a reason or flagged `not_in_catalog`, never dropped | Decided; on the D5 part 2a branch, not on `develop` yet | `config/prices/evaluated-models.yaml`, `config/prices/token-prices.v2.yaml` |
+| The matching-right period's exact term `none` is renamed `no_matching_right` (owner, 2026-12-08): `none` is a null word, so its label was skipped as empty and never scored | Settled; MAUD and CUAD plan Task 2's PR; Task 3's vocabulary and Task 9's contract use the new term | `packages/dojo/src/mailroom_dojo/field_scoring/plugins/ordinal.py`, `packages/dojo/docs/score-changelog.md` |
+| Grounding in the Dojo audit (owner, 2026-12-07, decision card): the span-first exact rule replaces "70% of tokens anywhere": a value with a cited span must appear in that span; others need an exact or close phrase match. Fine-tuning a grounding model may train on pool and dev silver spans; calibration fits cut-offs on gold and ground truth only; held-out stays out | Document-level half built for the seven entity-name fields (`audit.phrase_fields`, cut-off 0.94 and its search limits in the profile, provisional; the fit is to be re-run with the corrected scripts before the owner confirms 0.94) on the PR #113 branch (`claude/project-thread-vw00az`), not on `develop` yet; the span half waits until predictions carry evidence spans; the fine-tuned model is measured outside the repository | `config/clients/mailroom-dataset/scoring.yaml`, `docs/label-roadmap/2026-12-07/`, #52 |
 
 ## Gotchas
 
@@ -94,16 +99,18 @@ tracker (#25), and feed the results into the core entity extraction schema desig
 - **The PR body footer.** From a cloud thread, every PR or issue body write through `gh api`
   (and every other route through the cloud proxy) gets the tool's footer appended server
   side; no API call removes it, and a body PATCH may be refused outright. Write the body once
-  from a scratch file. **The binding rule today** is `.claude/rules/pr-flow.md` step 0 and
-  `CLAUDE.md` ("Hard rules"): keep the PR a draft, ask the owner to delete the footer by
-  hand, and never mark it ready or merge it while the footer is there; tracker issues follow
-  `.claude/rules/roadmap-trackers.md`. It must never reach a squash message. **Coming:** the
-  owner chose on 2026-12-04 to accept that exact footer line in PR descriptions; ADR-0021
-  (PR #63) adds the guard exemption and brings those rule files in line, for PR descriptions
-  only, once #63 merges. An owner statement that the footer may also stay on issue bodies has
-  no repository record yet (project chat, 2026-12-04); until one exists, follow the rule.
+  from a scratch file. The guard skips that one exact footer line in a PR description
+  (ADR-0021, on `main` since #63); never write a footer yourself, and never let a PR body
+  become a squash or merge message. An owner statement that the footer may also stay on issue
+  bodies has no repository record yet (project chat, 2026-12-04); until one exists, follow
+  `.claude/rules/roadmap-trackers.md`.
 - **CircleCI does not report yet**, so the interim merge gate applies (`AGENTS.md`,
   section 12).
+- **Merging a promotion PR deletes its source branch** while the repository setting
+  "Automatically delete head branches" is on (seen 2026-12-07: merging #115 deleted `develop`,
+  merging #116 deleted `staging`; both were recreated at `47e5f17`). Until the owner turns
+  that setting off, check `git ls-remote origin refs/heads/develop refs/heads/staging` right
+  after every promotion merge and recreate a deleted branch at its last head.
 - **Inputs outside this repository**: the rc.19 label table is not in this repository; it
   lives in `mailroom-issues` at the commit `docs/label-roadmap/2026-12-04/README.md` pins.
   Say so rather than guess its contents (`.claude/rules/label-work.md`, "Snapshots and dated
@@ -117,13 +124,9 @@ refactor) and the #45 evidence map (shipped work with its PR and squash commit, 
 with its owner); `.claude/rules/roadmap-trackers.md` (on `main` since #34, `dde66ba`) says
 how to read and claim them. Check GitHub's open PRs too (`.claude/rules/parallel-work.md`).
 
-One coming rule change a newcomer should know about: the **promotion pipeline (ADR-0021:
-accepted on the branch of PR #63, which is not merged; `docs/adr/README.md` on `main` reserves
-0021 for it; the owner's cutover has not happened)** would land feature PRs on
-`develop`, then promote `develop` to `staging` to `main` by merge commit, with hotfixes into
-`main` only under the owner's `hotfix` label. None of this applies until PR #63 merges and
-the owner's cutover creates `develop` (`git ls-remote origin refs/heads/develop` prints a
-line); until then base work on `origin/main` and squash-merge.
+The **promotion pipeline (ADR-0021, on `main` since #63) is live since 2026-12-07**: `develop`
+exists, feature PRs target it, and `develop` is promoted to `staging` and `staging` to `main` by
+merge commit. The first release through it is v0.1.0 (`47e5f17`, tagged). ADR-0021 owner actions still open: 1 (CircleCI reports on commits, with a read-only `GITHUB_TOKEN`), 3 (`develop` the default branch), 4 (protect `main`, `staging` and `develop`: today ruleset `28712359` covers only `~DEFAULT_BRANCH`, so retarget it to the three branches by name before step 3), 5 (rebase merging off, default merge messages, the `hotfix` label) and 6 (CircleCI "Only build pull requests"); action 2 (create `develop` and `staging`) is done. Also outside ADR-0021: turn off "Automatically delete head branches" (the gotcha above).
 
 ## Updating this file
 

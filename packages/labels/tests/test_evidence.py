@@ -23,6 +23,7 @@ from mailroom_labels.evidence import (
     read_scoring_fields,
     render_evidence_markdown,
     report_json,
+    scoring_fields_ref,
     value_token,
 )
 from mailroom_labels.evidence_rules import judged_evidence_from_files
@@ -33,7 +34,7 @@ from mailroom_labels.splits import SplitAssignments
 ROOT = Path(__file__).resolve().parents[3]
 CLIENT = ROOT / "config/clients/mailroom-dataset"
 REPORTS = ROOT / "docs/reports/labels"
-REPORT_DATE = "2026-12-05"
+REPORT_DATE = "2026-12-09"
 TIER_OF = {"hub": "ground_truth", "near_gold": "silver", "interim": "silver", "gold": "gold"}
 
 PROFILE = parse_profile(
@@ -42,7 +43,11 @@ PROFILE = parse_profile(
         "dataset": {},
         "precedence": ["review:gold", "hub", "near_gold"],
         "scorable_statuses": ["hub", "near_gold", "gold", "interim", "staged"],
-        "tiers": {"gold": ["gold"], "ground_truth": ["hub"], "silver": ["interim", "near_gold", "staged"]},
+        "tiers": {
+            "gold": ["gold"],
+            "ground_truth": ["hub", "transformed_exact"],
+            "silver": ["interim", "near_gold", "staged", "transformed_heuristic"],
+        },
         "vocabularies": {},
         "classes": {
             "letter": {
@@ -411,6 +416,44 @@ def test_read_scoring_fields_reads_types_and_subclasses(tmp_path: Path) -> None:
         read_scoring_fields(path)
 
 
+SCORING_YAML = (
+    "audit:\n  token_coverage: 0.7\n"
+    "classes:\n  - key: letter\n    fields:\n      sender: name\n      sent_on: date\n"
+    "      kind: label\n      stamp: {type: id, subclasses: [notice, memo]}\n"
+    "      unprofiled: name\n"
+)
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "moves"),
+    [
+        ("token_coverage: 0.7", "token_coverage: 0.75", False),  # an audit threshold
+        ("[notice, memo]", "[memo, notice, memo]", False),  # the same subclasses, reordered
+        ("      unprofiled: name\n", "      unprofiled: date\n", False),  # a field the profile lacks
+        ("sent_on: date", "sent_on: name", True),  # a field type
+        ("stamp: {type: id,", "stamp: {type: label,", True),  # a mapping field's type
+        ("[notice, memo]", "[notice]", True),  # the subclasses that offer it
+        ("      kind: label\n", "", True),  # a field the scoring profile stops declaring
+    ],
+    ids=["audit", "reorder", "unprofiled", "type", "mapping-type", "subclasses", "undeclared"],
+)
+def test_the_scoring_fields_hash_moves_only_with_what_the_report_reads(
+    tmp_path: Path, old: str, new: str, moves: bool
+) -> None:
+    """Owner ruling 2026-12-09: the report hashes only the scoring profile's field types and
+    offering subclasses of the client profile's fields, never the whole file, so an edit to a
+    threshold or an audit setting leaves the hash alone and a type change moves it."""
+    path = tmp_path / "scoring.yaml"
+    path.write_text(SCORING_YAML, encoding="utf-8")
+    before = scoring_fields_ref("scoring.yaml", read_scoring_fields(path), PROFILE)
+    assert old in SCORING_YAML
+    path.write_text(SCORING_YAML.replace(old, new), encoding="utf-8")
+    after = scoring_fields_ref("scoring.yaml", read_scoring_fields(path), PROFILE)
+    assert (before != after) is moves
+    assert set(before) == {"name", "canonical_form", "fields_sha256"}
+    assert before["name"] == "scoring.yaml" and len(before["fields_sha256"]) == 64
+
+
 # --- the committed report on the current set ----------------------------------------------------
 
 
@@ -437,6 +480,27 @@ def test_the_committed_report_matches_a_fresh_build() -> None:
     ) == render_evidence_markdown(fresh)
 
 
+def test_a_scoring_edit_that_changes_no_field_type_leaves_the_report_byte_identical(tmp_path: Path) -> None:
+    """Regression (PR #113's phrase cut-off re-versioned all 62 lineages with no field change):
+    an edit to the scoring profile's audit settings leaves the committed report's bytes, and so
+    every lineage that pins the report's sha256, unchanged."""
+    text = (CLIENT / "scoring.yaml").read_text(encoding="utf-8")
+    edited = text.replace("  token_coverage: 0.7\n", "  token_coverage: 0.65\n", 1)
+    assert edited != text
+    (tmp_path / "scoring.yaml").write_text(edited, encoding="utf-8")
+    fresh = judged_evidence_from_files(
+        rules=CLIENT / "extraction-schema/evidence-rules.yaml",
+        profile=CLIENT / "profile.yaml",
+        label_sets=CLIENT / "label-sets.yaml",
+        label_set="current",
+        labels_root=ROOT / "labels",
+        splits=CLIENT / "splits/runbook-v2",
+        scoring=tmp_path / "scoring.yaml",
+        subclass_names=CLIENT / "extraction-schema/subclass-names.yaml",
+    )
+    assert report_json(fresh) == (REPORTS / f"field-evidence-{REPORT_DATE}.json").read_text(encoding="utf-8")
+
+
 def test_the_report_header_names_the_current_set_and_every_input_hash() -> None:
     r = committed_inputs_report()
     assert r["label_set"]["name"] == "current"
@@ -452,7 +516,8 @@ def test_the_report_header_names_the_current_set_and_every_input_hash() -> None:
         "manifest_hash": "4c48481a551f728e1dbe1ad60e401ac1c96a4f3184e73abc342d045dafa80f13",
     }
     assert r["counted_tiers"] == ["gold", "ground_truth", "silver"]
-    assert "/" not in r["profile"]["name"] and "/" not in r["scoring_profile"]["name"]
+    assert "/" not in r["profile"]["name"] and "/" not in r["scoring_fields"]["name"]
+    assert "scoring_profile" not in r  # the whole-file hash of the old reports (owner ruling 2026-12-09)
 
 
 def test_the_design_worked_cases_on_the_committed_data() -> None:

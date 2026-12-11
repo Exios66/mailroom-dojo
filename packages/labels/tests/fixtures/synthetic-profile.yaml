@@ -7,6 +7,7 @@ dataset:
 precedence:
   - review:gold
   - interim:correction
+  - transformed:exact
   - staged
   - hub
   - review:near_gold
@@ -14,11 +15,12 @@ precedence:
   - interim:derived
   - hub:absent
   - near_gold
-scorable_statuses: [hub, interim, near_gold, gold, staged]
+  - transformed:heuristic
+scorable_statuses: [hub, interim, near_gold, gold, staged, transformed_exact, transformed_heuristic]
 tiers:
   gold: [gold]
-  ground_truth: [hub]
-  silver: [interim, near_gold, staged]
+  ground_truth: [hub, transformed_exact]
+  silver: [interim, near_gold, staged, transformed_heuristic]
 vocabularies:
   urgency: [routine, urgent]
   filing_kind: [annual, amendment]

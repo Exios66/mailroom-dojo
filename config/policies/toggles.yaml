@@ -1,0 +1,16 @@
+# The toggle registry (engine plan, guardrails G5 to G7; ADR-0014). Every policy key that
+# switches a behaviour on or off is declared here with an owner (a person's initials), the date
+# it came in, an expiry, its state, the policy nodes whose routes may read it (START for the entry
+# route) and the test that runs both states. Loaded by mailroom_engine.policy.toggles; the
+# module docstring has the shape.
+#
+# - G5: an experimental toggle past `expires` fails the build: promote it or remove it.
+# - G6: a promoted entry stays here as history; no policy may still set or read it.
+# - G7: at most max_experimental live experiments, and at most max_per_node on one node. The
+#   starting caps 6 and 3 are the plan's proposal (open question 8, pending the owner); raising
+#   either needs caps_adr naming an owner-approved ADR that states the new caps.
+schema: mailroom.policy-toggles/v1
+max_experimental: 6
+max_per_node: 3
+caps_adr: null
+toggles: []

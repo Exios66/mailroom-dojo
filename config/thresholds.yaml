@@ -57,6 +57,36 @@ measures:
     reason: "carried from llm-dojo-scoring 0.30.1; set by hand before the threshold method; review at the baseline"
     source: config/clients/mailroom-dataset/scoring.yaml
     key: audit.token_coverage
+  scoring.audit.phrase_cutoff:
+    value: 0.94
+    provisional: true
+    reason: "owner ruling 2026-12-07 chose the phrase rule; value from a one-off fit on calibration ground truth at 98% precision (docs/label-roadmap/2026-12-07/), not the threshold method; provisional until the owner confirms the value"
+    source: config/clients/mailroom-dataset/scoring.yaml
+    key: audit.phrase_cutoff
+  scoring.audit.phrase_max_tokens:
+    value: 32
+    provisional: true
+    reason: "phrase rule search limit (PR #113): a longer value must be an exact phrase; bounds the work; the 2026-12-07 fit ran with it; provisional until the owner confirms"
+    source: config/clients/mailroom-dataset/scoring.yaml
+    key: audit.phrase_max_tokens
+  scoring.audit.phrase_max_chars:
+    value: 256
+    provisional: true
+    reason: "phrase rule search limit (PR #113 review): a longer value must be an exact phrase; bounds the quadratic ratio; added after the 2026-12-07 fit; provisional until the owner confirms"
+    source: config/clients/mailroom-dataset/scoring.yaml
+    key: audit.phrase_max_chars
+  scoring.audit.phrase_candidates:
+    value: 64
+    provisional: true
+    reason: "phrase rule search limit (PR #113): runs compared per value; bounds the work on long documents; the 2026-12-07 fit ran with it; provisional until the owner confirms"
+    source: config/clients/mailroom-dataset/scoring.yaml
+    key: audit.phrase_candidates
+  scoring.audit.phrase_run_slack:
+    value: 1
+    provisional: true
+    reason: "phrase rule search limit (PR #113): compared runs are the value length give or take this many tokens; the 2026-12-07 fit ran with it; provisional until the owner confirms"
+    source: config/clients/mailroom-dataset/scoring.yaml
+    key: audit.phrase_run_slack
   scoring.presence.embedding_threshold:
     value: 0.7
     provisional: true
@@ -76,6 +106,31 @@ measures:
     reason: "equal steps of credit by distance in urgency levels until gold urgency labels recalibrate them"
     source: config/clients/mailroom-dataset/extraction-schema/contracts.yaml
     key: contracts.correspondence.urgency.scoring.credit_by_steps
+  # The matching_right_period_ordinal scorer's credits (MAUD and CUAD design 5a, owner answer 7 of
+  # the build plan). The Dojo constant MATCHING_RIGHT_PERIOD_CREDITS must equal it (a Dojo test);
+  # the field contract (build plan Task 9) takes it over as `source` and `key`.
+  contracts.merger_agreement.matching_right_period.credit_by_steps:
+    value: [1.0, 0.667, 0.333, 0.0]
+    provisional: true
+    reason: "equal steps of credit by distance in matching-right business-day buckets, as for urgency, until gold labels recalibrate them"
+    source_doc: docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md
+  # Document outcomes (Dojo D6, #50; master design, "Document outcome"): the quality bar an archived
+  # document's score must reach to be correct, the fewest labelled fields that make it scorable,
+  # and the utility of each outcome (mailroom_dojo.outcome). No config file holds them yet.
+  outcome.quality_bar:
+    {value: 0.90, provisional: true, reason: "an archive scoring below this on its slice is wrong; the sandbox gate's quality bar, never formally calibrated", source_doc: docs/plans/2026-11-18-workspace-port-design.md}
+  outcome.min_labelled_fields:
+    {value: 2, provisional: true, reason: "an archive with fewer labelled fields on a slice is unscorable there; the sandbox value was not checked here (one field, as v1's intent-only rows, is too few)", source_doc: docs/specs/2026-11-18-lean-rewrite-design.md}
+  outcome.utility.correct:
+    {value: 1.0, provisional: true, reason: "a correct archive is worth this times its document score; the score scaling is inferred from v1's mean utilities, not read from the sandbox code", source_doc: docs/plans/2026-11-18-launcher-inventory.md}
+  outcome.utility.review:
+    {value: -0.25, provisional: true, reason: "the sandbox's UtilityWeights review weight", source_doc: docs/plans/2026-11-18-launcher-inventory.md}
+  outcome.utility.unscorable:
+    {value: 0, provisional: true, reason: "the sandbox's UtilityWeights unscorable weight: the labels cannot judge it", source_doc: docs/plans/2026-11-18-launcher-inventory.md}
+  outcome.utility.wrong:
+    {value: -1, provisional: true, reason: "the sandbox's UtilityWeights wrong-archive weight", source_doc: docs/plans/2026-11-18-launcher-inventory.md}
+  outcome.utility.crash:
+    {value: -1, provisional: true, reason: "the sandbox's UtilityWeights crashed weight", source_doc: docs/plans/2026-11-18-launcher-inventory.md}
 
 policy:
   # The most a cutoff may send to review, as a share of the documents it is fitted on. The fit
@@ -112,6 +167,14 @@ policy:
   # flagged when the classifier's class mass is at least this. Report-only; it routes nothing.
   intake_cross_check.min_confidence:
     {value: 0.0, provisional: true, reason: "0 flags every disagreement; the class mass of a subclass model is a ranking threshold, not a calibrated probability; set after the dev check on real sorter answers", source: config/intake-classifier.yaml, key: check.min_confidence}
+
+  # The engine's toggle ratchet (engine plan, guardrail G7): live experimental toggles at most, in
+  # all and on one node. Raising either above the plan's start needs an owner-approved ADR named
+  # in the toggle registry (caps_adr).
+  engine.toggles.max_experimental:
+    {value: 6, provisional: true, reason: "the plan's proposed start (engine plan, open question 8, pending the owner)", source: config/policies/toggles.yaml, key: max_experimental}
+  engine.toggles.max_per_node:
+    {value: 3, provisional: true, reason: "the plan's proposed start (engine plan, open question 8, pending the owner)", source: config/policies/toggles.yaml, key: max_per_node}
 
   # Core extraction: the evidence rules (core extraction schema design, section 2, as scaled by
   # the owner's rulings of 2026-12-03). They live in the evidence rules file; ids follow its keys,

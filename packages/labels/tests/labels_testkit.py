@@ -203,6 +203,42 @@ def staged_row(
     }
 
 
+def transformed_row(
+    doc: str,
+    field: str,
+    value: Any,
+    *,
+    status: str = "transformed_exact",
+    presence: str | None = None,
+    doc_class: str = "letter",
+    sha: Any = UNSET,
+    grade: str | None = None,
+) -> dict[str, Any]:
+    """A ``mailroom-labels/transformed/v1`` row: one (document, field) label derived from an
+    expert label set, with its trace (hashes and offsets only, never source text). Presence is
+    ``populated`` for a value, ``schema_documented_absence`` for None, unless given; the trace's
+    ``grade`` follows the status unless given."""
+    return {
+        "doc_id": doc,
+        "doc_class": doc_class,
+        "field": field,
+        "value": value,
+        "presence": presence or ("populated" if value is not None else "schema_documented_absence"),
+        "status": status,
+        "trace": {
+            "hub_snapshot": "hub-test",
+            "hub_manifest_hash": "0" * 64,
+            "content_sha256": text_hash(doc) if sha is UNSET else sha,
+            "source_field": "cuad_clause_labels",
+            "source_key": "Synthetic Category",
+            "spans": [{"start": 0, "chars": 4, "sha256": "1" * 64}],
+            "rule": f"cuad.v1#{field}",
+            "grade": grade or status.removeprefix("transformed_"),
+            "transform_hash": "2" * 64,
+        },
+    }
+
+
 def _with_text_check(kind: str, source: dict[str, Any]) -> dict[str, Any]:
     """A synthetic Hub snapshot says its text check ran, as a real import with
     ``--default-dir`` does, unless the test sets ``text_check`` itself."""

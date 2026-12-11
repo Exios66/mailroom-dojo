@@ -1,16 +1,21 @@
 name: label_statuses
-version: 3
+version: 4
 description: >-
   The status every ground-truth label keeps, by precedence. The rank rule: when two layers
   label the same field, the lower rank wins. Gold decisions of a signed gold gate round sit on
-  top (rank 1); the staged overlay cut (rc.19) sits just above the Hub (rank 2, ADR-0011); below
-  them the layers apply Hub, then interim, then near_gold, each filling only what the layers
-  above it leave unlabelled (an interim correction is the one exception: see its entry). Two
+  top (rank 1); an exact transformed label, derived with no judgement from an expert label set
+  the Hub publishes (MAUD answers, CUAD annotations), comes next (rank 2, ADR-0017); the staged
+  overlay cut (rc.19) sits just above the Hub (rank 3, ADR-0011); below them the layers apply
+  Hub, then interim, then near_gold, each filling only what the layers above it leave
+  unlabelled (an interim correction is the one exception: see its entry); a heuristic
+  transformed label comes last (rank 7) until its rank evaluation and the owner move it. Two
   nuances from the Dojo's label policy: the near_gold layer is opt-in there, and an interim
   correction is compared with the Hub value as published, before stale labels are dropped.
-  Each status belongs to one label tier: gold; ground truth (hub); silver (staged, interim,
-  near_gold). Source: docs/specs/2026-11-18-lean-rewrite-design.md (R6, "Labels package"),
-  docs/adr/0011-label-tiers-gold-ground-truth-silver.md and llm-dojo-scoring
+  Each status belongs to one label tier: gold; ground truth (hub, transformed_exact); silver
+  (staged, interim, near_gold, transformed_heuristic). Source:
+  docs/specs/2026-11-18-lean-rewrite-design.md (R6, "Labels package"),
+  docs/adr/0011-label-tiers-gold-ground-truth-silver.md,
+  docs/adr/0017-transformed-labels-from-expert-label-sets.md and llm-dojo-scoring
   llm_dojo_scoring/schemas/label_policy.py.
 ordered: true
 entries:
@@ -22,17 +27,28 @@ entries:
       (tier gold). A person's review outside a gate round is not gold.
     attributes:
       applies_when: always; a gold decision overrides every other layer
+  - key: transformed_exact
+    label: Transformed (exact)
+    rank: 2
+    description: >-
+      A value a versioned transform derives from an expert label set the Hub publishes (a MAUD
+      answer mapped through a closed map, a CUAD presence flag or a span that parses with no
+      judgement), with a trace to its source cell (schema mailroom-labels/transformed/v1; tier
+      ground truth). An annotated CUAD contract with no span for a field is an exact documented
+      absence, which outranks a populated silver value.
+    attributes:
+      applies_when: the transform labels the field and no gold decision or interim correction does
   - key: staged
     label: Staged
-    rank: 2
+    rank: 3
     description: >-
       A value of the staged overlay cut, the sandbox's rc.19 merge of the Hub, interim,
       near-gold and reviewed layers (schema mailroom-labels/staged/v1; tier silver).
     attributes:
-      applies_when: the staged cut labels the field and no gold decision or interim correction does
+      applies_when: the staged cut labels the field and no gold decision, interim correction or exact transformed label does
   - key: hub
     label: Hub
-    rank: 3
+    rank: 4
     description: >-
       A label published in the pinned mailroom dataset (Lucius-Morningstar/mailroom-dataset),
       less the labels the Dojo's label policy drops as stale.
@@ -40,7 +56,7 @@ entries:
       applies_when: the dataset publishes a label that is not stale
   - key: interim
     label: Interim
-    rank: 4
+    rank: 5
     description: >-
       A Claude-generated label built from gate-accepted, grounded extractions (schema
       mailroom-interim-labels/v1). A gap fill applies only where the Hub has no label; a
@@ -49,9 +65,19 @@ entries:
       applies_when: the Hub has no label, or a correction still matches the Hub value it corrects
   - key: near_gold
     label: Near-gold
-    rank: 5
+    rank: 6
     description: >-
       A Claude-generated label from two agreeing passes or an Opus review. It fills only fields
       that neither the Hub nor an interim label covers.
     attributes:
       applies_when: neither the Hub nor an interim label covers the field
+  - key: transformed_heuristic
+    label: Transformed (heuristic)
+    rank: 7
+    description: >-
+      A value a transform parser derives from an expert label set with judgement (a party name
+      cut from a span, a date inside a longer clause), with a trace to its source cell (schema
+      mailroom-labels/transformed/v1; tier silver, a gold gate candidate). It fills only fields
+      no other layer labels, until the rank evaluation and the owner's decision move it.
+    attributes:
+      applies_when: no other layer labels the field

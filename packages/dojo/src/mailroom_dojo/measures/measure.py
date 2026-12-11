@@ -99,10 +99,19 @@ __all__ = [
 COST_BASES: tuple[str, ...] = ("busy_window", "billed_incl_cold", "token_price_estimate", "none")
 
 #: The status words a resolved label carries in ``mailroom_labels`` (``STATUS_WORDS``), in
-#: its order: the first four from least to most trusted, then ``staged`` (ADR-0011). Repeated
-#: here because the Dojo does not import the labels package; a test checks that the two
-#: lists agree.
-LABEL_STATUS_WORDS: tuple[str, ...] = ("hub", "interim", "near_gold", "gold", "staged")
+#: its order: the first four from least to most trusted, then ``staged`` (ADR-0011), then
+#: ``transformed_exact`` and ``transformed_heuristic`` (labels derived from the MAUD and CUAD
+#: expert labels, ADR-0017). Repeated here because the Dojo does not import the labels
+#: package; a test checks that the two lists agree.
+LABEL_STATUS_WORDS: tuple[str, ...] = (
+    "hub",
+    "interim",
+    "near_gold",
+    "gold",
+    "staged",
+    "transformed_exact",
+    "transformed_heuristic",
+)
 
 #: A measure's label status: one status word when every label behind it has it,
 #: ``mixed`` when the labels have several, ``none`` when the metric uses no labels
@@ -111,9 +120,9 @@ LABEL_STATUS_WORDS: tuple[str, ...] = ("hub", "interim", "near_gold", "gold", "s
 LABEL_STATUSES: tuple[str, ...] = (*LABEL_STATUS_WORDS, "mixed", "none", "unverified")
 
 #: The label tiers (ADR-0011), in the labels package's order (``mailroom_labels.models.TIERS``):
-#: ``gold`` passed a signed gold gate round, ``ground_truth`` is the published Hub value, and
-#: ``silver`` is everything else. Repeated here for the same reason as the status words; a test
-#: checks that the two lists agree.
+#: ``gold`` passed a signed gold gate round, ``ground_truth`` is the published Hub value or an
+#: exact transformed label (ADR-0017), and ``silver`` is everything else. Repeated here for the
+#: same reason as the status words; a test checks that the two lists agree.
 LABEL_TIERS: tuple[str, ...] = ("gold", "ground_truth", "silver")
 
 #: The tier of each status word (gold gate design, section 2; the client profile's ``tiers``).
@@ -125,6 +134,8 @@ STATUS_TIER: Mapping[str, str] = MappingProxyType(
         "interim": "silver",
         "near_gold": "silver",
         "staged": "silver",
+        "transformed_exact": "ground_truth",
+        "transformed_heuristic": "silver",
     }
 )
 
