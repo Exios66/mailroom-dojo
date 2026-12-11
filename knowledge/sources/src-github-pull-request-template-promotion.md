@@ -15,7 +15,7 @@ repo_path: .github/PULL_REQUEST_TEMPLATE/promotion.md
 
 # .github/PULL_REQUEST_TEMPLATE/promotion.md
 
-Repository path: `.github/PULL_REQUEST_TEMPLATE/promotion.md` (at `47e5f17e`).
+Repository path: `.github/PULL_REQUEST_TEMPLATE/promotion.md` (at `d52856f1`).
 
 First paragraph: From `<branch>` at `<sha>` into `<branch>` at `<sha>`.
 

@@ -424,3 +424,18 @@ Append-only. Newest entries at the bottom; never rewrite an entry. Format and wo
   unmerged, so their rows are gone; a section lists what `develop` holds for v0.2.0 with the
   squash shas; a row for the cut (#126, no head); #113's row moved to `261860c`, base
   `develop`. `make docs-sync DOCS_SYNC_ARGS=--github` is the check.
+
+## [2026-12-11] lint | v0.2.0 released; work-in-progress page checked against GitHub
+
+- [[syn-work-in-progress]]: the v0.2.0 list became "Released in v0.2.0" with the release merge
+  commit `d52856f` (#133) and the promotion #132; the #126 row became this records PR's row.
+  `make docs-sync DOCS_SYNC_ARGS=--github` is the check.
+
+## [2026-12-11] ingest | main at the v0.2.0 release commit
+
+- Ref `main` at `d52856f` (`release: 2026-12-11 (#133)`, tagged `v0.2.0`); `git fetch origin
+  main`, then `make wiki`; a second `make wiki` left the tree unchanged.
+- `make wiki`: 14 new pages, among them the config pages for backends, policies and prices,
+  the source page for ADR-0017, the 2026-12-07 label-roadmap README and the 2026-12-08 and
+  2026-12-09 label reports.
+- [[syn-work-in-progress]]: #130 and #131 rows moved to GitHub's heads (`afdce0d`, `b1df15a`).

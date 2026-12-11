@@ -2,7 +2,7 @@
 title: 'Merger and contract schemas built from MAUD and CUAD: design'
 type: source
 created: '2026-12-04'
-updated: '2026-12-04'
+updated: '2026-12-09'
 status: draft
 author: llm
 generated: true
@@ -15,11 +15,11 @@ repo_path: docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-desi
 
 # Merger and contract schemas built from MAUD and CUAD: design
 
-Repository path: `docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md` (at `47e5f17e`).
+Repository path: `docs/plans/2026-12-04-merger-and-contract-schemas-from-maud-cuad-design.md` (at `d52856f1`).
 
 Status line: approved by the owner (2026-12-04)**, after a builder check
 
-First paragraph: **Decision records:** ADR-0010 (this design adds a family layer to it for contract and merger), ADR-0011. ADR-0017 (the transform layer) is still to be written, with the first build step (no pull request yet).
+First paragraph: **Decision records:** ADR-0010 (this design adds a family layer to it for contract and merger), ADR-0011, ADR-0017 (the transform layer, written with the plan's Task 1).
 
 ## Links (evidence in the repository)
 
@@ -30,6 +30,7 @@ First paragraph: **Decision records:** ADR-0010 (this design adds a family layer
 - [[req-r6]] (requirement reference)
 - [[src-adr-0010-core-schema-per-class-and-derived-schema-per-subclass]] (markdown link, mentions ADR-0010)
 - [[src-adr-0011-label-tiers-gold-ground-truth-silver]] (markdown link, mentions ADR-0011)
+- [[src-adr-0017-transformed-labels-from-expert-label-sets]] (markdown link, mentions ADR-0017)
 - [[src-claude]] (backticked repo path)
 - [[src-plans-2026-12-03-core-extraction-schema-design]] (backticked repo path)
 - [[src-plans-2026-12-03-gold-gate-and-subclass-schemas-design]] (backticked repo path)

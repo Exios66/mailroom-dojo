@@ -15,7 +15,7 @@ repo_path: docs/adr/0027-synthetic-claims-are-ground-truth-reported-by-source-co
 
 # ADR-0027: Synthetic claims are ground truth, reported by source corpus; claim files are read by document role
 
-Repository path: `docs/adr/0027-synthetic-claims-are-ground-truth-reported-by-source-corpus.md` (at `47e5f17e`).
+Repository path: `docs/adr/0027-synthetic-claims-are-ground-truth-reported-by-source-corpus.md` (at `d52856f1`).
 
 Status line: Accepted
 

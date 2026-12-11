@@ -2,7 +2,7 @@
 title: Changelog
 type: source
 created: '2026-12-05'
-updated: '2026-12-07'
+updated: '2026-12-11'
 status: draft
 author: llm
 generated: true
@@ -20,13 +20,16 @@ relations:
 
 # Changelog
 
-Repository path: `CHANGELOG.md` (at `47e5f17e`).
+Repository path: `CHANGELOG.md` (at `d52856f1`).
 
 First paragraph: Every notable change to this workspace, newest first. The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), and releases follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (ADR-0024).
 
 ## Links (evidence in the repository)
 
+- [[cfg-backends]] (backticked repo path)
 - [[cfg-docs-sync]] (backticked repo path)
+- [[cfg-policies]] (backticked repo path)
+- [[cfg-prices]] (backticked repo path)
 - [[cfg-release]] (backticked repo path)
 - [[src-adr-0001-event-log-is-the-only-truth]] (mentions ADR-0001)
 - [[src-adr-0005-schema-versions-and-read-time-upgrades]] (mentions ADR-0005)
@@ -35,6 +38,7 @@ First paragraph: Every notable change to this workspace, newest first. The forma
 - [[src-adr-0008-review-desk-is-event-sourced-on-the-record]] (mentions ADR-0008)
 - [[src-adr-0013-the-policy-file-is-the-graph]] (mentions ADR-0013)
 - [[src-adr-0014-no-patch-layer]] (mentions ADR-0014)
+- [[src-adr-0017-transformed-labels-from-expert-label-sets]] (mentions ADR-0017)
 - [[src-adr-0018-specialist-prompts-are-generated-from-the-core-schemas-and-field-contracts]] (mentions ADR-0018)
 - [[src-adr-0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback]] (mentions ADR-0019)
 - [[src-adr-0021-development-staging-main-promotion]] (mentions ADR-0021)
@@ -46,3 +50,4 @@ First paragraph: Every notable change to this workspace, newest first. The forma
 - [[src-adr-0028-the-digital-forensics-expert-is-a-toggled-expert]] (mentions ADR-0028)
 - [[src-agents]] (backticked repo path)
 - [[src-claude]] (backticked repo path)
+- [[src-test-suite-log]] (backticked repo path)

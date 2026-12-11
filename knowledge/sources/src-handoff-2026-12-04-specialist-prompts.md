@@ -15,7 +15,7 @@ repo_path: docs/handoff/2026-12-04-specialist-prompts.md
 
 # Hand-off: specialist prompts from the core schemas, and draft contracts for contract and merger fields
 
-Repository path: `docs/handoff/2026-12-04-specialist-prompts.md` (at `47e5f17e`).
+Repository path: `docs/handoff/2026-12-04-specialist-prompts.md` (at `d52856f1`).
 
 First paragraph: Branch `claude/project-thread-cnejpb`, on `main` after the v1 schema lineages merged (#29, `5b481c0`). It reads those lineage files and changes none of them.
 

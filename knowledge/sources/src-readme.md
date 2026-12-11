@@ -2,7 +2,7 @@
 title: mailroom-dojo
 type: source
 created: '2026-11-18'
-updated: '2026-12-07'
+updated: '2026-12-09'
 status: draft
 author: llm
 generated: true
@@ -15,7 +15,7 @@ repo_path: README.md
 
 # mailroom-dojo
 
-Repository path: `README.md` (at `47e5f17e`).
+Repository path: `README.md` (at `d52856f1`).
 
 First paragraph: Mailroom is the ingress for a client's documents. A document arrives, a sorter names its class, a specialist for that class extracts the fields that class's schema asks for, and anything the policy will not archive goes to a person. This repository is the lean rewrite of that system: installable packages, one append-only run record, and the tuning (classes, schemas, prompts, thresholds, labels) in files rather than in code.
 
@@ -45,6 +45,7 @@ First paragraph: Mailroom is the ingress for a client's documents. A document ar
 - [[src-adr-0014-no-patch-layer]] (mentions ADR-0014)
 - [[src-adr-0024-semantic-versioning-and-a-changelog]] (mentions ADR-0024)
 - [[src-adr-0025-one-command-surface-for-the-launcher-cli-tui-and-agents]] (markdown link, mentions ADR-0025)
+- [[src-adr-0027-synthetic-claims-are-ground-truth-reported-by-source-corpus]] (mentions ADR-0027)
 - [[src-agents]] (backticked repo path)
 - [[src-changelog]] (backticked repo path)
 - [[src-claude-rules-file-organization]] (backticked repo path)

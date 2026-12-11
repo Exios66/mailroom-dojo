@@ -15,7 +15,7 @@ repo_path: docs/adr/0019-one-specialist-prompt-per-subclass-with-the-core-prompt
 
 # ADR-0019: One specialist prompt per subclass, with the class core prompt as the fallback
 
-Repository path: `docs/adr/0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback.md` (at `47e5f17e`).
+Repository path: `docs/adr/0019-one-specialist-prompt-per-subclass-with-the-core-prompt-as-fallback.md` (at `d52856f1`).
 
 Status line: Accepted (2026-12-05)
 
