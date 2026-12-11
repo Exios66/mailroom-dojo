@@ -28,6 +28,11 @@ Every notable change to this workspace, newest first. The format follows
 
 ### Added
 
+- **launcher:** The launcher package and its `mailroom` command (tracker #75, step C1): it mounts
+  the record, labels and Dojo commands unchanged, registers every command with one effect class in
+  `config/commands/registry.v1.yaml`, and refuses `spend`, `write-config`, `hosted-write` and
+  `destructive` commands to callers with no terminal (exit 3) before they run; `mailroom commands
+  check` compares the registry with the live commands and the generated reference ([#131](https://github.com/Exios66/mailroom-dojo/pull/131)).
 - **docs:** The live-run launcher design and ADR-0029 (proposed): the `mailroom run` commands, run
   spec, preflight and spend gate are to be built before the engine, and live runs start through a
   temporary `sandbox-bridge` backend that drives a pinned sandbox checkout until the engine's

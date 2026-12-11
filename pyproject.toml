@@ -8,8 +8,8 @@
 # Every package's tests plus the workspace-level tests (dependency rule, layout, scripts).
 testpaths = ["packages/*/tests", "tests"]
 addopts = "--import-mode=importlib"
-# packages/{record,labels,dojo,desk,engine}/tests: shared helpers (record_testkit.py, labels_testkit.py,
-# dojo_testkit.py, desk_testkit.py, engine_testkit.py).
+# packages/{record,labels,dojo,desk,engine,launcher}/tests: shared helpers (record_testkit.py, labels_testkit.py,
+# dojo_testkit.py, desk_testkit.py, engine_testkit.py, launcher_testkit.py).
 # scripts: the workspace tests import the checks they test (check_boundaries, check_layout).
 pythonpath = [
     "packages/record/tests",
@@ -17,6 +17,7 @@ pythonpath = [
     "packages/dojo/tests",
     "packages/desk/tests",
     "packages/engine/tests",
+    "packages/launcher/tests",
     "scripts",
 ]
 
@@ -73,7 +74,7 @@ known-first-party = [
 [tool.mypy]
 python_version = "3.11"
 strict = true
-# Strict for the shared leaf packages, the engine and the workspace scripts. `make typecheck` runs mypy
+# Strict for the shared leaf packages, the engine, the launcher and the workspace scripts. `make typecheck` runs mypy
 # once per entry so that test files with the same name in two packages do not collide.
 files = [
     "packages/common/src",
@@ -82,6 +83,8 @@ files = [
     "packages/dictionaries/tests",
     "packages/engine/src",
     "packages/engine/tests",
+    "packages/launcher/src",
+    "packages/launcher/tests",
     "scripts",
     "tests",
 ]
@@ -96,8 +99,12 @@ module = ["mailroom_record", "mailroom_record.*", "record_testkit"]
 ignore_errors = true
 
 [[tool.mypy.overrides]]
-module = ["pyarrow", "pyarrow.*", "zstandard", "duckdb", "mailroom_record", "mailroom_record.*"]
+module = [
+    "pyarrow", "pyarrow.*", "zstandard", "duckdb", "mailroom_record", "mailroom_record.*",
+    "mailroom_dojo.cli", "mailroom_labels.cli",
+]
 # mailroom_record ships no py.typed marker yet (follow-up in record); the parity test imports it.
+# The launcher mounts the dojo and labels command lines; those packages ship no py.typed marker yet.
 ignore_missing_imports = true
 
 [tool.codespell]
