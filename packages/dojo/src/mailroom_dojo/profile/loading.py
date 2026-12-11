@@ -29,7 +29,7 @@ from typing import Any
 
 import yaml
 
-from ..normalization.text import compact_label
+from ..normalization.text import PhraseLimits, compact_label
 from ..values.emptiness import is_empty_value
 from .field_types import (
     BUILTIN_SCALAR_TYPES,
@@ -241,6 +241,20 @@ def _number(value: Any, path: str, *, low: float = 0.0, high: float = 1.0) -> fl
 def _unit_interval(value: Any, path: str) -> float:
     """A number in ``[0, 1]``."""
     return _number(value, path)
+
+
+def _whole_number(low: int) -> Callable[[Any, str], int]:
+    """A reader for a whole number of at least ``low`` (a YAML integer, not a boolean or a float)."""
+
+    def read(value: Any, path: str) -> int:
+        """Return the number when it is an integer of at least ``low``."""
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise ProfileError(path, f"must be a whole number, got {_shown(value)}")
+        if value < low:
+            raise ProfileError(path, f"must be at least {low}, got {value}")
+        return value
+
+    return read
 
 
 def _band(value: Any, path: str) -> tuple[float, float]:
@@ -752,6 +766,18 @@ def _simple_section(
     return read
 
 
+def _canonical_audit(audit: AuditSettings) -> dict[str, Any]:
+    """The audit section as hashed. The phrase keys appear only when ``phrase_fields`` is set, so a profile
+    that does not use the phrase rule keeps the hash it had before the rule existed."""
+    out: dict[str, Any] = {"enabled": audit.enabled, "token_coverage": audit.token_coverage}
+    if audit.phrase_fields:
+        cutoff, limits = audit.phrase_rule()
+        out["phrase_fields"] = sorted(audit.phrase_fields)
+        out["phrase_cutoff"] = cutoff
+        out.update({key: getattr(limits, name) for key, name in _PHRASE_LIMIT_KEYS.items()})
+    return out
+
+
 def _optional(reader: Callable[[Any, str], Any]) -> Callable[[Any, str], Any]:
     """A reader that also accepts null."""
 
@@ -762,7 +788,46 @@ def _optional(reader: Callable[[Any, str], Any]) -> Callable[[Any, str], Any]:
     return read
 
 
-_AUDIT = _simple_section(AuditSettings, {"enabled": _boolean, "token_coverage": _unit_interval})
+#: The audit keys that set the phrase rule's search limits, and the PhraseLimits field each fills.
+_PHRASE_LIMIT_KEYS = FrozenMapping(
+    {
+        "phrase_max_tokens": "max_tokens",
+        "phrase_max_chars": "max_chars",
+        "phrase_candidates": "candidates",
+        "phrase_run_slack": "run_slack",
+    }
+)
+_AUDIT_READERS: FrozenMapping[str, Callable[[Any, str], Any]] = FrozenMapping(
+    {
+        "enabled": _boolean,
+        "token_coverage": _unit_interval,
+        "phrase_fields": _list_of(_identifier),
+        "phrase_cutoff": _unit_interval,
+        "phrase_max_tokens": _whole_number(1),
+        "phrase_max_chars": _whole_number(1),
+        "phrase_candidates": _whole_number(1),
+        "phrase_run_slack": _whole_number(0),
+    }
+)
+
+
+def _audit(value: Any, path: str) -> AuditSettings:
+    """Read the audit section. With ``phrase_fields`` set, the cut-off and every search limit are required:
+    they change scores, so none has a code default. Without it, phrase keys are read and checked but
+    unused."""
+    section = _Section(value, path)
+    values = {key: section.take(key, reader) for key, reader in _AUDIT_READERS.items() if section.has(key)}
+    section.finish(tuple(_AUDIT_READERS))
+    if values.get("phrase_fields"):
+        for key in ("phrase_cutoff", *_PHRASE_LIMIT_KEYS):
+            if key not in values:
+                raise ProfileError(_join(path, key), "is required when phrase_fields is set")
+    limits = {name: values.pop(key) for key, name in _PHRASE_LIMIT_KEYS.items() if key in values}
+    if values.get("phrase_fields"):
+        values["phrase_limits"] = PhraseLimits(**limits)
+    return AuditSettings(**values)
+
+
 _PRESENCE = _simple_section(
     PresenceSettings, {"route_by_reasoning": _boolean, "embedding_threshold": _unit_interval}
 )
@@ -851,7 +916,7 @@ def load_scoring_profile(source: str | os.PathLike[str] | Mapping[str, Any]) -> 
     name_defaults = root.take("field_name_defaults", _FIELD_NAME_DEFAULTS, FieldNameDefaults())
     context = _ProfileContext(BUILTIN_SCALAR_TYPES + plugins, name_defaults, unknown_label)
     thresholds = root.take("thresholds", lambda raw, path: _thresholds(raw, path, context), Thresholds())
-    audit = root.take("audit", _AUDIT, AuditSettings())
+    audit = root.take("audit", _audit, AuditSettings())
     presence = root.take("presence", _PRESENCE, PresenceSettings())
     embedding = root.take("embedding", _EMBEDDING, EmbeddingSettings())
     list_matching = root.take("list_matching", _LIST_MATCHING, ListMatchingSettings())
@@ -867,6 +932,9 @@ def load_scoring_profile(source: str | os.PathLike[str] | Mapping[str, Any]) -> 
     aliases = root.take("class_aliases", lambda raw, path: _class_aliases(raw, path, class_keys), {})
     root.finish(_TOP_LEVEL_KEYS)
     _check_inventory_alias_targets(classes)
+    # the profile's own order of phrase_fields (read and checked above), so an error names its index
+    phrase_order = tuple(data["audit"]["phrase_fields"]) if audit.phrase_fields else ()
+    _check_phrase_fields(phrase_order, classes)
 
     full_match_order = tuple(match_order) + tuple(key for key in class_keys if key not in match_order)
     _check_classifier_labels(classes, full_match_order)
@@ -963,6 +1031,29 @@ def _class_aliases(value: Any, path: str, class_keys: list[str]) -> dict[str, st
         if target not in class_keys:
             raise ProfileError(_join(path, alias), f"target {target!r} is not a class")
     return aliases
+
+
+def _check_phrase_fields(phrase_fields: tuple[str, ...], classes: tuple[ClassSpec, ...]) -> None:
+    """Raise when ``audit.phrase_fields``, in the profile's order, names a field no class declares (a typo
+    would silently leave the field on token coverage) or a date field (dates keep their own grounding
+    rule). A field a row variant adds counts as declared, and every type a field can take (a variant's
+    type override included) is checked for a date."""
+    types: dict[str, set[str]] = {}
+    for spec in classes:
+        for field_spec in spec.fields + tuple(added for v in spec.variants for added in v.added_fields):
+            types.setdefault(field_spec.name, set()).add(field_spec.field_type)
+    for spec in classes:
+        for variant in spec.variants:
+            for name, field_type in variant.field_type_overrides.items():
+                if name in types:
+                    types[name].add(field_type)
+    for index, name in enumerate(phrase_fields):
+        if name not in types:
+            raise ProfileError(f"audit.phrase_fields[{index}]", f"no class declares a field {name!r}")
+        if types[name] & {"date", "entity_list:date"}:
+            raise ProfileError(
+                f"audit.phrase_fields[{index}]", f"{name!r} is a date field; dates keep their own rule"
+            )
 
 
 def _check_inventory_alias_targets(classes: tuple[ClassSpec, ...]) -> None:
@@ -1108,7 +1199,7 @@ def _canonical_parts(parts: dict[str, Any]) -> dict[str, Any]:
             },
             "list_match_threshold": thresholds.list_match_threshold,
         },
-        "audit": {"enabled": parts["audit"].enabled, "token_coverage": parts["audit"].token_coverage},
+        "audit": _canonical_audit(parts["audit"]),
         "presence": {
             "route_by_reasoning": parts["presence"].route_by_reasoning,
             "embedding_threshold": parts["presence"].embedding_threshold,
